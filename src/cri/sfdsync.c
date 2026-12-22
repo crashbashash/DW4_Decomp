@@ -51,6 +51,8 @@ void SFCON_UpdateConcatTime(void *sfd, int time) {
     SFLIB_UnlockCs(&cs);
 }
 
+/* Queues the length of a file's audio, in samples, for the video module to take when it gets to that file's end. 0 when the
+ * queue is full. */
 int SFCON_WriteTotSmplQue(void *sfd, int nsmpl, int sfreq) {
     SfdPly *hn = sfd;
     SfdTim *tim = &hn->tim;

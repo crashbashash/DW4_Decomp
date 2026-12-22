@@ -9,8 +9,8 @@
 
 namespace Gap {
 namespace Bec {
-/* The base of the three equipment panels: slots, their pockets, and how a device would change the values.
- * 124 bytes. */
+/* The base of the three equipment panels: puts on, swaps and takes off devices and chips, and shows beforehand how
+ * the values would change. 124 bytes. */
 class beNDMWStatusCtrlBaseEquip : public beNDMWWindowCtrl {
 public:
     int _kindListPos;                              /* +84 */
@@ -40,7 +40,7 @@ public:
     virtual void refreshPocket() = 0;
     virtual void presentPanel(int open) = 0;
     virtual void refreshSlotList() = 0;
-    virtual void openSlotList() = 0;
+    virtual void onSlotDecided() = 0;
     virtual void showSlotDescription() = 0;
     virtual void openSlotMenu() = 0;
     virtual void onSlotMenuDecided() = 0;

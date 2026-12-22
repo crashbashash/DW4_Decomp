@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Bec {
-/* Asks to whom to send BIT. 88 bytes. */
+/* Begins sending BIT: finds the other players, or says that there is nobody to send it to. 88 bytes. */
 class beNDMWStatusCtrlBit : public beNDMWWindowCtrl {
 public:
     igSmartPointer<igIntList> _playerNoList;       /* +84 */

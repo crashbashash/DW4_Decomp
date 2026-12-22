@@ -21,7 +21,8 @@ struct igVideoFormat;
 
 namespace Gap {
 namespace Gfx {
-/* 320 bytes */
+/* Draws. Everything the engine asks of the graphics hardware is a function of this class; a platform's subclass does
+ * it. 320 bytes. */
 class igVisualContext : public igContext {
 public:
     int _contextIndex;                             /* +20 */
@@ -165,34 +166,34 @@ public:
     virtual bool setLightState(int lightHandle, bool enable) = 0;
     virtual bool getLightState(int lightHandle) const = 0;
     virtual IG_GFX_LIGHT_TYPE getLightType(int handle) const = 0;
-    virtual void setLightDiffuse(int handle, const igVec4f &d) = 0;
-    virtual void getLightDiffuse(int handle, igVec4f &d) const = 0;
-    virtual void setLightAmbient(int handle, const igVec4f &a) = 0;
-    virtual void getLightAmbient(int handle, igVec4f &a) const = 0;
-    virtual void setLightSpecular(int handle, const igVec4f &s) = 0;
-    virtual void getLightSpecular(int handle, igVec4f &s) const = 0;
-    virtual void setLightPosition(int handle, const igVec3f &p) = 0;
-    virtual void getLightPosition(int handle, igVec3f &p) const = 0;
-    virtual void setLightDirection(int handle, const igVec3f &d) = 0;
-    virtual void getLightDirection(int handle, igVec3f &d) const = 0;
-    virtual void setLightCutoffAngle(int handle, float c) = 0;
+    virtual void setLightDiffuse(int handle, const igVec4f &diffuse) = 0;
+    virtual void getLightDiffuse(int handle, igVec4f &diffuse) const = 0;
+    virtual void setLightAmbient(int handle, const igVec4f &ambient) = 0;
+    virtual void getLightAmbient(int handle, igVec4f &ambient) const = 0;
+    virtual void setLightSpecular(int handle, const igVec4f &specular) = 0;
+    virtual void getLightSpecular(int handle, igVec4f &specular) const = 0;
+    virtual void setLightPosition(int handle, const igVec3f &position) = 0;
+    virtual void getLightPosition(int handle, igVec3f &position) const = 0;
+    virtual void setLightDirection(int handle, const igVec3f &direction) = 0;
+    virtual void getLightDirection(int handle, igVec3f &direction) const = 0;
+    virtual void setLightCutoffAngle(int handle, float degrees) = 0;
     virtual float getLightCutoffAngle(int handle) const = 0;
-    virtual void setLightFalloffRate(int handle, float e) = 0;
+    virtual void setLightFalloffRate(int handle, float rate) = 0;
     virtual float getLightFalloffRate(int handle) const = 0;
-    virtual void setLightAttenuation(int handle, const igVec3f &a) = 0;
-    virtual void getLightAttenuation(int handle, igVec3f &a) const = 0;
+    virtual void setLightAttenuation(int handle, const igVec3f &attenuation) = 0;
+    virtual void getLightAttenuation(int handle, igVec3f &attenuation) const = 0;
     virtual void setMaterialShininess(float sh) = 0;
     virtual float getMaterialShininess() const = 0;
     virtual void setMaterialColorMode(IG_GFX_MATERIAL_COMPONENT mode) = 0;
     virtual IG_GFX_MATERIAL_COMPONENT getMaterialColorMode() const = 0;
-    virtual void setMaterialDiffuse(const igVec4f &d) = 0;
-    virtual void getMaterialDiffuse(igVec4f &d) const = 0;
-    virtual void setMaterialEmissive(const igVec4f &e) = 0;
-    virtual void getMaterialEmissive(igVec4f &d) const = 0;
-    virtual void setMaterialAmbient(const igVec4f &a) = 0;
-    virtual void getMaterialAmbient(igVec4f &a) const = 0;
-    virtual void setMaterialSpecular(const igVec4f &s) = 0;
-    virtual void getMaterialSpecular(igVec4f &s) const = 0;
+    virtual void setMaterialDiffuse(const igVec4f &diffuse) = 0;
+    virtual void getMaterialDiffuse(igVec4f &diffuse) const = 0;
+    virtual void setMaterialEmissive(const igVec4f &emissive) = 0;
+    virtual void getMaterialEmissive(igVec4f &emissive) const = 0;
+    virtual void setMaterialAmbient(const igVec4f &ambient) = 0;
+    virtual void getMaterialAmbient(igVec4f &ambient) const = 0;
+    virtual void setMaterialSpecular(const igVec4f &specular) = 0;
+    virtual void getMaterialSpecular(igVec4f &specular) const = 0;
     virtual void setMaterialSpecularState(bool enable) = 0;
     virtual bool getMaterialSpecularState() const = 0;
     virtual void setMaterial(const igVec4f &ambient, const igVec4f &diffuse, const igVec4f &specular, const igVec4f &emission, const float shininess) = 0;

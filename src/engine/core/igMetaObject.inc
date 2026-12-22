@@ -402,6 +402,8 @@ void igMetaObject::appendToArkCore()
     }
 }
 
+/* Copies the class's table of functions to `pool`, the scratchpad's: from its empty first entries to the first empty one
+ * behind the functions. Objects made from now on use the copy. */
 igResult igMetaObject::moveVTable(igMemoryPool *pool)
 {
     if (_vTablePointer == 0) return g_resultFailure;
@@ -442,9 +444,6 @@ __internalFunctionList *igArkRegister(bool abstract, igMetaObject **metaObjectPt
     const char *name, int size, void *(*vtable)(), void (*initializeFunc)(), void (*userFunc)(), igDeferredFunctionPtr *defFuncs)
 {
     igMemoryPool *pool = igGetMemoryPool(kIGMemoryPoolHandleMetaData);
-    igMetaObject *meta;
-    __internalFunctionList *functions;
-    bool firstRegistration;
     if (*metaObjectPtr == 0) {
         char annotation[256];    /* for the allocation's record, which this build leaves out */
         strcpy(annotation, "igMetaObject: ");
@@ -453,11 +452,11 @@ __internalFunctionList *igArkRegister(bool abstract, igMetaObject **metaObjectPt
         }
         *metaObjectPtr = igMetaObject::_instantiateFromPool(pool);
     }
-    meta = *metaObjectPtr;
-    functions = 0;
+    igMetaObject *meta = *metaObjectPtr;
+    __internalFunctionList *functions = 0;
     if (!meta->isBusy()) {
         meta->setBusy();
-        firstRegistration = false;
+        bool firstRegistration = false;
         if (!meta->isValid()) {
             if (!meta->isInitialized()) {
                 firstRegistration = true;

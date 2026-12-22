@@ -7,10 +7,10 @@
 /* Allocates `size` bytes; while there is no memory it calls the new handler, and with no handler it throws
  * std::bad_alloc or returns null as __throws_bad_alloc says. */
 void *operator new(size_t size) throw(std::bad_alloc) {
-    void *ptr;
+    void *block;
 
     if (size == 0) size = 1;
-    while ((ptr = malloc(size)) == 0) {
+    while ((block = malloc(size)) == 0) {
         if (std::__new_handler) {
             std::__new_handler();
         } else if (std::__throws_bad_alloc) {
@@ -19,7 +19,7 @@ void *operator new(size_t size) throw(std::bad_alloc) {
             return 0;
         }
     }
-    return ptr;
+    return block;
 }
 
 /* Does a catch block for `catchtype` take an exception of `throwtype`? A type is written as a mangled name (P
@@ -27,74 +27,74 @@ void *operator new(size_t size) throw(std::bad_alloc) {
  * lists itself and its bases, each name with the base's offset in the object, nothing for 0: "!Derived!!Base!8!".
  * The offset of the one that matches goes to *offset_result. */
 extern "C" char __throw_catch_compare(const char *throwtype, const char *catchtype, long *offset_result) {
-    const char *cptr1, *cptr2;
+    const char *thrown, *caught;
 
     *offset_result = 0;
     /* catch (...) */
-    if ((cptr2 = catchtype) == 0) {
+    if ((caught = catchtype) == 0) {
         return true;
     }
-    cptr1 = throwtype;
+    thrown = throwtype;
 
     /* catch (void *), const or volatile or not, takes every pointer */
-    if (*cptr2 == 'P') {
-        cptr2++;
-        if (*cptr2 == 'C') cptr2++;
-        if (*cptr2 == 'V') cptr2++;
-        if (*cptr2 == 'v') {
-            if (*cptr1 == 'P' || *cptr1 == '*') {
+    if (*caught == 'P') {
+        caught++;
+        if (*caught == 'C') caught++;
+        if (*caught == 'V') caught++;
+        if (*caught == 'v') {
+            if (*thrown == 'P' || *thrown == '*') {
                 return true;
             }
         }
-        cptr2 = catchtype;
+        caught = catchtype;
     }
 
     /* a class or a pointer to one: the catch block's class has to be among those the thrown one lists */
-    switch (*cptr1) {
+    switch (*thrown) {
     case '*':
     case '!':
-        if (*cptr1++ != *cptr2++) return false;
+        if (*thrown++ != *caught++) return false;
         for (;;) {
-            if (*cptr1 == *cptr2++) {
-                if (*cptr1++ == '!') {
+            if (*thrown == *caught++) {
+                if (*thrown++ == '!') {
                     long offset;
 
                     /* the whole name matched: its offset follows */
-                    for (offset = 0; *cptr1 != '!';) offset = offset * 10 + *cptr1++ - '0';
+                    for (offset = 0; *thrown != '!';) offset = offset * 10 + *thrown++ - '0';
                     *offset_result = offset;
                     return true;
                 }
             } else {
                 /* another name: past it and its offset, to the next one */
-                while (*cptr1++ != '!') ;
-                while (*cptr1++ != '!') ;
-                if (*cptr1 == 0) return false;
-                cptr2 = catchtype + 1;
+                while (*thrown++ != '!') ;
+                while (*thrown++ != '!') ;
+                if (*thrown == 0) return false;
+                caught = catchtype + 1;
             }
         }
         return false;
     }
 
     /* pointers and references, level by level: the catch block may add const and volatile, not take them away */
-    while ((*cptr1 == 'P' || *cptr1 == 'R') && *cptr1 == *cptr2) {
-        cptr1++;
-        cptr2++;
+    while ((*thrown == 'P' || *thrown == 'R') && *thrown == *caught) {
+        thrown++;
+        caught++;
 
-        if (*cptr2 == 'C') {
-            if (*cptr1 == 'C') cptr1++;
-            cptr2++;
+        if (*caught == 'C') {
+            if (*thrown == 'C') thrown++;
+            caught++;
         }
-        if (*cptr1 == 'C') return false;
+        if (*thrown == 'C') return false;
 
-        if (*cptr2 == 'V') {
-            if (*cptr1 == 'V') cptr1++;
-            cptr2++;
+        if (*caught == 'V') {
+            if (*thrown == 'V') thrown++;
+            caught++;
         }
-        if (*cptr1 == 'V') return false;
+        if (*thrown == 'V') return false;
     }
 
     /* the type itself has to be the same */
-    for (; *cptr1 == *cptr2; cptr1++, cptr2++) if (*cptr1 == 0) return true;
+    for (; *thrown == *caught; thrown++, caught++) if (*thrown == 0) return true;
     return false;
 }
 

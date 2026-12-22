@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Utils {
-/* 8 bytes */
+/* Where a data pump takes its value from. 8 bytes. */
 class igDataPumpInterface : public igObject {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igDataPumpInterface)

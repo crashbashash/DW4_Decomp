@@ -7,6 +7,8 @@
 #define AU_ID_SD 0x0064732E
 #define AU_ID_SND 0x646E732E
 
+#define AU_NSMPL_UNKNOWN 0x7FFF0000
+
 /* AU header encodings */
 enum AuEncoding {
     AU_ENC_ULAW_8 = 1,
@@ -105,9 +107,9 @@ unsigned char *AU_GetInfo(unsigned char *buf, int len, int *sfreq, int *nch, int
     } else if (*fmt == ADXB_PCM_8) {
         *nsmpl = (int)size / ch;
     } else if (*fmt == ADXB_PCM_16) {
-        *nsmpl = (int)size / 2 / ch;
+        *nsmpl = (int)size / (int)sizeof(short) / ch;
     } else {
-        *nsmpl = 0x7FFF0000;
+        *nsmpl = AU_NSMPL_UNKNOWN;
     }
     return buf + ofst;
 }

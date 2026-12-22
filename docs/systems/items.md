@@ -145,4 +145,4 @@ Twelve tables in every language pack of [`AREA.AFS`](../engine/afs-archives.md#a
 A table is a `beDataBase` object. It has the names of its columns sorted by type (char, short, int, float, bool, text) and one long list of values for each type, line after line. A value's place is line * columns + column. The code asks by name, `getRecordInt(line, "HPMAX")`
 ([beDBManager.cpp](../../src/game/beDBManager.cpp)), and gets it from whichever of the number types has the column. A name that is in none gives 0; a line beyond the end is not noticed.
 
-To change a value on the disc, it has to be changed in all copies the game may load, one for each stage and language.
+To change a value on the disc, it has to be changed in all copies the game may load, one for each stage and language: [`make mod-tables`](../changing-the-game.md#changing-a-table-or-a-text) does that for the USA disc's.

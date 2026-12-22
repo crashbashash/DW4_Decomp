@@ -1,12 +1,13 @@
-bool g_igMediaFile_openNoticeIgnored;
-
 namespace Gap {
 namespace Core {
+/* What a buffer gets at most beyond the file. */
+enum { kLargestSpare = 0x100000 };
+
 /* A relative name is tried under each entry of the search path list until a medium opens it. A text file is read whole
  * into the buffer. */
 igResult igMediaFile::open(OpenMode mode)
 {
-    char path[512];
+    char path[kLongestPath];
 
     if (_isOpen == 1) {
         return g_resultFailure;
@@ -27,6 +28,7 @@ igResult igMediaFile::open(OpenMode mode)
     case kRead: case kReadBinary: case kDefaultOpenMode: _write = 0; _read = 1; break;
     }
     _bufSize = 0;
+    /* an inline that clears a string, its loop as retail has it */
     char *cursor = path;
     _bufPos = 0;
     unsigned int remaining = sizeof(path);
@@ -61,21 +63,16 @@ igResult igMediaFile::open(OpenMode mode)
         if (status == g_resultSuccess) break;
     }
     if (status == g_resultFailure) {
-        if (!g_igMediaFile_openNoticeIgnored) {
-            int answer = igReportDetail("Could not open file \"%s\".", _fileName.p);
-            if (answer != 1 && answer == 2) {
-                g_igMediaFile_openNoticeIgnored = 1;
-            }
-        }
+        IG_REPORT_ALWAYS(DETAIL, ("Could not open file \"%s\".", _fileName.p));
         if (_media != 0) {
             _media->deleteFile(_fileHandle);
             _media = 0;
         }
         return g_resultFailure;
     }
-    _media->seek(_fileHandle, 0, 2);
+    _media->seek(_fileHandle, 0, SCE_SEEK_END);
     _fileSize = _media->tell(_fileHandle);
-    _media->seek(_fileHandle, 0, 0);
+    _media->seek(_fileHandle, 0, SCE_SEEK_SET);
     if (!_isBinary) {
         fit(_fileSize);
         if (_fileSize > 0) {
@@ -142,12 +139,14 @@ void igMediaFile::fclose()
     close();
 }
 
+/* Makes the file `newSize` bytes long. A buffer that is too small is made larger, with as much again to spare but 1 MB at
+ * most. */
 void igMediaFile::fit(int newSize)
 {
     if (_bufSize < newSize) {
         int capacity = newSize * 2;
-        if (newSize > 0x100000) {
-            capacity = newSize + 0x100000;
+        if (newSize > kLargestSpare) {
+            capacity = newSize + kLargestSpare;
         }
         unsigned char *buffer = _fBuf;
         if (buffer != 0) {
@@ -172,7 +171,7 @@ int igMediaFile::fread(void *ptr, int size, int nElts)
         int elementsRead = bytesRead / size;
         int wholeBytes = elementsRead * size;
         if (bytesRead != wholeBytes) {
-            _media->seek(_fileHandle, wholeBytes - bytesRead, 1);
+            _media->seek(_fileHandle, wholeBytes - bytesRead, SCE_SEEK_CUR);
         }
         return elementsRead;
     }
@@ -209,7 +208,7 @@ int igMediaFile::fwrite(const void *ptr, int size, int nElts)
     }
     if (_isBinary == 1) {
         if (_openMode == kAppendBinary) {
-            _media->seek(_fileHandle, 0, 2);
+            _media->seek(_fileHandle, 0, SCE_SEEK_END);
         }
         return _media->write(_fileHandle, ptr, nElts * size) / size;
     }
@@ -229,7 +228,7 @@ int igMediaFile::fflush()
         return 0;
     }
     if (_write) {
-        _media->seek(_fileHandle, 0, 0);
+        _media->seek(_fileHandle, 0, SCE_SEEK_SET);
         _media->write(_fileHandle, _fBuf, _fileSize);
     }
     return 0;
@@ -239,8 +238,13 @@ int igMediaFile::fflush()
 
 static inline int isSpace(int character) { return _ctype_[character + 1] & _S; }
 
+/* What a piece of a format ends with, once that is known. */
+enum { kPieceAtEnd = 1, kPieceWithConversion };
+
 namespace Gap {
 namespace Core {
+/* Cuts `format` into pieces that end with one conversion each and scans them one after the other: a "%n" added to each
+ * tells how far the buffer was read. */
 int igMediaFile::fscanf(const char *format, ...) {
     if (_isBinary) {
         return -1;
@@ -259,7 +263,7 @@ int igMediaFile::fscanf(const char *format, ...) {
         int used = 0;
         while (!state) {
             if (i == length) {
-                state = 1;
+                state = kPieceAtEnd;
                 continue;
             }
             if (format[i] != '%') {
@@ -286,12 +290,12 @@ int igMediaFile::fscanf(const char *format, ...) {
                     piece[used++] = conversion;
                     i++;
                 }
-                state = 2;
+                state = kPieceWithConversion;
             }
         }
         piece[used] = 0;
         strcat(piece, "%n");
-        if (state == 1) {
+        if (state == kPieceAtEnd) {
             int consumed = 0;
             sscanf((const char *)_fBuf + _bufPos, piece, &consumed);
             _bufPos += consumed;
@@ -329,7 +333,7 @@ int igMediaFile::fprintf(char const *fmt, ...) {
 int igMediaFile::fgetc()
 {
     if (_isBinary) {
-        int character;
+        int character;    /* A bug of the original: the read sets only its low byte */
         unsigned int handle = _fileHandle;
         igMedia *media = _media;
         if (media->read(handle, &character, 1) != 0) {
@@ -412,26 +416,26 @@ int igMediaFile::fseek(int offset, int whence)
         if (_media->seek(_fileHandle, offset, whence) != 0) {
             return 0;
         }
-        int cur = ftell();
+        int position = ftell();
         switch (whence) {
-        case 0:
-            return -(cur != offset);
-        case 1:
-            return -(offset != cur - base);
-        case 2:
+        case SCE_SEEK_SET:
+            return -(position != offset);
+        case SCE_SEEK_CUR:
+            return -(offset != position - base);
+        case SCE_SEEK_END:
             return 0;
         default:
             return -1;
         }
     } else {
         switch (whence) {
-        case 0:
+        case SCE_SEEK_SET:
             _bufPos = offset;
             break;
-        case 1:
-            _bufPos = _bufPos + offset;
+        case SCE_SEEK_CUR:
+            _bufPos += offset;
             break;
-        case 2:
+        case SCE_SEEK_END:
             _bufPos = _fileSize + offset;
             break;
         default:

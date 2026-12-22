@@ -18,7 +18,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Attrs {
-/* 48 bytes */
+/* Something to draw: vertices, their indices, and the kind and number of the primitives. 48 bytes. */
 class igGeometryAttr : public igVisualAttribute {
 public:
     igSmartPointer<igVertexArray> _vertexArray;    /* +12 */

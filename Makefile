@@ -45,8 +45,8 @@ else
 BUILD  := build/$(GAMEID)
 ASM    := $(BUILD)/asm
 CONFIG := $(BUILD)/config
-# PROGRESS.md and docs/progress.json describe the USA version
-PROGRESS := @:
+# PROGRESS.md and docs/progress.json describe the USA version; another one records its result for their table
+PROGRESS := python3 tools/progress.py --record-version
 endif
 
 ASM_SRC := $(wildcard $(ASM)/*.s)
@@ -66,7 +66,7 @@ export MWCIncludes := $(SRC_DIR)
 # of every pushed commit. The stamp never changes a target's verdict.
 STAMP := python3 tools/gate_stamp.py
 
-.PHONY: iso mod mod-check mod-iso all symbols tables asm asm-ensure executable objdiff objs objs-build check report verify link progress clean help rules hygiene check-fresh link-fresh struct-report inventory-check lua-roundtrip readable-check readable-baseline toolchain
+.PHONY: iso mod mod-check mod-iso mod-data mod-tables mod-pictures all symbols tables asm asm-ensure executable objdiff objs objs-build check report verify link progress clean help rules hygiene check-fresh link-fresh struct-report inventory-check lua-roundtrip readable-check readable-baseline toolchain lint
 
 # The default target builds AND compares, the way a matching build should: a plain
 # `make` answers "does this tree still reproduce retail?". `make objs` is the
@@ -85,12 +85,16 @@ help:
 	@echo "make progress — regenerate PROGRESS.md + docs/progress.json (no game or compiler needed)"
 	@echo "make readable-check — fail if more matched functions fail the readability test than config/readable-baseline.tsv records"
 	@echo "make readable-baseline — record the functions that fail (a rise needs tools/readable.py --baseline --allow-increase)"
+	@echo "make lint [SRC=src/<file>] — what the comparison cannot see: clang reads the source and fails on what it cannot compile and on a finding without a reason in config/lint-reasons.tsv (needs clang)"
 	@echo "make reflected-check — compare the class headers with retail: one line for each field or class of another offset or size"
 	@echo "make struct-report — report (not a gate) local struct views that disagree with each other or with the class headers"
 	@echo "make link     — relink the whole section (the compiled source, and retail bytes for data no source defines) and compare"
 	@echo "make iso [DISC=path] — publishing step, not part of the build: the relinked executable in a copy of your disc, in build/$(GAMEID)/"
 	@echo "make mod      — build the changed game into $(BUILD)/mod/ and say what differs from the original (docs/changing-the-game.md)"
-	@echo "make mod-iso [DISC=path] — the changed game in a copy of your disc, in $(BUILD)/mod/"
+	@echo "make mod-iso [DISC=path] — the changed game with the changed scripts of lua/ and files of tables/ and pictures/ in a copy of your disc, in $(BUILD)/mod/"
+	@echo "make mod-tables [DISC=path] — the game's tables and texts from your disc into tables/, to edit"
+	@echo "make mod-pictures [DISC=path] — the game's pictures from your disc as PNG files into pictures/, to paint"
+	@echo "make mod-data [DISC=path] — the changed scripts, tables and pictures alone, with the program that is on the disc: needs no compiler but luac"
 	@echo "make mod-check — the same, and fail unless unchanged source gave the original's bytes"
 	@echo "make hygiene — fail on host-identifying details in the tree (docs/host-details-policy.md), function names in method documents, VU assembly outside its one folder, a declaration of a symbol nothing defines or uses, or a stale data/levers.jsonl or config/SLUS-20836/compiler-names.tsv"
 	@echo "make inventory-check — fail if code the symbol map does not own grew past the recorded debt, or data/inventory-scan.tsv is stale"
@@ -213,6 +217,10 @@ verify: toolchain executable
 	@test -n "$(SRC)" || { echo "usage: make verify SRC=src/game/beSwitchCtrl.cpp"; exit 2; }
 	@python3 tools/compare.py "$(SRC)" $(if $(VA),--address $(VA))
 
+# clang over the source, for one version (tools/lint.py). Optional: nothing else needs clang.
+lint:
+	@python3 tools/lint.py $(SRC)
+
 # --- the relink: every layout unit -> objects -> one section -> compare --------
 # Uses GNU ld with a generated script (one address per unit is NOT used: ld treats
 # `.` inside a section as offset from its start). Needs -G0 and _gp, both for the
@@ -239,6 +247,15 @@ mod-check: toolchain executable
 
 mod-iso: mod
 	python3 tools/mod_iso.py --version $(GAMEID) $(if $(DISC),--disc "$(DISC)")
+
+mod-data:
+	python3 tools/mod_iso.py --version $(GAMEID) --data-only $(if $(DISC),--disc "$(DISC)")
+
+mod-tables:
+	python3 tools/mod_tables.py --version $(GAMEID) $(if $(DISC),--disc "$(DISC)")
+
+mod-pictures:
+	python3 tools/mod_pictures.py --version $(GAMEID) $(if $(DISC),--disc "$(DISC)")
 
 link-fresh: toolchain executable tables
 	@$(STAMP) start link

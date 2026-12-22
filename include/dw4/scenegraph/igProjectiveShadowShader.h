@@ -27,7 +27,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 240 bytes */
+/* Draws the shadow of some nodes into a texture and projects it onto others. 240 bytes. */
 class igProjectiveShadowShader : public igGroup {
 public:
     igVec3f _lightPos;                             /* +32 */

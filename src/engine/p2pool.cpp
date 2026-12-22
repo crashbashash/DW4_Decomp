@@ -336,8 +336,10 @@ static inline void p2FreePoolBlocks(T *record, int records) {
     Memory_FreeToSelector(blocks, kIGMemoryPoolHandleTemporaryID);
 }
 
-/* Releases every block of a kind. The block allocations are gathered first, from the first record of
- * each block on the free lists, into a temporary array. The callers pass 0 for `unused`; nothing reads it. */
+/* Releases the blocks of one kind of record. The first record of each block knows its allocation; those on the free
+ * list, for the state cache also those in the cache, are gathered in a temporary array first. Of the DMA packets only the
+ * number or the size is reset, and the multipass records are not released. The callers pass 0 for `unused`; nothing
+ * reads it. */
 void p2FreePool(unsigned int type, int unused) {
     switch (type) {
     case P2_POOL_STATE_CACHE: {
@@ -406,6 +408,7 @@ void p2FreePool(unsigned int type, int unused) {
     case P2_POOL_DMA_BUFFER_GIF:
         p2DmaPacketCount[type] = -1;
         return;
+    /* A bug of the original: the sizes of VIF1's and the GIF's packets are not reset, VIF0's is three times. */
     case P2_POOL_DMA_BUFFER_VIF0_SIZE:
     case P2_POOL_DMA_BUFFER_VIF1_SIZE:
     case P2_POOL_DMA_BUFFER_GIF_SIZE:

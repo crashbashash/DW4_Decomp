@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Core {
-/* 24 bytes */
+/* The pools a program starts with, as its registry file describes them. 24 bytes. */
 class igMemoryPoolContextInfo : public igInfo {
 public:
     igSmartPointer<igMemoryPoolInfoList> _memoryPoolInfos; /* +20 */

@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 16 bytes */
+/* Whether figures are shown as skeletons, alone or with their skins. 16 bytes. */
 class igActorManagerParams : public igModel {
 public:
     bool _skelOnly;                                /* +12 */

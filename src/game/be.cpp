@@ -14,22 +14,15 @@
 #include "dw4/game/beSystem.h"
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/lua/igLuaState.h"
-#include "dw4/core/igSmartPointer.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/game/beDemoManager.h"
-#include "dw4/game/ndmw/listSet.h"
 #include "dw4/support/ClassRegistration.h"
 #include "dw4/game/be.h"
-#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igStringRef.h"
-#include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/game/country.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igMemory.h"
-#include "dw4/game/beMemoryPool.h"
-#include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igStringObj.h"
 #include "dw4/datapump/igUtils.h"
@@ -243,7 +236,7 @@ extern char g_playerPosStrBuffer[64];
 
 
 /* The Lua functions `be` hands the binding, with the argument codes of each. */
-/* 116 functions share 109 names: overloads bind under one. */
+/* 116 functions share 107 names: overloads bind under one. The other two names of the table, Bec and be, are used by no function. */
 const int LUA_API_FUNCTION_COUNT = 116;
 
 const char *g_luaApiFunctionNames[109] = {
@@ -977,7 +970,7 @@ int SYSgetGateStageNo(void) {
 /* The four functions below ask the game RAM for something a player owns or change it (message CTRLITEM): devices, disks, key items and
  * bits. The commands are SET, CLR, IS, ISMAX, ISEQUIP, GET and ADD; not every kind knows all. The message always has the same form: the
  * kind, the command, an item database (devices only), then the player, the item, a device's upgrade, and a device's pockets or an
- * amount. */
+ * amount. A request for bits has its amount in the item's place; what a kind does not use is 0. */
 bool SYSctlDeviceFolder(const char *command, int playerIndex, const char *database, int itemNo, int upgrade, int pockets) {
     g_beMessenger->selectGroup("GAMERAM");
     g_beMessenger->appendString("DEVICE");
@@ -1004,6 +997,9 @@ bool SYSctlDiskFolder(const char *command, int playerIndex, int diskNo, int amou
     return g_beMessenger->getBool(0);
 }
 
+/* For scripts: one of the twelve key items, which the party has or has not. `command` is "SET", "CLR" or "IS"; the answer is
+ * whether it could be done, or for IS whether they have it. The empty string and the zeros stand for the item's table, the
+ * player and the values that CTRLITEM needs for other folders only. */
 bool SYSctlFlagFolder(const char *command, int keyItemNo) {
     g_beMessenger->selectGroup("GAMERAM");
     g_beMessenger->appendString("FLAG");
@@ -1017,6 +1013,8 @@ bool SYSctlFlagFolder(const char *command, int keyItemNo) {
     return g_beMessenger->getBool(0);
 }
 
+/* For scripts: a player's bits, the money. `command` is "SET", "ADD" (a negative amount takes some away) or "GET"; only GET has
+ * an answer, the bits the player has. */
 int SYSctlBit(const char *command, int playerIndex, int amount) {
     g_beMessenger->selectGroup("GAMERAM");
     g_beMessenger->appendString("BIT");
@@ -1156,7 +1154,8 @@ void Lua_sd_OptionalArg(const char *args) {
         if (strlen(in) > sizeof(buffer)) {
             in[sizeof(buffer) - 1] = 0;
         }
-        /* A bug of the original: the parts are not counted, and a text of exactly 1024 characters ends past the buffer. */
+        /* A bug of the original: nothing keeps the parts within the 12 there is room for, and a text of exactly 1024 characters ends past the
+         * buffer. */
         partCount = 0;
         out = buffer;
         parts[partCount++] = out;
@@ -1952,8 +1951,7 @@ int BLPgetDamageRank(int hpLeft, int damage) {
     return rank;
 }
 
-/* E2PSTUNTIME. `scriptArg1`/`scriptArg2` are appended unchanged; the reply's first integer is the
- * stun duration. */
+/* How long a player is stunned by the hit: FIGHTCALC's E2PSTUNTIME. */
 int BLPgetStunTime(int damage, int hitKind) {
     igObject *baseWork = enemyWork(g_hitterInfoName, g_bltShootRamNo);
     askFight("E2PSTUNTIME");

@@ -1,6 +1,7 @@
 namespace Gap {
 namespace Core {
-
+/* Its strings lie in containers of 16 KB, and a list with room for 1024 of them at first finds them again; all from the
+ * pool for strings, or from the current one before there is any. */
 igInternalStringPool::igInternalStringPool() : _items(0), _storage(0), _poolSize(0x4000), _memoryPool(0) {
     igMemoryPool *pool = _memoryPool;
     pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleString);
@@ -29,7 +30,6 @@ void igInternalStringPool::removeStringPool() {
 /* The interned copy of `string`, with a reference for the caller. */
 const char *igInternalStringPool::setString(const char *string)
 {
-
     if (string == 0) {
         return 0;
     }

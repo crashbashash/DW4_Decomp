@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 44 bytes */
+/* A reference to an image file outside the .igb file. 44 bytes. */
 class igExternalImageEntry : public igExternalDirEntry {
 public:
     IG_OBJECT_DEFINE(igExternalImageEntry)

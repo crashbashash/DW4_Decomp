@@ -222,7 +222,9 @@ static int _sceSifCmdIntrHdlr(int channel)
     volatile sceSifCmdHdr *hdr = _data_table.pktbuf;
     quadword *src;
     sceSifCmdHandler func;
-    int n; /* the packet size, its quadword count, then the command index */
+    /* the packet size, its quadword count, then the command index (matching construct: as two variables 14 words
+     * differ) */
+    int n;
     int i;
 
     if ((n = hdr->psize) == 0) {

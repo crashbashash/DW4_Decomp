@@ -11,7 +11,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 32 bytes */
+/* One element of a look: its shape, its colours, and how it is fitted. 32 bytes. */
 class igDefaultAspectElement : public igObject {
 public:
     enum FIT_MODE { LEFT_ALIGN, CENTER, RIGHT_ALIGN, FIT_TO_PARENT };

@@ -94,10 +94,10 @@ sprite:
     ADD.xyzw VF00, VF00, VF19               FCOR flag, ALL_BOTTOM_2
 
     ADD.xyzw VF00, VF00, VF09               IBNE flag, VI00, nextSprite
-    ADD.xyzw VF00, VF00, VF03               FCOR flag, ALL_FAR_2
+    ADD.xyzw VF00, VF00, VF03               FCOR flag, LAST_FAR
 
     NOP                                     IBNE flag, VI00, nextSprite
-    NOP                                     FCOR flag, ALL_NEAR_2
+    NOP                                     FCOR flag, LAST_NEAR
 
     CLIPw.xyzw view0, corner0               IBNE flag, VI00, nextSprite
     CLIPw.xyzw view1, corner1               NOP

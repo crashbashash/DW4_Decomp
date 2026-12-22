@@ -13,9 +13,7 @@
 #include "dw4/game/ndmw/beNDMWTitle2.h"
 #include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/game/country.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/game/beMemoryPool.h"
-#include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include "dw4/game/stateSteps.h"
 
@@ -33,8 +31,9 @@ enum TitleState {
     TitleStateFadeOut = 7,
     TitleStateLoadHandoff = 8
 };
-/* The steps of each state, _st1, and of the steps that have more than two of their own, _st2 and _st3. The small switches that are left with 0
- * and 1 all do the same: 0 starts a model's motion, 1 waits for its end. */
+/* The steps of each state, _st1, and of the steps that have more than two of their own, _st2 and _st3. Most of the small switches that are left
+ * with 0 and 1 do the same: 0 starts a model's motion, 1 waits for its end. While the options are edited 0 reads the pad, and 1 also writes the
+ * texts anew; at the way on to beNDMWLoadCtrl2 0 sends the message and 1 does nothing more. */
 enum LogoStep { LOGO_BEGIN = 0, LOGO_SHOW = 1, LOGO_PRESS_START = 2 };
 enum PressStartStep { PRESS_START_OPEN = 0, PRESS_START_WAIT = 1, PRESS_START_PRESSED = 2 };
 enum TimeoutStep { TIMEOUT_FADE_OUT = 1000, TIMEOUT_WAIT = 1001, TIMEOUT_LEAVE = 1002, TIMEOUT_LEFT = 1003 }; /* nobody presses Start: back to the publishers' logos */
@@ -46,11 +45,14 @@ enum RestartStep { RESTART_FADE_OUT = 0, RESTART_WAIT = 1, RESTART_LEAVE = 2, RE
 enum GameMenuRow { ROW_GAME_START = 0, ROW_OPTION = 1 };
 enum GameMenuNext { NEXT_STAY = 0, NEXT_GAME = 1, NEXT_OPTIONS = 2, NEXT_LOGO = 3 };
 /* Options window rows, "OPTION"._ctrlPos. Row 0 edits _comConf, row 1 _lightConf and row 2 the
- * country (only with _selLang != 0); row 3 confirms. */
+ * country (only with _selLang != LANGUAGES_NONE); row 3 confirms. */
 enum OptionRow { OptionRowCamera = 0, OptionRowLight = 1, OptionRowCountry = 2, OptionRowOk = 3 };
+/* Which languages the option window offers (_selLang). No version uses the last. */
+enum OptionLanguages { LANGUAGES_NONE, LANGUAGES_EUROPEAN, LANGUAGES_ALL };
+/* The camera and the light have two settings each, 0 and 1. */
+enum { LAST_SETTING = 1 };
 /* Takes the camera and light settings the GAMERAM record holds, or the country's own when nothing is saved yet: the
- * light starts at 0 in Japan and at 1 elsewhere. _selLang says which languages the option window offers: 0 none, 1 the
- * European ones, 2 all seven, which no version uses. */
+ * light starts at 0 in Japan and at 1 elsewhere. _selLang says which languages the option window offers. */
 void beNDMWTitle2Option::initSettings(beMessenger *messenger) {
 
     _messenger = messenger;
@@ -61,10 +63,10 @@ void beNDMWTitle2Option::initSettings(beMessenger *messenger) {
         _lightConf = commonSettings->searchInt("LIGHTMODE")->_data;
         switch (g_country) {
         case COUNTRY_JAPAN:
-            _selLang = 0;
+            _selLang = LANGUAGES_NONE;
             break;
         case COUNTRY_USA:
-            _selLang = 0;
+            _selLang = LANGUAGES_NONE;
             break;
         case COUNTRY_ENGLAND:
         case COUNTRY_FRANCE:
@@ -72,7 +74,7 @@ void beNDMWTitle2Option::initSettings(beMessenger *messenger) {
         case COUNTRY_GERMANY:
         case COUNTRY_SPAIN:
         default:
-            _selLang = 1;
+            _selLang = LANGUAGES_EUROPEAN;
             break;
         }
     } else {
@@ -80,11 +82,11 @@ void beNDMWTitle2Option::initSettings(beMessenger *messenger) {
         switch (g_country) {
         case COUNTRY_JAPAN:
             _lightConf = 0;
-            _selLang = 0;
+            _selLang = LANGUAGES_NONE;
             break;
         case COUNTRY_USA:
             _lightConf = 1;
-            _selLang = 0;
+            _selLang = LANGUAGES_NONE;
             break;
         case COUNTRY_ENGLAND:
         case COUNTRY_FRANCE:
@@ -93,7 +95,7 @@ void beNDMWTitle2Option::initSettings(beMessenger *messenger) {
         case COUNTRY_SPAIN:
         default:
             _lightConf = 1;
-            _selLang = 1;
+            _selLang = LANGUAGES_EUROPEAN;
             break;
         }
     }
@@ -135,7 +137,7 @@ static inline void publishLanguage(beNDMWLoadIntf2TextOrder *text, int country) 
 static inline void optionUp(beNDMWTitle2Option *option, beNDMWLoadIntf2ComMdlCtrl *models, beNDMWTitle2CtrlData *ctrl) {
     int row = option->_ctrlPos;
     switch (option->_selLang) {
-    case 0:
+    case LANGUAGES_NONE:
         if (row == OptionRowOk) {
             row = OptionRowLight;
             models->play(0, "j_optioncursor11", "SQ_MOVE", 1);
@@ -146,8 +148,8 @@ static inline void optionUp(beNDMWTitle2Option *option, beNDMWLoadIntf2ComMdlCtr
             nextSubStep(ctrl);
         }
         break;
-    case 1:
-    case 2:
+    case LANGUAGES_EUROPEAN:
+    case LANGUAGES_ALL:
         row -= 1;
         if (row < 0) {
             row = 0;
@@ -163,7 +165,7 @@ static inline void optionUp(beNDMWTitle2Option *option, beNDMWLoadIntf2ComMdlCtr
 static inline void optionDown(beNDMWTitle2Option *option, beNDMWLoadIntf2ComMdlCtrl *models, beNDMWTitle2CtrlData *ctrl) {
     int row = option->_ctrlPos;
     switch (option->_selLang) {
-    case 0:
+    case LANGUAGES_NONE:
         if (row + 1 == OptionRowCountry) {
             row = OptionRowOk;
             models->play(0, "j_optioncursor11", "SQ_MOVE", 1);
@@ -171,8 +173,8 @@ static inline void optionDown(beNDMWTitle2Option *option, beNDMWLoadIntf2ComMdlC
             break;
         }
         /* fall through */
-    case 1:
-    case 2:
+    case LANGUAGES_EUROPEAN:
+    case LANGUAGES_ALL:
         row += 1;
         if (row > OptionRowOk) {
             row = OptionRowOk;
@@ -189,43 +191,43 @@ static inline void optionRight(beNDMWTitle2Option *option, beNDMWLoadIntf2ComMdl
     switch (option->_ctrlPos) {
     case OptionRowCamera: {
         models->play(0, "j_optioncursor12", "SQ_LINERT00", 1);
-        int nextComConf = option->_dispComConf + 1;
-        if (nextComConf > 1) {
-            nextComConf = 0;
+        int nextCamera = option->_dispComConf + 1;
+        if (nextCamera > LAST_SETTING) {
+            nextCamera = 0;
         }
-        option->_dispComConf = nextComConf;
+        option->_dispComConf = nextCamera;
         nextSubStep(ctrl);
         break;
     }
     case OptionRowLight: {
         models->play(0, "j_optioncursor12", "SQ_LINERT01", 1);
-        int nextLightConf = option->_dispLightConf + 1;
-        if (nextLightConf > 1) {
-            nextLightConf = 0;
+        int nextLight = option->_dispLightConf + 1;
+        if (nextLight > LAST_SETTING) {
+            nextLight = 0;
         }
-        option->_dispLightConf = nextLightConf;
+        option->_dispLightConf = nextLight;
         nextSubStep(ctrl);
         break;
     }
     case OptionRowCountry:
         models->play(0, "j_optioncursor12", "SQ_LINERT02", 1);
         switch (option->_selLang) {
-        case 1: {
-            int nextCountryLang1 = option->_dispCountryConf + 1;
-            if (nextCountryLang1 > COUNTRY_SPAIN) {
-                nextCountryLang1 = COUNTRY_ENGLAND;
+        case LANGUAGES_EUROPEAN: {
+            int nextCountry = option->_dispCountryConf + 1;
+            if (nextCountry > COUNTRY_SPAIN) {
+                nextCountry = COUNTRY_ENGLAND;
             }
-            if (VERSION >= VERSION_EUR && nextCountryLang1 == COUNTRY_FRANCE) nextCountryLang1 = COUNTRY_ITALY;
-            option->_dispCountryConf = nextCountryLang1;
+            if (VERSION >= VERSION_EUR && nextCountry == COUNTRY_FRANCE) nextCountry = COUNTRY_ITALY;
+            option->_dispCountryConf = nextCountry;
             break;
         }
-        case 2: {
-            int nextCountryLang2 = option->_dispCountryConf + 1;
-            if (nextCountryLang2 > COUNTRY_SPAIN) {
-                nextCountryLang2 = COUNTRY_JAPAN;
+        case LANGUAGES_ALL: {
+            int nextCountry = option->_dispCountryConf + 1;
+            if (nextCountry > COUNTRY_SPAIN) {
+                nextCountry = COUNTRY_JAPAN;
             }
-            if (VERSION >= VERSION_EUR && nextCountryLang2 == COUNTRY_FRANCE) nextCountryLang2 = COUNTRY_ITALY;
-            option->_dispCountryConf = nextCountryLang2;
+            if (VERSION >= VERSION_EUR && nextCountry == COUNTRY_FRANCE) nextCountry = COUNTRY_ITALY;
+            option->_dispCountryConf = nextCountry;
             break;
         }
         }
@@ -240,43 +242,43 @@ static inline void optionLeft(beNDMWTitle2Option *option, beNDMWLoadIntf2ComMdlC
     switch (option->_ctrlPos) {
     case OptionRowCamera: {
         models->play(0, "j_optioncursor12", "SQ_LINELF00", 1);
-        int prevComConf = option->_dispComConf - 1;
-        if (prevComConf < 0) {
-            prevComConf = 1;
+        int previousCamera = option->_dispComConf - 1;
+        if (previousCamera < 0) {
+            previousCamera = LAST_SETTING;
         }
-        option->_dispComConf = prevComConf;
+        option->_dispComConf = previousCamera;
         nextSubStep(ctrl);
         break;
     }
     case OptionRowLight: {
         models->play(0, "j_optioncursor12", "SQ_LINELF01", 1);
-        int prevLightConf = option->_dispLightConf - 1;
-        if (prevLightConf < 0) {
-            prevLightConf = 1;
+        int previousLight = option->_dispLightConf - 1;
+        if (previousLight < 0) {
+            previousLight = LAST_SETTING;
         }
-        option->_dispLightConf = prevLightConf;
+        option->_dispLightConf = previousLight;
         nextSubStep(ctrl);
         break;
     }
     case OptionRowCountry:
         models->play(0, "j_optioncursor12", "SQ_LINELF02", 1);
         switch (option->_selLang) {
-        case 1: {
-            int prevCountryLang1 = option->_dispCountryConf - 1;
-            if (prevCountryLang1 < COUNTRY_ENGLAND) {
-                prevCountryLang1 = COUNTRY_SPAIN;
+        case LANGUAGES_EUROPEAN: {
+            int previousCountry = option->_dispCountryConf - 1;
+            if (previousCountry < COUNTRY_ENGLAND) {
+                previousCountry = COUNTRY_SPAIN;
             }
-            if (VERSION >= VERSION_EUR && prevCountryLang1 == COUNTRY_FRANCE) prevCountryLang1 = COUNTRY_ENGLAND;
-            option->_dispCountryConf = prevCountryLang1;
+            if (VERSION >= VERSION_EUR && previousCountry == COUNTRY_FRANCE) previousCountry = COUNTRY_ENGLAND;
+            option->_dispCountryConf = previousCountry;
             break;
         }
-        case 2: {
-            int prevCountryLang2 = option->_dispCountryConf - 1;
-            if (prevCountryLang2 < COUNTRY_JAPAN) {
-                prevCountryLang2 = COUNTRY_SPAIN;
+        case LANGUAGES_ALL: {
+            int previousCountry = option->_dispCountryConf - 1;
+            if (previousCountry < COUNTRY_JAPAN) {
+                previousCountry = COUNTRY_SPAIN;
             }
-            if (VERSION >= VERSION_EUR && prevCountryLang2 == COUNTRY_FRANCE) prevCountryLang2 = COUNTRY_ENGLAND;
-            option->_dispCountryConf = prevCountryLang2;
+            if (VERSION >= VERSION_EUR && previousCountry == COUNTRY_FRANCE) previousCountry = COUNTRY_ENGLAND;
+            option->_dispCountryConf = previousCountry;
             break;
         }
         }
@@ -539,7 +541,7 @@ void beNDMWTitle2::updateRam(beBaseInfoRam *infoRam) {
         switch (ctrl->_st1) {
         case OPTIONS_OPEN:
             switch (ctrl->_st2) {
-            case 0:
+            case 0: {
                 if (option->_comConf == 0) {
                     option->_dispComConf = 0;
                 } else {
@@ -563,11 +565,11 @@ void beNDMWTitle2::updateRam(beBaseInfoRam *infoRam) {
                 case COUNTRY_SPAIN: option->_dispCountryConf = COUNTRY_SPAIN; break;
                 }
                 switch (option->_selLang) {
-                case 0:
+                case LANGUAGES_NONE:
                     models->start(0, "j_optionwin02", "SQ_BOPEN", 1);
                     break;
-                case 1:
-                case 2:
+                case LANGUAGES_EUROPEAN:
+                case LANGUAGES_ALL:
                     models->start(0, "j_optionwin02", "SQ_AOPEN", 1);
                     break;
                 }
@@ -577,10 +579,11 @@ void beNDMWTitle2::updateRam(beBaseInfoRam *infoRam) {
                 option->_isOK = false;
                 nextSubStep(ctrl);
                 break;
+            }
             case 1:
                 if (models->isOpenQueueEmpty() == 1) {
                     text->publishIdLines(LOAD_MSG_OPTION_LABELS, 0);
-                    if (option->_selLang != 0) {
+                    if (option->_selLang != LANGUAGES_NONE) {
                         text->publishIdLines(LOAD_MSG_OPTION_LANGUAGE_LABEL, 0);
                         publishLanguage(text, option->_dispCountryConf);
                     }
@@ -682,7 +685,7 @@ void beNDMWTitle2::updateRam(beBaseInfoRam *infoRam) {
                         }
                         break;
                     }
-                    if (option->_selLang != 0) {
+                    if (option->_selLang != LANGUAGES_NONE) {
                         text->publishIdLines(LOAD_MSG_OPTION_LANGUAGE_LABEL, 0);
                         publishLanguage(text, option->_dispCountryConf);
                     }
@@ -729,13 +732,13 @@ void beNDMWTitle2::updateRam(beBaseInfoRam *infoRam) {
                     models->close(0, "j_optioncursor12", "SQ_CLOSE", 1);
                     break;
                 }
-                text->publishLineListOnly(LOAD_MSG_OPTION_LABELS);
-                if (option->_selLang != 0) {
-                    text->publishLineListOnly(LOAD_MSG_OPTION_LANGUAGE_LABEL);
-                    text->publishLineListOnly(LOAD_MSG_OPTION_SPANISH);
+                text->clearIdLines(LOAD_MSG_OPTION_LABELS);
+                if (option->_selLang != LANGUAGES_NONE) {
+                    text->clearIdLines(LOAD_MSG_OPTION_LANGUAGE_LABEL);
+                    text->clearIdLines(LOAD_MSG_OPTION_SPANISH);
                 }
-                text->publishLineListOnly(LOAD_MSG_OPTION_CAMERA_NEAR);
-                text->publishLineListOnly(LOAD_MSG_OPTION_LIGHT_HARD);
+                text->clearIdLines(LOAD_MSG_OPTION_CAMERA_NEAR);
+                text->clearIdLines(LOAD_MSG_OPTION_LIGHT_HARD);
                 nextSubStep(ctrl);
                 break;
             case 1:

@@ -16,7 +16,8 @@ static unsigned int sfply_last_hnctrl_wksiz = 0;
 static void (*sfply_vbin_nest)(SfdPly *hn, SfdFrameInfo *frm) = 0;
 
 #define COND_TBL_MARK 0x5A5A5A5A
-#define HN_WORK_MIN (sizeof(SfdPly) + 32) /* the handle begins at a multiple of 32 */
+#define HN_ALIGN 32
+#define HN_WORK_MIN (sizeof(SfdPly) + HN_ALIGN) /* the handle begins at a multiple of it */
 
 /* The conditions a new handle starts with; those left out are 0. */
 const int SFPLY_cond_dfl[SFD_COND_NUM + 4] = {
@@ -390,36 +391,38 @@ void sfply_AdjustPrepEnd(SfdPly *hn) {
     sfply_AdjustEtrg(hn);
 }
 
+/* Before the start: a stream of which nothing has come by now is not played. The seek record is told which are. */
 void sfply_FixAvPlay(SfdPly *hn) {
-    int *c = hn->cond;
-    if (c[SFD_COND_VIDEO] == 1 && SFBUF_GetWTot(hn, SFD_BUF_VIDEO) == 0 && SFBUF_GetRTot(hn, SFD_BUF_VIDEO) == 0) {
-        c[SFD_COND_VIDEO] = 0;
+    int *cond = hn->cond;
+    if (cond[SFD_COND_VIDEO] == 1 && SFBUF_GetWTot(hn, SFD_BUF_VIDEO) == 0 && SFBUF_GetRTot(hn, SFD_BUF_VIDEO) == 0) {
+        cond[SFD_COND_VIDEO] = 0;
     }
-    if (c[SFD_COND_AUDIO] == 1 && SFBUF_GetWTot(hn, SFD_BUF_AUDIO) == 0 && SFBUF_GetRTot(hn, SFD_BUF_AUDIO) == 0) {
-        c[SFD_COND_AUDIO] = 0;
+    if (cond[SFD_COND_AUDIO] == 1 && SFBUF_GetWTot(hn, SFD_BUF_AUDIO) == 0 && SFBUF_GetRTot(hn, SFD_BUF_AUDIO) == 0) {
+        cond[SFD_COND_AUDIO] = 0;
     }
-    SFSEE_FixAvPlay(hn, c[SFD_COND_VIDEO], c[SFD_COND_AUDIO]);
+    SFSEE_FixAvPlay(hn, cond[SFD_COND_VIDEO], cond[SFD_COND_AUDIO]);
 }
 
+/* The clock cannot be a stream that is not played: without audio it is the V-sync, without video the audio. */
 void sfply_AdjustSyncMode(SfdPly *hn) {
-    int *c = hn->cond;
-    if (c[SFD_COND_AUDIO] == 0 && c[SFD_COND_SYNCMODE] == SFD_SYNCMODE_AUDIO) {
+    int *cond = hn->cond;
+    if (cond[SFD_COND_AUDIO] == 0 && cond[SFD_COND_SYNCMODE] == SFD_SYNCMODE_AUDIO) {
         SFSET_SetCond(hn, SFD_COND_SYNCMODE, SFD_SYNCMODE_VSYNC);
     }
-    if (c[SFD_COND_VIDEO] == 0 && c[SFD_COND_SYNCMODE] == SFD_SYNCMODE_VSYNC) {
+    if (cond[SFD_COND_VIDEO] == 0 && cond[SFD_COND_SYNCMODE] == SFD_SYNCMODE_VSYNC) {
         SFSET_SetCond(hn, SFD_COND_SYNCMODE, SFD_SYNCMODE_AUDIO);
     }
 }
 
 /* A movie of one kind ends with that kind's output, whatever SFD_COND_ETRG says. */
 void sfply_AdjustEtrg(SfdPly *hn) {
-    int *c = hn->cond;
+    int *cond = hn->cond;
     unsigned int streams; /* 1 audio, 2 video */
     int etrg;
     streams = 0;
-    if (c[SFD_COND_AUDIO] == 1)
+    if (cond[SFD_COND_AUDIO] == 1)
         streams = 1;
-    if (c[SFD_COND_VIDEO] == 1)
+    if (cond[SFD_COND_VIDEO] == 1)
         streams |= 2;
     switch (streams) {
     case 1:
@@ -460,8 +463,9 @@ int sfply_StatStby(SfdPly *hn) {
     return st;
 }
 
-/* The next state of a handle that plays: it stays there until the end is reached or asked for. (sfply_ChkFin and sfply_ChkBpa
- * set hn->stat themselves.) */
+/* The next state of a handle that plays: it stays there until the end is asked for, by the application or by sfply_ChkFin,
+ * which finds the movie's. sfply_ChkBpa pauses it while data is missing. After an error in one of the two the state is left
+ * as it is. */
 int sfply_StatPlay(SfdPly *hn) {
     int req;
     int st;
@@ -485,13 +489,15 @@ int sfply_StatFin(SfdPly *hn) {
     return hn->stat;
 }
 
+/* Whether the clock may start. When the application decides about drawing it waits for the first frame shown (SFD_OutDispSync),
+ * but not longer than the drawing lead, and not when the movie is over already. */
 int sfply_IsStartSync(SfdPly *hn) {
-    int *c = hn->cond;
+    int *cond = hn->cond;
     SfdTim *tim = &hn->tim;
-    if (c[SFD_COND_USR_DRAW_TIME] == 0) return 1;
-    if (c[SFD_COND_VIDEO] == 0) return 1;
+    if (cond[SFD_COND_USR_DRAW_TIME] == 0) return 1;
+    if (cond[SFD_COND_VIDEO] == 0) return 1;
     if (tim->disp_sync_cnt != 0) return 1;
-    if (tim->wait_time >= c[SFD_COND_DRAW_LEAD]) return 1;
+    if (tim->wait_time >= cond[SFD_COND_DRAW_LEAD]) return 1;
     return sfply_IsEtrg(hn) != 0;
 }
 
@@ -601,14 +607,15 @@ int sfply_ChkFin(SfdPly *hn) {
     return 0;
 }
 
+/* Whether the application's end time (SFD_COND_ETIME) is reached. */
 int sfply_IsEtime(SfdPly *hn) {
-    int *c = hn->cond;
+    int *cond = hn->cond;
     int time;
     int unit;
     int etime;
     int etunit;
-    etime = c[SFD_COND_ETIME];
-    etunit = c[SFD_COND_ETUNIT];
+    etime = cond[SFD_COND_ETIME];
+    etunit = cond[SFD_COND_ETUNIT];
     if (etime == SFD_ETIME_NONE) {
         return 0;
     }
@@ -619,13 +626,14 @@ int sfply_IsEtime(SfdPly *hn) {
     return UTY_CmpTime(time, unit, etime, etunit) == 0;
 }
 
+/* Whether the outputs have ended that end the movie, by SFD_COND_ETRG: one kind, either or both. */
 int sfply_IsEtrg(SfdPly *hn) {
-    int *c = hn->cond;
+    int *cond = hn->cond;
     int vidEnd;
     int audEnd;
     unsigned int etrg;
     int result;
-    if (c[SFD_COND_AUDIO] == 0 && c[SFD_COND_VIDEO] == 0) {
+    if (cond[SFD_COND_AUDIO] == 0 && cond[SFD_COND_VIDEO] == 0) {
         return 1;
     }
     vidEnd = SFTRN_GetTermFlg(hn, SFD_TR_VIDEO_OUT);
@@ -655,13 +663,14 @@ int sfply_IsStagnant(SfdPly *hn) {
     return SFTIM_IsStagnant(hn) != 0;
 }
 
+/* Whether the time limit SFD_COND_LIMIT_TIME, in milliseconds, is reached. It is not looked at during a pause. */
 int sfply_IsPlayTimeAutoStop(SfdPly *hn) {
     SfdPlyInf *inf = &hn->plyInf;
     int time, unit;
     if (hn->stat != SFD_STAT_PLAY || hn->pause == 1 || inf->bpaActive == 1) return 0;
     if (SFTIM_GetTimeSub(hn, &time, &unit) != 0) return 0;
     if (time < 0) return 0;
-    return SFD_CmpTime(SFSET_GetCond(hn, SFD_COND_LIMIT_TIME), 1000, time, unit) != 0;
+    return SFD_CmpTime(SFSET_GetCond(hn, SFD_COND_LIMIT_TIME), 1000 /* ms */, time, unit) != 0;
 }
 
 int sfply_Fin(SfdPly *hn) {
@@ -709,6 +718,7 @@ int SFPLY_DecideSvrStat(void) {
     return stat;
 }
 
+/* Creates a handle in the work area of prm and enters it in the library; 0 when a parameter is wrong or no place is free. */
 void *SFD_Create(SfdCrePrm *prm, int arg) {
     SfdPly **handles = SFLIB_libwork.hn;
     int slot;
@@ -752,7 +762,7 @@ SfdPly *sfply_InitHn(SfdCrePrm *prm, int arg) {
     SfdPly *hn;
     char *work = prm->work;
     unsigned int wksiz = prm->workSize;
-    unsigned int ndw = wksiz >> 2;
+    unsigned int nword = wksiz >> 2;
 
     if (work == 0)
         return 0;
@@ -761,10 +771,10 @@ SfdPly *sfply_InitHn(SfdCrePrm *prm, int arg) {
     if (sfply_last_hnctrl_wksiz != 0 && sfply_last_hnctrl_wksiz != wksiz)
         return 0;
     sfply_last_hnctrl_wksiz = wksiz;
-    UTY_MemsetDword(work, 0, ndw);
-    hn = (SfdPly *)(((unsigned int)work + 31) & ~31);
+    UTY_MemsetDword(work, 0, nword);
+    hn = (SfdPly *)(((unsigned int)work + HN_ALIGN - 1) & ~(HN_ALIGN - 1));
     hn->stat = hn->reqStat = SFD_STAT_FREE;
-    prm->bufWork = (char *)(((unsigned int)prm->bufWork + 31) & ~31);
+    prm->bufWork = (char *)(((unsigned int)prm->bufWork + HN_ALIGN - 1) & ~(HN_ALIGN - 1));
     hn->cre = *prm;
     hn->pause = 0;
     hn->pending = 1;

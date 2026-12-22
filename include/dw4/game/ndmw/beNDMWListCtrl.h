@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Bec {
-/* A list with pages of twelve lines, turned with left and right. 96 bytes. */
+/* The base of the lists with pages: turns them with left and right and shows the arrows for it. 96 bytes. */
 class beNDMWListCtrl : public beNDMWWindowCtrl {
 public:
     int _nowPage;                                  /* +84 */

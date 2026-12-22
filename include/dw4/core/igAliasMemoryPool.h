@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Core {
-/* 184 bytes */
+/* A pool that takes its memory from another one and keeps a limit and statistics of its own. 184 bytes. */
 class igAliasMemoryPool : public igMemoryPool {
 public:
     bool _isActive;                                /* +112 */

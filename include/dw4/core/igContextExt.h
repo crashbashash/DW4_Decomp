@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Core {
-/* 20 bytes */
+/* An ability of a context that not every platform has. Code asks the context for it by its class. 20 bytes. */
 class igContextExt : public igContext {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igContextExt)

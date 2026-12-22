@@ -8,7 +8,7 @@ class igVec4f;
 
 namespace Gap {
 namespace Gui {
-/* 8 bytes */
+/* Chooses the colour of an element by the state of its component. 8 bytes. */
 class igColorChanger : public igObject {
 public:
     IG_OBJECT_DEFINE(igColorChanger)

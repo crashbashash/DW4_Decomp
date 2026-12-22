@@ -11,7 +11,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 148 bytes */
+/* Turns the view around the scene, and pans and zooms it. 148 bytes. */
 class igRotateMode : public igViewMode {
 public:
     enum CONSTRAINT_AXIS { NONE, CONSTRAINT_X, CONSTRAINT_Y };

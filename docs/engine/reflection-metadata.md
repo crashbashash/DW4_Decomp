@@ -106,8 +106,7 @@ igStringArrayMetaField igObjectRefMetaField    igObjectRefArrayMetaField
 igMemoryRefArrayMetaField
 ```
 
-(Other `ig*MetaField`-looking strings such as `igCharMetricsMetaField` are unrelated classes whose
-names merely match.)
+Libraries add their own. `igCharMetricsMetaField` of the Gui library, for one, is a field made of several (`igCompoundMetaField`).
 
 ### `igMetaEnum`: the named value table
 

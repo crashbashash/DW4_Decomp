@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Core {
-/* 24 bytes */
+/* An info over a plain list of named objects. 24 bytes. */
 class igNamedObjectInfo : public igInfo {
 public:
     igSmartPointer<igNamedObjectList> _objects;    /* +20 */

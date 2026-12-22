@@ -13,7 +13,7 @@ static MpvHn *mpvlib_mpvobj;               /* the handle last given to MPVLIB_Ch
 #define MPV_NLOWER 8
 static char mpv_lower_work[MPV_NLOWER * M2V_OBJ_WORK_SIZE + 64];     /* the handles of M2V */
 static int mpv_reserved = 0;            /* no function reads it */
-static unsigned char *mpv_clip_0_255_base = 0;    /* mpv_clip_0_255_tbl + 384 */
+static unsigned char *mpv_clip_0_255_base = 0;    /* the entry for 0 in the table below, or in its copy (MPVCMC_Init) */
 static unsigned char mpv_clip_0_255_tbl[1024] __attribute__((aligned(16))) = {0};
 
 int mpv_IsLowerReady(void);
@@ -47,7 +47,7 @@ char *MPV_GetVersionStr(void) {
 
 static const int mpvlib_cond_dfl[MPV_COND_MAX] = {
     [MPV_COND_RECOVER] = 1,
-    [2] = 1,
+    [MPV_COND_2] = 1,
     [MPV_COND_BUFFMT] = 2,
     [MPV_COND_MBCB_INTERVAL] = 0x7FFFFFFF,
     [MPV_COND_MBCB_FN] = (int)MPV_MbCbFn
@@ -138,7 +138,7 @@ int MPVLIB_ConvOix(int address) {
     return address;
 }
 
-/* builds the saturation table, then keeps a copy at `copy` and points mpv_clip_0_255_base at the copy's centre */
+/* Builds the saturation table. With `copy` it keeps a copy there and points mpv_clip_0_255_base at the copy's entry for 0. */
 void MPVCMC_Init(unsigned char *copy) {
     mpvcmc_InitClip0255();
     if (copy != 0) {
@@ -310,7 +310,7 @@ void MPV_GetDctCnt(MpvHn *hn, int *count0, int *count1) {
 
 int MPV_Destroy(MpvHn *hn) {
     if (MPVLIB_CheckHn(hn) != 0) {
-        return MPVERR_SetCode(0, MPV_ERR_HN(0x01));
+        return MPVERR_SetCode(0, MPV_ERR_HN(MPV_FN_DESTROY));
     }
     MPVM2V_Destroy(hn);
     mpvlib_FreeLc(hn, MPV_HN_SIZE);
@@ -339,7 +339,7 @@ int MPV_SetCond(MpvHn *hn, int no, int value) {
         cond = mpvlib_libwork.cond;
     } else {
         if (MPVLIB_CheckHn(hn) != 0) {
-            return MPVERR_SetCode(0, MPV_ERR_HN(0x02));
+            return MPVERR_SetCode(0, MPV_ERR_HN(MPV_FN_SET_COND));
         }
         cond = hn->cond;
     }
@@ -360,6 +360,7 @@ void mpvlib_SetCondAll(int no, int value) {
     }
 }
 
+/* Condition `no` (MPV_COND_*) of a handle, or without one the default for new ones. */
 int MPV_GetCond(MpvHn *hn, int no, int *value) {
     int *cond;
 
@@ -367,7 +368,7 @@ int MPV_GetCond(MpvHn *hn, int no, int *value) {
         cond = mpvlib_libwork.cond;
     } else {
         if (MPVLIB_CheckHn(hn) != 0) {
-            return MPVERR_SetCode(0, MPV_ERR_HN(0x10));
+            return MPVERR_SetCode(0, MPV_ERR_HN(MPV_FN_GET_COND));
         }
         cond = hn->cond;
     }
@@ -437,6 +438,7 @@ int MPVM2V_DecodePicAtr(MpvHn *hn, SjObj *sj) {
     return -1;
 }
 
+/* Takes over the picture's attributes from M2V, which has read the headers, into the MPV handle. */
 void mpvm2v_CopyPicAtr(MpvHn *hn) {
     M2vPicAtr inf;
     int bitRate;
@@ -449,7 +451,7 @@ void mpvm2v_CopyPicAtr(MpvHn *hn) {
     mpvhook_GetLinkFlg(hn->lower, &closedGop, &brokenLink);
     hn->picInf = inf;
     hn->bitRate = bitRate;
-    hn->vbvBufferSize = vbvSize / 2048;
+    hn->vbvBufferSize = vbvSize / MPV_VBV_UNIT;
     hn->vbvDelay = vbvDelay;
     hn->closedGop = closedGop;
     hn->brokenLink = brokenLink;
@@ -470,12 +472,12 @@ int UTY_MulDiv(int a, int b, int c) {
 /* a * b / c rounded to nearest on magnitudes, the sign restored; c == 0 saturates as UTY_MulDiv */
 int UTY_MulDivRound(long long a, long long b, long long c) {
     int sign;
-    long long d;
+    long long divisor;
 
     if (c == 0) {
         return ((a ^ b) < 0) ? 0x80000000 : 0x7fffffff;
     }
-    d = c;
+    divisor = c;
     sign = 1;
     if (a < 0) {
         sign = -1;
@@ -485,11 +487,11 @@ int UTY_MulDivRound(long long a, long long b, long long c) {
         sign = -sign;
         b = -b;
     }
-    if (d < 0) {
-        d = -d;
+    if (divisor < 0) {
+        divisor = -divisor;
         sign = -sign;
     }
-    a = (a * b + d / 2) / d;
+    a = (a * b + divisor / 2) / divisor;
     if (sign < 0) {
         a = -a;
     }

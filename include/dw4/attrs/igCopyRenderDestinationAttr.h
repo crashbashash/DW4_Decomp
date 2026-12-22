@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 52 bytes */
+/* Copies a rectangle of what was drawn into an image or a texture. 52 bytes. */
 class igCopyRenderDestinationAttr : public igVisualAttribute {
 public:
     enum CopyType { NOT_SET, FROM_RENDERDESTINATION_TO_TEXTURE, FROM_RENDERDESTINATION_TO_MEMORY, FROM_RENDERDESTINATION_DEPTH_TO_TEXTURE, FROM_RENDERDESTINATION_DEPTH_TO_MEMORY };

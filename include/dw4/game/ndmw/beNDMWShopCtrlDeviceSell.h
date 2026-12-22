@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Bec {
-/* The list of devices a player can sell. 100 bytes. */
+/* Sells a player's devices: lists them and pays for the one he chooses. 100 bytes. */
 class beNDMWShopCtrlDeviceSell : public beNDMWListCtrl {
 public:
     igSmartPointer<igBoolList> _decideList;        /* +96 */

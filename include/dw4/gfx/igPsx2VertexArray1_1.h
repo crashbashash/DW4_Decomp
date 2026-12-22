@@ -16,7 +16,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Gfx {
-/* 144 bytes */
+/* Vertices for the PlayStation 2, with the results of blending on the CPU. 144 bytes. */
 class igPsx2VertexArray1_1 : public igVertexArray1_1 {
 public:
     igSmartPointer<igPointerList> _pBlendedVertsList; /* +48 */

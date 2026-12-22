@@ -14,7 +14,7 @@ class igVertexFormat;
 
 namespace Gap {
 namespace Gfx {
-/* 16 bytes */
+/* Reads and writes the vertices of an igVertexArray2 one by one, whatever their types are. 16 bytes. */
 class igVertexArray2Helper : public igNamedObject {
 public:
     igSmartPointer<igVertexArray2> _vertexArray;   /* +12 */

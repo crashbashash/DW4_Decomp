@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Bec {
-/* Screen: choose the difficulty, or confirm. 76 bytes. */
+/* Screen: choose the difficulty, out of two or three. 76 bytes. */
 class beNDMWLoadIntf2Diffselect : public beBaseInfoData {
 public:
     int _selectPoint;                              /* +16 */

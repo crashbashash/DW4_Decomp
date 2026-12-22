@@ -38,7 +38,7 @@ float bits, then the frame and argument sizes and the float count, packed as `__
 followed by code ranges, each with an action list. `__FindExceptionTable` finds the record and the range around a
 return address; `__SetupFrameInfo` reads the frame; `FindExceptionHandler` walks the actions (`NextAction`
 steps past each one and pops to the caller's frame at a list's end) until a catch block's type matches
-(`__throw_catch_compare` on the mangled type strings, `!class!base!offset!…` for a class with bases) or an
+(`__throw_catch_compare` on the mangled type strings, `!class!!base!8!` for a class with a base at +8: each name is followed by its offset, and nothing stands for 0) or an
 exception specification is violated. `UnwindStack` then runs the destructors of everything between, and
 `__TransferControl` restores the catching frame's registers and jumps into the handler. A rethrow
 (`throwtype` null) takes the exception of the innermost active catch block (`FindMostRecentException`). A

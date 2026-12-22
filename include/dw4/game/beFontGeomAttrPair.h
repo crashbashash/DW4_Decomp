@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Bec {
-/* One cell of text: its panel, its name and the geometry of its letters. 20 bytes. */
+/* The place of one text in the scene: its category, its panel and the geometry of its letters. 20 bytes. */
 class beFontGeomAttrPair : public igObject {
 public:
     igStringRef _category;                         /* +8 */

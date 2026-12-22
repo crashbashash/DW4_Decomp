@@ -39,18 +39,15 @@
 #include "dw4/windowinput/igPsx2Mouse.h"
 #endif
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igTDataList.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/gui/igBitmapFont.h"
 #include "dw4/gui/igBoxComponent.h"
 #include "dw4/scenegraph/igHit.h"
 
-#include "dw4/support/ClassRegistration.h"
 #include "dw4/core/igMetaEnum.h"
 #include "dw4/core/igStringMetaField.h"
 
 #include "dw4/core/igMetaObject.h"
-#include "dw4/core/igDataLists.h"
 extern "C" bool g_GuiLibrary_registered;
 namespace Gap {
 void _libIGGui_Init();
@@ -59,11 +56,8 @@ void _libIGGui_Init();
 #include "dw4/core/igObject.h"
 #include "dw4/core/igArkCore.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/core/igResult.h"
 #include "dw4/core/igNamedObject.h"
-#include "dw4/core/igInternalStringPool.h"
 #include "dw4/maths/igMathConstants.h"
-#include "dw4/core/igMemory.h"
 extern "C" igMousePosObserver *g_activeMousePosObserver;
 #include "dw4/scenegraph/igIntersectTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"

@@ -20,7 +20,7 @@
 
 /* The packets and VIF codes the file writes, from templates that keep their constant words. */
 p2DmaTag p2PassDmaTag = { 5, 0, 0, P2_DMA_TAG_CNT };
-/* the tag as words: one loop, one register, an address and its data */
+/* the tag as words: one loop, four registers, each with its address (A+D) */
 unsigned int p2PassGifTag[4] = { 0x00008001, 0x40000000, 0xEEEEEEEE, 0xEEEEEEEE };
 p2VifCode p2PassUnpack = { 2 | P2_VIF_UNPACK_RELATIVE, 6, P2_VIF_UNPACK_V3 };
 p2VifCode p2PassMscnt = { 0, 0, P2_VIF_MSCNT };
@@ -309,7 +309,7 @@ int p2LayoutParticleFormat(Psx2ParticleFormat *format) {
         format->sizeWords = 4;
     }
     /* The VU buffers as for a recorded list with these arrays tell how many vectors a batch holds. */
-    p2DisplayListMode = 1;
+    p2DisplayListMode = P2_DISPLAY_LIST_COPIES;
     p2LayoutVuBuffers();
     p2DisplayListMode = 0;
     /* A particle has two vectors in an array, a value and its velocity, or three with an acceleration. */

@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 32 bytes */
+/* Objects that are used anew each frame instead of being made and released. 32 bytes. */
 class igObjectPool : public igObjectList {
 public:
     int _freeIndex;                                /* +20 */

@@ -12,7 +12,7 @@ class igVec3f;
 
 namespace Gap {
 namespace Gui {
-/* 56 bytes */
+/* A text in the user interface. 56 bytes. */
 class igTextElement : public igGeometryElement {
 public:
     igSmartPointer<igFont> _font;                  /* +44 */

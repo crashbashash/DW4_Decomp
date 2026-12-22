@@ -6,18 +6,13 @@
 #include "dw4/core/igStringRefList.h"
 #include "dw4/core/igThreadManager.h"
 #include "dw4/audio/igAdx.h"
-#include "dw4/core/igInternalStringPool.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igMetaObject.h"
-#include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igPsx2File.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igStringObj.h"
-#include "dw4/core/igStringRef.h"
-#include "dw4/core/igThread.h"
 #include "dw4/cri/adx_ps2.h"
 #include "dw4/cri/cri_adxf.h"
 #include "dw4/cri/cri_mwsfd.h"
@@ -58,17 +53,22 @@ igSmartPointer<igAdxAfsFileList> g_adxAfsFileList;
 
 namespace Gap {
 
+/* A second of ADX: about 25,000 bytes a channel at 44 kHz, as 32 samples make 18 bytes. */
+enum { kAdxBytesPerSecond = 25000, kAdxKiloHertz = 44, kWorkAlign = 64 };
+
+/* Notes how much the voice can have to play and makes CRI's work area for it: an input buffer that holds a second for every
+ * stream and one more, in whole sectors, and the output buffers of the channels. */
 int igAdxAudio::initialize(int maxChannels, int type, int maxStreams, int maxFrequency) {
     if (!_bIsInitialized) {
         _iMaxChannels = maxChannels;
         _iType = type;
         _iMaxStreams = maxStreams;
         _iMaxFrequency = maxFrequency;
-        int streamBytes = _iMaxFrequency / 1000 * (_iMaxChannels * 25000) / 44;
+        int streamBytes = _iMaxFrequency / 1000 * (_iMaxChannels * kAdxBytesPerSecond) / kAdxKiloHertz;
         int sectors = ((_iMaxStreams + 1) * streamBytes + ADXT_SCT_LEN) / ADXT_SCT_LEN;
         int inputSize = sectors * ADXT_SCT_LEN + ADXT_IBUF_XLEN;
         int outputSize = _iMaxChannels * ADXT_CH_WORK;
-        _iWorkSize = outputSize + inputSize + 64; /* ADXT_Create aligns the work area to 64 bytes */
+        _iWorkSize = outputSize + inputSize + kWorkAlign; /* ADXT_Create aligns the work area */
         _pWorkArea = (char *)Core::igMemory::igMallocAlignedFromPool(_iWorkSize, 16, getMemoryPool());
         if (_pWorkArea == 0) {
             return 0;
@@ -259,9 +259,25 @@ void igAdx::setHostRootPath(const char *path) {
 /* CRI's version of the library, which the module's place depends on. */
 #define ADX_VERSION "9.31s281"
 
-/* The file lists read in advance: this many files, for each its name and the eight bytes that say where it is. */
-enum { kFileCacheFiles = 13, kFileCacheNameLength = 32 };
+/* The sound chip's full volume, and the IOP memory for the sound banks' player. */
+enum { SPU2_FULL_VOLUME = 0x3FFF, SNDF_IOP_WORK_SIZE = 0x30000 };
 
+/* The file lists read in advance: this many files, for each its name and the eight bytes that say where it is. */
+enum { kFileCacheFiles = 13, kFileCacheNameLength = 32, kFileCachePlaceSize = 8 };
+
+/* Makes the memory for a file list read in advance. */
+static inline void prepareFileCache(AdxFcachePrm *cache, igMemoryPool *pool)
+{
+    memset(cache, 0, sizeof(*cache));
+    cache->flist = "cdvd.fic";
+    cache->fnamelen = kFileCacheNameLength;
+    cache->bufsize = (cache->fnamelen + 1) * kFileCacheFiles + kFileCacheFiles * kFileCachePlaceSize;
+    cache->buf = Core::igMemory::igMallocAlignedFromPool(cache->bufsize, 16, pool);
+}
+
+/* Starts the sound side once: the IOP services and the drive, the sound chip at full volume, CRI's two IOP modules (ADX for
+ * streams, SNDF for the sound banks), the file systems of the development host and the disc, and at last CRI's work at
+ * every vertical blank. */
 bool igAdx::setupIop() {
     char path[512];
 
@@ -283,10 +299,10 @@ bool igAdx::setupIop() {
     igPsx2_LoadIopModule("sdrdrv.irx", kIopModuleSony, 0, 0);
     sceSdRemoteInit();
     sceSdRemote(1, rSdInit, 0);
-    sceSdRemote(1, rSdSetParam, SD_P_MVOLL | SD_CORE_0, 0x3FFF);
-    sceSdRemote(1, rSdSetParam, SD_P_MVOLR | SD_CORE_0, 0x3FFF);
-    sceSdRemote(1, rSdSetParam, SD_P_MVOLL | SD_CORE_1, 0x3FFF);
-    sceSdRemote(1, rSdSetParam, SD_P_MVOLR | SD_CORE_1, 0x3FFF);
+    sceSdRemote(1, rSdSetParam, SD_P_MVOLL | SD_CORE_0, SPU2_FULL_VOLUME);
+    sceSdRemote(1, rSdSetParam, SD_P_MVOLR | SD_CORE_0, SPU2_FULL_VOLUME);
+    sceSdRemote(1, rSdSetParam, SD_P_MVOLL | SD_CORE_1, SPU2_FULL_VOLUME);
+    sceSdRemote(1, rSdSetParam, SD_P_MVOLR | SD_CORE_1, SPU2_FULL_VOLUME);
     if (g_adxModulePath[0] != 0) {
         sprintf(path, "%s/cri_adxi.irx", g_adxModulePath);
     } else if (strcmp(ADX_VERSION, "9.18") == 0) {
@@ -303,7 +319,7 @@ bool igAdx::setupIop() {
     igPsx2_LoadIopModule(path, kIopModulePath, 0, 0);
     SndfInitParam sndfParam;
     memset(&sndfParam, 0, sizeof(sndfParam));
-    sndfParam.iopWorkSize = 0x30000;
+    sndfParam.iopWorkSize = SNDF_IOP_WORK_SIZE;
     sndfParam.iopWork = 0;
     sndfParam.initSound = 0;
     sndfParam.dmaChannel = 0;
@@ -318,21 +334,13 @@ bool igAdx::setupIop() {
     }
     igMemoryPool *allocator = igGetMemoryPool("User0");
     if (g_adxUseFileInfoCache) {
-        memset(&g_adxHostFileCache, 0, sizeof(g_adxHostFileCache));
-        g_adxHostFileCache.flist = "cdvd.fic";
-        g_adxHostFileCache.fnamelen = kFileCacheNameLength;
-        g_adxHostFileCache.bufsize = (g_adxHostFileCache.fnamelen + 1) * kFileCacheFiles + kFileCacheFiles * 8;
-        g_adxHostFileCache.buf = Core::igMemory::igMallocAlignedFromPool(g_adxHostFileCache.bufsize, 16, allocator);
+        prepareFileCache(&g_adxHostFileCache, allocator);
         ADXPS2_LoadFcacheHost(&g_adxHostFileCache);
     }
     if (g_adxMediaMode != kAdxNoDisc) {
         ADXPS2_SetupDvdFs(0);
         if (g_adxUseFileInfoCache) {
-            memset(&g_adxDvdFileCache, 0, sizeof(g_adxDvdFileCache));
-            g_adxDvdFileCache.flist = "cdvd.fic";
-            g_adxDvdFileCache.fnamelen = kFileCacheNameLength;
-            g_adxDvdFileCache.bufsize = (g_adxDvdFileCache.fnamelen + 1) * kFileCacheFiles + kFileCacheFiles * 8;
-            g_adxDvdFileCache.buf = Core::igMemory::igMallocAlignedFromPool(g_adxDvdFileCache.bufsize, 16, allocator);
+            prepareFileCache(&g_adxDvdFileCache, allocator);
             ADXPS2_LoadFcacheDvd(&g_adxDvdFileCache);
         }
     }
@@ -420,6 +428,9 @@ void igAdx::setInsideFiles(igAdxAfsFileList *files) {
     }
 }
 
+/* How long loadPartition sleeps between two looks, in nanoseconds: a fifth of a picture. */
+enum { kPollInterval = 3333333 };
+
 /* Loads the file table of an AFS archive as `partition` and waits for it, false when that fails: CRI's header of a table
  * and two bytes a file. CRI takes `directory` as the archive's directory record; the game has none, 0. */
 int igAdx::loadPartition(int partition, const char *path, int directory, int fileCount)
@@ -427,7 +438,7 @@ int igAdx::loadPartition(int partition, const char *path, int directory, int fil
     if (!g_adxIopReady) {
         return 0;
     }
-    int size = ((fileCount + 1) * 2 + 282) & ~3;
+    int size = ((fileCount + 1) * sizeof(short) + ADXF_PTINFO_HEAD_LEN + 2) & ~3; /* in whole words */
     if (size > 0) {
         g_adxPartitionBuffers[partition] = Core::igMemory::igMallocAlignedFromPool(size, 16, igGetMemoryPool("User0"));
     }
@@ -446,7 +457,7 @@ int igAdx::loadPartition(int partition, const char *path, int directory, int fil
             execServer(0);
             break;
         }
-        igThreadManager::getThreadManager()->_threadList->get(0)->internalSleep(3333333);
+        igThreadManager::getThreadManager()->_threadList->get(0)->internalSleep(kPollInterval);
     } while (waiting);
     return 1;
 }
@@ -465,6 +476,7 @@ int igAdx::findAfsFile(const char *name) {
                     break;
                 }
             }
+            /* name[1] is the partition, one digit, and the file number begins at name[3]; close is behind the ']' */
             if (close != -1 && close >= 3) {
                 memset(digits, 0, sizeof(digits));
                 strncpy(digits, name + 1, 1);

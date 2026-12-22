@@ -11,7 +11,7 @@
 
 namespace Gap {
 namespace Core {
-/* 8 bytes */
+/* A device with files, chosen by the prefix of a path. 8 bytes. */
 class igMedia : public igObject {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igMedia)

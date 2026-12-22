@@ -5,7 +5,7 @@
 #include "dw4/core/igObjectMacros.h"
 
 namespace Gap {
-/* 20 bytes */
+/* Where a file lies in the AFS archives: the archive's number and its own. 20 bytes. */
 class igAdxAfsFile : public igFileName {
 public:
     short _ptNumber;                               /* +16 */

@@ -10,7 +10,8 @@ static void callInvarianceFunction(igMetaField *field, igObject *object) {
     }
 }
 
-/* Reads the registry the implementation's name gives, once unless forced; a new one drops the interface read from the old. */
+/* Reads the registry the implementation's name gives, once unless forced; a new one drops the interface read from
+ * the old. */
 bool igIniShaderFactory::loadImplementationFile(bool forceReload)
 {
     if (!forceReload && _implementation != 0) {
@@ -140,8 +141,8 @@ igStringObjRef igIniShaderFactory::getInterfaceParameterString(const char *name)
     }
     return shader;
 }
-/* Sets a field of `instance` from the one entry the implementation gives it in a section: `<name>.userValue` names one of
- * the shader data's mapped objects, `<name>.value` the value itself, `<name>.file` a text file holding it and
+/* Sets a field of `instance` from the one entry the implementation gives it in a section: `<name>.userValue` names
+ * one of the shader data's mapped objects, `<name>.value` the value itself, `<name>.file` a text file holding it and
  * `<name>.function` a shader function that computes it. A list field takes an element per name of its value. Fails
  * unless there is exactly one entry and it can be read; a user value turns the instance's caching off. */
 bool igIniShaderFactory::readFieldValue(int objectSection, const char *fieldName, igObject *instance, igMetaField *field, bool &disableCaching)
@@ -331,6 +332,7 @@ igSmartPointer<igObject> igIniShaderFactory::readObjectValue(int objectSection, 
     igSmartPointer<igStringObj> name = igStringObj::_instantiateRefFromPool(getMemoryPool());
     igStringRef value;
     valueNames->removeAll();
+    /* .userValue: an object the program has mapped to a name */
     name->set(objectName);
     name->append(".userValue");
     if (_implementation->getValue(objectSection, name->getBuffer(), value, "", false)) {
@@ -344,6 +346,7 @@ igSmartPointer<igObject> igIniShaderFactory::readObjectValue(int objectSection, 
         result = object;
         valueNames->append(value);
     }
+    /* the plain name or .value: an object described in the file, or for a list one entry for each element */
     name->set(objectName);
     bool foundName = _implementation->getValue(objectSection, name->getBuffer(), value, "", false);
     bool foundValue = false;
@@ -359,6 +362,7 @@ igSmartPointer<igObject> igIniShaderFactory::readObjectValue(int objectSection, 
             igSmartPointer<igStringRefList> names = igStringRefList::_instantiateRefFromPool(getMemoryPool());
             _implementation->getValue(objectSection, name->getBuffer(), names, 0);
             int itemCount = names->getCount();
+            /* a list of any type, filled through its field descriptions */
             igSmartPointer<igObject> list = objectType->createInstanceRef(_mp);
             igMetaField *dataField = list->getMeta()->getMetaField("_data");
             igMetaField *elementField = ((igMemoryRefMetaField *)dataField)->_memType;
@@ -368,6 +372,7 @@ igSmartPointer<igObject> igIniShaderFactory::readObjectValue(int objectSection, 
             ((igIntMetaField *)capacityField)->set(list, itemCount);
             ((igMemoryRefMetaField *)dataField)->allocateFieldMemory(list, itemCount, _mp);
             if (elementField->isOfType(igCompoundMetaField::getClassMeta())) {
+                /* structures: each name is a section with the members it sets */
                 char *element = (char *)((igMemoryRefMetaField *)dataField)->get(list);
                 for (int i = 0; i < itemCount; i++) {
                     const char *itemName = names->get(i);
@@ -392,6 +397,7 @@ igSmartPointer<igObject> igIniShaderFactory::readObjectValue(int objectSection, 
                     element += elementField->getSize();
                 }
             } else if (elementField->isOfType(igObjectRefMetaField::getClassMeta())) {
+                /* objects, made from the sections of their names */
                 igSmartPointer<igObject> *element = (igSmartPointer<igObject> *)((igMemoryRefMetaField *)dataField)->get(list);
                 for (int i = 0; i < itemCount; i++, element++) {
                     const char *itemName = names->get(i);
@@ -404,6 +410,7 @@ igSmartPointer<igObject> igIniShaderFactory::readObjectValue(int objectSection, 
                     valueNames->append(itemName);
                 }
             } else {
+                /* plain values, read from their text, or an enumeration's names */
                 char *element = (char *)((igMemoryRefMetaField *)dataField)->get(list);
                 unsigned char isEnum = elementField->isOfType(igEnumMetaField::getClassMeta());
                 for (int i = 0; i < itemCount; i++) {
@@ -438,6 +445,7 @@ igSmartPointer<igObject> igIniShaderFactory::readObjectValue(int objectSection, 
             valueNames->append(value);
         }
     }
+    /* .file: not for an object */
     name->set(objectName);
     name->append(".file");
     if (_implementation->getValue(objectSection, name->getBuffer(), value, "", false)) {
@@ -456,6 +464,7 @@ igSmartPointer<igObject> igIniShaderFactory::readObjectValue(int objectSection, 
         if (!function->isOfType(igShaderFunction::getClassMeta())) {
             return 0;
         }
+        /* .function: what a shader function described in the file gives */
         igSmartPointer<igObject> computed = ((igShaderFunction *)function.get())->apply();
         if (computed->isNotOfType(objectType)) {
             return 0;
@@ -542,8 +551,8 @@ void igIniShaderFactory::mapProcessorFields(igShaderProcessor *processor, igObje
     }
 }
 
-/* Hands the shader's integer, float and boolean user parameters to a driver database, so that its settings can depend on
- * them. */
+/* Hands the shader's integer, float and boolean user parameters to a driver database, so that its settings can
+ * depend on them. */
 void igIniShaderFactory::addUserParameters(igDriverDatabase *driverDB, igObjectStringMap *userParameters)
 {
     igSmartPointer<igStringObj> text = igStringObj::_instantiateRefFromPool(getMemoryPool());
@@ -595,6 +604,8 @@ bool igIniShaderFactory::doConfigure(igSimpleShader *toConfigure, igCapabilityMa
     if (section == -1) {
         return false;
     }
+    /* A driver database can change the settings for this platform; then the settings say which implementation to
+     * use. */
     igStringRef configurationFile = getConfigurationFileName();
     if (configurationFile != 0) {
         applyConfigurationSettings(configurationFile, _implementation, section, platformCapabilities, _data->_objectMappings);
@@ -617,6 +628,7 @@ bool igIniShaderFactory::doConfigure(igSimpleShader *toConfigure, igCapabilityMa
     igSmartPointer<igStringRefList> valueNames = igStringRefList::_instantiateRefFromPool(getMemoryPool());
     igSmartPointer<igStringRefList> valueFields = igStringRefList::_instantiateRefFromPool(getMemoryPool());
     int passCount = passNames->getCount();
+    /* the processor, and which of its fields name an object (.value or .function): field and name in two lists */
     if (_implementation->getValue(section, "processor", processorName, "", false) != false) {
         int processorSection = _implementation->findSection(processorName, 0);
         processor = igSmartPointer<igShaderProcessor>(generateObject(processorName, 1));
@@ -652,6 +664,7 @@ bool igIniShaderFactory::doConfigure(igSimpleShader *toConfigure, igCapabilityMa
     toConfigure->setShaderProcessor(processor);
     shaderData->setPassCount(passCount);
     igSmartPointer<igStringRefList> objectNames = igStringRefList::_instantiateRefFromPool(getMemoryPool());
+    /* the passes: either `pushAttrs` and `popAttrs`, or `attrs` for both */
     for (int i = 0; i < passCount; i++) {
         toConfigure->setPassState(i, true);
         const char *passName = passNames->get(i);

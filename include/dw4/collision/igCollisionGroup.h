@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Collision {
-/* 96 bytes */
+/* Something that can collide: a sphere around part of the scene, and where it was before. 96 bytes. */
 class igCollisionGroup : public igGroup {
 public:
     igSmartPointer<igTransform> _transform;        /* +32 */

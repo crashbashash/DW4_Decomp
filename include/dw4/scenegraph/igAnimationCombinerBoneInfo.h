@@ -11,7 +11,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 60 bytes */
+/* What one animation state does to one bone: the source of its motion, its priority and its last value. 60 bytes. */
 class igAnimationCombinerBoneInfo : public igObject {
 public:
     int _lastKeyframe;                             /* +8 */

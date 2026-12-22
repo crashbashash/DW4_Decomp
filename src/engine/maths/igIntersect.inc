@@ -1,3 +1,9 @@
+/* Why a ray misses a triangle: it meets a side that does not count or runs along it, it ends before or starts behind it, or
+ * it passes beside it. The callers only ask for a negative number. */
+#define MISS_SIDE -2.0f
+#define MISS_LENGTH -3.0f
+#define MISS_TRIANGLE -4.0f
+
 static inline bool nearlyZero(float value) { return value >= -IGMINVALUE && value <= IGMINVALUE; }
 
 namespace Gap {
@@ -16,12 +22,13 @@ float igIntersect::intersectRay(const igRay *ray, const igVec3f &v0, const igVec
         if ((igIsPositivef(denominator) && sides == igRay::FRONT_SIDE) ||
             (igIsNegativef(denominator) && sides == igRay::BACK_SIDE) ||
             nearlyZero(denominator) || denominator != denominator) {
-            return -2.0f;
+            return MISS_SIDE;
         }
     }
+    /* where the ray meets the triangle's plane */
     float distance = -norm.dot(ray->_pos - v0) / denominator;
     if (igIsNegativef(distance) || distance > ray->_len) {
-        return -3.0f;
+        return MISS_LENGTH;
     }
     float step = distance * ray->_dir[0];
     pt[0] = ray->_pos.vec[0] + step;
@@ -29,6 +36,7 @@ float igIntersect::intersectRay(const igRay *ray, const igVec3f &v0, const igVec
     pt[1] = ray->_pos.vec[1] + step;
     step = distance * ray->_dir[2];
     pt[2] = ray->_pos.vec[2] + step;
+    /* That point is in the triangle when it is on the same side of all three edges. */
     igVec3f to0, to1, to2;
     to0.subtract(v0, pt);
     to1.subtract(v1, pt);
@@ -44,7 +52,7 @@ float igIntersect::intersectRay(const igRay *ray, const igVec3f &v0, const igVec
         (igIsPositivef(side01) & igIsPositivef(side12) & igIsPositivef(side20))) {
         return distance;
     }
-    return -4.0f;
+    return MISS_TRIANGLE;
 }
 }
 }

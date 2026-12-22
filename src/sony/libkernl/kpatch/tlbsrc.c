@@ -1,11 +1,19 @@
 /* tlbsrc.c - the TLB kernel patch. Linked to run at 0x80075000, where tlbfunc.c copies it, it adds the TLB
- * system calls to the kernel. COP0 registers: 0 Index, 2 EntryLo0, 3 EntryLo1, 5 PageMask, 6 Wired,
- * 10 EntryHi. */
+ * system calls to the kernel. */
 #include "dw4/sony/libkernl_patch.h"
 
 typedef unsigned int u_int;
 
 #define TLB_ENTRIES 48
+
+/* the COP0 registers of the TLB: which entry, and its four words; Wired is the number of entries that `tlbwr` spares */
+#define INDEX "$0"
+#define ENTRY_LO0 "$2"
+#define ENTRY_LO1 "$3"
+#define PAGE_MASK "$5"
+#define WIRED "$6"
+#define ENTRY_HI "$10"
+
 #define SCRATCHPAD_VADDR 0x70004000
 #define SCRATCHPAD_MIN_ADDR 0x100000 /* below it lies the kernel */
 #define PAGE_SIZE 0x1000
@@ -37,7 +45,7 @@ SyscallEntry kSysEntry[6] = {
 void *kGetEntryAddress(int number)
 {
     u_int i;
-    for (i = 0; i < 6; i++) {
+    for (i = 0; i < sizeof(kSysEntry) / sizeof(kSysEntry[0]); i++) {
         if (number == kSysEntry[i].number) {
             return kSysEntry[i].handler;
         }
@@ -49,19 +57,25 @@ void *kGetEntryAddress(int number)
 int kPutTLBEntry(u_int pagemask, u_int hi, u_int lo0, u_int lo1)
 {
     int index;
+    /* by the address's highest digit */
     switch ((hi >> 24) & 0xf0) {
-    case 0x00:
-    case 0x20:
-    case 0x30:
+    case 0x00: /* main memory */
+    case 0x20: /* the same uncached */
+    case 0x30: /* the same uncached accelerated */
     case 0x40:
         break;
-    case 0x10:
+    case 0x10: /* the hardware registers */
     case 0x50:
-    case 0x70:
+    case 0x70: /* the scratchpad */
     default:
         return -1;
     }
-    __asm__("mtc0 %1, $5\n\tmtc0 %2, $10\n\tmtc0 %3, $2\n\tmtc0 %4, $3\n\tsync.p\n\ttlbwr\n\tsync.p\n\ttlbp\n\tsync.p\n\tmfc0 %0, $0"
+    __asm__("mtc0 %1, " PAGE_MASK "\n\t"
+            "mtc0 %2, " ENTRY_HI "\n\t"
+            "mtc0 %3, " ENTRY_LO0 "\n\t"
+            "mtc0 %4, " ENTRY_LO1 "\n\t"
+            "sync.p\n\ttlbwr\n\tsync.p\n\ttlbp\n\tsync.p\n\t"
+            "mfc0 %0, " INDEX
             : "=r"(index)
             : "r"(pagemask), "r"(hi), "r"(lo0), "r"(lo1));
     return index;
@@ -72,7 +86,12 @@ int kSetTLBEntry(int index, u_int pagemask, u_int hi, u_int lo0, u_int lo1)
     if ((u_int)index >= TLB_ENTRIES) {
         return -1;
     }
-    __asm__("mtc0 %0, $0\n\tmtc0 %1, $5\n\tmtc0 %2, $10\n\tmtc0 %3, $2\n\tmtc0 %4, $3\n\tsync.p\n\ttlbwi\n\tsync.p"
+    __asm__("mtc0 %0, " INDEX "\n\t"
+            "mtc0 %1, " PAGE_MASK "\n\t"
+            "mtc0 %2, " ENTRY_HI "\n\t"
+            "mtc0 %3, " ENTRY_LO0 "\n\t"
+            "mtc0 %4, " ENTRY_LO1 "\n\t"
+            "sync.p\n\ttlbwi\n\tsync.p"
             : : "r"(index), "r"(pagemask), "r"(hi), "r"(lo0), "r"(lo1));
     return index;
 }
@@ -82,10 +101,11 @@ int kGetTLBEntry(int index, u_int *pagemask, u_int *hi, u_int *lo0, u_int *lo1)
     if ((u_int)index >= TLB_ENTRIES) {
         return -1;
     }
-    __asm__ volatile("mtc0 %1, $0\n\tsync.p\n\ttlbr\n\tsync.p\n\tmfc0 %0, $5" : "=r"(*pagemask) : "r"(index));
-    __asm__("mfc0 %0, $10" : "=r"(*hi));
-    __asm__("mfc0 %0, $2" : "=r"(*lo0));
-    __asm__("mfc0 %0, $3" : "=r"(*lo1));
+    __asm__ volatile("mtc0 %1, " INDEX "\n\tsync.p\n\ttlbr\n\tsync.p\n\tmfc0 %0, " PAGE_MASK
+                     : "=r"(*pagemask) : "r"(index));
+    __asm__("mfc0 %0, " ENTRY_HI : "=r"(*hi));
+    __asm__("mfc0 %0, " ENTRY_LO0 : "=r"(*lo0));
+    __asm__("mfc0 %0, " ENTRY_LO1 : "=r"(*lo1));
     return index;
 }
 
@@ -93,13 +113,13 @@ int kGetTLBEntry(int index, u_int *pagemask, u_int *hi, u_int *lo0, u_int *lo1)
 int kProbeTLBEntry(u_int hi, u_int *pagemask, u_int *lo0, u_int *lo1)
 {
     int index;
-    __asm__("mtc0 %1, $10\n\tsync.p\n\ttlbp\n\tsync.p\n\tmfc0 %0, $0" : "=r"(index) : "r"(hi));
+    __asm__("mtc0 %1, " ENTRY_HI "\n\tsync.p\n\ttlbp\n\tsync.p\n\tmfc0 %0, " INDEX : "=r"(index) : "r"(hi));
     if (index < 0) {
         index = -1;
     } else {
-        __asm__ volatile("tlbr\n\tsync.p\n\tmfc0 %0, $5" : "=r"(*pagemask));
-        __asm__("mfc0 %0, $2" : "=r"(*lo0));
-        __asm__("mfc0 %0, $3" : "=r"(*lo1));
+        __asm__ volatile("tlbr\n\tsync.p\n\tmfc0 %0, " PAGE_MASK : "=r"(*pagemask));
+        __asm__("mfc0 %0, " ENTRY_LO0 : "=r"(*lo0));
+        __asm__("mfc0 %0, " ENTRY_LO1 : "=r"(*lo1));
     }
     return index;
 }
@@ -121,15 +141,21 @@ int kExpandScratchPad(u_int addr)
             return 0;
         }
         /* none yet: a new wired entry, which the random replacement leaves alone, behind those there are */
-        __asm__("mfc0 %0, $6" : "=r"(index));
+        __asm__("mfc0 %0, " WIRED : "=r"(index));
         wired = index + 1;
-        __asm__("mtc0 %0, $6\n\tsync.p" : : "r"(wired));
+        __asm__("mtc0 %0, " WIRED "\n\tsync.p" : : "r"(wired));
     } else if (addr == 0) {
         /* out of use: one wired entry less, and this one maps nothing */
         hi = UNUSED_ENTRY_HI(index - 1);
-        __asm__ volatile("mfc0 %0, $6" : "=r"(wired));
+        __asm__ volatile("mfc0 %0, " WIRED : "=r"(wired));
         wired--;
-        __asm__("mtc0 %0, $6\n\tmtc0 %1, $0\n\tmtc0 $0, $5\n\tmtc0 %2, $10\n\tmtc0 $0, $2\n\tmtc0 $0, $3\n\tsync.p\n\ttlbwi\n\tsync.p"
+        __asm__("mtc0 %0, " WIRED "\n\t"
+                "mtc0 %1, " INDEX "\n\t"
+                "mtc0 $0, " PAGE_MASK "\n\t"
+                "mtc0 %2, " ENTRY_HI "\n\t"
+                "mtc0 $0, " ENTRY_LO0 "\n\t"
+                "mtc0 $0, " ENTRY_LO1 "\n\t"
+                "sync.p\n\ttlbwi\n\tsync.p"
                 : : "r"(wired), "r"(index), "r"(hi));
         return 0;
     }
@@ -137,8 +163,12 @@ int kExpandScratchPad(u_int addr)
     hi = SCRATCHPAD_VADDR;
     lo0 = ENTRY_LO(addr);
     lo1 = ENTRY_LO(addr + PAGE_SIZE);
-    __asm__("mtc0 %0, $0" : : "r"(index));
-    __asm__("mtc0 %0, $5\n\tmtc0 %1, $10\n\tmtc0 %2, $2\n\tmtc0 %3, $3\n\tsync.p\n\ttlbwi\n\tsync.p"
+    __asm__("mtc0 %0, " INDEX : : "r"(index));
+    __asm__("mtc0 %0, " PAGE_MASK "\n\t"
+            "mtc0 %1, " ENTRY_HI "\n\t"
+            "mtc0 %2, " ENTRY_LO0 "\n\t"
+            "mtc0 %3, " ENTRY_LO1 "\n\t"
+            "sync.p\n\ttlbwi\n\tsync.p"
             : : "r"(pagemask), "r"(hi), "r"(lo0), "r"(lo1));
     return index;
 }

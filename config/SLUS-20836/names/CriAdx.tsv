@@ -185,9 +185,9 @@
 0x00265b28	ADXPS2_SendOutMode	cri	medium	behaviour: ADXPS2 entry that only calls PS2RNA_SendOutMode, as each ADXPS2/ADXRNA entry here passes to its PS2RNA twin; alternative ADXPS2_SetOutMode
 0x00265b40	ADXPS2_StartAux	cri	medium	behaviour: ADXPS2 entry that only calls PS2RNA_StartAux
 0x00265b58	ADXPS2_StopAux	cri	medium	behaviour: ADXPS2 entry that only calls PS2RNA_StopAux
-0x00265b70	ADXPS2_RestoreIopSnd	cri	medium	3s-decomp adx_rnap O by order and size [3s-decomp github.com/crowded-street/3s-decomp]
-0x00265b88	ADXPS2_BeginDolbyDigital	cri	medium	3s-decomp adx_rnap O by order and size [3s-decomp github.com/crowded-street/3s-decomp]
-0x00265ba0	ADXPS2_EndDolbyDigital	cri	medium	3s-decomp adx_rnap O by order and size [3s-decomp github.com/crowded-street/3s-decomp]
+0x00265b70	ADXPS2_SetAuxSw	cri	medium	behaviour: ADXPS2 entry that only calls PS2RNA_SetAuxSw; replaces ADXPS2_RestoreIopSnd, taken from 3s-decomp by order alone
+0x00265b88	ADXPS2_SetDualSw	cri	medium	behaviour: ADXPS2 entry that only calls PS2RNA_SetDualSw; replaces ADXPS2_BeginDolbyDigital, taken from 3s-decomp by order alone
+0x00265ba0	ADXPS2_GetDualSw	cri	medium	behaviour: ADXPS2 entry that only calls PS2RNA_GetDualSw; replaces ADXPS2_EndDolbyDigital, taken from 3s-decomp by order alone
 0x00265bb8	ADXPS2_OpenPort	cri	medium	behaviour: ADXPS2 entry that only calls PS2RNA_OpenPort
 0x00265bd0	ADXPS2_ClosePort	cri	medium	behaviour: ADXPS2 entry that only calls PS2RNA_ClosePort
 0x00265be8	ADXPS2_IsPortOpen	cri	medium	behaviour: ADXPS2 entry that only returns PS2RNA_IsPortOpen; 3s-decomp adx_rnap has ADXPS2_SetStmType here, whose body (PS2RNA_SetStmType) this is not [3s-decomp github.com/crowded-street/3s-decomp]

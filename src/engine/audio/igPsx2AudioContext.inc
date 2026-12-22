@@ -91,6 +91,10 @@ void igPsx2AudioContext::setSourceOption(int index, int value)
     g_audioSources->get(index)._dirty = 1;
 }
 
+/* What a new source has: the bytes of its buffer on the IOP, and its own pitch, 1 in 16.16. */
+enum { kDefaultStreamBuffer = 0x4000, kOwnPitch = 0x10000 };
+
+/* Takes a free source and gives it full volume and its own pitch; -1 when all are taken. */
 int igPsx2AudioContext::createSource()
 {
     int count = g_audioSources->getCount();
@@ -107,8 +111,8 @@ int igPsx2AudioContext::createSource()
     source->_volume = 1.0f;
     source->_leftGain = 1.0f;
     source->_rightGain = 1.0f;
-    source->_streamBufferSize = 0x4000;
-    source->_pitch = 0x10000;
+    source->_streamBufferSize = kDefaultStreamBuffer;
+    source->_pitch = kOwnPitch;
     source->_partner = -1;
     return i;
 }
@@ -296,18 +300,20 @@ void *igPsx2AudioContext::getModuleInfo()
     return reply;
 }
 
-void igPsx2AudioContext::getModuleStatus(int *first, int *second, int *third, int *fourth)
+/* Asks the sound driver on the IOP for its status and gives out the first four words of it; a null pointer is a word
+ * the caller does not want. No code of the game calls this, and what the words say is not known. */
+void igPsx2AudioContext::getModuleStatus(int *word0, int *word1, int *word2, int *word3)
 {
     int reply[4]; /* A bug of the original: the answer is twice as long */
     _connection->call(kSoundCommandGetModuleStatus, 0, 0, reply, 0x20, false);
-    if (first != 0)
-        *first = reply[0];
-    if (second != 0)
-        *second = reply[1];
-    if (third != 0)
-        *third = reply[2];
-    if (fourth != 0)
-        *fourth = reply[3];
+    if (word0 != 0)
+        *word0 = reply[0];
+    if (word1 != 0)
+        *word1 = reply[1];
+    if (word2 != 0)
+        *word2 = reply[2];
+    if (word3 != 0)
+        *word3 = reply[3];
 }
 
 igResult igPsx2AudioContext::setSourceVolume(int index, float volume)

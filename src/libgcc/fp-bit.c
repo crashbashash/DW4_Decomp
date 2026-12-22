@@ -364,8 +364,8 @@ _fpdiv_parts (fp_number_type * a,
       return a;
     }
 
-  /* Calculate the mantissa by multiplying both 64bit numbers to get a
-     128 bit number */
+  /* Calculate the mantissa by dividing, one bit of the quotient at a time
+     (GCC's own comment here speaks of a multiplication) */
   {
     /* quotient =
        ( numerator / denominator) * 2^(numerator exponent -  denominator exponent)

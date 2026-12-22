@@ -13,7 +13,8 @@
 
 namespace Gap {
 namespace Sg {
-/* 32 bytes */
+/* What a figure looks like: a skin, further skins and graphs attached to bones, and replacements for named segments.
+ * 32 bytes. */
 class igAppearance : public igNamedObject {
 public:
     igSmartPointer<igSkin> _skin;                  /* +12 */

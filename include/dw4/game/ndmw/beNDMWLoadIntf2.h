@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Bec {
-/* One player's own set of load screens. 48 bytes. */
+/* The load screens of all players: builds a set for each player and runs it. 48 bytes. */
 class beNDMWLoadIntf2 : public beBaseInfoManager {
 public:
     enum Message { GENERATE, LINKCOMMON, ISENTRY, ISRDY, ONCTRL, OFFCTRL, SETSELECT_DATA, SETDIFFICULTMAX };

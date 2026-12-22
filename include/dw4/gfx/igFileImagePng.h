@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 96 bytes */
+/* An image read from a PNG file. 96 bytes. */
 class igFileImagePng : public igFileImage {
 public:
     igSmartPointer<igFile> _file;                  /* +92 */

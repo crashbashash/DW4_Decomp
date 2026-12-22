@@ -86,6 +86,7 @@ void viBufEndPut(SfdViBuf *f, int bytes) {
     SignalSema(f->sema);
 }
 
+/* Takes back the last count bytes put into the ring; more than the DMA has left there is a fatal error: it stops here. */
 int viBufUnput(SfdViBuf *f, int count) {
     WaitSema(f->sema);
     f->readBytes -= count;
@@ -98,6 +99,8 @@ int viBufUnput(SfdViBuf *f, int count) {
     return count;
 }
 
+/* Stops the DMA to and from the IPU and keeps the registers for viBufRestartDMA. The wait is for the IPU's output to be fetched.
+ * f->env has them under Sony's names. */
 int viBufStopDMA(SfdViBuf *f) {
     WaitSema(f->sema);
     f->isActive = 0;
@@ -253,6 +256,9 @@ int sfmpvp_PutVibuf(SfdViBuf *f, const char *src, int len) {
     return put;
 }
 
+/* libmpeg's callback for `the IPU has run dry`: queues what was put into the ring since. If there is nothing and a picture is
+ * waited for, four end codes are put into the ring and all of it is queued, old data behind them, so that the IPU ends; if it
+ * asks again after that, the picture is given up. */
 int mpegNodata(sceMpeg *mp, sceMpegCbData *cbdata, SfdPly *hn) {
     SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
     SfdIpuCtl *ipu = &mpv->ipu;
@@ -501,6 +507,7 @@ int SFMPVP_GetSizeSceMpegHn(void) {
     return sizeof(sceMpeg);
 }
 
+/* Makes the ring over n sectors of data, with n + 1 DMA tags and n_ts time stamps. The tags are written past the CPU's cache. */
 int viBufCreate(SfdViBuf *f, void *data, void *tag, int n, SfdViBufTs *ts, int n_ts) {
     struct SemaParam param;
 
@@ -630,7 +637,7 @@ int viBufRestartDMA(SfdViBuf *f) {
     unsigned int tadr;
     unsigned int chcr;
     int index;
-    int indexNext;
+    int indexPrev;
     int id;
 
     WaitSema(f->sema);
@@ -654,15 +661,15 @@ int viBufRestartDMA(SfdViBuf *f) {
             f->dmaStart = f->n - 1;
             f->dmaN++;
         }
-    } else if ((index = getFIFOindex(f, f->env.d4madr)) != (indexNext = getFIFOindex(f, madr))) { /* in the sector before */
+    } else if ((index = getFIFOindex(f, f->env.d4madr)) != (indexPrev = getFIFOindex(f, madr))) { /* in the sector before */
         tadr = DMA_ADDR(index * 16 + (unsigned int)f->tag);
         qwc = ((unsigned int)f->data + VIBUF_SCT_SIZE * index - madr) >> 4;
         id = ((unsigned int)f->data + (f->env.d4madr - (unsigned int)f->data) % (VIBUF_SCT_SIZE * f->n)
               == (unsigned int)f->data + VIBUF_SCT_SIZE * ((f->dmaStart + f->dmaN) % f->n)) ? DMA_TAG_REFE : DMA_TAG_REF;
         chcr = (f->env.d4chcr & 0x0FFFFFFF) | (id << 28) | D_CHCR_STR;
-        if (!(0 <= (indexNext + f->n - f->dmaStart) % f->n
-              && (indexNext + f->n - f->dmaStart) % f->n < f->dmaN)) {
-            f->dmaStart = indexNext;
+        if (!(0 <= (indexPrev + f->n - f->dmaStart) % f->n
+              && (indexPrev + f->n - f->dmaStart) % f->n < f->dmaN)) {
+            f->dmaStart = indexPrev;
             f->dmaN++;
         }
     }

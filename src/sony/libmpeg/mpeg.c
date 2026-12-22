@@ -47,6 +47,7 @@ int sceMpegCreate(sceMpeg *mp, unsigned char *work_area, int work_area_size)
     _sceMpegDecoder *dec;
     int size;
 
+    /* the decoder on the next multiple of 4 */
     memset(work_area, 0, work_area_size);
     dec = (_sceMpegDecoder *)(((unsigned int)work_area + 3) / 4 * 4);
     size = work_area_size - ((unsigned char *)dec - work_area);
@@ -57,6 +58,7 @@ int sceMpegCreate(sceMpeg *mp, unsigned char *work_area, int work_area_size)
     mp->sys = dec;
     _sceMpegAlalcInit(&dec->alalc, (char *)dec + sizeof(_sceMpegDecoder), size - sizeof(_sceMpegDecoder));
 
+    /* what the caller sees: no picture yet, no time stamps */
     mp->width = 0;
     mp->height = 0;
     mp->frameCount = 0;
@@ -81,7 +83,7 @@ int sceMpegCreate(sceMpeg *mp, unsigned char *work_area, int work_area_size)
     dec->image_height = 0;
     dec->image_size = 0;
     dec->set_broken_link = 0;
-    dec->ptm_state = 0;
+    dec->ptm_state = PTM_NONE;
     dec->ptm = -1;
 
     dec->callbacks[sceMpegCbError].func = 0;
@@ -112,6 +114,8 @@ int sceMpegCreate(sceMpeg *mp, unsigned char *work_area, int work_area_size)
     sceMpegReset(mp);
     sceMpegClearRefBuff(mp);
 
+    /* three pictures each for frames, top fields and bottom fields: the older and the newer reference, and the B
+     * picture */
     dec->slots[SLOT_FRAME].ref_image = &dec->pictures[0];
     dec->slots[SLOT_FRAME].prev_image = &dec->pictures[1];
     dec->slots[SLOT_FRAME].image = &dec->pictures[2];
@@ -135,7 +139,7 @@ int sceMpegDelete(sceMpeg *mp)
     return 1;
 }
 
-/* The IPU reads whole quadwords: the size is rounded up to them. */
+/* The IPU reads whole quadwords: the size and four bytes more are rounded up to them. */
 int sceMpegAddBs(sceMpeg *mp, unsigned char *bs, int size)
 {
     _sendDataToIPU(mp->sys, bs, (size + 19) / 16 * 16);
@@ -201,6 +205,7 @@ void sceMpegSetDecodeMode(sceMpeg *mp, int ni, int np, int nb)
     dec->nb = nb;
 }
 
+/* Reads back what sceMpegSetDecodeMode has set. */
 void sceMpegGetDecodeMode(sceMpeg *mp, int *ni, int *np, int *nb)
 {
     _sceMpegDecoder *dec = mp->sys;
@@ -357,14 +362,14 @@ int _sceMpegSetBrokenLink(sceMpeg *mp, int set_broken_link)
     return old;
 }
 
-/* Gives a picture still to come this time stamp instead of its own. ptm_state goes from 1 to 2 when the picture at
- * hand has been put out, and the next one takes the stamp (_pictureTimeStamp). */
+/* Gives a picture still to come this time stamp instead of its own. ptm_state goes from PTM_SET to PTM_DUE when the
+ * picture at hand has been put out, and the next one takes the stamp (_pictureTimeStamp). */
 int _sceMpegSetPtm(sceMpeg *mp, long ptm)
 {
     _sceMpegDecoder *dec = mp->sys;
 
     dec->ptm = ptm;
-    dec->ptm_state = 1;
+    dec->ptm_state = PTM_SET;
     return 1;
 }
 
@@ -400,7 +405,7 @@ char *_sceMpegAlalcAlloc(_sceMpegDecoder *dec, _sceMpegAlalc *alalc, int size, u
     return 0;
 }
 
-/* The bytes left to allocate. */
+/* The bytes left to allocate. The name is Sony's; nothing is reset. */
 int _sceMpegAlalcReset(_sceMpegAlalc *alalc)
 {
     return alalc->start + alalc->size - alalc->cur;

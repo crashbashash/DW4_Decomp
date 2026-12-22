@@ -15,7 +15,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 60 bytes */
+/* One line of the statistics display: its text, its value and the highest value so far. 60 bytes. */
 class igStatisticsItem : public igView {
 public:
     float _value;                                  /* +12 */

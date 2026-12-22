@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 24 bytes */
+/* Where a texture stage takes its coordinates from: a set in the vertices, or computed. 24 bytes. */
 class igTextureCoordSourceAttr : public igVisualAttribute {
 public:
     IG_GFX_TEXTURE_COORD_SOURCE _mode;             /* +12 */

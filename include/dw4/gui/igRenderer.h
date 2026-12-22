@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 12 bytes */
+/* Draws one part of a frame. The insight core calls its renderers one after the other. 12 bytes. */
 class igRenderer : public igObject {
 public:
     igSmartPointer<igVisualContext> _visualContext; /* +8 */

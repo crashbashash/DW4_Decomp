@@ -13,7 +13,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 64 bytes */
+/* A motion for a skeleton: a track for each bone it moves, its length, and how it blends into others. 64 bytes. */
 class igAnimation : public igNamedObject {
 public:
     int _priority;                                 /* +12 */

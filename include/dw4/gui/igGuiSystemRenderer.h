@@ -11,7 +11,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 28 bytes */
+/* Draws the user interface. 28 bytes. */
 class igGuiSystemRenderer : public igRenderer {
 public:
     igSmartPointer<igNode> _root;                  /* +12 */

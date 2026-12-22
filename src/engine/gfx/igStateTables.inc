@@ -56,7 +56,7 @@ int g_p2PaletteFormats[4] = {
     P2_PSM_CT32,
 };
 int g_p2DisplayListModes[2] = {
-    1, 2,           /* the list keeps a copy of its vertices, or refers to the arrays */
+    P2_DISPLAY_LIST_COPIES, P2_DISPLAY_LIST_REFERENCES,
 };
 int g_p2AlphaTests[8] = {
     P2_ATST_NEVER, P2_ATST_LESS, P2_ATST_EQUAL, P2_ATST_LEQUAL, P2_ATST_GREATER, P2_ATST_NOTEQUAL, P2_ATST_GEQUAL, P2_ATST_ALWAYS,
@@ -98,7 +98,7 @@ static Psx2BlendEquation blendZero[12] = {
 };
 static Psx2BlendEquation blendOne[12] = {
     { BLEND_ZERO, BLEND_ZERO, BLEND_FIX, BLEND_CS, 0 },                /* ZERO */
-    { BLEND_CS, BLEND_ZERO, BLEND_FIX, BLEND_CD, 128 },                /* ONE */
+    { BLEND_CS, BLEND_ZERO, BLEND_FIX, BLEND_CD, BLEND_FIX_ONE },      /* ONE */
     NO_BLEND_EQUATION,                                                 /* SOURCE_COLOR */
     NO_BLEND_EQUATION,                                                 /* ONE_MINUS_SOURCE_COLOR */
     { BLEND_CD, BLEND_ZERO, BLEND_AS, BLEND_CS, 0 },                   /* SOURCE_ALPHA */

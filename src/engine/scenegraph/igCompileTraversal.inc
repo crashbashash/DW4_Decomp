@@ -42,6 +42,8 @@ void igCompileTraversal::userRelease()
     reset();
 }
 
+/* Gives a class of nodes its function in the list `tpl`. The first class that fits decides, so a derived class stands before
+ * its base. */
 void igCompileTraversal::_registerClass(igTraversalFunctionList *tpl, igMetaObject *meta)
 {
     igCommonTraversal::_registerClass(tpl, meta);
@@ -110,6 +112,12 @@ void igCompileTraversal::_registerClass(igTraversalFunctionList *tpl, igMetaObje
     }
 }
 
+/* What igCompiledTransform::_parentIdx has when a transform hangs from no other, for the viewer's matrix and for the identity
+ * of a geometry that blends by a list; igCompiledGraph only asks whether it is negative. */
+enum { kViewerHasNoParent = -1, kIdentityHasNoParent = -2 };
+/* The place of the viewer's matrix in the lists, and what _boneIndex has for a matrix that is no bone's. */
+enum { kViewerMatrixIndex = 0, kNoBone = -1 };
+
 /* Starts the lists with the viewer's matrix, the parent of the transforms at the root. */
 void igCompileTraversal::begin(igNode *root)
 {
@@ -120,7 +128,7 @@ void igCompileTraversal::begin(igNode *root)
         igSmartPointer<igModelViewMatrixAttr> matrix = igModelViewMatrixAttr::_instantiateRefFromPool(getMemoryPool());
         igSmartPointer<igCompiledTransform> info = igCompiledTransform::_instantiateRefFromPool(getMemoryPool());
         info->_source = 0;
-        info->_parentIdx = -1;
+        info->_parentIdx = kViewerHasNoParent;
         info->_boneIndex = 0;
         _currentBoneIndex = 1;
         igMatrix44f identity;
@@ -245,8 +253,8 @@ IG_TRAVERSAL_RETURN igCompileTraverseGeometry(igTraversal *trav, igObject *objec
     int count = geometry->_attributes->_count;
     igVec3f min;
     igVec3f max;
-    min[0] = min[1] = min[2] = 1e20f;
-    max[0] = max[1] = max[2] = -1e20f;
+    min[0] = min[1] = min[2] = kEmptyBound;
+    max[0] = max[1] = max[2] = -kEmptyBound;
     igAttrList *attrs = geometry->_attributes;
     int i;
     /* matching construct: `found` is declared after `i`; the other way round the two swap registers */
@@ -283,8 +291,11 @@ IG_TRAVERSAL_RETURN igCompileTraverseGeometry(igTraversal *trav, igObject *objec
     if (geometry->_flags & igNode::IS_INVISIBLE) {
         return IG_TRAVERSAL_CONTINUE;
     }
+    /* The identity matrix is pushed for the time the sorter takes the geometry. Its entry in the list of transforms has
+     * neither a source nor a bone; a negative parent is none. */
     {
-        /* matching construct: the class in a local, and `hasList` before `restore`; asked for at both uses it is 8 bytes longer */
+        /* matching construct: the class in a local, and `hasList` before `restore`; asked for at both uses it is 8
+         * bytes longer */
         igMetaObject *listMeta = igVertexBlendMatrixListAttr::getClassMeta();
         bool hasList = !traversal->_attrStack->getStack(listMeta)->isEmpty();
         igAttr *restore = 0;
@@ -292,8 +303,8 @@ IG_TRAVERSAL_RETURN igCompileTraverseGeometry(igTraversal *trav, igObject *objec
         if (hasList) {
             igSmartPointer<igCompiledTransform> info = igCompiledTransform::_instantiateRefFromPool(traversal->getMemoryPool());
             info->_source = 0;
-            info->_parentIdx = -2;
-            info->_boneIndex = -1;
+            info->_parentIdx = kIdentityHasNoParent;
+            info->_boneIndex = kNoBone;
             info->_isNode = false;
             igModelViewMatrixAttr *mvm = igModelViewMatrixAttr::getIdentityAttr();
             traversal->_mvmList->append(mvm);
@@ -307,8 +318,8 @@ IG_TRAVERSAL_RETURN igCompileTraverseGeometry(igTraversal *trav, igObject *objec
                 igSmartPointer<igModelViewMatrixAttr> mvm = igModelViewMatrixAttr::_instantiateRefFromPool(traversal->getMemoryPool());
                 igSmartPointer<igCompiledTransform> info = igCompiledTransform::_instantiateRefFromPool(traversal->getMemoryPool());
                 info->_source = 0;
-                info->_parentIdx = 0;
-                info->_boneIndex = -1;
+                info->_parentIdx = kViewerMatrixIndex;
+                info->_boneIndex = kNoBone;
                 info->_isNode = false;
                 mvm->setMatrix(g_matrix44Identity);
                 traversal->_mvmList->append(mvm);
@@ -328,7 +339,8 @@ IG_TRAVERSAL_RETURN igCompileTraverseGeometry(igTraversal *trav, igObject *objec
     return IG_TRAVERSAL_CONTINUE;
 }
 
-/* A graph with a shader is not compiled: its functions stop the traversal. */
+/* A graph with a shader is not compiled: the shaders' functions say so in _containsShader and stop the traversal. Only an
+ * igEnvironmentMapShader2 may be in it: the compiled graph keeps it and updates it (igCompiledGraph). */
 IG_TRAVERSAL_RETURN igCompileTraverseProjectiveShadowShader(igTraversal *trav, igObject *object) {
     igCompileTraversal *traversal = (igCompileTraversal *)trav;
     traversal->_containsShader = true;

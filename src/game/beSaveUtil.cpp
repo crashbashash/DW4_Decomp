@@ -11,15 +11,18 @@
 #include "dw4/game/beSvStartApi.h"
 #include "dw4/game/beSvUseCheckApi.h"
 #include "dw4/game/beSvWriteMediaApi.h"
-#include "dw4/core/igobject_release.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igObject.h"
 #include "dw4/game/stateSteps.h"
 
 namespace Gap {
 namespace Bec {
+
+/* beBaseInfoRam::_st0 of a session with the cards; _st1 while it is on; and _st2, whether a request runs. */
+enum SessionState { SESSION_OFF = 0, SESSION_ON = 1, SESSION_ENDED = 2, SESSION_IDLE = 3 };
+enum SessionStep { SESSION_BEGIN = 0, SESSION_SERVE = 1, SESSION_END = 2 };
+enum RequestStep { REQUEST_NONE = 0, REQUEST_RUNNING = 1 };
 
 /* Takes the request and starts it, unless one is still running. */
 bool beSaveUtil::startApi(beSaveUtilInfoRam *info, beSaveApi *request) {
@@ -30,9 +33,9 @@ bool beSaveUtil::startApi(beSaveUtilInfoRam *info, beSaveApi *request) {
         _api->start(info->_deliver);
         info->_deliver->_operate = _api->_orderType;
         info->_deliver->_isEndOperat = 0;
-        setState(info, 1);
-        setStep(info, 1);
-        setSubStep(info, 1);
+        setState(info, SESSION_ON);
+        setStep(info, SESSION_SERVE);
+        setSubStep(info, REQUEST_RUNNING);
         started = true;
     }
     return started;
@@ -53,22 +56,20 @@ static inline void clearList(igIntList *list) {
     if (list->getCount() > 0) list->_count = 0;
 }
 
-/* Steps one save request through its life: _st1 0 starts the card session (the connect-check object
- * and the slot lists are made, then a start request is issued), 1 serves requests (polling the
- * cards, one request at a time) and 2 ends the session with an end request; _st2 is the sub-step
- * of a request, issued at 0 and polled at 1. _st0 3 is idle once the session has ended. */
+/* Runs a session with the cards: makes the connection check and the lists of the places and sends the start request, then looks at the cards every
+ * frame and serves one request at a time, and at the end sends the end request. */
 void beSaveUtil::updateRam(beBaseInfoRam *ram) {
     beSaveUtilInfoRam *info = (beSaveUtilInfoRam *)ram;
 
     int i;
     switch (info->_st0) {
-    case 0:
+    case SESSION_OFF:
         break;
-    case 1:
+    case SESSION_ON:
         switch (info->_st1) {
-        case 0:
+        case SESSION_BEGIN:
             switch (info->_st2) {
-            case 0:
+            case REQUEST_NONE:
                 if (_connectCheck == 0) {
                     _connectCheck = beSvConnectCheck::_instantiateRefFromPool(userPool(this));
                 }
@@ -91,59 +92,59 @@ void beSaveUtil::updateRam(beBaseInfoRam *ram) {
                     nextSubStep(info);
                 }
                 break;
-            case 1:
+            case REQUEST_RUNNING:
                 if (_api->update()) {
                     _api = 0;
                     info->_isRdy = 1;
-                    setStep(info, 1);
+                    setStep(info, SESSION_SERVE);
                 }
                 break;
             }
             break;
-        case 1:
+        case SESSION_SERVE:
             pollConnectCheck(info);
             switch (info->_st2) {
-            case 0:
+            case REQUEST_NONE:
                 break;
-            case 1:
+            case REQUEST_RUNNING:
                 if (_api == 0) {
-                    setSubStep(info, 0);
+                    setSubStep(info, REQUEST_NONE);
                 } else if (_api->update()) {
                     _api->report(info->_deliver);
-                    setSubStep(info, 0);
+                    setSubStep(info, REQUEST_NONE);
                     _api = 0;
                 }
                 break;
             }
             break;
-        case 2:
+        case SESSION_END:
             switch (info->_st2) {
-            case 0: {
+            case REQUEST_NONE: {
                 igSmartPointer<beSvEndApi> request = beSvEndApi::_instantiateRefFromPool(userPool(this));
                 request->start(info->_deliver);
                 _api = request;
                 nextSubStep(info);
                 break;
             }
-            case 1:
+            case REQUEST_RUNNING:
                 if (_api->update()) {
                     _api = 0;
-                    setState(info, 2);
+                    setState(info, SESSION_ENDED);
                 }
                 break;
             }
             break;
         }
         break;
-    case 2:
+    case SESSION_ENDED:
         clearList(info->_deliver->_actConnect);
         clearList(info->_deliver->_freeSizeList);
         clearList(info->_deliver->_freeFileList);
         clearList(info->_deliver->_formatList);
         info->_isRdy = 0;
-        setState(info, 3);
+        setState(info, SESSION_IDLE);
         break;
-    case 3:
+    case SESSION_IDLE:
         break;
     }
 }
@@ -229,8 +230,8 @@ bool beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *work) {
         }
         break;
     case GENERATE:
-        setState(info, 1);
-        setStep(info, 0);
+        setState(info, SESSION_ON);
+        setStep(info, SESSION_BEGIN);
         {
             beSvDeliver *deliver = info->_deliver;
             if (_messenger->getIntCount() != 0) {
@@ -242,8 +243,8 @@ bool beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *work) {
         }
         break;
     case REMOVE:
-        setState(info, 1);
-        setStep(info, 2);
+        setState(info, SESSION_ON);
+        setStep(info, SESSION_END);
         break;
     case ISBUSY:
         if (_messenger->getBoolCount() == 0) {

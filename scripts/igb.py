@@ -129,6 +129,7 @@ class File:
             self.info_id = struct.unpack_from("<I", data, self._section("info id", self._end(), 4))[0]
         self.objects = self._read_objects(self._section("objects", self._end(), h.object_bytes), h.objects)
         self.items = self._number(entries, index, self._section("memory", self._end(), h.memory_bytes))
+        self.entries, self.index = entries, index
         if self._end() != len(data):
             raise ValueError("%d bytes behind the last section" % (len(data) - self._end()))
 
@@ -232,6 +233,15 @@ class File:
             raise ValueError("the memory blocks do not fill their section")
         return items
 
+    def place(self, record, field):
+        """Where a field of an object or of an entry stands in the file."""
+        cls, at = self.classes[struct.unpack_from("<I", self.data, record.offset)[0]], record.offset + 8
+        for kind, slot, width in cls.fields:
+            if self.slot_name(cls, slot) == field:
+                return at
+            at += 4 + struct.unpack_from("<I", self.data, at)[0] if self.types[kind] == "igString" else align4(width)
+        raise KeyError(field)
+
     # --- what the numbers stand for ----------------------------------------------------------------------------------
 
     def ref(self, number):
@@ -264,10 +274,13 @@ class File:
         if clut is None or self.get(image, "_pImage") is None:
             return None
         palette, pixels = self.bytes(self.get(clut, "_pData")), self.bytes(self.get(image, "_pImage"))
-        colours = [palette[i:i + 4] for i in range(0, len(palette), 4)]
         width, height, stride = f["_px"], f["_py"], f["_bytesPerRow"]
-        return width, height, b"".join(colours[v] for y in range(height)
-                                       for v in pixels[y * stride:y * stride + width])
+        if stride != width:
+            pixels = b"".join(pixels[y * stride:y * stride + width] for y in range(height))
+        rgba = bytearray(4 * width * height)
+        for channel in range(4):
+            rgba[channel::4] = pixels.translate(palette[channel::4])
+        return width, height, bytes(rgba)
 
 
 def read(spec):

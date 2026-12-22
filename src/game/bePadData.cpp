@@ -3,8 +3,6 @@
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
 #include "dw4/core/igObject.h"
-#include "dw4/core/igTDataList.h"
-#include "dw4/scenegraph/igTObjectPool.h"
 #include "dw4/game/beTime.h"
 #include "dw4/game/padBits.h"
 #include "dw4/maths/igMath.h"
@@ -125,7 +123,8 @@ void beLoadingNode::userRegister()
 /* Frames a direction or button is held before it repeats, and between two repeats. */
 enum { FIRST_REPEAT = 10, NEXT_REPEAT = 6 };
 
-/* Sets the stick's dead zone, half the angle of a direction and the repeat times, and forgets all input. */
+/* Sets the stick's dead zone, the angle in which two neighbouring directions both count (45 degrees) and the repeat times, and forgets all
+ * input. */
 void bePadData::userInstantiate(bool fromPersistentObject)
 {
     igObject::userInstantiate(fromPersistentObject);

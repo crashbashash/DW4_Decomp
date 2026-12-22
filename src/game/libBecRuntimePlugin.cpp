@@ -2,8 +2,6 @@
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/game/be.h"
 #include "dw4/game/beDemoManager.h"
-#include "dw4/core/igMemoryPoolHandles.h"
-#include "dw4/core/igObject.h"
 #include "dw4/game/beMemoryPool.h"
 
 static inline void addManager(igInsightCore *insight, igInfoManager *manager) {

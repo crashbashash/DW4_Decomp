@@ -1,8 +1,15 @@
 namespace Gap {
 namespace Gfx {
 
+/* The vertices of a sprite, two triangles, by the corner each is at. */
 enum {
-    SPRITE_VERTICES = 6     /* two triangles: 0 top left, 1 and 5 bottom left, 2 and 4 top right, 3 bottom right */
+    SPRITE_TOP_LEFT,
+    SPRITE_BOTTOM_LEFT,
+    SPRITE_TOP_RIGHT,
+    SPRITE_BOTTOM_RIGHT,
+    SPRITE_TOP_RIGHT_AGAIN,
+    SPRITE_BOTTOM_LEFT_AGAIN,
+    SPRITE_VERTICES
 };
 
 void igPointSpriteExt::setContext(igContext *context)
@@ -195,23 +202,23 @@ void igPointSpriteExt::draw(int count, int first) {
         corner.vec[0] = center.vec[0] - topX;
         corner.vec[1] = topY + center.vec[1];
         corner.vec[2] = center.vec[2];
-        _vertexArray->setPosition(vertex, corner);
+        _vertexArray->setPosition(vertex + SPRITE_TOP_LEFT, corner);
         float bottomX = cosX - sinY;
         float bottomY = sinX + cosY;
         corner.vec[0] = center.vec[0] - bottomX;
         corner.vec[1] = center.vec[1] - bottomY;
         corner.vec[2] = center.vec[2];
-        _vertexArray->setPosition(vertex + 1, corner);
-        _vertexArray->setPosition(vertex + 5, corner);
+        _vertexArray->setPosition(vertex + SPRITE_BOTTOM_LEFT, corner);
+        _vertexArray->setPosition(vertex + SPRITE_BOTTOM_LEFT_AGAIN, corner);
         corner.vec[0] = bottomX + center.vec[0];
         corner.vec[1] = bottomY + center.vec[1];
         corner.vec[2] = center.vec[2];
-        _vertexArray->setPosition(vertex + 2, corner);
-        _vertexArray->setPosition(vertex + 4, corner);
+        _vertexArray->setPosition(vertex + SPRITE_TOP_RIGHT, corner);
+        _vertexArray->setPosition(vertex + SPRITE_TOP_RIGHT_AGAIN, corner);
         corner.vec[0] = topX + center.vec[0];
         corner.vec[1] = center.vec[1] - topY;
         corner.vec[2] = center.vec[2];
-        _vertexArray->setPosition(vertex + 3, corner);
+        _vertexArray->setPosition(vertex + SPRITE_BOTTOM_RIGHT, corner);
     }
     _context->draw(IG_GFX_DRAW_TRIANGLES, count * 2, first * SPRITE_VERTICES);
 }
@@ -312,28 +319,29 @@ void igPointSpriteExt::setTextureCoord(int which, unsigned int index, const igVe
         _vertexArray->setTextureCoord(0, base, coord);
     } else {
         base = index * SPRITE_VERTICES;
-        _vertexArray->setTextureCoord(0, base + 3, coord);
+        _vertexArray->setTextureCoord(0, base + SPRITE_BOTTOM_RIGHT, coord);
     }
-    int topRight = base + 2;
+    int topRight = base + SPRITE_TOP_RIGHT;
     _vertexArray->getTextureCoord(0, topRight, vertexCoord);
     unsigned char other = !which;    /* 0 is u, 1 is v */
     vertexCoord.vec[other] = coord.vec[other];
     _vertexArray->setTextureCoord(0, topRight, vertexCoord);
-    _vertexArray->setTextureCoord(0, base + 4, vertexCoord);
-    int bottomLeft = base + 1;
+    _vertexArray->setTextureCoord(0, base + SPRITE_TOP_RIGHT_AGAIN, vertexCoord);
+    int bottomLeft = base + SPRITE_BOTTOM_LEFT;
     _vertexArray->getTextureCoord(0, bottomLeft, vertexCoord);
     vertexCoord.vec[which] = coord.vec[which];
     _vertexArray->setTextureCoord(0, bottomLeft, vertexCoord);
-    _vertexArray->setTextureCoord(0, base + 5, vertexCoord);
+    _vertexArray->setTextureCoord(0, base + SPRITE_BOTTOM_LEFT_AGAIN, vertexCoord);
 }
 
+/* The texture coordinate of a sprite's top left corner (which 0) or bottom right one. */
 void igPointSpriteExt::getTextureCoord(int which, unsigned int index, igVec2f &coord) const
 {
     if (which == 0) {
         _vertexArray->getTextureCoord(0, index * SPRITE_VERTICES, coord);
         return;
     }
-    _vertexArray->getTextureCoord(0, index * SPRITE_VERTICES + 3, coord);
+    _vertexArray->getTextureCoord(0, index * SPRITE_VERTICES + SPRITE_BOTTOM_RIGHT, coord);
 }
 
 const igVec2f *igPointSpriteExt::getTextureCoord(int which, unsigned int index) const
@@ -341,7 +349,7 @@ const igVec2f *igPointSpriteExt::getTextureCoord(int which, unsigned int index) 
     if (which == 0) {
         return _vertexArray->getTextureCoord(0, index * SPRITE_VERTICES);
     }
-    return _vertexArray->getTextureCoord(0, index * SPRITE_VERTICES + 3);
+    return _vertexArray->getTextureCoord(0, index * SPRITE_VERTICES + SPRITE_BOTTOM_RIGHT);
 }
 
 void igPointSpriteExt::setPointSpriteSize(unsigned int index, float size)

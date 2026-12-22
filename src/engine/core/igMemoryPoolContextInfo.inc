@@ -45,7 +45,8 @@ igMemoryPoolInfo *igMemoryPoolContextInfo::findMemoryPoolInfo(const char *name)
     return 0;
 }
 
-/* Handle names compare without their "kIGMemoryPool" and "Handle" prefixes. */
+/* Handle names compare without what they begin with, "kIGMemoryPool" (13 letters) and "Handle" (6). A bug of the original:
+ * whether an info's own name is only "Handle" is asked of the name looked for. */
 igMemoryPoolInfo *igMemoryPoolContextInfo::findMemoryPoolInfoByHandleName(const char *handleName)
 {
     int count = _memoryPoolInfos->getCount();
@@ -111,7 +112,8 @@ namespace Gap {
 namespace Core {
 /* Reads every key of the section (the memory pools section by default) as a memory pool info: the key names the
  * info and its value names the section the info reads its settings from. An info the context already holds is reset
- * first; a new one is added once it has read. An info that takes over another info's handle replaces it. */
+ * first; a new one is added, also when its section could not be read. An info that takes over another info's handle
+ * replaces it. */
 igResult igMemoryPoolContextInfo::loadFromRegistry(igRegistry *registry, int sectionHandle)
 {
     if (registry == 0) {

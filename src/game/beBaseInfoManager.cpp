@@ -2,8 +2,6 @@
 #include "dw4/game/beMessenger.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/insight/igInsightCore.h"
-#include "dw4/core/igDataLists.h"
-#include "dw4/core/igObject.h"
 #include "dw4/game/stateSteps.h"
 
 

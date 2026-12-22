@@ -11,6 +11,7 @@
 #define ADXHDR_LOOP_LEN 20      /* one loop record */
 #define ADXHDR_PLY_LEN 12       /* one channel's playback record */
 #define ADXHDR_CRI_LEN 6        /* the copyright "(c)CRI" that ends the header */
+#define ADXHDR_NO_LOOP_LEN 10   /* the zeros between the fixed fields and the copyright of a plain header */
 #define ADXHDR_MIN_LEN 36       /* a header with the fixed fields only */
 #define ADXHDR_VER_AHX 6
 
@@ -219,6 +220,8 @@ int ADX_DecodeHeader(void *data, int size, int *hdrlen, AdxHdr *hdr)
     return 0;
 }
 
+/* Writes what follows the length field of a plain header: the fixed fields, zeros where a loop would be told, and the
+ * copyright with the zero behind it. */
 void adxhdr_set_base_info(unsigned char *dst, AdxHdr *hdr)
 {
     unsigned char *copyright = (unsigned char *)"(c)CRI";
@@ -236,10 +239,10 @@ void adxhdr_set_base_info(unsigned char *dst, AdxHdr *hdr)
     dst += 2;
     *dst++ = hdr->ver;
     *dst++ = hdr->rev;
-    for (i = 9; i >= 0; i--) {
+    for (i = ADXHDR_NO_LOOP_LEN - 1; i >= 0; i--) {
         *dst++ = 0;
     }
-    for (i = 6; i >= 0; i--) {
+    for (i = ADXHDR_CRI_LEN; i >= 0; i--) {
         *dst++ = *copyright++;
     }
 }

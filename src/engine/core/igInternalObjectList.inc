@@ -33,6 +33,9 @@ void __internalNonRefCountedObjectList::__bootstrapDestruct()
     igObject::__bootstrapDestruct();
 }
 
+enum { kFirstCapacity = 4, kLargestGrowth = 512 };
+
+/* Makes room for more than `capacity` objects: it doubles to 512, then grows by 512. The new places are empty. */
 void __internalNonRefCountedObjectList::setCapacity(int capacity)
 {
     if (capacity >= getCapacity()) {
@@ -40,13 +43,13 @@ void __internalNonRefCountedObjectList::setCapacity(int capacity)
         unsigned int size = old;
 
         if (old == 0) {
-            size = 4;
+            size = kFirstCapacity;
         }
         while (capacity >= (int)size) {
-            if ((int)size < 512) {
+            if ((int)size < kLargestGrowth) {
                 size *= 2;
             } else {
-                size += 512;
+                size += kLargestGrowth;
             }
         }
         _data = (igObject **)realloc(_data, size * sizeof(igObject *));
@@ -168,10 +171,8 @@ void __internalObjectList::setCount(int cnt)
     int i = _count;
 
     if (cnt < i) {
-        i--;
-        while (i >= cnt) {
+        for (i--; i >= cnt; i--) {
             igObject::release(_data[i]);
-            i--;
         }
     }
     __internalNonRefCountedObjectList::setCount(cnt);

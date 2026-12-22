@@ -46,7 +46,7 @@ def label(gate):
 
 # tracked files the gates write; a run that only rewrote these verified the tree it leaves behind
 OUTPUTS = {"data/check-categories.tsv", "data/check-data.tsv", project.table("layout.txt"),
-           "PROGRESS.md", "docs/progress.json", "README.md"}
+           "PROGRESS.md", "docs/progress.json", "README.md", "config/versions.tsv"}
 CATEGORIES = os.path.join(ROOT, project.build("check-categories.tsv"))
 
 
@@ -101,7 +101,8 @@ def check_matches(began):
         kinds = [line.split("\t")[2] for line in fh if not line.startswith("#")]
     matched = kinds.count("match")
     if project.VERSION != project.DEFAULT_VERSION:      # docs/progress.json counts the USA version
-        return None if matched == len(kinds) else "%d of %d do not match" % (len(kinds) - matched, len(kinds))
+        wrong = len(kinds) - matched - kinds.count("assembly")      # approved assembly is byte-identical too
+        return "%d of %d do not match" % (wrong, len(kinds)) if wrong else None
     try:
         baseline = json.loads(git("show", "HEAD:docs/progress.json"))["functions"]["fully_verified"]
     except (RuntimeError, KeyError, ValueError) as exc:

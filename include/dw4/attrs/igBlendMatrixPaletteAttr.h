@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 28 bytes */
+/* Bone matrices for the next geometry, with the numbers of the bones they are taken from. 28 bytes. */
 class igBlendMatrixPaletteAttr : public igVisualAttribute {
 public:
     igMatrix44f *_matrixCache;                     /* +12 */

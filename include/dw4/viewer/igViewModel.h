@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 176 bytes */
+/* Where the camera is and what it sees. 176 bytes. */
 class igViewModel : public igModel {
 public:
     igMatrix44f _viewMatrix;                       /* +12 */

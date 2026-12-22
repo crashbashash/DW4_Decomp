@@ -27,68 +27,70 @@ char *parseEsc(M2vObj *hn, char *buf);
 char *parseGsc(M2vObj *hn, char *buf);
 char *parsePsc(M2vObj *hn, char *buf);
 
-/* The bit reader of the parse functions, in their locals: acc holds the next 32 bits, first bit on top, of which cnt are already
- * used up and replaced by zeros; nxt the 32 bits after them; p the byte after those. */
+/* The bit reader of the parse functions, in their locals: cur holds the next 32 bits, first bit on top, of which `bit` are already
+ * used up and replaced by zeros; nxt the 32 bits after them; rp the byte after those. */
 #define READ_WORD(w) \
     { \
-        (w) = *p++; \
-        (w) <<= 8; (w) |= *p++ & 255; \
-        (w) <<= 8; (w) |= *p++ & 255; \
-        (w) <<= 8; (w) |= *p++ & 255; \
+        (w) = *rp++; \
+        (w) <<= 8; (w) |= *rp++ & 255; \
+        (w) <<= 8; (w) |= *rp++ & 255; \
+        (w) <<= 8; (w) |= *rp++ & 255; \
     }
 
 /* Read n (1..31) bits into dst. */
 #define GET_BITS(dst, n) \
     { \
-        if (cnt >= 32 - (n)) { \
-            cnt -= 32 - (n); \
-            if (cnt != 0) { \
-                acc |= nxt >> ((n) - cnt); \
-                (dst) = acc >> (32 - (n)); \
-                acc = nxt << cnt; \
+        if (bit >= 32 - (n)) { \
+            bit -= 32 - (n); \
+            if (bit != 0) { \
+                cur |= nxt >> ((n) - bit); \
+                (dst) = cur >> (32 - (n)); \
+                cur = nxt << bit; \
             } else { \
-                (dst) = acc >> (32 - (n)); \
-                acc = nxt; \
+                (dst) = cur >> (32 - (n)); \
+                cur = nxt; \
             } \
             READ_WORD(nxt); \
         } else { \
-            (dst) = acc >> (32 - (n)); \
-            acc <<= (n); \
-            cnt += (n); \
+            (dst) = cur >> (32 - (n)); \
+            cur <<= (n); \
+            bit += (n); \
         } \
     }
 
-/* Opens the reader at p, cnt bits in, and reads the 32 bits of the start code there. */
+/* Opens the reader at rp, `bit` bits in, and reads the 32 bits of the start code there. */
 #define OPEN_BITS(start_code) \
     { \
-        READ_WORD(acc); \
+        READ_WORD(cur); \
         READ_WORD(nxt); \
-        acc <<= cnt; \
-        if (cnt != 0) { \
-            (start_code) = acc | (nxt >> (32 - cnt)); \
-            acc = nxt << cnt; \
+        cur <<= bit; \
+        if (bit != 0) { \
+            (start_code) = cur | (nxt >> (32 - bit)); \
+            cur = nxt << bit; \
         } else { \
-            (start_code) = acc; \
-            acc = nxt; \
+            (start_code) = cur; \
+            cur = nxt; \
         } \
         READ_WORD(nxt); \
     }
 
-/* The first whole byte after the bits read; p is 8 bytes ahead of acc. */
-#define NEXT_BYTE(buf) ((buf) + ((cnt + (p - (buf)) * 8 - 64 + 7) / 8))
+/* The first whole byte after the bits read; rp is 8 bytes ahead of cur. */
+#define NEXT_BYTE(buf) ((buf) + ((bit + (rp - (buf)) * 8 - 64 + 7) / 8))
+
+#define MAX_USRDAT 0xFFFFF    /* bytes of user data in one piece */
 
 /* Skip one 64 x 8 bit quantiser matrix. */
 #define SKIP_MATRIX() \
     { \
         int i; \
         for (i = 0; i < 64; i++) { \
-            cnt += 8; \
-            if (cnt >= 32) { \
-                cnt -= 32; \
-                acc = nxt << cnt; \
+            bit += 8; \
+            if (bit >= 32) { \
+                bit -= 32; \
+                cur = nxt << bit; \
                 READ_WORD(nxt); \
             } else { \
-                acc <<= 8; \
+                cur <<= 8; \
             } \
         } \
     }
@@ -104,25 +106,25 @@ void M2VHDEC_Init(void)
 /* Clears the header state and sets its defaults. */
 void M2VHDEC_InitHn(M2vObj *hn)
 {
-    Mpeg2Ext *h = &hn->ext;
+    Mpeg2Ext *ext = &hn->ext;
 
-    memset(h, 0, sizeof(Mpeg2Ext));
-    h->chroma_format = 1;
-    h->colour_description = 0;
-    h->colour_primaries = 0xFF;
-    h->transfer_characteristics = 0xFF;
-    h->matrix_coefficients = 0xFF;
-    h->broken_link = 1;
-    h->rsv1[0] = 0;
-    h->rsv1[1] = 0;
-    h->rsv1[2] = 0;
-    h->rsv1[3] = 0;
-    h->rsv1[4] = 0;
-    h->header_level = 0;
-    h->rsv2 = 0;
-    h->field_parity = 0;
-    h->closed_gop = 0;
-    h->rsv3 = 0;
+    memset(ext, 0, sizeof(Mpeg2Ext));
+    ext->chroma_format = 1;
+    ext->colour_description = 0;
+    ext->colour_primaries = 0xFF;
+    ext->transfer_characteristics = 0xFF;
+    ext->matrix_coefficients = 0xFF;
+    ext->broken_link = 1;
+    ext->rsv1[0] = 0;
+    ext->rsv1[1] = 0;
+    ext->rsv1[2] = 0;
+    ext->rsv1[3] = 0;
+    ext->rsv1[4] = 0;
+    ext->header_level = 0;
+    ext->rsv2 = 0;
+    ext->field_parity = 0;
+    ext->closed_gop = 0;
+    ext->rsv3 = 0;
 }
 
 void M2V_SetUsrSj(M2vObj *hn, int no, SjObj *sj, M2vUsrDatFn fn, void *obj)
@@ -160,7 +162,7 @@ int M2V_DecodePicAtr(M2vObj *hn, SjObj *sj)
     int err;
 
     if (M2VLIB_CheckHn(hn) != 0) {
-        return M2VERR_SetCode(0, MPV_ERR_HN(0x0C));
+        return M2VERR_SetCode(0, MPV_ERR_HN(MPV_FN_PIC_ATR));
     }
     err = m2vhdec_ParseSj(hn, sj);
     if (err == 0) {
@@ -172,53 +174,55 @@ int M2V_DecodePicAtr(M2vObj *hn, SjObj *sj)
 /* Copies the parsed header state into the picture attributes handed to callers. */
 void m2vhdec_SetPicAtr(M2vObj *hn)
 {
-    Mpeg2Ext *h = &hn->ext;
-    M2vPicAtr *a = &hn->picatr;
+    Mpeg2Ext *ext = &hn->ext;
+    M2vPicAtr *atr = &hn->picatr;
 
-    a->horizontal_size = h->horizontal_size;
-    a->vertical_size = h->vertical_size;
-    a->mb_width = h->mb_width;
-    a->mb_height = h->mb_height;
-    a->frame_rate_code = h->frame_rate_code;
-    a->temporal_reference = h->temporal_reference;
-    a->picture_coding_type = h->picture_coding_type;
-    a->drop_frame_flag = h->drop_frame_flag;
-    a->time_code_hours = h->time_code_hours;
-    a->time_code_minutes = h->time_code_minutes;
-    a->time_code_seconds = h->time_code_seconds;
-    a->time_code_pictures = h->time_code_pictures;
-    a->gsc_count = h->gsc_count;
-    a->shc_count = h->shc_count;
-    a->picture_structure = h->picture_structure;
-    a->chroma_format = h->chroma_format;
-    a->chroma_pos_h = M2V_CHROMAPOS_COSITED;
-    a->chroma_pos_v = M2V_CHROMAPOS_CENTRE;
-    a->bit_rate = h->bit_rate;
-    a->vbv_buffer_size = h->vbv_buffer_size;
-    a->display_horizontal_size = h->display_horizontal_size;
-    a->display_vertical_size = h->display_vertical_size;
-    a->field_count = tbl_field_count[(h->progressive_sequence * 2 + h->repeat_first_field) * 2 + h->top_field_first];
-    a->progressive_frame = h->progressive_frame;
-    a->top_field_first = h->top_field_first;
-    a->repeat_first_field = h->repeat_first_field;
-    a->second_field = h->second_field;
-    a->aspect_ratio_information = h->aspect_ratio_information;
-    a->constrained_parameters_flag = h->constrained_parameters_flag;
-    a->frame_rate_extension_n = h->frame_rate_extension_n;
-    a->frame_rate_extension_d = h->frame_rate_extension_d;
-    a->profile_and_level_indication = h->profile_and_level_indication;
-    a->progressive_sequence = h->progressive_sequence;
-    a->low_delay = h->low_delay;
-    a->video_format = h->video_format;
-    a->colour_description = h->colour_description;
-    a->colour_primaries = h->colour_primaries;
-    a->transfer_characteristics = h->transfer_characteristics;
-    a->matrix_coefficients = h->matrix_coefficients;
+    atr->horizontal_size = ext->horizontal_size;
+    atr->vertical_size = ext->vertical_size;
+    atr->mb_width = ext->mb_width;
+    atr->mb_height = ext->mb_height;
+    atr->frame_rate_code = ext->frame_rate_code;
+    atr->temporal_reference = ext->temporal_reference;
+    atr->picture_coding_type = ext->picture_coding_type;
+    atr->drop_frame_flag = ext->drop_frame_flag;
+    atr->time_code_hours = ext->time_code_hours;
+    atr->time_code_minutes = ext->time_code_minutes;
+    atr->time_code_seconds = ext->time_code_seconds;
+    atr->time_code_pictures = ext->time_code_pictures;
+    atr->gsc_count = ext->gsc_count;
+    atr->shc_count = ext->shc_count;
+    atr->picture_structure = ext->picture_structure;
+    atr->chroma_format = ext->chroma_format;
+    atr->chroma_pos_h = M2V_CHROMAPOS_COSITED;
+    atr->chroma_pos_v = M2V_CHROMAPOS_CENTRE;
+    atr->bit_rate = ext->bit_rate;
+    atr->vbv_buffer_size = ext->vbv_buffer_size;
+    atr->display_horizontal_size = ext->display_horizontal_size;
+    atr->display_vertical_size = ext->display_vertical_size;
+    atr->field_count = tbl_field_count[(ext->progressive_sequence * 2 + ext->repeat_first_field) * 2 + ext->top_field_first];
+    atr->progressive_frame = ext->progressive_frame;
+    atr->top_field_first = ext->top_field_first;
+    atr->repeat_first_field = ext->repeat_first_field;
+    atr->second_field = ext->second_field;
+    atr->aspect_ratio_information = ext->aspect_ratio_information;
+    atr->constrained_parameters_flag = ext->constrained_parameters_flag;
+    atr->frame_rate_extension_n = ext->frame_rate_extension_n;
+    atr->frame_rate_extension_d = ext->frame_rate_extension_d;
+    atr->profile_and_level_indication = ext->profile_and_level_indication;
+    atr->progressive_sequence = ext->progressive_sequence;
+    atr->low_delay = ext->low_delay;
+    atr->video_format = ext->video_format;
+    atr->colour_description = ext->colour_description;
+    atr->colour_primaries = ext->colour_primaries;
+    atr->transfer_characteristics = ext->transfer_characteristics;
+    atr->matrix_coefficients = ext->matrix_coefficients;
 }
 
+/* Reads headers from the stream joint and takes them out of it, until one comes that is not of these kinds: a slice.
+ * MPV_ERR_DATA after a header with an error. error_count counts on over all calls. */
 int m2vhdec_ParseSj(M2vObj *hn, SjObj *sj)
 {
-    Mpeg2Ext *h = &hn->ext;
+    Mpeg2Ext *ext = &hn->ext;
     SjChunk ck;
     SjChunk rest;
     int kind;
@@ -226,10 +230,10 @@ int m2vhdec_ParseSj(M2vObj *hn, SjObj *sj)
     int ret = 0;
     char *end;
 
-    h->next_code = 0;
-    errors = h->error_count;
-    h->next_ext_id = 0;
-    h->error_count = 0;
+    ext->next_code = 0;
+    errors = ext->error_count;
+    ext->next_ext_id = 0;
+    ext->error_count = 0;
     while ((kind = MPV_GoNextDelimSj(sj)) != 0) {
         SJ_GetChunk(sj, SJ_LIN_DATA, SJCK_LEN_MAX, &ck);
         end = 0;
@@ -260,131 +264,133 @@ int m2vhdec_ParseSj(M2vObj *hn, SjObj *sj)
         SJ_SplitChunk(&ck, end - ck.data, &ck, &rest);
         SJ_PutChunk(sj, SJ_LIN_FREE, &ck);
         SJ_UngetChunk(sj, SJ_LIN_DATA, &rest);
-        if (h->error_count != 0) {
+        if (ext->error_count != 0) {
             ret = MPV_ERR_DATA;
             break;
         }
     }
-    h->error_count += errors;
+    ext->error_count += errors;
     return ret;
 }
 
-void resetQuantiserMatrix(Mpeg2Ext *h)
+void resetQuantiserMatrix(Mpeg2Ext *ext)
 {
 }
 
 /* The picture size (6.3.3): macroblock rows come in pairs unless the whole sequence is progressive. */
-void calcHvSize(Mpeg2Ext *h)
+void calcHvSize(Mpeg2Ext *ext)
 {
-    int width = (h->horizontal_size_extension << 12) | h->horizontal_size_value;
-    int height = (h->vertical_size_extension << 12) | h->vertical_size_value;
+    int width = (ext->horizontal_size_extension << 12) | ext->horizontal_size_value;
+    int height = (ext->vertical_size_extension << 12) | ext->vertical_size_value;
 
-    h->mb_width = (unsigned int)(width + 15) >> 4;
-    h->horizontal_size = width;
-    h->vertical_size = height;
-    if (h->progressive_sequence == 1) {
-        h->mb_height = (unsigned int)(height + 15) >> 4;
-    } else if (h->picture_structure == M2V_PICSTRUCT_FRAME) {
-        h->mb_height = ((unsigned int)(height + 31) >> 5) * 2;
+    ext->mb_width = (unsigned int)(width + 15) >> 4;
+    ext->horizontal_size = width;
+    ext->vertical_size = height;
+    if (ext->progressive_sequence == 1) {
+        ext->mb_height = (unsigned int)(height + 15) >> 4;
+    } else if (ext->picture_structure == M2V_PICSTRUCT_FRAME) {
+        ext->mb_height = ((unsigned int)(height + 31) >> 5) * 2;
     } else {
-        h->mb_height = (unsigned int)(height + 31) >> 5;
+        ext->mb_height = (unsigned int)(height + 31) >> 5;
     }
-    h->padded_width = h->mb_width * 16;
-    h->padded_height = h->mb_height * 16;
-    h->half_width = h->padded_width >> 1;
-    h->half_height = h->padded_height >> 1;
+    ext->padded_width = ext->mb_width * 16;
+    ext->padded_height = ext->mb_height * 16;
+    ext->half_width = ext->padded_width >> 1;
+    ext->half_height = ext->padded_height >> 1;
 }
 
 /* number_of_frame_centre_offsets (6.3.12). */
-void calcNumberOfFrameCentreOffsets(Mpeg2Ext *h)
+void calcNumberOfFrameCentreOffsets(Mpeg2Ext *ext)
 {
-    if (h->progressive_sequence == 1 || h->picture_structure == M2V_PICSTRUCT_TOP_FIELD
-        || h->picture_structure == M2V_PICSTRUCT_BOTTOM_FIELD) {
-        h->number_of_frame_centre_offsets = 1;
-    } else if (h->repeat_first_field == 1) {
-        h->number_of_frame_centre_offsets = 3;
+    if (ext->progressive_sequence == 1 || ext->picture_structure == M2V_PICSTRUCT_TOP_FIELD
+        || ext->picture_structure == M2V_PICSTRUCT_BOTTOM_FIELD) {
+        ext->number_of_frame_centre_offsets = 1;
+    } else if (ext->repeat_first_field == 1) {
+        ext->number_of_frame_centre_offsets = 3;
     } else {
-        h->number_of_frame_centre_offsets = 2;
+        ext->number_of_frame_centre_offsets = 2;
     }
 }
 
-void calcPictureCodingExt(Mpeg2Ext *h)
+/* Whether the picture is the second field of a frame: field_parity counts the fields. And what follows from
+ * intra_dc_precision. */
+void calcPictureCodingExt(Mpeg2Ext *ext)
 {
-    if (h->picture_structure == M2V_PICSTRUCT_FRAME) {
-        h->field_parity = 0;
-        h->second_field = 0;
+    if (ext->picture_structure == M2V_PICSTRUCT_FRAME) {
+        ext->field_parity = 0;
+        ext->second_field = 0;
     } else {
-        h->second_field = h->field_parity % 2;
-        h->field_parity++;
+        ext->second_field = ext->field_parity % 2;
+        ext->field_parity++;
     }
-    h->dc_dct_pred_reset = tbl_dc_dct_pred_reset[h->intra_dc_precision];
-    h->intra_dc_mult = tbl_intra_dc_mult[h->intra_dc_precision];
+    ext->dc_dct_pred_reset = tbl_dc_dct_pred_reset[ext->intra_dc_precision];
+    ext->intra_dc_mult = tbl_intra_dc_mult[ext->intra_dc_precision];
 }
 
-void calcDarSar(Mpeg2Ext *h)
+void calcDarSar(Mpeg2Ext *ext)
 {
 }
 
 /* sequence_header(), the fields in the standard's order; the quantiser matrices are skipped. What the standard forbids is
- * counted as an error. In MPEG-2 a sequence extension must follow. acc, nxt, cnt and p are the bit reader (READ_WORD). */
+ * counted as an error. In MPEG-2 a sequence extension must follow. cur, nxt, bit and rp are the bit reader (READ_WORD). */
 char *parseShc(M2vObj *hn, char *buf)
 {
-    Mpeg2Ext *h = &hn->ext;
-    char *p;
-    int cnt;
-    unsigned int acc, nxt;
+    Mpeg2Ext *ext = &hn->ext;
+    char *rp;
+    int bit;
+    unsigned int cur, nxt;
 
-    h->header_level = MPV_UDLVL_SEQ;
-    h->shc_count++;
-    if ((h->next_code != 0 && h->next_code != MPV_DLM_SEQ) || h->next_ext_id != 0) {
-        h->error_count++;
+    ext->header_level = MPV_UDLVL_SEQ;
+    ext->shc_count++;
+    if ((ext->next_code != 0 && ext->next_code != MPV_DLM_SEQ) || ext->next_ext_id != 0) {
+        ext->error_count++;
     }
-    resetQuantiserMatrix(h);
-    p = (char *)((unsigned int)buf & ~3);
-    cnt = (buf - p) << 3;
-    OPEN_BITS(h->sequence_header_code);
-    GET_BITS(h->horizontal_size_value, 12);
-    GET_BITS(h->vertical_size_value, 12);
-    GET_BITS(h->aspect_ratio_information, 4);
-    GET_BITS(h->frame_rate_code, 4);
-    GET_BITS(h->bit_rate_value, 18);
-    GET_BITS(h->marker_bit, 1);
-    GET_BITS(h->vbv_buffer_size_value, 10);
-    GET_BITS(h->constrained_parameters_flag, 1);
-    GET_BITS(h->load_intra_quantiser_matrix, 1);
-    if (h->load_intra_quantiser_matrix)
+    resetQuantiserMatrix(ext);
+    rp = (char *)((unsigned int)buf & ~3);
+    bit = (buf - rp) << 3;
+    OPEN_BITS(ext->sequence_header_code);
+    GET_BITS(ext->horizontal_size_value, 12);
+    GET_BITS(ext->vertical_size_value, 12);
+    GET_BITS(ext->aspect_ratio_information, 4);
+    GET_BITS(ext->frame_rate_code, 4);
+    GET_BITS(ext->bit_rate_value, 18);
+    GET_BITS(ext->marker_bit, 1);
+    GET_BITS(ext->vbv_buffer_size_value, 10);
+    GET_BITS(ext->constrained_parameters_flag, 1);
+    GET_BITS(ext->load_intra_quantiser_matrix, 1);
+    if (ext->load_intra_quantiser_matrix)
         SKIP_MATRIX();
-    GET_BITS(h->load_non_intra_quantiser_matrix, 1);
-    if (h->load_non_intra_quantiser_matrix)
+    GET_BITS(ext->load_non_intra_quantiser_matrix, 1);
+    if (ext->load_non_intra_quantiser_matrix)
         SKIP_MATRIX();
-    calcHvSize(h);
-    calcDarSar(h);
-    if (h->horizontal_size == 0) {
-        h->error_count++;
+    calcHvSize(ext);
+    calcDarSar(ext);
+    if (ext->horizontal_size == 0) {
+        ext->error_count++;
     }
-    if (h->horizontal_size & 15) {
-        h->warning_count++;
+    if (ext->horizontal_size & 15) {
+        ext->warning_count++;
     }
-    if (h->vertical_size == 0) {
-        h->error_count++;
+    if (ext->vertical_size == 0) {
+        ext->error_count++;
     }
-    if (h->vertical_size & 15) {
-        h->warning_count++;
+    if (ext->vertical_size & 15) {
+        ext->warning_count++;
     }
-    if (h->aspect_ratio_information < 1 || h->aspect_ratio_information > 4) {
-        h->error_count++;
+    if (ext->aspect_ratio_information < 1 || ext->aspect_ratio_information > 4) {
+        ext->error_count++;
     }
-    if (h->frame_rate_code < 1 || h->frame_rate_code > 8) {
-        h->error_count++;
+    if (ext->frame_rate_code < 1 || ext->frame_rate_code > 8) {
+        ext->error_count++;
     }
-    if (h->marker_bit == 0) {
-        h->error_count++;
+    if (ext->marker_bit == 0) {
+        ext->error_count++;
     }
-    if (h->constrained_parameters_flag != 0) {
-        h->error_count++;
+    if (ext->constrained_parameters_flag != 0) {
+        ext->error_count++;
     }
-    h->next_code = MPV_DLM_EXT;
-    h->next_ext_id = M2V_EXTID_SEQUENCE;
+    ext->next_code = MPV_DLM_EXT;
+    ext->next_ext_id = M2V_EXTID_SEQUENCE;
     return NEXT_BYTE(buf);
 }
 
@@ -392,57 +398,57 @@ char *parseShc(M2vObj *hn, char *buf)
  * (next_code, next_ext_id); afterwards any may follow. Returns the byte behind it. */
 char *parseSec(M2vObj *hn, char *buf)
 {
-    Mpeg2Ext *h = &hn->ext;
-    char *p;
-    int cnt;
-    unsigned int acc, nxt;
+    Mpeg2Ext *ext = &hn->ext;
+    char *rp;
+    int bit;
+    unsigned int cur, nxt;
 
-    h->header_level = MPV_UDLVL_SEQ;
-    h->sec_count++;
-    if ((h->next_code != 0 && h->next_code != MPV_DLM_END) || h->next_ext_id != 0) {
-        h->error_count++;
+    ext->header_level = MPV_UDLVL_SEQ;
+    ext->sec_count++;
+    if ((ext->next_code != 0 && ext->next_code != MPV_DLM_END) || ext->next_ext_id != 0) {
+        ext->error_count++;
     }
-    p = (char *)((unsigned int)buf & ~3);
-    cnt = (buf - p) << 3;
-    OPEN_BITS(h->sec_start_code);
-    h->next_code = 0;
-    h->next_ext_id = 0;
+    rp = (char *)((unsigned int)buf & ~3);
+    bit = (buf - rp) << 3;
+    OPEN_BITS(ext->sec_start_code);
+    ext->next_code = 0;
+    ext->next_ext_id = 0;
     return NEXT_BYTE(buf);
 }
 
 /* user_data(): hands the user data to M2V, start code included. It has no length; it ends at the next 00 00 01. That is looked
- * for byte by byte with the bit reader (v is the next 24 bits), for 1 MB at the most. User data where the standard wants an
- * extension counts as an error. */
+ * for byte by byte with the bit reader, for 1 MB at the most. User data where the standard wants an extension counts as an
+ * error. */
 char *parseUdsc(M2vObj *hn, char *buf)
 {
-    Mpeg2Ext *h = &hn->ext;
-    char *p;
-    int cnt;
-    unsigned int acc, nxt, v;
-    int n;
+    Mpeg2Ext *ext = &hn->ext;
+    char *rp;
+    int bit;
+    unsigned int cur, nxt, next24;
+    int len;
 
-    h->udsc_count++;
-    if ((h->next_code != 0 && h->next_code != MPV_DLM_USR) || h->next_ext_id != 0) {
-        h->error_count++;
+    ext->udsc_count++;
+    if ((ext->next_code != 0 && ext->next_code != MPV_DLM_USR) || ext->next_ext_id != 0) {
+        ext->error_count++;
     }
-    p = (char *)((unsigned int)buf & ~3);
-    cnt = (buf - p) << 3;
-    OPEN_BITS(h->udsc_start_code);
-    for (n = 0; n <= 0xFFFFF; n++) {
-        v = acc >> 8;
-        acc <<= 8;
-        if (cnt > 8) { /* the rest of the 24 bits */
-            v |= nxt >> (40 - cnt);
+    rp = (char *)((unsigned int)buf & ~3);
+    bit = (buf - rp) << 3;
+    OPEN_BITS(ext->udsc_start_code);
+    for (len = 0; len <= MAX_USRDAT; len++) {
+        next24 = cur >> 8;
+        cur <<= 8;
+        if (bit > 8) { /* the rest of the 24 bits */
+            next24 |= nxt >> (40 - bit);
         }
-        if (v == 1) break;
-        cnt += 8;
-        if (cnt >= 32) {
-            cnt -= 32;
-            acc = nxt << cnt;
+        if (next24 == 1) break; /* 00 00 01 */
+        bit += 8;
+        if (bit >= 32) {
+            bit -= 32;
+            cur = nxt << bit;
             READ_WORD(nxt);
         }
     }
-    m2vhdec_PutUsrDat(hn, buf, n + 4); /* the start code and n bytes */
+    m2vhdec_PutUsrDat(hn, buf, MPV_DLM_LEN + len);
     return NEXT_BYTE(buf);
 }
 
@@ -493,262 +499,263 @@ void m2vhdec_AppendPicUsr(M2vObj *hn, const void *src, int len)
 /* extension_data(): sequence extensions follow a sequence header, the others a picture header. */
 char *parseEsc(M2vObj *hn, char *buf)
 {
-    Mpeg2Ext *h = &hn->ext;
-    char *p = (char *)((unsigned int)buf & ~3);
-    int cnt = (buf - p) << 3;
-    unsigned int acc, nxt;
+    Mpeg2Ext *ext = &hn->ext;
+    char *rp = (char *)((unsigned int)buf & ~3);
+    int bit = (buf - rp) << 3;
+    unsigned int cur, nxt;
     int i;
 
-    h->call_count++;
-    OPEN_BITS(h->start_code);
-    GET_BITS(h->extension_id, 4);
+    ext->call_count++;
+    OPEN_BITS(ext->start_code);
+    GET_BITS(ext->extension_id, 4);
 
-    if ((h->next_code != 0 && h->next_code != MPV_DLM_EXT) ||
-        (h->next_ext_id != 0 && h->next_ext_id != h->extension_id)) {
-        h->error_count++;
+    if ((ext->next_code != 0 && ext->next_code != MPV_DLM_EXT) ||
+        (ext->next_ext_id != 0 && ext->next_ext_id != ext->extension_id)) {
+        ext->error_count++;
     }
-    if (h->header_level != MPV_UDLVL_SEQ && (h->extension_id == M2V_EXTID_SEQUENCE || h->extension_id == M2V_EXTID_SEQUENCE_DISPLAY
-                                              || h->extension_id == M2V_EXTID_SEQUENCE_SCALABLE)) {
-        h->error_count++;
-    } else if (h->header_level != MPV_UDLVL_PIC) {
-        if (h->extension_id == M2V_EXTID_QUANT_MATRIX)
-            h->error_count++;
-        else if (h->extension_id == M2V_EXTID_COPYRIGHT)
-            h->error_count++;
-        else if (h->extension_id == M2V_EXTID_PICTURE_DISPLAY)
-            h->error_count++;
-        else if (h->extension_id == M2V_EXTID_PICTURE_CODING)
-            h->error_count++;
-        else if (h->extension_id == M2V_EXTID_PICTURE_SPATIAL_SCALABLE)
-            h->error_count++;
-        else if (h->extension_id == M2V_EXTID_PICTURE_TEMPORAL_SCALABLE)
-            h->error_count++;
+    if (ext->header_level != MPV_UDLVL_SEQ
+        && (ext->extension_id == M2V_EXTID_SEQUENCE || ext->extension_id == M2V_EXTID_SEQUENCE_DISPLAY
+            || ext->extension_id == M2V_EXTID_SEQUENCE_SCALABLE)) {
+        ext->error_count++;
+    } else if (ext->header_level != MPV_UDLVL_PIC) {
+        if (ext->extension_id == M2V_EXTID_QUANT_MATRIX)
+            ext->error_count++;
+        else if (ext->extension_id == M2V_EXTID_COPYRIGHT)
+            ext->error_count++;
+        else if (ext->extension_id == M2V_EXTID_PICTURE_DISPLAY)
+            ext->error_count++;
+        else if (ext->extension_id == M2V_EXTID_PICTURE_CODING)
+            ext->error_count++;
+        else if (ext->extension_id == M2V_EXTID_PICTURE_SPATIAL_SCALABLE)
+            ext->error_count++;
+        else if (ext->extension_id == M2V_EXTID_PICTURE_TEMPORAL_SCALABLE)
+            ext->error_count++;
     }
 
-    switch (h->extension_id) {
+    switch (ext->extension_id) {
     case M2V_EXTID_SEQUENCE:
-        GET_BITS(h->profile_and_level_indication, 8);
-        GET_BITS(h->progressive_sequence, 1);
-        GET_BITS(h->chroma_format, 2);
-        GET_BITS(h->horizontal_size_extension, 2);
-        GET_BITS(h->vertical_size_extension, 2);
-        GET_BITS(h->bit_rate_extension, 12);
-        GET_BITS(h->marker_bit, 1);
-        GET_BITS(h->vbv_buffer_size_extension, 8);
-        GET_BITS(h->low_delay, 1);
-        GET_BITS(h->frame_rate_extension_n, 2);
-        GET_BITS(h->frame_rate_extension_d, 5);
-        if (h->chroma_format != M2V_CHROMA_420) {
-            h->error_count++;
-            h->chroma_format = M2V_CHROMA_420;
+        GET_BITS(ext->profile_and_level_indication, 8);
+        GET_BITS(ext->progressive_sequence, 1);
+        GET_BITS(ext->chroma_format, 2);
+        GET_BITS(ext->horizontal_size_extension, 2);
+        GET_BITS(ext->vertical_size_extension, 2);
+        GET_BITS(ext->bit_rate_extension, 12);
+        GET_BITS(ext->marker_bit, 1);
+        GET_BITS(ext->vbv_buffer_size_extension, 8);
+        GET_BITS(ext->low_delay, 1);
+        GET_BITS(ext->frame_rate_extension_n, 2);
+        GET_BITS(ext->frame_rate_extension_d, 5);
+        if (ext->chroma_format != M2V_CHROMA_420) {
+            ext->error_count++;
+            ext->chroma_format = M2V_CHROMA_420;
         }
-        h->blocks_per_macroblock = tbl_blocks_per_macroblock[h->chroma_format];
-        calcHvSize(h);
-        h->bit_rate = (h->bit_rate_extension << 18) | h->bit_rate_value;
-        h->vbv_buffer_size = (h->vbv_buffer_size_extension << 10) | h->vbv_buffer_size_value;
+        ext->blocks_per_macroblock = tbl_blocks_per_macroblock[ext->chroma_format];
+        calcHvSize(ext);
+        ext->bit_rate = (ext->bit_rate_extension << 18) | ext->bit_rate_value;
+        ext->vbv_buffer_size = (ext->vbv_buffer_size_extension << 10) | ext->vbv_buffer_size_value;
         break;
     case M2V_EXTID_SEQUENCE_DISPLAY:
-        GET_BITS(h->video_format, 3);
-        GET_BITS(h->colour_description, 1);
-        if (h->colour_description) {
-            GET_BITS(h->colour_primaries, 8);
-            GET_BITS(h->transfer_characteristics, 8);
-            GET_BITS(h->matrix_coefficients, 8);
+        GET_BITS(ext->video_format, 3);
+        GET_BITS(ext->colour_description, 1);
+        if (ext->colour_description) {
+            GET_BITS(ext->colour_primaries, 8);
+            GET_BITS(ext->transfer_characteristics, 8);
+            GET_BITS(ext->matrix_coefficients, 8);
         }
-        GET_BITS(h->display_horizontal_size, 14);
-        GET_BITS(h->marker_bit, 1);
-        GET_BITS(h->display_vertical_size, 14);
+        GET_BITS(ext->display_horizontal_size, 14);
+        GET_BITS(ext->marker_bit, 1);
+        GET_BITS(ext->display_vertical_size, 14);
         break;
     case M2V_EXTID_QUANT_MATRIX:
-        GET_BITS(h->load_intra_quantiser_matrix, 1);
-        if (h->load_intra_quantiser_matrix)
+        GET_BITS(ext->load_intra_quantiser_matrix, 1);
+        if (ext->load_intra_quantiser_matrix)
             SKIP_MATRIX();
-        GET_BITS(h->load_non_intra_quantiser_matrix, 1);
-        if (h->load_non_intra_quantiser_matrix)
+        GET_BITS(ext->load_non_intra_quantiser_matrix, 1);
+        if (ext->load_non_intra_quantiser_matrix)
             SKIP_MATRIX();
-        GET_BITS(h->load_chroma_intra_quantiser_matrix, 1);
-        if (h->load_chroma_intra_quantiser_matrix)
+        GET_BITS(ext->load_chroma_intra_quantiser_matrix, 1);
+        if (ext->load_chroma_intra_quantiser_matrix)
             SKIP_MATRIX();
-        GET_BITS(h->load_chroma_non_intra_quantiser_matrix, 1);
-        if (h->load_chroma_non_intra_quantiser_matrix)
+        GET_BITS(ext->load_chroma_non_intra_quantiser_matrix, 1);
+        if (ext->load_chroma_non_intra_quantiser_matrix)
             SKIP_MATRIX();
-        calcDarSar(h);
+        calcDarSar(ext);
         break;
     case M2V_EXTID_COPYRIGHT:
-        GET_BITS(h->copyright_flag, 1);
-        GET_BITS(h->copyright_identifier, 8);
-        GET_BITS(h->original_or_copy, 1);
-        GET_BITS(h->copyright_reserved, 7);
-        GET_BITS(h->marker_bit, 1);
-        GET_BITS(h->copyright_number_1, 20);
-        GET_BITS(h->marker_bit, 1);
-        GET_BITS(h->copyright_number_2, 22);
-        GET_BITS(h->marker_bit, 1);
-        GET_BITS(h->copyright_number_3, 22);
+        GET_BITS(ext->copyright_flag, 1);
+        GET_BITS(ext->copyright_identifier, 8);
+        GET_BITS(ext->original_or_copy, 1);
+        GET_BITS(ext->copyright_reserved, 7);
+        GET_BITS(ext->marker_bit, 1);
+        GET_BITS(ext->copyright_number_1, 20);
+        GET_BITS(ext->marker_bit, 1);
+        GET_BITS(ext->copyright_number_2, 22);
+        GET_BITS(ext->marker_bit, 1);
+        GET_BITS(ext->copyright_number_3, 22);
         break;
     case M2V_EXTID_SEQUENCE_SCALABLE:
-        h->scalable_seen = 1;
-        GET_BITS(h->scalable_mode, 2);
-        GET_BITS(h->layer_id, 4);
-        if (h->scalable_mode == M2V_SCALABLE_SPATIAL) {
-            GET_BITS(h->lower_layer_prediction_horizontal_size, 14);
-            GET_BITS(h->marker_bit, 1);
-            GET_BITS(h->lower_layer_prediction_vertical_size, 14);
-            GET_BITS(h->horizontal_subsampling_factor_m, 5);
-            GET_BITS(h->horizontal_subsampling_factor_n, 5);
-            GET_BITS(h->vertical_subsampling_factor_m, 5);
-            GET_BITS(h->vertical_subsampling_factor_n, 5);
-        } else if (h->scalable_mode == M2V_SCALABLE_TEMPORAL) {
-            GET_BITS(h->picture_mux_enable, 1);
-            if (h->picture_mux_enable)
-                GET_BITS(h->mux_to_progressive_sequence, 1);
-            GET_BITS(h->picture_mux_order, 3);
-            GET_BITS(h->picture_mux_factor, 3);
+        ext->scalable_seen = 1;
+        GET_BITS(ext->scalable_mode, 2);
+        GET_BITS(ext->layer_id, 4);
+        if (ext->scalable_mode == M2V_SCALABLE_SPATIAL) {
+            GET_BITS(ext->lower_layer_prediction_horizontal_size, 14);
+            GET_BITS(ext->marker_bit, 1);
+            GET_BITS(ext->lower_layer_prediction_vertical_size, 14);
+            GET_BITS(ext->horizontal_subsampling_factor_m, 5);
+            GET_BITS(ext->horizontal_subsampling_factor_n, 5);
+            GET_BITS(ext->vertical_subsampling_factor_m, 5);
+            GET_BITS(ext->vertical_subsampling_factor_n, 5);
+        } else if (ext->scalable_mode == M2V_SCALABLE_TEMPORAL) {
+            GET_BITS(ext->picture_mux_enable, 1);
+            if (ext->picture_mux_enable)
+                GET_BITS(ext->mux_to_progressive_sequence, 1);
+            GET_BITS(ext->picture_mux_order, 3);
+            GET_BITS(ext->picture_mux_factor, 3);
         }
         break;
     case M2V_EXTID_PICTURE_DISPLAY:
-        calcNumberOfFrameCentreOffsets(h);
-        for (i = 0; i < h->number_of_frame_centre_offsets; i++) {
-            GET_BITS(h->frame_centre_horizontal_offset[i], 16);
-            GET_BITS(h->marker_bit, 1);
-            GET_BITS(h->frame_centre_vertical_offset[i], 16);
-            GET_BITS(h->marker_bit, 1);
+        calcNumberOfFrameCentreOffsets(ext);
+        for (i = 0; i < ext->number_of_frame_centre_offsets; i++) {
+            GET_BITS(ext->frame_centre_horizontal_offset[i], 16);
+            GET_BITS(ext->marker_bit, 1);
+            GET_BITS(ext->frame_centre_vertical_offset[i], 16);
+            GET_BITS(ext->marker_bit, 1);
         }
         break;
     case M2V_EXTID_PICTURE_CODING:
-        GET_BITS(h->f_code00, 4);
-        GET_BITS(h->f_code01, 4);
-        GET_BITS(h->f_code10, 4);
-        GET_BITS(h->f_code11, 4);
-        GET_BITS(h->intra_dc_precision, 2);
-        GET_BITS(h->picture_structure, 2);
-        GET_BITS(h->top_field_first, 1);
-        GET_BITS(h->frame_pred_frame_dct, 1);
-        GET_BITS(h->concealment_motion_vectors, 1);
-        GET_BITS(h->q_scale_type, 1);
-        GET_BITS(h->intra_vlc_format, 1);
-        GET_BITS(h->alternate_scan, 1);
-        GET_BITS(h->repeat_first_field, 1);
-        GET_BITS(h->chroma_420_type, 1);
-        GET_BITS(h->progressive_frame, 1);
-        GET_BITS(h->composite_display_flag, 1);
-        if (h->composite_display_flag) {
-            GET_BITS(h->v_axis, 1);
-            GET_BITS(h->field_sequence, 3);
-            GET_BITS(h->sub_carrier, 1);
-            GET_BITS(h->burst_amplitude, 7);
-            GET_BITS(h->sub_carrier_phase, 8);
+        GET_BITS(ext->f_code00, 4);
+        GET_BITS(ext->f_code01, 4);
+        GET_BITS(ext->f_code10, 4);
+        GET_BITS(ext->f_code11, 4);
+        GET_BITS(ext->intra_dc_precision, 2);
+        GET_BITS(ext->picture_structure, 2);
+        GET_BITS(ext->top_field_first, 1);
+        GET_BITS(ext->frame_pred_frame_dct, 1);
+        GET_BITS(ext->concealment_motion_vectors, 1);
+        GET_BITS(ext->q_scale_type, 1);
+        GET_BITS(ext->intra_vlc_format, 1);
+        GET_BITS(ext->alternate_scan, 1);
+        GET_BITS(ext->repeat_first_field, 1);
+        GET_BITS(ext->chroma_420_type, 1);
+        GET_BITS(ext->progressive_frame, 1);
+        GET_BITS(ext->composite_display_flag, 1);
+        if (ext->composite_display_flag) {
+            GET_BITS(ext->v_axis, 1);
+            GET_BITS(ext->field_sequence, 3);
+            GET_BITS(ext->sub_carrier, 1);
+            GET_BITS(ext->burst_amplitude, 7);
+            GET_BITS(ext->sub_carrier_phase, 8);
         }
-        calcHvSize(h);
-        calcPictureCodingExt(h);
-        if (h->second_field == 0)
+        calcHvSize(ext);
+        calcPictureCodingExt(ext);
+        if (ext->second_field == 0)
             hn->picusr.len = 0;
         break;
     case M2V_EXTID_PICTURE_SPATIAL_SCALABLE:
-        h->spatial_scalable_seen = 1;
-        GET_BITS(h->lower_layer_temporal_reference, 10);
-        GET_BITS(h->marker_bit, 1);
-        GET_BITS(h->lower_layer_horizontal_offset, 15);
-        GET_BITS(h->marker_bit, 1);
-        GET_BITS(h->lower_layer_vertical_offset, 15);
-        GET_BITS(h->spatial_temporal_weight_code_table_index, 2);
-        GET_BITS(h->lower_layer_progressive_frame, 1);
-        GET_BITS(h->lower_layer_deinterlaced_field_select, 1);
+        ext->spatial_scalable_seen = 1;
+        GET_BITS(ext->lower_layer_temporal_reference, 10);
+        GET_BITS(ext->marker_bit, 1);
+        GET_BITS(ext->lower_layer_horizontal_offset, 15);
+        GET_BITS(ext->marker_bit, 1);
+        GET_BITS(ext->lower_layer_vertical_offset, 15);
+        GET_BITS(ext->spatial_temporal_weight_code_table_index, 2);
+        GET_BITS(ext->lower_layer_progressive_frame, 1);
+        GET_BITS(ext->lower_layer_deinterlaced_field_select, 1);
         break;
     case M2V_EXTID_PICTURE_TEMPORAL_SCALABLE:
-        GET_BITS(h->reference_select_code, 2);
-        GET_BITS(h->forward_temporal_reference, 10);
-        GET_BITS(h->marker_bit, 1);
-        GET_BITS(h->backward_temporal_reference, 10);
+        GET_BITS(ext->reference_select_code, 2);
+        GET_BITS(ext->forward_temporal_reference, 10);
+        GET_BITS(ext->marker_bit, 1);
+        GET_BITS(ext->backward_temporal_reference, 10);
         break;
     default:
-        h->error_count++;
+        ext->error_count++;
         break;
     }
-    h->next_code = 0;
-    h->next_ext_id = 0;
+    ext->next_code = 0;
+    ext->next_ext_id = 0;
     return NEXT_BYTE(buf);
 }
 
-/* group_of_pictures_header(), the fields in the standard's order. acc, nxt, cnt and p are the bit reader (READ_WORD). */
+/* group_of_pictures_header(), the fields in the standard's order. cur, nxt, bit and rp are the bit reader (READ_WORD). */
 char *parseGsc(M2vObj *hn, char *buf)
 {
-    Mpeg2Ext *h = &hn->ext;
-    char *p;
-    int cnt;
-    unsigned int acc, nxt;
+    Mpeg2Ext *ext = &hn->ext;
+    char *rp;
+    int bit;
+    unsigned int cur, nxt;
 
-    h->header_level = MPV_UDLVL_GOP;
-    h->gsc_count++;
-    if ((h->next_code != 0 && h->next_code != MPV_DLM_GOP) || h->next_ext_id != 0) {
-        h->error_count++;
+    ext->header_level = MPV_UDLVL_GOP;
+    ext->gsc_count++;
+    if ((ext->next_code != 0 && ext->next_code != MPV_DLM_GOP) || ext->next_ext_id != 0) {
+        ext->error_count++;
     }
-    p = (char *)((unsigned int)buf & ~3);
-    cnt = (buf - p) << 3;
-    OPEN_BITS(h->group_start_code);
-    GET_BITS(h->drop_frame_flag, 1);
-    GET_BITS(h->time_code_hours, 5);
-    GET_BITS(h->time_code_minutes, 6);
-    GET_BITS(h->marker_bit, 1);
-    GET_BITS(h->time_code_seconds, 6);
-    GET_BITS(h->time_code_pictures, 6);
-    GET_BITS(h->closed_gop, 1);
-    GET_BITS(h->broken_link, 1);
+    rp = (char *)((unsigned int)buf & ~3);
+    bit = (buf - rp) << 3;
+    OPEN_BITS(ext->group_start_code);
+    GET_BITS(ext->drop_frame_flag, 1);
+    GET_BITS(ext->time_code_hours, 5);
+    GET_BITS(ext->time_code_minutes, 6);
+    GET_BITS(ext->marker_bit, 1);
+    GET_BITS(ext->time_code_seconds, 6);
+    GET_BITS(ext->time_code_pictures, 6);
+    GET_BITS(ext->closed_gop, 1);
+    GET_BITS(ext->broken_link, 1);
     return NEXT_BYTE(buf);
 }
 
 /* picture_header(), the fields in the standard's order. In MPEG-2 the vector ranges in it have fixed values and a picture coding
- * extension must follow. acc, nxt, cnt and p are the bit reader (READ_WORD). */
+ * extension must follow. cur, nxt, bit and rp are the bit reader (READ_WORD). */
 char *parsePsc(M2vObj *hn, char *buf)
 {
-    Mpeg2Ext *h = &hn->ext;
-    char *p;
-    int cnt;
-    unsigned int acc, nxt;
+    Mpeg2Ext *ext = &hn->ext;
+    char *rp;
+    int bit;
+    unsigned int cur, nxt;
 
-    h->header_level = MPV_UDLVL_PIC;
-    h->psc_count++;
-    if ((h->next_code != 0 && h->next_code != MPV_DLM_PIC) || h->next_ext_id != 0) {
-        h->error_count++;
+    ext->header_level = MPV_UDLVL_PIC;
+    ext->psc_count++;
+    if ((ext->next_code != 0 && ext->next_code != MPV_DLM_PIC) || ext->next_ext_id != 0) {
+        ext->error_count++;
     }
-    p = (char *)((unsigned int)buf & ~3);
-    cnt = (buf - p) << 3;
-    OPEN_BITS(h->picture_start_code);
-    GET_BITS(h->temporal_reference, 10);
-    GET_BITS(h->picture_coding_type, 3);
-    GET_BITS(h->vbv_delay, 16);
-    if (h->picture_coding_type < M2V_PICTYPE_I || h->picture_coding_type > M2V_PICTYPE_B) {
-        h->error_count++;
+    rp = (char *)((unsigned int)buf & ~3);
+    bit = (buf - rp) << 3;
+    OPEN_BITS(ext->picture_start_code);
+    GET_BITS(ext->temporal_reference, 10);
+    GET_BITS(ext->picture_coding_type, 3);
+    GET_BITS(ext->vbv_delay, 16);
+    if (ext->picture_coding_type < M2V_PICTYPE_I || ext->picture_coding_type > M2V_PICTYPE_B) {
+        ext->error_count++;
     }
-    if (h->picture_coding_type == M2V_PICTYPE_P || h->picture_coding_type == M2V_PICTYPE_B) {
-        GET_BITS(h->full_pel_forward_vector, 1);
-        GET_BITS(h->forward_f_code, 3);
-        if (h->full_pel_forward_vector != 0) {
-            h->error_count++;
+    if (ext->picture_coding_type == M2V_PICTYPE_P || ext->picture_coding_type == M2V_PICTYPE_B) {
+        GET_BITS(ext->full_pel_forward_vector, 1);
+        GET_BITS(ext->forward_f_code, 3);
+        if (ext->full_pel_forward_vector != 0) {
+            ext->error_count++;
         }
-        if (h->forward_f_code != 7) { /* MPEG-2 has it in the extension */
-            h->error_count++;
+        if (ext->forward_f_code != 7) { /* MPEG-2 has it in the extension */
+            ext->error_count++;
         }
     }
-    if (h->picture_coding_type == M2V_PICTYPE_B) {
-        GET_BITS(h->full_pel_backward_vector, 1);
-        GET_BITS(h->backward_f_code, 3);
-        if (h->full_pel_backward_vector != 0) {
-            h->error_count++;
+    if (ext->picture_coding_type == M2V_PICTYPE_B) {
+        GET_BITS(ext->full_pel_backward_vector, 1);
+        GET_BITS(ext->backward_f_code, 3);
+        if (ext->full_pel_backward_vector != 0) {
+            ext->error_count++;
         }
-        if (h->backward_f_code != 7) {
-            h->error_count++;
+        if (ext->backward_f_code != 7) {
+            ext->error_count++;
         }
     }
     for (;;) {
-        GET_BITS(h->extra_bit_picture, 1);
-        if (h->extra_bit_picture == 0) {
+        GET_BITS(ext->extra_bit_picture, 1);
+        if (ext->extra_bit_picture == 0) {
             break;
         }
-        GET_BITS(h->extra_information_picture, 8);
+        GET_BITS(ext->extra_information_picture, 8);
     }
-    h->picture_count[h->picture_coding_type]++;
-    h->next_code = MPV_DLM_EXT;
-    h->next_ext_id = M2V_EXTID_PICTURE_CODING;
+    ext->picture_count[ext->picture_coding_type]++;
+    ext->next_code = MPV_DLM_EXT;
+    ext->next_ext_id = M2V_EXTID_PICTURE_CODING;
     return NEXT_BYTE(buf);
 }

@@ -31,7 +31,7 @@ ram's `ONE` record (`beModelCtrlInfoRamData`).
 
 ## Combo wait check
 
-`updateWaitCheck` follows `_wCheckName`. `Atck01` asks `ACTION ISCOMEND` each frame; when the
+`beModelCtrl::updateWaitCheck` follows `_wCheckName` and hands the names it does not know to `beNDMWMdlPlayer::onWaitCheck`. `Atck01` asks `ACTION ISCOMEND` each frame; when the
 action ends it clears the name and either runs the next commands (`beModelCtrl::runCommands`) or,
 if the attack button was released during the wait, returns to `SQ_WAIT`. `Atck02` returns to
 `SQ_WAIT` as soon as the button is released and runs the commands when the action ends; `Atck03`

@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 32 bytes */
+/* One blend: from and to which ratio, how long, and where the new animation starts. 32 bytes. */
 class igAnimationTransitionParams : public igObject {
 public:
     float _startRatio;                             /* +8 */

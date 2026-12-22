@@ -1,5 +1,5 @@
-/* exit.c - leaving the program: ExecPS2, LoadExecPS2, Exit and ExecOSD, which hand the kernel their
- * arguments through the kernel's argument area. */
+/* exit.c - leaving the program: ExecPS2, LoadExecPS2 and ExecOSD, which hand their arguments over in the kernel's
+ * argument area, and Exit, which only has a status. */
 #include "dw4/sony/libkernl.h"
 #include <string.h>
 
@@ -69,12 +69,15 @@ static void TerminateLibrary(void)
     InitTLB();
 }
 
+/* Starts the program at `entry` in this one's place. Its arguments go through the kernel's argument area, because
+ * this program's memory may be overwritten. SetArg puts a file name in the first slot, here an empty one, so the new
+ * argv starts at the second. */
 int ExecPS2(void *entry, void *gp, int argc, char **argv)
 {
     int result;
     SetArg("", argc, argv);
     TerminateLibrary();
-    result = _ExecPS2(entry, gp, argc, (char **)(_kExecArg + 4));
+    result = _ExecPS2(entry, gp, argc, (char **)(_kExecArg + sizeof(char *)));
     return result;
 }
 
@@ -82,7 +85,7 @@ void LoadExecPS2(const char *filename, int argc, char **argv)
 {
     char *name = SetArg(filename, argc, argv);
     TerminateLibrary();
-    _LoadExecPS2(name, argc, (char **)(_kExecArg + 4));
+    _LoadExecPS2(name, argc, (char **)(_kExecArg + sizeof(char *)));
 }
 
 void Exit(int status)
@@ -95,5 +98,5 @@ void ExecOSD(int argc, char **argv)
 {
     SetArg("", argc, argv);
     TerminateLibrary();
-    _ExecOSD(argc, (char **)(_kExecArg + 4));
+    _ExecOSD(argc, (char **)(_kExecArg + sizeof(char *)));
 }

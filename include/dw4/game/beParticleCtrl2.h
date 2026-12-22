@@ -6,7 +6,8 @@
 
 namespace Gap {
 namespace Bec {
-/* Starts and ends the particle effects of a stage. 32 bytes. */
+/* Plays particle effects: puts each at a model's node, lets it follow the node, and ends it when its time is up.
+ * 32 bytes. */
 class beParticleCtrl2 : public beBaseInfoManager {
 public:
     enum Message { GENERATE, ISRUN, SQ_ERAS, GETSEQNAMELIST, ONCTRL, OFCTRL, ONFREEZE, OFFREEZE };

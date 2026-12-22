@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 8 bytes */
+/* The answers where there is no visual context to ask. 8 bytes. */
 class igGenericCapabilityManager : public igCapabilityManager {
 public:
     IG_OBJECT_DEFINE(igGenericCapabilityManager)

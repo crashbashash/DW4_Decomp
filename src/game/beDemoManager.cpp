@@ -3,11 +3,8 @@
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/game/beDemoManager.h"
-#include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/be.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/game/beMemoryPool.h"
-#include "dw4/core/igObject.h"
 
 namespace Gap {
 namespace Bec {

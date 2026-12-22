@@ -37,7 +37,7 @@ IG_TRAVERSAL_RETURN igFrustCullPlanarShadowShader(igTraversal *traversal, igObje
 class igVec3f;
 namespace Gap {
 namespace Sg {
-/* 560 bytes */
+/* A drawing traversal that leaves out what lies outside the view, and clips only what crosses its edge. 560 bytes. */
 class igFrustCullTraversal : public igCommonTraversal {
 public:
     enum FRUST_CULL_TRAVERSAL_FLAG { FRUST_CULL = 1 << 9 };

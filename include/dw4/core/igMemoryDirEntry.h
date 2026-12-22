@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Core {
-/* 56 bytes */
+/* The directory entry of a block of memory: its size, the type of its elements and its alignment. 56 bytes. */
 class igMemoryDirEntry : public igDirEntry {
 public:
     int _memSize;                                  /* +28 */

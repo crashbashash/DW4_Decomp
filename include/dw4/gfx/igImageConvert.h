@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 8 bytes */
+/* The functions that turn one pixel format into another. 8 bytes. */
 class igImageConvert : public igImageUtils {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igImageConvert)

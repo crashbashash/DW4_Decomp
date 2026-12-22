@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Core {
-/* 12 bytes */
+/* A loaded library, by the function that registers its classes. 12 bytes. */
 class igLibrary : public igObject {
 public:
     igRegisterFunctionPtr _registerFunction;       /* +8 */

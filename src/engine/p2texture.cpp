@@ -6,7 +6,6 @@
 #include "dw4/p2/p2multipass.h"
 #include "dw4/p2/dmaChannel.h"
 #include "dw4/p2/p2gs.h"
-#include "dw4/p2/p2packet.h"
 #include "dw4/p2/p2swap.h"
 #include "dw4/p2/renderState.h"
 #include "dw4/p2/p2textureCalls.h"
@@ -24,7 +23,7 @@ void p2SetTextureAlpha(char alpha0, unsigned char alpha1, int expandAlpha);
 void p2SetTextureMipmapLevels(P2Texture **levels, int palettedStages);
 void p2UploadTextures(P2Texture **list, int count);
 void p2PlaceTextureBlock(P2Texture *texture, P2Texture *block, int address);
-P2Texture *p2FindTextureSpace(P2Texture *texture, int *address, int fenced, long long *drawSequence);
+P2Texture *p2FindTextureSpace(P2Texture *texture, int *address, int skipFenced, long long *drawSequence);
 int p2AllocTextureMemory(P2Texture *texture);
 void p2FenceTexture(P2Texture *texture);
 }
@@ -76,7 +75,7 @@ P2Texture *p2FreeTextures;
 /* The VRAM block list, in address order, and where the next search for space starts. */
 P2Texture *p2TextureBlocks;
 P2Texture *p2TextureSearchStart;
-P2Texture *p2TextureStages[17];
+P2Texture *p2TextureStages[P2_PROGRAM_COUNT + 1];
 
 /* The stages p2MarkTextureStage has marked this frame. */
 unsigned int p2TextureStageMask;
@@ -135,10 +134,14 @@ static void p2FreeTextureRecord(P2Texture *texture) {
     p2FreeTextures = texture;
 }
 
+/* Alpha 1 in a texel. */
+#define P2_TEXTURE_OPAQUE 0x80
+
+/* Starts with empty tables: no program has a texture, and all VRAM behind the frame and depth buffers is one free block. */
 void p2InitTextures(void) {
     p2FreeTextures = 0;
     p2TextureMemoryEnd = P2_GS_MEMORY_BLOCKS;
-    for (unsigned int i = 0; i < 17; i++) {
+    for (unsigned int i = 0; i < P2_PROGRAM_COUNT + 1; i++) {
         p2TextureStages[i] = 0;
     }
     p2TextureStageMask = 0;
@@ -158,7 +161,7 @@ void p2InitTextures(void) {
     for (unsigned int i = 0; i < P2_PROGRAM_COUNT; i++) {
         p2TextureFunction[i] = P2_TFX_MODULATE;
     }
-    p2SetTextureAlpha(0, 0x80, 0);
+    p2SetTextureAlpha(0, P2_TEXTURE_OPAQUE, 0);
 }
 
 void p2TextureDrawingDone(void *arg) {
@@ -333,27 +336,26 @@ void p2SetTextureFunctionAndAlpha(int function, int alpha) {
     p2DirtyFlags |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_VERTEX_FORMAT;
 }
 
+static inline void p2SetClampRegister(int context, int wms, int wmt, int minu, int maxu, int minv, int maxv) {
+    p2CurrentGsRegisters->clamp[context].field.wms = wms;
+    p2CurrentGsRegisters->clamp[context].field.wmt = wmt;
+    p2CurrentGsRegisters->clamp[context].field.minu = minu;
+    p2GsClamp *clamp = &p2CurrentGsRegisters->clamp[context];
+    clamp->field.maxu = maxu;
+    clamp->field.minv = minv;
+    clamp->field.maxv = maxv;
+}
+
+/* Sets what the current program's texture shows beyond its edges: wms and wmt (P2_WRAP_*) are for u and v, and the limits
+ * count for the region modes. `alpha` is whether the texture's own alpha is used. */
 void p2SetTextureClamp(int wms, int wmt, int minu, int maxu, int minv, int maxv, int alpha) {
-    p2GsClamp *clamp;
     if (p2CurrentProgram == 0) {
         p2CurrentGsRegisters->tex0[0].field.tcc = alpha;
-        p2CurrentGsRegisters->clamp[0].field.wms = wms;
-        p2CurrentGsRegisters->clamp[0].field.wmt = wmt;
-        p2CurrentGsRegisters->clamp[0].field.minu = minu;
-        clamp = &p2CurrentGsRegisters->clamp[0];
-        clamp->field.maxu = maxu;
-        clamp->field.minv = minv;
-        clamp->field.maxv = maxv;
+        p2SetClampRegister(0, wms, wmt, minu, maxu, minv, maxv);
         p2MarkGsRegisters(P2_GS_BIT(P2_GS_TEX0_1) | P2_GS_BIT(P2_GS_CLAMP_1));
     } else {
         p2CurrentGsRegisters->tex0[1].field.tcc = alpha;
-        p2CurrentGsRegisters->clamp[1].field.wms = wms;
-        p2CurrentGsRegisters->clamp[1].field.wmt = wmt;
-        p2CurrentGsRegisters->clamp[1].field.minu = minu;
-        clamp = &p2CurrentGsRegisters->clamp[1];
-        clamp->field.maxu = maxu;
-        clamp->field.minv = minv;
-        clamp->field.maxv = maxv;
+        p2SetClampRegister(1, wms, wmt, minu, maxu, minv, maxv);
         p2MarkGsRegisters(P2_GS_BIT(P2_GS_TEX0_2) | P2_GS_BIT(P2_GS_CLAMP_2));
         if (p2CurrentProgram == 1) {
             p2UploadTex0Context2();
@@ -379,16 +381,20 @@ void p2SetTextureFilter(int magnify, int minify) {
     }
 }
 
-void p2SetTextureLod(int lcm, int l, int k) {
+static inline void p2SetLodRegister(int context, int fixed, int shift, int bias) {
+    p2CurrentGsRegisters->tex1[context].field.lcm = fixed;
+    p2CurrentGsRegisters->tex1[context].field.l = shift;
+    p2CurrentGsRegisters->tex1[context].field.k = bias;
+}
+
+/* Sets how the GS picks a mipmap level for the current program: by the distance, as (log2(1 / Q) << shift) + bias, or with
+ * `fixed` the bias alone. The bias counts sixteenths, with 12 bits and a sign. */
+void p2SetTextureLod(int fixed, int shift, int bias) {
     if (p2CurrentProgram == 0) {
-        p2CurrentGsRegisters->tex1[0].field.lcm = lcm;
-        p2CurrentGsRegisters->tex1[0].field.l = l;
-        p2CurrentGsRegisters->tex1[0].field.k = k;
+        p2SetLodRegister(0, fixed, shift, bias);
         p2MarkGsRegisters(P2_GS_BIT(P2_GS_TEX1_1));
     } else {
-        p2CurrentGsRegisters->tex1[1].field.lcm = lcm;
-        p2CurrentGsRegisters->tex1[1].field.l = l;
-        p2CurrentGsRegisters->tex1[1].field.k = k;
+        p2SetLodRegister(1, fixed, shift, bias);
         p2MarkGsRegisters(P2_GS_BIT(P2_GS_TEX1_2));
     }
 }
@@ -401,7 +407,9 @@ void p2SetTextureAlpha(char alpha0, unsigned char alpha1, int expandAlpha) {
 }
 
 /* The most one IMAGE transfer holds, 32767 quadwords (a GIF tag's NLOOP), in nibbles. */
-#define P2_MAX_IMAGE_NIBBLES (32767 * 32)
+#define P2_QUADWORD_NIBBLES 32
+#define P2_QUADWORD_NIBBLES_LOG2 5
+#define P2_MAX_IMAGE_NIBBLES (32767 * P2_QUADWORD_NIBBLES)
 
 /* Sends the images of `count` textures to their places in VRAM, through the GIF. Each goes in bands of as many rows as
  * one transfer holds. For a band the registers say where it goes (BITBLTBUF, TRXPOS), how large it is (TRXREG) and that
@@ -450,7 +458,7 @@ void p2UploadTextures(P2Texture **list, int count) {
         y = 0;
         while (rowsLeft > 0) {
             int bandHeight = rowsLeft < maxBandHeight ? rowsLeft : maxBandHeight;
-            unsigned int qwc = (p2TextureFormatNibbles[format] * (width * bandHeight) + 31) >> 5;
+            unsigned int qwc = (p2TextureFormatNibbles[format] * (width * bandHeight) + (P2_QUADWORD_NIBBLES - 1)) >> P2_QUADWORD_NIBBLES_LOG2;
             p2CurrentGsRegisters->bitbltbuf.field.dbp = texture->address;
             p2CurrentGsRegisters->trxpos.field.dsax = 0;
             p2CurrentGsRegisters->trxpos.field.dsay = y;
@@ -473,7 +481,7 @@ void p2UploadTextures(P2Texture **list, int count) {
             texture = *list;
             format = texture->format;
             width = texture->width;
-            address += (p2TextureFormatImageNibbles[format] * (width * bandHeight)) >> 1;
+            address += (p2TextureFormatImageNibbles[format] * (width * bandHeight)) >> 1;    /* two nibbles a byte */
         }
         /* the texture is resident when this packet has gone */
         texture->uploadSequence = p2DmaCurrentPacket[P2_DMA_GIF]->sequence;
@@ -493,44 +501,39 @@ int p2Log2(int value) {
     return exponent;
 }
 
-/* Copies part of the frame buffer (or, with depth set, the depth buffer) into a texture: the buffer
- * is bound as texture 1 and two sprites draw it into the texture's VRAM, flipped vertically. */
+/* Sees to it that a texture has its place in VRAM and keeps it while the GS copies from or to it. When there is no place
+ * the function that uses this returns; an inline function that says so by its result is larger than retail. */
+#define P2_HOLD_TEXTURE_OR_RETURN(texture)                                                    \
+    texture->used = 1;                                                                        \
+    switch (texture->state) {                                                                 \
+    case P2_TEXTURE_UNPLACED:                                                                 \
+        if (p2AllocTextureMemory(texture) == 0) return;                                       \
+        texture->state = P2_TEXTURE_RESIDENT;                                                 \
+        break;                                                                                \
+    case P2_TEXTURE_FENCED:                                                                   \
+    case P2_TEXTURE_RESIDENT:                                                                 \
+    case P2_TEXTURE_DRAWN:                                                                    \
+        texture->state = P2_TEXTURE_RESIDENT;                                                 \
+        break;                                                                                \
+    }
+
+/* Copies part of the buffer drawn into (or, with depth set, of the depth buffer) into a texture by drawing: the buffer is
+ * bound as the texture of a sprite that covers the whole target. x and y count from the lower left corner. Of `source` only
+ * the size is used. The registers it changes are put back at the end. */
 void p2DrawFramebufferToTexture(P2Texture *source, P2Texture *target, int x, int y, int width, int height, int depth) {
     int sourceWidth;
     int sourceHeight;
 
     int antialias = (p2GetDisplayFlags() & P2_DISPLAY_ANTIALIAS) != 0;
     if (source != 0) {
-        source->used = 1;
-        switch (source->state) {
-        case P2_TEXTURE_UNPLACED:
-            if (p2AllocTextureMemory(source) == 0) return;
-            source->state = P2_TEXTURE_RESIDENT;
-            break;
-        case P2_TEXTURE_FENCED:
-        case P2_TEXTURE_RESIDENT:
-        case P2_TEXTURE_DRAWN:
-            source->state = P2_TEXTURE_RESIDENT;
-            break;
-        }
+        P2_HOLD_TEXTURE_OR_RETURN(source)
         sourceWidth = source->width;
         sourceHeight = source->height;
     } else {
         sourceWidth = antialias ? p2Display.antialiasWidth : p2Display.width;
         sourceHeight = antialias ? p2Display.antialiasHeight : p2Display.height;
     }
-    target->used = 1;
-    switch (target->state) {
-    case P2_TEXTURE_UNPLACED:
-        if (p2AllocTextureMemory(target) == 0) return;
-        target->state = P2_TEXTURE_RESIDENT;
-        break;
-    case P2_TEXTURE_FENCED:
-    case P2_TEXTURE_RESIDENT:
-    case P2_TEXTURE_DRAWN:
-        target->state = P2_TEXTURE_RESIDENT;
-        break;
-    }
+    P2_HOLD_TEXTURE_OR_RETURN(target)
     if (p2DirtyFlags & P2_DIRTY_GS_REGISTERS) {
         p2PrepareRenderState(P2_DIRTY_VU_BUFFERS | P2_DIRTY_GS_REGISTERS | P2_DIRTY_VERTEX_FORMAT);
         p2SendRenderState(P2_DIRTY_VU_BUFFERS | P2_DIRTY_GS_REGISTERS);
@@ -575,7 +578,7 @@ void p2DrawFramebufferToTexture(P2Texture *source, P2Texture *target, int x, int
     p2CurrentGsRegisters->prmode.field.fge = 0;
     p2CurrentGsRegisters->prmode.field.fst = 1;
     p2CurrentGsRegisters->frame[0].field.fbp = p2PageOfBlock(target->address);
-    p2CurrentGsRegisters->frame[0].field.fbw = target->width / 64;
+    p2CurrentGsRegisters->frame[0].field.fbw = target->width / P2_GS_PAGE_PIXELS;
     p2CurrentGsRegisters->frame[0].field.psm = p2TextureFormatPsm[target->format];
     p2CurrentGsRegisters->scissor[0].field.scax0 = 0;
     p2CurrentGsRegisters->scissor[0].field.scay0 = 0;
@@ -622,22 +625,16 @@ void p2DrawFramebufferToTexture(P2Texture *source, P2Texture *target, int x, int
     p2MarkGsRegisters(P2_GS_BIT(P2_GS_TEX0_1) | P2_GS_BIT(P2_GS_XYOFFSET_1) | P2_GS_BIT(P2_GS_PRMODE) | P2_GS_BIT(P2_GS_TEXFLUSH) | P2_GS_BIT(P2_GS_SCISSOR_1) | P2_GS_BIT(P2_GS_TEST_1) | P2_GS_BIT(P2_GS_FRAME_1) | P2_GS_BIT(P2_GS_ZBUF_1));
 }
 
+/* A block of GS memory, which BITBLTBUF counts, in words, and so in pixels of 32 bits. */
+#define P2_GS_BLOCK_WORDS (P2_GS_BLOCK_BYTES / 4)
+
+/* Copies a rectangle of the buffer drawn into, or of the depth buffer, into a texture inside the GS. sourceY counts from the
+ * bottom of the buffer. */
 void p2CopyFramebufferToTexture(P2Texture *texture, int sourceX, int sourceY, int destinationX, int destinationY,
                                 int width, int height, int fromDepth) {
     int framePsm = p2CurrentGsRegisters->frame[0].field.psm;
     int antialiased = (p2GetDisplayFlags() & P2_DISPLAY_ANTIALIAS) != 0;
-    texture->used = 1;
-    switch (texture->state) {
-    case P2_TEXTURE_UNPLACED:
-        if (p2AllocTextureMemory(texture) == 0) return;
-        texture->state = P2_TEXTURE_RESIDENT;
-        break;
-    case P2_TEXTURE_FENCED:
-    case P2_TEXTURE_RESIDENT:
-    case P2_TEXTURE_DRAWN:
-        texture->state = P2_TEXTURE_RESIDENT;
-        break;
-    }
+    P2_HOLD_TEXTURE_OR_RETURN(texture)
     p2CurrentGsRegisters->bitbltbuf.field.dpsm = p2TextureFormatPsm[texture->format];
     p2CurrentGsRegisters->bitbltbuf.field.dbp = texture->address;
     p2CurrentGsRegisters->bitbltbuf.field.dbw = p2BufferWidth(texture->width);
@@ -645,11 +642,11 @@ void p2CopyFramebufferToTexture(P2Texture *texture, int sourceX, int sourceY, in
     if (fromDepth != 0) {
         p2CurrentGsRegisters->bitbltbuf.field.sbp = p2CurrentGsRegisters->zbuf[0].field.zbp * P2_GS_BLOCKS_PER_PAGE;
     } else {
-        p2CurrentGsRegisters->bitbltbuf.field.sbp = (p2Display.drawBuffer != 0 && !antialiased) ? p2Display.width * p2Display.height / 64 : 0;
+        p2CurrentGsRegisters->bitbltbuf.field.sbp = (p2Display.drawBuffer != 0 && !antialiased) ? p2Display.width * p2Display.height / P2_GS_BLOCK_WORDS : 0;
     }
     short bufferWidth;
     if (antialiased != 0) bufferWidth = p2Display.antialiasWidth; else bufferWidth = p2Display.width;
-    p2CurrentGsRegisters->bitbltbuf.field.sbw = bufferWidth / 64;
+    p2CurrentGsRegisters->bitbltbuf.field.sbw = bufferWidth / P2_GS_PAGE_PIXELS;
     p2CurrentGsRegisters->trxpos.field.dsax = destinationX;
     p2CurrentGsRegisters->trxpos.field.dsay = destinationY;
     p2CurrentGsRegisters->trxpos.field.ssax = sourceX;
@@ -663,37 +660,17 @@ void p2CopyFramebufferToTexture(P2Texture *texture, int sourceX, int sourceY, in
     p2UploadGsRegisters(4, p2ScreenCopyRegisters);
 }
 
-/* matching construct: the records arrive as void * and are copied to typed locals, which keeps retail's registers */
+/* Copies a rectangle from one texture to another, or within one, inside the GS. TRXPOS's `dir` says in which corner it
+ * starts: on the side the rectangle moves to, so that what is overwritten there has been read already.
+ * matching construct: the records arrive as void * and are copied to typed locals, which keeps retail's registers */
 void p2CopyTexture(void *source, int sourceX, int sourceY, void *destination, int destinationX,
                    int destinationY, int width, int height) {
     int xdir = sourceX < destinationX;
     int ydir = sourceY < destinationY;
     P2Texture *dst = (P2Texture *)destination;
     P2Texture *src = (P2Texture *)source;
-    dst->used = 1;
-    switch (dst->state) {
-    case P2_TEXTURE_UNPLACED:
-        if (p2AllocTextureMemory(dst) == 0) return;
-        dst->state = P2_TEXTURE_RESIDENT;
-        break;
-    case P2_TEXTURE_FENCED:
-    case P2_TEXTURE_RESIDENT:
-    case P2_TEXTURE_DRAWN:
-        dst->state = P2_TEXTURE_RESIDENT;
-        break;
-    }
-    src->used = 1;
-    switch (src->state) {
-    case P2_TEXTURE_UNPLACED:
-        if (p2AllocTextureMemory(src) == 0) return;
-        src->state = P2_TEXTURE_RESIDENT;
-        break;
-    case P2_TEXTURE_FENCED:
-    case P2_TEXTURE_RESIDENT:
-    case P2_TEXTURE_DRAWN:
-        src->state = P2_TEXTURE_RESIDENT;
-        break;
-    }
+    P2_HOLD_TEXTURE_OR_RETURN(dst)
+    P2_HOLD_TEXTURE_OR_RETURN(src)
     p2CurrentGsRegisters->bitbltbuf.field.spsm = p2TextureFormatPsm[src->format];
     p2CurrentGsRegisters->bitbltbuf.field.sbp = src->address;
     p2CurrentGsRegisters->bitbltbuf.field.sbw = p2BufferWidth(src->width);
@@ -868,8 +845,10 @@ void p2PlaceTextureBlock(P2Texture *texture, P2Texture *block, int address) {
     goto reload;
     P2Texture *above;
     while (above && address + texture->blocks > block->address + span) {
+        /* declared without a value, as the goto jumps in behind it */
+        unsigned short aboveBlocks;
         state = above->state;
-        unsigned short aboveBlocks = above->blocks;
+        aboveBlocks = above->blocks;
         block->next = above->next;
         span += aboveBlocks;
         if (above->next != 0) {
@@ -936,7 +915,11 @@ static inline int p2ReadTextureState(P2Texture *texture) {
     return ((volatile P2TextureFlags *)&texture->flags)->state;
 }
 
-P2Texture *p2FindTextureSpace(P2Texture *texture, int *address, int fenced, long long *drawSequence) {
+/* Finds a stretch of VRAM for a texture, from where the last search ended and then from the start: neighbours that are free or
+ * whose textures nobody draws with any more, large enough together. With skipFenced, textures that a draw still under way
+ * may need are left alone. Returns the first block and sets `address`, which stays as it was when there is none, and
+ * `drawSequence`, the last draw with any of the textures there. */
+P2Texture *p2FindTextureSpace(P2Texture *texture, int *address, int skipFenced, long long *drawSequence) {
     P2Texture *stop;
     int pass;
     long long latest;
@@ -949,14 +932,14 @@ P2Texture *p2FindTextureSpace(P2Texture *texture, int *address, int fenced, long
     int end;
     while (pass < 2) {
         while (block != stop) {
-            if (block->used == 0 && (p2ReadTextureState(block) == P2_TEXTURE_DRAWN || p2ReadTextureState(block) == P2_TEXTURE_FREE || (fenced == 0 && p2ReadTextureState(block) == P2_TEXTURE_FENCED))) {
+            if (block->used == 0 && (p2ReadTextureState(block) == P2_TEXTURE_DRAWN || p2ReadTextureState(block) == P2_TEXTURE_FREE || (skipFenced == 0 && p2ReadTextureState(block) == P2_TEXTURE_FENCED))) {
                 int start = block->address;
                 int spanEnd = start + block->blocks;
                 int alignMask = texture->alignMask;
                 end = (start + alignMask) & ~alignMask;
                 next = block->next;
                 latest = block->drawSequence;
-                while (next && next->used == 0 && (p2ReadTextureState(next) == P2_TEXTURE_DRAWN || p2ReadTextureState(next) == P2_TEXTURE_FREE || (fenced == 0 && p2ReadTextureState(next) == P2_TEXTURE_FENCED)) && spanEnd < end + texture->blocks) {
+                while (next && next->used == 0 && (p2ReadTextureState(next) == P2_TEXTURE_DRAWN || p2ReadTextureState(next) == P2_TEXTURE_FREE || (skipFenced == 0 && p2ReadTextureState(next) == P2_TEXTURE_FENCED)) && spanEnd < end + texture->blocks) {
                     if (latest < next->drawSequence) {
                         latest = next->drawSequence;
                     }
@@ -1289,7 +1272,7 @@ P2Texture *p2LoadTexture(void *image, int width, int height, int format, int sou
     texture->height = height;
     texture->format = format;
     texture->next = 0;
-    texture->texAlpha = format == P2_TEXTURE_FORMAT_CT24 ? 0x80 : 0;
+    texture->texAlpha = format == P2_TEXTURE_FORMAT_CT24 ? P2_TEXTURE_OPAQUE : 0;
     texture->tex0.field.tbw = p2BufferWidth(texture->width);
     texture->tex0.field.psm = p2TextureFormatPsm[texture->format];
     int paddedHeight;

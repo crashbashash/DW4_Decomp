@@ -14,7 +14,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 264 bytes */
+/* The viewer's settings: camera, lights, sorting and what is shown. 264 bytes. */
 class igViewerParameters : public igModel {
 public:
     enum OPERATION_MODE { PICK = 0, ROTATE = 1, FLY = 2, MAYA = 3 };

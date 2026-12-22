@@ -115,12 +115,14 @@ int igCompiledGraph::buildBlendPalettes(igCompileTraversal *traversal)
             setMatrixCount(palette, matrixCount);
             for (int j = 0; j < (int)matrixCount; j++) {
                 int index = traversal->_moList->find(((igVertexBlendMatrixListAttr *)attr)->getMatrixPointer(j));
+                /* one the list does not hold counts as the first */
                 if (index == -1) {
                     index = 0;
                 }
                 palette->_matrixIndices[(unsigned int)j] = index;
             }
         } else if (attr->isOfType(igBlendMatrixPaletteAttr::getClassMeta())) {
+            /* a palette already: only its place is recorded */
             igBlendListRecord *record = igBlendListRecord::_instantiateFromPool(traversal->getMemoryPool());
             _blendRecords->append(record);
             record->release();
@@ -204,7 +206,7 @@ int igCompiledGraph::compile(igVisualContext *vc)
     return 0;
 }
 
-static inline void multiplyInPlace(igMatrix44f &product, const igMatrix44f &a, const igMatrix44f &b)
+static inline void multiplyInto(igMatrix44f &product, const igMatrix44f &a, const igMatrix44f &b)
 {
     float *out = product.mat[0];
     const float *left = a.mat[0];
@@ -294,6 +296,7 @@ int igCompiledGraph::update(igCommonTraversal *traversal)
     base = &((igModelViewMatrixAttr *)topFor(traversal->_attrStack, igModelViewMatrixAttr::getClassMeta()))->_m;
     long long time = traversal->getTimeAsLong();
     _currentMvms->_count = 0;
+    /* the attributes that come from outside: what is on top of each one's stack goes into its slot */
     int slotCount = _defaultAttrSlots->getCount();
     for (i = 0; i < slotCount; i++) {
         igAttr *attr = _defaultAttrs->get(i);
@@ -320,6 +323,7 @@ int igCompiledGraph::update(igCommonTraversal *traversal)
     mvmCount = _mvmList->getCount();
     slot = 0;
     if (bones == 0) {
+        /* No bone palette: the matrices come from the graph's transforms. The first is the traversal's own. */
         igNonRefCountedMatrixObjectList *objects = traversal->_matrixObjectList;
         objects->_count = 0;
         igMatrixObjectPool *objectPool = traversal->_matrixObjectPool;
@@ -333,6 +337,8 @@ int igCompiledGraph::update(igCommonTraversal *traversal)
         while (slot < indexCount && _matrixIndices->get(slot) == 0) {
             *_matrixSlots->get(slot++) = mvm;
         }
+        /* Each other one is its source's matrix at this time, times its parent's, which stands before it in the list. A
+         * joint also gives the matrix for the vertices bound to it: back from its rest position, then this one. */
         for (i = 1; i < mvmCount; i++) {
             local = ((igModelViewMatrixAttr **)_mvmList->_data)[i];
             info = ((igCompiledTransform **)_xformInfoList->_data)[i];
@@ -343,7 +349,7 @@ int igCompiledGraph::update(igCommonTraversal *traversal)
                 source->getMatrix(local->_m, time);
             }
             if (info->_parentIdx >= 0) {
-                multiplyInPlace(mvm->_m, local->_m, _currentMvms->get(info->_parentIdx)->_m);
+                multiplyInto(mvm->_m, local->_m, _currentMvms->get(info->_parentIdx)->_m);
             } else {
                 mvm->_m = local->_m;
             }
@@ -351,9 +357,10 @@ int igCompiledGraph::update(igCommonTraversal *traversal)
                 *_matrixSlots->get(slot++) = mvm;
             }
             if (info->_invJoint != 0) {
-                multiplyInPlace(*matrixOf(g_igMatrixObject_mMetaField, objects->get(info->_moIdx)), *info->_invJoint, mvm->_m);
+                multiplyInto(*matrixOf(g_igMatrixObject_mMetaField, objects->get(info->_moIdx)), *info->_invJoint, mvm->_m);
             }
         }
+        /* the joints' matrices, gathered for each palette of the vertex blending */
         int count = _blendRecords->getCount();
         for (i = 0; i < count; i++) {
             igBlendListRecord *record = ((igBlendListRecord **)_blendRecords->_data)[i];
@@ -371,6 +378,8 @@ int igCompiledGraph::update(igCommonTraversal *traversal)
         }
         return 0;
     }
+    /* A bone palette: the matrices are its entries, all but the first relative to the first; the vertex blending
+     * takes the traversal's own blend palette. */
     for (i = 0; i < mvmCount; i++) {
         info = ((igCompiledTransform **)_xformInfoList->_data)[i];
         igModelViewMatrixAttr *mvm = (igModelViewMatrixAttr *)nextPooled(traversal->_matrixPool, (void *)igModelViewMatrixAttr::_instantiateFromPool);

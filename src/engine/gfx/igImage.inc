@@ -222,25 +222,28 @@ void igImage::scale(int width, int height, igImage *source)
     }
 }
 
-/* Whether there is a function that converts this image's rows to `tfmt`. A 4-bit index reaches only 16 palette
+/* What a 4-bit index reaches of a palette. */
+#define COLORS_OF_4_BITS 16
+
+/* Whether there is a function that converts this image's rows to `format`. A 4-bit index reaches only 16 palette
  * entries, so an image with a longer palette, or with none, does not become one. */
-bool igImage::canConvert(IG_GFX_TEXTURE_FORMAT tfmt, igSmartPointer<igImageConvert> convert) const
+bool igImage::canConvert(IG_GFX_TEXTURE_FORMAT format, igSmartPointer<igImageConvert> convert) const
 {
-    bool r = false;
-    if (tfmt == _pfmt) {
+    bool possible = false;
+    if (format == _pfmt) {
         return true;
     }
-    if (convert->getConversionFn((IG_GFX_IMAGE_ORDER)_order, _pfmt, tfmt, _px, _py) != 0) {
-        r = true;
-        if (_pfmt == IG_GFX_TEXTURE_FORMAT_X_8 && tfmt == IG_GFX_TEXTURE_FORMAT_X_4) {
+    if (convert->getConversionFn((IG_GFX_IMAGE_ORDER)_order, _pfmt, format, _px, _py) != 0) {
+        possible = true;
+        if (_pfmt == IG_GFX_TEXTURE_FORMAT_X_8 && format == IG_GFX_TEXTURE_FORMAT_X_4) {
             if (_pClut == 0) {
-                r = false;
-            } else if (16 < _pClut->getNumEntries()) {
-                r = false;
+                possible = false;
+            } else if (COLORS_OF_4_BITS < _pClut->getNumEntries()) {
+                possible = false;
             }
         }
     }
-    return r;
+    return possible;
 }
 
 /* Makes this image `source` (itself without one) in another format: by the platform's own way if it has one, else row
@@ -924,91 +927,92 @@ void igImage::releaseDefaults()
     }
 }
 
-/* The size in bytes of a w x h image in format `pfmt`. `stride` receives the components of a pixel and `pitch` the
- * bytes of a row, or of a row of blocks in the formats that store blocks of pixels: 8 or 16 bytes for 4 x 4 pixels of
- * a compressed one, and tiles of 32 bytes for the GameCube's, 64 with 8 and 32 bits of depth. An image smaller than a
- * block takes one. Returns the size too, -1 for a format without one. */
-int igImage::estimateImageSize(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int w, unsigned int h, int &imageSize, unsigned int &stride, int &pitch)
+/* The size in bytes of a w x h image in format `pfmt`. `components` receives those of a pixel and `pitch` the
+ * bytes of a row of pixels, in the compressed formats of a row of blocks: 8 or 16 bytes for 4 x 4 pixels. The
+ * GameCube's formats store tiles of 32 bytes, 64 with 8 and 32 bits of depth; there `pitch` is one row of pixels
+ * across the tiles. An image smaller than a block or a tile takes one. Returns the size too; -1 for the
+ * format that is not interpreted, and for one it does not know what `imageSize` was before. */
+int igImage::estimateImageSize(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int w, unsigned int h, int &imageSize, unsigned int &components, int &pitch)
 {
     if (pfmt == IG_GFX_TEXTURE_FORMAT_UNINTERPRETED) {
         return -1;
     }
     switch (pfmt) {
     case IG_GFX_TEXTURE_FORMAT_L_8:
-        stride = 1;
+        components = 1;
         pitch = w;
         break;
     case IG_GFX_TEXTURE_FORMAT_A_8:
-        stride = 1;
+        components = 1;
         pitch = w;
         break;
     case IG_GFX_TEXTURE_FORMAT_LA_44_8:
-        stride = 2;
+        components = 2;
         pitch = w;
         break;
     case IG_GFX_TEXTURE_FORMAT_LA_88_16:
-        stride = 2;
+        components = 2;
         pitch = w * 2;
         break;
     case IG_GFX_TEXTURE_FORMAT_RGB_332_8:
-        stride = 3;
+        components = 3;
         pitch = w;
         break;
     case IG_GFX_TEXTURE_FORMAT_RGB_888_24:
-        stride = 3;
+        components = 3;
         pitch = w * 3;
         break;
     case IG_GFX_TEXTURE_FORMAT_Z_8:
-        stride = 1;
+        components = 1;
         pitch = w;
         break;
     case IG_GFX_TEXTURE_FORMAT_Z_16:
-        stride = 2;
+        components = 2;
         pitch = w * 2;
         break;
     case IG_GFX_TEXTURE_FORMAT_Z_24:
-        stride = 3;
+        components = 3;
         pitch = w * 3;
         break;
     case IG_GFX_TEXTURE_FORMAT_Z_32:
-        stride = 4;
+        components = 4;
         pitch = w * 4;
         break;
     case IG_GFX_TEXTURE_FORMAT_RGBA_2222_8:
-        stride = 4;
+        components = 4;
         pitch = w;
         break;
     case IG_GFX_TEXTURE_FORMAT_RGBA_8888_32:
     case IG_GFX_TEXTURE_FORMAT_TILED_RGBA_8888_32_GAMECUBE:
-        stride = 4;
+        components = 4;
         pitch = w * 4;
         break;
     case IG_GFX_TEXTURE_FORMAT_RGBA_5551_16:
-        stride = 4;
+        components = 4;
         pitch = w * 2;
         break;
     case IG_GFX_TEXTURE_FORMAT_RGB_565_16:
-        stride = 3;
+        components = 3;
         pitch = w * 2;
         break;
     case IG_GFX_TEXTURE_FORMAT_RGBA_4444_16:
-        stride = 4;
+        components = 4;
         pitch = w * 2;
         break;
     case IG_GFX_TEXTURE_FORMAT_RGBA_3328_16:
-        stride = 4;
+        components = 4;
         pitch = w * 2;
         break;
     case IG_GFX_TEXTURE_FORMAT_X_8:
-        stride = 1;
+        components = 1;
         pitch = w;
         break;
     case IG_GFX_TEXTURE_FORMAT_X_4:
-        stride = 1;
+        components = 1;
         pitch = (w + 1) >> 1;
         break;
     case IG_GFX_TEXTURE_FORMAT_XA_88_16:
-        stride = 2;
+        components = 2;
         pitch = w * 2;
         break;
     case IG_GFX_TEXTURE_FORMAT_RGBA_5553_16:
@@ -1016,7 +1020,7 @@ int igImage::estimateImageSize(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int w, unsig
     {
         int blocksWide = w >> 2;
         int blocksHigh = h >> 2;
-        stride = 4;
+        components = 4;
         blocksWide = blocksWide > 1 ? blocksWide : 1;
         blocksHigh = blocksHigh > 1 ? blocksHigh : 1;
         imageSize = (blocksWide * blocksHigh) << 5;
@@ -1027,7 +1031,7 @@ int igImage::estimateImageSize(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int w, unsig
     {
         int blocksWide = w >> 2;
         int blocksHigh = h >> 2;
-        stride = 2;
+        components = 2;
         blocksWide = blocksWide > 1 ? blocksWide : 1;
         blocksHigh = blocksHigh > 1 ? blocksHigh : 1;
         imageSize = (blocksWide * blocksHigh) << 5;
@@ -1038,7 +1042,7 @@ int igImage::estimateImageSize(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int w, unsig
     {
         int blocksWide = w >> 2;
         int blocksHigh = h >> 3;
-        stride = 1;
+        components = 1;
         blocksWide = blocksWide > 1 ? blocksWide : 1;
         blocksHigh = blocksHigh > 1 ? blocksHigh : 1;
         imageSize = (blocksWide * blocksHigh) << 5;
@@ -1049,7 +1053,7 @@ int igImage::estimateImageSize(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int w, unsig
     {
         int blocksWide = w >> 2;
         int blocksHigh = h >> 3;
-        stride = 2;
+        components = 2;
         blocksWide = blocksWide > 1 ? blocksWide : 1;
         blocksHigh = blocksHigh > 1 ? blocksHigh : 1;
         imageSize = (blocksWide * blocksHigh) << 5;
@@ -1060,7 +1064,7 @@ int igImage::estimateImageSize(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int w, unsig
     {
         int blocksWide = w >> 2;
         int blocksHigh = h >> 2;
-        stride = 3;
+        components = 3;
         blocksWide = blocksWide > 1 ? blocksWide : 1;
         blocksHigh = blocksHigh > 1 ? blocksHigh : 1;
         imageSize = (blocksWide * blocksHigh) << 5;
@@ -1071,7 +1075,7 @@ int igImage::estimateImageSize(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int w, unsig
     {
         int blocksWide = w >> 2;
         int blocksHigh = h >> 3;
-        stride = 1;
+        components = 1;
         blocksWide = blocksWide > 1 ? blocksWide : 1;
         blocksHigh = blocksHigh > 1 ? blocksHigh : 1;
         imageSize = (blocksWide * blocksHigh) << 6;
@@ -1082,7 +1086,7 @@ int igImage::estimateImageSize(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int w, unsig
     {
         int blocksWide = w >> 2;
         int blocksHigh = h >> 2;
-        stride = 1;
+        components = 1;
         blocksWide = blocksWide > 1 ? blocksWide : 1;
         blocksHigh = blocksHigh > 1 ? blocksHigh : 1;
         imageSize = (blocksWide * blocksHigh) << 5;
@@ -1093,7 +1097,7 @@ int igImage::estimateImageSize(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int w, unsig
     {
         int blocksWide = w >> 2;
         int blocksHigh = h >> 2;
-        stride = 1;
+        components = 1;
         blocksWide = blocksWide > 1 ? blocksWide : 1;
         blocksHigh = blocksHigh > 1 ? blocksHigh : 1;
         imageSize = (blocksWide * blocksHigh) << 6;
@@ -1105,7 +1109,7 @@ int igImage::estimateImageSize(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int w, unsig
     case IG_GFX_TEXTURE_FORMAT_RGBA_DXT1:
     {
         int blocksWide = w >> 2;
-        stride = 4;
+        components = 4;
         blocksWide = blocksWide > 1 ? blocksWide : 1;
         int blocksHigh = h >> 2;
         blocksHigh = blocksHigh > 1 ? blocksHigh : 1;
@@ -1117,7 +1121,7 @@ int igImage::estimateImageSize(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int w, unsig
     case IG_GFX_TEXTURE_FORMAT_RGBA_DXT5:
     {
         int blocksWide = w >> 2;
-        stride = 4;
+        components = 4;
         blocksWide = blocksWide > 1 ? blocksWide : 1;
         int blocksHigh = h >> 2;
         blocksHigh = blocksHigh > 1 ? blocksHigh : 1;
@@ -1126,23 +1130,23 @@ int igImage::estimateImageSize(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int w, unsig
         return imageSize;
     }
     case IG_GFX_TEXTURE_FORMAT_V8U8_DX:
-        stride = 2;
+        components = 2;
         pitch = w * 2;
         break;
     case IG_GFX_TEXTURE_FORMAT_V16U16_DX:
-        stride = 2;
+        components = 2;
         pitch = w * 4;
         break;
     case IG_GFX_TEXTURE_FORMAT_L6V5U5_DX:
-        stride = 3;
+        components = 3;
         pitch = w * 2;
         break;
     case IG_GFX_TEXTURE_FORMAT_Q8W8V8U8_DX:
-        stride = 4;
+        components = 4;
         pitch = w * 4;
         break;
     case IG_GFX_TEXTURE_FORMAT_X8L8V8U8_DX:
-        stride = 4;
+        components = 4;
         pitch = w * 4;
         break;
     default:
@@ -1310,15 +1314,15 @@ void igImage::estimateBitDepths(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int &bI, un
 
 IG_GFX_TEXTURE_FORMAT igImage::guessPixelFormatFromNumComponents(unsigned int numComponents)
 {
-    IG_GFX_TEXTURE_FORMAT r;
+    IG_GFX_TEXTURE_FORMAT format;
     switch (numComponents) {
-    case 1: r = IG_GFX_TEXTURE_FORMAT_L_8; break;
-    case 2: r = IG_GFX_TEXTURE_FORMAT_LA_88_16; break;
-    case 3: r = IG_GFX_TEXTURE_FORMAT_RGB_888_24; break;
-    case 4: r = IG_GFX_TEXTURE_FORMAT_RGBA_8888_32; break;
-    default: r = IG_GFX_TEXTURE_FORMAT_INVALID; break;
+    case 1: format = IG_GFX_TEXTURE_FORMAT_L_8; break;
+    case 2: format = IG_GFX_TEXTURE_FORMAT_LA_88_16; break;
+    case 3: format = IG_GFX_TEXTURE_FORMAT_RGB_888_24; break;
+    case 4: format = IG_GFX_TEXTURE_FORMAT_RGBA_8888_32; break;
+    default: format = IG_GFX_TEXTURE_FORMAT_INVALID; break;
     }
-    return r;
+    return format;
 }
 
 bool igImage::isIndexed(IG_GFX_TEXTURE_FORMAT fmt)

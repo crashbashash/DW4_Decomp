@@ -12,7 +12,7 @@ typedef igSmartPointer<igStringObj> igStringObjRef;
 
 namespace Gap {
 namespace Core {
-/* 16 bytes */
+/* A text that can be changed, with operations on numbers and file names. 16 bytes. */
 class igStringObj : public igObject {
 public:
     char *_buffer;                                 /* +8 */

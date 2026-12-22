@@ -13,7 +13,7 @@ namespace Gap { namespace Core { class igMemory; } }
 
 namespace Gap {
 namespace Core {
-/* 112 bytes */
+/* Where memory comes from. The base of all pools, with the counts of what was taken and given back. 112 bytes. */
 class igMemoryPool : public igObject {
 public:
     long long _localAllocated;                     /* +8 */

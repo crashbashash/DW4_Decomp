@@ -10,7 +10,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 28 bytes */
+/* The bones of a figure by name, each with its parent, its place and the inverse of its joint matrix. 28 bytes. */
 class igSkeleton : public igAnimationHierarchy {
 public:
     igSmartPointer<igSkeletonBoneInfoList> _boneInfoList; /* +16 */

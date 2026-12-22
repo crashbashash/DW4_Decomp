@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Core {
-/* 20 bytes */
+/* One place where plugins are looked for. 20 bytes. */
 class igPluginRepository : public igNamedObject {
 public:
     enum LOCATION_TYPE { ABSOLUTE_BASE, ALCHEMY_BASE, APPLICATION_BASE };

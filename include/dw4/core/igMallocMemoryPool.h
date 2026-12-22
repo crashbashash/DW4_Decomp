@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Core {
-/* 160 bytes */
+/* A pool that takes each block from the system by itself and can put guard words around it. 160 bytes. */
 class igMallocMemoryPool : public igMemoryPool {
 public:
     enum MessageLevel { kNoMessages, kErrorMessages, kWarningMessages, kNotifications };

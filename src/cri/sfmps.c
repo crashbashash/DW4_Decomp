@@ -8,6 +8,7 @@
 
 #define NO_PTS 0x7FFFFFFFFFFFFFFF
 #define PRV2_HDR_LEN (12 + 6)  /* a pack header and the header of a private stream 2 packet */
+#define START_CODE_LEN 4
 #define SFMPS_SUPPLY_MIN 64    /* a pack or packet is parsed when so many bytes of it are there */
 
 /* The video stream's packets go to output 0, the audio's to output 1 and the user data to output 2. */
@@ -103,6 +104,7 @@ int SFD_GetAudioCh(void *sfd) {
     return hn->trn[SFD_TR_SYSTEM].hn.mps->audioCh;
 }
 
+/* Starts the demultiplexer library for all handles. */
 int SFMPS_Init(void) {
     int ret;
 
@@ -131,6 +133,7 @@ int SFMPS_ExecServer(SfdPly *hn) {
     return sfmps_ExecServerSub(hn);
 }
 
+/* The demultiplexer's server step: the packets at hand, and while the movie is prepared what can be learned from them. */
 int sfmps_ExecServerSub(SfdPly *hn) {
     int ret;
 
@@ -163,14 +166,14 @@ int sfmps_DecodeSomeUnit(SfdPly *hn) {
     int len;
     int avail;
     int used;
-    int n;
+    int unitSkip;
 
     while (total < 0x7FFFFFFF) {
         ret = sfmps_RingGetRead(hn, &addr, &len, limit, &avail);
         if (ret != 0) {
             break;
         }
-        ret = sfmps_DecodeOneUnit(hn, addr, len, &used, &n, avail);
+        ret = sfmps_DecodeOneUnit(hn, addr, len, &used, &unitSkip, avail);
         if (ret != 0 || used == 0) {
             break;
         }
@@ -178,7 +181,7 @@ int sfmps_DecodeSomeUnit(SfdPly *hn) {
         if (ret != 0) {
             break;
         }
-        skip += n;
+        skip += unitSkip;
         total += used;
     }
     sfmps_AddTotals(hn, total, skip);
@@ -231,7 +234,7 @@ int sfmps_DecodeOneUnit(SfdPly *hn, unsigned char *addr, int len, int *used, int
     if (sfmps_ChkSupply(hn, addr, len, total) == 0) {
         return ret;
     }
-    if (len >= 4) {
+    if (len >= START_CODE_LEN) {
         kind = MPS_CheckDelim(addr);
     } else {
         kind = 0;
@@ -247,11 +250,11 @@ int sfmps_DecodeOneUnit(SfdPly *hn, unsigned char *addr, int len, int *used, int
     /* an end code that another file follows, or that is ignored */
     if (flags == MPS_SC_END && SFCON_IsEndcodeSkip(hn) != 0) {
         sfmps_Concat(hn);
-        *used = 4; /* the start code */
-        prm->skip = 4;
+        *used = START_CODE_LEN;
+        prm->skip = START_CODE_LEN;
     } else if (flags == MPS_SC_END && SFCON_IsSystemEndcodeSkip(hn) != 0) {
-        *used = 4; /* the start code */
-        prm->skip = 4;
+        *used = START_CODE_LEN;
+        prm->skip = START_CODE_LEN;
     } else if (kind == 0) { /* no start code here: on to the next one */
         sfmps_SkipNext(hn, addr, len, skip);
         *used = *skip;
@@ -289,17 +292,17 @@ int sfmps_DecodeOneUnit(SfdPly *hn, unsigned char *addr, int len, int *used, int
 
 /* How many bytes to skip before the next start code: the zero padding, or up to the first start code. */
 void sfmps_SkipNext(SfdPly *hn, unsigned char *buf, int size, int *skip) {
-    int n;
+    int sector;
     int count;
 
     *skip = 0;
-    n = hn->cre.unit;
-    if (size >= n + 3 && sfmps_IsZero(buf, n) != 0) {
-        *skip = n;
+    sector = hn->cre.unit;
+    if (size >= sector + START_CODE_LEN - 1 && sfmps_IsZero(buf, sector) != 0) {
+        *skip = sector;
         return;
     }
     count = 0;
-    while (size >= 4) {
+    while (size >= START_CODE_LEN) {
         if (MPS_CheckDelim(buf++) & (MPS_SC_END | MPS_SC_PES | MPS_SC_PACK)) {
             *skip = count;
             return;
@@ -307,16 +310,18 @@ void sfmps_SkipNext(SfdPly *hn, unsigned char *buf, int size, int *skip) {
         size--;
         count++;
     }
-    if (size >= 1 && size <= 3 && sfmps_IsEndOfRingBuf(hn, buf + size) != 0) {
+    /* the last bytes could begin a start code, unless the ring ends there */
+    if (size >= 1 && size <= START_CODE_LEN - 1 && sfmps_IsEndOfRingBuf(hn, buf + size) != 0) {
         count += size;
     }
     *skip = count;
 }
 
-int sfmps_IsZero(unsigned char *p, int n) {
+/* Whether len bytes are all zero: padding. */
+int sfmps_IsZero(unsigned char *p, int len) {
     int i;
 
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < len; i++) {
         if (*p++ != 0) {
             return 0;
         }
@@ -391,11 +396,11 @@ int sfmps_CopyPketData(SfdPly *hn, unsigned char *data, int len, int *used, int 
 }
 
 /* Puts data into a ring and, when it went in, runs the callback. */
-int sfmps_PutAndNotify(SjObj *sj, int (*cb)(void *obj, int id), void *obj, int id, unsigned char *data, int len) {
+int sfmps_PutAndNotify(SjObj *sj, int (*notify)(void *obj, int id), void *obj, int id, unsigned char *data, int len) {
     int ret = sfmps_CopySj(sj, data, len);
 
-    if (ret == 1 && cb != 0) {
-        cb(obj, id);
+    if (ret == 1 && notify != 0) {
+        notify(obj, id);
     }
     return ret;
 }
@@ -546,17 +551,17 @@ int sfmps_CopyUsrSj(SfdPly *hn, int index, unsigned char *data, int len) {
 
 /* Writes data into a ring in up to two pieces when it has room for all of it. */
 int sfmps_CopySj(SjObj *sj, unsigned char *data, int len) {
-    int n;
+    int done;
 
     if (SJ_GetNumData(sj, SJ_LIN_FREE) < len) {
         return 0;
     }
-    n = sfmps_ExecCopySj(sj, data, len);
-    if (n == 0) {
+    done = sfmps_ExecCopySj(sj, data, len);
+    if (done == 0) {
         return 0;
     }
-    len -= n;
-    data += n;
+    len -= done;
+    data += done;
     if (len > 0 && sfmps_ExecCopySj(sj, data, len) != len) {
         copy_sj_error++;
     }
@@ -583,20 +588,20 @@ int sfmps_CopyDstBuft(SfdPly *hn, int index, unsigned char *data, int len, long 
     SfmpsWrInf inf;
     int full;
     int ret;
-    char *addr0;
-    char *addr1;
-    int len0;
+    char *first;
+    char *second;
+    int firstLen;
     int tail;
 
     ret = SFBUF_RingGetWrite(hn, index, &area);
     if (ret != 0) {
         return ret;
     }
-    len0 = area.ck0.len;
-    addr0 = area.ck0.data;
-    addr1 = area.ck1.data;
+    firstLen = area.ck0.len;
+    first = area.ck0.data;
+    second = area.ck1.data;
     tail = area.tailLen;
-    if (len0 + area.ck1.len < len) {
+    if (firstLen + area.ck1.len < len) {
         return 0;
     }
     if (index == SFD_BUF_VIDEO) {
@@ -605,7 +610,7 @@ int sfmps_CopyDstBuft(SfdPly *hn, int index, unsigned char *data, int len, long 
                 return 0;
             }
             item.pos = pts;
-            item.addr = (unsigned int)addr0;
+            item.addr = (unsigned int)first;
             item.size = len;
             ret = SFPTS_WritePtsQue(hn, SFD_BUF_VIDEO, &item, &full);
             if (ret != 0) {
@@ -621,11 +626,11 @@ int sfmps_CopyDstBuft(SfdPly *hn, int index, unsigned char *data, int len, long 
             }
         }
     }
-    if (len0 >= len) {
-        MEM_Copy(addr0, (char *)data, len);
+    if (firstLen >= len) {
+        MEM_Copy(first, (char *)data, len);
     } else {
-        MEM_Copy(addr0, (char *)data, len0);
-        MEM_Copy(addr1, (char *)data + len0, len - len0);
+        MEM_Copy(first, (char *)data, firstLen);
+        MEM_Copy(second, (char *)data + firstLen, len - firstLen);
     }
     ret = SFBUF_RingAddWrite(hn, index, len, tail);
     if (ret == 0) {
@@ -671,11 +676,11 @@ int sfmps_ChkSupply(SfdPly *hn, unsigned char *addr, int len, int total) {
     int kind;
     int done;
 
-    if (len >= 4) { /* a start code */
+    if (len >= START_CODE_LEN) {
         kind = MPS_CheckDelim(addr);
         if (kind == MPS_SC_END) {
             if (trn->readTot < 0) {
-                trn->readTot = SFBUF_GetRTot(hn, from) + 4; /* the end code included */
+                trn->readTot = SFBUF_GetRTot(hn, from) + START_CODE_LEN; /* the end code included */
             }
             prm->endcode = 1;
         } else if (kind != 0) {
@@ -688,7 +693,7 @@ int sfmps_ChkSupply(SfdPly *hn, unsigned char *addr, int len, int total) {
         sfmps_SetTermDst(hn, 1);
         return 0;
     }
-    if (total < 4) {
+    if (total < START_CODE_LEN) {
         sfmps_ChkInEnd(hn, &done);
         if (done != 0) {
             return 0;
@@ -858,9 +863,9 @@ void sfmps_SetMpsHd(SfdPly *hn) {
             tim->ofsTime = first - rec->ptsMin;
             if (rec->valid == 0) {
                 rec->scrBase = tim->baseTime;
-                rec->byteRate = inf->muxRate * 50;
+                rec->byteRate = inf->muxRate * MPS_MUXRATE_UNIT;
                 rec->ptsMin = prm->startPts;
-                rec->unit = inf->fixedFlag;
+                rec->unit = inf->fixedFlag; /* 0: the rate is not constant */
                 rec->nvid = prm->videoBound;
                 rec->naud = prm->audioBound;
                 rec->stmidVid = prm->firstVid;
@@ -1034,15 +1039,15 @@ void sfmps_SetCustomPketLen(SfdPly *hn) {
 int sfmps_ReprocessHdr(SfdPly *hn, SfdMpsPrm *prm, SfdRecSys *rec) {
     int consumed;
     int flags;
-    SfdSysHd *hd = &rec->syshd;
+    SfdSysHd *hdr = &rec->syshd;
     MpsHn *mps = prm->mps;
-    int ret0 = MPS_DecHd(mps, (unsigned char *)hd->data[0], hd->len[0], &consumed, &flags);
-    int ret1 = MPS_DecHd(mps, (unsigned char *)hd->data[1], hd->len[1], &consumed, &flags);
+    int errVideo = MPS_DecHd(mps, (unsigned char *)hdr->data[0], hdr->len[0], &consumed, &flags);
+    int errAudio = MPS_DecHd(mps, (unsigned char *)hdr->data[1], hdr->len[1], &consumed, &flags);
 
-    if (ret0 != 0 || ret1 != 0) {
+    if (errVideo != 0 || errAudio != 0) {
         return SFLIB_SetErr(hn, SFD_ERR_MPS_SEEK);
     }
-    return ret1;
+    return errAudio;
 }
 
 /* The system part of the seek record, which describes the first file only: 0 once a second one is played. */

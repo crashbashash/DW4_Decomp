@@ -303,7 +303,7 @@ void igPsx2VisualContext::getStatistic() {
 
 /* One statistic of the frames between the last two getStatistic calls, most as an average for a frame, times in
  * milliseconds and DMA sizes in bytes; -1 for one the context does not keep or when no frame passed. The counts the
- * context keeps itself start again when they are read. */
+ * context keeps itself start again when they are read, and the two of texture memory are those of now, frame or not. */
 float igPsx2VisualContext::getStatisticValue(IG_GFX_STATISTIC stat) {
     float result = -1.0f;
     float elapsed = DELTA(framesTimed);

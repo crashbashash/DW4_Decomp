@@ -55,8 +55,8 @@ enum { STORED_TIME_SHIFT = 23, STORED_TIME_SIGN = 0x8000 };
 
 void igCompressedAnimationSequenceQS::setTimeAsLong(int i, long long time)
 {
-    /* matching construct: the address is built in steps on one pointer; `&get(i)` or the array plus {i} loads the list's
-     * data to v1 before the shift */
+    /* matching construct: the address is built in steps on one pointer; `&get(i)` or the array plus {i} loads the
+     * list's data to v1 before the shift */
     int offset = i << 1;
     unsigned char *data = _compressedTimeList->_data;
     data = data + offset;
@@ -75,6 +75,8 @@ void igCompressedAnimationSequenceQS::setTimeAsLong(int i, long long time)
 
 namespace Gap {
 namespace Sg {
+/* A key's translation: each component is a 16-bit fraction of the channel's range above its smallest value. The result
+ * lasts until the next call. */
 const igVec3f *igCompressedAnimationSequenceQS::getTranslation(int index) const
 {
     static igVec3f translation;
@@ -96,6 +98,7 @@ void igCompressedAnimationSequenceQS::getQuaternion(int index, igVec4f &quat) co
     *out++ = _quaternionBase + (float)(unsigned int)*key++ * _quaternionRangeOverMaxUShort;
 }
 
+/* The same, into `vec`. */
 void igCompressedAnimationSequenceQS::getTranslation(int index, igVec3f &vec) const
 {
     float *out = vec.vec;
@@ -176,6 +179,8 @@ void igCompressedAnimationSequenceQS::computeKeyframe(bool &first, bool &last, i
     findKeyframe(time, lowerBoundKey, upperBoundKey, partialCycleFloat, cycleLengthFloat);
 }
 
+/* The transform at a time: the first key's before it, the last key's after it, else one between the two keys around
+ * it. A channel the sequence does not have stays as in the identity matrix. */
 bool igCompressedAnimationSequenceQS::getMatrix(igMatrix44f &matrix, long long time)
 {
     bool first;
@@ -208,6 +213,7 @@ bool igCompressedAnimationSequenceQS::getMatrix(igMatrix44f &matrix, long long t
         }
     } else {
         float ratio;
+        /* two keys at the same time: the earlier one */
         if (span < 1e-6f) {
             ratio = 0.0f;
         } else {
@@ -333,6 +339,7 @@ bool igCompressedAnimationSequenceQS::evaluateRotationAndTranslation(float *quat
         getTranslation(getTimeCount() - 1, *(igVec3f *)translation);
     } else {
         float ratio;
+        /* two keys at the same time: the earlier one */
         if (span < 1e-6f) {
             ratio = 0.0f;
         } else {

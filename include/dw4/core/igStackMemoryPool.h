@@ -9,7 +9,8 @@
 
 namespace Gap {
 namespace Core {
-/* 152 bytes */
+/* A pool that hands out one block after the other. A freed block can be used again when all behind it are free as
+ * well. 152 bytes. */
 class igStackMemoryPool : public igMemoryPool {
 public:
     unsigned short _alignment;                     /* +112 */

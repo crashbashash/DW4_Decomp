@@ -383,6 +383,8 @@ void *igAliasMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sho
         alignment = _alignment;
     }
     requested = newSize;
+    /* Where the aliased pool's blocks can name another pool, they name this one while they are out, and their own again before
+     * they go back; else a directory of the memory keeps that. */
     for (;;) {
         if (newSize == -1) {
             mem = 0;
@@ -412,7 +414,7 @@ void *igAliasMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sho
             if (_aliasedMemoryPool != 0) {
                 if (oldMem != 0) {
                     int size = getMemorySize(oldMem);
-            _allocedBytes -= size;
+                    _allocedBytes -= size;
                     _nFrees++;
                 }
                 if (_isReassignable) {

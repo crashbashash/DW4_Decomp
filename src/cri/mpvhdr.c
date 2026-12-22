@@ -55,7 +55,7 @@ int MPV_DecodePicAtrSj(MpvHn *mpv, SjObj *sj) {
     int err;
 
     if (MPVLIB_CheckHn(mpv) != 0) {
-        return MPVERR_SetCode(0, MPV_ERR_HN(0x0C));
+        return MPVERR_SetCode(0, MPV_ERR_HN(MPV_FN_PIC_ATR));
     }
     mpv->picusr.len = 0;
     SJ_GetChunk(sj, SJ_LIN_DATA, SJCK_LEN_MAX, &ck);
@@ -221,7 +221,9 @@ int mpvhdec_DecGscSj(MpvHn *mpv, SjObj *sj) {
     inf->gsc_count++;
     SJ_GetChunk(sj, SJ_LIN_DATA, SJCK_LEN_MAX, ck);
     BITS_INIT(ck->data, cur, nxt, bit, rp);
-    BITS_GET32(val, cur, nxt, bit, rp);
+    BITS_GET32(val, cur, nxt, bit, rp); /* the start code */
+    /* the 25 bits of the time code, from the last: pictures and seconds of 6 bits each, a marker bit, minutes of 6 bits, hours
+     * of 5, the drop flag */
     BITS_GET(val, 25, cur, nxt, bit, rp);
     inf->time_code_pictures = val & 0x3F;
     val >>= 6;
@@ -401,25 +403,30 @@ int mpvhdec_AnalyUd(MpvHn *mpv, char *data, int len) {
     return incomplete;
 }
 
+/* a tag in the user data: its name, and where its numbers are, each as text in so many characters */
+#define USRTAG_LEN 7
+#define USRTAG_VALUE 16
+#define USRTAG_NUM_LEN 8
+
 /* The user data of a sequence header may have two tags of CRI's encoder: "IDCPREC", whether the IDCT is to be precise, and
  * "STCCODE", three numbers nothing reads. */
 int mpvhdec_DecSeqUdsc(MpvHn *mpv, char *buf, int size) {
-    int n = size - 4;
-    char *base = buf + 4;
+    int len = size - MPV_DLM_LEN;
+    char *text = buf + MPV_DLM_LEN;
     int i;
-    char *p;
+    char *tag;
 
-    for (i = 0; i < n; ) {
-        p = base + i;
+    for (i = 0; i < len; ) {
+        tag = text + i;
         i++;
-        if (strncmp(p, "IDCPREC", 7) == 0)
-            mpv->idcPrec = atoi(p + 16) != 0 ? 3 : 0;
-        if (strncmp(p, "STCCODE", 7) == 0) {
-            mpv->stc[0] = atoi(p + 16);
-            mpv->stc[1] = atoi(p + 24);
-            mpv->stc[2] = atoi(p + 32);
+        if (strncmp(tag, "IDCPREC", USRTAG_LEN) == 0)
+            mpv->idcPrec = atoi(tag + USRTAG_VALUE) != 0 ? 3 : 0;
+        if (strncmp(tag, "STCCODE", USRTAG_LEN) == 0) {
+            mpv->stc[0] = atoi(tag + USRTAG_VALUE);
+            mpv->stc[1] = atoi(tag + USRTAG_VALUE + USRTAG_NUM_LEN);
+            mpv->stc[2] = atoi(tag + USRTAG_VALUE + 2 * USRTAG_NUM_LEN);
         }
-        if (MPV_CheckDelim((unsigned char *)p) != 0)
+        if (MPV_CheckDelim((unsigned char *)tag) != 0)
             break;
     }
     return 0;

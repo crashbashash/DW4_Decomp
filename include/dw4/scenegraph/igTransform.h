@@ -10,7 +10,8 @@
 
 namespace Gap {
 namespace Sg {
-/* 108 bytes */
+/* A group that moves what is below it, by a matrix or by an animation. It can move texture coordinates instead.
+ * 108 bytes. */
 class igTransform : public igGroup {
 public:
     enum TARGET { MODEL_VIEW_MATRIX, VERTEX_BLEND_MATRIX_0, VERTEX_BLEND_MATRIX_1, VERTEX_BLEND_MATRIX_2, VERTEX_BLEND_MATRIX_3, VERTEX_BLEND_MATRIX_4, VERTEX_BLEND_MATRIX_5, VERTEX_BLEND_MATRIX_6, VERTEX_BLEND_MATRIX_7, TEXTURE_MATRIX_0, TEXTURE_MATRIX = TEXTURE_MATRIX_0, TEXTURE_MATRIX_1, TEXTURE_MATRIX_2, TEXTURE_MATRIX_3, TEXTURE_MATRIX_4, TEXTURE_MATRIX_5, TEXTURE_MATRIX_6, TEXTURE_MATRIX_7 };

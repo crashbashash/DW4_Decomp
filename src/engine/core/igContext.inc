@@ -1,8 +1,6 @@
 namespace Gap {
 namespace Core {
-
 void igContext::makeCurrent() {
-
 }
 
 bool igContext::isCurrent() const
@@ -10,6 +8,7 @@ bool igContext::isCurrent() const
     return true;
 }
 
+/* Lists the extensions of a context: every class derived from igContextExt. */
 void igContext::generateExtList() {
     if (_pExtList == 0) {
         _pExtList = igContextExtInfoList::_instantiateFromPool(getMemoryPool());
@@ -45,7 +44,7 @@ const igContextExtInfoList *igContext::getExtList()
 const igMetaObject *igContext::getExtMeta(char *pExtName)
 {
     int i;
-    bool found;
+    bool searching;
 
     igContextExtInfo *info = 0;
     if (_pExtList == 0) {
@@ -55,16 +54,16 @@ const igMetaObject *igContext::getExtMeta(char *pExtName)
     if (_iNumExts <= 0) {
         return 0;
     }
-    found = true;
-    while (i < _iNumExts && found) {
+    searching = true;
+    while (i < _iNumExts && searching) {
         info = _pExtList->get(i);
         if (strcmp(info->_pName, pExtName) == 0) {
-            found = false;
+            searching = false;
         } else {
-            i += 1;
+            i++;
         }
     }
-    if (found == true) {
+    if (searching == true) {
         return 0;
     }
     return info->_pMeta;

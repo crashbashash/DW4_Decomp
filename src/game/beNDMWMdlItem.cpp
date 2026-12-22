@@ -16,8 +16,8 @@
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/game/be.h"
-#include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/game/gameLimits.h"
+#include "dw4/game/ndmw/itemKind.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igVec3f.h"
@@ -55,7 +55,7 @@ static ItemPickupSeq g_itemPickupSeqs[25] = {
 };
 extern "C" { bool g_flagFolderSetValue = 1; }
 extern "C" {
-/* the model that lies in the stage for each ItemKind */
+/* the model that lies in the stage for each ItemModel */
 const char *g_itemFolderNames[10] = {
     "g_000bit", "g_000xdata1", "g_000xdata2", "g_000access", "g_000armor", "g_000boost1", "g_000item", "g_000key",
     "g_000penx", "g_000weapon"
@@ -74,12 +74,12 @@ enum ItemModel { MODEL_BIT, MODEL_XDATA1, MODEL_XDATA2, MODEL_ACCESS, MODEL_ARMO
 namespace Gap {
 namespace Bec {
 
-/* Plays the pickup effect of instant item recNo (1..25) on player playerNo. */
+/* Plays the pickup effect of the instant item with record `recNo` on the player; bits have a number instead. */
 void beNDMWMdlItem::playPickupEffect(int recNo, int playerNo)
 {
 
     _messenger->prepareDelayedSelection("PLAYER", 0, playerNo);
-    int index = recNo - 1;
+    int index = recNo - INSTANT_XDATA_5;
     _messenger->appendString(g_itemPickupSeqs[index].panel);
     _messenger->appendString(g_itemPickupSeqs[index].sequence);
     _messenger->appendFloat(1.0f);
@@ -193,6 +193,18 @@ void beNDMWMdlItem::onGenerate(beBaseInfoRam *ram)
     generate(ram);
 }
 
+/* The name over an item: it stands ten units above it and is dark every other half second. The text layer counts from the
+ * middle of the screen, 100 pixels to a unit. */
+#define BLINK_TIME 500000000
+static const float BLINK_DARKER = 3.0f;
+static const float LABEL_HEIGHT = 10.0f;
+static const float TEXT_PIXELS = 100.0f;
+static const float LABEL_LEFT = 0.7f;
+static const float LABEL_DEPTH = -5.0f;
+
+/* The states (_st0) of an item that shows its name. */
+enum { LABEL_HIDDEN, LABEL_SHOWN };
+
 /* Per frame: find the nearest player. A plain item (money, recovery) is used up by the first
  * player who comes near; a named item shows its name over itself in that player's font, locks
  * itself to the player, blinks the name colour and keeps the label on the item's screen position
@@ -226,20 +238,24 @@ void beNDMWMdlItem::updateControl(beBaseInfoRam *ram)
             work->_itemObject->use(this, ramNo);
             work->setKeyEventName("SQ_DDMG");
             switch (work->_itemObject->_recNo) {
-            case 0:
+            case INSTANT_BITS:
                 g_mdlEntity = ram;
                 g_mdlMatrix = &data->_node->_m;
-                FloatingNumber_Spawn(((beNDMWItemInstant *)work->_itemObject.p)->_value, 4);
+                FloatingNumber_Spawn(((beNDMWItemInstant *)work->_itemObject.p)->_value, FLOATING_NUMBER_BIT);
                 break;
-            case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10:
-            case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19: case 20:
-            case 21: case 22: case 23: case 24: case 25:
+            case INSTANT_XDATA_5: case INSTANT_XDATA_20: case INSTANT_XDATA_100: case INSTANT_STRENGTH_1:
+            case INSTANT_STRENGTH_2: case INSTANT_DEFENSE_1: case INSTANT_DEFENSE_2: case INSTANT_MAX_HP_1:
+            case INSTANT_MAX_HP_2: case INSTANT_MAX_MP_1: case INSTANT_MAX_MP_2: case INSTANT_WISDOM_1:
+            case INSTANT_WISDOM_2: case INSTANT_SPIRIT_1: case INSTANT_SPIRIT_2: case INSTANT_SPEED_1:
+            case INSTANT_SPEED_2: case INSTANT_FIRE_1: case INSTANT_FIRE_2: case INSTANT_ICE_1:
+            case INSTANT_ICE_2: case INSTANT_THUNDER_1: case INSTANT_THUNDER_2: case INSTANT_DARK_1:
+            case INSTANT_DARK_2:
                 playPickupEffect(work->_itemObject->_recNo, ramNo);
                 break;
             }
         }
     } else switch (ram->_st0) {
-    case 0:
+    case LABEL_HIDDEN:
         if (isNear == false) break;
         if (_lockRamList->get(ramNo) == 0) {
             const char *font = g_itemNameFontNames[ramNo];
@@ -267,15 +283,15 @@ void beNDMWMdlItem::updateControl(beBaseInfoRam *ram)
             _lockRamList->set(ramNo, ram);
             nextState(ram);
         }
-        if (ram->_st0 == 0) break;
-    case 1:
+        if (ram->_st0 == LABEL_HIDDEN) break;
+    case LABEL_SHOWN:
         if (ram->isTimerExpired("COLOR")) {
             beNDMWItemBase::getRevisionColor(&color, work->_itemObject.p);
             if (work->_isColorLight) {
                 work->_isColorLight = false;
-                color[0] /= 3.0f;
-                color[1] /= 3.0f;
-                color[2] /= 3.0f;
+                color[0] /= BLINK_DARKER;
+                color[1] /= BLINK_DARKER;
+                color[2] /= BLINK_DARKER;
             } else {
                 work->_isColorLight = true;
             }
@@ -284,7 +300,7 @@ void beNDMWMdlItem::updateControl(beBaseInfoRam *ram)
             _messenger->appendString(work->_fontType);
             _messenger->appendVec3(igVec3f(color));
             _messenger->dispatchSelected("COLOR");
-            ram->startTimer("COLOR", 500000000);
+            ram->startTimer("COLOR", BLINK_TIME);
         }
         data->_node->_m.getTranslation(itemPos);
         _messenger->sendNamed("PLAYER", 0, work->_dispPlayerRamNo, "GETMATRIX");
@@ -293,7 +309,7 @@ void beNDMWMdlItem::updateControl(beBaseInfoRam *ram)
             playerMatrix.getTranslation(playerPos);
             distSq = itemPos.distance2(playerPos);
         } else {
-            distSq = 100.0f;
+            distSq = 100.0f; /* the player is gone: far enough not to be near */
         }
         if (distSq < NEAR_DISTANCE_SQUARED) {
             int width;
@@ -305,7 +321,7 @@ void beNDMWMdlItem::updateControl(beBaseInfoRam *ram)
             view = _viewerSIManager->_parameters->_viewMatrix;
             projection = _viewerSIManager->_parameters->_projectionMatrix;
             data->_node->_m.getTranslation(pos);
-            pos[1] += 10.0f;
+            pos[1] += LABEL_HEIGHT;
             eye.transformPoint(pos, view);
             pos.transformPoint(eye, projection);
             _insight->_visualContext->getViewport(x, y, width, height);
@@ -313,17 +329,17 @@ void beNDMWMdlItem::updateControl(beBaseInfoRam *ram)
             float screenY = height - (y + (1.0f + pos.vec[1]) * height / 2.0f);
             screenX -= width / 2;
             screenY = height - screenY - height / 2;
-            screenX /= 100.0f;
-            screenY /= 100.0f;
-            screenX -= 0.7f;
+            screenX /= TEXT_PIXELS;
+            screenY /= TEXT_PIXELS;
+            screenX -= LABEL_LEFT;
             _messenger->selectGroup("TEXTCTL");
             _messenger->appendString("ITNAMEFONT");
             _messenger->appendString(work->_fontType);
-            _messenger->appendVec3(igVec3f(screenX, screenY, -5.0f));
+            _messenger->appendVec3(igVec3f(screenX, screenY, LABEL_DEPTH));
             _messenger->dispatchSelected("SETPOSITION");
         } else {
             onErase(ram);
-            setState(ram, 0);
+            setState(ram, LABEL_HIDDEN);
         }
         break;
     }
@@ -351,7 +367,7 @@ void beNDMWMdlItem::onSequenceChange(beBaseInfoRam *ram)
         onErase(ram);
 }
 
-/* The player whose name is shown takes the item, if there is room for it. */
+/* The player to whom the item shows its name takes it, if there is room for it. */
 void beNDMWMdlItem::onAction1(beBaseInfoRam *ram)
 {
     beNDMWMdlItemInfoWork *work = (beNDMWMdlItemInfoWork *)((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work.p;

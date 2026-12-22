@@ -228,8 +228,13 @@ igResult igElfFile::loadSymbols()
     return g_resultSuccess;
 }
 
-/* Fills `symbolTable` with the file's symbols (only the functions when `globalFunctionsOnly`), sized and
- * address-ranged from a first pass over them. */
+/* The table's range of addresses begins and ends at a multiple of this. */
+enum { kAddressRangeStep = 1024 };
+
+/* Fills `symbolTable` with the file's symbols (only the functions when `globalFunctionsOnly`), under their readable
+ * names. A first pass counts them and finds the range of their addresses, from which the table makes its buckets, four
+ * for each symbol. Address 0 and -1 are left out of the range. Whatever the parameter says, local functions are taken as
+ * well as global and weak ones. */
 igResult igElfFile::loadSymbolTable(igSymbolTable *symbolTable, bool globalFunctionsOnly)
 {
     char name[264];
@@ -244,6 +249,7 @@ igResult igElfFile::loadSymbolTable(igSymbolTable *symbolTable, bool globalFunct
         IG_PRINTF(("No symbols in: %s", _fileName.p));
         return g_resultFailure;
     }
+    /* First pass: how many symbols, and the addresses they span, out to whole KB. */
     if (!globalFunctionsOnly) {
         count = _symbolCount;
     }
@@ -271,11 +277,12 @@ igResult igElfFile::loadSymbolTable(igSymbolTable *symbolTable, bool globalFunct
             highAddress = address;
         }
     }
-    highAddress = (highAddress & ~1023) + 1024;
+    highAddress = (highAddress & ~(kAddressRangeStep - 1)) + kAddressRangeStep;
     symbolTable->setCapacity(count);
     symbolTable->setHashCapacity(count * 4);
-    symbolTable->setAddressRange(lowAddress & ~1023, highAddress);
+    symbolTable->setAddressRange(lowAddress & ~(kAddressRangeStep - 1), highAddress);
     symbolTable->activate();
+    /* Second pass: the names, demangled. */
     for (int j = 0; j < _symbolCount; j++) {
         Elf32_Sym *symbol = getSymbol(j);
         if (globalFunctionsOnly) {
@@ -288,7 +295,7 @@ igResult igElfFile::loadSymbolTable(igSymbolTable *symbolTable, bool globalFunct
                 continue;
             }
         }
-        demangle(_symbolStringTable + symbol->st_name, name, 255, 0);
+        demangle(_symbolStringTable + symbol->st_name, name, 255, 0); /* cut off at 255 bytes with the end */
         symbolTable->append(name, symbol->st_value, symbol->st_size, 0);
     }
     return g_resultSuccess;
@@ -296,7 +303,11 @@ igResult igElfFile::loadSymbolTable(igSymbolTable *symbolTable, bool globalFunct
 }
 }
 
-/* Writes the type names of a mangled name's end, each with its pointers as stars; template arguments in turn. */
+/* Writes the class names in the mangled type `in` to `out`, at most `size` bytes. Of the mangling only this is read:
+ *   P           a pointer; the stars come after the next name
+ *   Q<n>        a name of n parts, each its length in digits and its text; the parts are joined with "::"
+ *   <...>       a template's arguments in a part: read by a call of its own
+ * Everything else, plain types and names without Q among it, is skipped. */
 static void demangleName(const char *in, char *out, int size)
 {
     const char *cursor = in;
@@ -330,11 +341,14 @@ static void demangleName(const char *in, char *out, int size)
                     out[copy] = 0;
                     char *open = strchr(out, '<');
                     if (open != 0) {
+                        /* A template: keep the text up to '<', read the arguments behind it, and close it again.
+                         * Two bugs of the original: `cursor` stays before the template, so the parts after it are not
+                         * read; and the zero after the '>' is stepped over, so whatever follows is cut off. */
                         length = open - out;
                         memcpy(inner, open + 1, copy + 1 - length);
                         int advance = length + 1;
-                        if (advance > 254) {
-                            advance = 254;
+                        if (advance > (int)sizeof(inner) - 2) {
+                            advance = sizeof(inner) - 2;
                         }
                         if (advance > size) {
                             advance = size;
@@ -383,6 +397,7 @@ static void demangleName(const char *in, char *out, int size)
     *out = 0;
 }
 
+/* The mangled names of constructor, destructor and operators; the first two take the class's name instead. */
 ElfOperatorName g_elfSpecialNames[] = {
     { "__ct", 0 },
     { "__dt", 0 },
@@ -402,6 +417,11 @@ ElfOperatorName g_elfSpecialNames[] = {
 
 namespace Gap {
 namespace Core {
+/* Turns the compiler's mangled function name into Class::function, without the parameters. The mangled form is
+ *   <function>__<class><F and parameter types>   with the class as Q<n> and its n parts, each its length and its text.
+ * A name without "__" is copied as it is. The class goes to `output` first, part by part, with template arguments through
+ * demangleName; then the function, for which "__ct", "__dt" and the operators have names of their own. A class of a single
+ * part has no Q and is left out. Longer results are cut to `outputMax`; `options` is not used. */
 igResult igElfFile::demangle(const char *input, char *output, int outputMax, int options)
 {
     char inner[256];
@@ -442,11 +462,12 @@ igResult igElfFile::demangle(const char *input, char *output, int outputMax, int
                 output[copy] = 0;
                 char *bracket = strchr(output, '<');
                 if (bracket != 0) {
+                    /* A template, as in demangleName, and with the same two bugs: the method's name is cut off too. */
                     length = bracket - output;
                     memcpy(inner, bracket + 1, copy + 1 - length);
                     int advance = length + 1;
-                    if (advance > 254) {
-                        advance = 254;
+                    if (advance > (int)sizeof(inner) - 2) {
+                        advance = sizeof(inner) - 2;
                     }
                     if (advance > outputMax) {
                         advance = outputMax;
@@ -485,6 +506,7 @@ igResult igElfFile::demangle(const char *input, char *output, int outputMax, int
     *output = 0;
     char *tail = output - 1;
     if (strncmp(input, "__", 2) == 0) {
+        /* A special name. `scan` to `tail` is the class's last part, without the "::" after it. */
         while (start < tail && *tail == ':') {
             tail--;
         }

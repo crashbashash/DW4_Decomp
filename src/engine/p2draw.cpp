@@ -16,12 +16,6 @@
 #include "dw4/p2/renderState.h"
 #include "dw4/p2/p2stateCache.h"
 
-/* STMOD: what an UNPACK writes, the elements alone or the row registers added to them. */
-enum {
-    P2_VIF_MODE_NORMAL = 0,
-    P2_VIF_MODE_OFFSET = 1
-};
-
 /* What announces one strip of a batch of triangle strips to the vertex program: an UNPACK of
  * one vector to the strip's slot, and the first three words of its GIF tag, vertex count first. */
 typedef struct p2StripHeader {
@@ -46,18 +40,21 @@ void p2SubmitVertices(unsigned int count, int first);
 void p2SubmitIndexedVertices(unsigned int count, int first, const short *indices);
 void p2SubmitRecordedVertices(unsigned int count, int first);
 /* These write at the cursor and step it. */
-void p2UnpackByteTriples(unsigned int count, const char *data, int first, p2PacketCursor *p);
-void p2UnpackBytePairs(unsigned int count, const short *data, int first, p2PacketCursor *p);
-void p2UnpackBytes(unsigned int count, const char *data, int first, p2PacketCursor *p);
-void p2AlignVifPacket(p2PacketCursor *p);
+void p2UnpackByteTriples(unsigned int count, const char *data, int first, p2PacketCursor *packet);
+void p2UnpackBytePairs(unsigned int count, const short *data, int first, p2PacketCursor *packet);
+void p2UnpackBytes(unsigned int count, const char *data, int first, p2PacketCursor *packet);
+void p2AlignVifPacket(p2PacketCursor *packet);
 /* matching construct: offsetMode is a char, which gives retail's argument order here and its sign extension in
  * p2SubmitVertices; as a bool p2SubmitVertices is 32 bytes longer. */
-void p2UnpackElements(unsigned int count, const short *indices, const char *data, int address, p2PacketCursor *p,
+void p2UnpackElements(unsigned int count, const short *indices, const char *data, int address, p2PacketCursor *packet,
                       unsigned int size, p2VifCode code, char offsetMode, int withTag);
-void p2WriteVifRow(p2PacketCursor *p, int value, float scale);
+void p2WriteVifRow(p2PacketCursor *packet, int value, float scale);
 void p2BeginComponentUnpack(int fixedPoint, int component, const char **elements, const void *data, p2VifCode *code,
-                            int command, char *offsetMode, p2PacketCursor *p, int first, int count, int withTag);
+                            int command, char *offsetMode, p2PacketCursor *packet, int first, int count, int withTag);
 }
+
+/* The word behind a batch: the vertices, and from this bit on the strips. */
+#define P2_BATCH_STRIPS_SHIFT 8
 
 int p2PolygonMode = 2;
 int p2BatchStripCount = 1;
@@ -174,70 +171,71 @@ p2StripHeader p2NextStripHeader;
 
 char p2StripHeaderReset = 1;
 
+/* A VIF code begins on a whole word: zeros fill the last one up. */
+static inline void p2PadToWord(p2PacketCursor *packet) {
+    while (packet->address & (sizeof(unsigned int) - 1)) {
+        *packet->byte++ = 0;
+    }
+}
+
 /* The three unpack writers append a DMA tag and a VIF UNPACK of count byte vectors read from
  * element first of data, padded to a quadword; the tag is written last, once the length is known. */
-void p2UnpackByteTriples(unsigned int count, const char *data, int first, p2PacketCursor *p) {
-    const char *src = data + first * 3;
-    p2DmaTag *tag = p->tag;
+void p2UnpackByteTriples(unsigned int count, const char *data, int first, p2PacketCursor *packet) {
+    const char *source = data + first * 3;
+    p2DmaTag *tag = packet->tag;
 
-    p->word += 4;
+    packet->word += 4;
     p2UnpackByteTriplesCode.num = count;
     p2UnpackByteTriplesCode.immediate = p2VuBuffers.blendIndices | P2_VIF_UNPACK_RELATIVE | P2_VIF_UNPACK_UNSIGNED;
-    *p->code++ = p2UnpackByteTriplesCode;
+    *packet->code++ = p2UnpackByteTriplesCode;
     for (unsigned int i = 0; i < count; i++) {
-        *p->byte++ = *src++;
-        *p->byte++ = *src++;
-        *p->byte++ = *src++;
+        *packet->byte++ = *source++;
+        *packet->byte++ = *source++;
+        *packet->byte++ = *source++;
     }
-    while (p->address & 3) {
-        *p->byte++ = 0;
+    p2PadToWord(packet);
+    while (packet->address & (P2_QUADWORD_BYTES - 1)) {
+        *packet->code++ = p2UnpackByteTriplesNop;
     }
-    while (p->address & 0xF) {
-        *p->code++ = p2UnpackByteTriplesNop;
-    }
-    p2UnpackByteTriplesTag.qwc = (p->byte - (char *)tag) / 16 - 1;
+    p2UnpackByteTriplesTag.qwc = (packet->byte - (char *)tag) / P2_QUADWORD_BYTES - 1;
     *tag = p2UnpackByteTriplesTag;
 }
 
-void p2UnpackBytePairs(unsigned int count, const short *data, int first, p2PacketCursor *p) {
-    const short *src = data + first;
-    p2DmaTag *tag = p->tag;
+void p2UnpackBytePairs(unsigned int count, const short *data, int first, p2PacketCursor *packet) {
+    const short *source = data + first;
+    p2DmaTag *tag = packet->tag;
 
-    p->word += 4;
+    packet->word += 4;
     p2UnpackBytePairsCode.num = count;
     p2UnpackBytePairsCode.immediate = p2VuBuffers.blendIndices | P2_VIF_UNPACK_RELATIVE | P2_VIF_UNPACK_UNSIGNED;
-    *p->code++ = p2UnpackBytePairsCode;
+    *packet->code++ = p2UnpackBytePairsCode;
     for (unsigned int i = 0; i < count; i++) {
-        *p->half++ = *src++;
+        *packet->half++ = *source++;
     }
-    while (p->address & 3) {
-        *p->byte++ = 0;
+    p2PadToWord(packet);
+    while (packet->address & (P2_QUADWORD_BYTES - 1)) {
+        *packet->code++ = p2UnpackBytePairsNop;
     }
-    while (p->address & 0xF) {
-        *p->code++ = p2UnpackBytePairsNop;
-    }
-    p2UnpackBytePairsTag.qwc = (p->byte - (char *)tag) / 16 - 1;
+    p2UnpackBytePairsTag.qwc = (packet->byte - (char *)tag) / P2_QUADWORD_BYTES - 1;
     *tag = p2UnpackBytePairsTag;
 }
 
-void p2UnpackBytes(unsigned int count, const char *data, int first, p2PacketCursor *p) {
-    const char *src = data + first;
-    p2DmaTag *tag = p->tag;
+void p2UnpackBytes(unsigned int count, const char *data, int first, p2PacketCursor *packet) {
+    const char *source = data + first;
+    p2DmaTag *tag = packet->tag;
 
-    p->word += 4;
+    packet->word += 4;
     p2UnpackBytesCode.num = count;
     p2UnpackBytesCode.immediate = p2VuBuffers.blendIndices | P2_VIF_UNPACK_RELATIVE | P2_VIF_UNPACK_UNSIGNED;
-    *p->code++ = p2UnpackBytesCode;
+    *packet->code++ = p2UnpackBytesCode;
     for (unsigned int i = 0; i < count; i++) {
-        *p->byte++ = *src++;
+        *packet->byte++ = *source++;
     }
-    while (p->address & 3) {
-        *p->byte++ = 0;
+    p2PadToWord(packet);
+    while (packet->address & (P2_QUADWORD_BYTES - 1)) {
+        *packet->code++ = p2UnpackBytesNop;
     }
-    while (p->address & 0xF) {
-        *p->code++ = p2UnpackBytesNop;
-    }
-    p2UnpackBytesTag.qwc = (p->byte - (char *)tag) / 16 - 1;
+    p2UnpackBytesTag.qwc = (packet->byte - (char *)tag) / P2_QUADWORD_BYTES - 1;
     *tag = p2UnpackBytesTag;
 }
 
@@ -596,7 +594,7 @@ void p2DrawIndexedSprites(unsigned int count, unsigned short *indices) {
 }
 
 void p2SubmitRecordedVertices(unsigned int count, int first) {
-    if (p2DisplayListMode == 1) {
+    if (p2DisplayListMode == P2_DISPLAY_LIST_COPIES) {
         p2SubmitIndexedVertices(count, first, 0);
     } else {
         p2SubmitVertices(count, first);
@@ -604,86 +602,83 @@ void p2SubmitRecordedVertices(unsigned int count, int first) {
 }
 
 /* Pads the packet to a quadword boundary with VIF no-ops. */
-void p2AlignVifPacket(p2PacketCursor *p) {
-    while (p->address & 0xF) {
-        *p->code++ = p2AlignNop;
+void p2AlignVifPacket(p2PacketCursor *packet) {
+    while (packet->address & (P2_QUADWORD_BYTES - 1)) {
+        *packet->code++ = p2AlignNop;
     }
 }
 
 /* Closes the DMA tag at `tag` once the packet is aligned; a tag with nothing behind it is dropped again. */
-static inline void p2CloseVifTag(p2DmaTag *tag, p2PacketCursor *p) {
-    p2AlignVifPacket(p);
-    tag->qwc = (p->byte - (char *)tag) / 16 - 1;
+static inline void p2CloseVifTag(p2DmaTag *tag, p2PacketCursor *packet) {
+    p2AlignVifPacket(packet);
+    tag->qwc = (packet->byte - (char *)tag) / P2_QUADWORD_BYTES - 1;
     if (tag->qwc == 0) {
-        p->word -= 4;
+        packet->word -= 4;
     }
 }
 
 /* Appends a VIF UNPACK of count elements of size bytes each, read in order from data or, with an
  * index list, from the indexed elements, padded to a word. With withTag it opens a DMA tag first
  * and closes it once the packet is aligned, dropping the tag again when it holds nothing. */
-void p2UnpackElements(unsigned int count, const short *indices, const char *data, int address, p2PacketCursor *p,
+void p2UnpackElements(unsigned int count, const short *indices, const char *data, int address, p2PacketCursor *packet,
                       unsigned int size, p2VifCode code, char offsetMode, int withTag) {
-    p2DmaTag *tag = p->tag;
+    p2DmaTag *tag = packet->tag;
     unsigned int i;
-    const char *src = data;
+    const char *source = data;
 
     if (withTag) {
-        *p->tag++ = p2UnpackElementsTag;
+        *packet->tag++ = p2UnpackElementsTag;
     }
     code.num = count;
     code.immediate = address | P2_VIF_UNPACK_RELATIVE | (offsetMode ? P2_VIF_UNPACK_UNSIGNED : 0);
-    *p->code++ = code;
+    *packet->code++ = code;
     for (i = 0; i < count; i++) {
         if (indices != 0) {
-            src = data + size * indices[i];
+            source = data + size * indices[i];
         }
         for (unsigned int j = 0; j < size; j++) {
-            *p->byte++ = *src++;
+            *packet->byte++ = *source++;
         }
     }
-    while (p->address & 3) {
-        *p->byte++ = 0;
-    }
+    p2PadToWord(packet);
     if (withTag) {
-        p2CloseVifTag(tag, p);
+        p2CloseVifTag(tag, packet);
     }
 }
 
 /* Loads VIF1's row registers with `value`, the offset that p2BeginComponentUnpack's fixed-point elements are added
  * to, when it is not 0 or the last `scale` was another. The fourth row, which gives positions their w, is 1 for a
  * scale of 1. The offset itself is not compared: one that is not 0 is written every time. */
-void p2WriteVifRow(p2PacketCursor *p, int value, float scale) {
+void p2WriteVifRow(p2PacketCursor *packet, int value, float scale) {
     if (value != 0 || scale != p2GetVifRowScale()) {
-        *p->code++ = p2VifRowCommand;
-        *p->word++ = value;
-        *p->word++ = value;
-        *p->word++ = value;
+        *packet->code++ = p2VifRowCommand;
+        *packet->word++ = value;
+        *packet->word++ = value;
+        *packet->word++ = value;
         if (scale == 1.0f) {
-            *p->real++ = 1.0f;
+            *packet->real++ = 1.0f;
         } else {
-            *p->word++ = value;
+            *packet->word++ = value;
         }
         p2SetVifRowScale(scale);
     }
 }
 
 /* Writes a VIF STMOD when the mode differs from the one VIF1 is in. */
-static inline void p2WriteVifMode(p2PacketCursor *p, int mode) {
+static inline void p2WriteVifMode(p2PacketCursor *packet, int mode) {
     if (p2GetVifMode() ^ mode) {
         p2SetVifMode(mode);
         p2VifModeCode.immediate = mode;
-        *p->code++ = p2VifModeCode;
+        *packet->code++ = p2VifModeCode;
     }
 }
 
-/* Picks the unpack command of a vertex component and the VIF mode for it. Fixed-point data of a
- * component with a fixed scale is unpacked from bytes, or from halfwords when the component has
- * fewer of them than the count, with the scale loaded into the row registers and added in offset
- * mode; other data is unpacked as it is. */
+/* Picks the unpack command of a vertex component and the VIF mode for it. Fixed-point data of a component with a
+ * fixed scale is unpacked from bytes when the component has as many bytes as `count`, else from halfwords; the scale
+ * is loaded into the row registers and added in offset mode. Other data is unpacked as it is. */
 static inline void p2SelectComponentUnpack(int fixedPoint, int component, const char **elements,
                                            const void *data, p2VifCode *code, int command,
-                                           char *offsetMode, p2PacketCursor *p, int first, int count) {
+                                           char *offsetMode, p2PacketCursor *packet, int first, int count) {
     int scale;
 
     if (fixedPoint && p2GetComponentFixedScale(component, &scale)) {
@@ -694,183 +689,204 @@ static inline void p2SelectComponentUnpack(int fixedPoint, int component, const 
             code->command = command + P2_VIF_UNPACK_HALFWORDS;
             *elements = (const char *)data + first * count * 2;
         }
-        p2WriteVifRow(p, scale, count == 4 ? 0.0f : 1.0f);
-        p2WriteVifMode(p, P2_VIF_MODE_OFFSET);
+        p2WriteVifRow(packet, scale, count == 4 ? 0.0f : 1.0f);
+        p2WriteVifMode(packet, P2_VIF_MODE_OFFSET);
         *offsetMode = 1;
     } else {
         *offsetMode = 0;
         code->command = command;
-        p2WriteVifMode(p, P2_VIF_MODE_NORMAL);
+        p2WriteVifMode(packet, P2_VIF_MODE_NORMAL);
     }
 }
 
 /* Prepares the UNPACK of one vertex component (P2_COMPONENT_*) with `count` elements a vertex. It sets `code`'s
- * command, points `elements` at the first element to copy and says in `offsetMode` whether the data is fixed-point;
- * and it writes the codes VIF1 needs ahead of the UNPACK, the row registers and the mode, where they change.
+ * command and says in `offsetMode` whether the data is fixed-point. For fixed-point data it points `elements` at the
+ * first element to copy; for other data `elements` stays as the caller had it. And it writes the codes VIF1 needs ahead
+ * of the UNPACK, the row registers and the mode, where they change.
  * `command` 0 stands for `count` floats. With withTag these codes get a DMA tag of their own, which is dropped again
  * when there are none. */
 void p2BeginComponentUnpack(int fixedPoint, int component, const char **elements, const void *data, p2VifCode *code,
-                            int command, char *offsetMode, p2PacketCursor *p, int first, int count, int withTag) {
+                            int command, char *offsetMode, p2PacketCursor *packet, int first, int count, int withTag) {
 
     if (command == 0) {
-        command = P2_VIF_UNPACK_S + (count - 1) * 4;
+        command = P2_VIF_UNPACK_S + (count - 1) * (P2_VIF_UNPACK_V2 - P2_VIF_UNPACK_S);
     }
     if (withTag) {
-        p2DmaTag *tag = p->tag;
-        *p->tag++ = p2ComponentUnpackTag;
-        p2SelectComponentUnpack(fixedPoint, component, elements, data, code, command, offsetMode, p, first, count);
-        if (p->tag == tag + 1) {
-            p->word -= 4;
+        p2DmaTag *tag = packet->tag;
+        *packet->tag++ = p2ComponentUnpackTag;
+        p2SelectComponentUnpack(fixedPoint, component, elements, data, code, command, offsetMode, packet, first, count);
+        if (packet->tag == tag + 1) {
+            packet->tag--;
         } else {
-            p2CloseVifTag(tag, p);
+            p2CloseVifTag(tag, packet);
         }
     } else {
-        p2SelectComponentUnpack(fixedPoint, component, elements, data, code, command, offsetMode, p, first, count);
+        p2SelectComponentUnpack(fixedPoint, component, elements, data, code, command, offsetMode, packet, first, count);
     }
 }
 
-/* The unpacks by reference send an array to VU1 without copying it: a tag with the VIF codes, then a REF tag that has
- * the DMA read the array where it is. DMA reads whole quadwords, but an element may start inside one. So
- *   skip    what lies ahead of the first element in its quadword is unpacked too,
- *   address begins as many vectors earlier, so that the first element still lands where it should,
- *   mask    keeps the vectors in front from being written,
- *   tail    is what must be unpacked behind the last element to use up its quadword; it lands behind the array.
- * `skip` and `tail` count elements, in p2ReferenceTriples words. `address` counts from the batch buffer. */
+/* The five p2Reference functions below send one array of a batch to VU1: `count` elements of the caller's array `data`
+ * from element `first` on, to `address` in the batch buffer. Nothing is copied: the packet gets a tag with the VIF codes
+ * of the UNPACK, then a REF tag, which refers to the array and has the DMA read it where it lies. There is one function
+ * for each size of element, because each fits into the DMA's quadwords (four words) in its own way:
+ *
+ *   p2ReferenceQuads      4 words     four blend weights
+ *   p2ReferenceTriples    3 words     positions, normals, three blend weights
+ *   p2ReferencePairs      2 words     texture coordinates, widths with heights, two blend weights
+ *   p2ReferenceWords      1 word      widths or angles of sprites
+ *   p2ReferenceByteQuads  4 bytes     colours, four blend indices
+ *
+ * The DMA reads whole quadwords only, but the first element may lie in the middle of one, and so may the end. What is
+ * read too much must be unpacked as well, and must do no harm:
+ *   skip   the elements (for triples the words) ahead of the first one in its quadword. The UNPACK begins that many
+ *          vectors before `address` (for triples one, however many words there are), so that the first element still
+ *          lands there, and
+ *   mask   keeps those vectors from being written.
+ *   tail   the elements behind the last one, up to the end of its quadword. They land behind the array.
+ * The number of elements unpacked is `total`, and the quadwords referred to follow from it. */
 
-/* Four words an element: always whole quadwords, so there is nothing to skip. */
-static inline void p2ReferenceQuads(int count, const void *data, int address, int first, p2PacketCursor *p) {
-    const char *src = (const char *)data + first * 16;
+/* Which word of its quadword an address is, and the shift from words to quadwords. */
+#define P2_WORD_IN_QUADWORD(address) (((address) >> 2) & 3)
+#define P2_WORDS_TO_QUADWORDS 2
 
-    *p->tag++ = p2QuadArrayTag;
+/* How many NOPs stand ahead of a triples' UNPACK when nothing is skipped. */
+#define P2_TRIPLE_ARRAY_NOPS 2
+
+/* Four words an element: a quadword each, so nothing is read too much. */
+static inline void p2ReferenceQuads(int count, const void *data, int address, int first, p2PacketCursor *packet) {
+    const char *source = (const char *)data + first * P2_QUADWORD_BYTES;
+
+    *packet->tag++ = p2QuadArrayTag;
     p2QuadArrayUnpack.immediate = address | P2_VIF_UNPACK_RELATIVE;
     p2QuadArrayUnpack.num = count;
-    p->code[0] = p2QuadArrayNop;
-    p->code[1] = p2QuadArrayNop;
-    p->code[2] = p2QuadArrayMark;
-    p->code[3] = p2QuadArrayUnpack;
-    p->word += 4;
+    packet->code[0] = p2QuadArrayNop;
+    packet->code[1] = p2QuadArrayNop;
+    packet->code[2] = p2QuadArrayMark;
+    packet->code[3] = p2QuadArrayUnpack;
+    packet->word += 4;
     p2QuadArrayRef.qwc = count;
-    p2QuadArrayRef.addr = (unsigned int)src;
-    *p->tag++ = p2QuadArrayRef;
+    p2QuadArrayRef.addr = (unsigned int)source;
+    *packet->tag++ = p2QuadArrayRef;
 }
 
-/* Three words an element, which do not fill a quadword. The words skipped are not a whole vector: words of 0 behind
- * the UNPACK make them one (p2TripleArrayPadding), and the NOPs ahead of it move it as far to the front. An array
- * that ends `tail` words into a quadword needs as many vectors more to end on a boundary. `mask` is the mask of the
- * elements. */
-static inline void p2ReferenceTriples(int count, const void *data, int address, int first, p2PacketCursor *p,
+/* Three words an element. The words skipped are not a whole vector, but the UNPACK takes whole ones. So words of 0
+ * make up the rest (p2TripleArrayPadding): they stand in the packet between the UNPACK and the array, and the fewer
+ * they are, the more NOPs stand ahead of the UNPACK. An array that ends `tail` words into a quadword needs as many
+ * vectors more to end with one. `mask` is the mask of the elements. */
+static inline void p2ReferenceTriples(int count, const void *data, int address, int first, p2PacketCursor *packet,
                                       unsigned int mask) {
     int total;
 
-    const char *src = (const char *)data + first * 12;
-    int skip = ((unsigned int)src >> 2) & 3;
-    int tail = (int)(src + count * 12);
-    tail = (tail >> 2) & 3;
+    const char *source = (const char *)data + first * (3 * sizeof(float));
+    int skip = P2_WORD_IN_QUADWORD((unsigned int)source);
+    int tail = (int)(source + count * (3 * sizeof(float)));
+    tail = P2_WORD_IN_QUADWORD(tail);
     total = tail + (count + (skip ? 1 : 0));
 
-    *p->tag++ = p2TripleArrayTag;
+    *packet->tag++ = p2TripleArrayTag;
     p2TripleArrayUnpack.num = total;
     p2TripleArrayUnpack.immediate = (address - (skip ? 1 : 0)) | P2_VIF_UNPACK_RELATIVE;
-    *p->quad = *(const unsigned __int128 *)p2TripleArrayCodes;
-    p->quad++;
-    int nops = 2 - p2TripleArrayPadding[skip];
-    *p->quad = 0;
-    *p->word = (skip ? P2_VIF_MASK_KEEP_FIRST : 0) | mask;
-    p->code[nops + 1] = p2TripleArrayUnpack;
-    p->quad++;
-    p2TripleArrayRef.addr = (unsigned int)src & ~0xF;
-    p2TripleArrayRef.qwc = (total * 3) >> 2;
-    *p->tag++ = p2TripleArrayRef;
+    *packet->quad = *(const unsigned __int128 *)p2TripleArrayCodes;
+    packet->quad++;
+    int nops = P2_TRIPLE_ARRAY_NOPS - p2TripleArrayPadding[skip];
+    *packet->quad = 0;
+    *packet->word = (skip ? P2_VIF_MASK_KEEP_FIRST : 0) | mask;
+    packet->code[nops + 1] = p2TripleArrayUnpack;
+    packet->quad++;
+    p2TripleArrayRef.addr = (unsigned int)source & ~(P2_QUADWORD_BYTES - 1);
+    p2TripleArrayRef.qwc = (total * 3) >> P2_WORDS_TO_QUADWORDS;
+    *packet->tag++ = p2TripleArrayRef;
 }
 
 /* Two words an element, two elements a quadword. */
-static inline void p2ReferencePairs(int count, const void *data, int address, int first, p2PacketCursor *p) {
+static inline void p2ReferencePairs(int count, const void *data, int address, int first, p2PacketCursor *packet) {
     int skip;
 
-    const char *src = (const char *)data + first * 8;
-    skip = ((unsigned int)src >> 3) & 1;
-    int tail = (int)(src + count * 8);
+    const char *source = (const char *)data + first * (2 * sizeof(float));
+    skip = ((unsigned int)source >> 3) & 1;
+    int tail = (int)(source + count * (2 * sizeof(float)));
     tail = (tail >> 3) & 1;
     int total = tail + (count + skip);
 
-    *p->tag++ = p2PairArrayTag;
+    *packet->tag++ = p2PairArrayTag;
     p2PairArrayUnpack.num = total;
     p2PairArrayUnpack.immediate = (address - skip) | P2_VIF_UNPACK_RELATIVE;
-    p->code[0] = p2PairArrayMask;
-    p->word[1] = skip ? P2_VIF_MASK_KEEP_ZW | P2_VIF_MASK_KEEP_FIRST : P2_VIF_MASK_KEEP_ZW;
-    p->code[2] = p2PairArrayMark;
-    p->code[3] = p2PairArrayUnpack;
-    p->word += 4;
-    p2PairArrayRef.addr = (unsigned int)src & ~0xF;
-    p2PairArrayRef.qwc = (total * 2) >> 2;
-    *p->tag++ = p2PairArrayRef;
+    packet->code[0] = p2PairArrayMask;
+    packet->word[1] = skip ? P2_VIF_MASK_KEEP_ZW | P2_VIF_MASK_KEEP_FIRST : P2_VIF_MASK_KEEP_ZW;
+    packet->code[2] = p2PairArrayMark;
+    packet->code[3] = p2PairArrayUnpack;
+    packet->word += 4;
+    p2PairArrayRef.addr = (unsigned int)source & ~(P2_QUADWORD_BYTES - 1);
+    p2PairArrayRef.qwc = (total * 2) >> P2_WORDS_TO_QUADWORDS;
+    *packet->tag++ = p2PairArrayRef;
 }
 
 /* One word an element, four elements a quadword. `mask` is the mask of the elements. */
-static inline void p2ReferenceWords(int count, const void *data, int address, int first, p2PacketCursor *p,
+static inline void p2ReferenceWords(int count, const void *data, int address, int first, p2PacketCursor *packet,
                                     unsigned int mask) {
     int skip;
 
-    const char *src = (const char *)data + first * 4;
-    skip = ((unsigned int)src >> 2) & 3;
-    int tail = (int)(src + count * 4);
-    tail = p2WordArrayTails[(tail >> 2) & 3];
+    const char *source = (const char *)data + first * sizeof(float);
+    skip = P2_WORD_IN_QUADWORD((unsigned int)source);
+    int tail = (int)(source + count * sizeof(float));
+    tail = p2WordArrayTails[P2_WORD_IN_QUADWORD(tail)];
     int total = tail + (count + skip);
 
-    *p->tag++ = p2WordArrayTag;
+    *packet->tag++ = p2WordArrayTag;
     p2WordArrayUnpack.num = total;
     p2WordArrayUnpack.immediate = (address - skip) | P2_VIF_UNPACK_RELATIVE;
-    p->code[0] = p2WordArrayMask;
-    p->word[1] = p2SkippedVectorMasks[skip] | mask;
-    p->code[2] = p2WordArrayMark;
-    p->code[3] = p2WordArrayUnpack;
-    p->word += 4;
-    p2WordArrayRef.addr = (unsigned int)src & ~0xF;
-    p2WordArrayRef.qwc = total >> 2;
-    *p->tag++ = p2WordArrayRef;
+    packet->code[0] = p2WordArrayMask;
+    packet->word[1] = p2SkippedVectorMasks[skip] | mask;
+    packet->code[2] = p2WordArrayMark;
+    packet->code[3] = p2WordArrayUnpack;
+    packet->word += 4;
+    p2WordArrayRef.addr = (unsigned int)source & ~(P2_QUADWORD_BYTES - 1);
+    p2WordArrayRef.qwc = total >> P2_WORDS_TO_QUADWORDS;
+    *packet->tag++ = p2WordArrayRef;
 }
 
-/* Four unsigned bytes an element, four elements a quadword: vertex colours. */
-static inline void p2ReferenceByteQuads(int count, const void *data, int address, int first, p2PacketCursor *p) {
+/* Four unsigned bytes an element, four elements a quadword. They are skipped as single words are, but each element is
+ * unpacked to a vector of four. */
+static inline void p2ReferenceByteQuads(int count, const void *data, int address, int first, p2PacketCursor *packet) {
     int skip;
 
-    const char *src = (const char *)data + first * 4;
-    skip = ((unsigned int)src >> 2) & 3;
-    int tail = (int)(src + count * 4);
+    const char *source = (const char *)data + first * 4;
+    skip = ((unsigned int)source >> 2) & 3;
+    int tail = (int)(source + count * 4);
     tail = p2ByteQuadArrayTails[(tail >> 2) & 3];
     int total = tail + (count + skip);
 
-    *p->tag++ = p2ByteQuadArrayTag;
+    *packet->tag++ = p2ByteQuadArrayTag;
     p2ByteQuadArrayUnpack.num = total;
     p2ByteQuadArrayUnpack.immediate = (address - skip) | P2_VIF_UNPACK_RELATIVE | P2_VIF_UNPACK_UNSIGNED;
-    p->code[0] = p2ByteQuadArrayMask;
-    p->word[1] = p2SkippedVectorMasks[skip];
-    p->code[2] = p2ByteQuadArrayMark;
-    p->code[3] = p2ByteQuadArrayUnpack;
-    p->word += 4;
-    p2ByteQuadArrayRef.addr = (unsigned int)src & ~0xF;
+    packet->code[0] = p2ByteQuadArrayMask;
+    packet->word[1] = p2SkippedVectorMasks[skip];
+    packet->code[2] = p2ByteQuadArrayMark;
+    packet->code[3] = p2ByteQuadArrayUnpack;
+    packet->word += 4;
+    p2ByteQuadArrayRef.addr = (unsigned int)source & ~(P2_QUADWORD_BYTES - 1);
     p2ByteQuadArrayRef.qwc = total >> 2;
-    *p->tag++ = p2ByteQuadArrayRef;
+    *packet->tag++ = p2ByteQuadArrayRef;
 }
 
 /* Leaves offset mode, in a tag of its own. */
-static inline void p2ResetVifMode(p2PacketCursor *p) {
+static inline void p2ResetVifMode(p2PacketCursor *packet) {
     if (p2GetVifMode()) {
-        *p->tag++ = p2SubmitTag;
-        p2WriteVifMode(p, P2_VIF_MODE_NORMAL);
-        p2AlignVifPacket(p);
+        *packet->tag++ = p2SubmitTag;
+        p2WriteVifMode(packet, P2_VIF_MODE_NORMAL);
+        p2AlignVifPacket(packet);
     }
 }
 
 /* Ends a batch: sends how many vertices it has (the first byte) and how many strips (the second), and starts the vertex
  * program. */
-static inline void p2EndBatch(p2PacketCursor *p, unsigned int count, p2VifCode *programCall) {
-    *p->tag++ = p2SubmitTag;
-    p->code[0] = p2SubmitCountsUnpack;
-    p->word[1] = count | (p2BatchStripCount << 8);
-    p->code[2] = p2SubmitMark;
-    p->code[3] = *programCall;
-    p->word += 4;
+static inline void p2EndBatch(p2PacketCursor *packet, unsigned int count, p2VifCode *programCall) {
+    *packet->tag++ = p2SubmitTag;
+    packet->code[0] = p2SubmitCountsUnpack;
+    packet->word[1] = count | (p2BatchStripCount << P2_BATCH_STRIPS_SHIFT);
+    packet->code[2] = p2SubmitMark;
+    packet->code[3] = *programCall;
+    packet->word += 4;
 }
 
 /* Builds the VIF1 packets of one batch of consecutive vertices. An array the VIF can read as it is goes by reference;
@@ -911,7 +927,7 @@ void p2SubmitVertices(unsigned int count, int first) {
         p2UnpackElements(count, 0, positions, p2VuBuffers.positions, &cursor, p2GetComponentSize(P2_COMPONENT_POSITION),
                          p2SubmitUnpackCode, (int)offsetMode, 0);
         p2AlignVifPacket(&cursor);
-        tag->qwc = (cursor.byte - (char *)tag) / 16 - 1;
+        tag->qwc = (cursor.byte - (char *)tag) / P2_QUADWORD_BYTES - 1;
     }
     if (p2VertexFormat & P2_FORMAT_TEXCOORDS) {
         p2BeginComponentUnpack(fixedPoint, P2_COMPONENT_TEXCOORD, &texCoords, p2TexCoordArrays[0], &p2SubmitUnpackCode,
@@ -1014,7 +1030,7 @@ void p2SubmitVertices(unsigned int count, int first) {
     if (multipass) {
         programCall->command = P2_VIF_MSCNT;
         for (int pass = 1; pass <= p2ExtraPassCount; pass++) {
-            int combined = p2ProgramHas(pass, P2_CAP_TEXGEN);
+            int generated = p2ProgramHas(pass, P2_CAP_TEXGEN);
 
             if (pass == 1) {
                 *cursor.tag++ = p2SubmitTag;
@@ -1025,7 +1041,7 @@ void p2SubmitVertices(unsigned int count, int first) {
             if (pass > 1) {
                 p2WritePassPacket(&cursor, pass, 1);
             }
-            if (p2TexCoordArrays[pass] != 0 && !combined) {
+            if (p2TexCoordArrays[pass] != 0 && !generated) {
                 p2BeginComponentUnpack(fixedPoint, P2_COMPONENT_TEXCOORD, &texCoords, p2TexCoordArrays[pass],
                                        &p2SubmitUnpackCode, P2_VIF_UNPACK_V2 | P2_VIF_UNPACK_MASKED, &offsetMode,
                                        &cursor, first, 2, 1);
@@ -1069,18 +1085,18 @@ void p2SubmitIndexedVertices(unsigned int count, int first, const short *indices
     const char *normals = (const char *)p2NormalArray;
     const char *texCoords = (const char *)p2TexCoordArrays[0];
     const char *colours = (const char *)p2ColourArray;
-    const char *sprites = (const char *)p2SpriteRotations;
+    const char *angles = (const char *)p2SpriteRotations;
 
     if (p2IndexedNeedsProgramAddress) {
         p2IndexedRecordedProgramCall.immediate = p2GetVuProgramAddress(p2ControlPrograms[P2_CONTROL_RENDER_LIST]);
         p2IndexedNeedsProgramAddress = 0;
     }
     if (indices == 0) {
-        positions += first * 12;
-        normals += first * 12;
-        texCoords += first * 8;
-        colours += first * 4;
-        sprites += first * 4;
+        positions += first * (3 * sizeof(float));
+        normals += first * (3 * sizeof(float));
+        texCoords += first * (2 * sizeof(float));
+        colours += first * sizeof(unsigned int);
+        angles += first * sizeof(float);
     }
     p2VifCode *programCall;
     if (p2DisplayListMode != 0) {
@@ -1106,7 +1122,7 @@ void p2SubmitIndexedVertices(unsigned int count, int first, const short *indices
     if (format & P2_FORMAT_SPRITE_ROTATIONS) {
         p2WriteVifMode(&cursor, P2_VIF_MODE_NORMAL);
         p2IndexedUnpackCode.command = P2_VIF_UNPACK_S;
-        p2UnpackElements(count, indices, sprites, p2VuBuffers.normals, &cursor, 4, p2IndexedUnpackCode, 0, 0);
+        p2UnpackElements(count, indices, angles, p2VuBuffers.normals, &cursor, sizeof(float), p2IndexedUnpackCode, 0, 0);
     }
     *cursor.code++ = p2IndexedMaskCode;
     *cursor.word++ = P2_VIF_MASK_KEEP_ZW;
@@ -1141,7 +1157,7 @@ void p2SubmitIndexedVertices(unsigned int count, int first, const short *indices
     if (format & P2_FORMAT_COLOURS) {
         p2WriteVifMode(&cursor, P2_VIF_MODE_NORMAL);
         p2IndexedUnpackCode.command = P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_BYTES;
-        p2UnpackElements(count, indices, colours, p2VuBuffers.colours, &cursor, 4, p2IndexedUnpackCode, 1, 0);
+        p2UnpackElements(count, indices, colours, p2VuBuffers.colours, &cursor, sizeof(unsigned int), p2IndexedUnpackCode, 1, 0);
     }
     /* skinning: a vertex's weights, which a single bone does not need, and the numbers of its bones */
     if (format & P2_FORMAT_BLEND) {
@@ -1194,7 +1210,7 @@ void p2SubmitIndexedVertices(unsigned int count, int first, const short *indices
     }
     /* the number of vertices and of strips, and the call of the program */
     *cursor.code++ = p2IndexedCountsUnpack;
-    cursor.batchEnd->counts = count | (p2BatchStripCount << 8);
+    cursor.batchEnd->counts = count | (p2BatchStripCount << P2_BATCH_STRIPS_SHIFT);
     cursor.batchEnd++->programCall = *programCall;
     /* a further pass draws the same vertices: only its state and texture coordinates are sent, and the program goes
      * on (MSCNT) where it stopped. Then the state of pass 1 and that of pass 0 are sent again where the passes
@@ -1202,12 +1218,12 @@ void p2SubmitIndexedVertices(unsigned int count, int first, const short *indices
     if (multipass) {
         programCall->command = P2_VIF_MSCNT;
         for (int pass = 1; pass <= p2ExtraPassCount; pass++) {
-            int combined = p2ProgramHas(pass, P2_CAP_TEXGEN);
+            int generated = p2ProgramHas(pass, P2_CAP_TEXGEN);
 
             if (pass > 1) {
                 p2WritePassPacket(&cursor, pass, 0);
             }
-            if (p2TexCoordArrays[pass] != 0 && !combined) {
+            if (p2TexCoordArrays[pass] != 0 && !generated) {
                 const char *passTexCoords = (const char *)(p2TexCoordArrays[pass] + (!indices ? first * 2 : 0));
 
                 p2BeginComponentUnpack(fixedPoint, P2_COMPONENT_TEXCOORD, &passTexCoords, p2TexCoordArrays[pass],
@@ -1217,7 +1233,7 @@ void p2SubmitIndexedVertices(unsigned int count, int first, const short *indices
                                  p2GetComponentSize(P2_COMPONENT_TEXCOORD), p2IndexedUnpackCode, (int)offsetMode, 0);
             }
             *cursor.code++ = p2IndexedCountsUnpack;
-            cursor.batchEnd->counts = count | (p2BatchStripCount << 8);
+            cursor.batchEnd->counts = count | (p2BatchStripCount << P2_BATCH_STRIPS_SHIFT);
             cursor.batchEnd++->programCall = *programCall;
         }
         if (p2ExtraPassCount > 1) {
@@ -1233,6 +1249,6 @@ void p2SubmitIndexedVertices(unsigned int count, int first, const short *indices
     p2WriteVifMode(&cursor, P2_VIF_MODE_NORMAL);
     p2AlignVifPacket(&cursor);
     unsigned int *end = cursor.word;
-    tag->qwc = ((char *)end - (char *)tag) / 16 - 1;
+    tag->qwc = ((char *)end - (char *)tag) / P2_QUADWORD_BYTES - 1;
     p2EndVif1Write(end);
 }

@@ -5,13 +5,10 @@
 #include "dw4/game/beSeInfoData.h"
 #include "dw4/game/beSound.h"
 #include "dw4/insight/igInsightCore.h"
-#include "dw4/core/igTDataList.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/scenegraph/igTObjectPool.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
 #include <string.h>
-#include "dw4/support/emptyString.h"
 #include "dw4/game/receivers.h"
 
 namespace Gap {

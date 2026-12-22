@@ -14,6 +14,8 @@ void igLocationTable::setHashCapacity(int capacity)
     _hashCapacity = capacity;
 }
 
+/* Makes room in the tables: for the names four characters for each location, for the source files 4096 in all. They
+ * grow. */
 void igLocationTable::activate()
 {
     _locations->setCapacity(_capacity * kLocationWords);
@@ -205,6 +207,8 @@ int igLocationTable::hash(igCodeAddress address) const
     return 0;
 }
 
+/* Enters a location in the hash index. When half the index is searched in vain the index doubles, which enters all the
+ * locations anew, this one too: false then. */
 bool igLocationTable::addHashLocation(igCodeAddress address, int locationOffset)
 {
     int tries = 0;
@@ -243,7 +247,7 @@ void igLocationTable::rehash(int size)
     const LocationRecord *end = start + _locations->getCount() / kLocationWords;
     for (const LocationRecord *location = start; location < end; location++) {
         if (!addHashLocation(location->address, location - start)) {
-            break;
+            break;    /* a larger index was made meanwhile */
         }
     }
 }

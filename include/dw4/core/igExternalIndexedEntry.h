@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Core {
-/* 52 bytes */
+/* A reference to something in another directory, by the numbers of the directory and of its entry. 52 bytes. */
 class igExternalIndexedEntry : public igDirEntry {
 public:
     int _directoryIndex;                           /* +28 */

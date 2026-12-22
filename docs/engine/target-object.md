@@ -31,7 +31,7 @@ The result of the last query lives in file-scope globals:
 | `g_targetOriginHeading` | yaw of the matrix's forward axis; `-100` until first asked for |
 | `g_targetPosition` | the chosen target's position |
 | `g_targetDistanceSq` | squared distance from origin to target |
-| `g_targetRamNo` | the chosen player's RAM number (0 for enemies and fixed points) |
+| `g_targetRamNo` | the chosen player's RAM number; 0 for a fixed point and for the nearest enemy. For an enemy chosen by its bearing it means nothing: `findFacing` reads a list that is not there |
 
 ## Queries
 

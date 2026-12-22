@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
 """mod_iso.py — a copy of your disc image with the changed game on it (`make mod-iso`, docs/changing-the-game.md).
 
-Copies the disc and puts build/mod/<boot file> into the copy. A file that still fits stays where the original is. A
-longer one goes to the end of OUTER.DAT, the 200 MB of zeros that fill the disc, which gets shorter by as much: so no
-other file moves and the disc keeps its size. Both directories of the disc (ISO 9660 and UDF) are changed. The disc
-you supply is only read, and the copy is game data: it stays in build/.
+Copies the disc and changes four things in the copy:
 
-    python3 tools/mod_iso.py [--version GAMEID] [--disc PATH] [--out PATH]
+  * the program, build/mod/<boot file>. With --data-only the disc keeps its own;
+  * the scripts of `lua/` that say something else than the disc's (tools/mod_scripts.py);
+  * the values and texts of `tables/` that differ from the disc's (tools/mod_tables.py);
+  * the pictures of `pictures/` that were painted over (tools/mod_pictures.py).
+
+Whatever gets longer takes room from OUTER.DAT, the 200 MB of zeros that fill the disc: the archives, which stand
+before it, from its start, a longer program from its end. So no other file moves and the disc keeps its size. Both
+directories of the disc (ISO 9660 and UDF) are changed. The disc you supply is only read, and the copy is game data:
+it stays in build/.
+
+    python3 tools/mod_iso.py [--version GAMEID] [--disc PATH] [--out PATH] [--data-only]
 """
 import argparse
 import fcntl
@@ -16,10 +23,15 @@ import struct
 import sys
 
 import make_iso
+import mod_pictures
+import mod_scripts
+import mod_tables
 import project
 from extract_iso import SECTOR
+from mod_archive import Archive, ModError, put, root_record
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ARCHIVES = ("AREA.AFS", "NDMW.AFS")
 FILLER = "OUTER.DAT"
 CLONE = 0x40049409              # Linux: share the blocks of a file until one copy changes
 
@@ -33,24 +45,6 @@ def copy(source, target):
         except OSError:
             pass
     shutil.copyfile(source, target)
-
-
-def root_record(disc, name):
-    """(where the ISO 9660 record of `name` in the root directory is, its first sector, its size)."""
-    disc.seek(16 * SECTOR + 156)
-    root = disc.read(34)
-    first, size = struct.unpack_from("<I", root, 2)[0], struct.unpack_from("<I", root, 10)[0]
-    disc.seek(first * SECTOR)
-    data, at = disc.read(size), 0
-    while at < len(data):
-        if not data[at]:                            # a record does not cross a sector
-            at = (at // SECTOR + 1) * SECTOR
-            continue
-        held = data[at + 33:at + 33 + data[at + 32]].split(b";")[0].decode("ascii", "replace")
-        if held == name:
-            return first * SECTOR + at, *struct.unpack_from("<I", data, at + 2), *struct.unpack_from("<I", data, at + 10)
-        at += data[at]
-    raise SystemExit("the disc has no %s" % name)
 
 
 def write_root_record(disc, at, sector, size):
@@ -97,26 +91,52 @@ def write_udf_entry(disc, old_sector, old_size, sector, size, end):
     raise SystemExit("the disc's UDF directory does not have the file at sector %d" % old_sector)
 
 
-def put(path, boot_file, data):
-    """Put `data` into the disc image `path` as its boot file -> its first sector."""
-    with open(path, "r+b") as disc:
-        at, sector, size = root_record(disc, boot_file)
-        first = min(sector, root_record(disc, "SYSTEM.CNF")[1])
-        place = sector
-        if len(data) > -(-size // SECTOR) * SECTOR:
-            filler_at, filler, filler_size = root_record(disc, FILLER)
-            needed = -(-len(data) // SECTOR)
-            left = filler_size // SECTOR - needed
-            if left <= 0:
-                raise SystemExit("the program is too long for the space of %s" % FILLER)
-            place = filler + left
-            write_root_record(disc, filler_at, filler, left * SECTOR)
-            write_udf_entry(disc, filler, filler_size, filler, left * SECTOR, first)
-        write_root_record(disc, at, place, len(data))
-        write_udf_entry(disc, sector, size, place, len(data), first)
-        disc.seek(place * SECTOR)
-        disc.write(data + bytes(-len(data) % SECTOR))
-    return place
+def place(disc, name, sector, size, end):
+    """Say in both directories that the file `name` is at `sector` now, with `size` bytes."""
+    at, old_sector, old_size = root_record(disc, name)
+    write_root_record(disc, at, sector, size)
+    write_udf_entry(disc, old_sector, old_size, sector, size, end)
+
+
+def first_file(disc):
+    """The sector where the directories end and the files begin."""
+    return root_record(disc, "SYSTEM.CNF")[1]
+
+
+def put_program(disc, boot_file, data):
+    """Put `data` into the disc image as its boot file -> its first sector."""
+    end = first_file(disc)
+    _at, sector, size = root_record(disc, boot_file)
+    if len(data) > -(-size // SECTOR) * SECTOR:
+        _at, filler, filler_size = root_record(disc, FILLER)
+        left = filler_size // SECTOR - -(-len(data) // SECTOR)
+        if left <= 0:
+            raise SystemExit("the program is too long for the space of %s" % FILLER)
+        sector = filler + left
+        place(disc, FILLER, filler, left * SECTOR, end)
+    place(disc, boot_file, sector, len(data), end)
+    disc.seek(sector * SECTOR)
+    disc.write(data + bytes(-len(data) % SECTOR))
+    return sector
+
+
+def put_archives(original, disc, changes):
+    """Write archives with other files into the disc image, {name of the archive: {number: bytes}}; `original` is the
+    image it was copied from. They stand one behind the other, the filler file last."""
+    end, moved = first_file(disc), 0
+    _at, filler, filler_size = root_record(original, FILLER)
+    for name in ARCHIVES:
+        _at, sector, size = root_record(original, name)
+        following = root_record(original, dict(zip(ARCHIVES, ARCHIVES[1:] + (FILLER,)))[name])[1]
+        if following != sector + -(-size // SECTOR):
+            raise SystemExit("something stands behind %s on this disc that it must not write over" % name)
+        if changes.get(name) or moved:
+            longer = put(Archive(original, sector), disc, changes.get(name, {}), sector * SECTOR + moved)
+            place(disc, name, sector + moved // SECTOR, size + longer, end)
+            moved += longer
+            if moved >= filler_size:
+                raise SystemExit("the archives are too long for the space of %s" % FILLER)
+    place(disc, FILLER, filler + moved // SECTOR, filler_size - moved, end)
 
 
 def main(argv=None):
@@ -124,20 +144,45 @@ def main(argv=None):
     ap.add_argument("--version", default=project.DEFAULT_VERSION)
     ap.add_argument("--disc", help="the disc image to copy (default: the *.iso in orig/<GAMEID>/)")
     ap.add_argument("--out", help="the new disc image (default: build/mod/<GAMEID>.iso)")
+    ap.add_argument("--data-only", action="store_true", help="leave the disc's own program on it")
     a = ap.parse_args(argv)
     boot_file = project.read_config(a.version)["boot_file"]
     folder = os.path.join(ROOT, "build", "mod")
-    with open(os.path.join(folder, boot_file), "rb") as fh:
-        data = fh.read()
     disc = a.disc or make_iso.find_disc(a.version)
     out = a.out or os.path.join(folder, a.version + ".iso")
     if os.path.exists(out) and os.path.samefile(disc, out):
         raise SystemExit("the output must not be the disc itself")
-    copy(disc, out)
-    sector = put(out, boot_file, data)
-    if make_iso.read_file(out, make_iso.boot_entry(out, boot_file)) != data:
-        raise SystemExit("%s: the executable does not read back as written" % out)
-    print("%s: your disc with the changed %s (%d bytes, sector %d)" % (os.path.relpath(out, ROOT), boot_file, len(data), sector))
+    os.makedirs(folder, exist_ok=True)
+    try:
+        with open(disc, "rb") as original:
+            scenes = Archive(original, root_record(original, "NDMW.AFS")[1])
+            scripts = mod_scripts.changed_scripts(scenes, os.path.join(folder, "scripts.json"))
+            changes, tables = {"NDMW.AFS": mod_scripts.files(scenes, scripts)}, []
+            if os.path.isdir(mod_tables.FOLDER):
+                held = mod_tables.Tables(original)
+                tables, cells, texts = mod_tables.changed_tables(held)
+                changes["AREA.AFS"] = mod_tables.new_packs(held, cells, texts)
+                if held.shops & cells.keys():
+                    shops = changes["NDMW.AFS"].get(mod_tables.SHOPS) or scenes.read(mod_tables.SHOPS)
+                    changes["NDMW.AFS"][mod_tables.SHOPS] = mod_tables.with_tables(shops, cells, {})
+            pictures = mod_pictures.changed_pictures() if os.path.isdir(mod_pictures.FOLDER) else {}
+            copy(disc, out)
+            with open(out, "r+b") as image:
+                put_archives(original, image, changes)
+                mod_pictures.put_pictures(image, pictures)
+                if not a.data_only:
+                    with open(os.path.join(folder, boot_file), "rb") as fh:
+                        put_program(image, boot_file, fh.read())
+    except ModError as error:
+        raise SystemExit("mod_iso: %s" % error)
+    paths = sorted(os.path.relpath(path, ROOT) for held in scripts.values() for path, _script in held.values())
+    paths += ["%s: %d value%s" % (os.path.relpath(path, ROOT), count, "s" * (count > 1)) for path, count in tables]
+    paths += [os.path.relpath(path, ROOT) for path, _rgba, _files in pictures.values()]
+    print("%s: your disc with %s program and %s" % (
+        os.path.relpath(out, ROOT), "its own" if a.data_only else "the changed",
+        "%d changed file%s" % (len(paths), "s" * (len(paths) > 1)) if paths else "nothing else changed"))
+    for path in paths:
+        print("    " + path)
     return 0
 
 

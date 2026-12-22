@@ -11,7 +11,7 @@
 
 namespace Gap {
 namespace Opt {
-/* 48 bytes */
+/* What optimisations there are, how far the current one has come, and whether it is to stop. 48 bytes. */
 class igOptInterface : public igInterface {
 public:
     igSmartPointer<igMetaObjectList> _optimizationList; /* +32 */

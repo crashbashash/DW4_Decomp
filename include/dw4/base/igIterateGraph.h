@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Opt {
-/* 20 bytes */
+/* Goes through the nodes of a scene graph and knows the path to the current one. 20 bytes. */
 class igIterateGraph : public igIterator {
 public:
     bool _actorSkinIterationState;                 /* +8 */

@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Opt {
-/* 32 bytes */
+/* Gets the messages about an object or about a class. 32 bytes. */
 class igListenerBase : public igBase {
 public:
     IG_OBJECT_DEFINE(igListenerBase)

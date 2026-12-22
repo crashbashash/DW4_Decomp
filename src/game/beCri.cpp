@@ -15,10 +15,8 @@
 #include "dw4/game/beSoundData.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/insight/igInsightCore.h"
-#include "dw4/core/igTDataList.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/audio/igAdx.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/game/beMemoryPool.h"
@@ -32,7 +30,6 @@
 #include "dw4/scenegraph/igCommonTraversal.h"
 #include <string.h>
 
-#include "dw4/support/emptyString.h"
 #include "dw4/cri/cri_sndf.h"
 #include "dw4/game/soundTypes.h"
 extern "C" {
@@ -40,6 +37,15 @@ igGetMetaObjectFunction *g_savedIgFileAbstractProxy;
 SndfTables g_sfpPortSizes;
 int g_sfpTransferState[32];
 }
+
+/* What beCriAudio::getStatus says. */
+enum VoiceStatus { VOICE_FAILED = -1, VOICE_OVER = 0, VOICE_PLAYING = 1 };
+/* The kinds of voice acquireVoice is asked for: one that plays ADX, or one of the sound banks. */
+enum VoiceKind { VOICE_SFP = 0, VOICE_ADX = 1 };
+/* Below these levels a voice that fades out is stopped: an ADX voice's in tenths of a decibel, a sound bank's of 127. */
+enum { ADX_INAUDIBLE = -209, SFP_INAUDIBLE = 13, SFP_FULL_VOLUME = 127 };
+/* Music and ambience are stereo. */
+enum { STREAM_CHANNELS = 2 };
 
 namespace Gap {
 namespace Bec {
@@ -141,7 +147,7 @@ void beCri::registerToInsight() {
     Gap::igAdx::setModulePath(path->getBuffer());
     g_adxUseFileInfoCache = 1;
     Gap::igAdx::setHostRootPath(0);
-    g_adxMediaMode = 2;
+    g_adxMediaMode = kAdxDvd;
     Gap::igAdx::initialize(1);
     igMetaObject *file = igFile::getClassMeta();
     g_savedIgFileAbstractProxy = file->_abstractProxy;
@@ -164,14 +170,14 @@ void beCri::unRegisterFromInsight() {
 void beCri::begin() {
     _system = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
     _hdBGM = beCriHandle::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
-    _hdBGM->_audio->setup(2);
+    _hdBGM->_audio->setup(STREAM_CHANNELS);
     _hdBGM->setName(0);
     _hdENV = beCriHandle::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
-    _hdENV->_audio->setup(2);
+    _hdENV->_audio->setup(STREAM_CHANNELS);
     _hdENV->setName(0);
     createEffectVoices();
     _pauseOnetime = 0;
-    for (int i = 0; i < 32; i++) {
+    for (int i = 0; i < SNDF_MAX_PORT; i++) {
         g_sfpPortSizes.tblSize[i] = 0;
         g_sfpPortSizes.pcmSize[i] = 0;
         g_sfpTransferState[i] = 0;
@@ -244,7 +250,7 @@ void beCri::update() {
             beCriAudio *audio = handle->_audio;
             beCriVolume *volume = handle->_volume;
             switch (audio->getStatus()) {
-            case 1:
+            case VOICE_PLAYING:
                 if (audio->isPaused() == 0) {
                     switch (volume->_isExec) {
                     case FADE_RUNNING:
@@ -256,8 +262,8 @@ void beCri::update() {
                         audio->setVolume(level);
                         if (volume->_end == 0.0f) {
                             if (audio->_audioType == AUDIO_SNDF) {
-                                if (level < 13) stopHandle(handle);
-                            } else if (level < -209) {
+                                if (level < SFP_INAUDIBLE) stopHandle(handle);
+                            } else if (level < ADX_INAUDIBLE) {
                                 stopHandle(handle);
                             }
                         }
@@ -265,8 +271,8 @@ void beCri::update() {
                     }
                 }
                 break;
-            case -1:
-            case 0:
+            case VOICE_FAILED:
+            case VOICE_OVER:
                 stopHandle(handle);
                 break;
             }
@@ -276,15 +282,16 @@ void beCri::update() {
     }
 }
 
-/* The effect handle a play of `kind` (1 an ADX voice, 0 a sound-bank voice) and `priority` takes: the
- * first idle capable handle, else the oldest capable handle whose priority is not above the request's,
- * which is stopped. */
+/* The effect handle a play of `kind` (VoiceKind) and `priority` takes: the
+ * first idle capable handle. When all are busy, one whose priority is not above the request's is stopped: going
+ * through the list, a later handle replaces the choice only when it is older and its priority is not higher, so it is
+ * not always the oldest one. */
 int beCri::acquireVoice(unsigned char kind, short priority) {
     int i;
     for (i = 0; i < _hdSEs->getCount(); i++) {
         beCriHandle *handle = _hdSEs->get(i);
         beCriAudio *audio = handle->_audio;
-        if (!(kind == 1 && audio->_adxt == 0) && !(kind == 0 && audio->_sndf == 0)) {
+        if (!(kind == VOICE_ADX && audio->_adxt == 0) && !(kind == VOICE_SFP && audio->_sndf == 0)) {
             if (handle->_playID == 0) return i;
         }
     }
@@ -294,7 +301,7 @@ int beCri::acquireVoice(unsigned char kind, short priority) {
     for (i = 0; i < _hdSEs->getCount(); i++) {
         beCriHandle *handle = _hdSEs->get(i);
         beCriAudio *audio = handle->_audio;
-        if (!(kind == 1 && audio->_adxt == 0) && !(kind == 0 && audio->_sndf == 0)) {
+        if (!(kind == VOICE_ADX && audio->_adxt == 0) && !(kind == VOICE_SFP && audio->_sndf == 0)) {
             if (handle->_priority <= priority && handle->_playID < bestID && handle->_priority <= bestPriority) {
                 bestID = handle->_playID;
                 bestPriority = handle->_priority;
@@ -331,7 +338,7 @@ long long beCri::playStream(igObjectList *names, beSoundData *cue) {
         volume = handle->_volume;
         break;
     }
-    if (audio->getStatus() == 1) {
+    if (audio->getStatus() == VOICE_PLAYING) {
         if (volume->_isExec == FADE_OFF) volume->startFade(_baseVolume, 1.0f, 0.0f, 10.0f);
         return 0;
     }
@@ -369,7 +376,7 @@ long long beCri::playEffect(igObjectList *names, beSoundData *cue) {
     unsigned char ok = 0;
     beCriHandle *handle = 0;
     if (cue->_memoryIdx == -1) {
-        index = acquireVoice(1, cue->_priority);
+        index = acquireVoice(VOICE_ADX, cue->_priority);
         if (index < 0 || index >= _hdSEs->getCount()) return 0;
         handle = _hdSEs->get(index);
         beCriAudio *fileAudio = handle->_audio;
@@ -403,7 +410,7 @@ long long beCri::playEffect(igObjectList *names, beSoundData *cue) {
         case CRI_DATA_ADX:
             memoryBank = (beCriSfpData *)_lsBinObjs->get(found);
             if (memoryBank->_dataBuffer != 0) {
-                index = acquireVoice(1, cue->_priority);
+                index = acquireVoice(VOICE_ADX, cue->_priority);
                 if (index < 0 || index >= _hdSEs->getCount()) {
                     return 0;
                 }
@@ -423,7 +430,7 @@ long long beCri::playEffect(igObjectList *names, beSoundData *cue) {
             break;
         case CRI_DATA_SFP:
             if (((beCriSfpData *)_lsBinObjs->get(found))->_isTransfer) {
-                index = acquireVoice(0, cue->_priority);
+                index = acquireVoice(VOICE_SFP, cue->_priority);
                 if (index < 0 || index >= _hdSEs->getCount()) {
                     return 0;
                 }
@@ -431,7 +438,7 @@ long long beCri::playEffect(igObjectList *names, beSoundData *cue) {
                 beCriAudio *sfpAudio = handle->_audio;
                 handle->_volume->_max = cue->_volume;
                 ok = sfpAudio->playSfp(index, cue->_memoryIdx);
-                if (ok) sfpAudio->setVolume(127);
+                if (ok) sfpAudio->setVolume(SFP_FULL_VOLUME);
                 /* A bug of the original: the flag may be a stream's that still waits for the old one to fade out; it then starts
                  * to play at once instead of paused. */
                 if (_pauseOnetime) _pauseOnetime = 0;
@@ -636,7 +643,7 @@ void beCri::setFreezeAudible(int audible) {
         beCriHandle *handle = _hdSEs->get(i);
         if (handle->_playID != 0 && handle->_type == SOUND_EFFECT_FREEZES) {
             beCriAudio *audio = handle->_audio;
-            if (audio->getStatus() == 1) {
+            if (audio->getStatus() == VOICE_PLAYING) {
                 if (audible != 0) {
                     audio->setVolume(audio->_audioType == AUDIO_SNDF ? 127 : 0);
                 } else {
@@ -726,12 +733,12 @@ bool beCri::freeSfpData(int includeFirst) {
 bool beCri::isTransferDone() {
     bool ok = true;
     for (int i = 0; i < _lsBinObjs->getCount(); i++) {
-        if (g_sfpTransferState[i] != 0 && g_sfpTransferState[i] != 2) {
+        if (g_sfpTransferState[i] != SNDF_TRANSFER_NONE && g_sfpTransferState[i] != SNDF_TRANSFER_END) {
             g_sfpTransferState[i] = SNDF_GetTransferStatus(i);
             switch (g_sfpTransferState[i]) {
-            case 1:
+            case SNDF_TRANSFER_BUSY:
                 return false;
-            case 2: {
+            case SNDF_TRANSFER_END: {
                 beCriSfpData *bank = (beCriSfpData *)_lsBinObjs->get(i);
                 Gap::Core::igMemory::igFree((Gap::igMemoryRef)bank->_dataBuffer);
                 bank->_dataBuffer = 0;
@@ -744,7 +751,7 @@ bool beCri::isTransferDone() {
                 }
                 break;
             }
-            case 3:
+            case SNDF_TRANSFER_RETRY:
                 ok = false;
                 break;
             default:

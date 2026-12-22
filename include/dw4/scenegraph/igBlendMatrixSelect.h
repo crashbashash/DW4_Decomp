@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 172 bytes */
+/* Geometry that blends by several bones: the numbers of the bones it takes from the figure's palette. 172 bytes. */
 class igBlendMatrixSelect : public igAttrSet {
 public:
     igSmartPointer<igIntList> _blendMatrixIndices; /* +40 */

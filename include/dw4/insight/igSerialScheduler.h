@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Insight {
-/* 16 bytes */
+/* Updates the managers one after the other. 16 bytes. */
 class igSerialScheduler : public igInsightScheduler {
 public:
     igSmartPointer<igInfoManagerOrderedList> _managerList; /* +8 */

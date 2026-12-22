@@ -10,7 +10,8 @@
 
 namespace Gap {
 namespace Sg {
-/* 24 bytes */
+/* What a shader draws with: the attributes and the children of each pass, and the values that change with time.
+ * 24 bytes. */
 class igShaderData : public igObject {
 public:
     igSmartPointer<igAttrListList> _attrPushLists; /* +8 */

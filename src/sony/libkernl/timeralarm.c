@@ -15,8 +15,10 @@ typedef struct Alarm {
     void *arg;
 } Alarm;
 
+/* the part of an alarm's id that its counter's id has too */
+#define ALARM_KEY_MASK 0xff
 #define ALARM_OF(id) ((Alarm *)(((unsigned int)(id) >> 8) << 4))
-#define ALARM_ID(a, counter) (((int)(a) << 4) | ((counter) & 0xfe) | 1)
+#define ALARM_ID(a, counter) (((int)(a) << 4) | ((counter) & (ALARM_KEY_MASK & ~1)) | 1)
 
 int SetTimerHandler(int id, u_long schedule, int (*handler)(int, int, int, Alarm *), Alarm *arg);
 int iSetTimerHandler(int id, u_long schedule, int (*handler)(int, int, int, Alarm *), Alarm *arg);
@@ -105,13 +107,14 @@ int iSetTimerAlarm(u_long clocks, AlarmCallback callback, void *arg)
     return ALARM_ID(alarm, counter);
 }
 
+/* Frees an alarm and its counter. An id that does not fit the counter the alarm has now is refused. */
 int ReleaseTimerAlarm(int id)
 {
     Alarm *alarm;
     int intr;
     alarm = ALARM_OF(id);
     intr = DIntr();
-    if (id < 0 || ((id ^ alarm->counter) & 0xff) != 0) {
+    if (id < 0 || ((id ^ alarm->counter) & ALARM_KEY_MASK) != 0) {
         if (intr) EIntr();
         return KE_ILLEGAL_ID;
     }
@@ -128,7 +131,7 @@ int iReleaseTimerAlarm(int id)
     Alarm *alarm;
     int result;
     alarm = ALARM_OF(id);
-    if (id < 0 || ((id ^ alarm->counter) & 0xff) != 0) return KE_ILLEGAL_ID;
+    if (id < 0 || ((id ^ alarm->counter) & ALARM_KEY_MASK) != 0) return KE_ILLEGAL_ID;
     result = iFreeTimerCounter(alarm->counter);
     if (result == 0) {
         alarm->next = g_pFreeAlarm;

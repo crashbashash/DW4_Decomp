@@ -9,8 +9,8 @@
 
 namespace Gap {
 namespace Bec {
-/* One copy of a beBaseInfo while the game runs, with a number, whether it runs, and four counters for its steps.
- * 44 bytes. */
+/* One copy of a beBaseInfo while the game runs: its number, whether it runs, four counters for its steps, and its
+ * data with its named timers. 44 bytes. */
 class beBaseInfoRam : public igObject {
 public:
     int _ramNo;                                    /* +8 */

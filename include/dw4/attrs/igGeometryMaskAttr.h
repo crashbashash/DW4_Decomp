@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 16 bytes */
+/* Which vertex components the next geometry uses. 16 bytes. */
 class igGeometryMaskAttr : public igVisualAttribute {
 public:
     unsigned int _mask;                            /* +12 */

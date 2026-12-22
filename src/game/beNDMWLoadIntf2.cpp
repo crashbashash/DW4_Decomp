@@ -22,16 +22,14 @@
 #include "dw4/game/saveResult.h"
 #include "dw4/game/padBits.h"
 #include "dw4/game/ndmw/loadMessages.h"
+#include "dw4/game/gameLimits.h"
 #include "dw4/game/ndmw/beNDMWLoadIntf2.h"
 #include "dw4/game/ndmw/beNDMWLoadSavePlWork.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/be.h"
 #include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/game/ndmw/beNDMWLoadCtrl2.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/core/igMemoryPoolHandles.h"
-#include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include <stdio.h>
 #include <string.h>
@@ -181,16 +179,12 @@ static inline beNDMWDegiData *ShownDegiData(beNDMWLoadIntf2DegiState *self, beND
 /* Stores in *index the row of g_playerModelRow whose model is the record's kind; leaves *index
  * alone when no row is. */
 static inline void FindPlayerModel(beNDMWDegiData *data, int *index) {
-    int row = 0;
-    PlayerModelRow *entry = g_playerModelRow;
-    do {
-        if (strcmp(entry->model, data->_dmkind) == 0) {
+    for (int row = 0; row < SPECIES_COUNT; row++) {
+        if (strcmp(g_playerModelRow[row].model, data->_dmkind) == 0) {
             *index = row;
             break;
         }
-        row += 1;
-        entry += 1;
-    } while (row < 16);
+    }
 }
 
 /* Records whether the shown record is in use (_isUseData). */
@@ -201,6 +195,15 @@ static inline void NoteUseData(beNDMWLoadIntf2DegiState *self, beNDMWDegiData *d
         self->_isUseData = 0;
     }
 }
+
+/* The text cells of a status window, for the upper window and the lower one: the names in CHRSELFONT03, the kinds and
+ * levels in CHRSELFONT04, the four point values in CHRSELFONT05. */
+enum UpperStatusCell {
+    UPPER_NAME = 0, UPPER_LEVEL = 0, UPPER_KIND = 10, UPPER_HP = 0, UPPER_MAX_HP = 10, UPPER_MP = 1, UPPER_MAX_MP = 11
+};
+enum LowerStatusCell {
+    LOWER_NAME = 10, LOWER_LEVEL = 1, LOWER_KIND = 11, LOWER_HP = 2, LOWER_MAX_HP = 12, LOWER_MP = 3, LOWER_MAX_MP = 13
+};
 
 /* Writes the record's name (the text after the leading marker unit of _dmNameUni, at most eight
  * characters) into status text slot nameSlot. */
@@ -217,7 +220,7 @@ static inline void DrawName(beNDMWLoadIntf2DegiState *self, beNDMWDegiData *data
     for (; i < 8; i++) {
         dst[i] = 0;
     }
-    self->_textOrder->configureUnicode("CHRSELFONT03", self->_plNo, nameSlot, text.p, 0, 0);
+    self->_textOrder->configureUnicode("CHRSELFONT03", self->_plNo, nameSlot, text.p, TEXT_LEFT, TEXT_COLOR_DEFAULT);
 }
 
 /* Writes the database name of the record's Digimon kind into status text slot kindSlot. */
@@ -226,22 +229,22 @@ static inline void DrawKindName(beNDMWLoadIntf2DegiState *self, beNDMWDegiData *
     self->_messenger->sendNamed("DATABASE", "shinka", 0, "GETDATABASE");
     beDataBase *database = (beDataBase *)self->_messenger->getObject(0);
     FindPlayerModel(data, &modelIndex);  /* A bug of the original: modelIndex stays unset when no row matches. */
-    self->_textOrder->configureFont("CHRSELFONT04", self->_plNo, kindSlot, database->getRecordString(modelIndex, "NAME"), 0, 0);
+    self->_textOrder->configureFont("CHRSELFONT04", self->_plNo, kindSlot, database->getRecordString(modelIndex, "NAME"), TEXT_LEFT, TEXT_COLOR_DEFAULT);
 }
 
 /* Writes the record's level, HP/max HP and MP/max MP as numbers into their status text slots. */
 static inline void DrawStats(beNDMWLoadIntf2DegiState *self, beNDMWDegiData *data, int levelSlot, int hpSlot, int maxHpSlot, int mpSlot, int maxMpSlot) {
     char number[32];
     sprintf(number, "%d", data->_lv);
-    self->_textOrder->configureFont("CHRSELFONT04", self->_plNo, levelSlot, number, 1, 0);
+    self->_textOrder->configureFont("CHRSELFONT04", self->_plNo, levelSlot, number, TEXT_CENTER, TEXT_COLOR_DEFAULT);
     sprintf(number, "%d", data->_hp);
-    self->_textOrder->configureFont("CHRSELFONT05", self->_plNo, hpSlot, number, 2, 0);
+    self->_textOrder->configureFont("CHRSELFONT05", self->_plNo, hpSlot, number, TEXT_RIGHT, TEXT_COLOR_DEFAULT);
     sprintf(number, "%d", data->_maxHp);
-    self->_textOrder->configureFont("CHRSELFONT05", self->_plNo, maxHpSlot, number, 2, 0);
+    self->_textOrder->configureFont("CHRSELFONT05", self->_plNo, maxHpSlot, number, TEXT_RIGHT, TEXT_COLOR_DEFAULT);
     sprintf(number, "%d", data->_mp);
-    self->_textOrder->configureFont("CHRSELFONT05", self->_plNo, mpSlot, number, 2, 0);
+    self->_textOrder->configureFont("CHRSELFONT05", self->_plNo, mpSlot, number, TEXT_RIGHT, TEXT_COLOR_DEFAULT);
     sprintf(number, "%d", data->_maxMp);
-    self->_textOrder->configureFont("CHRSELFONT05", self->_plNo, maxMpSlot, number, 2, 0);
+    self->_textOrder->configureFont("CHRSELFONT05", self->_plNo, maxMpSlot, number, TEXT_RIGHT, TEXT_COLOR_DEFAULT);
 }
 
 /* Opens a window of the player's face/status model at the model controller's position. */
@@ -300,13 +303,13 @@ static inline void ShowStarterName(beNDMWLoadIntf2 *self, beNDMWLoadIntf2TextOrd
   int row;
   self->_messenger->sendNamed("DATABASE", "shinka", 0, "GETDATABASE");
   beDataBase *database = (beDataBase *)self->_messenger->getObject(0);
-  for (int index = 0; index < 16; index++) {
+  for (int index = 0; index < SPECIES_COUNT; index++) {
     if (strcmp(g_playerModelRow[index].model, g_starterPlayerModelNames[creation->_chaSelDegi]) == 0) {
       row = index;
       break;
     }
   }
-  textOrder->configureFont("CHRSELFONT14", host->_ramNo, 0, database->getRecordString(row, "NAME"), 1, 0);
+  textOrder->configureFont("CHRSELFONT14", host->_ramNo, 0, database->getRecordString(row, "NAME"), TEXT_CENTER, TEXT_COLOR_DEFAULT);
 }
 /* Plays the exit of the starter's select-screen model if it is shown and running. */
 static inline void ExitStarterModel(beNDMWLoadIntf2 *self, beBaseInfoRam *host,
@@ -318,15 +321,13 @@ static inline void ExitStarterModel(beNDMWLoadIntf2 *self, beBaseInfoRam *host,
     }
   }
 }
-/* The first entry of the Digimon status list. */
 /* Sends a GAMERAM request about this player (the player number is its only argument). */
 static inline void RequestGameRam(beNDMWLoadIntf2 *self, beBaseInfoRam *host, const char *request) {
   self->_messenger->selectGroup("GAMERAM");
   self->_messenger->appendInt(host->_ramNo);
   self->_messenger->dispatchSelected(request);
 }
-/* The save data the player picked: entry saveIndex of the save-data list of the slot player held by
- * the player's work record. */
+/* The memory card's controller. */
 static inline beNDMWMcUtilCtrl *McUtil(beNDMWLoadCtrl2CommonIntf *common) {
   return common->_mcUtilCtrl;
 }
@@ -421,10 +422,8 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
   if (control->_isSystem != 0)
     return;
   switch (common->getFlagWork()->get(host->getRamNo())->getSysStat0()) {
-  /* Stage 1: the normal flow. _sysStat1 step 0 asks to wait and moves to
-   * step 1 (or drops the work back to stage 0 while screen 2 is showing);
-   * step 1 counts _sysCount0 down and skips the screens for that frame once
-   * it expires; otherwise the CtrlData screen state machine below runs. */
+  /* Another player has the memory card: "Please wait" covers this one's screens, which go on for _sysCount0 frames so that
+   * what moves comes to rest, and then stand still. Who has not joined yet is not made to wait. */
   case STAGE_WAIT: {
     bool countdownExpired = false;
     switch (common->getFlagWork()->get(host->getRamNo())->getSysStat1()) {
@@ -548,7 +547,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           } else {
             models->close(host->getRamNo(), "j_linewin01", "SQ_CLOSE", 1);
           }
-          textOrder->publishLineListOnly(TextId(host, LOAD_MSG_JOIN));
+          textOrder->clearIdLines(TextId(host, LOAD_MSG_JOIN));
           nextStep(control);
         }
         break;
@@ -631,7 +630,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
               models->close(player, "j_linewin02",
                   "SQ_CANCEL", 1);
               models->close(host->getRamNo(), "j_chrselmesswin", "SQ_CLOSE", 1);
-              textOrder->publishLineListOnly(TextId(host, LOAD_MSG_NEW_OR_CALL));
+              textOrder->clearIdLines(TextId(host, LOAD_MSG_NEW_OR_CALL));
               messages->requestClose();
               setStep(control, control->_st1 + 2);
             }
@@ -646,7 +645,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         break;
       case 3:
         if (models->isOpenQueueEmpty() == 1) {
-          textOrder->publishLineListOnly(TextId(host, LOAD_MSG_NEW_OR_CALL));
+          textOrder->clearIdLines(TextId(host, LOAD_MSG_NEW_OR_CALL));
           if (control->_newLoadSel == 0) {
             setState(control, LOAD_SCREEN_CHOOSE_DIGIMON);
           } else {
@@ -878,13 +877,13 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         case 0:
           common->removeAccessPlayer(host->getRamNo());
           slots->init();
-          setState(slots, 0);
+          setState(slots, SELSLOT_OPEN);
           messages->requestMessage(cardMessage(host, common->_kindHard, CARD_MSG_SELECT_TO_CALL));
           nextSubStep(control);
           break;
         case 1:
           if (slots->open(-1) == 1) {
-            setState(slots, 1);
+            setState(slots, SELSLOT_SELECT);
             nextStep(control);
           }
           break;
@@ -935,7 +934,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       case 2:
         switch (control->_st2) {
         case 0:
-          setState(slots, 2);
+          setState(slots, SELSLOT_CLOSE);
           nextSubStep(control);
           break;
         case 1:
@@ -1216,7 +1215,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           }
           break;
         case 2:
-          status->_statDataList->get(0)->requestClose(0);
+          status->_statDataList->get(0)->requestClose(CLOSE_PLAIN);
           nextSubStep(control);
           break;
         case 3:
@@ -1700,7 +1699,7 @@ void beNDMWLoadIntf2DegiState::requestClose(int closeKind) {
 
 void beNDMWLoadIntf2DegiState::requestConfirmClose() {
     _isEnd = 0;
-    _closeKind = 1;
+    _closeKind = CLOSE_CONFIRMED;
     setState(this, DEGI_STATE_CLOSE);
 }
 
@@ -1711,47 +1710,49 @@ void beNDMWLoadIntf2DegiState::drawStatusText() {
     if (_dispPos == 0) {
         beNDMWDegiData *data = ShownDegiData(this, common);
         if (data->_isUse == 1) {
-            DrawName(this, data, 0);
-            DrawKindName(this, data, 10);
-            DrawStats(this, data, 0, 0, 10, 1, 11);
+            DrawName(this, data, UPPER_NAME);
+            DrawKindName(this, data, UPPER_KIND);
+            DrawStats(this, data, UPPER_LEVEL, UPPER_HP, UPPER_MAX_HP, UPPER_MP, UPPER_MAX_MP);
         } else {
             _textOrder->publishIdLines(playerMessage(_plNo, LOAD_MSG_STATUS_NO_DATA), 0);
         }
     } else {
         beNDMWDegiData *data = ShownDegiData(this, common);
         if (data->_isUse == 1) {
-            DrawName(this, data, 10);
-            DrawKindName(this, data, 11);
-            DrawStats(this, data, 1, 2, 12, 3, 13);
+            DrawName(this, data, LOWER_NAME);
+            DrawKindName(this, data, LOWER_KIND);
+            DrawStats(this, data, LOWER_LEVEL, LOWER_HP, LOWER_MAX_HP, LOWER_MP, LOWER_MAX_MP);
         } else {
             _textOrder->publishIdLines(playerMessage(_plNo, LOAD_MSG_CHECK_NO_DATA), 0);
         }
     }
 }
 
+/* Empties what drawStatusText wrote. The upper window empties the cells of both cases, the lower one only those of the case
+ * _isUseData names now. That is enough there: only the upper window is ever asked to change to another record. */
 void beNDMWLoadIntf2DegiState::clearStatusText() {
     if (_dispPos == 0) {
-        _textOrder->clearFont("CHRSELFONT03", _plNo, 0);
-        _textOrder->clearFont("CHRSELFONT04", _plNo, 0);
-        _textOrder->clearFont("CHRSELFONT04", _plNo, 10);
-        _textOrder->clearFont("CHRSELFONT05", _plNo, 0);
-        _textOrder->clearFont("CHRSELFONT05", _plNo, 10);
-        _textOrder->clearFont("CHRSELFONT05", _plNo, 1);
-        _textOrder->clearFont("CHRSELFONT05", _plNo, 11);
-        _textOrder->publishLineListOnly(playerMessage(_plNo, LOAD_MSG_STATUS_NO_DATA));
+        _textOrder->clearFont("CHRSELFONT03", _plNo, UPPER_NAME);
+        _textOrder->clearFont("CHRSELFONT04", _plNo, UPPER_LEVEL);
+        _textOrder->clearFont("CHRSELFONT04", _plNo, UPPER_KIND);
+        _textOrder->clearFont("CHRSELFONT05", _plNo, UPPER_HP);
+        _textOrder->clearFont("CHRSELFONT05", _plNo, UPPER_MAX_HP);
+        _textOrder->clearFont("CHRSELFONT05", _plNo, UPPER_MP);
+        _textOrder->clearFont("CHRSELFONT05", _plNo, UPPER_MAX_MP);
+        _textOrder->clearIdLines(playerMessage(_plNo, LOAD_MSG_STATUS_NO_DATA));
         return;
     }
     if (_isUseData == 1) {
-        _textOrder->clearFont("CHRSELFONT03", _plNo, 10);
-        _textOrder->clearFont("CHRSELFONT04", _plNo, 11);
-        _textOrder->clearFont("CHRSELFONT04", _plNo, 1);
-        _textOrder->clearFont("CHRSELFONT05", _plNo, 2);
-        _textOrder->clearFont("CHRSELFONT05", _plNo, 12);
-        _textOrder->clearFont("CHRSELFONT05", _plNo, 3);
-        _textOrder->clearFont("CHRSELFONT05", _plNo, 13);
+        _textOrder->clearFont("CHRSELFONT03", _plNo, LOWER_NAME);
+        _textOrder->clearFont("CHRSELFONT04", _plNo, LOWER_KIND);
+        _textOrder->clearFont("CHRSELFONT04", _plNo, LOWER_LEVEL);
+        _textOrder->clearFont("CHRSELFONT05", _plNo, LOWER_HP);
+        _textOrder->clearFont("CHRSELFONT05", _plNo, LOWER_MAX_HP);
+        _textOrder->clearFont("CHRSELFONT05", _plNo, LOWER_MP);
+        _textOrder->clearFont("CHRSELFONT05", _plNo, LOWER_MAX_MP);
         return;
     }
-    _textOrder->publishLineListOnly(playerMessage(_plNo, LOAD_MSG_CHECK_NO_DATA));
+    _textOrder->clearIdLines(playerMessage(_plNo, LOAD_MSG_CHECK_NO_DATA));
 }
 
 /* Each request ends with _isEnd set and the state back to idle; Update returns _isEnd. */
@@ -1827,13 +1828,13 @@ bool beNDMWLoadIntf2DegiState::update() {
                 CloseWindow(this, "j_digifacewin", "SQ_CLOSE");
                 if (_isUseData == 1) {
                     switch (_closeKind) {
-                    case 0:
+                    case CLOSE_PLAIN:
                         CloseWindow(this, "j_mainstatuswin", "SQ_CLOSE");
                         break;
-                    case 1:
+                    case CLOSE_CONFIRMED:
                         CloseWindow(this, "j_mainstatuswin", "SQ_LINEON00");
                         break;
-                    case 2:
+                    case CLOSE_CANCELLED:
                         CloseWindow(this, "j_mainstatuswin", "SQ_CANCEL");
                         break;
                     }
@@ -1890,10 +1891,10 @@ enum SelectionStep {
 static inline int PlayerTextId(int player, int token) { return (player << 16) | token; }
 static inline int UnusedAreaTextId(int player, int area) { return (player << 16) | LOAD_MSG_AREA_1_NO_DATA | area; }
 
-/* _st0.._st3 hold the step of each nesting level of the selector's routines; a routine runs at one
- * level, and storing its step resets every deeper level. */
-/* matching construct: the step comes back through a reference; returned by value it changes its
- * stack slot in showAccessPlayers (16 words). */
+/* Reads the step a routine is at. The routines of the choice of an area call one another, each one level deeper, and every
+ * level has a field of its own for its step: _st0 to _st3. The caller says which level it is. StoreStep sets the step, and
+ * with it every deeper level starts anew.
+ * matching construct: returned by value instead of through `step`, 16 words of showAccessPlayers differ */
 static inline void LoadStep(beNDMWLoadIntf2DataSelIntf *self, int level, int &step) {
     switch (level) {
     default: step = self->_st0; break;
@@ -2095,7 +2096,7 @@ bool beNDMWLoadIntf2DataSelIntf::openSaveArea(int level) {
                 if (data->_isUse == 1) {
                     igSmartPointer<beUnicodeObj> name(beUnicodeObj::_instantiateRefFromPool(userPool(this)));
                     SetAreaName(name, data);
-                    textOrder->configureUnicode("CHRSELFONT08", _plNo, area, name.p, 1, 0);
+                    textOrder->configureUnicode("CHRSELFONT08", _plNo, area, name.p, TEXT_CENTER, TEXT_COLOR_DEFAULT);
                 } else {
                     data->_isUse = 0;
                     textOrder->publishIdLines(UnusedAreaTextId(_plNo, area), 0);
@@ -2236,10 +2237,10 @@ bool beNDMWLoadIntf2DataSelIntf::closeAll(int level) {
     case 0:
         CloseSaveAreaWindows(this, models, textOrder);
         if (_isUpStatWin == 1) {
-            StatusWindowOf(statusCtrl, kUpperStatus)->requestClose(0);
+            StatusWindowOf(statusCtrl, kUpperStatus)->requestClose(CLOSE_PLAIN);
         }
         if (_isDownStatWin == 1) {
-            StatusWindowOf(statusCtrl, kLowerStatus)->requestClose(0);
+            StatusWindowOf(statusCtrl, kLowerStatus)->requestClose(CLOSE_PLAIN);
         }
         if (_isSelCur == 1) {
             models->close(_plNo, "j_saveareacursorr", "SQ_CLOSE", 1);
@@ -2309,7 +2310,7 @@ bool beNDMWLoadIntf2DataSelIntf::restoreSaveArea(int level) {
     LoadStep(this, level, step);
     switch (step) {
     case 0:
-        StatusWindowOf(statusCtrl, kLowerStatus)->requestClose(0);
+        StatusWindowOf(statusCtrl, kLowerStatus)->requestClose(CLOSE_PLAIN);
         _isDownStatWin = 0;
         step++;
         break;
@@ -2331,7 +2332,7 @@ bool beNDMWLoadIntf2DataSelIntf::restoreSaveArea(int level) {
                 if (data->_isUse == 1) {
                     igSmartPointer<beUnicodeObj> name(beUnicodeObj::_instantiateRefFromPool(userPool(this)));
                     SetAreaName(name, data);
-                    textOrder->configureUnicode("CHRSELFONT08", _plNo, area, name.p, 1, 0);
+                    textOrder->configureUnicode("CHRSELFONT08", _plNo, area, name.p, TEXT_CENTER, TEXT_COLOR_DEFAULT);
                 } else {
                     textOrder->publishIdLines(UnusedAreaTextId(_plNo, area), 0);
                 }
@@ -2354,8 +2355,8 @@ bool beNDMWLoadIntf2DataSelIntf::closeStatusWindows(int level) {
     LoadStep(this, level, step);
     switch (step) {
     case 0:
-        StatusWindowOf(statusCtrl, kUpperStatus)->requestClose(0);
-        StatusWindowOf(statusCtrl, kLowerStatus)->requestClose(0);
+        StatusWindowOf(statusCtrl, kUpperStatus)->requestClose(CLOSE_PLAIN);
+        StatusWindowOf(statusCtrl, kLowerStatus)->requestClose(CLOSE_PLAIN);
         _isDownStatWin = 0;
         step++;
         _isUpStatWin = 0;
@@ -2403,7 +2404,7 @@ bool beNDMWLoadIntf2DataSelIntf::openSlotSaveArea(int level) {
                 if (data->_isUse == 1) {
                     igSmartPointer<beUnicodeObj> name(beUnicodeObj::_instantiateRefFromPool(userPool(this)));
                     SetAreaName(name, data);
-                    textOrder->configureUnicode("CHRSELFONT08", _plNo, area, name.p, 1, 0);
+                    textOrder->configureUnicode("CHRSELFONT08", _plNo, area, name.p, TEXT_CENTER, TEXT_COLOR_DEFAULT);
                 } else {
                     textOrder->publishIdLines(UnusedAreaTextId(_plNo, area), 0);
                 }
@@ -2497,7 +2498,7 @@ bool beNDMWLoadIntf2DataSelIntf::showAccessPlayers(int level) {
                 PlaySequence(models, player, g_saveAreaWindowNames[area], g_playerModelRow[row].faceSequence);
                 igSmartPointer<beUnicodeObj> name(beUnicodeObj::_instantiateRefFromPool(userPool(this)));
                 SetAreaName(name, data);
-                textOrder->configureUnicode("CHRSELFONT08", player, area, name.p, 1, 0);
+                textOrder->configureUnicode("CHRSELFONT08", player, area, name.p, TEXT_CENTER, TEXT_COLOR_DEFAULT);
             } else {
                 PlaySequence(models, player, g_saveAreaWindowNames[area], "SQ_NOOPEN");
                 textOrder->publishIdLines(UnusedAreaTextId(player, area), 0);
@@ -2521,9 +2522,6 @@ enum DiffselectPhase {
     kDiffselectOpen = 0,
     kDiffselectChoose = 1,
     kDiffselectClose = 2
-};
-/* Text ids of the Diffselect windows; the player number goes in the high half. */
-enum DiffselectText {
 };
 /* beNDMWLoadIntf2NameSel::_langID: the letter rows, the name length and the language cursor window
  * (j_namecursorjp for Japanese, j_namecursorus otherwise). */
@@ -2711,14 +2709,14 @@ bool beNDMWLoadIntf2Diffselect::update(bool usePad) {
         case 0:
             switch (_kind) {
             case kDiffselectTwoLines:
-                textOrder->publishLineListOnly((_plNo << 16) | LOAD_MSG_TWO_DIFFICULTIES);
+                textOrder->clearIdLines((_plNo << 16) | LOAD_MSG_TWO_DIFFICULTIES);
                 if (!_isCancel) {
                     if (_selectPoint == 0) comMdl->close(_plNo, "j_linewin02", "SQ_LINEON00", 1);
                     else comMdl->close(_plNo, "j_linewin02", "SQ_LINEON01", 1);
                 } else comMdl->close(_plNo, "j_linewin02", "SQ_CANCEL", 1);
                 break;
             case kDiffselectThreeLines:
-                textOrder->publishLineListOnly((_plNo << 16) | LOAD_MSG_THREE_DIFFICULTIES);
+                textOrder->clearIdLines((_plNo << 16) | LOAD_MSG_THREE_DIFFICULTIES);
                 if (!_isCancel) {
                     switch (_selectPoint) {
                     case 0: comMdl->close(_plNo, "j_linewin03", "SQ_LINEON00", 1); break;
@@ -2741,10 +2739,11 @@ bool beNDMWLoadIntf2Diffselect::update(bool usePad) {
 }
 }
 
-/* Starts a fresh name: the first character's cursor goes to the language's first letter row. */
-static inline void NameSelBeginName(beNDMWLoadIntf2NameSel *nameSel, int firstRow) {
+/* Starts a fresh name: the first character's cursor goes to the row the language begins with, hiragana, small letters or
+ * accented ones. */
+static inline void NameSelBeginName(beNDMWLoadIntf2NameSel *nameSel, int startRow) {
     if (nameSel->_nameCurPos == -1) {
-        nameSel->_enteredAt[0].tatePoint = firstRow;
+        nameSel->_enteredAt[0].tatePoint = startRow;
         nameSel->_enteredAt[0].yokoPoint = 0;
         nameSel->_enteredAt[0].yokoCurPos = 0;
         nameSel->_nameCurPos = 0;
@@ -2854,7 +2853,7 @@ void beNDMWLoadIntf2NameSel::drawColumnLetters(int clear) {
             igSmartPointer<beUnicodeObj> text(NameSelNewLetterText(this));
             text->allocateBuffer(1);
             *text.p->_buffer = g_nameEntryLetterRows[_tatePoint].letters[column];
-            _textOrder->configureUnicode("CHRSELFONT11", _ramNo, slot, text.p, 1, 0);
+            _textOrder->configureUnicode("CHRSELFONT11", _ramNo, slot, text.p, TEXT_CENTER, TEXT_COLOR_DEFAULT);
         }
     }
     }
@@ -3328,12 +3327,11 @@ enum SelSlotLayout {
     SLOT_LAYOUT_TWO_SLOTS = 0,
     SLOT_LAYOUT_MULTITAP = 1
 };
-/* beNDMWLoadIntf2SelSlot::_st0: which of open, updateSelection and close is running. */
-enum SelSlotState {
-    SELSLOT_OPEN = 0,
-    SELSLOT_SELECT = 1,
-    SELSLOT_CLOSE = 2
-};
+/* The entries under the cursor in each layout, in the order they are shown. The screen's marks for a card are two models for
+ * every player (slot 1, slot 2) and, with a multitap, one for each of its four places; slot 2 then uses the first of the two. */
+enum { ENTRY_SLOT_1, ENTRY_SLOT_2, TWO_SLOT_ENTRIES };
+enum { ENTRY_1A, ENTRY_1B, ENTRY_1C, ENTRY_1D, ENTRY_BESIDE_MULTITAP, MULTITAP_ENTRIES };
+enum { SLOT_MARKS = 2, MULTITAP_MARKS = 5 }; /* how many of these models a player has */
 static inline int SlotTextId(beNDMWLoadIntf2SelSlot *self, int token) { return (self->_ramNo << 16) | token; }
 static inline beNDMWLoadIntf2ComMdlCtrl *ModelCtrl(beNDMWLoadIntf2SelSlot *self) { return self->_comMdlCtrl; }
 static inline beNDMWMcSlotList *McSlots(beNDMWLoadCtrl2CommonIntf *common) { return McUtil(common)->_slot.p; }
@@ -3367,7 +3365,8 @@ static inline void OpenCursor(beNDMWLoadIntf2SelSlot *self, SlotCursorEntry *ent
     ModelCtrl(self)->startAt(self->_ramNo, "j_slotcursor", entries[self->_selPoint].sequence, ModelCtrl(self)->_pos, 1);
 }
 
-/* Sets the "no memory card" line for the card under the cursor. */
+/* Writes "no memory card" under the slots when the slot under the cursor is empty, or clears that line, and notes which of
+ * the two holds in _mcStat (1 with a card). */
 static inline void ShowNoCardText(beNDMWLoadIntf2SelSlot *self, beNDMWLoadCtrl2CommonIntf *common, SlotCursorEntry *entries, beNDMWLoadIntf2TextOrder *textOrder) {
     beNDMWMcSlotList *slots = McSlots(common);
     if (McSlotAt(slots, entries[self->_selPoint].mcSlot)->_isConnect != 1) {
@@ -3375,7 +3374,7 @@ static inline void ShowNoCardText(beNDMWLoadIntf2SelSlot *self, beNDMWLoadCtrl2C
         textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_EMPTY), 0);
     } else {
         self->_mcStat = 1;
-        textOrder->publishLineListOnly(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_EMPTY));
+        textOrder->clearIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_EMPTY));
     }
 }
 
@@ -3387,7 +3386,7 @@ static inline void RefreshNoCardText(beNDMWLoadIntf2SelSlot *self, beNDMWLoadCtr
         slots = McSlots(common);
         if (McSlotAt(slots, entries[self->_selPoint].mcSlot)->_isConnect == 1) {
             self->_mcStat = 1;
-            textOrder->publishLineListOnly(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_EMPTY));
+            textOrder->clearIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_EMPTY));
         }
     } else {
         slots = McSlots(common);
@@ -3401,10 +3400,10 @@ static inline void RefreshNoCardText(beNDMWLoadIntf2SelSlot *self, beNDMWLoadCtr
 /* Publishes the name line of the entry under the cursor. */
 static inline void ShowTwoSlotName(beNDMWLoadIntf2SelSlot *self, beNDMWLoadIntf2TextOrder *textOrder) {
     switch (self->_selPoint) {
-    case 0:
+    case ENTRY_SLOT_1:
         textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_1), 0);
         break;
-    case 1:
+    case ENTRY_SLOT_2:
         textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_2), 0);
         break;
     }
@@ -3412,19 +3411,19 @@ static inline void ShowTwoSlotName(beNDMWLoadIntf2SelSlot *self, beNDMWLoadIntf2
 
 static inline void ShowMultitapName(beNDMWLoadIntf2SelSlot *self, beNDMWLoadIntf2TextOrder *textOrder) {
     switch (self->_selPoint) {
-    case 0:
+    case ENTRY_1A:
         textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_1A), 0);
         break;
-    case 1:
+    case ENTRY_1B:
         textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_1B), 0);
         break;
-    case 2:
+    case ENTRY_1C:
         textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_1C), 0);
         break;
-    case 3:
+    case ENTRY_1D:
         textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_1D), 0);
         break;
-    case 4:
+    case ENTRY_BESIDE_MULTITAP:
         textOrder->publishIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_2), 0);
         break;
     }
@@ -3433,6 +3432,65 @@ static inline void ShowMultitapName(beNDMWLoadIntf2SelSlot *self, beNDMWLoadIntf
 static inline void PlayCursor(beNDMWLoadIntf2SelSlot *self, const char *sequence, bool wait) {
     ModelCtrl(self)->play(self->_ramNo, "j_slotcursor", sequence, wait);
 }
+
+/* Shows or hides the mark of an entry's card. Macros: as inline functions what they call stays a call. */
+#define SHOW_TWO_SLOT_MARK(entry) \
+    switch (entry) { \
+    case ENTRY_SLOT_1: \
+        ShowMark(this, SLOT_MARKS, 0, "j_slotmark02", "SQ_OPEN01"); \
+        break; \
+    case ENTRY_SLOT_2: \
+        ShowMark(this, SLOT_MARKS, 1, "j_slotmark02", "SQ_OPEN02"); \
+        break; \
+    }
+
+#define HIDE_TWO_SLOT_MARK(entry) \
+    switch (entry) { \
+    case ENTRY_SLOT_1: \
+        HideMark(this, SLOT_MARKS, 0, "j_slotmark02"); \
+        break; \
+    case ENTRY_SLOT_2: \
+        HideMark(this, SLOT_MARKS, 1, "j_slotmark02"); \
+        break; \
+    }
+
+#define SHOW_MULTITAP_MARK(entry) \
+    switch (entry) { \
+    case ENTRY_1A: \
+        ShowMark(this, MULTITAP_MARKS, 0, "j_slotmark01", "SQ_OPEN1A"); \
+        break; \
+    case ENTRY_1B: \
+        ShowMark(this, MULTITAP_MARKS, 1, "j_slotmark01", "SQ_OPEN1B"); \
+        break; \
+    case ENTRY_1C: \
+        ShowMark(this, MULTITAP_MARKS, 2, "j_slotmark01", "SQ_OPEN1C"); \
+        break; \
+    case ENTRY_1D: \
+        ShowMark(this, MULTITAP_MARKS, 3, "j_slotmark01", "SQ_OPEN1D"); \
+        break; \
+    case ENTRY_BESIDE_MULTITAP: \
+        ShowMark(this, SLOT_MARKS, 0, "j_slotmark02", "SQ_OPEN02"); \
+        break; \
+    }
+
+#define HIDE_MULTITAP_MARK(entry) \
+    switch (entry) { \
+    case ENTRY_1A: \
+        HideMark(this, MULTITAP_MARKS, 0, "j_slotmark01"); \
+        break; \
+    case ENTRY_1B: \
+        HideMark(this, MULTITAP_MARKS, 1, "j_slotmark01"); \
+        break; \
+    case ENTRY_1C: \
+        HideMark(this, MULTITAP_MARKS, 2, "j_slotmark01"); \
+        break; \
+    case ENTRY_1D: \
+        HideMark(this, MULTITAP_MARKS, 3, "j_slotmark01"); \
+        break; \
+    case ENTRY_BESIDE_MULTITAP: \
+        HideMark(this, SLOT_MARKS, 0, "j_slotmark02"); \
+        break; \
+    }
 
 namespace Gap {
 namespace Bec {
@@ -3446,27 +3504,36 @@ void beNDMWLoadIntf2SelSlot::reset() {
     setState(this, 0);
 }
 
-/* Only the PS2 screen is built into this executable: the GameCube and Xbox cases of this class do nothing. */
+/* Only the PS2 screen is built into this executable: the GameCube and Xbox cases set the size of the list here and do nothing
+ * in the other functions of this class. */
 void beNDMWLoadIntf2SelSlot::init() {
     beNDMWLoadCtrl2CommonIntf *common = _commonIntf;
     reset();
     _selPoint = 0;
     switch (common->_kindHard) {
     case HARDWARE_PS2:
-        _selMax = 5;
+        _selMax = PS2_CARD_SLOTS;
         _kindHard = HARDWARE_PS2;
         break;
     case HARDWARE_GAMECUBE:
-        _selMax = 2;
+        _selMax = GAMECUBE_CARD_SLOTS;
         _kindHard = HARDWARE_GAMECUBE;
         break;
     case HARDWARE_XBOX:
-        _selMax = 9;
+        _selMax = XBOX_CARD_SLOTS;
         _kindHard = HARDWARE_XBOX;
         break;
     }
 }
 
+/* The steps of opening, of the choice, and of closing. */
+enum { OPEN_WINDOWS, OPEN_CURSOR, OPEN_WAIT };
+enum { SELECT_INPUT, SELECT_MOVING, SELECT_CHOSEN };
+enum { CLOSE_WINDOWS, CLOSE_WAIT };
+
+/* Opens the choice of a memory card slot, with the cursor on entry `selPoint` or, for -1, where it was: first the windows,
+ * laid out for a multitap when one is there, then the cursor, the marks of the slots with a card and the texts. Returns
+ * whether all of it is open; to be called each frame until then. */
 bool beNDMWLoadIntf2SelSlot::open(int selPoint) {
     if (_st0 != SELSLOT_OPEN) {
         return 0;
@@ -3477,7 +3544,7 @@ bool beNDMWLoadIntf2SelSlot::open(int selPoint) {
     case HARDWARE_PS2:
     default:
         switch (_st1) {
-        case 0:
+        case OPEN_WINDOWS:
             if (selPoint != -1) {
                 _selPoint = selPoint;
             }
@@ -3492,21 +3559,14 @@ bool beNDMWLoadIntf2SelSlot::open(int selPoint) {
             _isReOpenReq = 0;
             nextStep(this);
             break;
-        case 1:
+        case OPEN_CURSOR:
             if (ModelCtrl(this)->isOpenQueueEmpty() == 1) {
                 if (_mode == SLOT_LAYOUT_TWO_SLOTS) {
                     SlotCursorEntry *entries = g_slotModeSelectSeqs;
                     OpenCursor(this, entries);
-                    for (int entry = 0; entry < 2; entry++) {
+                    for (int entry = 0; entry < TWO_SLOT_ENTRIES; entry++) {
                         if (McSlotAt(McSlots(common), entries[entry].mcSlot)->_isConnect == 1) {
-                            switch (entry) {
-                            case 0:
-                                ShowMark(this, 2, 0, "j_slotmark02", "SQ_OPEN01");
-                                break;
-                            case 1:
-                                ShowMark(this, 2, 1, "j_slotmark02", "SQ_OPEN02");
-                                break;
-                            }
+                            SHOW_TWO_SLOT_MARK(entry)
                         }
                     }
                     beNDMWLoadIntf2TextOrder *textOrder = _textOrder;
@@ -3517,25 +3577,9 @@ bool beNDMWLoadIntf2SelSlot::open(int selPoint) {
                 } else {
                     SlotCursorEntry *entries = g_slotMarkSelectSeqs;
                     OpenCursor(this, entries);
-                    for (int entry = 0; entry < 5; entry++) {
+                    for (int entry = 0; entry < MULTITAP_ENTRIES; entry++) {
                         if (McSlotAt(McSlots(common), entries[entry].mcSlot)->_isConnect == 1) {
-                            switch (entry) {
-                            case 0:
-                                ShowMark(this, 5, 0, "j_slotmark01", "SQ_OPEN1A");
-                                break;
-                            case 1:
-                                ShowMark(this, 5, 1, "j_slotmark01", "SQ_OPEN1B");
-                                break;
-                            case 2:
-                                ShowMark(this, 5, 2, "j_slotmark01", "SQ_OPEN1C");
-                                break;
-                            case 3:
-                                ShowMark(this, 5, 3, "j_slotmark01", "SQ_OPEN1D");
-                                break;
-                            case 4:
-                                ShowMark(this, 2, 0, "j_slotmark02", "SQ_OPEN02");
-                                break;
-                            }
+                            SHOW_MULTITAP_MARK(entry)
                         }
                     }
                     beNDMWLoadIntf2TextOrder *textOrder = _textOrder;
@@ -3546,7 +3590,7 @@ bool beNDMWLoadIntf2SelSlot::open(int selPoint) {
                 }
             }
             break;
-        case 2:
+        case OPEN_WAIT:
             if (ModelCtrl(this)->isOpenQueueEmpty() == 1) {
                 _isOpen = 1;
                 nextState(this);
@@ -3570,14 +3614,14 @@ static inline void ConfirmSlot(beNDMWLoadIntf2SelSlot *self, beNDMWLoadCtrl2Comm
         common->giveCtrlTo(self->_ramNo);
         self->_mcSelPoint = entries[self->_selPoint].mcSlot;
         PlayCursor(self, "SQ_ON", 1);
-        setStep(self, 2);
+        setStep(self, SELECT_CHOSEN);
     }
 }
 
 static inline void CancelSelection(beNDMWLoadIntf2SelSlot *self) {
     self->_isCansel = 1;
     PlayCursor(self, "SQ_CANCEL", 1);
-    setStep(self, 2);
+    setStep(self, SELECT_CHOSEN);
 }
 
 static inline void MoveCursorTo(beNDMWLoadIntf2SelSlot *self, int selPoint) {
@@ -3591,6 +3635,11 @@ static inline void MoveCursorTo(beNDMWLoadIntf2SelSlot *self, int selPoint) {
 namespace Gap {
 namespace Bec {
 
+/* A frame of the choice: follows cards and multitap as they come and go, and with `usePad` moves the cursor, takes a slot or
+ * cancels. Returns whether the choice is over: _isSelect with the card in _mcSelPoint, _isCansel, or _isReOpenReq when the
+ * screen has to open anew in the other layout. Without `checkDone` it also runs in another state
+ * than SELSLOT_SELECT and after a slot was taken; the one caller that does so leaves out the pad as well, so that the marks go
+ * on following the cards. */
 bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
     beNDMWLoadCtrl2CommonIntf *common;
     int trigger;
@@ -3631,25 +3680,11 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
     default: {
         if (_mode == SLOT_LAYOUT_TWO_SLOTS) {
             entries = g_slotModeSelectSeqs;
-            for (entry = 0, cursor = entries; entry < 2; entry++, cursor++) {
+            for (entry = 0, cursor = entries; entry < TWO_SLOT_ENTRIES; entry++, cursor++) {
                 if (McSlotAt(McSlots(common), cursor->mcSlot)->_isConnect == 1) {
-                    switch (entry) {
-                    case 0:
-                        ShowMark(this, 2, 0, "j_slotmark02", "SQ_OPEN01");
-                        break;
-                    case 1:
-                        ShowMark(this, 2, 1, "j_slotmark02", "SQ_OPEN02");
-                        break;
-                    }
+                    SHOW_TWO_SLOT_MARK(entry)
                 } else {
-                    switch (entry) {
-                    case 0:
-                        HideMark(this, 2, 0, "j_slotmark02");
-                        break;
-                    case 1:
-                        HideMark(this, 2, 1, "j_slotmark02");
-                        break;
-                    }
+                    HIDE_TWO_SLOT_MARK(entry)
                 }
             }
             RefreshNoCardText(this, common, entries);
@@ -3662,43 +3697,11 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
             }
         } else {
             entries = g_slotMarkSelectSeqs;
-            for (entry = 0, cursor = entries; entry < 5; entry++, cursor++) {
+            for (entry = 0, cursor = entries; entry < MULTITAP_ENTRIES; entry++, cursor++) {
                 if (McSlotAt(McSlots(common), cursor->mcSlot)->_isConnect == 1) {
-                    switch (entry) {
-                    case 0:
-                        ShowMark(this, 5, 0, "j_slotmark01", "SQ_OPEN1A");
-                        break;
-                    case 1:
-                        ShowMark(this, 5, 1, "j_slotmark01", "SQ_OPEN1B");
-                        break;
-                    case 2:
-                        ShowMark(this, 5, 2, "j_slotmark01", "SQ_OPEN1C");
-                        break;
-                    case 3:
-                        ShowMark(this, 5, 3, "j_slotmark01", "SQ_OPEN1D");
-                        break;
-                    case 4:
-                        ShowMark(this, 2, 0, "j_slotmark02", "SQ_OPEN02");
-                        break;
-                    }
+                    SHOW_MULTITAP_MARK(entry)
                 } else {
-                    switch (entry) {
-                    case 0:
-                        HideMark(this, 5, 0, "j_slotmark01");
-                        break;
-                    case 1:
-                        HideMark(this, 5, 1, "j_slotmark01");
-                        break;
-                    case 2:
-                        HideMark(this, 5, 2, "j_slotmark01");
-                        break;
-                    case 3:
-                        HideMark(this, 5, 3, "j_slotmark01");
-                        break;
-                    case 4:
-                        HideMark(this, 2, 0, "j_slotmark02");
-                        break;
-                    }
+                    HIDE_MULTITAP_MARK(entry)
                 }
             }
             /* the multitap was pulled out: reopen the screen in the two-slot layout */
@@ -3711,12 +3714,12 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
             RefreshNoCardText(this, common, entries);
         }
         switch (_st1) {
-        case 0:
+        case SELECT_INPUT:
             if (_mode == SLOT_LAYOUT_TWO_SLOTS) {
                 if (up) {
-                    MoveCursorTo(this, 0);
+                    MoveCursorTo(this, ENTRY_SLOT_1);
                 } else if (down) {
-                    MoveCursorTo(this, 1);
+                    MoveCursorTo(this, ENTRY_SLOT_2);
                 } else if (trigger & PAD_CROSS) {
                     ConfirmSlot(this, common, entries);
                 } else if (trigger & PAD_CIRCLE) {
@@ -3742,7 +3745,7 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
                         nextStep(this);
                     }
                 } else if (left) {
-                    _selPoint = _selPoint - 1;
+                    _selPoint--;
                     if (_selPoint < 0) {
                         _selPoint = 0;
                     } else {
@@ -3752,7 +3755,7 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
                 }
             }
             break;
-        case 1:
+        case SELECT_MOVING:
             if (ModelCtrl(this)->isOpenQueueEmpty() == 1) {
                 PlayCursor(this, entries[_selPoint].sequence, 0);
                 beNDMWLoadIntf2TextOrder *textOrder = _textOrder;
@@ -3762,10 +3765,10 @@ bool beNDMWLoadIntf2SelSlot::updateSelection(bool usePad, bool checkDone) {
                     ShowMultitapName(this, textOrder);
                 }
                 RefreshNoCardText(this, common, entries);
-                setStep(this, 0);
+                setStep(this, SELECT_INPUT);
             }
             break;
-        case 2:
+        case SELECT_CHOSEN:
             if (ModelCtrl(this)->isOpenQueueEmpty() == 1) {
                 PlayCursor(this, entries[_selPoint].sequence, 0);
                 _isSelect = 1;
@@ -3806,14 +3809,15 @@ static inline void CloseSlotWindows(beNDMWLoadIntf2SelSlot *self) {
     ModelCtrl(self)->close(self->_ramNo, "j_slotcursor", "SQ_CLOSE", 1);
     ModelCtrl(self)->close(self->_ramNo, "j_memoryiconwin", "SQ_CLOSE", 1);
     beNDMWLoadIntf2TextOrder *textOrder = self->_textOrder;
-    textOrder->publishLineListOnly(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_NAMES));
-    textOrder->publishLineListOnly(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_1));
-    textOrder->publishLineListOnly(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_EMPTY));
+    textOrder->clearIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_NAMES));
+    textOrder->clearIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_1));
+    textOrder->clearIdLines(SlotTextId(self, CARD_MSG_PS2 | CARD_MSG_SLOT_EMPTY));
 }
 
 namespace Gap {
 namespace Bec {
 
+/* Closes the windows, the cursor and all marks; returns whether all of it is gone. */
 bool beNDMWLoadIntf2SelSlot::close() {
     if (_st0 != SELSLOT_CLOSE) return 0;
     if (_isEnd == 1) return 1;
@@ -3821,44 +3825,21 @@ bool beNDMWLoadIntf2SelSlot::close() {
     case HARDWARE_PS2:
     default:
         switch (_st1) {
-        case 0:
+        case CLOSE_WINDOWS:
             if (_mode == SLOT_LAYOUT_TWO_SLOTS) {
                 CloseSlotWindows(this);
-                for (int entry = 0; entry < 2; entry++) {
-                    switch (entry) {
-                    case 0:
-                        HideMark(this, 2, 0, "j_slotmark02");
-                        break;
-                    case 1:
-                        HideMark(this, 2, 1, "j_slotmark02");
-                        break;
-                    }
+                for (int entry = 0; entry < TWO_SLOT_ENTRIES; entry++) {
+                    HIDE_TWO_SLOT_MARK(entry)
                 }
             } else {
                 CloseSlotWindows(this);
-                for (int entry = 0; entry < 5; entry++) {
-                    switch (entry) {
-                    case 0:
-                        HideMark(this, 5, 0, "j_slotmark01");
-                        break;
-                    case 1:
-                        HideMark(this, 5, 1, "j_slotmark01");
-                        break;
-                    case 2:
-                        HideMark(this, 5, 2, "j_slotmark01");
-                        break;
-                    case 3:
-                        HideMark(this, 5, 3, "j_slotmark01");
-                        break;
-                    case 4:
-                        HideMark(this, 2, 0, "j_slotmark02");
-                        break;
-                    }
+                for (int entry = 0; entry < MULTITAP_ENTRIES; entry++) {
+                    HIDE_MULTITAP_MARK(entry)
                 }
             }
             nextStep(this);
             break;
-        case 1:
+        case CLOSE_WAIT:
             if (ModelCtrl(this)->isCloseQueueEmpty() == 1) {
                 _isEnd = 1;
                 nextStep(this);
@@ -3882,71 +3863,25 @@ void beNDMWLoadIntf2SelSlot::refreshSlotMarks(int lostEntry) {
     default: {
         if (_mode == SLOT_LAYOUT_TWO_SLOTS) {
             entries = g_slotModeSelectSeqs;
-            for (int entry = 0; entry < 2; entry++) {
+            for (int entry = 0; entry < TWO_SLOT_ENTRIES; entry++) {
                 bool connected = McSlotAt(McSlots(common), entries[entry].mcSlot)->_isConnect;
                 if (lostEntry == entry) connected = 0;
                 if (connected == 1) {
-                    switch (entry) {
-                    case 0:
-                        ShowMark(this, 2, 0, "j_slotmark02", "SQ_OPEN01");
-                        break;
-                    case 1:
-                        ShowMark(this, 2, 1, "j_slotmark02", "SQ_OPEN02");
-                        break;
-                    }
+                    SHOW_TWO_SLOT_MARK(entry)
                 } else {
-                    switch (entry) {
-                    case 0:
-                        HideMark(this, 2, 0, "j_slotmark02");
-                        break;
-                    case 1:
-                        HideMark(this, 2, 1, "j_slotmark02");
-                        break;
-                    }
+                    HIDE_TWO_SLOT_MARK(entry)
                 }
             }
             RefreshNoCardText(this, common, entries);
         } else {
             entries = g_slotMarkSelectSeqs;
-            for (int entry = 0; entry < 5; entry++) {
+            for (int entry = 0; entry < MULTITAP_ENTRIES; entry++) {
                 bool connected = McSlotAt(McSlots(common), entries[entry].mcSlot)->_isConnect;
                 if (lostEntry == entry) connected = 0;
                 if (connected == 1) {
-                    switch (entry) {
-                    case 0:
-                        ShowMark(this, 5, 0, "j_slotmark01", "SQ_OPEN1A");
-                        break;
-                    case 1:
-                        ShowMark(this, 5, 1, "j_slotmark01", "SQ_OPEN1B");
-                        break;
-                    case 2:
-                        ShowMark(this, 5, 2, "j_slotmark01", "SQ_OPEN1C");
-                        break;
-                    case 3:
-                        ShowMark(this, 5, 3, "j_slotmark01", "SQ_OPEN1D");
-                        break;
-                    case 4:
-                        ShowMark(this, 2, 0, "j_slotmark02", "SQ_OPEN02");
-                        break;
-                    }
+                    SHOW_MULTITAP_MARK(entry)
                 } else {
-                    switch (entry) {
-                    case 0:
-                        HideMark(this, 5, 0, "j_slotmark01");
-                        break;
-                    case 1:
-                        HideMark(this, 5, 1, "j_slotmark01");
-                        break;
-                    case 2:
-                        HideMark(this, 5, 2, "j_slotmark01");
-                        break;
-                    case 3:
-                        HideMark(this, 5, 3, "j_slotmark01");
-                        break;
-                    case 4:
-                        HideMark(this, 2, 0, "j_slotmark02");
-                        break;
-                    }
+                    HIDE_MULTITAP_MARK(entry)
                 }
             }
             RefreshNoCardText(this, common, entries);
@@ -3961,7 +3896,6 @@ void beNDMWLoadIntf2SelSlot::refreshSlotMarks(int lostEntry) {
 }
 }
 
-#include "dw4/core/igobject_release.h"
 
 
 namespace Gap {
@@ -3969,7 +3903,7 @@ namespace Bec {
 
 /* Asks the MODELCTRL receivers named (infoName, ramNo) to "GENERATE", then sends them `openSQ`. When
  * `recordOpen` is 1 the request (ram number and the pooled names) is also queued on the open list,
- * which Poll empties once the model is in that sequence. */
+ * which poll empties once the model has left that sequence. */
 void beNDMWLoadIntf2ComMdlCtrl::start(int ramNo, const char *infoName, const char *openSQ, bool recordOpen) {
 
     _messenger->sendNamed("MODELCTRL", infoName, ramNo, "GENERATE");
@@ -4021,7 +3955,7 @@ bool beNDMWLoadIntf2ComMdlCtrl::isSequence(int ramNo, const char *infoName, cons
     return _messenger->getBool(0);
 }
 
-/* True once every queued opening sequence has started. */
+/* True once no queued opening sequence is left: every model has left its own. */
 bool beNDMWLoadIntf2ComMdlCtrl::isOpenQueueEmpty() {
     return _openDataList.p->_count <= 0;
 }
@@ -4051,8 +3985,8 @@ bool beNDMWLoadIntf2ComMdlCtrl::isCloseQueueEmpty() {
     return _closeDataList.p->_count <= 0;
 }
 
-/* Retires queued requests from the newest back: open requests whose model has reached its
- * sequence, then close requests whose model has stopped; each pass stops at the first request
+/* Retires queued requests from the newest back: open requests whose model has left its
+ * opening sequence, then close requests whose model has stopped; each pass stops at the first request
  * still pending. */
 void beNDMWLoadIntf2ComMdlCtrl::poll() {
 
@@ -4100,8 +4034,9 @@ void beNDMWLoadIntf2::onAddRam(beBaseInfoRam *ram) {
 /* Answers the messages sent to one player's load interface (`ram`, whose _ramNo is the player):
  * GENERATE builds its controller family under the info record's child list (control data, the
  * shared common interface fetched from LOADCTRL2, character maker, model control, text order,
- * slot, name, message, status, data and difficulty selectors); the rest read or set the control
- * data, and SETSELECT_DATA removes a player whose save data is not ready from the game. */
+ * slot, name, message, status, data and difficulty selectors). ISENTRY, ISRDY, ONCTRL and OFFCTRL
+ * read or set the control data, SETDIFFICULTMAX keeps the highest difficulty in this object, and
+ * SETSELECT_DATA removes a player whose save data is not ready from the game. */
 bool beNDMWLoadIntf2::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
 
     unsigned int command = _messenger->resolveEnumValue(getMessageMetaEnum(), message->_message);

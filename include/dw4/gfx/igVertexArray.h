@@ -32,7 +32,7 @@ class igVertexFormat;
 struct igComponentEditInfo;
 namespace Gap {
 namespace Gfx {
-/* 24 bytes */
+/* Vertices, an array for each component. 24 bytes. */
 class igVertexArray : public igObject {
 public:
     void **_vdata;                                 /* +8 */

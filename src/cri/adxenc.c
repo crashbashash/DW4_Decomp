@@ -16,6 +16,12 @@
 #define ADXSJE_CINF_ID 0x43494E46       /* "CINF" */
 #define ADXSJE_SFA_HDINFO 284           /* header length of a Sofdec audio stream */
 #define ADXSJE_MAX_NSMPL 0x7fff0000
+#define ADXSJE_HDR_HEAD 4               /* the mark and the length field, which the length does not count */
+#define ADXSJE_HDR_ALIGN 4
+#define ADXSJE_DEF_BPS 4
+#define ADXSJE_SCALE_LEN 2              /* a block begins with its scale */
+#define ADXSJE_CINF_HEAD 4
+#define ADXSJE_FULL_LEVEL 32767.0
 #define ADXSJE_CODE_ADPCM 3             /* the encoding of a standard ADX file */
 #define ADXSJE_VERSION 0x100
 #define ADXSJE_KEY_MASK 0x7fff
@@ -257,8 +263,8 @@ void ADXSJE_CalcLpInfo(int nch, int lp_spos, int lp_epos, int *hdrlen, int *ins_
     *ins_nsmpl = (unit - lp_spos % unit) % unit;
     nblk = (lp_spos + *ins_nsmpl) / ADX_BLK_SMPL * nch;
     body = nblk * ADX_BLK_LEN;
-    hdr = ADX_CalcHdrInfoLen(1, 0, 4, 4);
-    tail = (ADXSJE_SCT_LEN - (body + hdr + 4) % ADXSJE_SCT_LEN) % ADXSJE_SCT_LEN;
+    hdr = ADX_CalcHdrInfoLen(1, 0, ADXSJE_HDR_HEAD, ADXSJE_HDR_ALIGN);
+    tail = (ADXSJE_SCT_LEN - (body + hdr + ADXSJE_HDR_HEAD) % ADXSJE_SCT_LEN) % ADXSJE_SCT_LEN;
     *hdrlen = hdr + tail;
     *lp_sofst = adxsje_nsmpl_to_ofst(nch, *hdrlen, lp_spos + *ins_nsmpl);
     *lp_eofst = adxsje_nsmpl_to_ofst(nch, *hdrlen, lp_epos + *ins_nsmpl);
@@ -473,7 +479,7 @@ void pflt_put_sig(PredictFilt *f, int i, short input)
     }
 }
 
-/* The scale that brings the block's largest residual into 4 bits. */
+/* The scale that brings the block's largest residual into 4 bits, and the factor that brings it to full level. */
 void pflt_calc_gain(PredictFilt *f)
 {
     int needed = (f->max - 1) / ADXSJE_MAX_LEVEL + 1;
@@ -482,9 +488,9 @@ void pflt_calc_gain(PredictFilt *f)
     scale = (scale < 1) ? 1 : scale;
     f->gain = scale;
     if (f->max == 0) {
-        f->dgain = 32767.0;
+        f->dgain = ADXSJE_FULL_LEVEL;
     } else {
-        f->dgain = 32767.0 / f->max;
+        f->dgain = ADXSJE_FULL_LEVEL / f->max;
     }
 }
 
@@ -586,7 +592,7 @@ int adxsje_calc_rsig(AdxEnc *enc, int ch)
 }
 
 /* Quantizes channel ch's block: the filter residuals, scaled to 16 bits, become 4-bit levels packed big-end first into
- * enc->sdata[ch]; recon gets the dequantized samples. */
+ * enc->sdata[ch]; recon gets what the levels stand for, on the residuals' 16-bit scale. */
 void adxsje_set_rsig(AdxEnc *enc, int ch)
 {
     int nput = 0;
@@ -926,13 +932,13 @@ AdxEnc *ADXSJE_Create(int nch, SjObj **sji, SjObj *sjo)
     enc->total_encdtlen = 0;
     enc->encpos = 0;
     enc->maxencsmpl = ADXSJE_MAX_NSMPL;
-    enc->hdinfo_size = ADX_CalcHdrInfoLen(0, 0, 4, 4);
+    enc->hdinfo_size = ADX_CalcHdrInfoLen(0, 0, ADXSJE_HDR_HEAD, ADXSJE_HDR_ALIGN);
     enc->code = ADXSJE_CODE_ADPCM;
     enc->nch = nch;
     enc->sfreq = ADX_DEF_SFREQ;
-    enc->bps = 4;
+    enc->bps = ADXSJE_DEF_BPS;
     enc->blklen = ADX_BLK_LEN;
-    enc->nsmpl_blk = (enc->blklen - 2) * 8 / enc->bps;
+    enc->nsmpl_blk = (enc->blklen - ADXSJE_SCALE_LEN) * 8 / enc->bps;
     enc->encd_nsmpl = ADXSJE_MAX_NSMPL;
     enc->cof = ADX_DEF_COF;
     enc->ins_nsmpl = 0;
@@ -1134,7 +1140,7 @@ void ADXSJE_SetCommonInf(AdxEnc *enc, void *cinf, int len)
         enc->cinf_flg = 1;
         enc->cinf = cinf;
         enc->cinf_len = len;
-        enc->hdinfo_size += (len + ADXSJE_SCT_LEN - 1) / ADXSJE_SCT_LEN * ADXSJE_SCT_LEN + 4;
+        enc->hdinfo_size += (len + ADXSJE_SCT_LEN - 1) / ADXSJE_SCT_LEN * ADXSJE_SCT_LEN + ADXSJE_CINF_HEAD;
     }
 }
 

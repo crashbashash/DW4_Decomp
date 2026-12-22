@@ -12,6 +12,7 @@
 
 #define DTX_RPC_ID 0x90000200
 #define DTX_MAX_URPC 64
+#define DTX_DEF_FILL 0xAA
 #define DTX_UNCACHED 0x20000000  /* the address bit that bypasses the data cache */
 
 /* The commands of the RPC server on either side. */
@@ -45,9 +46,9 @@ struct DtxObj {
     DtxTrailer *ftr;        /* 0x14: uncached alias of dt + dtlen */
     void *trdt;             /* 0x18: the IOP's work area */
     int trlen;              /* 0x1c: the size of either */
-    DtxCbf rcvcbf;          /* 0x20: called with a block that has arrived, and to fill the next one */
+    DtxCbf rcvcbf;          /* 0x20: called with a block that has arrived */
     void *rcvcbo;           /* 0x24 */
-    DtxCbf sndcbf;          /* 0x28 */
+    DtxCbf sndcbf;          /* 0x28: called to fill the next one */
     void *sndcbo;           /* 0x2c */
     sceSifDmaData dma;      /* 0x30 */
     unsigned int dma_id;    /* 0x40 */
@@ -125,12 +126,13 @@ void dtx_def_rcvcbf(void *obj, void *buf, int size)
     dtx_def_rcvcbf_cnt++;
 }
 
+/* What a DTX sends as long as it has no callback of its own: a greeting with a count, and the rest filled up. */
 void dtx_def_sndcbf(void *obj, void *buf, int size)
 {
     int i;
 
     for (i = 0; i < size; i++) {
-        ((char *)buf)[i] = 0xAA;
+        ((char *)buf)[i] = DTX_DEF_FILL;
     }
     sprintf(buf, "Hello from EE (%d)", dtx_def_sndcbf_cnt);
     dtx_def_sndcbf_cnt++;

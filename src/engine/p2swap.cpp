@@ -16,7 +16,6 @@
 #include "dw4/p2/p2dma.h"
 #include "dw4/p2/dmaChannel.h"
 #include "dw4/p2/p2gs.h"
-#include "dw4/p2/p2packet.h"
 
 #include "dw4/p2/p2pool.h"
 #include "dw4/p2/p2semaphore.h"
@@ -127,8 +126,15 @@ static inline void p2SetXyz(p2GsXyz &xyz, short x, short y) {
     xyz.field.z = 0;
 }
 
+/* How many signals the semaphores of the swap and of the finish sequences can hold, and how many frames drawing may be ahead
+ * of the screen. */
+#define P2_SWAP_SIGNALS 5
+#define P2_NORMAL_SWAP_LATENCY 2
+
 /* The registers p2BuildDisplayPacket sets once, and those it sets for a sprite: texture and position of two corners. */
 #define P2_DISPLAY_SETUP_REGISTERS 11
+/* The doublewords ahead of the sprites: the VIF codes, the GIF tag, and a value and an address for each register. */
+#define P2_DISPLAY_SETUP_ENTRIES (2 + 2 + P2_DISPLAY_SETUP_REGISTERS * 2)
 #define P2_SPRITE_REGISTERS 4
 
 /* Builds the packet that shows a drawn frame: the frame buffer just drawn becomes the texture of sprites that cover the
@@ -223,7 +229,7 @@ void p2BuildDisplayPacket(void) {
 
     /* into all of the display buffer */
     frame.fbp = p2Display.secondBufferPage;
-    frame.fbw = p2Display.width / 64;
+    frame.fbw = p2Display.width / P2_GS_PAGE_PIXELS;
     if (p2GetDisplayFlags() & P2_DISPLAY_32_BACK_16_FRONT) {
         frame.psm = P2_PSM_CT16S;
     }
@@ -248,16 +254,15 @@ void p2BuildDisplayPacket(void) {
     p2DisplayPacket[20].tex1 = tex1;
     p2DisplayPacket[21].word = registers[8];
 
-    clamp.field.wms = 1;
-    clamp.field.wmt = 1;
+    clamp.field.wms = P2_WRAP_CLAMP;
+    clamp.field.wmt = P2_WRAP_CLAMP;
     p2DisplayPacket[22].word = clamp.word;
     p2DisplayPacket[23].word = registers[9];
     p2DisplayPacket[24].word = 0;
     p2DisplayPacket[25].word = registers[10];
-    next += 26;
+    next += P2_DISPLAY_SETUP_ENTRIES;
 
-    /* a sprite for each strip: texture and screen position of its lower left and its upper right corner. The rows of
-     * the texture run against those of the screen */
+    /* a sprite for each strip: texture and screen position of its lower left and its upper right corner */
     p2GsUvField uv;
     if (strips > 1) {
         for (int i = 0; i < strips; i++) {
@@ -310,13 +315,13 @@ void p2BuildDisplayPacket(void) {
 /* Starts frame counting and swapping. The semaphores, the predicates' names and the display packet are made only the
  * first time the display is opened. */
 void p2InitSwap(void) {
-    struct SemaParam param = { 0, 5, 0, 2, 0, 0 };
+    struct SemaParam param = { 0, P2_SWAP_SIGNALS, 0, 2, 0, 0 };
 
     if (p2FirstOpen != 0) {
-        param.maxCount = 5;
+        param.maxCount = P2_SWAP_SIGNALS;
         param.initCount = 0;
         p2FinishSema = CreateSema(&param);
-        param.maxCount = 5;
+        param.maxCount = P2_SWAP_SIGNALS;
         param.initCount = 1;
         p2SwapSema = CreateSema(&param);
         param.maxCount = 1;
@@ -338,7 +343,7 @@ void p2InitSwap(void) {
     p2FreeFinishFuncs = 0;
     p2GrowPool(P2_POOL_FINISH, &p2FreeFinishFuncs);
     p2FinishesPending = 0;
-    p2SwapLatency = 2;
+    p2SwapLatency = P2_NORMAL_SWAP_LATENCY;
     p2SwapOnVsync = 1;
     p2FrameTimeTotal = 0;
     p2PreviousFinishFuncDone = 1;
@@ -378,7 +383,8 @@ void p2SetSwapInterval(int vsyncs) {
     p2VsyncsSinceSwap = 0;
 }
 
-/* Sends the packet that switches the display to the new frame. */
+/* Sends the packet p2BuildDisplayPacket made, which copies the frame just drawn into the display buffer. It changes GS registers
+ * behind the back of the current set, so those are marked to be sent again. */
 void p2QueueDisplayPacket(void) {
     p2FlushVif1Packet();
     p2DmaTag *tag = (p2DmaTag *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
@@ -423,7 +429,7 @@ void p2SwapBuffers(void) {
             p2ReadClock(&end);
             p2WaitTimes[P2_WAIT_SWAP] += (int)(end - start);
         }
-        p2SwapLatency = 2;
+        p2SwapLatency = P2_NORMAL_SWAP_LATENCY;
         DIntr();
         p2DmaWatchFlags.busy &= ~P2_WATCH_SWAPBUFFERS;
         p2DmaWatchFlags.seen &= ~P2_WATCH_SWAPBUFFERS;

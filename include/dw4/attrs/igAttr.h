@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 12 bytes */
+/* A piece of drawing state in the scene graph, which it hands to the visual context when it is applied. 12 bytes. */
 class igAttr : public igObject {
 public:
     short _cachedAttrIndex;                        /* +8 */

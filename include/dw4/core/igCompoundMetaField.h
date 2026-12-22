@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Core {
-/* 56 bytes */
+/* A field that is a structure, with a metafield for each of its parts. 56 bytes. */
 class igCompoundMetaField : public igMetaField {
 public:
     igSmartPointer<igMetaFieldList> _fieldList;    /* +52 */

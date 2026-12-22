@@ -1,5 +1,4 @@
 #include "dw4/core/igStringRef.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/insight/igCommandLine.h"
 #include "dw4/viewer/igViewerWrapper.h"
 
@@ -20,14 +19,14 @@ igViewerWrapper::igViewerWrapper(Display::igWindow *win)
 {
     if (_window) {
         _insight->setWindow(_window);
-        Insight::igViewerDefaults *vd = Insight::igViewerDefaults::getInstance();
-        _logo = vd->showLogo && !vd->benchmark;
+        Insight::igViewerDefaults *defaults = Insight::igViewerDefaults::getInstance();
+        _logo = defaults->showLogo && !defaults->benchmark;
         Insight::igViewerDefaults::releaseInstance();
         if (_logo) {
-            igStringRef scenesCP = "Scenes done";
-            igStringRef overlaysCP = "Overlays done";
-            _insight->appendRendererDependency(scenesCP, _logoRenderer);
-            _insight->appendRendererDependency(_logoRenderer, overlaysCP);
+            igStringRef scenesDone = "Scenes done";
+            igStringRef overlaysDone = "Overlays done";
+            _insight->appendRendererDependency(scenesDone, _logoRenderer);
+            _insight->appendRendererDependency(_logoRenderer, overlaysDone);
             _insight->appendRenderer(_logoRenderer);
         }
         _insight->registerManager(_sceneInfoManager);

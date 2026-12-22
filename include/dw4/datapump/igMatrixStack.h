@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Utils {
-/* 20 bytes */
+/* A stack of matrices whose top is multiplied from the left or from the right. 20 bytes. */
 class igMatrixStack : public Utils::igTDataStack<igMatrix44f> {
 public:
     IG_OBJECT_DEFINE(igMatrixStack)

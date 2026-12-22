@@ -54,7 +54,7 @@ void igInterfaced::setSilent()
     _logInterface->_verbose = false;
 }
 
-/* Fills the interface fields of `this` from the fields of `interfaced`. */
+/* Hands the interfaces of `this` on: copies its interface fields into the same fields of `interfaced`. */
 void igInterfaced::setupInterfaced(igInterfaced *interfaced)
 {
     igSmartPointer<igIterateField> iterator = igIterateField::_instantiateRef();

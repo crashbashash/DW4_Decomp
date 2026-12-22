@@ -11,7 +11,7 @@ namespace Gap { namespace Sg { class igSimpleShader; } }
 
 namespace Gap {
 namespace Sg {
-/* 24 bytes */
+/* Makes a shader's data and processor by the shader's name. 24 bytes. */
 class igShaderFactory : public igNamedObject {
 public:
     enum FILE_CACHING_MODE { NO_CACHING, NON_PERSISTENT_CACHE, PERSISTENT_CACHE, GLOBAL_CACHE };

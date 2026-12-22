@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 16 bytes */
+/* Which button of a radio group is on. 16 bytes. */
 class igRadioGroupModel : public igModel {
 public:
     int _selected;                                 /* +12 */

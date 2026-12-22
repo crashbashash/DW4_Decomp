@@ -68,10 +68,12 @@ void adxsjd_clear(AdxSjdObj *sjd)
     sjd->fill = 0;
 }
 
+/* Takes a free decoder for the ADX data in the joint sji, which writes channel n into the ring of the joint sjo[n]. The
+ * rings have to be alike and lie one behind the other: ADXB is only told the first one and the distance to the next. */
 AdxSjdObj *ADXSJD_Create(SjObj *sji, int nch, SjObj **sjo)
 {
     AdxSjdObj *sjd;
-    SjObj *sj0 = sjo[0];
+    SjObj *first_sjo = sjo[0];
     void *buf;
     int bsize;
     int xsize;
@@ -87,9 +89,9 @@ AdxSjdObj *ADXSJD_Create(SjObj *sji, int nch, SjObj **sjo)
         return 0;
     }
     sjd = &adxsjd_obj[i];
-    buf = SJRBF_GetBufPtr(sj0);
-    bsize = SJRBF_GetBufSize(sj0) / 2;
-    xsize = SJRBF_GetXtrSize(sj0) / 2;
+    buf = SJRBF_GetBufPtr(first_sjo);
+    bsize = SJRBF_GetBufSize(first_sjo) / 2;   /* in samples, as is xsize */
+    xsize = SJRBF_GetXtrSize(first_sjo) / 2;
     sjd->adxb = ADXB_Create(nch, buf, bsize, bsize + xsize);
     if (sjd->adxb == 0) {
         return 0;

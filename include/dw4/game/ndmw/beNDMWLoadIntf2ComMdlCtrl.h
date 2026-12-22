@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Bec {
-/* Shows and removes the models of the load screens, one after the other. 40 bytes. */
+/* Starts and closes the models of the load screens, and knows which are still opening or closing. 40 bytes. */
 class beNDMWLoadIntf2ComMdlCtrl : public beBaseInfoData {
 public:
     beMessenger *_messenger;                       /* +16 */

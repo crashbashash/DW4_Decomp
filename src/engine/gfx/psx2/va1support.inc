@@ -110,7 +110,8 @@ const igVec3f *igPsx2VertexArray1_1::getNormal(unsigned int idx) const
     return (igVec3f *)_vdata[VERTEX_STREAM_NORMAL] + idx;
 }
 
-/* A PS2 colour keeps alpha in 0-128: setting halves it (rounding 255 up to 128), reading doubles it back. */
+/* A PS2 colour keeps alpha in 0-128: setting halves it (rounding 255 up to 128), reading doubles it back. From
+ * fractions, an alpha of 1 becomes 128, and one above 1 is multiplied by 127.9 instead. */
 
 void igPsx2VertexArray1_1::setColor(unsigned int idx, unsigned int abgr)
 {

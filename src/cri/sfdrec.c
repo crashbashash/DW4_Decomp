@@ -5,6 +5,7 @@
 #include "dw4/cri/uty.h"
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/sfdply.h"
+#include "dw4/cri/sfh.h"
 
 void sfsee_InitSeekInf(SfdRec *rec);
 void sfsee_InitHeadInf(SfdRec *rec);
@@ -56,6 +57,7 @@ void sfsee_InitSeekInf(SfdRec *rec) {
     rec->seekpos = -1;
 }
 
+/* Empties what the seek record has from the movie's headers; the first picture's time is `never` until it is known. */
 void sfsee_InitHeadInf(SfdRec *rec) {
     SfdRecSys *sys = &rec->sys;
     SfdRecAudio *audio = &rec->audio;
@@ -76,7 +78,7 @@ void sfsee_InitHeadInf(SfdRec *rec) {
     video->valid = 0;
     video->byteRate = 0;
     video->unit = 0;
-    SFTIM_InitTtu(&rec->video.stamp, 0x7FFFFFFF);
+    SFTIM_InitTtu(&rec->video.stamp, SFTIM_NEVER);
     audio->valid = 0;
     audio->byteRate = 0;
     audio->nch = 0;
@@ -191,8 +193,8 @@ void sfsee_ExecHeadAnaly(SfdPly *hn)
             } else {
                 byteRate = hdrByteRate;
             }
-        } else if (SFHDS_GetMuxVerNum(hn) < 108) {
-            byteRate = (sys->byteRate << 11) / 2018;
+        } else if (SFHDS_GetMuxVerNum(hn) < SFH_VERSION(1, 8)) {
+            byteRate = (sys->byteRate << 11) / 2018; /* 2048 / 2018: older movies give too low a rate */
         } else {
             byteRate = sys->byteRate;
         }
@@ -212,17 +214,18 @@ void sfsee_ExecHeadAnaly(SfdPly *hn)
     sfsee_UpdateEByteRate(hn);
 }
 
-int sfsee_IsAudioAnalyzing(SfdPly *hn, SfdRecAudio *audio, int *status)
+/* Whether the movie's audio parameters are still to come. *hasAudio: it has audio and that is played. */
+int sfsee_IsAudioAnalyzing(SfdPly *hn, SfdRecAudio *audio, int *hasAudio)
 {
-    int result;
+    int audioOn;
     if (SFTRN_IsSetup(hn, SFD_TR_AUDIO) != 0) {
-        result = SFSET_GetCond(hn, SFD_COND_AUDIO);
-        if (result == 1) {
-            *status = result;
+        audioOn = SFSET_GetCond(hn, SFD_COND_AUDIO);
+        if (audioOn == 1) {
+            *hasAudio = audioOn;
             return audio->valid == 0;
         }
     }
-    *status = 0;
+    *hasAudio = 0;
     return 0;
 }
 

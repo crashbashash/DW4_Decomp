@@ -125,6 +125,7 @@ enum CardMessageId {
 
 /* The console whose memory cards are used (_kindHard), and the sets of card messages. */
 enum SaveHardware { HARDWARE_PS2, HARDWARE_GAMECUBE, HARDWARE_XBOX };
+enum { PS2_CARD_SLOTS = 5, GAMECUBE_CARD_SLOTS = 2, XBOX_CARD_SLOTS = 9 };
 enum CardMessageSet { CARD_MSG_PS2 = 0x1000, CARD_MSG_GAMECUBE = 0x2000, CARD_MSG_XBOX = 0x3000, CARD_MSG_SET_MASK = 0xF000 };
 
 static inline int playerMessage(int player, int message) { return (player << 16) | message; }

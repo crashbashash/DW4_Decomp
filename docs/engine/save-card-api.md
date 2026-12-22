@@ -7,7 +7,7 @@ igObject subclass of `beSaveApi` (`beSvStartApi`, `beSvEndApi`, `beSvGetFreeSize
 
 | Function | Role |
 | --- | --- |
-| `start` | copy the target connection (`beSvDeliver::_targetConnect`) and platform data, clear the state words `_st0`..`_st3`, set `_result = 1` and raise `g_svCardBusy` |
+| `start` | copy the target connection (`beSvDeliver::_targetConnect`) and platform data, clear the state words `_st0`..`_st3`, set `_result = 1` and raise `g_svCardBusy`. `beSvFileMakeApi` leaves the state words alone; `beSvStartApi` lowers `g_svCardBusy`, and `beSvEndApi` does not touch it |
 | `update` | once per frame; returns 1 when finished, 0 while a card request is in flight |
 | `report` | copy `_result` into the `beSvDeliver` and set `_isEndOperat` |
 | `checksum` | the base class's: the sum, with wrap-around, of the 32-bit words after the leading checksum word, `(size - 4) / 4` of them |
@@ -57,5 +57,3 @@ and `_size`; `beSaveMemoryObj::allocate` (optionally aligned, zero-filled) and
 
 - `g_svMultitapPollSuspended` only lets a debounce that is already counting continue; what sets it
   is not identified.
-- `g_svSlotAbsent` is the value written for every connection before presence flags are copied;
-  it is 0 in the image and nothing in this unit writes it.

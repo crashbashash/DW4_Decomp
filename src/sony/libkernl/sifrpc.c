@@ -467,25 +467,27 @@ void sceSifRegisterRpc(sceSifServeData *serve, unsigned int command, sceSifRpcFu
     EIntr();
 }
 
+/* Takes a server off a queue. Returns the one that stood before it, itself if it was the first, or 0 if it was not
+ * there. */
 sceSifServeData *sceSifRemoveRpc(sceSifServeData *serve, sceSifQueueData *queue)
 {
-    sceSifServeData *s;
+    sceSifServeData *before;
 
     DIntr();
-    s = queue->link;
-    if (s == serve) {
-        queue->link = s->link;
+    before = queue->link;
+    if (before == serve) {
+        queue->link = before->link;
     } else {
-        while (s != 0) {
-            if (s->link == serve) {
-                s->link = serve->link;
+        while (before != 0) {
+            if (before->link == serve) {
+                before->link = serve->link;
                 break;
             }
-            s = s->link;
+            before = before->link;
         }
     }
     EIntr();
-    return s;
+    return before;
 }
 
 sceSifQueueData *sceSifRemoveRpcQueue(sceSifQueueData *queue)

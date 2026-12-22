@@ -10,7 +10,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 16 bytes */
+/* One track of an Enbaya animation. 16 bytes. */
 class igEnbayaTransformSource : public igTransformSource {
 public:
     int _trackId;                                  /* +8 */

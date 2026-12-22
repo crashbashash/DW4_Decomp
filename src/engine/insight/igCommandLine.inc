@@ -146,6 +146,8 @@ static inline igMemoryPool *getTemporaryPool()
     }
 }
 
+/* Every option starts with its value from DefaultFields.h; then the defaults' own command line (vd is the kit's name for the
+ * viewer's defaults) is read as if it had been given. */
 igCommandLine::igCommandLine()
 #define DEFAULT_FIELD(TYPE, NAME, VALUE, REG, CL, COMM) NAME(VALUE),
     :

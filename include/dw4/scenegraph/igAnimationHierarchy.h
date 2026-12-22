@@ -9,7 +9,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 16 bytes */
+/* The bones of a figure and which hangs on which. 16 bytes. */
 class igAnimationHierarchy : public igNamedObject {
 public:
     igVec3f *_boneTranslationArray;                /* +12 */

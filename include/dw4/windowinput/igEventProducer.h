@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Display {
-/* 8 bytes */
+/* Something that reports events when it is asked: a window, a mouse, a controller. 8 bytes. */
 class igEventProducer : public igObject {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igEventProducer)

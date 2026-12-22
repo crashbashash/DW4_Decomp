@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Bec {
-/* What a save needs on the Xbox: its image. 44 bytes. */
+/* What a save needs on the Xbox: its image, its size and two offsets of its data. 44 bytes. */
 class beSvPlatDataXbox : public beSvPlatBaseData {
 public:
     int _dataOffSet[2];                            /* +24 */

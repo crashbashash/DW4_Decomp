@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 40 bytes */
+/* The stencil test, and what it writes. 40 bytes. */
 class igStencilFunctionAttr : public igVisualAttribute {
 public:
     unsigned int _refVal;                          /* +12 */

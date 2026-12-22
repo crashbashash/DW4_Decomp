@@ -14,7 +14,8 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 96 bytes */
+/* Makes one pose from the animations that play at the same time: the states with their priorities and blends, bone by
+ * bone. 96 bytes. */
 class igAnimationCombiner : public igAnimationSystem {
 public:
     long long _animationStateTime;                 /* +16 */

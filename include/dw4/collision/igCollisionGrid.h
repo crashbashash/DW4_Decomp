@@ -11,7 +11,7 @@
 
 namespace Gap {
 namespace Collision {
-/* 76 bytes */
+/* A box divided into cells, so that only things in the same cell are tested for a collision. 76 bytes. */
 class igCollisionGrid : public igObject {
 public:
     igSmartPointer<igCollisionCellList> _cells;    /* +8 */

@@ -36,6 +36,7 @@ enum SndfTransferStatus {
 /* What the calls return below 0; the numbers overlap between the groups of calls. */
 enum SndfErr {
     SNDF_ERR_CHANNEL = -1,      /* no such channel */
+    SNDF_ERR_REFUSED = -1,      /* the queue is full, or the call does not take what it was given */
     SNDF_ERR_NO_AREA = -2,      /* banks: SNDF_SetPortSizes gave the port no room */
     SNDF_ERR_PORT_OPEN = -3,
     SNDF_ERR_NO_SIZES = -4,     /* SNDF_SetPortSizes has not been called */
@@ -43,6 +44,8 @@ enum SndfErr {
     SNDF_ERR_IOP_MEMORY = -10,
     SNDF_ERR_LOADING = -20,     /* the port still gets a bank */
     SNDF_ERR_MSG = -2,          /* messages: not one this call takes */
+    SNDF_ERR_SOUND = -2,        /* sounds: no such sound, or no slot free for one more */
+    SNDF_ERR_SEQ = -10,         /* sequences: 0 is no id */
     SNDF_ERR_MSG_BUSY = -3,
     SNDF_ERR_BUSY = -30,        /* another call is entering a command */
     SNDF_ERR_PRM = -128,

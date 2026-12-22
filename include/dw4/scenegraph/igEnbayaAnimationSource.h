@@ -9,7 +9,7 @@ class PgAnimationStream;
 struct igMatrix44f;
 namespace Gap {
 namespace Sg {
-/* 40 bytes */
+/* An animation in Enbaya's compressed format, shared by the tracks that read from it. 40 bytes. */
 class igEnbayaAnimationSource : public igObject {
 public:
     enum PLAY_MODE { REPEAT, CLAMP, BOUNCE, LOOP, OFFSET_CLAMP };

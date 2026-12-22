@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 24 bytes */
+/* Calls a function of the viewer's scene manager. 24 bytes. */
 class igViewerAction : public igAction {
 public:
     igViewerSceneInfoManager *_ref;                /* +8 */

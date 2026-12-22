@@ -49,6 +49,7 @@ void igGeometry::setFlags(int flags)
     setRenderListState(geoSet, flags);
 }
 
+/* Sets the flags given (b true) or clears them, and passes the ones for render lists on to the geometry set. */
 void igGeometry::setFlags(int flags, const bool b)
 {
     if (b) {

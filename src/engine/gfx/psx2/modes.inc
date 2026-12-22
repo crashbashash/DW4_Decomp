@@ -30,7 +30,7 @@ void igPsx2VisualContext::resetToDefault(IG_GFX_DEFAULT_STATE which) {
     igMatrix44f identity;
     identity.makeIdentity();
     setMatrixPsx2(MATRIX_STACK_TEXGEN, identity.mat[0]);
-    setRenderListMode(0);
+    setRenderListMode(0);        /* P2_DISPLAY_LIST_COPIES */
     float colorScale[4];
     colorScale[3] = 1.0f;
     colorScale[0] = P2_NEUTRAL_COLOUR_SCALE;
@@ -44,6 +44,7 @@ void igPsx2VisualContext::resetToDefault(IG_GFX_DEFAULT_STATE which) {
     setAlphaBlendingControl(0);
     setAlphaBlendingCorrection(0);
     setTextureMatrixProjectiveState(0, 0);
+    /* the GS's 4 x 4 matrix, four bits an element: what is added to a pixel by its place, -4 to 3 in three bits */
     setDitherMatrix(0x71603524 | (0x40712635LL << 32));
     setClippingType(IG_GFX_CLIPPING_TYPE_FULL_PSX2);
     setClearType(IG_GFX_CLEARRENDERDESTINATION_MULTIPLE_PSX2);
@@ -138,12 +139,12 @@ void igPsx2VisualContext::setBlendingSourceDestination(IG_GFX_BLENDING_FUNCTION 
 
 void igPsx2VisualContext::setBlendingStageFunc(IG_GFX_BLENDING_FUNCTION source, IG_GFX_BLENDING_FUNCTION destination, unsigned char blendConstant, int stage) {
     int index;
-    if (stage < 15) {
+    if (stage < LAST_TEXTURE_STAGE) {
         index = stage;
     } else {
-        index = 15;
+        index = LAST_TEXTURE_STAGE;
     }
-    if (index < 8) {
+    if (index < COUNTED_TEXTURE_STAGES) {
         if (_blendSrcMode[index] == source) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_BLEND_SOURCE_MODE_0 + index) += 1;
         }
@@ -178,13 +179,13 @@ void igPsx2VisualContext::applyBlendEquation(int stage) {
             fix = _blendConst[stage];
         }
     }
-    /* a pair of functions the GS has no equation for: the source alone, with 128 as 1 */
+    /* a pair of functions the GS has no equation for: the source alone */
     if (fix == NO_EQUATION) {
         a = BLEND_ZERO;
         d = BLEND_CS;
         b = BLEND_ZERO;
         c = BLEND_FIX;
-        fix = 128;
+        fix = BLEND_FIX_ONE;
     }
     p2SetBlendEquation(a, b, c, d, fix);
 }
@@ -368,17 +369,19 @@ bool igPsx2VisualContext::getDepthTestState() const {
     return _depthTestEnable;
 }
 
+/* Sets the depth test. The depth buffer is cleared to another value with some tests than with others, so the clear
+ * depth is worked out again. */
 void igPsx2VisualContext::setDepthTestFunction(IG_GFX_DEPTH_TEST_FUNCTION func) {
     if (_depthTestFunc == func) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_DEPTH_TEST_FUNCTION) += 1;
     }
     _depthTestFunc = func;
     updateDepthFunction();
-    /* as setClearDepth */
-    if (_depthTestFunc & 4) {
-        _uiClearDepth = (unsigned)(2147483648.0f * _clearDepth);
+    /* depths are turned round, unless the test is for greater ones (setClearDepth) */
+    if (_depthTestFunc & DEPTH_TEST_FROM_GREATER) {
+        _uiClearDepth = (unsigned)(GREATEST_CLEAR_DEPTH * _clearDepth);
     } else {
-        _uiClearDepth = (unsigned)(2147483648.0f * (1.0f - _clearDepth));
+        _uiClearDepth = (unsigned)(GREATEST_CLEAR_DEPTH * (1.0f - _clearDepth));
     }
 }
 

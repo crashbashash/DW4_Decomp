@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 24 bytes */
+/* Vertices as a list of components, each of its own type, and the stream they are drawn from. 24 bytes. */
 class igVertexArray2 : public igNamedObject {
 public:
     igSmartPointer<igObject> _internalBuffer;      /* +12 */

@@ -9,7 +9,7 @@ void M2V_SkipFrm(M2vObj *hn, SjObj *sj)
     int kind;
 
     if (M2VLIB_CheckHn(hn) != 0) {
-        M2VERR_SetCode(0, MPV_ERR_HN(0x0A));
+        M2VERR_SetCode(0, MPV_ERR_HN(MPV_FN_SKIP_FRM));
         return;
     }
     err = MPV_ERR_NO_DELIM;

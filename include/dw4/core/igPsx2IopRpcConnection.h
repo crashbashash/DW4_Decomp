@@ -9,7 +9,8 @@ struct _sif_client_data;
 
 namespace Gap {
 namespace Core {
-/* 20 bytes */
+/* The line to one server on the IOP: calls a function there, with data each way, and can wait for the answer.
+ * 20 bytes. */
 class igPsx2IopRpcConnection : public igObject {
 public:
     _sif_client_data *_sifData;                    /* +8 */

@@ -16,7 +16,8 @@ namespace Gap { namespace Sg { class igSimpleShader; } }
 
 namespace Gap {
 namespace Sg {
-/* 60 bytes */
+/* Makes shaders from text files: one says what a shader does on this platform, one which parameters it has.
+ * 60 bytes. */
 class igIniShaderFactory : public igShaderFactory {
 public:
     igStringRef _implementationName;               /* +24 */

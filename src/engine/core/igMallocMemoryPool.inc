@@ -203,17 +203,20 @@ void *igMallocMemoryPool::reallocAligned(void *ptr, unsigned int newSize, unsign
     return memoryOperation(ptr, newSize, newAlignment);
 }
 
-/* Gang allocation: one system block carries every requested block. The block starts with its own
- * byte count; each member is a GangRecord followed by a tagged header and the payload. */
+/* Allocates `n` blocks of the given sizes as one gang (GangRecord) and stores their addresses in `array`, or null in all
+ * of them. It adds up what the members take, gets one block for all, and writes each member's record, header and
+ * sentinels. More than 8 bytes of alignment would need gangAllocAligned, which always fails here.
+ * A bug of the original: with sentinels the write position moves on by them twice, since the chunk's size has them in it
+ * already, but the sum counts them once. From three members on the gang can run past its block. */
 igResult igMallocMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
 {
     int guard = 0;
     unsigned i;
     if (isUseSentinels()) {
-        guard = 12;
+        guard = GANG_SENTINEL_BYTES;
     }
     unsigned total = guard + 4;
-    if (_alignment > 8) {
+    if (_alignment > MALLOC_ALIGNMENT) {
         unsigned short *alignments = (unsigned short *)malloc((unsigned short)n * 2);
         for (i = 0; i < (unsigned short)n; i++) {
             alignments[i] = _alignment;
@@ -231,7 +234,7 @@ igResult igMallocMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
         }
         /* A member's size with its record, set in two steps: the variable then has a register
          * of its own, as in retail. */
-        unsigned entry = chunk + 12;
+        unsigned entry = chunk + GANG_MEMBER_OVERHEAD;
         entry = roundUp8(entry);
         total += entry;
     }
@@ -246,13 +249,14 @@ igResult igMallocMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
                 igArenaChunk *h;
                 _localAllocationCount += (unsigned short)n;
                 _localNetAllocationCount += (unsigned short)n;
-                block += 4;
+                block += 4; /* over the unused word */
                 if (_localNetAllocationCountHigh < _localNetAllocationCount) {
                     _localNetAllocationCountHigh = _localNetAllocationCount;
                 }
-                *(unsigned *)block = total;
+                *(unsigned *)block = total; /* the word with the byte count; the members follow */
                 first = (GangRecord *)(block + 4);
-                cursor = block + 12;
+                cursor = block + 4 + GANG_RECORD_BYTES;
+                /* The first member. */
                 first->offset = 0;
                 first->count = (unsigned short)n;
                 h = (igArenaChunk *)cursor;
@@ -260,28 +264,23 @@ igResult igMallocMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
                 array[0] = chunk2mem(h);
                 cursor += chunksize(h);
                 if (guard != 0) {
-                    ((SentinelHead *)array[0])->mark = HEAD_SENTINEL;
-                    ((SentinelHead *)array[0])->offset = sizeof(SentinelHead);
-                    array[0] = (char *)array[0] + 8;
-                    *(unsigned *)((char *)h + chunksize_signed(h) - 4) = TAIL_SENTINEL;
+                    setGangSentinels(h, array[0]);
                     cursor += guard;
                 }
+                /* The others, each with its record on a multiple of 8. */
                 for (i = 1; i < (unsigned short)n; i++) {
-                    if ((unsigned)cursor & 7) {
+                    if ((unsigned)cursor & MALLOC_ALIGN_MASK) {
                         cursor += 4;
                     }
                     ((GangRecord *)cursor)->offset = cursor - (char *)first;
                     ((GangRecord *)cursor)->count = 0;
-                    cursor += 8;
+                    cursor += GANG_RECORD_BYTES;
                     h = (igArenaChunk *)cursor;
                     initBlockHeader(this, h, guard + size[i], 0, true, false);
                     array[i] = chunk2mem(h);
                     cursor += chunksize(h);
                     if (guard != 0) {
-                        ((SentinelHead *)array[i])->mark = HEAD_SENTINEL;
-                        ((SentinelHead *)array[i])->offset = sizeof(SentinelHead);
-                        array[i] = (char *)array[i] + 8;
-                        *(unsigned *)((char *)h + chunksize_signed(h) - 4) = TAIL_SENTINEL;
+                        setGangSentinels(h, array[i]);
                         cursor += guard;
                     }
                 }
@@ -316,14 +315,15 @@ igResult igMallocMemoryPool::gangAllocAligned(int n, unsigned int *size, void **
     return g_resultFailure;
 }
 
+/* Frees all members of a gang at once: `array` begins with its first member. */
 void igMallocMemoryPool::gangFree(unsigned int n, void **array)
 {
     GangRecord *record = gangRecord(mem2chunk(*array));
     _localFreeCount += record->count;
     _localNetAllocationCount -= n;
-    unsigned int *total = (unsigned int *)record - 1;
+    unsigned int *total = (unsigned int *)record - 1; /* the gang's byte count, the second word of its block */
     /* matching construct: subtracted from the address; from the pointer it is one instruction less */
-    free((void *)((int)total - 4));
+    free((void *)((int)total - 4)); /* the block begins with the unused word before that */
 }
 
 void igMallocMemoryPool::userResetFields(bool resetPersistent)
@@ -370,11 +370,11 @@ void igMallocMemoryPool::free(void *mem)
     memoryOperation(mem, -1, _alignment);
 }
 
-/* The malloc pool's allocate / reallocate / free core: size -1 frees `block`; otherwise the block is
+/* The malloc pool's allocate / reallocate / free core: size -1 frees `oldMem`; otherwise the block is
  * (re)allocated from the system allocator, with the out-of-memory hook given a chance to make room
- * before the maximum size refuses the request. With the sentinel option every block carries a head
- * sentinel after `headBytes` of padding (the padding's size is kept in the word before it) and a
- * tail sentinel in the last word of its chunk. */
+ * before the maximum size refuses the request. With the sentinel option every block starts with
+ * `headBytes` of padding, whose last word is the head sentinel and the word before it the padding's
+ * size, and has a tail sentinel in the last word of its chunk. */
 void *igMallocMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned short alignment)
 {
     int newBytes;
@@ -416,6 +416,7 @@ void *igMallocMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sh
         oldSentinelBytes = sentinelBytes;
     }
     for (;;) {
+        /* Free. First the chunk is found behind the sentinels, which a block may have from before the option went off. */
         if (newSize == -1) {
             result = 0;
             if (oldMem != 0) {
@@ -435,7 +436,7 @@ void *igMallocMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sh
                     }
                 } else if (((SentinelHead *)oldMem)[-1].mark == HEAD_SENTINEL) {
                     int offset = ((SentinelHead *)oldMem)[-1].offset;
-                    if (offset > 0x100010) {
+                    if (offset > MAX_SENTINEL_OFFSET) {
                         if (testMessageLevel(kErrorMessages)) {
                             igReportError("igMallocMemoryPool::free(E107): Bad head sentinel off.  Offset 0x%x.", (SentinelHead *)oldMem + 1, offset);
                         }
@@ -463,7 +464,7 @@ void *igMallocMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sh
                     igReportError("igMallocMemoryPool::free(E112): Attempt to free user block 0x%08x from pool[%d] with pool[%d].", oldMem, chunk->getMemoryPoolIndex(), _poolIndex);
                 }
                 if (isFillMemory()) {
-                    memset(oldMem, 0xFD, chunk->getSize());
+                    memset(oldMem, kFreedMemoryFill, chunk->getSize());
                 }
                 if (chunk->gangMember) {
                     GangRecord *record = gangRecord(mem2chunk(oldMem));
@@ -496,6 +497,7 @@ void *igMallocMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sh
             }
             break;
         }
+        /* Over the pool's limit: the hook may make room, then all is tried again. */
         if ((unsigned int)(newSize + (int)_localNetAllocated) > _maxSize) {
             if (allocationFailure(newSize, kAllocationFailureMaxSizeExceeded) != 0) {
                 continue;
@@ -512,6 +514,8 @@ void *igMallocMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sh
             result = 0;
             break;
         }
+        /* The new block: an old one is resized by the system's allocator, or replaced by a new one when its alignment or its
+         * sentinels do not fit. */
         total = newSize + sentinelBytes;
         char *fresh;
         if (oldMem != 0) {
@@ -571,11 +575,12 @@ void *igMallocMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sh
                     }
                 }
             }
+            /* A block that moved is copied and the old one freed; the others only change the statistics. */
             if (oldMem != 0) {
                 if (moved) {
                     memcpy(fresh + headBytes, (char *)oldMem + oldHeadBytes, oldSize > newSize ? newSize : oldSize);
                     if (isFillMemory()) {
-                        memset(oldMem, 0xFD, chunk->getSize());
+                        memset(oldMem, kFreedMemoryFill, chunk->getSize());
                     }
                     if (_updateStatistics) {
                         updateUserStatistics(oldSize, oldBytes, 0);
@@ -603,7 +608,7 @@ void *igMallocMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned sh
         }
         if (result != 0 && oldMem == 0) {
             if (isFillMemory()) {
-                memset(result, 0xCD, newSize);
+                memset(result, kNewMemoryFill, newSize);
             } else if (isZeroMemory()) {
                 memset(result, 0, newSize);
             }
@@ -710,6 +715,8 @@ void igMallocMemoryPool::setMemoryPoolIndex(int index)
     _poolIndex = index;
 }
 
+/* Names another pool as the one a block belongs to, when the block's header has room for its index: the header holds half
+ * of the index, five bits of it and in the long form the rest. */
 igResult igMallocMemoryPool::setContainingMemoryPool(const void *mem, igMemoryPool *pool)
 {
     int targetIndex = pool->getMemoryPoolIndex();
@@ -718,7 +725,7 @@ igResult igMallocMemoryPool::setContainingMemoryPool(const void *mem, igMemoryPo
         int index = pool->getMemoryPoolIndex() >> 1;
         chunk->poolLow = index;
         if (chunk->extended == 1) {
-            chunk->poolHigh = index >> 5;
+            chunk->poolHigh = index >> SHORT_POOL_BITS;
         }
         return g_resultSuccess;
     }
@@ -751,6 +758,8 @@ bool igMallocMemoryPool::isActive() const
     return _isActive;
 }
 
+/* Gets a block from the system's allocator that the pool's options name. Before the chunk is a word that nothing uses: it
+ * puts the memory behind the header of one word on a multiple of 8. */
 void *igMallocMemoryPool::igMalloc_malloc(unsigned int size)
 {
     unsigned int overhead = headerBytesFor(size, (unsigned int)_poolIndex >> 1);
@@ -771,6 +780,19 @@ void *igMallocMemoryPool::igMalloc_malloc(unsigned int size)
     return 0;
 }
 
+/* Gives a block back to the system's allocator that the pool's options name. */
+static inline void giveBack(igMallocMemoryPool *pool, char *base, unsigned int size) {
+    if (pool->isPhysicalAllocator()) {
+        igSystemMemoryManager->systemFreePhysical(base, size);
+    } else if (pool->isPageAllocator()) {
+        igSystemMemoryManager->systemFreePage(base, size);
+    } else {
+        igSystemMemoryManager->systemFree(base);
+    }
+}
+
+/* Gives a block back. Its start is the unused word before the chunk; for a chunk that igMalloc_memalign moved up, the two
+ * bytes before the header say how far. */
 void igMallocMemoryPool::igMalloc_free(void *mem)
 {
     igArenaChunk *chunk = mem2chunk(mem);
@@ -779,25 +801,17 @@ void igMallocMemoryPool::igMalloc_free(void *mem)
         int off = *(unsigned short *)((char *)chunk - 2);
         char *base = (char *)chunk - off;
         size = size + ((char *)chunk - base);
-        if (isPhysicalAllocator()) {
-            igSystemMemoryManager->systemFreePhysical(base, size);
-        } else if (isPageAllocator()) {
-            igSystemMemoryManager->systemFreePage(base, size);
-        } else {
-            igSystemMemoryManager->systemFree(base);
-        }
+        giveBack(this, base, size);
     } else {
         char *base = (char *)chunk - 4;
-        if (isPhysicalAllocator()) {
-            igSystemMemoryManager->systemFreePhysical(base, size + 4);
-        } else if (isPageAllocator()) {
-            igSystemMemoryManager->systemFreePage(base, size + 4);
-        } else {
-            igSystemMemoryManager->systemFree(base);
-        }
+        giveBack(this, base, size + 4);
     }
 }
 
+/* Resizes the block of `mem` through the system's allocator. Each block of this pool has an unused word before its
+ * chunk, which makes the "4 +" in every size here. The header can grow from 4 to 12 bytes or shrink with the size; the
+ * contents then move to where the new header ends. A chunk that was moved up in its block for its alignment cannot be
+ * resized in place and is copied to a new one. */
 void *igMallocMemoryPool::igMalloc_realloc(void *mem, unsigned int newSize)
 {
     char *block;
@@ -807,18 +821,19 @@ void *igMallocMemoryPool::igMalloc_realloc(void *mem, unsigned int newSize)
     if (chunk->extended == 0) {
         kept = chunk->size;
     } else {
-        kept = chunk->size + (chunk->sizeHigh << 19);
+        kept = chunk->size + (chunk->sizeHigh << SHORT_SIZE_BITS);
     }
     unsigned int total = chunksize(chunk);
     unsigned int oldOverhead = chunkHeaderBytes(chunk);
     unsigned int pool = (unsigned int)_poolIndex >> 1;
-    if (newSize >= 0x80000 || pool >= 32) {
+    if (newSize >= SHORT_SIZE_LIMIT || pool >= SHORT_POOL_LIMIT) {
         newOverhead = 12;
     } else {
         newOverhead = 4;
     }
     char *base = (char *)chunk - 4;
     unsigned int allocationSize = newSize + (newOverhead + 4);
+    /* A header that shrinks: the contents must still fit where they are until they are moved. */
     if (newOverhead + 4 < oldOverhead + 4) {
         allocationSize += oldOverhead - newOverhead;
     }

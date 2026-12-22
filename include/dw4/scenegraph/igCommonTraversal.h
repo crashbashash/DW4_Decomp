@@ -35,7 +35,8 @@
 
 namespace Gap {
 namespace Sg {
-/* 472 bytes */
+/* The traversal that draws. It keeps the matrices and attributes in force, and hands the geometry to a sorter.
+ * 472 bytes. */
 class igCommonTraversal : public igTraversal {
 public:
     enum COMMON_TRAVERSAL_FLAG { START_BIT = 0, END_BIT = 1 };

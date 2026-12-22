@@ -28,7 +28,7 @@ static sceDmaChan *dch[DMAC_CHANNELS] = {
 
 static sceDmaEnv sceDmaCurrentEnv;
 
-/* polls before a wait gives up */
+/* polls before a wait takes too long */
 #define DMA_TIMEOUT 0x1000000
 
 /* Spins while the channel runs; when it takes too long, says so and pauses it. */
@@ -44,7 +44,10 @@ static void WaitDma(sceDmaChan *d)
     }
 }
 
-/* Spins until the channel's address passes addr, with the same timeout as WaitDma. */
+/* Spins until the channel's address reaches addr. After `limit` polls, or with 0 after as many as WaitDma, it says so
+ * and pauses the channel.
+ * A bug of the original: it does not leave the loop then. A paused channel's address stands still, so it never returns,
+ * and says so again on every turn. WaitDma is right: a pause ends what it waits for. */
 static void WatchDma(sceDmaChan *d, unsigned int addr, int limit)
 {
     int polls = limit ? limit : DMA_TIMEOUT;
@@ -179,13 +182,17 @@ unsigned int sceDmaPutStallAddr(unsigned int addr)
     return old;
 }
 
+/* The transfers below leave an address register alone that reads as all ones. None does: its lowest four bits are
+ * always 0. */
+#define ADDR_ALL_ONES 0xffffffff
+
 /* Sends the chain that starts with the tag at `tag`. */
 void sceDmaSend(sceDmaChan *d, void *tag)
 {
     unsigned int addr = CheckAddress((unsigned int)tag);
 
     WaitDma(d);
-    if (d->tadr != 0xffffffff) {
+    if (d->tadr != ADDR_ALL_ONES) {
         d->tadr = addr;
     }
     d->qwc = 0;
@@ -200,7 +207,7 @@ void sceDmaSendN(sceDmaChan *d, void *addr, int qwc)
     unsigned int madr = CheckAddress((unsigned int)addr);
 
     WaitDma(d);
-    if (d->madr != 0xffffffff) {
+    if (d->madr != ADDR_ALL_ONES) {
         d->madr = madr;
     }
     d->qwc = qwc;
@@ -215,7 +222,7 @@ void sceDmaSendI(sceDmaChan *d, void *addr, int qwc)
     unsigned int madr = CheckAddress((unsigned int)addr);
 
     WaitDma(d);
-    if (d->madr != 0xffffffff) {
+    if (d->madr != ADDR_ALL_ONES) {
         d->madr = madr;
     }
     d->qwc = qwc;
@@ -234,12 +241,13 @@ void sceDmaRecv(sceDmaChan *d)
     d->chcr.f.STR = 1;
 }
 
+/* Receives `qwc` quadwords to `addr`. */
 void sceDmaRecvN(sceDmaChan *d, void *addr, int qwc)
 {
     unsigned int madr = CheckAddress((unsigned int)addr);
 
     WaitDma(d);
-    if (d->madr != 0xffffffff) {
+    if (d->madr != ADDR_ALL_ONES) {
         d->madr = madr;
     }
     d->qwc = qwc;
@@ -248,12 +256,13 @@ void sceDmaRecvN(sceDmaChan *d, void *addr, int qwc)
     d->chcr.f.STR = 1;
 }
 
+/* Receives `qwc` quadwords in interleave mode. */
 void sceDmaRecvI(sceDmaChan *d, void *addr, int qwc)
 {
     unsigned int madr = CheckAddress((unsigned int)addr);
 
     WaitDma(d);
-    if (d->madr != 0xffffffff) {
+    if (d->madr != ADDR_ALL_ONES) {
         d->madr = madr;
     }
     d->qwc = qwc;
@@ -282,7 +291,8 @@ int sceDmaWatch(sceDmaChan *d, unsigned int addr, int mode, int limit)
     return 0;
 }
 
-/* Stops the channel with the DMAC's interrupts held, returning its control word for sceDmaRestart. */
+/* Stops the channel, with interrupts off and all channels held meanwhile; returns its control word for
+ * sceDmaRestart. */
 unsigned int sceDmaPause(sceDmaChan *d)
 {
     int intr;

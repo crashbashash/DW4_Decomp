@@ -1,5 +1,6 @@
 /* osdsrc.c - the ExecPS2 kernel patch. Linked to run at 0x80074000, where libosd.c copies it, it replaces
  * the kernel's OSD configuration calls and its ExecPS2. */
+#include "dw4/sony/libgraph.h"
 #include "dw4/sony/libkernl_patch.h"
 
 typedef unsigned int u_int;
@@ -55,17 +56,25 @@ typedef struct Tcb {
 #define CONFIG2_SIZE 128
 /* the instruction `jal function` */
 #define JAL(function) (((unsigned int)(function) >> 2 & 0x3ffffff) | 0x0c000000)
-/* the I/O processor's memory as the kernel sees it, and the word there that says where the configuration starts */
+/* The I/O processor's memory as the kernel sees it, and the word there that says where the configuration starts. The
+ * boot ROM's module EECONF puts it there in blocks of 15 bytes (ps2sdk, eeconf.c); this patch reads from the second
+ * on. */
 #define IOP_MEMORY 0xbc000000
 #define IOP_CONFIG_POINTER (*(u_char **)(IOP_MEMORY + 0x3c0))
 #define IOP_CONFIG_OFFSET 15
 
-/* a 3-bit field of SystemConfig.eegs. While it is 0, the fields at bits 40, 42 and 44 do not count. What the four
- * stand for is not known. */
+/* a 3-bit field of SystemConfig.eegs. While it is 0, the fields at bits 40, 42 and 44 do not count. ps2sdk, which
+ * wrote this patch anew (osdsrc/osd.c), has no names for the four either. A guess about the last: PMAP, a tool for
+ * repairing consoles, takes a set bit in what seems to be the same place for a PAL console (eeprom.c). */
 #define GUARD_FIELD(eegs) ((int)((eegs) >> 6) & 7)
 
 #define I_STAT ((volatile u_int *)0x1000f000)
 #define INTC_VBLANK_START 4
+/* all but two of the interrupt causes: 1, from the I/O processor (SBUS), and 13, an error of a FIFO (SFIFO). The
+ * numbers are those of ps2sdk's kernel.h. */
+#define INTC_ALL_BUT_SBUS_SFIFO 0xdffd
+/* ResetEE's units, a bit each: the DMA controller, VU1, VIF1, GIF, VU0, VIF0 and IPU (ps2sdk, kernel.h) */
+#define RESET_ALL_UNITS 0x7f
 
 void kSetOsdConfigParam(OsdConfigParam *config);
 void kGetOsdConfigParam(OsdConfigParam *config);
@@ -211,6 +220,7 @@ void kSetOsdConfigParam2(void *config, u_int size, u_int offset)
     }
 }
 
+/* Brings the hardware back to its first state for the next program, in the vertical blank that comes next. */
 static void ResetPeripherals(void)
 {
     *I_STAT = INTC_VBLANK_START;
@@ -218,10 +228,10 @@ static void ResetPeripherals(void)
     }
     *I_STAT = INTC_VBLANK_START;
     InitGs();
-    SetGsCrt(1, 2, 1);
-    InitIntc(0xdffd);
+    SetGsCrt(SCE_GS_INTERLACE, SCE_GS_NTSC, SCE_GS_FRAME);
+    InitIntc(INTC_ALL_BUT_SBUS_SFIFO);
     InitTimer();
-    ResetEE(0x7f);
+    ResetEE(RESET_ALL_UNITS);
     InitFpu();
     InitScratchPad();
 }

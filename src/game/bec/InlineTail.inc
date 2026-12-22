@@ -1,5 +1,14 @@
+/* Functions of nine classes that stand behind all others at the end of the library, away from the rest of their class. All
+ * are short and take the place of an engine class's own: mostly userInstantiate, when an object is made, and userRelease,
+ * when it goes. That fits functions written inside the class, in a header: the compiler collects those, inline as they are,
+ * and writes them out last. Hence the name of this file; the original headers are not known.
+ * Many ask for the number of instances and do nothing with it. */
 namespace Gap {
 namespace Bec {
+
+enum { DIGIT_CORNERS = 6 };
+/* The buffers of beSvPs2McImage128k and beXboxImage24k, in bytes. */
+enum { PS2_IMAGE_SIZE = 128 * 1024, XBOX_IMAGE_SIZE = 24 * 1024 };
 
 void ParticleInfo::userResetFields(bool resetPersistent) {
     igObject::userResetFields(resetPersistent);
@@ -25,11 +34,12 @@ void beLuaDataObject::userRelease() {
     igObject::userRelease();
 }
 
+/* A digit gets its six corners, those of two triangles. */
 void beNumVerData::userInstantiate(bool fromPersistentObject) {
     igObject::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
     if (fromPersistentObject == false) {
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < DIGIT_CORNERS; i++) {
             igSmartPointer<beNumVerInsideData> item = beNumVerInsideData::_instantiateRefFromPool(userPool(this));
             _verDataList->append(item);
         }
@@ -82,7 +92,7 @@ void beSvPs2McImage128k::userInstantiate(bool fromPersistentObject) {
     igObject::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
     if (fromPersistentObject == false) {
-        _data = (char *)Gap::Core::igMemory::igMalloc(0x20000);
+        _data = (char *)Gap::Core::igMemory::igMalloc(PS2_IMAGE_SIZE);
     }
 }
 
@@ -99,8 +109,8 @@ void beXboxImage24k::userInstantiate(bool fromPersistentObject) {
     igObject::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
     if (fromPersistentObject == false) {
-        _data = (char *)Gap::Core::igMemory::igMalloc(0x6000);
-        _dataSize = 0x6000;
+        _data = (char *)Gap::Core::igMemory::igMalloc(XBOX_IMAGE_SIZE);
+        _dataSize = XBOX_IMAGE_SIZE;
     }
 }
 

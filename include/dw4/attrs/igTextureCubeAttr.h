@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 104 bytes */
+/* A texture of six sides, for reflections. 104 bytes. */
 class igTextureCubeAttr : public igTextureAttr {
 public:
     enum CubeFaceID { FACE_NEG_X = 0, FACE_POS_X, FACE_NEG_Y, FACE_POS_Y, FACE_NEG_Z, FACE_POS_Z };

@@ -37,9 +37,9 @@ bool igEnbayaAnimationSource::getMatrix(igMatrix44f &matrix, long long time, int
 float g_enbayaPlayOnceEndOffset;
 static int getCycleTime(float &cycleTime, float time, float duration);
 
-/* The key after the last one, 30 a second, and the shortest duration a time is wrapped by. */
+/* The time from a key to the next, 30 a second, and the duration taken for an animation that is no longer than that. */
 #define ENBAYA_KEY_INTERVAL (1.0f / 30.0f)
-#define ENBAYA_MINIMUM_DURATION (1.5f * ENBAYA_KEY_INTERVAL)
+#define ENBAYA_SINGLE_KEY_DURATION (1.5f * ENBAYA_KEY_INTERVAL)
 
 namespace Gap {
 namespace Sg {
@@ -55,7 +55,7 @@ static inline float localTime(igEnbayaAnimationSource *source, long long time)
         seconds = IG_UTILS_LONG_TIME_DROPPED_UNIT * (float)(int)(time >> IG_UTILS_LONG_TIME_PRECISION_DROP);
         float duration = source->_enbayaAnimationStream->getDuration();
         if (duration <= ENBAYA_KEY_INTERVAL) {
-            duration = ENBAYA_MINIMUM_DURATION;
+            duration = ENBAYA_SINGLE_KEY_DURATION;
         }
         switch (source->_playMode) {
         case igEnbayaAnimationSource::OFFSET_CLAMP:
@@ -103,7 +103,7 @@ bool igEnbayaAnimationSource::evaluateRotation(float *quaternion, long long time
         seconds = IG_UTILS_LONG_TIME_DROPPED_UNIT * (float)(int)(time >> IG_UTILS_LONG_TIME_PRECISION_DROP);
         duration = _enbayaAnimationStream->getDuration();
         if (duration <= ENBAYA_KEY_INTERVAL) {
-            duration = ENBAYA_MINIMUM_DURATION;
+            duration = ENBAYA_SINGLE_KEY_DURATION;
         }
         switch (_playMode) {
         case OFFSET_CLAMP:

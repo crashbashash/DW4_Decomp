@@ -54,7 +54,7 @@ int igRefMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem, igDir
 
 
 /* Writes the directory index of the referenced object, or -1 for none. A reference to an object
- * the directory does not hold is reported once per kind of field. */
+ * the directory does not hold is reported each time, until the answer to the report is "not again". */
 namespace Gap {
 namespace Core {
 
@@ -104,7 +104,9 @@ char g_igRefMetaField_defaultArrayPrefix;
 namespace Gap {
 namespace Core {
 
-/* A bug of the original: `mem` is never moved on, so every element prints the first reference */
+/* Two bugs of the original: `mem` is never moved on, so every element looks up the first reference; and `cursor` is not
+ * moved behind a "Reference[ ]", so the next element writes over it. Of several, the text has all headers one behind the
+ * other and the first reference once, at the end. */
 igStringRef igRefMetaField::convertMemoryToString(const void *mem, int num, igDirectory *dir, const char *hdr, int fieldIndent)
 {
     char item[256];
@@ -114,12 +116,12 @@ igStringRef igRefMetaField::convertMemoryToString(const void *mem, int num, igDi
         hdr = &g_igRefMetaField_defaultArrayPrefix;
     }
     if (fieldIndent == -1) {
-        fieldIndent = strlen(hdr) + 5;
+        fieldIndent = strlen(hdr) + 5; /* the column of the values: five behind the header */
     }
     sprintf(itemFormat, "%%-%ds", fieldIndent);
     igMemoryPool *pool = getMemoryPool();
     pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleTemporary);
-    char *buffer = (char *)pool->malloc(num * (strlen(itemFormat) + 128));
+    char *buffer = (char *)pool->malloc(num * (strlen(itemFormat) + 128)); /* room for one line each */
     char *cursor = buffer;
     for (int i = 0; i < num; i++) {
         sprintf(item, itemFormat, hdr);

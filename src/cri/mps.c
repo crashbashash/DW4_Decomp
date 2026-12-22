@@ -22,7 +22,7 @@ int MPS_GetPackHd(MpsHn *mps, MpsPackHd *out) {
     int result = MPSLIB_CheckHn(mps);
 
     if (result != 0) {
-        return MPSLIB_SetErr(0, MPS_ERR_GET_HN(0x01));
+        return MPSLIB_SetErr(0, MPS_ERR_GET_HN(MPS_FN_GET_PACK_HD));
     }
     *out = mps->pack;
     return result;
@@ -33,7 +33,7 @@ int MPS_GetSysHd(MpsHn *mps, MpsSysHd *out, int kind) {
     int result = MPSLIB_CheckHn(mps);
 
     if (result != 0) {
-        return MPSLIB_SetErr(0, MPS_ERR_GET_HN(0x02));
+        return MPSLIB_SetErr(0, MPS_ERR_GET_HN(MPS_FN_GET_SYS_HD));
     }
     *out = mps->sysHdKind[kind];
     return result;
@@ -43,7 +43,7 @@ int MPS_GetLastSysHd(MpsHn *mps, MpsSysHd *out) {
     int result = MPSLIB_CheckHn(mps);
 
     if (result != 0) {
-        return MPSLIB_SetErr(0, MPS_ERR_GET_HN(0x02));
+        return MPSLIB_SetErr(0, MPS_ERR_GET_HN(MPS_FN_GET_SYS_HD));
     }
     *out = mps->sysHd;
     return result;
@@ -53,7 +53,7 @@ int MPS_GetPketHd(MpsHn *mps, MpsPesInf *out) {
     int result = MPSLIB_CheckHn(mps);
 
     if (result != 0) {
-        return MPSLIB_SetErr(0, MPS_ERR_GET_HN(0x03));
+        return MPSLIB_SetErr(0, MPS_ERR_GET_HN(MPS_FN_GET_PKET_HD));
     }
     *out = mps->pes;
     return result;
@@ -83,12 +83,13 @@ int MPS_Init(int nhn, MpsWork *work) {
     return 0;
 }
 
+/* Clears the library's work area: what is in front of the handles and the nhn handles, in words; all handles are free. */
 int mpslib_InitLibWork(int nhn, MpsWork *work) {
     MpsHn *hn;
     int i;
 
     MPSLIB_libwork = work;
-    UTY_MemsetDword(work, 0, nhn * (sizeof(MpsHn) / 4) + 4);
+    UTY_MemsetDword(work, 0, nhn * (sizeof(MpsHn) / 4) + (sizeof(MpsWork) - sizeof(MpsHn)) / 4);
     mpslib_InitErr(&MPSLIB_libwork->err);
     MPSLIB_libwork->nhn = nhn;
     hn = MPSLIB_libwork->hn;
@@ -146,7 +147,7 @@ int MPS_SetErrFn(MpsHn *mps, void (*fn)(void *obj, int code), void *obj) {
         mpslib_SetErrFnSub(&MPSLIB_libwork->err, fn, obj);
     } else {
         if (MPSLIB_CheckHn(mps) != 0) {
-            return MPSLIB_SetErr(0, MPS_ERR_LIB_HN(0x01));
+            return MPSLIB_SetErr(0, MPS_ERR_LIB_HN(MPS_FN_SET_ERR_FN));
         }
         mpslib_SetErrFnSub(&mps->err, fn, obj);
     }
@@ -163,7 +164,7 @@ int MPS_GetErrInf(MpsHn *mps, MpsErr *out) {
         *out = MPSLIB_libwork->err;
     } else {
         if (MPSLIB_CheckHn(mps) != 0) {
-            return MPSLIB_SetErr(0, MPS_ERR_LIB_HN(0x02));
+            return MPSLIB_SetErr(0, MPS_ERR_LIB_HN(MPS_FN_GET_ERR_INF));
         }
         *out = mps->err;
     }
@@ -252,7 +253,7 @@ void mpslib_InitPket(MpsPesInf *pes) {
 
 int MPS_Destroy(MpsHn *mps) {
     if (MPSLIB_CheckHn(mps) != 0) {
-        return MPSLIB_SetErr(0, MPS_ERR_LIB_HN(0x03));
+        return MPSLIB_SetErr(0, MPS_ERR_LIB_HN(MPS_FN_DESTROY));
     }
     mps->stat = MPS_HN_FREE;
     return 0;

@@ -10,7 +10,7 @@ namespace Gap { namespace Gui { class igNotifyEvent; } }
 
 namespace Gap {
 namespace Gui {
-/* 44 bytes */
+/* A look made of elements, each fitted to the component's size. 44 bytes. */
 class igDefaultAspect : public igGuiComponentAspect {
 public:
     igSmartPointer<igDefaultAspectElementList> _elementList; /* +40 */

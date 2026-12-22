@@ -20,7 +20,8 @@ namespace Gap { namespace Core { class igMemory; } }
 
 namespace Gap {
 namespace Core {
-/* 9520 bytes */
+/* Records what happens to memory, markers and notifications, each with its call stack, and answers questions about
+ * the records. 9520 bytes. */
 class igEventTracker : public igObject {
 public:
     enum EventTrackerFlags { kActive = 1, kBusy = 2, kLocationsPrimed = 4, kCheckForDoubleDeletions = 8, kColorItems = 16 };

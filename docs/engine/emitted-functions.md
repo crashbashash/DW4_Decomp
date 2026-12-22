@@ -98,7 +98,7 @@ Some of those objects are used by nothing on the PlayStation 2. Their classes we
 
 ## One reference holder
 
-All references are `igSmartPointer<T>` (`include/dw4/core/igSmartPointer.h`). Its destructor is one text that gives the function of 128 bytes and every release that is put in place. A class with virtual functions derives from `igVirtualObject`, because it has its vtable where a plain `igObject` has its first field. How a release changes with the way a pointer is used is in
+All references are `igSmartPointer<T>` (`include/dw4/core/igSmartPointer.h`). Its destructor is one text that gives the function of 128 bytes and every release that is put in place.  `T` is any class below `igObject`, which has the vtable first and the count of references behind it. How a release changes with the way a pointer is used is in
 [loads](understanding-shapes.md#a-load-store-or-address-too-many-or-too-few-b52).
 
 What a holder needs so that the [exception table](exception-unwind.md) agrees too: it is declared where it is filled, behind any earlier `return`, and each class `T` is the right one, because each has a destructor with an address of its own.

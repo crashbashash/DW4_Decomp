@@ -49,7 +49,9 @@ int igStringTable::getCount() const
     return count;
 }
 
-/* Keeps the first `count` strings. */
+/* Meant to keep the first `count` strings; 0 empties the table.
+ * A bug of the original: the search for their end looks at the first character again and again, so it fails and
+ * changes nothing (or, when that character is 0, keeps `count` characters). */
 igResult igStringTable::setCount(int count)
 {
     const char *string = _strings->getArray();

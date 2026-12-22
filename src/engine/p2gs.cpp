@@ -183,15 +183,13 @@ void p2GetStatistics(void *statistics) {
     p2FrameTimeMax = 0;
 }
 
-/* The VU1 data address of the current colour. */
-#define P2_VU1_COLOUR 0x1B
-
 /* Sends the current colour, packed RGBA, to VU1 data memory. */
 void p2SetColour(unsigned int colour) {
     p2PacketCursor packet;
     packet.byte = p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-    p2ColourUnpack.immediate = P2_VIF_UNPACK_UNSIGNED | P2_VU1_COLOUR;
+    p2ColourUnpack.immediate = P2_VIF_UNPACK_UNSIGNED | P2_VU_COLOUR;
     *packet.tag = p2ColourTag;
+    /* the tag is four words */
     packet.code[4] = p2ColourFlushe;
     packet.code[5] = p2ColourNop;
     packet.code[6] = p2ColourUnpack;
@@ -302,7 +300,7 @@ void p2UploadGsRegisters(int count, int *regs) {
 
             batchSize = count < P2_GS_REGISTERS_PER_PACKET ? count : P2_GS_REGISTERS_PER_PACKET;
             p2PacketQuad *packet = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-            int *r = regs;
+            int *next = regs;
             p2GsRegisterGifTag.gif.nreg = batchSize;
             /* the codes that unpack, the GIF tag, the registers, the codes that start the program */
             p2GsRegisterDmaTag.qwc = batchSize + 3;
@@ -314,7 +312,7 @@ void p2UploadGsRegisters(int count, int *regs) {
             for (i = 0; i < batchSize; i++) {
                 /* an A+D entry: the value, then the register's GS address */
                 p2PacketQuad entry;
-                int reg = *r++;
+                int reg = *next++;
                 entry.data[0] = ((unsigned long long *)p2CurrentGsRegisters)[reg];
                 entry.data[1] = p2GsRegisterAddresses[reg];
                 packet->quad = entry.quad;
@@ -329,9 +327,9 @@ void p2UploadGsRegisters(int count, int *regs) {
 }
 
 /*
- * Sends every register marked in p2GsDirtyRegisters, highest index first, at most 16 to a packet, clearing
- * each mark as it goes. The scan finds the highest set bit with the EE's plzcw (leading sign bits of each
- * 32-bit word, less one), which C cannot spell: in the low word first, then in the high word.
+ * Sends every register marked in p2GsDirtyRegisters, at most 16 to a packet, clearing each mark as it goes: first
+ * those of the low word (0 to 31), then those of the high word, in each from the highest down. The scan finds the
+ * highest set bit of a word with the EE's plzcw (leading sign bits of each 32-bit word, less one), which C cannot spell.
  */
 void p2UploadDirtyGsRegisters(void) {
     int more;
@@ -358,8 +356,8 @@ void p2UploadDirtyGsRegisters(void) {
             p2PacketQuad *packet = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
             data = (unsigned __int128 *)packet + 3;
             while (count < 16 && more) {
-                /* reg = the highest marked register, whose mark goes, or more = 0 when there is none. bit is its place
-                 * in its word, base what the word adds: -1 for the low one, 31 for the high one, as plzcw is one
+                /* reg = the highest marked register of the low word, or of the high one when the low has none. Its mark
+                 * goes; more = 0 when there is none in either. bit is its place in its word, base what the word adds: -1 for the low one, 31 for the high one, as plzcw is one
                  * short. */
                 asm {
                     ld      bits, 0(dirty)
@@ -413,6 +411,9 @@ void p2FlushGsRegisters(void) {
     }
 }
 
+/* What ends a packet of draws for the GS: LABEL and FINISH. */
+#define P2_FINISH_REGISTERS 2
+
 /* Appends the end-of-packet marker: the VU1 program sets the GS LABEL register to the packet's
  * sequence and writes FINISH, through the GIF (A+D). A DMA tag, the VIF codes ahead of the GIF tag,
  * the GIF tag with its two register writes, then the VIF codes that start the program. */
@@ -422,11 +423,12 @@ void p2AppendGsFinish(void) {
     packet.word = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
     p2GifTag tag = p2FinishPacketGifTag;
     p2FinishPacketMscal.immediate = p2GetVuProgramAddress(p2GsRegisterProgram);
-    tag.nreg = 2;
-    p2FinishPacketTag.qwc = 5;
+    tag.nreg = P2_FINISH_REGISTERS;
+    /* the codes in front, the GIF tag, the registers, the codes behind */
+    p2FinishPacketTag.qwc = 1 + 1 + P2_FINISH_REGISTERS + 1;
     *packet.tag++ = p2FinishPacketTag;
-    p2FinishPacketMark.immediate = 2;
-    p2FinishPacketUnpack.num = 3;
+    p2FinishPacketMark.immediate = P2_MARK_GS_REGISTERS;
+    p2FinishPacketUnpack.num = 1 + P2_FINISH_REGISTERS;
     packet.code[0] = p2FinishPacketFlusha;
     packet.code[1] = p2FinishPacketNop;
     packet.code[2] = p2FinishPacketMark;
@@ -439,8 +441,8 @@ void p2AppendGsFinish(void) {
     *write.data++ = P2_GS_REG_LABEL;
     *write.data++ = p2CurrentGsRegisters->finish;
     *write.data++ = P2_GS_REG_FINISH;
-    packet.gif->regs = (~0ULL << 8) | 0xEE;
-    p2FinishPacketMark.immediate = 3;
+    packet.gif->regs = (~0ULL << (4 * P2_FINISH_REGISTERS)) | P2_GIF_ADDRESS_DATA << 4 | P2_GIF_ADDRESS_DATA;
+    p2FinishPacketMark.immediate = P2_MARK_GS_FINISH;
     write.code[0] = p2FinishPacketMark;
     write.code[1] = p2FinishPacketMscal;
     write.code[2] = p2FinishPacketNop;
@@ -468,9 +470,11 @@ void p2AppendProgramRestart(void) {
     p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (char *)packet.word;
 }
 
+/* Has the GIF channel send a chain of DMA tags that stands elsewhere, by a CALL tag in the current packet. With `flush` the
+ * packet is sent at once, otherwise only when it is full. */
 void p2CallGifChain(void *chain, int unused, int flush) {
     p2DmaTag *tag = (p2DmaTag *)p2DmaCurrentPacket[P2_DMA_GIF]->cursor;
-    p2GifCallTag.addr = (unsigned int)chain & 0x7FFFFFFF;
+    p2GifCallTag.addr = (unsigned int)chain & P2_DMA_MAIN_MEMORY;
     *tag++ = p2GifCallTag;
     p2DmaCurrentPacket[P2_DMA_GIF]->cursor = (char *)tag;
     if (flush != 0) {
@@ -482,7 +486,8 @@ void p2CallGifChain(void *chain, int unused, int flush) {
 
 /* Writes the GS registers listed in regs, in batches of at most 16, through the GIF channel: a DMA tag
  * and a GIF tag in A+D mode, then each register as its data and address doublewords. The tag's
- * register list names A+D (0xE) for each register sent and NOP (0xF) for the slots above them. */
+ * register list names A+D (0xE) for each register sent and NOP (0xF) for the slots above them. A bug of the original:
+ * with all 16 the shift by 64 does nothing, so every slot is a NOP and nothing is set. No caller sends more than 10. */
 void p2UploadGsRegistersGif(int count, int *regs, int flush) {
     int batchSize;
     int i;

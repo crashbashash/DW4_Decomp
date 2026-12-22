@@ -3,9 +3,7 @@
 #include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/maths/igMath.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/game/beMemoryPool.h"
-#include "dw4/core/igObject.h"
 #include "dw4/game/gameLimits.h"
 
 
@@ -22,9 +20,10 @@ void bePadManager::unRegisterFromInsight()
     _insight->unschedule(this);
 }
 
+/* Makes the players' records and listens to the keyboard; the viewer gives up the buttons it had functions for, and its menus are hidden. */
 void bePadManager::begin() {
     _system = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < MAX_PLAYERS + 1; i++) { /* the last stands for a pad nobody holds */
         igSmartPointer<bePadData> padData = bePadData::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
         _padList->append(padData);
     }
@@ -34,14 +33,14 @@ void bePadManager::begin() {
     dispatcher->appendReceiver(_kbReceiver);
     igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)_insight->getManagerByType(igViewerSceneInfoManager::getClassMeta());
     igHotKeyEventReceiver *hotKeys = viewer->_hotKeyReceiver;
-    hotKeys->removeHotKey(igController::BUTTON_15);
-    hotKeys->removeHotKey(igController::BUTTON_3);
-    hotKeys->removeHotKey(igController::BUTTON_0);
-    hotKeys->removeHotKey(igController::BUTTON_10);
-    hotKeys->removeHotKey(igController::BUTTON_11);
-    hotKeys->removeHotKey(igController::BUTTON_1);
-    hotKeys->removeHotKey(igController::BUTTON_2);
-    hotKeys->removeHotKey(igController::BUTTON_12);
+    hotKeys->removeHotKey(igController::RIGHT_PAD_LEFT_BUTTON);
+    hotKeys->removeHotKey(igController::START_BUTTON);
+    hotKeys->removeHotKey(igController::SELECT_BUTTON);
+    hotKeys->removeHotKey(igController::UPPER_LEFT_TRIGGER);
+    hotKeys->removeHotKey(igController::UPPER_RIGHT_TRIGGER);
+    hotKeys->removeHotKey(igController::LEFT_JOYSTICK_BUTTON);
+    hotKeys->removeHotKey(igController::RIGHT_JOYSTICK_BUTTON);
+    hotKeys->removeHotKey(igController::RIGHT_PAD_UP_BUTTON);
     viewer->toggleGuiVisibility();
 }
 
@@ -64,8 +63,8 @@ void bePadManager::removeAllInfos()
  * in port 1, 1 is a controller in port 2. */
 enum { MULTITAP_SECOND = 2, SECOND_PORT = 1 };
 
-/* Copies each controller's state into its player's record. Player 2 is the second controller of a multitap or, without one, the controller
- * in port 2; the first of them found has the place. */
+/* Copies each controller's state into its player's record. Player 2 is the second controller of a multitap; the one in port 2 only takes
+ * his place while none is connected there. A lost second controller is also marked through port 2's entry: its own is passed over. */
 void bePadManager::update() {
     if (!_system->_isFrameSkip) {
         bool isSecondTaken = false;

@@ -13,7 +13,7 @@
 #include "dw4/scenegraph/igSceneInfo.h"
 
 namespace Gap {
-/* 104 bytes */
+/* A movie to play: its file, size and sound, and the textures it is shown on. 104 bytes. */
 class igMovieInfo : public igInfo {
 public:
     enum IG_MOVIE_TYPE { IG_MOVIE_TYPE_DEFAULT, IG_MOVIE_TYPE_VIDEO, IG_MOVIE_TYPE_AUDIO, IG_MOVIE_TYPE_BOTH };

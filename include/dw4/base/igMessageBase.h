@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Opt {
-/* 32 bytes */
+/* A message for listeners. 32 bytes. */
 class igMessageBase : public igBase {
 public:
     IG_OBJECT_DEFINE(igMessageBase)

@@ -11,9 +11,7 @@
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMath.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igStringRef.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igStringObj.h"
@@ -31,7 +29,6 @@ enum SoundState { STATE_START = 0, STATE_RUN = 1 };
 /* enqueueSelected delay of the PLAY retried while a stream fades out. */
 #define PLAY_RETRY_DELAY 0xB
 
-#include "dw4/support/emptyString.h"
 #include "dw4/game/stateSteps.h"
 #include "dw4/game/soundTypes.h"
 #include "dw4/game/receivers.h"

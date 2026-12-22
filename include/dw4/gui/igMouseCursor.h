@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 20 bytes */
+/* The picture of the mouse pointer, and its hot spot. 20 bytes. */
 class igMouseCursor : public igObject {
 public:
     igSmartPointer<igGeometryElement> _geometryElement; /* +8 */

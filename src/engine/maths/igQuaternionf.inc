@@ -121,6 +121,9 @@ float quaternionSlerpToWeights[4][4] __attribute__((aligned(16))) = {
     { 0.00393273169f, -0.0040326342f, 0.00146585039f, -0.00136594765f },
 };
 
+/* Quaternions whose cosine is no farther than this from 1 are interpolated linearly. */
+#define SLERP_LINEAR_LIMIT 0.08f
+
 /* Interpolates spherically from one quaternion to another along the shorter arc; nearly equal ones are
  * interpolated linearly. */
 void igQuaternionf::slerp(float s, const igQuaternionf &q1, const igQuaternionf &q2) {
@@ -140,7 +143,7 @@ void igQuaternionf::slerp(float s, const igQuaternionf &q1, const igQuaternionf 
         target[2] = q2[2];
         target[3] = q2[3];
     }
-    if (1.0f - cosine > 0.08f) {
+    if (1.0f - cosine > SLERP_LINEAR_LIMIT) {
         int cosineBits;
         int factorBits;
         asm volatile {

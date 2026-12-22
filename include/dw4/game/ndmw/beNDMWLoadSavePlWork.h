@@ -8,6 +8,8 @@
 namespace Gap {
 namespace Bec {
 
+/* beNDMWLoadCtrl2CommonIntf::_intfStat, set by the first player's screen; nothing sets 2. */
+enum IntfStat { INTF_RUNNING = 0, INTF_UNUSED = 2, INTF_ENDED = 3 };
 /* _sysStat0: what a player's screens do. The screens run in STAGE_SCREENS, and beside a request to the memory card
  * (STAGE_WAIT) for the players who did not make it. */
 enum PlayerStage {

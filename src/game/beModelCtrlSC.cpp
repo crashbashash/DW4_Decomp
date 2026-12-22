@@ -7,16 +7,11 @@
 #include "dw4/game/beModelCtrlSCSound.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igInternalStringPool.h"
-#include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/core/igMemoryPoolHandles.h"
-#include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
 #include "dw4/support/softfloat.h"
-#include "dw4/support/emptyString.h"
 #include "dw4/game/beMemoryPool.h"
 
 #define CLOCK_TICK_SHIFT 18
@@ -309,7 +304,7 @@ void beModelCtrlSubCom::addEffect(const char *modelName, const char *seqName, fl
 }
 
 /* Appends a hit-box sub-command built from a HITBOX command; a length of -1 never ends. What the box
- * strikes follows from the kind's ten-thousands digit. */
+ * strikes follows from the kind: its ten-thousands digit, and below 10000 whether it is under 1000. */
 void beModelCtrlSubCom::addHitBox(beModelCtrlHITBOX *hitBox)
 {
     igSmartPointer<beModelCtrlSCHitBox> command = beModelCtrlSCHitBox::_instantiateRefFromPool(userPool(this));

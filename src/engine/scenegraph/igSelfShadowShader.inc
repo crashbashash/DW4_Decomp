@@ -211,8 +211,12 @@ void igSelfShadowShader::initAttrs()
     setShadowColor(_shadowColor);
 }
 
+/* A depth as a colour runs from 0 to this, the GS's 1. */
+static const float DEPTH_COLOR_ONE = 128.0f;
+
 /* The light's matrices, the one from view space to the shadow map's texture coordinates, and the two that turn a depth
- * into a colour: the light's own when the map is drawn, and the light's as seen from the viewer, a bias behind it. */
+ * into a colour: the light's own when the map is drawn, 0 at the near plane and 1 at the far one, and the light's as seen
+ * from the viewer, which runs the other way and has the bias added. */
 void igSelfShadowShader::updateMatrices(const igMatrix44f &inverseViewMatrix)
 {
     igMatrix44f lightView(0);
@@ -251,11 +255,11 @@ void igSelfShadowShader::updateMatrices(const igMatrix44f &inverseViewMatrix)
     viewDepth->multiply(*viewDepth, lightView);
     float range = _zFar - _zNear;
     igMatrix44f depthToColor(g_matrix44Zero);
-    depthToColor.mat[2][3] = 128.0f / range;
-    depthToColor.mat[3][3] = 128.0f + 128.0f * (_depthBias + _zNear) / range;
+    depthToColor.mat[2][3] = DEPTH_COLOR_ONE / range;
+    depthToColor.mat[3][3] = DEPTH_COLOR_ONE + DEPTH_COLOR_ONE * (_depthBias + _zNear) / range;
     viewDepth->multiply(*viewDepth, depthToColor);
-    depthToColor.mat[2][3] = -128.0f / range;
-    depthToColor.mat[3][3] = 128.0f * -_zNear / range;
+    depthToColor.mat[2][3] = -DEPTH_COLOR_ONE / range;
+    depthToColor.mat[3][3] = DEPTH_COLOR_ONE * -_zNear / range;
     *lightDepth = depthToColor;
 }
 

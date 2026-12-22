@@ -8,7 +8,7 @@
 struct AdxfHandle;
 
 namespace Gap {
-/* 104 bytes */
+/* A file read through CRI's file system, alone or out of an AFS archive. 104 bytes. */
 class igAdxFile : public igFile {
 public:
     bool _bIsOpen;                                 /* +44 */

@@ -1,2 +1,5 @@
 # The units that differ in this version, and those only it has (tools/versiontables.py --keep).
-0x00467780	0x00467e70	sony_libscf	ee-gcc-2.9-as210	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x00375f30	0x00378550	bec_beAction2	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -session-prelude config/SLUS-20836/session-preludes/runtime_call_a0.cpp -str readonly -DVERSION=VERSION_EUR	on	whole file
+0x003a6be0	0x003a94ac	bec_beMovie	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -session-prelude config/SLUS-20836/session-preludes/runtime_call_a0.cpp -str readonly -DVERSION=VERSION_EUR	on	whole file
+0x00467780	0x00467e70	sony_libscf	ee-gcc-2.9-as210	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	whole file
+0x004c9f20	0x004c9f24	bec_country	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly -DVERSION=VERSION_EUR	off	whole file

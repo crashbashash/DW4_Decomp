@@ -6,6 +6,13 @@
 
 namespace Gap {
 namespace Bec {
+/* beNDMWLoadIntf2SelSlot::_st0: which of open, updateSelection and close is running. */
+enum SelSlotState {
+    SELSLOT_OPEN = 0,
+    SELSLOT_SELECT = 1,
+    SELSLOT_CLOSE = 2
+};
+
 /* Screen: choose the slot of the memory card. 92 bytes. */
 class beNDMWLoadIntf2SelSlot : public beBaseInfoData {
 public:

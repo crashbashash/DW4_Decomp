@@ -11,7 +11,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 40 bytes */
+/* Makes the parts of the viewer's menus in one set of colours. 40 bytes. */
 class igViewerGuiFactory : public igObject {
 public:
     enum CURSOR { NORMAL_CURSOR, PICK_CURSOR };

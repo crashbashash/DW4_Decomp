@@ -8,6 +8,8 @@
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/sfdmods.h"
 
+#define PKET_HDR_LEN 6      /* a packet's start code and length */
+
 /* The fields of an MPEG audio frame header (ISO/IEC 11172-3, 2.4.1.3). */
 typedef struct SfdMpaHdr {
     unsigned char layer;
@@ -22,6 +24,11 @@ typedef struct SfdMpaHdr {
     unsigned char original;
     unsigned char emphasis;
 } SfdMpaHdr;
+
+/* values no header has */
+#define MPA_LAYER_RESERVED 0
+#define MPA_BITRATE_FORBIDDEN 15
+#define MPA_SFREQ_RESERVED 3
 
 /* frames per second x 1000, by the sequence header's frame_rate_code */
 static const int sfcre_mpv_picrate[10] = {0, 23976, 24000, 25000, 29970, 30000, 50000, 59940, 60000, 0};
@@ -61,8 +68,9 @@ unsigned char *sfcre_SerachMpaAau(SfdMpaHdr *hdr, unsigned char *p, int size);
 void sfcre_ReadAauHdr(SfdMpaHdr *hdr, unsigned char *p);
 int sfcre_AnalyMpv(unsigned char *buf, int size, SfdAnaInf *inf);
 
-/* Finds out from the first `size` bytes of a file what it is: `found` when it is anything known, isAv when a decoder for its
- * video or audio is known too. */
+/* Finds out from the first `size` bytes of a file what it is. isAv: there is a decoder for its video or audio. found: that, or
+ * its packs are not evenly spaced (packSize -1). Audio in MPEG format is recognised but has no decoder here, so alone it sets
+ * neither. */
 void SFD_AnalyCreInf(unsigned char *buf, int size, SfdAnaInf *inf) {
     int cs;
 
@@ -125,6 +133,8 @@ int sfana_ChkReserved(unsigned char *buf, int size, SfdAnaInf *inf) {
     return 0;
 }
 
+/* A system stream: its pack size and byte rate, then what is in it, by the CRI header and by its first packets. 0 when it is
+ * none. */
 int sfcre_AnalyMps(unsigned char *buf, int size, SfdAnaInf *inf) {
     int muxRate;
     int packSize;
@@ -138,7 +148,7 @@ int sfcre_AnalyMps(unsigned char *buf, int size, SfdAnaInf *inf) {
         return 1;
     }
     if (muxRate > 0) {
-        inf->bps = muxRate * 50;
+        inf->bps = muxRate * MPS_MUXRATE_UNIT;
     }
     inf->system = (void *)SFD_tr_sd_mps;
     sfcre_AnalySfh(buf, size, inf);
@@ -147,7 +157,8 @@ int sfcre_AnalyMps(unsigned char *buf, int size, SfdAnaInf *inf) {
     return 1;
 }
 
-/* The distance between the first three pack headers when it is the same twice, else -1. */
+/* The distance between the first three pack headers. -1 when it is not the same twice or the first one is not at a multiple of
+ * it, 0 when there are not three. */
 int sfcre_AnalyPackSiz(unsigned char *buf, int size, int *muxRate) {
     unsigned char *first;
     unsigned char *second;
@@ -287,6 +298,7 @@ unsigned char *sfcre_SearchMpsDelim(unsigned char *p, int size, int kind) {
     return 0;
 }
 
+/* Where the data of a packet begins. Without a free MPS handle it is taken to follow the start code and the length. */
 unsigned char *sfcre_GetPketData(unsigned char *pes, int size) {
     MpsHn *mps;
     int consumed;
@@ -294,7 +306,7 @@ unsigned char *sfcre_GetPketData(unsigned char *pes, int size) {
 
     mps = MPS_Create();
     if (mps == 0) {
-        return pes + (size < 7 ? size : 6);
+        return pes + (size < PKET_HDR_LEN + 1 ? size : PKET_HDR_LEN);
     }
     MPS_DecHd(mps, pes, size, &consumed, &flags);
     MPS_Destroy(mps);
@@ -348,11 +360,13 @@ int SFCRE_AnalyMpaBitrate(unsigned char *p, int size) {
     return kbps * 1000;
 }
 
-int SFCRE_AnalyAauSiz(unsigned char *p, int size) {
+/* The bytes of an MPEG audio frame (AAU, access unit): its samples at the bit rate; -1 when there is none or it has no fixed bit
+ * rate. */
+int SFCRE_AnalyAauSiz(unsigned char *buf, int size) {
     SfdMpaHdr hdr;
     int kbps;
 
-    if (sfcre_SerachMpaAau(&hdr, p, size) == 0) {
+    if (sfcre_SerachMpaAau(&hdr, buf, size) == 0) {
         return -1;
     }
     kbps = sfcre_aau_bitrate[hdr.layer][hdr.bitrate];
@@ -376,11 +390,12 @@ int sfcre_AnalyMpa(unsigned char *buf, int size, SfdAnaInf *inf) {
     return 1;
 }
 
+/* Looks for an MPEG audio frame header, whose fields it reads into hdr; 0 when there is none. */
 unsigned char *sfcre_SerachMpaAau(SfdMpaHdr *hdr, unsigned char *p, int size) {
     for (; size >= 4; size--, p++) {
-        if (p[0] == 0xFF && (p[1] & 0xF8) == 0xF8) {
+        if (p[0] == 0xFF && (p[1] & 0xF8) == 0xF8) { /* 12 bits of 1, and the ID bit of MPEG-1 */
             sfcre_ReadAauHdr(hdr, p);
-            if (hdr->layer != 0 && hdr->bitrate != 15 && hdr->sfreq != 3) {
+            if (hdr->layer != MPA_LAYER_RESERVED && hdr->bitrate != MPA_BITRATE_FORBIDDEN && hdr->sfreq != MPA_SFREQ_RESERVED) {
                 return p;
             }
         }
@@ -388,22 +403,23 @@ unsigned char *sfcre_SerachMpaAau(SfdMpaHdr *hdr, unsigned char *p, int size) {
     return 0;
 }
 
+/* Takes an MPEG audio frame header apart; its first byte is part of the syncword. */
 void sfcre_ReadAauHdr(SfdMpaHdr *hdr, unsigned char *p) {
-    unsigned char b1 = p[1];
-    unsigned char b2 = p[2];
-    unsigned char b3 = p[3];
+    unsigned char idByte = p[1];
+    unsigned char rateByte = p[2];
+    unsigned char modeByte = p[3];
 
-    hdr->layer = (b1 >> 1) & 3;
-    hdr->protection = b1 & 1;
-    hdr->bitrate = b2 >> 4;
-    hdr->sfreq = (b2 >> 2) & 3;
-    hdr->padding = (b2 >> 1) & 1;
-    hdr->priv = b2 & 1;
-    hdr->mode = b3 >> 6;
-    hdr->modeExt = (b3 >> 4) & 3;
-    hdr->copyright = (b3 >> 3) & 1;
-    hdr->original = (b3 >> 2) & 1;
-    hdr->emphasis = b3 & 3;
+    hdr->layer = (idByte >> 1) & 3;
+    hdr->protection = idByte & 1;
+    hdr->bitrate = rateByte >> 4;
+    hdr->sfreq = (rateByte >> 2) & 3;
+    hdr->padding = (rateByte >> 1) & 1;
+    hdr->priv = rateByte & 1;
+    hdr->mode = modeByte >> 6;
+    hdr->modeExt = (modeByte >> 4) & 3;
+    hdr->copyright = (modeByte >> 3) & 1;
+    hdr->original = (modeByte >> 2) & 1;
+    hdr->emphasis = modeByte & 3;
 }
 
 /* The first sequence header (ISO/IEC 11172-2, 2.4.2.3) with valid values gives the picture size, rates and VBV size. */

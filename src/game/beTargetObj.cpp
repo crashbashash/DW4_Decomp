@@ -4,7 +4,6 @@
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/game/listAppend.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMath.h"
 #include <math.h>

@@ -28,7 +28,12 @@ typedef struct p2Alarm {
     struct p2Alarm *next;
 } p2Alarm;
 
-/* A timer's mode register (Tn_MODE). */
+/* A timer's mode register (Tn_MODE), and what it counts: the bus clock, or every 16th or 256th tick of it. */
+enum p2TimerClock {
+    P2_CLOCK_BUS,
+    P2_CLOCK_BUS_16,
+    P2_CLOCK_BUS_256
+};
 typedef union p2TimerMode {
     unsigned int word;
     struct {
@@ -117,7 +122,7 @@ void p2StartTimers(void) {
     EnableIntc(P2_INTC_TIMER0);
     p2IntcHandlerIds[P2_INTC_TIMER1] = AddIntcHandler(P2_INTC_TIMER1, p2Timer1Handler, 0);
     EnableIntc(P2_INTC_TIMER1);
-    p2Timer1Mode.bits.clock = 1;
+    p2Timer1Mode.bits.clock = P2_CLOCK_BUS_16;
     p2Timer1Mode.bits.gate = 0;
     p2Timer1Mode.bits.gateSource = 0;
     p2Timer1Mode.bits.gateMode = 0;
@@ -271,7 +276,7 @@ void p2ArmAlarmTimer(void) {
     *T0_COMP = compare.word;
     count.value = 0;
     *T0_COUNT = count.word;
-    p2Timer0Mode.bits.clock = 2;
+    p2Timer0Mode.bits.clock = P2_CLOCK_BUS_256;
     p2Timer0Mode.bits.zeroReturn = 1;
     p2Timer0Mode.bits.compareInterrupt = 1;
     p2Timer0Mode.bits.overflowInterrupt = 0;

@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Bec {
-/* Asks all slots in turn which card is in them and how much is free. 144 bytes. */
+/* Watches the card slots: which hold a card, how much is free on it, and whether a multitap is there. 144 bytes. */
 class beSvConnectCheck : public beSaveApi {
 public:
     int _freeSizes[8];                             /* +64 */

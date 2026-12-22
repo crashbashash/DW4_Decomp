@@ -67,6 +67,8 @@ typedef struct {
 #define CD_SCMD_SERVER 0x80000593
 #define CD_NCMD_SERVER 0x80000595
 #define CD_SEARCH_SERVER 0x80000597
+/* Both answer whether the drive is ready, by the same function. The newer one has a thread of its own, the older one
+ * shares its thread with CD_INIT_SERVER and CD_SCMD_SERVER and waits for them (ps2sdk, cdvdfsv.c). */
 #define CD_DISK_READY_OLD_SERVER 0x8000059a
 #define CD_DISK_READY_SERVER 0x8000059c
 

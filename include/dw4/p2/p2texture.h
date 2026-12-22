@@ -95,7 +95,7 @@ extern "C" {
 #endif
 extern P2Texture *p2FreeTextures;
 /* The texture bound to each stage this frame. */
-extern P2Texture *p2TextureStages[17];
+extern P2Texture *p2TextureStages[P2_PROGRAM_COUNT + 1];
 /* The depth texture p2SetRenderTarget drew into, -1 for the display's Z buffer. */
 extern int p2DepthTarget;
 /* Textures bound since the statistics were last read. */
@@ -105,8 +105,8 @@ extern long long p2StatTextureBinds;
 extern long long p2StatTextureMemoryUsed;
 
 void p2SetTexture(P2Texture *texture);
-/* TEX1's level-of-detail fields: how the level is calculated (LCM), L and K. */
-void p2SetTextureLod(int lcm, int l, int k);
+/* How the GS picks a mipmap level: TEX1's LCM, L and K. */
+void p2SetTextureLod(int fixed, int shift, int bias);
 
 /* A texture of `image`, or, with a source other than P2_TEXTURE_SOURCE_IMAGE, of one of the display's buffers. */
 P2Texture *p2LoadTexture(void *image, int width, int height, int format, int source);

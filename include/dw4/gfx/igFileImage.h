@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 92 bytes */
+/* An image read from a file of a common format. 92 bytes. */
 class igFileImage : public igImage {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igFileImage)

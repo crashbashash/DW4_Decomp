@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 28 bytes */
+/* Turns text into geometry. 28 bytes. */
 class igFont : public igNamedObject {
 public:
     float _height;                                 /* +12 */

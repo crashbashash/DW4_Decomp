@@ -11,7 +11,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 64 bytes */
+/* A group that turns to the camera, about an axis or about a point. 64 bytes. */
 class igBillboard : public igGroup {
 public:
     enum Mode { ABOUT_UP, ABOUT_AXIS, ABOUT_POINT_WORLD_UP, ABOUT_POINT_EYE_UP };

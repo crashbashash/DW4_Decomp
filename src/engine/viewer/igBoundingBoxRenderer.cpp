@@ -1,4 +1,3 @@
-#include "dw4/core/igSmartPointer.h"
 #include "dw4/viewer/igBoundingBoxRenderer.h"
 
 namespace Gap {

@@ -137,17 +137,17 @@ void sfxcnv_MakeCcirTbl(SfxHn *hn, SfxFrame *frm) {
     SFXCNV_MakeCcirFromY(hn->tbl[0]);
 }
 
-/* The range 16 to 235 of a luminance to 0 to 127. */
-void SFXCNV_MakeCcirFromY(unsigned char *t) {
+/* An alpha (0 to 128) for each luminance: black is 16 and below, white 236 and above, as in the video standards. */
+void SFXCNV_MakeCcirFromY(unsigned char *alpha) {
     int i;
     for (i = 0; i < 16; i++) {
-        t[i] = 0;
+        alpha[i] = 0;
     }
     for (i = 16; i < 236; i++) {
-        t[i] = (unsigned int)((float)(i - 16) * 0.582f);
+        alpha[i] = (unsigned int)((float)(i - 16) * 0.582f); /* 128 / 220 */
     }
     for (i = 236; i < 256; i++) {
-        t[i] = 0x80;
+        alpha[i] = 0x80; /* opaque on the PS2 */
     }
 }
 

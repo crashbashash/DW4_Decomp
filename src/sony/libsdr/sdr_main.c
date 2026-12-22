@@ -37,9 +37,17 @@ char libsdrVersion[16] = "PsIIlibsdr  2800";
 static unsigned int sbuff[16] __attribute__((aligned(64)));
 static sceSifClientData sceSd_gCd;
 
+/* the empty loop after each try to bind the server */
+#define BIND_SPINS 10000
+/* the sizes of what is sent and answered, in bytes: all of sbuff, a call's answer, a structure of effect attributes */
+#define SD_CALL_BYTES 64
+#define SD_ANSWER_BYTES 16
+#define SD_EFFECT_ATTR_BYTES 64
+
+/* Binds the sound server on the I/O processor. 0, or -1 if that fails. */
 int sceSdRemoteInit(void)
 {
-    int i;
+    int spins;
 
     sceSifInitRpc(0);
     do {
@@ -47,8 +55,8 @@ int sceSdRemoteInit(void)
             scePrintf("sceSdRemoteInit() RPC bind error!\n");
             return -1;
         }
-        i = 10000;
-        while (i--)
+        spins = BIND_SPINS;
+        while (spins--)
             ;
     } while (sceSd_gCd.serve == 0);
     sceSdEndFunc = 0;
@@ -138,14 +146,14 @@ int sceSdRemote(int block, ...)
     ret = 0;
     if (command == rSdSetEffectAttr || command == rSdSetEffectMode || command == rSdSetEffectModeParams) {
         if (end != 0) gp = SetGp(sceSdEndGp);
-        sceSifCallRpc(&sceSd_gCd, command | sbuff[1], mode, (void *)sbuff[2], 64, sbuff, 64,
-                     end, (void *)sbuff[0]);
+        sceSifCallRpc(&sceSd_gCd, command | sbuff[1], mode, (void *)sbuff[2],
+                     SD_EFFECT_ATTR_BYTES, sbuff, SD_CALL_BYTES, end, (void *)sbuff[0]);
         if (end != 0) (void)SetGp(gp);
         ret = sbuff[0];
     } else if (command == rSdGetEffectAttr) {
         if (end != 0) gp = SetGp(sceSdEndGp);
-        sceSifCallRpc(&sceSd_gCd, command | sbuff[1], mode, &sbuff[0], 64, (void *)sbuff[2],
-                     64, end, (void *)sbuff[2]);
+        sceSifCallRpc(&sceSd_gCd, command | sbuff[1], mode, &sbuff[0], SD_CALL_BYTES, (void *)sbuff[2],
+                     SD_EFFECT_ATTR_BYTES, end, (void *)sbuff[2]);
         if (end != 0) (void)SetGp(gp);
     } else if (command == rSdProcBatch2 || command == rSdProcBatchEx2) {
         SdBatch *batch;
@@ -163,7 +171,7 @@ int sceSdRemote(int block, ...)
         resultsSize = sbuff[4];
         if (sbuff[3] == 0) {
             results = (unsigned int)&ret;
-            resultsSize = 4;
+            resultsSize = sizeof(ret);
         }
         if (end != 0) gp = SetGp(sceSdEndGp);
         sceSifCallRpc(&sceSd_gCd, command, mode, (void *)sbuff[1],
@@ -175,13 +183,14 @@ int sceSdRemote(int block, ...)
         }
     } else if (command >= rSdUserCommand0 && command <= rSdUserCommandF) {
         if (end != 0) gp = SetGp(sceSdEndGp);
-        sceSifCallRpc(&sceSd_gCd, command, mode, (void *)sbuff[1], (int)sbuff[2], &sbuff[0], 16,
-                     end, &sbuff[0]);
+        sceSifCallRpc(&sceSd_gCd, command, mode, (void *)sbuff[1], (int)sbuff[2], &sbuff[0],
+                     SD_ANSWER_BYTES, end, &sbuff[0]);
         if (end != 0) (void)SetGp(gp);
         ret = sbuff[0];
     } else {
         if (end != 0) gp = SetGp(sceSdEndGp);
-        sceSifCallRpc(&sceSd_gCd, command, mode, &sbuff[0], 64, &sbuff[0], 16, end, &sbuff[0]);
+        sceSifCallRpc(&sceSd_gCd, command, mode, &sbuff[0], SD_CALL_BYTES, &sbuff[0], SD_ANSWER_BYTES, end,
+                     &sbuff[0]);
         if (end != 0) (void)SetGp(gp);
         ret = sbuff[0];
     }

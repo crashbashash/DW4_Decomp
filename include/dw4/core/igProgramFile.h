@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Core {
-/* 16 bytes */
+/* A program's executable, opened to read its symbols. 16 bytes. */
 class igProgramFile : public igObject {
 public:
     igStringRef _fileName;                         /* +8 */

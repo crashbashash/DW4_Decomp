@@ -1,0 +1,2 @@
+# The units that differ in this version, and those only it has (tools/versiontables.py --keep).
+0x003919c0	0x0039a51c	bec_beModelCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -session-prelude config/SLUS-20836/session-preludes/runtime_call_a0.cpp -str readonly -DVERSION=VERSION_JPN	on	whole file

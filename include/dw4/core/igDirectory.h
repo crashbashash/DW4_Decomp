@@ -15,7 +15,8 @@
 
 namespace Gap {
 namespace Core {
-/* 72 bytes */
+/* What a file or a part of the program holds: its objects by name, the infos that lead into them and the other
+ * directories they need. 72 bytes. */
 class igDirectory : public Core::igTObjectList<igDirEntry> {
 public:
     igStringRef _name;                             /* +20 */

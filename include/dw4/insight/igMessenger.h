@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Insight {
-/* 12 bytes */
+/* Where messages are posted and receivers registered. 12 bytes. */
 class igMessenger : public igObject {
 public:
     igSmartPointer<igMessageDispatcher> _dispatcher; /* +8 */

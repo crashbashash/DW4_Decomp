@@ -18,7 +18,7 @@ struct MediaRpcCompletion;
 
 namespace Gap {
 namespace Core {
-/* 40 bytes */
+/* Files that a server on the IOP reads and writes. 40 bytes. */
 class igPsx2Media : public igMedia {
 public:
     char *_headAndTailBuffer;                      /* +8 */

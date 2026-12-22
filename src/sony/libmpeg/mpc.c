@@ -33,7 +33,27 @@
 /* what the VDEC table of address increments gives beside 1 to 33 */
 #define MBAI_STUFFING 34
 #define MBAI_ESCAPE 35
+#define MBAI_ESCAPE_STEP 33
+/* MPEG-1's stuffing code and its length in bits. MPEG-2 has none, but one in an MPEG-2 stream is skipped too. */
 #define MPEG1_STUFFING_CODE 15
+#define MPEG1_STUFFING_BITS 11
+/* so many zero bits begin every start code and nothing else */
+#define START_CODE_ZEROS 23
+
+/* the lengths of two fixed-length fields */
+#define MOTION_TYPE_BITS 2
+#define QUANTISER_SCALE_BITS 5
+
+/* where an IPU command holds its number, a BDEC its flags (intra, clear the DC predictors, field DCT) and the quantiser
+ * scale, and a VDEC its table */
+#define IPU_CMD_NUMBER_SHIFT 28
+#define IPU_BDEC_INTRA_SHIFT 27
+#define IPU_BDEC_DC_RESET_SHIFT 26
+#define IPU_BDEC_DCT_TYPE_SHIFT 25
+#define IPU_BDEC_QUANTISER_SHIFT 16
+#define IPU_VDEC_TABLE_SHIFT 26
+/* IPU_BP's bit position within a 32-bit word */
+#define IPU_BP_BIT_IN_WORD 0x1f
 
 /* polls of a busy IPU before the program is asked for more of the stream */
 #define POLLS_PER_NODATA 5000
@@ -81,7 +101,7 @@ static void _rix_110(_sceMpegMcFetch *fetch);
 static void _ri0_110(_sceMpegMcFetch *fetch);
 static void _rix_111(_sceMpegMcFetch *fetch);
 static void _ri0_111(_sceMpegMcFetch *fetch);
-static void _copyAddRefImage(unsigned char *dst, short *src, short *pred);
+static void _copyAddRefImage(unsigned char *dst, short *pred, short *coeffs);
 static void _copyRefImage(unsigned char *dst, short *src);
 
 /* by those flags as a number */
@@ -176,13 +196,18 @@ int _motionCompensation(_sceMpegDecoder *dec, int MBA, int MBAinc, int macrobloc
 }
 
 /* Works out what a predicted macroblock is built from: which reference picture or field each prediction reads and
- * where, forward first, then backward averaged with it. */
+ * where, forward first, then backward averaged with it.
+ *
+ * The arrays are the standard's: PMV[r][s][t] is motion vector r (a macroblock may have two), s 0 forward and 1
+ * backward, t 0 across and 1 down; motion_vertical_field_select[r][s] is the field it points into, 0 the top one. A
+ * vector into a field of a frame counts rows of the frame, hence the halves. In dual prime one vector serves for both
+ * fields, and the field of the other parity, by a corrected vector (DMV), is averaged in. */
 void _getAllRefs(_sceMpegDecoder *dec, int x, int y, int macroblock_type, int motion_type, int PMV[2][2][2],
                  int motion_vertical_field_select[2][2], int dmvector[2])
 {
     int bottom;
-    /* matching construct: 1 where a field picture reads the previous frame, and then the backward prediction's field
-     * mode; as two variables the function is a word shorter */
+    /* matching construct: 1 where a field picture reads the first field of its own frame, and then the backward
+     * prediction's field mode; as two variables the function is a word shorter */
     int flag = 1;
     int average = 0;
     int DMV[2][2];
@@ -210,6 +235,8 @@ void _getAllRefs(_sceMpegDecoder *dec, int x, int y, int macroblock_type, int mo
                 _sceMpegError1(dec, "(a) invalid motion_type(%d)-0", motion_type);
             }
         } else {
+            /* by frame and parity: refs[0] is the reference frame before this one, refs[1] the frame being decoded,
+             * whose first field the second may read */
             refs[0][0] = dec->slots[SLOT_TOP].ref_image;
             refs[0][1] = dec->slots[SLOT_BOTTOM].ref_image;
             refs[1][0] = dec->slots[SLOT_TOP].prev_image;
@@ -293,64 +320,64 @@ void _getAllRefs(_sceMpegDecoder *dec, int x, int y, int macroblock_type, int mo
  * Pictures are stored macroblock by macroblock, down the columns. A prediction touches up to four of them, which are
  * fetched into the scratchpad: the one the vector lands in, the one below it, and the same two of the column to the
  * right. The kernels need the row to start with in the left and in the right column, and how many rows lie in the
- * upper macroblock and how many below. A vector that ends in a half (hx, hy) averages a pixel with the next one,
- * right or below; hy takes one row more. Then the same for the colours, which are half as wide and high. */
+ * upper macroblock and how many below. A vector that ends in a half (halfX, halfY) averages a pixel with the next one,
+ * right or below; halfY takes one row more. Then the same for the colours, which are half as wide and high. */
 void _getRef0(_sceMpegDecoder *dec, _sceMpegPicture *ref, int refParity, int dstParity, int dstRow, int rows,
               int x, int y, int mvx, int mvy, int fieldMode, int average)
 {
     unsigned int work;
-    int n;
+    int prediction;
     _sceMpegMcFetch *luma;
     _sceMpegMcFetch *chroma;
-    int lx;
-    int ly;
-    int lbx;
-    int lby;
-    int ry;
-    int hx;
-    int hy;
+    int pixelX;
+    int pixelY;
+    int mbColumn;
+    int mbRow;
+    int rowInMb;
+    int halfX;
+    int halfY;
     int mode;
     int block;
     unsigned char *buffer;
-    unsigned char *cbuffer;
-    int cmvx;
-    int cmvy;
-    int cbx;
-    int cby;
-    int crow;
-    int crows;
+    unsigned char *chromaBuffer;
+    int chromaMvx;
+    int chromaMvy;
+    int chromaMbColumn;
+    int chromaMbRow;
+    int chromaDstRow;
+    int chromaRows;
 
     /* luma: the pixel the vector points at, and the macroblock it lies in */
     work = dec->mc_work;
-    n = dec->spr[dec->mb_buffer].pred_count;
-    luma = &dec->spr[dec->mb_buffer].luma[n];
-    chroma = &dec->spr[dec->mb_buffer].chroma[n];
-    lx = (mvx >> 1) + x;
+    prediction = dec->spr[dec->mb_buffer].pred_count;
+    luma = &dec->spr[dec->mb_buffer].luma[prediction];
+    chroma = &dec->spr[dec->mb_buffer].chroma[prediction];
+    pixelX = (mvx >> 1) + x;
     if (fieldMode) {
-        ly = ((mvy >> 1) << 1) + (dstRow + refParity) + y;
+        pixelY = ((mvy >> 1) << 1) + (dstRow + refParity) + y;
     } else {
-        ly = (mvy >> 1) + (dstRow + refParity) + y;
+        pixelY = (mvy >> 1) + (dstRow + refParity) + y;
     }
-    hy = mvy & 1;
-    hx = mvx & 1;
-    lbx = lx >> 4;
-    lby = ly >> 4;
-    block = lbx * ref->mb_height + lby;
-    luma->column = lx - (lbx << 4);
+    halfY = mvy & 1;
+    halfX = mvx & 1;
+    mbColumn = pixelX >> 4;
+    mbRow = pixelY >> 4;
+    block = mbColumn * ref->mb_height + mbRow;
+    luma->column = pixelX - (mbColumn << 4);
     luma->dst = (short *)(work + ((dstParity + dstRow) << 5));
-    ry = ly - (lby << 4);
-    /* do the rows end in this macroblock? With hy the kernel reads one more than it writes. */
-    if (hy) {
-        if (ry + (rows << fieldMode) >= 16) {
-            luma->rows = (16 >> fieldMode) - (ry >> fieldMode) - 1;
+    rowInMb = pixelY - (mbRow << 4);
+    /* do the rows end in this macroblock? With halfY the kernel reads one more than it writes. */
+    if (halfY) {
+        if (rowInMb + (rows << fieldMode) >= 16) {
+            luma->rows = (16 >> fieldMode) - (rowInMb >> fieldMode) - 1;
             luma->rows_below = rows - luma->rows;
         } else {
             luma->rows = rows;
             luma->rows_below = 0;
         }
     } else {
-        if (ry + (rows << fieldMode) >= 17) {
-            luma->rows = (16 >> fieldMode) - (ry >> fieldMode);
+        if (rowInMb + (rows << fieldMode) >= 17) {
+            luma->rows = (16 >> fieldMode) - (rowInMb >> fieldMode);
             luma->rows_below = rows - luma->rows;
         } else {
             luma->rows = rows;
@@ -358,56 +385,56 @@ void _getRef0(_sceMpegDecoder *dec, _sceMpegPicture *ref, int refParity, int dst
         }
     }
     /* the four macroblocks in the scratchpad: the left column's two, then the right column's */
-    buffer = (unsigned char *)dec->spr[dec->mb_buffer].src + n * MC_FETCH_BYTES;
-    luma->left = buffer + ry * 16;
-    luma->right = buffer + (ry * 16 + 2 * MB_BYTES);
+    buffer = (unsigned char *)dec->spr[dec->mb_buffer].src + prediction * MC_FETCH_BYTES;
+    luma->left = buffer + rowInMb * 16;
+    luma->right = buffer + (rowInMb * 16 + 2 * MB_BYTES);
     luma->pitch = 16 << fieldMode;
-    mode = (average << 2) | (hx << 1) | hy;
-    /* chroma: half the vector, half the size. lx, ly, hx and hy are used again, now for the colours. */
-    cmvy = mvy / 2;
-    crows = rows >> 1;
-    cmvx = mvx / 2;
-    lx = (cmvx >> 1) + (x >> 1);
-    crow = dstRow >> 1;
+    mode = (average << 2) | (halfX << 1) | halfY;
+    /* chroma: half the vector, half the size. pixelX, pixelY, halfX and halfY are used again, now for the colours. */
+    chromaMvy = mvy / 2;
+    chromaRows = rows >> 1;
+    chromaMvx = mvx / 2;
+    pixelX = (chromaMvx >> 1) + (x >> 1);
+    chromaDstRow = dstRow >> 1;
     if (fieldMode) {
-        ly = ((cmvy >> 1) << 1) + (crow + refParity) + (y >> 1);
+        pixelY = ((chromaMvy >> 1) << 1) + (chromaDstRow + refParity) + (y >> 1);
     } else {
-        ly = (cmvy >> 1) + (crow + refParity) + (y >> 1);
+        pixelY = (chromaMvy >> 1) + (chromaDstRow + refParity) + (y >> 1);
     }
-    cby = ly >> 3;
-    ly -= cby << 3;
-    cbx = lx >> 3;
-    hx = cmvx & 1;
-    hy = cmvy & 1;
-    chroma->column = lx - (cbx << 3);
-    chroma->dst = (short *)(work + LUMA_PIXELS * sizeof(short) + ((dstParity + crow) << 4));
-    if (hy) {
-        if (ly + (crows << fieldMode) >= 8) {
-            chroma->rows = (8 >> fieldMode) - (ly >> fieldMode) - 1;
-            chroma->rows_below = crows - chroma->rows;
+    chromaMbRow = pixelY >> 3;
+    pixelY -= chromaMbRow << 3;
+    chromaMbColumn = pixelX >> 3;
+    halfX = chromaMvx & 1;
+    halfY = chromaMvy & 1;
+    chroma->column = pixelX - (chromaMbColumn << 3);
+    chroma->dst = (short *)(work + LUMA_PIXELS * sizeof(short) + ((dstParity + chromaDstRow) << 4));
+    if (halfY) {
+        if (pixelY + (chromaRows << fieldMode) >= 8) {
+            chroma->rows = (8 >> fieldMode) - (pixelY >> fieldMode) - 1;
+            chroma->rows_below = chromaRows - chroma->rows;
         } else {
-            chroma->rows = crows;
+            chroma->rows = chromaRows;
             chroma->rows_below = 0;
         }
     } else {
-        if (ly + (crows << fieldMode) >= 9) {
-            chroma->rows = (8 >> fieldMode) - (ly >> fieldMode);
-            chroma->rows_below = crows - chroma->rows;
+        if (pixelY + (chromaRows << fieldMode) >= 9) {
+            chroma->rows = (8 >> fieldMode) - (pixelY >> fieldMode);
+            chroma->rows_below = chromaRows - chroma->rows;
         } else {
-            chroma->rows = crows;
+            chroma->rows = chromaRows;
             chroma->rows_below = 0;
         }
     }
     /* rounding may put the colours into another of the four macroblocks than the luma */
-    cbuffer = buffer + ((cbx - lbx) * 2 + (cby - lby)) * MB_BYTES;
-    chroma->left = cbuffer + (ly * 8 + CHROMA_OFFSET);
-    chroma->right = cbuffer + (ly * 8 + 2 * MB_BYTES + CHROMA_OFFSET);
+    chromaBuffer = buffer + ((chromaMbColumn - mbColumn) * 2 + (chromaMbRow - mbRow)) * MB_BYTES;
+    chroma->left = chromaBuffer + (pixelY * 8 + CHROMA_OFFSET);
+    chroma->right = chromaBuffer + (pixelY * 8 + 2 * MB_BYTES + CHROMA_OFFSET);
     chroma->pitch = 8 << fieldMode;
     /* what is to be fetched, and the kernels for it */
-    dec->spr[dec->mb_buffer].block[n] = (unsigned char *)ref->base + block * MB_BYTES;
-    dec->spr[dec->mb_buffer].block_right[n] = (unsigned char *)ref->base + (block + ref->mb_height) * MB_BYTES;
-    dec->spr[dec->mb_buffer].luma_kernel[n] = _rix[mode];
-    dec->spr[dec->mb_buffer].chroma_kernel[n] = _ri0[(average << 2) | (hx << 1) | hy];
+    dec->spr[dec->mb_buffer].block[prediction] = (unsigned char *)ref->base + block * MB_BYTES;
+    dec->spr[dec->mb_buffer].block_right[prediction] = (unsigned char *)ref->base + (block + ref->mb_height) * MB_BYTES;
+    dec->spr[dec->mb_buffer].luma_kernel[prediction] = _rix[mode];
+    dec->spr[dec->mb_buffer].chroma_kernel[prediction] = _ri0[(average << 2) | (halfX << 1) | halfY];
     dec->spr[dec->mb_buffer].pred_count++;
 }
 
@@ -1513,7 +1540,10 @@ static void _ri0_110(_sceMpegMcFetch *fetch)
 #include "mpc_names_end.inc"
 }
 
-/* Luma: (a + b + c + d + 2) / 4 of each square of four pixels, then (p + that + 1) / 2 with the prediction p. */
+/* Luma: (a + b + c + d + 2) / 4 of each square of four pixels, then (p + that + 1) / 2 with the prediction p.
+ *
+ * A bug of the original: the second sum sets `rounding` to 1 and the loop does not set it back to 2, so from the
+ * second row on the first one is (a + b + c + d + 1) / 4. The colours' kernel does it right. */
 static void _rix_111(_sceMpegMcFetch *fetch)
 {
 #define rounding       $25  /* half of the divisor, in each halfword */
@@ -1737,19 +1767,19 @@ static void _ri0_111(_sceMpegMcFetch *fetch)
 #undef column
 #undef out
 
-/* A macroblock's 384 pixels: dst = min(max(src + pred, 0), 255), sixteen at a time. */
-static void _copyAddRefImage(unsigned char *dst, short *src, short *pred)
+/* A macroblock's 384 pixels: dst = min(max(pred + coeffs, 0), 255), sixteen at a time. */
+static void _copyAddRefImage(unsigned char *dst, short *pred, short *coeffs)
 {
 #define dstArgs   $4
-#define srcArgs   $5
-#define predArgs  $6
+#define predArgs  $5
+#define coeffArgs $6
 #define left      $12 /* turns still to do */
 #define address   $10
 #define limit     $11 /* 255 in each halfword */
 #define pixels0   $8
 #define pixels1   $9
-#define pred0     $13
-#define pred1     $2
+#define coeffs0   $13
+#define coeffs1   $2
 #define bytes     $10
     __asm__(
         LINE(.set noreorder)
@@ -1758,33 +1788,35 @@ static void _copyAddRefImage(unsigned char *dst, short *src, short *pred)
         LINE(addiu address, address, %lo(_maxval))
         LINE(lq limit, 0(address))
         LINE($LcopyAdd_next:)
-        LINE(lq pixels0, 0(srcArgs))
+        LINE(lq pixels0, 0(predArgs))
         LINE(addi left, left, -1)
-        LINE(lq pred0, 0(predArgs))
+        LINE(lq coeffs0, 0(coeffArgs))
         LINE(addiu dstArgs, dstArgs, 16)
-        LINE(lq pixels1, 16(srcArgs))
-        LINE(paddh pixels0, pixels0, pred0)
-        LINE(lq pred1, 16(predArgs))
+        LINE(lq pixels1, 16(predArgs))
+        LINE(paddh pixels0, pixels0, coeffs0)
+        LINE(lq coeffs1, 16(coeffArgs))
         LINE(pminh pixels0, pixels0, limit)
-        LINE(paddh pixels1, pixels1, pred1)
+        LINE(paddh pixels1, pixels1, coeffs1)
         LINE(pmaxh pixels0, pixels0, $0)
         LINE(pminh pixels1, pixels1, limit)
-        LINE(addiu srcArgs, srcArgs, 32)
-        LINE(pmaxh pixels1, pixels1, $0)
         LINE(addiu predArgs, predArgs, 32)
+        LINE(pmaxh pixels1, pixels1, $0)
+        LINE(addiu coeffArgs, coeffArgs, 32)
         LINE(ppacb bytes, pixels1, pixels0)
         LINE(bne left, $0, $LcopyAdd_next)
         LINE(  sq bytes, -16(dstArgs))
         LINE(.set reorder)
     );
 #undef predArgs
-#undef pred0
-#undef pred1
+#undef coeffArgs
+#undef coeffs0
+#undef coeffs1
 }
 
 /* The same without a prediction: dst = min(max(src, 0), 255). The limit of both stands behind it. */
 static void _copyRefImage(unsigned char *dst, short *src)
 {
+#define srcArgs   $5
     __asm__(
         LINE(.set noreorder)
         LINE(addiu left, $0, 24)
@@ -1849,10 +1881,11 @@ int _waitBdec(_sceMpegDecoder *dec)
             return 0;
         }
     }
+    /* the next bits, 32 or, if IPU_TOP's top bit is set, only those to the end of the present word */
     bp = IPU_BP;
     top = IPU_TOP64;
     dec->bits = top;
-    dec->bit_count = top < 0 ? ((bp & 0x1f) ? 32 - (bp & 0x1f) : 0) : 32;
+    dec->bit_count = top < 0 ? ((bp & IPU_BP_BIT_IN_WORD) ? 32 - (bp & IPU_BP_BIT_IN_WORD) : 0) : 32;
     if (IPU_CTRL & IPU_CTRL_ECD) {
         _sceMpegError(dec, "Error code detected(BDEC)");
         cbdma.type = sceMpegCbStopDMA;
@@ -1909,6 +1942,8 @@ void _dualPrimeVector(_sceMpegDecoder *dec, int DMV[][2], int *dmvector, int mvx
     }
 }
 
+/* How far the next macroblock lies behind the last one, in macroblocks: a code of 1 to 33, with 33 more for each escape
+ * code before it; stuffing codes count nothing. An invalid code sets dec->error and gives 1. */
 int _getMacroblockAddressIncrement(_sceMpegDecoder *dec)
 {
     int increment = 0;
@@ -1924,12 +1959,12 @@ int _getMacroblockAddressIncrement(_sceMpegDecoder *dec)
             break;
         case MBAI_ESCAPE:
             more = 1;
-            increment += 33;
+            increment += MBAI_ESCAPE_STEP;
             break;
         case 0:
-            bits = _ipuShowBits(dec, 11);
+            bits = _ipuShowBits(dec, MPEG1_STUFFING_BITS);
             if (dec->mpeg2 && bits == MPEG1_STUFFING_CODE) {
-                _ipuFlushBits(dec, 11);
+                _ipuFlushBits(dec, MPEG1_STUFFING_BITS);
                 more = 1;
                 break;
             }
@@ -2039,7 +2074,7 @@ int _slice0(_sceMpegDecoder *dec, int MBAmax)
             return dec->abort == 0 ? SLICE_GIVE_UP : SLICE_ABORTED;
 
         if (MBAinc == 0) {
-            if (!_ipuShowBits(dec, 23) || dec->error) {
+            if (!_ipuShowBits(dec, START_CODE_ZEROS) || dec->error) {
                 dec->error = 0;
                 return SLICE_ENDED;
             } else {
@@ -2132,7 +2167,7 @@ int _decMB0(_sceMpegDecoder *dec, int *pmacroblock_type, int *pmotion_type, int 
         if (dec->picture_structure == MPEG_FRAME_PICTURE && dec->frame_pred_frame_dct)
             *pmotion_type = MC_FRAME;
         else
-            *pmotion_type = _ipuGetBits(dec, 2);
+            *pmotion_type = _ipuGetBits(dec, MOTION_TYPE_BITS);
     } else if ((macroblock_type & MACROBLOCK_INTRA) && dec->concealment_motion_vectors) {
         *pmotion_type = (dec->picture_structure == MPEG_FRAME_PICTURE) ? MC_FRAME : MC_FIELD;
     }
@@ -2153,7 +2188,7 @@ int _decMB0(_sceMpegDecoder *dec, int *pmacroblock_type, int *pmotion_type, int 
     *pdct_type = dct_type;
 
     if (*pmacroblock_type & MACROBLOCK_QUANT)
-        dec->quantiser_scale_code = _ipuGetBits(dec, 5);
+        dec->quantiser_scale_code = _ipuGetBits(dec, QUANTISER_SCALE_BITS);
 
     if ((*pmacroblock_type & MACROBLOCK_MOTION_FORWARD)
         || ((*pmacroblock_type & MACROBLOCK_INTRA) && dec->concealment_motion_vectors)) {
@@ -2184,8 +2219,9 @@ int _decMB0(_sceMpegDecoder *dec, int *pmacroblock_type, int *pmotion_type, int 
     if (*pmacroblock_type & (MACROBLOCK_INTRA | MACROBLOCK_PATTERN)) {
         _sprClear(dec->spr[dec->mb_buffer].dst, MB_COEFFICIENT_BYTES);
         _sceMpegWaitIpuIdle(dec);
-        _ipuCommand(dec, IPU_BDEC | ((*pmacroblock_type & MACROBLOCK_INTRA) << 27) | (dec->dc_reset << 26)
-                             | (*pdct_type << 25) | (dec->quantiser_scale_code << 16));
+        _ipuCommand(dec, IPU_BDEC | ((*pmacroblock_type & MACROBLOCK_INTRA) << IPU_BDEC_INTRA_SHIFT)
+                             | (dec->dc_reset << IPU_BDEC_DC_RESET_SHIFT) | (*pdct_type << IPU_BDEC_DCT_TYPE_SHIFT)
+                             | (dec->quantiser_scale_code << IPU_BDEC_QUANTISER_SHIFT));
     } else {
         dec->spr[dec->mb_buffer].empty = 1;
     }
@@ -2285,7 +2321,7 @@ void _motionVector(_sceMpegDecoder *dec, int *PMV, int *dmvector, int h_r_size, 
 void _ipuCommand(_sceMpegDecoder *dec, unsigned int cmd)
 {
     IPU_CMD = cmd;
-    dec->ipu_cmd_pending = _invalidatesBits[cmd >> 28];
+    dec->ipu_cmd_pending = _invalidatesBits[cmd >> IPU_CMD_NUMBER_SHIFT];
 }
 
 /* Waits out the IPU's current command; an abort stops it instead. */
@@ -2334,9 +2370,9 @@ int _ipuVdec(_sceMpegDecoder *dec, int table)
     int polls = 0;
 
     IPU_WAIT(dec);
-    cmd = (table << 26) | IPU_VDEC;
+    cmd = (table << IPU_VDEC_TABLE_SHIFT) | IPU_VDEC;
     IPU_CMD = cmd;
-    dec->ipu_cmd_pending = _invalidatesBits[cmd >> 28];
+    dec->ipu_cmd_pending = _invalidatesBits[cmd >> IPU_CMD_NUMBER_SHIFT];
     while ((result = IPU_CMD64) < 0) {
         if (dec->abort) {
             ABORT_IPU();
@@ -2347,11 +2383,12 @@ int _ipuVdec(_sceMpegDecoder *dec, int table)
             _sceMpegDispatchMpegCbNodata(dec->mp);
         }
     }
+    /* the next bits, as in _waitBdec */
     bp = IPU_BP;
     top = IPU_TOP64;
     dec->bits = top;
     if (top < 0) {
-        dec->bit_count = -(bp & 0x1f) & 0x1f;
+        dec->bit_count = -(bp & IPU_BP_BIT_IN_WORD) & IPU_BP_BIT_IN_WORD;
     } else {
         dec->bit_count = 32;
     }
@@ -2359,18 +2396,20 @@ int _ipuVdec(_sceMpegDecoder *dec, int table)
     return (short)result;
 }
 
+/* The next `n` bits of the stream, which stay there. */
 unsigned int _ipuShowBits(_sceMpegDecoder *dec, int n)
 {
     if (dec->ipu_cmd_pending || dec->bit_count < n) {
         IPU_WAIT(dec);
         IPU_CMD = IPU_FDEC;
-        dec->ipu_cmd_pending = _invalidatesBits[IPU_FDEC >> 28];
+        dec->ipu_cmd_pending = _invalidatesBits[IPU_FDEC >> IPU_CMD_NUMBER_SHIFT];
         dec->bits = _ipuWaitResult(dec);
         dec->bit_count = 32;
     }
     return dec->bits >> (32 - n);
 }
 
+/* Skips `n` bits and keeps the 32 that follow at hand. */
 void _ipuFlushBits(_sceMpegDecoder *dec, int n)
 {
     unsigned int cmd;
@@ -2378,11 +2417,12 @@ void _ipuFlushBits(_sceMpegDecoder *dec, int n)
     IPU_WAIT(dec);
     cmd = n | IPU_FDEC;
     IPU_CMD = cmd;
-    dec->ipu_cmd_pending = _invalidatesBits[cmd >> 28];
+    dec->ipu_cmd_pending = _invalidatesBits[cmd >> IPU_CMD_NUMBER_SHIFT];
     dec->bits = _ipuWaitResult(dec);
     dec->bit_count = 32;
 }
 
+/* Takes the next `n` bits off the stream. */
 unsigned int _ipuGetBits(_sceMpegDecoder *dec, int n)
 {
     unsigned int cmd;
@@ -2391,14 +2431,14 @@ unsigned int _ipuGetBits(_sceMpegDecoder *dec, int n)
     IPU_WAIT(dec);
     if (dec->ipu_cmd_pending || dec->bit_count < n) {
         IPU_CMD = IPU_FDEC;
-        dec->ipu_cmd_pending = _invalidatesBits[IPU_FDEC >> 28];
+        dec->ipu_cmd_pending = _invalidatesBits[IPU_FDEC >> IPU_CMD_NUMBER_SHIFT];
         dec->bits = _ipuWaitResult(dec);
     }
     val = dec->bits >> (32 - n);
     dec->bit_count = 32;
     cmd = n | IPU_FDEC;
     IPU_CMD = cmd;
-    dec->ipu_cmd_pending = _invalidatesBits[cmd >> 28];
+    dec->ipu_cmd_pending = _invalidatesBits[cmd >> IPU_CMD_NUMBER_SHIFT];
     dec->bits = _ipuWaitResult(dec);
     return val;
 }

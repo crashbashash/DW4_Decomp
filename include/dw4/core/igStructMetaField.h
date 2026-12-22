@@ -8,7 +8,8 @@
 
 namespace Gap {
 namespace Core {
-/* 64 bytes */
+/* A field with a structure that reflection does not describe; it can have a C++ constructor and destructor.
+ * 64 bytes. */
 class igStructMetaField : public igMetaField {
 public:
     int _alignment;                                /* +52 */

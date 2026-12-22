@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 20 bytes */
+/* The alpha test: which pixels are drawn, by their alpha. 20 bytes. */
 class igAlphaFunctionAttr : public igVisualAttribute {
 public:
     IG_GFX_ALPHA_FUNCTION _func;                   /* +12 */

@@ -10,9 +10,20 @@
 #include "dw4/scenegraph/igFrustCullTraversal.h"
 #include <math.h>
 #include "dw4/game/receivers.h"
+#include "dw4/game/stateSteps.h"
 
 namespace Gap {
 namespace Bec {
+
+/* beBaseInfoRam::_st0 of the water. */
+enum WaterState { WATER_START = 0, WATER_MOVING = 1, WATER_RESTING = 2 };
+/* Nanoseconds between two steps of the waves: just under a frame. */
+enum { WAVE_STEP = 16666665 };
+/* Where a position's height stands in it, in bytes. */
+enum { HEIGHT_OFFSET = sizeof(float) };
+/* How far above and below its level the water counts as visible; and the factor of a splash in neither of the stage's two depths. */
+#define WATER_THICKNESS 1.0f
+#define PLAIN_SPLASH -2.0f
 
 /* an igVec3fMetaField member read through the vector's const accessors */
 static inline const igVec3f &vec3f(const igVec3f &field) { return field; }
@@ -30,8 +41,9 @@ bool beWaterPlain::isBoxVisible(const igVec3f &boxMin, const igVec3f &boxMax) {
     to[12] = projection[12]; to[13] = projection[13]; to[14] = projection[14]; to[15] = projection[15];
     viewProjection.multiply(parameters->_viewMatrix);
     switch (igFrustCullTraversal::testBox(boxMin, boxMax, viewProjection)) {
-    case 1: case 3: case 4: case 5: visible = true; break;
-    case 2: break;
+    case FRUST_CULL_INSIDE: case FRUST_CULL_CLIPPED: case FRUST_CULL_INSIDE_SCISSOR_WINDOW:
+    case FRUST_CULL_INSIDE_WINDOW: visible = true; break;
+    case FRUST_CULL_OUTSIDE: break;
     }
     return visible;
 }
@@ -94,7 +106,7 @@ void beWaterPlain::stepWaves(beWaterPlainInfoRam *ram, igFloatList *heights, igF
             if (next > maxY) next = maxY;
             if (next < ram->_minY) next = ram->_minY;
             previousHeights->set(vertex, next);
-            *(float *)((char *)positions._componentData + vertex * positions._stride + 4) = next;
+            *(float *)((char *)positions._componentData + vertex * positions._stride + HEIGHT_OFFSET) = next;
             unsigned int normalStride = normals._stride;
             float cell = ram->_cellSize;
             igVec3f tangent;
@@ -124,6 +136,8 @@ void beWaterPlain::setHeightAtCell(beWaterPlainInfoRam *ram, igFloatList *height
     }
 }
 
+/* Pushes the water at a point: the cell under it gets the height `amount` times a factor, one for the shallow part and one for the deep part, both
+ * from the stage. PLAIN_SPLASH is for a point in neither, which the callers rule out. */
 void beWaterPlain::splash(beWaterPlainInfoRam *ram, igFloatList *heights, const float *point, float amount) {
     int row = (int)((point[2] - vec3f(ram->_areaMin)[2] - ram->_pos.vec[2]) / ram->_cellSize);
     int column = (int)((point[0] - vec3f(ram->_areaMin)[0] - ram->_pos.vec[0]) / ram->_cellSize);
@@ -131,7 +145,7 @@ void beWaterPlain::splash(beWaterPlainInfoRam *ram, igFloatList *heights, const 
     int index = column + row * width;
     igIntList *vertexNo = ram->_dplist2VertexNO;
     if (index < vertexNo->getCount() && vertexNo->get(index) != -1) {
-        float factor = -2.0f;
+        float factor = PLAIN_SPLASH;
         float y = point[1];
         if (!(ram->_pos.vec[1] + ram->_shallmin < y) && ram->_pos.vec[1] + ram->_shallmax < y) factor = ram->_shalldamp;
         else if (!(ram->_pos.vec[1] + ram->_deepmin < y) && ram->_pos.vec[1] + ram->_deepmax < y) factor = ram->_deepdamp;
@@ -236,7 +250,7 @@ void beWaterPlain::flatten(beWaterPlainInfoRam *ram) {
     positions._numComponents = vertices->_numVerts;
     vertices->getEditableComponent(&positions, 0);
     unsigned int stride = positions._stride;
-    for (int i = 0; i < (int)vertices->_numVerts; i++) *(float *)((char *)positions._componentData + i * stride + 4) = 0.0f;
+    for (int i = 0; i < (int)vertices->_numVerts; i++) *(float *)((char *)positions._componentData + i * stride + HEIGHT_OFFSET) = 0.0f;
     vertices->commitComponentEdits(positions, 0);
 }
 
@@ -252,50 +266,44 @@ static inline void restartMove(beWaterPlain *self, beWaterPlainInfoRam *ram) {
     }
 }
 
-static inline void setState(beBaseInfoRam *ram, int state) {
-    ram->_st0 = state;
-    ram->_st3 = 0;
-    ram->_st2 = 0;
-    ram->_st1 = 0;
-}
-
+/* Moves the waves while the water is in the picture; outside it they are laid flat and wait. */
 void beWaterPlain::updateRam(beBaseInfoRam *baseRam) {
     beWaterPlainInfoRam *ram = (beWaterPlainInfoRam *)baseRam;
     igVec3f boxMin;
     igVec3f boxMax;
     long long now = _insight->_worldTime;
     boxMin[0] = ram->_pos[0] + vec3f(ram->_areaMin)[0];
-    boxMin[1] = ram->_pos[1] - 1.0f;
+    boxMin[1] = ram->_pos[1] - WATER_THICKNESS;
     boxMin[2] = ram->_pos[2] + vec3f(ram->_areaMin)[2];
     boxMax[0] = ram->_pos[0] + vec3f(ram->_areaMax)[0];
-    boxMax[1] = 1.0f + ram->_pos[1];
+    boxMax[1] = WATER_THICKNESS + ram->_pos[1];
     boxMax[2] = ram->_pos[2] + vec3f(ram->_areaMax)[2];
     switch (ram->_st0) {
-    case 0:
+    case WATER_START:
         flatten(ram);
         ram->_updateTime = now;
         if (isBoxVisible(boxMin, boxMax)) {
             restartMove(this, ram);
-            setState(ram, 1);
+            setState(ram, WATER_MOVING);
         } else {
-            setState(ram, 2);
+            setState(ram, WATER_RESTING);
         }
         break;
-    case 1:
-        if (!(now - ram->_updateTime < 16666665)) {
+    case WATER_MOVING:
+        if (!(now - ram->_updateTime < WAVE_STEP)) {
             ram->_updateTime = now;
             if (isBoxVisible(boxMin, boxMax)) {
                 simulate(ram);
             } else {
                 flatten(ram);
-                setState(ram, 2);
+                setState(ram, WATER_RESTING);
             }
         }
         break;
-    case 2:
+    case WATER_RESTING:
         if (isBoxVisible(boxMin, boxMax)) {
             restartMove(this, ram);
-            setState(ram, 1);
+            setState(ram, WATER_MOVING);
         }
         break;
     }
@@ -312,7 +320,7 @@ void beWaterPlain::onAddRam(beBaseInfoRam *ram) {
 bool beWaterPlain::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
     switch (_messenger->resolveEnumValue(getMessageMetaEnum(), work->_message)) {
     case MAKEWAVE:
-        if (_messenger->getVec3Count() > 0 && ram->_st0 == 1) {
+        if (_messenger->getVec3Count() > 0 && ram->_st0 == WATER_MOVING) {
             igVec3f pos = _messenger->getVec3(0);
             if (isPointInWater((beWaterPlainInfoRam *)ram, pos.vec)) splash((beWaterPlainInfoRam *)ram, ((beWaterPlainInfoRam *)ram)->_gridLists->get(0), pos.vec, 1.0f);
         }

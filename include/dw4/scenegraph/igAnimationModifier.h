@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 20 bytes */
+/* Moves one bone by a transform of its own, before, after or in place of its animation. 20 bytes. */
 class igAnimationModifier : public igObject {
 public:
     enum ModifierType { kPre, kPost, kOverride, kOverrideOrientation };

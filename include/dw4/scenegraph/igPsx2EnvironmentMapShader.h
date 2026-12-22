@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 124 bytes */
+/* The environment map for the PlayStation 2, in several passes or texture stages. 124 bytes. */
 class igPsx2EnvironmentMapShader : public igEnvironmentMapShader2 {
 public:
     igSmartPointer<igBlendFunctionAttr> _envMapBlendFunc; /* +112 */

@@ -9,10 +9,11 @@
 #include "dw4/game/ndmw/beNDMWStatusTitle03.h"
 #include "dw4/game/ndmw/beNDMWStatusTitle04.h"
 #include "dw4/game/ndmw/windowMessages.h"
-#include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/ndmw/beNDMWWindow.h"
 #include "dw4/game/stateSteps.h"
 #include "dw4/game/ndmw/statusMessages.h"
+#include "dw4/game/ndmw/species.h"
+#include "dw4/game/ndmw/textFields.h"
 
 namespace Gap {
 namespace Bec {
@@ -106,7 +107,6 @@ void beNDMWStatusTitle01::setup() {
  * and empties the close lists, refreshes the sub-window and game RAM for the player, then presents
  * i_stdigiface opening on the sequence of that Digimon (DIGIMONNO 0..15; anything else Agumon). */
 void beNDMWStatusTitle01::showDigimonFace() {
-
     playQueuedModelClose();
     _modelCloseInfoNameList->removeAll();
     _modelCloseRamNoList->_count = 0;
@@ -117,24 +117,25 @@ void beNDMWStatusTitle01::showDigimonFace() {
         igStringRef sequence;
         unsigned int digimonNo = player->searchInt("DIGIMONNO")->_data;
         switch (digimonNo) {
+        case SPECIES_AGUMON:
         default: sequence = "SQ_agumonOPEN"; break;
-        case 1:  sequence = "SQ_vmonOPEN"; break;
-        case 2:  sequence = "SQ_girumonOPEN"; break;
-        case 3:  sequence = "SQ_dorumonOPEN"; break;
-        case 4:  sequence = "SQ_weregaruOPEN"; break;
-        case 5:  sequence = "SQ_hekabutOPEN"; break;
-        case 6:  sequence = "SQ_wargreyOPEN"; break;
-        case 7:  sequence = "SQ_angelrOPEN"; break;
-        case 8:  sequence = "SQ_beelzebOPEN"; break;
-        case 9:  sequence = "SQ_alphaOPEN"; break;
-        case 10: sequence = "SQ_bwargreyOPEN"; break;
-        case 11: sequence = "SQ_impdrafmOPEN"; break;
-        case 12: sequence = "SQ_impdrapmOPEN"; break;
-        case 13: sequence = "SQ_metalgaruOPEN"; break;
-        case 14: sequence = "SQ_dukecrimOPEN"; break;
-        case 15: sequence = "SQ_susanooOPEN"; break;
+        case SPECIES_VEEMON: sequence = "SQ_vmonOPEN"; break;
+        case SPECIES_GUILMON: sequence = "SQ_girumonOPEN"; break;
+        case SPECIES_DORUMON: sequence = "SQ_dorumonOPEN"; break;
+        case SPECIES_WEREGARURUMON: sequence = "SQ_weregaruOPEN"; break;
+        case SPECIES_HERCULES_KABUTERIMON: sequence = "SQ_hekabutOPEN"; break;
+        case SPECIES_WARGREYMON: sequence = "SQ_wargreyOPEN"; break;
+        case SPECIES_CLAVIS_ANGEMON: sequence = "SQ_angelrOPEN"; break;
+        case SPECIES_BEELZEMON_BLAST_MODE: sequence = "SQ_beelzebOPEN"; break;
+        case SPECIES_ALPHAMON: sequence = "SQ_alphaOPEN"; break;
+        case SPECIES_BLACK_WARGREYMON: sequence = "SQ_bwargreyOPEN"; break;
+        case SPECIES_IMPERIALDRAMON_FIGHTER_MODE: sequence = "SQ_impdrafmOPEN"; break;
+        case SPECIES_IMPERIALDRAMON_PALADIN_MODE: sequence = "SQ_impdrapmOPEN"; break;
+        case SPECIES_METALGARURUMON: sequence = "SQ_metalgaruOPEN"; break;
+        case SPECIES_GALLANTMON_CRIMSON_MODE: sequence = "SQ_dukecrimOPEN"; break;
+        case SPECIES_SUSANOOMON: sequence = "SQ_susanooOPEN"; break;
         }
-        presentModel("i_stdigiface", _playerNo, sequence.p, "SQ_CLOSE", igVec3f(-410.0f, 240.0f, 0.0f));
+        presentModel("i_stdigiface", _playerNo, sequence.p, "SQ_CLOSE", igVec3f(AT_FACE));
     }
 }
 

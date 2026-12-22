@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 24 bytes */
+/* How the two colours of a blend are joined: added, or one subtracted from the other. 24 bytes. */
 class igBlendEquationExt : public igContextExt {
 public:
     enum BLEND_EQUATION { ADD = 0, SUBTRACT = 1, REVERSE_SUBTRACT = 2, BLEND_EQUATION_COUNT = 3, BLEND_CUSTOM_PSX2 = 4 };

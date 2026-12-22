@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Core {
-/* 16 bytes */
+/* The threads there are, and which of them is running. 16 bytes. */
 class igThreadManager : public igObject {
 public:
     igNonRefCountedThreadList *_threadList;        /* +8 */

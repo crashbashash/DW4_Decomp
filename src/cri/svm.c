@@ -1,6 +1,7 @@
 /* CRI SVM (server manager): the critical section, error reporting and the server functions the CRI
  * libraries register per server type, which the host's threads run. The lock itself is a pair of
- * callbacks the host registers; every lock records its type, and the outermost unlock checks it. */
+ * callbacks the host registers; the outermost lock records its type, and
+ * the outermost unlock checks it. */
 #include <string.h>
 #include "dw4/cri/svm.h"
 #include "dw4/newlib/newlib_stdio.h"
@@ -203,7 +204,7 @@ void SVM_ItoA(long value, char *buf, long size)
 }
 
 /* Meant to write both numbers with a space between them; SVM_ItoA gives empty strings. The size handed on for the second is no
- * help either: 4 less what is in buf, whatever size says. Nothing calls it. */
+ * help either: it is taken from the size of the pointer buf, 4, not from size. Nothing calls it. */
 void SVM_ItoA2(long value1, long value2, char *buf, long size)
 {
     char *end;
@@ -211,7 +212,7 @@ void SVM_ItoA2(long value1, long value2, char *buf, long size)
     SVM_ItoA(value1, buf, size);
     strncat(buf, " ", (int)size - strlen(buf) - 1);
     end = buf + strlen(buf);
-    SVM_ItoA(value2, end, 4 - strlen(buf));
+    SVM_ItoA(value2, end, sizeof(buf) - strlen(buf));
 }
 
 /* Registers a server function in the first free slot of its type; returns the slot or -1. */

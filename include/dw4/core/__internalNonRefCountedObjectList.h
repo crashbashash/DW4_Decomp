@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Core {
-/* 16 bytes */
+/* The object list that metaobjects use themselves, since it is there before the reflected lists are. 16 bytes. */
 class __internalNonRefCountedObjectList : public igObject {
 public:
     igObject **_data;                              /* +8 */

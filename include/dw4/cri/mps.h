@@ -24,10 +24,20 @@ enum {
     MPS_NSTM_VIDEO = 16
 };
 
+#define MPS_MUXRATE_UNIT 50    /* bytes per second: a pack header's mux rate counts in these */
+
 /* The library's error codes: a function was called without a handle or with a free one; the part and the function's number. */
-#define MPS_ERR_LIB_HN(no) (0xFF020100 | (no))
-#define MPS_ERR_GET_HN(no) (0xFF020200 | (no))
-#define MPS_ERR_DEC_HN(no) (0xFF020300 | (no))
+#define MPS_ERR_LIB_HN(function) (0xFF020100 | (function))
+#define MPS_FN_SET_ERR_FN 0x01
+#define MPS_FN_GET_ERR_INF 0x02
+#define MPS_FN_DESTROY 0x03
+#define MPS_ERR_GET_HN(function) (0xFF020200 | (function))
+#define MPS_FN_GET_PACK_HD 0x01
+#define MPS_FN_GET_SYS_HD 0x02
+#define MPS_FN_GET_PKET_HD 0x03
+#define MPS_ERR_DEC_HN(function) (0xFF020300 | (function))
+#define MPS_FN_DEC_HD 0x01
+#define MPS_FN_SET_PKET_LEN_FIELD 0x02
 
 /* an error callback and the last error code reported to it */
 typedef struct MpsErr {
@@ -40,7 +50,7 @@ typedef struct MpsErr {
 typedef struct MpsPackHd {
     long long scr;
     int isMpeg1;      /* the stream is MPEG-1: the first two bits after the start code are 00 */
-    int muxRate;      /* in 50-byte units */
+    int muxRate;      /* in MPS_MUXRATE_UNIT */
 } MpsPackHd;
 
 /* a system header: the fields of the last one parsed, one word each */

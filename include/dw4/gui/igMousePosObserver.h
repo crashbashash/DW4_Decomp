@@ -15,7 +15,7 @@ namespace Gap { namespace Gui { class igNotifyEvent; } }
 
 namespace Gap {
 namespace Gui {
-/* 100 bytes */
+/* Finds the component under the mouse, by a ray into the scene. 100 bytes. */
 class igMousePosObserver : public igView {
 public:
     igGuiSystem *_guiSystem;                       /* +12 */

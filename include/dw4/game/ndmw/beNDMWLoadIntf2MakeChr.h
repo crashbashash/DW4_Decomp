@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Bec {
-/* Screen: choose the Digimon to begin with. 60 bytes. */
+/* Screen: choose the Digimon to begin with. The fields for a name are not used. 60 bytes. */
 class beNDMWLoadIntf2MakeChr : public beBaseInfoData {
 public:
     char _degiName[32];                            /* +16 */

@@ -6,6 +6,10 @@ enum { PG_CODE_ZERO, PG_CODE_BYTE, PG_CODE_SHORT, PG_CODE_WORD };
 
 /* A change's code is the change itself (0, 1, -1), or says that it takes a nibble or more. */
 #define PG_CHANGE_CODE_LARGER 2
+/* A nibble gives one of nibbleValues, or 0 when a byte follows; a byte the change, or 0 when a short follows; a short the
+ * change, or 0 when a word follows. Smaller changes than this have a code or a nibble, so a byte never needs them for
+ * themselves: 1 to 8 stand for 128 to 135 there and -1 to -8 for -129 to -136, just beyond what a byte holds. */
+#define PG_CHANGE_NEEDS_BYTE 9
 
 /* The EE's scratchpad, the fast cache. */
 #define PG_FAST_CACHE_ADDRESS 0x70000000
@@ -399,6 +403,7 @@ void PgAnimationContextImp::readFirstKey(int trackCount, PgFirstKeyReader *reade
     }
 }
 
+/* The next change of a number, from the shortest form that holds it (PG_CHANGE_CODE_LARGER). */
 inline int PgChangeReader::readNext()
 {
     signed char code;
@@ -423,10 +428,10 @@ inline int PgChangeReader::readNext()
     }
     code = *bytes++;
     if (code != 0) {
-        if (code > 0 && code < 9) {
+        if (code > 0 && code < PG_CHANGE_NEEDS_BYTE) {
             return code + 127;
         }
-        if (code > -9 && code < 0) {
+        if (code > -PG_CHANGE_NEEDS_BYTE && code < 0) {
             return code - 128;
         }
         return code;
@@ -441,6 +446,7 @@ inline int PgChangeReader::readNext()
     return value;
 }
 
+/* The change before, for an animation that runs backwards: the same forms, read from behind. */
 inline int PgChangeReader::readPrevious()
 {
     signed char code;
@@ -466,10 +472,10 @@ inline int PgChangeReader::readPrevious()
     bytes--;
     code = *bytes;
     if (code != 0) {
-        if (code > 0 && code < 9) {
+        if (code > 0 && code < PG_CHANGE_NEEDS_BYTE) {
             return code + 127;
         }
-        if (code > -9 && code < 0) {
+        if (code > -PG_CHANGE_NEEDS_BYTE && code < 0) {
             return code - 128;
         }
         return code;
@@ -526,8 +532,8 @@ static inline T *inFastCache(T *part, int data, int dataOffset)
     return (T *)((char *)part - data + (PG_FAST_CACHE_ADDRESS + dataOffset));
 }
 
-/* Points the readers at the stream's place in the scratchpad, and the tracks at the scratchpad's end when they fit
- * behind it. A stream that does not fit is read where it is. */
+/* Points the readers at the stream's place in the scratchpad, and the tracks at the first quadword behind it when they
+ * fit there. A stream that does not fit is read where it is. */
 void PgAnimationContextImp::relocateToFastCache()
 {
     if (_fastCache) {

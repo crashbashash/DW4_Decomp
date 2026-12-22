@@ -62,11 +62,13 @@ Older consoles have a kernel with gaps. Three files mend it when the program sta
 In the original each is an array of bytes. Here they are source, in `src/sony/libkernl/kpatch/`, listed in `config/SLUS-20836/kernel-patches.tsv`. `tools/kpatch.py` compiles a patch with its owner's settings and links it for the address where it runs (`config/kernel-patch.ld`): code, a zero of eight bytes, data on the next 128 bytes. It writes the result as an
 include file, which the owner's array takes in. So the check compares the patch with the rest of that file's data, and no byte of the original is in the repository. The patches are not counted as functions of the program. [Two of them](assembly-sources.md) are approved as assembly.
 
-Each file has its own copy of the helpers (`setup`, `Copy`, `kCopy`, `GetEntryAddress`), so their names here end in the file's name. `kCopy` is installed as call 90 so that it runs in kernel mode.
+Each file has its own copy of the helpers (`setup`, `Copy`, `kCopy`, `GetEntryAddress`), which are `static`. `kCopy` is installed as call 90 so that it runs in kernel mode.
 
 ## libcdvd
 
 Two channels go to the drive's server: one for the disc (search, read, seek) and one for the drive (error, stop, kind of medium). Each has its semaphore, and its number says who holds it. When a command is done, an interrupt frees the channel and wakes a thread, which calls the game's function with the number of the command. The power button comes as a message of its own.
+
+Whether the drive is ready has two servers on the other side, `0x8000059c` and the older `0x8000059a`. Both call the same function. The older one runs on the thread that also takes the drive commands, so it answers only between them; the newer one has a thread of its own ([ps2sdk's `cdvdfsv.c`](https://github.com/ps2dev/ps2sdk/blob/master/iop/cdvd/cdvdfsv/src/cdvdfsv.c)). `sceCdDiskReady` falls back on the older one when the newer does not appear.
 
 ## libmpeg
 
@@ -100,6 +102,5 @@ Each wait for the IPU looks whether the program wants to stop, and every 5,000 t
 * Which assembler made libipu, libsdr and libmc ([both give the same](sd-prologue.md#open-questions)).
 * `mceGetClientState` in libmc has no caller and is not in kit 3.0.3. Its name is ours, as is `kvprintf` in `kprintf2.c`.
 * What `"libpad: tPadDma Structure Invalid"` belonged to: no function prints it.
-* Why libcdvd has two calls that wait for a disc, with the servers `0x8000059a` and `0x8000059c`.
 * What the 2,048 bytes are for that `sceMpegCreate` sets aside, and why `sceMpegDispCenterOffY` returns the same as `…OffX`.
-* `sceSymlink` and `sceReadlink` send the number of *rename*. Sony's mistake or meant is not known.
+* `sceSymlink` and `sceReadlink` wait for the send buffer with the number of *rename*, though they send their own. Whether that is a mistake of Sony's is not known.

@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Core {
-/* 40 bytes */
+/* A timer that counts from the platform's clock. 40 bytes. */
 class igLongTimer : public igTimer {
 public:
     long long _startTime;                          /* +8 */

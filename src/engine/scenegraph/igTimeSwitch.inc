@@ -44,7 +44,7 @@ igNode *igTimeSwitch::getNode(const double time)
     return _childList->get(_timeList->findInterval(position));
 }
 
-/* The index of the last time not after the one given, or, past the end, one more than the last. */
+/* The index of the first time not before the one given (of equal ones the last), or, past the end, one more than the last. */
 int igSpecialDoubleList::findInterval(double time) const
 {
     int low;

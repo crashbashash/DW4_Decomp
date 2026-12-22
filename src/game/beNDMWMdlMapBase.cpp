@@ -1,7 +1,6 @@
 #include "dw4/game/beMessenger.h"
 #include "dw4/game/beModelCtrlInfoRamData.h"
 #include "dw4/game/ndmw/beNDMWMdlMapBase.h"
-#include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
 #include <string.h>

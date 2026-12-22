@@ -44,8 +44,10 @@ void SRD_WaitCompleteVoid(void);
 int SRD_IsExecute(void);
 void SRD_ExecServer(void);
 void SRD_WaitForExecServer(void);
-/* A trace word for finding hangs: every Sony call stands between two of these, xx00 before it and xx01 (or on)
- * after. */
+/* Leaves a mark for finding hangs: SRD keeps the last two. Every call to the system stands between two, its mark before it
+ * and SRD_AFTER of that behind it; SRD_AFTER_ELSE where the code has gone the other of two ways. */
+#define SRD_AFTER(mark) ((mark) + 1)
+#define SRD_AFTER_ELSE(mark) ((mark) + 2)
 void SRD_SetHistory(int value);
 void SRD_SetFilesystem64(int sw);
 int SRD_GetFilesystem64(void);

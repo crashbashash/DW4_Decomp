@@ -21,12 +21,13 @@ void M2VERR_InitErrInf(M2vErrInf *inf)
     inf->reserved[1] = 0;
 }
 
+/* The function to be called with obj when the handle has an error. */
 void M2V_SetErrFunc(M2vObj *hn, int (*func)(void *obj), void *obj)
 {
     M2vErrInf *inf;
 
     if (M2VLIB_CheckHn(hn) != 0) {
-        M2VERR_SetCode(0, MPV_ERR_HN(0x03));
+        M2VERR_SetCode(0, MPV_ERR_HN(MPV_FN_SET_ERR_FUNC));
         return;
     }
     inf = &hn->err;
@@ -34,10 +35,11 @@ void M2V_SetErrFunc(M2vObj *hn, int (*func)(void *obj), void *obj)
     inf->obj = obj;
 }
 
+/* The handle's last error and its error function. */
 void M2V_GetErrInf(M2vObj *hn, M2vErrInf *inf)
 {
     if (M2VLIB_CheckHn(hn) != 0) {
-        M2VERR_SetCode(0, MPV_ERR_HN(0x04));
+        M2VERR_SetCode(0, MPV_ERR_HN(MPV_FN_GET_ERR_INF));
         return;
     }
     *inf = hn->err;

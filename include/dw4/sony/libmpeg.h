@@ -74,6 +74,11 @@ typedef struct {
     void *gp; /* the registering context's $gp, restored around the call */
 } _sceMpegCallbackSlot;
 
+/* the time stamp set by _sceMpegSetPtm: none, set while a picture is under way, due for the next one put out */
+#define PTM_NONE 0
+#define PTM_SET 1
+#define PTM_DUE 2
+
 /* The bump allocator over the work area handed to sceMpegCreate. */
 typedef struct {
     char *start;
@@ -104,12 +109,13 @@ typedef struct {
     int disp_height;
 } _sceMpegPicture;
 
-/* The pictures one picture structure (frame, top field, bottom field) works with. */
+/* The pictures one picture structure (frame, top field, bottom field) works with. An I or P picture is decoded into
+ * prev_image, after the two references have changed places. */
 typedef struct {
-    _sceMpegPicture *ref_image;
-    _sceMpegPicture *prev_image;
-    _sceMpegPicture *decode;
-    _sceMpegPicture *image;
+    _sceMpegPicture *ref_image;            /* the older reference: what P pictures and forward prediction read */
+    _sceMpegPicture *prev_image;           /* the newer one: what backward prediction reads */
+    _sceMpegPicture *decode;               /* the one the present picture goes into */
+    _sceMpegPicture *image;                /* the B picture, which nothing refers to */
 } _sceMpegPictureSlot;
 
 /* What a motion-compensation kernel reads to build one predicted block: it copies `rows` rows of the reference,
@@ -198,7 +204,7 @@ typedef struct _sceMpegDecoder {
     int set_broken_link;                   /* 256 */
     int pad_260;
     long ptm;
-    int ptm_state;
+    int ptm_state; /* PTM_* */
     char *frame_buffers[3];                /* 276: the decoded frames' pixels, allocated per sequence */
     _sceMpegAlalc alalc;                   /* 288: the rest of the work area */
     int frame_no;                          /* 304 */

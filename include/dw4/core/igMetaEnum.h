@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Core {
-/* 20 bytes */
+/* An enum described: the names of its values and the values. 20 bytes. */
 class igMetaEnum : public igObject {
 public:
     igStringRef _name;                             /* +8 */

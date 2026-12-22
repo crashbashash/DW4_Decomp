@@ -29,9 +29,3 @@ and does nothing while `_playingName` is already set. Otherwise it walks the `be
 
 Each step that fails ends the message with 1 and no name set. On success, or when there is no manager, the entry's
 name is interned into `_playingName`.
-
-## Open questions
-
-- `beCriAudio::suspend` passes the voice's audio type and the ADX-file flag on to `igAdxAudio::getOutVolume`, which reads
-  only the handle: retail leaves them in the argument registers, and the source reproduces that with a two-argument
-  declaration. The same holds for the flag passed to `igAdxAudio::getStatus`.

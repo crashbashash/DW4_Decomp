@@ -77,21 +77,23 @@ static inline unsigned char CurrentAction(const ActionIterator *iter) {
     return iter->info.action_pointer ? *iter->info.action_pointer & EXACTION_MASK : EXACTION_ENDOFLIST;
 }
 
-static inline void DecodeCatchBlock(unsigned char *ap, ex_catchblock *cb) {
-    ap += 1;
-    ap = DecodeAddress(ap, (void **)&cb->catch_type);
+/* Reads a catch block's entry: the type it takes, its handler's offset in the function, and where in the frame it keeps
+ * the caught exception. */
+static inline void DecodeCatchBlock(unsigned char *record, ex_catchblock *catchBlock) {
+    record += 1;
+    record = DecodeAddress(record, (void **)&catchBlock->catch_type);
     /* matching construct: changes nothing; without it the callers are up to eight words shorter */
-    cb->catch_type = cb->catch_type ? cb->catch_type : 0;
-    ap = __DecodeUnsignedNumber(ap, &cb->catch_pcoffset);
-    __DecodeSignedNumber(ap, &cb->cinfo_ref);
+    catchBlock->catch_type = catchBlock->catch_type ? catchBlock->catch_type : 0;
+    record = __DecodeUnsignedNumber(record, &catchBlock->catch_pcoffset);
+    __DecodeSignedNumber(record, &catchBlock->cinfo_ref);
 }
 
-static inline void DecodeSpecification(unsigned char *ap, ex_specification *spec) {
-    ap += 1;
-    ap = __DecodeUnsignedNumber(ap, &spec->specs);
-    ap = __DecodeUnsignedNumber(ap, &spec->pcoffset);
-    ap = __DecodeSignedNumber(ap, &spec->cinfo_ref);
-    spec->spec = ap;
+static inline void DecodeSpecification(unsigned char *record, ex_specification *spec) {
+    record += 1;
+    record = __DecodeUnsignedNumber(record, &spec->specs);
+    record = __DecodeUnsignedNumber(record, &spec->pcoffset);
+    record = __DecodeSignedNumber(record, &spec->cinfo_ref);
+    spec->spec = record;
 }
 
 static inline int IsInSpecification(char *throwtype, ex_specification *spec) {
@@ -197,8 +199,9 @@ found:
 }
 
 /* Entered from a function whose exception specification the thrown type violates (catchinfo->stacktop is the
- * specification's action): the unexpected handler may throw a type the specification allows, or bad_exception if
- * the specification lists it; anything else terminates. */
+ * specification's action). If the unexpected handler throws a type the specification allows, that goes on. If it throws
+ * another one and the specification lists bad_exception, a bad_exception is thrown in its place. Otherwise, and if the
+ * handler returns, the program terminates. */
 extern "C" void __unexpected(CatchInfo *catchinfo) {
     unsigned char *action = (unsigned char *)catchinfo->stacktop;
     ex_specification spec;
@@ -257,7 +260,7 @@ extern "C" CatchInfo *FindMostRecentException(ThrowContext *context, MWException
 /* One handler per action type: each decodes its record (the type byte, then its fields in the order the handler reads
  * them) and moves the action pointer past it; under APPLY it also runs the cleanup. A cleanup's object or condition
  * sits in the frame at its offset, or in the saved register of that number when the type byte's EXACTION_REGPTR or
- * EXACTION_REGCOND bit is set. */
+ * EXACTION_REGCOND bit is set. `record` moves on through it: each decoder returns where the next field starts. */
 enum { SKIP, APPLY };
 
 /* A branch moves the action pointer by its offset, relative to the branch action. */
@@ -267,32 +270,34 @@ static inline void Branch(MWExceptionInfo *info) {
     info->action_pointer += target;
 }
 
+/* A local object is destroyed. */
 static inline void DestroyLocal(int apply, MWExceptionInfo *info, ThrowContext *context) {
-    unsigned char *ap = info->action_pointer;
+    unsigned char *record = info->action_pointer;
     int local;
     void *dtor;
 
-    ap = __DecodeSignedNumber(ap + 1, &local);
-    ap = DecodeAddress(ap, &dtor);
+    record = __DecodeSignedNumber(record + 1, &local);
+    record = DecodeAddress(record, &dtor);
     if (apply) {
         ((Destructor)dtor)(LocalVariable(context, local), DTOR_COMPLETE);
     }
-    info->action_pointer = ap;
+    info->action_pointer = record;
 }
 
+/* A local object is destroyed if its condition, a byte, is set. */
 static inline void DestroyLocalCond(int apply, MWExceptionInfo *info, ThrowContext *context) {
-    unsigned char *ap = info->action_pointer;
-    int regcond;
+    unsigned char *record = info->action_pointer;
+    int conditionInRegister;
     int cond, local;
     void *dtor;
     char destroy;
 
-    regcond = *ap & EXACTION_REGCOND;
-    ap = __DecodeSignedNumber(ap + 1, &cond);
-    ap = __DecodeSignedNumber(ap, &local);
-    ap = DecodeAddress(ap, &dtor);
+    conditionInRegister = *record & EXACTION_REGCOND;
+    record = __DecodeSignedNumber(record + 1, &cond);
+    record = __DecodeSignedNumber(record, &local);
+    record = DecodeAddress(record, &dtor);
     if (apply) {
-        if (regcond) {
+        if (conditionInRegister) {
             destroy = (char)context->target.GPR[cond];
         } else {
             destroy = *LocalVariable(context, cond);
@@ -301,41 +306,43 @@ static inline void DestroyLocalCond(int apply, MWExceptionInfo *info, ThrowConte
             ((Destructor)dtor)(LocalVariable(context, local), DTOR_COMPLETE);
         }
     }
-    info->action_pointer = ap;
+    info->action_pointer = record;
 }
 
+/* The object a local pointer points to is destroyed. */
 static inline void DestroyLocalPointer(int apply, MWExceptionInfo *info, ThrowContext *context) {
-    unsigned char *ap = info->action_pointer;
-    int regptr;
+    unsigned char *record = info->action_pointer;
+    int pointerInRegister;
     int pointer;
     void *dtor;
     void *object;
 
-    regptr = *ap & EXACTION_REGPTR;
-    ap = __DecodeSignedNumber(ap + 1, &pointer);
-    ap = DecodeAddress(ap, &dtor);
+    pointerInRegister = *record & EXACTION_REGPTR;
+    record = __DecodeSignedNumber(record + 1, &pointer);
+    record = DecodeAddress(record, &dtor);
     if (apply) {
-        if (regptr) {
+        if (pointerInRegister) {
             object = (void *)(int)context->target.GPR[pointer];
         } else {
             object = *(void **)LocalVariable(context, pointer);
         }
         ((Destructor)dtor)(object, DTOR_COMPLETE);
     }
-    info->action_pointer = ap;
+    info->action_pointer = record;
 }
 
+/* A local array of objects is destroyed, the last one first. */
 static inline void DestroyLocalArray(int apply, MWExceptionInfo *info, ThrowContext *context) {
-    unsigned char *ap = info->action_pointer;
+    unsigned char *record = info->action_pointer;
     int array;
     unsigned int elements, element_size, i;
     void *dtor;
     char *element;
 
-    ap = __DecodeSignedNumber(ap + 1, &array);
-    ap = __DecodeUnsignedNumber(ap, &elements);
-    ap = __DecodeUnsignedNumber(ap, &element_size);
-    ap = DecodeAddress(ap, &dtor);
+    record = __DecodeSignedNumber(record + 1, &array);
+    record = __DecodeUnsignedNumber(record, &elements);
+    record = __DecodeUnsignedNumber(record, &element_size);
+    record = DecodeAddress(record, &dtor);
     if (apply) {
         element = LocalVariable(context, array);
         for (element += elements * element_size, i = elements; i > 0; i--) {
@@ -343,75 +350,78 @@ static inline void DestroyLocalArray(int apply, MWExceptionInfo *info, ThrowCont
             ((Destructor)dtor)(element, DTOR_COMPLETE);
         }
     }
-    info->action_pointer = ap;
+    info->action_pointer = record;
 }
 
+/* A constructor or destructor was left: the base class at `offset` in the object `pointer` points to is destroyed. */
 static inline void DestroyBase(int apply, MWExceptionInfo *info, ThrowContext *context) {
-    unsigned char *ap = info->action_pointer;
-    int regptr;
+    unsigned char *record = info->action_pointer;
+    int pointerInRegister;
     int pointer, offset;
     void *dtor;
     char *object;
 
-    regptr = *ap & EXACTION_REGPTR;
-    ap = __DecodeSignedNumber(ap + 1, &pointer);
-    ap = __DecodeSignedNumber(ap, &offset);
-    ap = DecodeAddress(ap, &dtor);
+    pointerInRegister = *record & EXACTION_REGPTR;
+    record = __DecodeSignedNumber(record + 1, &pointer);
+    record = __DecodeSignedNumber(record, &offset);
+    record = DecodeAddress(record, &dtor);
     if (apply) {
-        if (regptr) {
+        if (pointerInRegister) {
             object = (char *)(int)context->target.GPR[pointer];
         } else {
             object = *(char **)LocalVariable(context, pointer);
         }
         ((Destructor)dtor)(object + offset, DTOR_PARTIAL);
     }
-    info->action_pointer = ap;
+    info->action_pointer = record;
 }
 
+/* The same for a member, which is a complete object and takes its virtual bases with it. */
 static inline void DestroyMember(int apply, MWExceptionInfo *info, ThrowContext *context) {
-    unsigned char *ap = info->action_pointer;
-    int regptr;
+    unsigned char *record = info->action_pointer;
+    int pointerInRegister;
     int pointer, offset;
     void *dtor;
     char *object;
 
-    regptr = *ap & EXACTION_REGPTR;
-    ap = __DecodeSignedNumber(ap + 1, &pointer);
-    ap = __DecodeSignedNumber(ap, &offset);
-    ap = DecodeAddress(ap, &dtor);
+    pointerInRegister = *record & EXACTION_REGPTR;
+    record = __DecodeSignedNumber(record + 1, &pointer);
+    record = __DecodeSignedNumber(record, &offset);
+    record = DecodeAddress(record, &dtor);
     if (apply) {
-        if (regptr) {
+        if (pointerInRegister) {
             object = (char *)(int)context->target.GPR[pointer];
         } else {
             object = *(char **)LocalVariable(context, pointer);
         }
         ((Destructor)dtor)(object + offset, DTOR_COMPLETE);
     }
-    info->action_pointer = ap;
+    info->action_pointer = record;
 }
 
+/* A member is destroyed if its condition is set. */
 static inline void DestroyMemberCond(int apply, MWExceptionInfo *info, ThrowContext *context) {
-    unsigned char *ap = info->action_pointer;
-    int regptr, regcond;
+    unsigned char *record = info->action_pointer;
+    int pointerInRegister, conditionInRegister;
     int cond, pointer, offset;
     void *dtor;
     char *object;
     char destroy;
 
-    regcond = *ap & EXACTION_REGCOND;
-    regptr = *ap & EXACTION_REGPTR;
-    ap = __DecodeSignedNumber(ap + 1, &cond);
-    ap = __DecodeSignedNumber(ap, &pointer);
-    ap = __DecodeSignedNumber(ap, &offset);
-    ap = DecodeAddress(ap, &dtor);
+    conditionInRegister = *record & EXACTION_REGCOND;
+    pointerInRegister = *record & EXACTION_REGPTR;
+    record = __DecodeSignedNumber(record + 1, &cond);
+    record = __DecodeSignedNumber(record, &pointer);
+    record = __DecodeSignedNumber(record, &offset);
+    record = DecodeAddress(record, &dtor);
     if (apply) {
-        if (regcond) {
+        if (conditionInRegister) {
             destroy = (char)context->target.GPR[cond];
         } else {
             destroy = *LocalVariable(context, cond);
         }
         if (destroy) {
-            if (regptr) {
+            if (pointerInRegister) {
                 object = (char *)(int)context->target.GPR[pointer];
             } else {
                 object = *(char **)LocalVariable(context, pointer);
@@ -419,25 +429,26 @@ static inline void DestroyMemberCond(int apply, MWExceptionInfo *info, ThrowCont
             ((Destructor)dtor)(object + offset, DTOR_COMPLETE);
         }
     }
-    info->action_pointer = ap;
+    info->action_pointer = record;
 }
 
+/* A member that is an array of objects is destroyed, the last one first. */
 static inline void DestroyMemberArray(int apply, MWExceptionInfo *info, ThrowContext *context) {
-    unsigned char *ap = info->action_pointer;
-    int regptr;
+    unsigned char *record = info->action_pointer;
+    int pointerInRegister;
     int pointer, offset;
     unsigned int elements, element_size, i;
     void *dtor;
     char *element;
 
-    regptr = *ap & EXACTION_REGPTR;
-    ap = __DecodeSignedNumber(ap + 1, &pointer);
-    ap = __DecodeSignedNumber(ap, &offset);
-    ap = __DecodeUnsignedNumber(ap, &elements);
-    ap = __DecodeUnsignedNumber(ap, &element_size);
-    ap = DecodeAddress(ap, &dtor);
+    pointerInRegister = *record & EXACTION_REGPTR;
+    record = __DecodeSignedNumber(record + 1, &pointer);
+    record = __DecodeSignedNumber(record, &offset);
+    record = __DecodeUnsignedNumber(record, &elements);
+    record = __DecodeUnsignedNumber(record, &element_size);
+    record = DecodeAddress(record, &dtor);
     if (apply) {
-        if (regptr) {
+        if (pointerInRegister) {
             element = (char *)(int)context->target.GPR[pointer] + offset;
         } else {
             element = *(char **)LocalVariable(context, pointer) + offset;
@@ -447,51 +458,53 @@ static inline void DestroyMemberArray(int apply, MWExceptionInfo *info, ThrowCon
             ((Destructor)dtor)(element, DTOR_COMPLETE);
         }
     }
-    info->action_pointer = ap;
+    info->action_pointer = record;
 }
 
+/* The memory a local pointer points to is freed by the operator delete the record names. */
 static inline void DeletePointer(int apply, MWExceptionInfo *info, ThrowContext *context) {
-    unsigned char *ap = info->action_pointer;
+    unsigned char *record = info->action_pointer;
     int pointer;
     void *deletefunc;
     void *object;
-    int regptr;
+    int pointerInRegister;
 
-    regptr = *ap & EXACTION_REGPTR;
-    ap = __DecodeSignedNumber(ap + 1, &pointer);
-    ap = DecodeAddress(ap, &deletefunc);
+    pointerInRegister = *record & EXACTION_REGPTR;
+    record = __DecodeSignedNumber(record + 1, &pointer);
+    record = DecodeAddress(record, &deletefunc);
     if (apply) {
-        if (regptr) {
+        if (pointerInRegister) {
             object = (void *)(int)context->target.GPR[pointer];
         } else {
             object = *(void **)LocalVariable(context, pointer);
         }
         ((DeleteFunc)deletefunc)(object);
     }
-    info->action_pointer = ap;
+    info->action_pointer = record;
 }
 
+/* The same if its condition is set. */
 static inline void DeletePointerCond(int apply, MWExceptionInfo *info, ThrowContext *context) {
-    unsigned char *ap = info->action_pointer;
+    unsigned char *record = info->action_pointer;
     int cond, pointer;
     void *deletefunc;
     void *object;
-    int regptr, regcond;
+    int pointerInRegister, conditionInRegister;
     char destroy;
 
-    regcond = *ap & EXACTION_REGCOND;
-    regptr = *ap & EXACTION_REGPTR;
-    ap = __DecodeSignedNumber(ap + 1, &cond);
-    ap = __DecodeSignedNumber(ap, &pointer);
-    ap = DecodeAddress(ap, &deletefunc);
+    conditionInRegister = *record & EXACTION_REGCOND;
+    pointerInRegister = *record & EXACTION_REGPTR;
+    record = __DecodeSignedNumber(record + 1, &cond);
+    record = __DecodeSignedNumber(record, &pointer);
+    record = DecodeAddress(record, &deletefunc);
     if (apply) {
-        if (regcond) {
+        if (conditionInRegister) {
             destroy = (char)context->target.GPR[cond];
         } else {
             destroy = *LocalVariable(context, cond);
         }
         if (destroy) {
-            if (regptr) {
+            if (pointerInRegister) {
                 object = (void *)(int)context->target.GPR[pointer];
             } else {
                 object = *(void **)LocalVariable(context, pointer);
@@ -499,32 +512,32 @@ static inline void DeletePointerCond(int apply, MWExceptionInfo *info, ThrowCont
             ((DeleteFunc)deletefunc)(object);
         }
     }
-    info->action_pointer = ap;
+    info->action_pointer = record;
 }
 
 /* A catch block that is not entered: there is nothing to clean up, so its entry in the table is only read past. The
  * decoders return where the next number starts. */
 static inline void CatchBlock(MWExceptionInfo *info) {
-    unsigned char *ap = info->action_pointer;
+    unsigned char *record = info->action_pointer;
     char *catch_type;
     unsigned int pcoffset;
     int cinfo_ref;
 
-    ap += 1;
-    ap = DecodeAddress(ap, (void **)&catch_type);
-    ap = __DecodeUnsignedNumber(ap, &pcoffset);
-    ap = __DecodeSignedNumber(ap, &cinfo_ref);
-    info->action_pointer = ap;
+    record += 1;
+    record = DecodeAddress(record, (void **)&catch_type);
+    record = __DecodeUnsignedNumber(record, &pcoffset);
+    record = __DecodeSignedNumber(record, &cinfo_ref);
+    info->action_pointer = record;
 }
 
 /* A catch block whose handler is running: the exception it caught is destroyed, unless that same object is being
  * rethrown, which then takes over destroying it. */
 static inline void ActiveCatchBlock(int apply, MWExceptionInfo *info, ThrowContext *context) {
-    unsigned char *ap = info->action_pointer;
+    unsigned char *record = info->action_pointer;
     int cinfo_ref;
     CatchInfo *catchinfo;
 
-    ap = __DecodeSignedNumber(ap + 1, &cinfo_ref);
+    record = __DecodeSignedNumber(record + 1, &cinfo_ref);
     if (apply) {
         catchinfo = (CatchInfo *)LocalVariable(context, cinfo_ref);
         if (catchinfo->dtor) {
@@ -535,20 +548,20 @@ static inline void ActiveCatchBlock(int apply, MWExceptionInfo *info, ThrowConte
             }
         }
     }
-    info->action_pointer = ap;
+    info->action_pointer = record;
 }
 
 /* The list of exceptions a function may throw, `specs` type names of 4 bytes: like CatchBlock, only read past. */
 static inline void Specification(MWExceptionInfo *info) {
-    unsigned char *ap = info->action_pointer;
+    unsigned char *record = info->action_pointer;
     unsigned int specs, pcoffset;
     int cinfo_ref;
 
-    ap = __DecodeUnsignedNumber(ap + 1, &specs);
-    ap = __DecodeUnsignedNumber(ap, &pcoffset);
-    ap = __DecodeSignedNumber(ap, &cinfo_ref);
-    ap += specs * 4;
-    info->action_pointer = ap;
+    record = __DecodeUnsignedNumber(record + 1, &specs);
+    record = __DecodeUnsignedNumber(record, &pcoffset);
+    record = __DecodeSignedNumber(record, &cinfo_ref);
+    record += specs * 4;
+    info->action_pointer = record;
 }
 
 /* Run the cleanups of every frame from the thrower's up to `catcher`, the catch block or exception specification

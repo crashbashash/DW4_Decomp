@@ -13,6 +13,7 @@ enum McResult {
     MC_RESULT_BROKEN = 8, /* neither copy of the save has its checksum */
     MC_RESULT_NO_SPACE = 9,
     MC_RESULT_TOO_MANY_FILES = 10,
+    MC_RESULT_UNUSED = 11, /* nothing gives it */
     MC_RESULT_NO_CARD = 12 /* no PS2 card, and every failure without a result of its own */
 };
 

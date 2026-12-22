@@ -10,7 +10,7 @@ namespace Gap { namespace Gui { class igNotifyEvent; } }
 
 namespace Gap {
 namespace Gui {
-/* 20 bytes */
+/* Watches one field of one model for an igFieldSynchronizer. 20 bytes. */
 class igFieldChangeView : public igView {
 public:
     igFieldSynchronizer *_synchronizer;            /* +12 */

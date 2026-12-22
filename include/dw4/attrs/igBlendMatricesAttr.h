@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 24 bytes */
+/* The bone matrices that the next geometry blends by. 24 bytes. */
 class igBlendMatricesAttr : public igVisualAttribute {
 public:
     igMatrix44f *_matrixCache;                     /* +12 */

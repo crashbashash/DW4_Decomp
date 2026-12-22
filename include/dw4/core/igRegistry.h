@@ -13,7 +13,7 @@
 struct igStringRef;
 namespace Gap {
 namespace Core {
-/* 24 bytes */
+/* The program's settings: values by section and name, read from a text file. 24 bytes. */
 class igRegistry : public igObject {
 public:
     enum DEFAULT_SECTIONS { SECTION_APPS, SECTION_AUDIO, SECTION_CORE, SECTION_DISPLAY, SECTION_GFX, SECTION_MATH, SECTION_MODULES, SECTION_SG, SECTION_TESTS, SECTION_UTILS };

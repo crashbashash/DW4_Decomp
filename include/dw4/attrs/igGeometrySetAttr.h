@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 32 bytes */
+/* Several geometries drawn as one, recorded into a render list the first time if its state allows it. 32 bytes. */
 class igGeometrySetAttr : public igVisualAttribute {
 public:
     enum ATTR_FLAGS { IMMEDIATE, USE_RENDER_LIST, USE_RENDER_LIST_DELETE_ORIGINAL };

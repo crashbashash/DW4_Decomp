@@ -20,7 +20,10 @@
 #define ADXT_FNBUF_LEN 292          /* the file name buffer after ibuf, and ADXT_IBUF_XLEN */
 #define ADXT_WORK_ALIGN 64
 #define ADXT_TIME_RESYNC_MS 60.0f
+#define ADXT_SEC_MS 1000.0f
+#define ADXT_VSYNC_COUNT 100        /* a V-sync in the units of adxt_time_unit */
 #define ADXT_RELOAD_RATIO 0.85f     /* a handle reloads once its input buffer is less full than this */
+#define ADXT_RESET_RATIO (1.0f - 0.15f)  /* ADXT_ResetReloadTime's; as a float a little smaller than 0.85f */
 #define ADXT_NTSC_TSCALE 5994       /* V-syncs in 100 seconds */
 #define ADXT_PAL_TSCALE 5000
 #define ADXT_PAL_SVRFREQ 50
@@ -70,20 +73,20 @@ void adxt_disp_rna_stat(AdxtObj *adxt)
     Ps2Rna *rna = adxt->rna;
     void *sjrmt = PS2RNA_GetSjRmt(rna, 0);
     SjObj *sjuni = PS2RNA_GetSjUni(rna, 0);
-    int ntmp1 = SJ_GetNumData(sjuni, SJ_LIN_DATA);
-    int ntmp0 = SJ_GetNumData(sjuni, SJ_LIN_FREE);
-    int niop1 = SJRMT_GetNumData(sjrmt, SJ_LIN_DATA);
-    int niop0 = SJRMT_GetNumData(sjrmt, SJ_LIN_FREE);
+    int ee_data = SJ_GetNumData(sjuni, SJ_LIN_DATA);
+    int ee_free = SJ_GetNumData(sjuni, SJ_LIN_FREE);
+    int iop_data = SJRMT_GetNumData(sjrmt, SJ_LIN_DATA);
+    int iop_free = SJRMT_GetNumData(sjrmt, SJ_LIN_FREE);
 
-    scePrintf("ntmp0=%4d, ntmp2=%4d, sum=%4d\n", ntmp1, ntmp0, ntmp1 + ntmp0);
-    scePrintf("niop0=%4d, niop2=%4d, sum=%4d\n", niop1, niop0, niop1 + niop0);
-    scePrintf("stat=%4d, ttl=%4d\n", adxt->stat, ntmp1 + ntmp0 + niop1 + niop0);
+    scePrintf("ntmp0=%4d, ntmp2=%4d, sum=%4d\n", ee_data, ee_free, ee_data + ee_free);
+    scePrintf("niop0=%4d, niop2=%4d, sum=%4d\n", iop_data, iop_free, iop_data + iop_free);
+    scePrintf("stat=%4d, ttl=%4d\n", adxt->stat, ee_data + ee_free + iop_data + iop_free);
 }
 
 /* Creates a playback handle for up to maxnch channels in the application's work area. That holds the output buffers, one per
- * channel, then the input buffer in whole sectors with its extra bytes, then the file name. The parts are made in the order the
- * sound goes through them: file stream (stm) - input joint (sjf) - decoder (sjd) - output joints (sjo) - renderer (rna); lsc
- * keeps the input buffer filled. If one cannot be made, all are destroyed and the result is 0. */
+ * channel, then the input buffer in whole sectors with its extra bytes, then the file name. The sound goes through the parts in
+ * this order: file stream (stm) - input joint (sjf) - decoder (sjd) - output joints (sjo) - renderer (rna); lsc keeps the input
+ * buffer filled. If one cannot be made, all are destroyed and the result is 0. */
 AdxtObj *ADXT_Create(int maxnch, char *work, int worksize)
 {
     AdxtObj *adxt;
@@ -479,12 +482,12 @@ void ADXT_GetTime(AdxtObj *adxt, int *ncount, int *tscale)
     adxt_time_diff = 0;
     if (adxt->stat == ADXT_STAT_PLAYING || adxt->stat == ADXT_STAT_DECEND) {
         if (adxt->pause_flag == 0) {
-            *ncount = (adxt_vsync_cnt - adxt->svcnt) * 100 + adxt->tvofst;
+            *ncount = (adxt_vsync_cnt - adxt->svcnt) * ADXT_VSYNC_COUNT + adxt->tvofst;
         } else {
             *ncount = adxt->tvofst;
         }
         ADXT_GetTimeSfreq2(adxt, &nsmpl, &sfreq);
-        diff = ((float)nsmpl / (float)sfreq - (float)*ncount / (float)adxt_time_unit) * 1000.0f;
+        diff = ((float)nsmpl / (float)sfreq - (float)*ncount / (float)adxt_time_unit) * ADXT_SEC_MS;
         adxt_time_diff = diff;
         if (diff > ADXT_TIME_RESYNC_MS || diff < -ADXT_TIME_RESYNC_MS) {
             if (adxt_dbg_time_sw == 1) {
@@ -735,6 +738,7 @@ void ADXT_SetReloadTime(AdxtObj *adxt, float time, int nch, int sfreq)
     }
 }
 
+/* Sets how early a handle reads on back to what ADXT_Create gives it. */
 void ADXT_ResetReloadTime(AdxtObj *adxt)
 {
     short maxsct;
@@ -746,8 +750,7 @@ void ADXT_ResetReloadTime(AdxtObj *adxt)
     }
     maxsct = adxt->maxsct;
     stm = adxt->stm;
-    /* one unit below ADXT_RELOAD_RATIO */
-    adxt->minsct = maxsct * (1.0f - 0.15f);
+    adxt->minsct = maxsct * ADXT_RESET_RATIO;
     if (stm != 0) {
         ADXSTM_SetBufSize(stm, adxt->minsct * ADXT_SCT_LEN, maxsct * ADXT_SCT_LEN);
     }

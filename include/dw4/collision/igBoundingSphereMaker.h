@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Collision {
-/* 12 bytes */
+/* Computes a sphere around geometry. 12 bytes. */
 class igBoundingSphereMaker : public igObject {
 public:
     igSmartPointer<igSphere> _sphere;              /* +8 */

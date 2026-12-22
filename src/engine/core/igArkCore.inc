@@ -150,6 +150,8 @@ igArkCore::igArkCore()
 
 igMemoryPoolContext *igAlchemyMemoryPoolContext;
 
+/* Makes what the first classes need, the memory pools and the lists of classes, and registers the classes the pools, the
+ * event tracker and the registry are built of. */
 void igArkCore::initBootstrap()
 {
     _initStarted = 1;
@@ -161,7 +163,7 @@ void igArkCore::initBootstrap()
     igAlchemyMemoryPoolContext->bootstrapMemoryPoolInitialization();
     _metaObjectList = __internalObjectList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleBootstrap));
     __internalObjectList *list = _metaObjectList;
-    if (list->getCapacity() <= 0x400) list->setCapacity(0x400);
+    if (list->getCapacity() <= 1024) list->setCapacity(1024);
     _metaEnums = __internalObjectList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleBootstrap));
     _classDestructorFunctions = new __internalFunctionList;
     _classRegistrationFunctions = new __internalFunctionList;
@@ -211,7 +213,7 @@ void igArkCore::setupPaths()
     env = getenv("IG_ROOT");
     _alchemyPath = env;
     _applicationPath = ".";
-    _applicationPath = "..";
+    _applicationPath = "..";    /* the original sets both */
 }
 
 /* The current allocator when objects follow their owner's, otherwise the system pool. */

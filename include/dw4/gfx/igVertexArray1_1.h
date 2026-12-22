@@ -12,7 +12,7 @@ class igVec3f;
 
 namespace Gap {
 namespace Gfx {
-/* 48 bytes */
+/* Vertices whose components are fixed by an igVertexFormat. 48 bytes. */
 class igVertexArray1_1 : public igVertexArray {
 public:
     igSmartPointer<igMemoryPool> _memPool;         /* +24 */
@@ -57,7 +57,7 @@ public:
     virtual unsigned char getBlendMatrixIndex(unsigned int which, unsigned int idx) const;
     virtual void setPointSpriteSize(unsigned int idx, float size);
     virtual float getPointSpriteSize(unsigned int idx) const;
-    virtual void setPointSpriteRadian(unsigned int idx, float size);
+    virtual void setPointSpriteRadian(unsigned int idx, float radian);
     virtual float getPointSpriteRadian(unsigned int idx) const;
     virtual void setPointSpriteSize(unsigned int idx, igVec2f size);
     virtual void getPointSpriteSize(unsigned int idx, igVec2f &size) const;

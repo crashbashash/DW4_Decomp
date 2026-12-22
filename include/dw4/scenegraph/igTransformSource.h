@@ -8,7 +8,7 @@
 struct igMatrix44f;
 namespace Gap {
 namespace Sg {
-/* 8 bytes */
+/* Where a moving transform gets its matrix from, by the time. 8 bytes. */
 class igTransformSource : public igObject {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igTransformSource)

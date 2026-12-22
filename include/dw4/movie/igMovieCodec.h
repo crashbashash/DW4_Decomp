@@ -7,7 +7,7 @@
 #include "dw4/movie/igMovieInfo.h"
 
 namespace Gap {
-/* 12 bytes */
+/* Plays one format of movie. 12 bytes. */
 class igMovieCodec : public igNamedObject {
 public:
     IG_OBJECT_DEFINE(igMovieCodec)

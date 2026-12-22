@@ -6,18 +6,14 @@
 #include "dw4/game/beMessenger.h"
 #include "dw4/maths/igAABox.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igobject_release.h"
 #include "dw4/core/igObject.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/core/igInternalStringPool.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/scenegraph/igIntersectTraversal.h"
 #include "dw4/game/beMemoryPool.h"
 #include <math.h>
 #include <string.h>
 #include "dw4/core/igStringObj.h"
-#include "dw4/support/emptyString.h"
 #include "dw4/maths/igMath.h"
 #include "dw4/game/receivers.h"
 
@@ -199,7 +195,7 @@ static inline void postHit(beMessenger *&messenger, beHitLandModelOrder *order, 
 }
 
 /* Checks the probe segment of 1.42 radii either side of the messenger's position along its direction
- * for walls, with two more segments beside it a radius away (int 1 set skips that check). On a hit it
+ * for walls, with two more segments beside it, just as far away (int 1 set skips that check). On a hit it
  * moves the position back along the direction to the nearest wall the closer side probes find, then
  * probes sideways three quarters of the reach ahead and pushes the position off the nearest wall
  * along the wall's normal. Posts the hit's ram number and info name, the position and whether a wall

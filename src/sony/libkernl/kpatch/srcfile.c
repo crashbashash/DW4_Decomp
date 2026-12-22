@@ -13,11 +13,11 @@ typedef unsigned long u_long;
 #define I_STAT ((volatile u_int *)0x1000f000)
 #define INTC_TIM3 0x1000
 
-/* T3_MODE: bus clock / 256, count enabled; with the compare interrupt enabled and its flag cleared; without
- * the interrupt; stopped */
+/* T3_MODE: the timer counts the screen's lines (H-blanks), in all three without a stop. With the compare interrupt
+ * on and its flag cleared; with the interrupt off and its flag cleared; with the interrupt off alone. */
 #define T3_MODE_COMPARE 0x583
 #define T3_MODE_RUN 0x483
-#define T3_MODE_STOP 0x83
+#define T3_MODE_NO_ALARM 0x83
 
 #define MAX_ALARMS 64
 
@@ -60,7 +60,7 @@ static Alarm alarms[MAX_ALARMS];
 void *kGetEntryAddress(int number)
 {
     u_int i;
-    for (i = 0; i < 6; i++) {
+    for (i = 0; i < sizeof(kSysEntry) / sizeof(kSysEntry[0]); i++) {
         if (number == kSysEntry[i].number) {
             return kSysEntry[i].handler;
         }
@@ -133,7 +133,7 @@ static int AddAlarm(u_short time, AlarmHandler handler, void *arg)
     return alarms[at].id;
 }
 
-/* Cancels alarm `id`; returns the counts left before it was due, or -1 when it is unknown or already due. */
+/* Cancels alarm `id`; returns the counts since it was set, or -1 when it is unknown or already due. */
 int kReleaseAlarm(int id)
 {
     int result, i, j;
@@ -156,7 +156,7 @@ int kReleaseAlarm(int id)
                 StartCompare(alarms[0].target);
             }
             if (alarmCount == 0) {
-                *T3_MODE = T3_MODE_STOP;
+                *T3_MODE = T3_MODE_NO_ALARM;
             }
             result = UnwrapCount(start, *T3_COUNT) - start;
             break;

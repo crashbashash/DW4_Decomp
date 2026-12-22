@@ -2,7 +2,10 @@ namespace Gap {
 namespace Sg {
 
 /* The child whose range the (squared) distance falls in, or none; the last one answers for as long as the distance
- * stays inside its range, which the hysteresis list widens on both sides. */
+ * stays inside its range, which the hysteresis list widens on both sides.
+ *
+ * _rangeList holds where each child begins, as a square: child i serves from ranges[i] to ranges[i + 1]. `lo` is the
+ * child found, -1 before the first, and `hi` the one after it; the search starts at the last one. */
 igNode *igLod::select(float distance)
 {
     int lo;
@@ -52,6 +55,7 @@ igNode *igLod::select(float distance)
         } else {
             _lastUpper = FLT_MAX;
         }
+        /* the hysteresis is a plain distance w, so a limit r^2 becomes (r - w)^2 below and (r + w)^2 above */
         if (_hysteresisList != 0) {
             igFloatList *hysteresis = _hysteresisList;
             const int hysteresisCount = hysteresis->getCount();

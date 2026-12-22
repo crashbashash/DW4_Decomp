@@ -312,6 +312,13 @@ enum p2VideoMode {
 #define P2_GS_CENTRE 2048
 #define P2_GS_SUBPIXEL_BITS 4
 
+/* What 1 is for the GS: a colour goes to 255, an alpha to 128. */
+#define P2_COLOUR_ONE 255.0f
+#define P2_ALPHA_ONE 128.0f
+
+/* The width of a page of GS memory in the formats of the frame and depth buffers, in pixels: buffer widths count in it. */
+#define P2_GS_PAGE_PIXELS 64
+
 /* GS memory in blocks, which texture addresses count, and in pages, which FRAME and ZBUF count. */
 #define P2_GS_BLOCK_BYTES 256
 #define P2_GS_MEMORY_BLOCKS 0x4000
@@ -868,6 +875,9 @@ extern p2VuProgram p2VuPrograms[P2_VU_PROGRAM_COUNT];
 extern p2Image *p2ImagePool;
 extern p2DisplayList *p2DisplayListPool;
 
+/* p2DisplayListMode: a list being recorded holds copies of its vertices, or refers to the arrays; 0 is no recording. */
+#define P2_DISPLAY_LIST_COPIES 1
+#define P2_DISPLAY_LIST_REFERENCES 2
 p2DisplayList *p2BeginDisplayList(int mode);
 /* What p2Clear clears. */
 enum {

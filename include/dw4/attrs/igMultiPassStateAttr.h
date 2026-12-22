@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 16 bytes */
+/* In how many passes the next geometry is drawn. 16 bytes. */
 class igMultiPassStateAttr : public igVisualAttribute {
 public:
     int _numPasses;                                /* +12 */

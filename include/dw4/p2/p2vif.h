@@ -17,7 +17,13 @@ enum {
 extern "C" {
 #endif
 
-/* The mode of the last STMOD: 0 writes elements as they are, 1 adds the row registers to them. */
+/* STMOD: what an UNPACK writes, the elements alone or the row registers added to them. */
+enum {
+    P2_VIF_MODE_NORMAL = 0,
+    P2_VIF_MODE_OFFSET = 1
+};
+
+/* The mode of the last STMOD. */
 int p2GetVifMode(void);
 float p2GetVifRowScale(void);
 void p2InitVifRegisters(void);

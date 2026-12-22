@@ -167,14 +167,14 @@ void igPsx2VisualContext::blendVertexStream(igPsx2VertexStream *stream, int coun
 }
 }
 
-/* The elements of the list a vertex data component holds. */
+/* The list with the elements of a vertex data component. */
 static inline igDataList *componentElements(igVertexData *data) { return data->_data; }
 
 namespace Gap {
 namespace Gfx {
 
-/* Blends the positions, and the normals when there are any, of a stream's components into the lists of the output
- * components, with `weightCount` matrices to a vertex. */
+/* Blends the positions of a stream's components, with `weightCount` matrices to a vertex, into the lists of the output
+ * components. The normals, when there are any, are turned by the first matrix of each vertex alone. */
 void igPsx2VisualContext::blendVertexData(igVertexData *srcPositions, igVertexData *outPositions, igVertexData *srcNormals, igVertexData *outNormals, igVertexData *weights, igVertexData *indices, unsigned int weightCount) {
     const float *positions = (const float *)componentElements(srcPositions)->_data;
     float *blendedPositions = (float *)componentElements(outPositions)->_data;

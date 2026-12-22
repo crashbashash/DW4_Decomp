@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 32 bytes */
+/* The data of a shader made from text files, with the objects that the files name. 32 bytes. */
 class igInterpretedShaderData : public igTransientShaderData {
 public:
     igSmartPointer<igShaderFactory> _factory;      /* +24 */

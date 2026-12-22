@@ -17,7 +17,7 @@ class igVec3f;
 struct igMatrix44f;
 namespace Gap {
 namespace Sg {
-/* 64 bytes */
+/* Tests rays and shapes against everything below a node and calls a function for each hit. 64 bytes. */
 class igIntersectTraversal : public igTraversal {
 public:
     enum ISECT_TRAVERSAL_MODE { START_BIT = 0, VOLUME_VOLUME = 1, RAYS_VOLUME = 2, RAYS_POLYGON = 4, HIT_NORMAL = 16, END_BIT = 16 };

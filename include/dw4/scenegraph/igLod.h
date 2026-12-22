@@ -12,7 +12,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 68 bytes */
+/* A group that shows the one child made for the distance from the camera. 68 bytes. */
 class igLod : public igGroup {
 public:
     igSmartPointer<igFloatList> _rangeList;        /* +32 */

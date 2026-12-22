@@ -643,8 +643,8 @@ igLuaGlue::Method *igLuaGlue::Method::findMethod(Class &clss, const char *name, 
 }
 
 /* The overload of `function` that best takes the arguments from `first` to `last`: the one whose
- * conversions go through the fewest derivations, searched in the owner and then in each base
- * class that has a function of the name. */
+ * conversions go through the fewest derivations. It is searched in the owner and then in one base class
+ * after the other, up to the first that has no function of the name; a constructor only in the owner. */
 igLuaGlue::Method *igLuaGlue::Method::findMethod(Method *function, lua_State *L, int first, int last) {
     int top = lua_gettop(L);
     if (first < 0) {
@@ -752,8 +752,8 @@ void igLuaGlue::Method::updateUniqueness() {
     }
 }
 
-/* Converts the arguments, calls the C++ function with them as userdata on top of the stack and
- * stores the arguments it changed back into the tables they came from. */
+/* Converts the arguments and calls the C++ function, which finds them as userdata just under the bound method on top of the
+ * stack. Arguments given as tables are stored back into them afterwards. */
 int igLuaGlue::Method::call(lua_State *L) {
     Value storage[64];
 
@@ -805,7 +805,7 @@ static void setOperator(lua_State *L, igLuaGlue::Class *luaClass, igLuaGlue::Met
     }
 }
 
-/* Stores a function in the table on top of the stack under the key below it. */
+/* Stores a function under the key on top of the stack, in the table below that key. */
 static void setMethod(lua_State *L, igLuaGlue::Method *function) {
     lua_pushusertag(L, function, 0);
     if (function->_isUnique == 0) {
@@ -818,7 +818,7 @@ static void setMethod(lua_State *L, igLuaGlue::Method *function) {
     lua_rawset(L, -3);
 }
 
-/* Binds every function of the function table to its class: a function named as its class is the
+/* Binds every function of the function table but the callbacks to its class: a function named as its class is the
  * class's constructor, the arithmetic and comparison operators become tag methods, `operator[]`
  * the index handlers, and any other function, with `==`, `!=` and `=` under the names `equals`,
  * `notequals` and `copy` unless the class binds those itself, a field of the class table. */
@@ -886,18 +886,22 @@ void igLuaGlue::Method::registerWithLua(lua_State *L) {
     }
 }
 
-/* Binds a class's functions from the tables a binding generator writes: one code word per
- * function (id, argument count, name index, method flag and whether the method entry point
- * handles it) followed by the result's and each argument's type code. */
+/* A function's code word in a binding table: its id in bits 0-7, how many arguments it has in 8-12, the index of its name in
+ * 13-29, then whether `memberfunc` or `staticfunc` calls it and whether it is virtual. */
+enum { kMethodIdMask = 0xff, kMethodArgsShift = 8, kMethodArgsMask = 31, kMethodNameShift = 13, kMethodNameMask = 0x1ffff,
+       kMethodIsMemberShift = 30, kMethodIsVirtualShift = 31 };
+
+/* Binds a class's functions from the tables a binding generator writes: one code word per function, followed by the result's
+ * and each argument's type code. */
 void igLuaGlue::Method::createMethods(Class &clss, lua_CFunction memberfunc, lua_CFunction staticfunc, const char *strings[],
                                       int numMethods, const unsigned int methods[], Method *virtuals[])
 {
     for (int i = 0; i < numMethods; i++) {
         unsigned int code = *methods++;
-        unsigned int numArgs = (code >> 8) & 31;
-        Method *method = new (numArgs) Method(((code >> 30) & 1) ? memberfunc : staticfunc, code & 0xff,
-                                              strings[(code >> 13) & 0x1ffff], Type(strings, *methods++), clss,
-                                              ((code >> 31) & 1) != 0, numArgs);
+        unsigned int numArgs = (code >> kMethodArgsShift) & kMethodArgsMask;
+        Method *method = new (numArgs) Method(((code >> kMethodIsMemberShift) & 1) ? memberfunc : staticfunc, code & kMethodIdMask,
+                                              strings[(code >> kMethodNameShift) & kMethodNameMask], Type(strings, *methods++), clss,
+                                              ((code >> kMethodIsVirtualShift) & 1) != 0, numArgs);
         if (virtuals != 0 && method->_isVirtual)
             virtuals[method->_id] = method;
         Type *args = method->getArgs();
@@ -968,8 +972,8 @@ void igLuaGlue::Enum::Value::deleteValues() {
     }
 }
 
-/* The `getglobal` tag method: a global function of the bound classes, else a meta-object of
- * that name, which becomes a global. */
+/* The `getglobal` tag method. When functions outside of classes are bound, whatever their class has under that name, and
+ * nothing else is looked for. Otherwise a meta-object of that name, which becomes a global. */
 int igLuaGlue::getglobal(lua_State *L) {
     const char *name = lua_tostring(L, 1);
     if (g_luaGlobalClass != 0) {
@@ -1097,6 +1101,7 @@ int igLuaGlue::resolveMethod(lua_State *L) {
     Method *function = (Method *)lua_touserdata(L, -1);
     const char *name = function->_name;
     Class *owner = &function->_class;
+    /* the arguments stand behind the object, if there is one, and ahead of the function on top of the stack */
     Method *chosen = Method::findMethod(function, L, function->_hasThisPtr ? 2 : 1, -2);
     if (chosen != 0) {
         if (function != chosen) {
@@ -1294,7 +1299,8 @@ static void notePeerSetError(const char *message, void *data) {
     s_peerSetFailed = 1;
 }
 
-/* Writes a key of such a table: to the object when it has the field, else to the table. */
+/* Writes a key of such a table: to the table when it has the key already, else to the object when that takes it, else to the
+ * table. */
 int igLuaGlue::peer_settable(lua_State *L) {
     lua_pushvalue(L, 2);
     lua_rawget(L, 1);
@@ -1433,12 +1439,14 @@ igLuaGlue::Class::Class(const char *name, const char *parentName, lua_CFunction 
             new (_MemPool) MetaFieldEntry(meta, meta->getIndexedMetaField(i));
         }
     }
+    /* the name is taken: this one stays out of the tree */
     for (Class::Iterator it(hashString(_name)); it; it++) {
         Class *other = it;
         if (strcmp(other->_name, _name) == 0 && other != this) {
             return;
         }
     }
+    /* the functions outside of classes belong to a class without a name */
     if (strcmp(_name, "") == 0) {
         g_luaGlobalClass = this;
     }
@@ -1446,6 +1454,7 @@ igLuaGlue::Class::Class(const char *name, const char *parentName, lua_CFunction 
     _prev = 0;
     _next = 0;
     _parent = 0;
+    /* becomes the base of those that came before it */
     if (_name != 0 && g_luaClassesAwaitingBase != 0) {
         for (Class::AllIterator it; it; it++) {
             Class *derived = it;
@@ -1749,7 +1758,8 @@ int igLuaGlue::newPeer(lua_State *L) {
 }
 
 /* The script function `cast(className, object)`: the object as userdata of the named class, when
- * that class derives from the object's. Both tests compare the same way round. */
+ * that class derives from the object's, nil else. A slip of the original: the second test, surely meant for a cast to a base
+ * class, asks the same as the first, so such a cast fails. */
 int igLuaGlue::cast(lua_State *L) {
     if (lua_type(L, 1) != LUA_TSTRING) {
         igLuaState::reportError("function cast() requires classname as first arg");

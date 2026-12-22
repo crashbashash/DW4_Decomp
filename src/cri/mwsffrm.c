@@ -12,6 +12,9 @@
 #include "dw4/cri/mps.h"
 #include "dw4/cri/m2v.h"
 
+#define SECTOR_SIZE 2048        /* the CRI header takes one */
+#define START_CODE_LEN 4        /* in front of user data */
+
 void mwsffrm_CheckConcat(MwsfdPly *ply, MwsfdFrm *frm);
 void mwl_convFrmInfFromSFD(MwsfdPly *ply, SfdFrameInfo *frm, MwsfdFrm *out);
 void mwply_GetFrmUsrData(MwsfdPly *ply, SfdFrameInfo *frm, MwsfdFrm *out);
@@ -306,26 +309,26 @@ void mwsffrm_SavePicUsrDat(MwsfdPly *ply, SfdFrameInfo *frm)
     SjChunk *usr = frm->picUsr;
     char *addr = usr->data;
     int size = usr->len;
-    char *data;
-    int len;
+    char *sud;
+    int sudLen;
 
     if (MWSFD_GetUsePicUsr() != 1)
         return;
     if (ply->udbuf == 0)
         return;
-    if (addr != 0 && size >= 5)
-        SUD_SearchSudDat(addr + 4, size - 4, &data, &len);
+    if (addr != 0 && size > START_CODE_LEN)
+        SUD_SearchSudDat(addr + START_CODE_LEN, size - START_CODE_LEN, &sud, &sudLen);
     else {
-        data = 0;
-        len = 0;
+        sud = 0;
+        sudLen = 0;
     }
-    if (data != 0 && len > 0) {
-        if (ply->udbufsize < len)
-            len = ply->udbufsize;
+    if (sud != 0 && sudLen > 0) {
+        if (ply->udbufsize < sudLen)
+            sudLen = ply->udbufsize;
         memset(ply->udbuf, 0, ply->udbufsize);
-        memcpy(ply->udbuf, data, len);
+        memcpy(ply->udbuf, sud, sudLen);
         ply->ud = ply->udbuf;
-        ply->udsize = len;
+        ply->udsize = sudLen;
     } else {
         ply->ud = 0;
         ply->udsize = 0;
@@ -476,8 +479,8 @@ int mwPlyIsNextFrmReady(MwsfdPly *ply)
 /* The user data of the frame SFD_GetFrm would give next, without its start code. */
 void mwPlyGetNextPicUsr(MwsfdPly *ply, char **addr, int *size)
 {
-    int n;
-    char *a;
+    int len;
+    char *start;
 
     if (MWSFD_IsEnableHndl(ply) == 0) {
         MWSFSVM_Error("E3122201: mwPlyGetNextPicUsr: handle is invalid.");
@@ -485,11 +488,11 @@ void mwPlyGetNextPicUsr(MwsfdPly *ply, char **addr, int *size)
         *size = 0;
     } else {
         SFD_GetNextPicUsr(mwPlyGetSfdHn(ply), addr, size);
-        n = *size;
-        if (n >= 4) {
-            a = *addr;
-            *size = n - 4;
-            *addr = a + 4;
+        len = *size;
+        if (len >= START_CODE_LEN) {
+            start = *addr;
+            *size = len - START_CODE_LEN;
+            *addr = start + START_CODE_LEN;
         }
     }
 }
@@ -525,17 +528,19 @@ void mwPlyGetTotalFrmNum(MwsfdPly *ply)
     mwsffrm_GetCurMaxFrm(ply);
 }
 
+/* The number of frames the movie's header gives, -1 when it gives none. */
 int mwsffrm_AnalyTotalFrm(SfhHn *hdr)
 {
-    int value;
+    int nfrm;
 
-    if (SFH_AnlyMaxFrmNum(hdr, &value) != 0) {
-        return value;
+    if (SFH_AnlyMaxFrmNum(hdr, &nfrm) != 0) {
+        return nfrm;
     }
     return -1;
 }
 
-/* The CRI header is in the second or third sector of a file. */
+/* What the CRI header says of a movie, from the start of its file in buf. The header is in the second or third sector (counted
+ * from 1). */
 void MWSFFRM_AnalyTotalFrmNum(char *buf, unsigned int size, MwsfdHdrInf *hdr)
 {
     SfhHn *sfh;
@@ -544,10 +549,10 @@ void MWSFFRM_AnalyTotalFrmNum(char *buf, unsigned int size, MwsfdHdrInf *hdr)
     int sector;
 
     hdr->frmnum = -1;
-    if (size < 2048 || buf == 0)
+    if (size < SECTOR_SIZE || buf == 0)
         return;
     for (sector = 2; sector < 4; sector++) {
-        off = (sector - 1) * 2048;
+        off = (sector - 1) * SECTOR_SIZE;
         sfh = SFH_Create(buf + off, size - off);
         if (sfh != 0) {
             if (SFH_IsSfdHeader(sfh, ok) == 0 || ok[0] == 0) {
@@ -587,9 +592,10 @@ int mwsffrm_AnalyFxType(SfhHn *hdr)
     if (!SFH_AnlyFtrFxType(hdr, MPS_STMID_VIDEO, &fxtype))
         return MWSFD_COMPO_OPAQ;
     switch (fxtype) {
-    case 1: mode = MWSFD_COMPO_ALPHFULL; break;
-    case 3: mode = MWSFD_COMPO_ALPH3_110; break;
-    case 6: mode = MWSFD_COMPO_ALPH3_211; break;
+    case SFH_FXTYPE_ALPHFULL: mode = MWSFD_COMPO_ALPHFULL; break;
+    case SFH_FXTYPE_ALPH3_110: mode = MWSFD_COMPO_ALPH3_110; break;
+    case SFH_FXTYPE_ALPH3_211: mode = MWSFD_COMPO_ALPH3_211; break;
+    /* matching construct: the types without a mode here (natural: no jump table, 5 words less) */
     case 0: case 2: case 4: case 5: case 7: case 8:
     default: mode = MWSFD_COMPO_OPAQ; break;
     }
@@ -606,12 +612,13 @@ int mwsffrm_AnalyNumAud(SfhHn *hdr)
     return -1;
 }
 
+/* The number of video streams, -1 when the header does not give it. */
 int mwsffrm_AnalyNumVid(SfhHn *hdr)
 {
-    int value;
+    int nvid;
 
-    if (SFH_AnlyNumElemVid(hdr, &value) != 0) {
-        return value;
+    if (SFH_AnlyNumElemVid(hdr, &nvid) != 0) {
+        return nvid;
     }
     return -1;
 }
@@ -647,10 +654,10 @@ void mwsffrm_AnalySofdecHeader(MwsfdPly *ply, char *buf, unsigned int size)
     SfhHn *hdr;
     int ok[2];
     int ccs, maxfrm, compoMode;
-    int i;
+    int slot;
 
     ply->sfhCnt++;
-    if (size < 2048 || buf == 0)
+    if (size < SECTOR_SIZE || buf == 0)
         return;
     hdr = SFH_Create(buf, size);
     if (hdr == 0)
@@ -662,12 +669,12 @@ void mwsffrm_AnalySofdecHeader(MwsfdPly *ply, char *buf, unsigned int size)
     ccs = mwsffrm_AnalyCcs(hdr);
     maxfrm = mwsffrm_AnalyTotalFrm(hdr);
     compoMode = mwsffrm_AnalyFxType(hdr);
-    i = ply->sfhWr;
-    ply->sfhInf[i].no = ply->sfhCnt - 1;
-    ply->sfhInf[i].ccs = ccs;
-    ply->sfhInf[i].maxfrm = maxfrm;
-    ply->sfhInf[i].compoMode = compoMode;
-    ply->sfhInf[i].valid = 1;
+    slot = ply->sfhWr;
+    ply->sfhInf[slot].no = ply->sfhCnt - 1;
+    ply->sfhInf[slot].ccs = ccs;
+    ply->sfhInf[slot].maxfrm = maxfrm;
+    ply->sfhInf[slot].compoMode = compoMode;
+    ply->sfhInf[slot].valid = 1;
     ply->sfhWr = (ply->sfhWr + 1) % MWSFD_NSFH;
     SFH_Destroy(hdr);
 }
@@ -684,7 +691,7 @@ int mwsffrm_AnalyCcs(SfhHn *hdr)
     if (SFH_AnlyFtrColType(hdr, MPS_STMID_VIDEO, &colType) == 0) {
         return 0;
     }
-    return colType == 3;
+    return colType == SFH_COLTYPE_CCS;
 }
 
 /* Whether the colours of the current frame need adjusting. As the next two, it is told by the CRI header of the file the frame

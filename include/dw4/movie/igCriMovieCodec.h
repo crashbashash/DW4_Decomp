@@ -9,7 +9,7 @@
 #include "dw4/movie/igMovieInfo.h"
 
 namespace Gap {
-/* 24 bytes */
+/* Plays CRI Sofdec movies. 24 bytes. */
 class igCriMovieCodec : public igMovieCodec {
 public:
     bool _initialized;                             /* +12 */

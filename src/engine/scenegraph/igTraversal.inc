@@ -103,6 +103,8 @@ void igTraversal::apply(igNode *root)
     }
 }
 
+/* Enters a class's function in the list `tpl` of a kind of traversal, at the class's node handle. A class gets its handle, the
+ * same for all lists, the first time it is entered. Only classes of nodes have one. */
 void igTraversal::_setFunction(igTraversalFunctionList *tpl, igMetaObject *meta, igTraversalFunction *func)
 {
     if (meta->isOfType(igNode::getClassMeta())) {

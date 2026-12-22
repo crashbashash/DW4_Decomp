@@ -347,16 +347,16 @@ void igPsx2VisualContext::getClearColor(igVec4f &abgr) const {
     abgr.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, _uiClearColor);
 }
 
-/* Sets the depth p2Clear writes, 0 to 1 here and 0 to 2^31 there. The depths in the buffer are turned round, the nearest is the
- * greatest, because the GS has no test for less (g_p2DepthFunctions); so the clear depth is too. With the tests from
- * IG_GFX_DEPTH_TEST_FUNCTION_GREATER on, which have bit 2 set, it is taken as it is. */
+/* Sets the depth p2Clear writes, 0 to 1 here and 0 to 2^31 there. The depths in the buffer are turned round, the
+ * nearest is the greatest, because the GS has no test for less (g_p2DepthFunctions); so the clear depth is too. With
+ * the tests from IG_GFX_DEPTH_TEST_FUNCTION_GREATER on it is taken as it is. */
 void igPsx2VisualContext::setClearDepth(float val) {
     _clearDepth = val;
-    if (_depthTestFunc & 4) {
-        _uiClearDepth = (unsigned)(2147483648.0f * _clearDepth);
+    if (_depthTestFunc & DEPTH_TEST_FROM_GREATER) {
+        _uiClearDepth = (unsigned)(GREATEST_CLEAR_DEPTH * _clearDepth);
         return;
     }
-    _uiClearDepth = (unsigned)(2147483648.0f * (1.0f - _clearDepth));
+    _uiClearDepth = (unsigned)(GREATEST_CLEAR_DEPTH * (1.0f - _clearDepth));
 }
 
 float igPsx2VisualContext::getClearDepth() const {

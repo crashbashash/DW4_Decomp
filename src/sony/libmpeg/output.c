@@ -6,7 +6,8 @@
 #include <stdio.h>
 #include "dw4/support/softfloat.h"
 
-/* The fields a frame is shown for, by its repeat_first_field and top_field_first flags. */
+/* The fields a frame is shown for, by bits 5 to 8 of its flags: repeat_first_field, top_field_first,
+ * progressive_frame and progressive_sequence. */
 static unsigned int _fieldCounts[16] = {2, 0, 2, 0, 2, 3, 2, 3, 0, 0, 0, 0, 2, 4, 0, 6};
 
 int _checkImageBuffer(_sceMpegDecoder *dec, _sceMpegPicture *picture) {
@@ -86,8 +87,12 @@ void _endPicture(_sceMpegDecoder *dec) {
     dec->stopped = 1;
 }
 
-/* the bit of sceMpeg's flags that says the top field comes first */
+/* where sceMpeg's flags hold what the picture's headers say; the lowest three bits are its coding type */
+#define FLAG_PICTURE_STRUCTURE_SHIFT 3
+#define FLAG_REPEAT_FIRST_FIELD_SHIFT 5
 #define FLAG_TOP_FIELD_FIRST_SHIFT 6
+#define FLAG_PROGRESSIVE_FRAME_SHIFT 7
+#define FLAG_PROGRESSIVE_SEQUENCE_SHIFT 8
 
 /* The time stamps and flags of a picture: a picture without its own pts gets one from the last pts
  * and the default gap, and a pts set through _sceMpegSetPtm replaces it once. */
@@ -104,17 +109,21 @@ void _pictureTimeStamp(_sceMpegDecoder *dec, _sceMpegPicture *picture, long *pts
     } else {
         *pts = picture->pts;
     }
-    if (dec->ptm_state == 2 && dec->ptm >= 0) {
+    if (dec->ptm_state == PTM_DUE && dec->ptm >= 0) {
         *pts = dec->ptm;
-        dec->ptm_state = 0;
+        dec->ptm_state = PTM_NONE;
         dec->ptm = -1;
     }
     *dts = picture->dts;
-    *flags = (long)picture->progressive_sequence << 8 | (long)picture->progressive_frame << 7
-           | (long)picture->top_field_first << FLAG_TOP_FIELD_FIRST_SHIFT | (long)picture->repeat_first_field << 5
-           | (long)picture->picture_structure << 3 | picture->picture_coding_type;
+    *flags = (long)picture->progressive_sequence << FLAG_PROGRESSIVE_SEQUENCE_SHIFT
+           | (long)picture->progressive_frame << FLAG_PROGRESSIVE_FRAME_SHIFT
+           | (long)picture->top_field_first << FLAG_TOP_FIELD_FIRST_SHIFT
+           | (long)picture->repeat_first_field << FLAG_REPEAT_FIRST_FIELD_SHIFT
+           | (long)picture->picture_structure << FLAG_PICTURE_STRUCTURE_SHIFT | picture->picture_coding_type;
 }
 
+/* A frame goes out: its time stamps and flags to the caller's sceMpeg, its size and centre offsets to the decoder,
+ * which the caller asks for them, then its pixels into the image buffer, converted to RGB or as they are. */
 void _outputFrame(_sceMpegDecoder *dec, _sceMpegPicture *picture, int frameNo) {
     sceMpeg *mp;
 
@@ -122,7 +131,7 @@ void _outputFrame(_sceMpegDecoder *dec, _sceMpegPicture *picture, int frameNo) {
     _pictureTimeStamp(dec, picture, &mp->pts, &mp->dts, (long *)&mp->flags);
     mp = dec->mp;
     dec->last_pts = mp->pts;
-    dec->field_count = _fieldCounts[(int)((long)mp->flags >> 5) & 0xF];
+    dec->field_count = _fieldCounts[(int)((long)mp->flags >> FLAG_REPEAT_FIRST_FIELD_SHIFT) & 0xF];
     dec->disp_width = picture->disp_width;
     dec->disp_height = picture->disp_height;
     dec->center_offsets[0] = picture->center_offsets[0];

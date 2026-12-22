@@ -16,7 +16,8 @@
 
 namespace Gap {
 namespace Sg {
-/* 132 bytes */
+/* Puts what is drawn in order: lights first, then the opaque by texture or distance, then the transparent from far to
+ * near. 132 bytes. */
 class igSorter : public igObject {
 public:
     enum SORTER_MODE { PACKAGE_TRANSPARENT = 1, PACKAGE_OPAQUE = 2, SORT_TRANSPARENT = PACKAGE_TRANSPARENT, SORT_TRANSPARENT_DISTANCE = 4, SORT_TRANSPARENT_TEXTURE = 8, SORT_OPAQUE_DISTANCE_FTB = 16, SORT_OPAQUE_TEXTURE = 32, SORT_OPAQUE_TEXTURE_DISTANCE_FTB = 64, SORT_OPAQUE = SORT_OPAQUE_TEXTURE | SORT_OPAQUE_TEXTURE_DISTANCE_FTB | SORT_OPAQUE_DISTANCE_FTB };

@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Insight {
-/* 16 bytes */
+/* The receivers for one class of message. 16 bytes. */
 class igMessageFilter : public igObject {
 public:
     igSmartPointer<igMetaObject> _msgType;         /* +8 */

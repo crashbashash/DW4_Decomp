@@ -11,7 +11,7 @@ struct igParameterSetConstraintList;
 
 namespace Gap {
 namespace Opt {
-/* 32 bytes */
+/* Functions for the objects of one class, called by name. An igItemInterface makes the item. 32 bytes. */
 class igItemBase : public igBase {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igItemBase)

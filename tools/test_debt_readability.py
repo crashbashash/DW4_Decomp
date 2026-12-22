@@ -190,5 +190,25 @@ class Covered(unittest.TestCase):
         self.assertEqual(progress.covered([(0x20, 0x30), (0x10, 0x28), (0x40, 0x44)], start=0x18), 0x1C)
 
 
+class Versions(unittest.TestCase):
+    def test_a_versions_check_reaches_its_row_of_the_table(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "versions.tsv")
+            with open(path, "w") as fh:
+                fh.write("# id\nSLUS-20836\tUSA\tFebruary 2005\t-\t\t\nSLES-53405\tEurope\tJuly 2005\ta library\t\t\n")
+            d = {"functions": {"fully_matched": 3, "total": 4}, "categories": {"recorded": True}}
+            with mock.patch.object(progress, "VERSIONS_TSV", path), mock.patch("builtins.print"):
+                self.assertEqual([row[2] for row in progress.version_rows(d)],
+                                 ["3 of 4 functions match", "not checked yet"])
+                self.assertEqual(progress.record_version("SLES-53405", None), 1)
+                rows = {16: ("match", "-"), 32: ("assembly", "-"), 48: ("mismatch", "x")}
+                progress.record_version("SLES-53405", rows, [(16, 4, "a"), (32, 4, "b"), (48, 4, "c")])
+                self.assertEqual(progress.version_rows(d)[1][2], "2 of 3 functions match")
+                rows[48] = ("match", "-")
+                progress.record_version("SLES-53405", rows, [(16, 4, "a"), (32, 4, "b"), (48, 4, "c")])
+                self.assertEqual(progress.version_rows(d)[1][2], "complete: all 3 functions match")
+                self.assertEqual(progress.version_rows(d)[0][2], "3 of 4 functions match")
+
+
 if __name__ == "__main__":
     unittest.main()

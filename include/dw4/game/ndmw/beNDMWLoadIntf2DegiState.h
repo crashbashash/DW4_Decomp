@@ -6,6 +6,9 @@
 
 namespace Gap {
 namespace Bec {
+/* How the status window goes: simply closed, or closed as the answer to it, with the look of a choice or of a cancel. */
+enum StatusCloseKind { CLOSE_PLAIN, CLOSE_CONFIRMED, CLOSE_CANCELLED };
+
 /* A window with the values of a saved Digimon. 68 bytes. */
 class beNDMWLoadIntf2DegiState : public igObject {
 public:

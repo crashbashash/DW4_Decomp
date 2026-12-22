@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Core {
-/* 24 bytes */
+/* Which pool a block of memory came from, by its address, in a hash table. 24 bytes. */
 class igMemoryDictionary : public igObject {
 public:
     int _capacity;                                 /* +8 */

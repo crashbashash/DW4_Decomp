@@ -4,13 +4,16 @@ namespace Sg {
 /* How a pass blends with the ones before it. */
 enum { PASS_ADDS = 1, PASS_MODULATES = 2, PASS_ALONE = 9 };
 
+/* red, green and blue */
+enum { COLOR_COMPONENTS = 3 };
+
 /* The attributes of a pass, in the order of its list. */
 enum { PASS_FUNCTION, PASS_COORD_SOURCE, PASS_TEXTURE, PASS_TEXTURE_STATE, PASS_ATTR_COUNT };
 
-/* Turns one stage's combine mode into the way its pass blends with the ones before it: the pass's texture replaces, and
- * the blend function multiplies, adds or blends by alpha. The result tells which stages can share a pass; PASS_ALONE
- * shares none.
- * A bug of the original: the mode is stored even with {testOnly}, when optimizePasses passes no function to store it in. */
+/* Turns one stage's combine mode into the way its pass blends with the ones before it: the pass's texture replaces,
+ * and the blend function multiplies, adds or blends by alpha. The result tells which stages can share a pass;
+ * PASS_ALONE shares none. A bug of the original: the mode is stored even with {testOnly}, when optimizePasses passes
+ * no function to store it in. */
 int igMultiTextureShader::processFunction(igTextureFunctionAttr *multitextureFunction, igTextureFunctionAttr *textureFunctionMultipass, igBlendFunctionAttr *blendFunction, bool testOnly)
 {
     int result;
@@ -101,16 +104,18 @@ void igMultiTextureShader::optimizePasses()
     igSmartPointer<igAttrList> attrs = igAttrList::_instantiateRefFromPool(getMemoryPool());
     bool blending = false;
     _numTotalPasses = getPassCount();
+    /* does a texture have a fourth component, alpha? Then the first pass blends with what is behind it. */
     for (int i = 0; i < _numTotalPasses; i++) {
         igTextureBindAttr *bind = (igTextureBindAttr *)getAttr(i, PASS_TEXTURE);
         if (bind->getTexture() != 0) {
             igImage *image = bind->getTexture()->getImage(0);
-            if (image != 0 && (int)image->_pz > 3) {
+            if (image != 0 && (int)image->_pz > COLOR_COMPONENTS) {
                 blending = true;
                 break;
             }
         }
     }
+    /* the last pass that replaces; the attributes of the passes from there on, one after the other in `attrs` */
     for (int i = 1; i < _numTotalPasses; i++) {
         if (((igTextureFunctionAttr *)getPassAttrs(i)->get(PASS_FUNCTION))->getMode() == igPsx2MultiTextureExt::IG_MULTITEXTURE_FUNCTION_REPLACE) {
             start = i;
@@ -138,6 +143,7 @@ void igMultiTextureShader::optimizePasses()
     igTextureCoordSourceAttr *coordSource = 0;
     igTextureFunctionAttr *function = 0;
     igAttr *mipMap = 0;
+    /* the first platform pass: state for all its stages, then as many of the shader's passes as there are stages */
     if (_numTextureStages > 1) {
         igSmartPointer<igPixelPipelineModeAttr> pipelineMode = igPixelPipelineModeAttr::_instantiateRefFromPool(getMemoryPool());
         pipelineMode->setPipelineMode(IG_GFX_PIXEL_PIPELINE_MODE_PSX2_MULTISTAGE);
@@ -184,6 +190,7 @@ void igMultiTextureShader::optimizePasses()
         pipelineMode->setPipelineMode(IG_GFX_PIXEL_PIPELINE_MODE_DEFAULT);
         appendPlatformAttr(1, pipelineMode);
     }
+    /* each further platform pass: one of the shader's as its first stage, then those that blend the same way */
     while (index < end) {
         takePass(attrs, index, function, coordSource, texture, textureState);
         int hasMipMap = 0;

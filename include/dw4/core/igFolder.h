@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Core {
-/* 12 bytes */
+/* A folder of the file system, to list what is in it. 12 bytes. */
 class igFolder : public igObject {
 public:
     igStringRef _folderName;                       /* +8 */

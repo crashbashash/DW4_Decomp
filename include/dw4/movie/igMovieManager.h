@@ -11,7 +11,7 @@
 #include "dw4/movie/igMovieRenderer.h"
 
 namespace Gap {
-/* 40 bytes */
+/* Plays the movies: asks their codecs for the next picture and builds the scene that shows it. 40 bytes. */
 class igMovieManager : public igInfoManager {
 public:
     igSmartPointer<igMovieInfoList> _movieList;    /* +16 */

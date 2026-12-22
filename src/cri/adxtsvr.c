@@ -15,7 +15,7 @@
 #define ADXT_MIN_OBUF_NDATA 64      /* output bytes below which a channel counts as drained */
 
 AdxtDecInfoFunc adxt_decinfo_func = 0;
-/* for a debugger: set as the output drains, never read */
+/* for a debugger: set as the output drains; adxt_stat_playing reads back only the one it has just set */
 int adxt_playing_nch = 0;
 int adxt_playing_ndata = 0;
 int adxt_eos_rna_ndata = 0;
@@ -108,8 +108,8 @@ void adxt_set_outpan(AdxtObj *adxt)
     ADXT_SetOutPan(adxt, 1, adxt->outpan[1]);
 }
 
-/* Trap at the end of a linked stream: drops the footer and the next stream's header from the input
- * (they may straddle two chunks) and restarts the decoder on the next stream. */
+/* Trap at the end of a linked stream: drops the footer and what follows it up to the next stream's header from the input
+ * (they may straddle two chunks) and restarts the decoder, which reads that header. */
 void adxt_nlp_trap_entry(void *obj)
 {
     AdxtObj *adxt = obj;
@@ -290,7 +290,7 @@ AdxtDecInfoFunc ADXT_EntryDecInfoFunc(AdxtDecInfoFunc func)
 
 /* State PREP: once enough output is queued, or the decoder has ended, playback starts; a handle
  * told to wait for its start only reports that it is ready. A stream that has already ended gets
- * one decode step of silence in every output channel. */
+ * silence in every output channel, as much as a decode step of all channels has, if there is room. */
 void adxt_stat_prep(AdxtObj *adxt)
 {
     SjChunk ck;

@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 8 bytes */
+/* Something to do when it is asked: what a key or a button is bound to. 8 bytes. */
 class igAction : public igObject {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igAction)

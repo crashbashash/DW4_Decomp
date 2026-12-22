@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Insight {
-/* 8 bytes */
+/* Something that one manager tells the others. Its class says what. 8 bytes. */
 class igMessage : public igObject {
 public:
     IG_OBJECT_DEFINE(igMessage)

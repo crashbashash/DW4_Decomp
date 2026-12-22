@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Insight {
-/* 8 bytes */
+/* A library's part of the program, which registers its managers with the core. 8 bytes. */
 class igInsightPlugin : public igObject {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igInsightPlugin)

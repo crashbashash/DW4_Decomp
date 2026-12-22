@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 160 bytes */
+/* Moves the view freely, by keys, mouse and sticks. 160 bytes. */
 class igFlyMode : public igViewMode {
 public:
     igVec3f _moveDirection;                        /* +76 */

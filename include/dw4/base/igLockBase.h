@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Opt {
-/* 32 bytes */
+/* Says whether an object must not be changed. 32 bytes. */
 class igLockBase : public igInterfaced {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igLockBase)

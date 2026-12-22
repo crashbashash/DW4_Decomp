@@ -17,7 +17,13 @@ of it and calls the functions below; nothing else does. What comes before is in 
 | `p2swap.cpp`, `p2timer.cpp`, `p2watchdog.cpp`, `p2vu0.cpp` | showing a picture, the clock, noticing a hang, the lock for VU0 |
 | `p2pool.cpp`, `p2stateCache.cpp`, `p2vu1Symbols.cpp` | records, remembered states, looking up a program's address |
 
-Only six functions touch the hardware: `p2StartDmaPacket` and `p2StoreImage` (DMA), `p2readGSPrivRegister` and `p2writeGSPrivRegister` (GS), `p2StartTimers` and `p2InitGsInterrupt`. All others prepare data.
+Few functions touch the hardware; the others prepare data:
+
+| Hardware | Functions |
+| --- | --- |
+| DMA and VIF | `p2StartDmaPacket`, `p2StoreImage`, `p2InitDmaChannel`, `p2InitVifRegisters` |
+| GS | `p2readGSPrivRegister`, `p2writeGSPrivRegister`, `p2InitGsInterrupt`; `p2OpenDisplay` and `p2InitReadCircuits` through Sony's library |
+| timers | all of `p2timer.cpp`: timer 1 is the clock, timer 0 the alarm |
 
 ## A draw
 
@@ -38,7 +44,7 @@ relative.
 
 Three DMA channels are in use: 0 (VIF0), 1 (VIF1, everything for the VU1) and 2 (GIF, textures). Each has a ring of packets: one being filled, some waiting, one under way. Every packet has a number, one higher than the last of its channel.
 
-* **Conditions.** A packet can have conditions (`p2AddDmaPredicate`), and starts when all hold. There are three: the GS has finished what was drawn before, a texture has arrived, and a texture may be overwritten.
+* **Conditions.** A packet can have conditions (`p2AddDmaPredicate`), and starts when all hold. There are five: the GS has finished what was drawn before, a texture has arrived, a texture may be overwritten, and two for [showing a picture](#showing-a-picture): enough pictures have been shown, and the buffer is off the screen.
 * **Waiting for data to be used.** Who gives the renderer data by address keeps the packet's number (`p2GetVif1WaitSequence`) and waits for it before changing the data (`p2WaitDmaSequence`).
 * **Afterwards.** Functions can be attached to a packet's end (`p2AddDmaCompletion`) or to the moment the GS has drawn everything so far (`p2AddFinishFunc`).
 
@@ -68,6 +74,5 @@ All of it was compiled as C++ with C names for its functions ([build profiles](b
 
 ## Open questions
 
-* What the kinds of `p2SpriteSizeMode` from 3 on stand for, which sprites with two texture corners take.
 * What a display-list mode of 1 means, for which `p2SubmitRecordedVertices` passes no index list on.
 * `p2LayoutParticleFormat` and `p2WriteParticleBlockCodes` may belong to the particle file: they are called with its functions, but their data lies with `p2multipass.cpp`.

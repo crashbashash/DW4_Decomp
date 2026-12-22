@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 20 bytes */
+/* The program's own microcode in place of the engine's. 20 bytes. */
 class igUserUCodeExt : public igContextExt {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igUserUCodeExt)

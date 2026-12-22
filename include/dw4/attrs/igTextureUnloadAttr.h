@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 20 bytes */
+/* Takes a texture out of the video memory. 20 bytes. */
 class igTextureUnloadAttr : public igVisualAttribute {
 public:
     igTextureAttr *_texture;                       /* +12 */

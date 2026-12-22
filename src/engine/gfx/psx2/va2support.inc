@@ -1,4 +1,5 @@
-/* Binds a component held as fixed-point numbers: one of the four lists of bytes and shorts. */
+/* Binds a component held as fixed-point numbers: one of the four lists of bytes and shorts. p2SetComponentLayout takes
+ * whether they have a sign, the bits before the point and those behind it, together the 8 or 16 of a number. */
 static inline void bindFixedPointList(int p2Component, igVertexData *component, igObject *list, void **data, bool &fixedPoint) {
     if (isListOf(list, igCharList::getClassMeta())) {
         p2SetComponentLayout(p2Component, 1, 7 - component->_componentFraction, component->_componentFraction);
@@ -104,10 +105,10 @@ bool igPsx2VisualContext::bindVertexData(igVertexDataList *vertexData, int first
         *texCoords = 0;
     }
     if (_pIndexArray == 0) {
-        *positions = (char *)*positions + firstVertex * 12;
-        if (*normals != 0) *normals = (char *)*normals + firstVertex * 12;
-        if (*colors != 0) *colors = (char *)*colors + firstVertex * 4;
-        if (*texCoords != 0) *texCoords = (char *)*texCoords + firstVertex * 8;
+        *positions = (char *)*positions + firstVertex * sizeof(igVec3f);
+        if (*normals != 0) *normals = (char *)*normals + firstVertex * sizeof(igVec3f);
+        if (*colors != 0) *colors = (char *)*colors + firstVertex * sizeof(unsigned int);
+        if (*texCoords != 0) *texCoords = (char *)*texCoords + firstVertex * sizeof(igVec2f);
     }
     return integerFormat;
 }
@@ -162,8 +163,8 @@ bool igPsx2VisualContext::bindSpriteData(igVertexDataList *vertexData, int first
         *texCoords = 0;
     }
     if (_pIndexArray == 0) {
-        if (*spriteSizes != 0) *spriteSizes = (char *)*spriteSizes + firstVertex * 4;
-        if (*texCoords != 0) *texCoords = (char *)*texCoords + firstVertex * 8;
+        if (*spriteSizes != 0) *spriteSizes = (char *)*spriteSizes + firstVertex * sizeof(float);
+        if (*texCoords != 0) *texCoords = (char *)*texCoords + firstVertex * sizeof(igVec2f);
     }
     return integerFormat;
 }
@@ -183,7 +184,7 @@ void igPsx2VisualContext::bindMultiPassTexCoords(igVertexDataList *vertexData, i
                     bindFixedPointList(P2_COMPONENT_TEXCOORD, component, list, &texCoords);
                 }
                 if (_pIndexArray == 0) {
-                    texCoords = (char *)texCoords + firstVertex * 8;
+                    texCoords = (char *)texCoords + firstVertex * sizeof(igVec2f);
                 }
             }
             p2SetTexCoordArray(pass, (float *)texCoords);
@@ -191,7 +192,7 @@ void igPsx2VisualContext::bindMultiPassTexCoords(igVertexDataList *vertexData, i
     }
 }
 
-/* Draws `count` primitives (or, for the DRAWMULTIPLE kinds, `count` strips) of the vertex data list straight
+/* Draws `count` vertices (or, for the DRAWMULTIPLE kinds, `count` strips) of the vertex data list straight
  * from its components, advancing to each strip's first vertex in turn; the sprite kind draws with the
  * size stream as normals and the second texture-coordinate stream. */
 void igPsx2VisualContext::drawVertexData(igVertexDataList *vertexData, int primitive, int count, int firstVertex, int stripOffset, bool fixedPointWeights) {
@@ -315,7 +316,8 @@ void igPsx2VisualContext::drawVertexData(igVertexDataList *vertexData, int primi
 }
 }
 
-/* The vertices a draw of `count` primitives reads. */
+/* The vertices a draw of `count` primitives reads; for the DRAWMULTIPLE kinds `count` itself, the number of strips, and
+ * 0 for a kind it does not know. */
 static inline unsigned int PrimitiveVertexCount(int primitive, unsigned int count) {
     switch (primitive) {
     case DRAW_SPRITES:

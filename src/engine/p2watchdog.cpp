@@ -43,6 +43,7 @@ void p2PrintWatchdogReport(void) {
         "PacketBuffer", "DMAFinishSequence", "Swapbuffers", "FinishSequence", "TextureUnbind", "DMAVIF0",
         "DMAVIF1", "DMAGIF", "VSync", "VU0UcodeLoad", "VU0Lock", 0
     };
+#define P2_LAST_WATCHED_WAIT 9 /* VU0UcodeLoad */
     int *handle0;
 
     int n = 0;
@@ -74,15 +75,21 @@ void p2PrintWatchdogReport(void) {
             printf("%s ", watchNames[bit]);
         }
         bit++;
-    } while (bit <= 9);
+    } while (bit <= P2_LAST_WATCHED_WAIT);
     printf("\n");
 }
 
+/* How often the watchdog looks, and how many looks without a packet sent end the program. */
+#define P2_WATCHDOG_SECONDS 4
+#define P2_WATCHDOG_LOOKS 60
+
+/* The watchdog's thread. A wait that was there at the last look and still is ends the program with a report, and so do
+ * four minutes without a packet. */
 void p2RunWatchdog(void *arg) {
     printf("watchdog started\n");
     for (;;) {
         do {
-            p2Sleep(4);
+            p2Sleep(P2_WATCHDOG_SECONDS);
         } while (p2WatchdogDisabled != 0);
         if (p2DmaWatchFlags.seen != 0) {
             printf("\n *** Timeout 0x%x\n", p2DmaWatchFlags.seen);
@@ -90,7 +97,7 @@ void p2RunWatchdog(void *arg) {
             abort();
         }
         p2DmaWatchFlags.seen = p2DmaWatchFlags.busy;
-        if (++p2WatchdogTicks < 60) {
+        if (++p2WatchdogTicks < P2_WATCHDOG_LOOKS) {
             continue;
         }
         printf("watchdog timer expired!\n");

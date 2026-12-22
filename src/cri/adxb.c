@@ -109,6 +109,9 @@ void ADXB_Destroy(AdxbObj *adxb)
     }
 }
 
+/* Reads an ADX or AHX header and sets the decoder up for the data behind it. Returns the header's length, 0 when it is no such
+ * header, or -1 when the data cannot be played. dly1 and dly2 hold, for each channel, the sample before the first and the one
+ * before that. The key that hides the blocks' scales is a number k0 for the first block; each next one is the last * km + ka. */
 int ADXB_DecodeHeaderAdx(AdxbObj *adxb, unsigned char *hdr, int size)
 {
     unsigned short dly1[2];
@@ -132,7 +135,7 @@ int ADXB_DecodeHeaderAdx(AdxbObj *adxb, unsigned char *hdr, int size)
             return -1;
         }
         adxb->bps = 8;
-        adxb->blklen = adxb->nch * ADXB_AHX_FRMSMPL * 2;
+        adxb->blklen = adxb->nch * ADXB_AHX_FRMSMPL * sizeof(short);
         adxb->blknsmpl = ADXB_AHX_FRMSMPL;
         adxb->fmttype = ADXB_FORMAT_AHX;
         adxb->cof = 0;
@@ -195,15 +198,15 @@ void ADXB_SetDefPrm(AdxbObj *adxb)
 {
     adxb->hdcdflag = 1;
     adxb->sfreq = ADXB_DEF_SFREQ;
-    adxb->nch = 2;
-    adxb->bps = 16;
+    adxb->nch = ADXB_DEF_NCH;
+    adxb->bps = ADXB_DEF_BPS;
     adxb->total_nsmpl = ADXB_NSMPL_UNKNOWN;
     adxb->blklen = ADXB_BLKLEN_NONE;
-    adxb->blknsmpl = 1024;
+    adxb->blknsmpl = ADXB_DEF_BLKSMPL;
     adxb->fmttype = adxb->def_fmttype;
-    adxb->dp.nch = 2;
+    adxb->dp.nch = ADXB_DEF_NCH;
     adxb->dp.blksize = ADXB_BLKLEN_NONE;
-    adxb->dp.blknsmpl = 1024;
+    adxb->dp.blknsmpl = ADXB_DEF_BLKSMPL;
     adxb->dp.pcmbuf = adxb->pcmbuf;
     adxb->dp.pcmbsize = adxb->pcmbsize;
     adxb->dp.pcmbdist = adxb->pcmbdist;
@@ -396,6 +399,8 @@ void ADXB_RestoreSnapshot(AdxbObj *adxb)
     ADXPD_SetExtPrm(adxb->xpd, adxb->xp_key, adxb->xp_km, adxb->xp_ka);
 }
 
+/* Makes the key of keyed files from the application's string: the first number, and the factor and the summand that lead
+ * from one to the next. */
 void ADXB_SetExtString(AdxbObj *adxb, const char *str)
 {
     unsigned short k0;

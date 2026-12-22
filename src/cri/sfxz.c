@@ -190,25 +190,25 @@ __asm__(
 /* The nearest and the farthest Z of a frame. ZMFSIZE is the length of a line of ZMFDATA, which has one for each frame.
  * A bug of the original: *zfar is not set when ZMFDATA is missing. */
 void SFXZ_GetZfrmRange(SfxZHn *zhn, int fno, int *znear, int *zfar) {
-    char *p;
+    char *text;
     int len;
     long long lineSize;
-    long long no, nearest, farthest;
+    long long frameNo, nearest, farthest;
     char *lines;
-    sfxzmv_GetZfrmInf(zhn, "ZMFSIZE", "SFXINFE", &p, &len);
-    if (p == 0) {
+    sfxzmv_GetZfrmInf(zhn, "ZMFSIZE", "SFXINFE", &text, &len);
+    if (text == 0) {
         *znear = 0;
         *zfar = 0x7FFFFFFF;
         return;
     }
-    sscanf(p, "%lx", &lineSize);
-    sfxzmv_GetZfrmInf(zhn, "ZMFDATA", "SFXINFE", &p, &len);
-    lines = p;
+    sscanf(text, "%lx", &lineSize);
+    sfxzmv_GetZfrmInf(zhn, "ZMFDATA", "SFXINFE", &text, &len);
+    lines = text;
     if (lines == 0) {
         *znear = 0x7FFFFFFF;
         return;
     }
-    sscanf(lines + (int)(lineSize * fno), "%lx %lx %lx", &no, &nearest, &farthest);
+    sscanf(lines + (int)(lineSize * fno), "%lx %lx %lx", &frameNo, &nearest, &farthest);
     *znear = nearest;
     *zfar = farthest;
 }
@@ -269,11 +269,12 @@ void sfxzmv_MakeCnvZTbl(SfxZHn *zhn, int lo, int hi, unsigned int *buf) {
     cbfn(tbl, buf, zhn->zmin, zhn->zmax);
 }
 
+/* The table for a 16-bit Z buffer; there is only the one with the depth itself, not the reciprocal. */
 void sfxzmv_MakeZ16TblFromOrgZ32(SfxZHn *zhn, unsigned int *src, short *dst) {
     int i;
     if (SFXZ_GetZbufType() == 1) {
         for (i = 0; i < 256; i++) {
-            dst[i] = src[i] >> 15;
+            dst[i] = src[i] >> (31 - 16); /* the depths have 31 bits */
         }
     } else {
         SFXLIB_Error(0, 0, "E405241: sfxzmv_MakeZ16TblFromOrgZ32() is not support yet.");
@@ -309,8 +310,8 @@ void SFXZ_SetZclip(SfxZHn *zhn, float zmin, float zmax) {
     zhn->zmax = zmax;
 }
 
-/* Whether the clip range is valid: the farthest lies behind the nearest. The second test can never be true after the first; what
- * its -14 was meant for is not known. */
+/* Whether the clip range is valid: the farthest lies behind the nearest. The second test changes nothing, since it is true only
+ * when the first is; what its -14 was meant for is not known. */
 int sfxzmv_IsOkZclip(float zmin, float zmax) {
     int ok;
     ok = 1;
@@ -468,19 +469,20 @@ void sfxcnv_CnvFrmArgb8888mbToZ(SfxHn *hn, SfxFrame *frm, int zbit, int zbuf) {
     }
 }
 
+/* The bits of a Z buffer's entry as CFT's format. */
 CftZFmt sfxcnv_CnvZbitToCft(int zbit) {
-    CftZFmt r;
+    CftZFmt zfmt;
     switch ((unsigned int)zbit) {
-    case 16: r = CFT_ZFMT_Z16; break;
-    case 24: r = CFT_ZFMT_Z24; break;
-    case 32: r = CFT_ZFMT_Z32; break;
-    case 8:
+    case 16: zfmt = CFT_ZFMT_Z16; break;
+    case 24: zfmt = CFT_ZFMT_Z24; break;
+    case 32: zfmt = CFT_ZFMT_Z32; break;
+    case 8: /* matching construct: named besides (natural: 12 words differ) */
     default:
         SFXLIB_Error(0, 0, "E201313: sfxcnv_CnvZbitToCft : zbit is invalid.");
-        r = CFT_ZFMT_NONE;
+        zfmt = CFT_ZFMT_NONE;
         break;
     }
-    return r;
+    return zfmt;
 }
 
 void *SFX_SetZbit(void *sfx, int zbit) {

@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Core {
-/* 20 bytes */
+/* One setting: its section, its name and its text. 20 bytes. */
 class igRegistryValue : public igObject {
 public:
     int _section;                                  /* +8 */

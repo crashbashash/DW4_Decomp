@@ -17,7 +17,8 @@
 
 namespace Gap {
 namespace Core {
-/* 308 bytes */
+/* An .igb file: a directory that is read from it and written to it, together with the descriptions of the classes in
+ * it. 308 bytes. */
 class igIGBFile : public igDirectory {
 public:
     int _majorVersion;                             /* +72 */

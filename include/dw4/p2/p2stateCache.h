@@ -27,6 +27,14 @@ enum {
     P2_VU_BUFFER_WORDS = 12
 };
 
+/* What an entry keeps for the packet of a hit, in quadwords: the layout of the VU1 buffers, two GIF tags; ahead of the function
+ * tables the lighting functions with their codes and those tags; and a multipass setup without the one that each further pass
+ * adds. */
+#define P2_STATE_LAYOUT_QWC 3
+#define P2_STATE_GIF_TAGS 2
+#define P2_STATE_TABLES_HEAD_QWC (2 + P2_STATE_GIF_TAGS)
+#define P2_PASS_SETUP_QWC 3
+
 typedef struct p2StateCacheEntry {
     void *memory;                       /* the first entry of a pool block keeps the block */
     struct p2StateCacheEntry *next;
@@ -48,12 +56,12 @@ typedef struct p2StateCacheEntry {
     int vertexArrayMask;
     int statMask;
     __int128 key;
-    __int128 vuBufferLayout[3];
-    __int128 lightingFunctionsCode;     /* from here on the packet of a hit: functionTablesQwc + 4 quadwords */
+    __int128 vuBufferLayout[P2_STATE_LAYOUT_QWC];
+    __int128 lightingFunctionsCode;     /* from here on the packet of a hit: functionTablesQwc + P2_STATE_TABLES_HEAD_QWC quadwords */
     __int128 lightingFunctions;
-    __int128 gifTags[2];
+    __int128 gifTags[P2_STATE_GIF_TAGS];
     __int128 functionTables[19];
-    __int128 *packet;                   /* the multipass setup, extraPassCount + 3 quadwords */
+    __int128 *packet;                   /* the multipass setup, extraPassCount + P2_PASS_SETUP_QWC quadwords */
 } p2StateCacheEntry;
 
 #ifdef __cplusplus

@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Core {
-/* 20 bytes */
+/* What a context knows of an extension before it is made: its class, its name and its vendor. 20 bytes. */
 class igContextExtInfo : public igObject {
 public:
     igSmartPointer< ::igMetaObject> _pMeta;        /* +8 */

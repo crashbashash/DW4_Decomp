@@ -11,7 +11,8 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Math {
-/* 8 bytes */
+/* The base of the shapes that are tested against each other. The function for two of them is found by their classes.
+ * 8 bytes. */
 class igVolume : public igObject {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igVolume)

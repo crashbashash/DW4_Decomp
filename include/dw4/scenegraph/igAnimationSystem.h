@@ -10,7 +10,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 16 bytes */
+/* Gives a figure its bone matrices. 16 bytes. */
 class igAnimationSystem : public igNamedObject {
 public:
     igSmartPointer<igAnimationHierarchy> _animHierarchy; /* +12 */

@@ -35,6 +35,7 @@ int SFD_IsVersionCompatible(void *work, int size) {
     return size == sizeof(SfdPly);
 }
 
+/* Starts the library with the application's parameters: the libraries under it, its own work and the stream modules. */
 int SFD_Init(SfdInitPrm *prm) {
     int ret;
 
@@ -86,24 +87,24 @@ void sflib_InitResetPara(SfdLibInf *lib) {
  * else the last destroy's result. */
 int SFD_Finish(void) {
     int i;
-    SfdPly **hn = SFLIB_libwork.hn;
+    SfdPly **slot = SFLIB_libwork.hn;
     int ret = 0;
-    int err;
+    int trnErr;
 
     for (i = 0; i < SFD_NHN; i++) {
-        if (*hn != 0) {
-            ret = SFD_Destroy(*hn);
+        if (*slot != 0) {
+            ret = SFD_Destroy(*slot);
         }
-        hn++;
+        slot++;
     }
     SFTIM_Finish(&SFLIB_libwork.tim);
     SFBUF_Finish(&SFLIB_libwork.buf);
-    err = SFTRN_Finish(&SFLIB_libwork.trn);
+    trnErr = SFTRN_Finish(&SFLIB_libwork.trn);
     sflib_FinishCs();
     sflib_FinishSub();
     sflib_FinishBaseLib();
-    if (err != 0) {
-        return err;
+    if (trnErr != 0) {
+        return trnErr;
     }
     return ret;
 }

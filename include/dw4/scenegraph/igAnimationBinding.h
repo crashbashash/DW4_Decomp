@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 28 bytes */
+/* Which track of an animation moves which bone of a hierarchy. 28 bytes. */
 class igAnimationBinding : public igObject {
 public:
     igSmartPointer<igAnimationHierarchy> _hierarchy; /* +8 */

@@ -7271,10 +7271,10 @@
 0x00562690	g_depthOfFieldBlurAttr2	recovered-global
 0x00562698	g_depthOfFieldFixedFunctionAttr	recovered-global
 0x005626a0	g_depthOfFieldPixelShaderAttr	recovered-global
-0x005626a8	g_depthOfFieldNearPassAttr0	recovered-global
+0x005626a8	g_depthOfFieldBlurPassAttr0	recovered-global
 0x005626c0	g_depthOfFieldBlurAttr3	recovered-global
-0x005626c8	g_depthOfFieldNearPassAttr1	recovered-global
-0x005626d0	g_depthOfFieldNearPassAttr2	recovered-global
+0x005626c8	g_depthOfFieldBlurPassAttr1	recovered-global
+0x005626d0	g_depthOfFieldBlurPassAttr2	recovered-global
 0x005626d8	g_depthOfFieldBlurAttr4	recovered-global
 0x00562868	g_shadowTextureFunctionAttr0	recovered-global
 0x005629f8	g_sortedPackages	recovered-global

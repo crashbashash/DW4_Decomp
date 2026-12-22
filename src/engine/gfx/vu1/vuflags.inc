@@ -30,16 +30,17 @@
 #define SOME_FAR_3      0x010410
 #define SOME_NEAR_3     0x020820
 
-; FCOR: all of them are. FCOR gives 1 when mask and flags together have every bit, so these are the masks above turned round
+; FCOR: all of them are. FCOR gives 1 when mask and flags together have every bit, so these are the masks above turned round.
 #define ALL_RIGHT_2     0xffffbe
 #define ALL_LEFT_2      0xffff7d
 #define ALL_TOP_2       0xfffefb
 #define ALL_BOTTOM_2    0xfffdf7
-#define ALL_FAR_2       0xffffef
-#define ALL_NEAR_2      0xffffdf
 #define ALL_RIGHT_3     0xffefbe
 #define ALL_LEFT_3      0xffdf7d
 #define ALL_TOP_3       0xffbefb
 #define ALL_BOTTOM_3    0xff7df7
 #define ALL_FAR_3       0xfefbef
 #define ALL_NEAR_3      0xfdf7df
+; the last vertex alone: a sprite's two corners have the same depth
+#define LAST_FAR        0xffffef
+#define LAST_NEAR       0xffffdf

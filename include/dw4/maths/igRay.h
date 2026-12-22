@@ -9,7 +9,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Math {
-/* 36 bytes */
+/* A line of a given length from a point in a direction. 36 bytes. */
 class igRay : public igObject {
 public:
     enum ISET_SIDES { FRONT_SIDE, BACK_SIDE, BOTH_SIDES };

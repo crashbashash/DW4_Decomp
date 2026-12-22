@@ -13,7 +13,7 @@ int MPS_SetPketLenField(MpsHn *mps, int size) {
     int result = MPSLIB_CheckHn(mps);
 
     if (result != 0) {
-        return MPSLIB_SetErr(0, MPS_ERR_DEC_HN(0x02));
+        return MPSLIB_SetErr(0, MPS_ERR_DEC_HN(MPS_FN_SET_PKET_LEN_FIELD));
     }
     mps->pketLenSize = size;
     return result;
@@ -45,7 +45,7 @@ int MPS_DecHd(MpsHn *mps, unsigned char *pos, int n, int *len, int *flags) {
     *len = 0;
     *flags = 0;
     if (MPSLIB_CheckHn(mps) != 0) {
-        return MPSLIB_SetErr(0, MPS_ERR_DEC_HN(0x01));
+        return MPSLIB_SetErr(0, MPS_ERR_DEC_HN(MPS_FN_DEC_HD));
     }
     return mps->decode(mps, pos, n, len, flags);
 }

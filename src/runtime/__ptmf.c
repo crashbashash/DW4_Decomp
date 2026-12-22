@@ -7,7 +7,7 @@ typedef struct PTMF {
     int vtbl_offset;
     union {
         void *func_addr;
-        int ventry_offset;
+        int vptr_offset;
     } func_data;
 } PTMF;
 

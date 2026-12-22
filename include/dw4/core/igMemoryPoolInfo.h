@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Core {
-/* 84 bytes */
+/* The description of one pool: its class, its sizes, the handle it is known by and its options. 84 bytes. */
 class igMemoryPoolInfo : public igInfo {
 public:
     igStringRef _handleName;                       /* +20 */

@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 28 bytes */
+/* The numbers of the vertices to draw, in 16 or 32 bits. 28 bytes. */
 class igIndexArray : public igObject {
 public:
     igSmartPointer<igMemoryPool> _memPool;         /* +8 */

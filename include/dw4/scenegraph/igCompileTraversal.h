@@ -15,7 +15,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 520 bytes */
+/* Turns a graph into one flat list of attributes, for a compiled graph. 520 bytes. */
 class igCompileTraversal : public igCommonTraversal {
 public:
     igSmartPointer<igModelViewMatrixAttrList> _mvmList; /* +472 */

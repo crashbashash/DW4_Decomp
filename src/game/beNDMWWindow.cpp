@@ -6,7 +6,6 @@
 #include "dw4/game/ndmw/windowMessages.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/game/be.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/maths/igVec3f.h"
 #include <stdio.h>
 #include "dw4/maths/igMathConstants.h"

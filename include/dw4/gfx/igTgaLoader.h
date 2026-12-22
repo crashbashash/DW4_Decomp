@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 48 bytes */
+/* Reads Targa files. 48 bytes. */
 class igTgaLoader : public igImageLoader {
 public:
     igSmartPointer<igFile> _file;                  /* +8 */
@@ -40,7 +40,7 @@ public:
 protected:
     bool cleanup(bool retVal);
 public:
-    void cGetPixel(unsigned char *dp);
+    void cGetPixel(unsigned char *pixel);
     IG_GFX_TEXTURE_FORMAT estimateImageFormat(int ftype, int w, IG_GFX_TEXTURE_FORMAT &igFmt, int &srcBpr, IG_GFX_IMAGE_ORDER &order, bool &isCompressed);
     bool fillBuffer();
     bool isBufEmpty();

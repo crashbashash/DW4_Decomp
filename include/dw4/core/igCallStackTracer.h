@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Core {
-/* 20 bytes */
+/* Reads the current call stack and makes text of its addresses. The platform's subclass does the reading. 20 bytes. */
 class igCallStackTracer : public igUnsignedIntListNoClean {
 public:
     IG_OBJECT_DEFINE(igCallStackTracer)

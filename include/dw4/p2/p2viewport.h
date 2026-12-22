@@ -1,6 +1,13 @@
 #ifndef DW4_P2_P2VIEWPORT_H
 #define DW4_P2_P2VIEWPORT_H
 
+/* The registry's showGuardBand draws the picture a twelfth as large in the middle of a 640 x 448 screen, so that what is
+ * drawn beside it, in the guard band, can be seen. */
+#define P2_GUARD_BAND_VIEW_X 286
+#define P2_GUARD_BAND_VIEW_Y 198
+#define P2_GUARD_BAND_VIEW_WIDTH 53
+#define P2_GUARD_BAND_VIEW_HEIGHT 37
+
 #ifdef __cplusplus
 extern "C" {
 #endif

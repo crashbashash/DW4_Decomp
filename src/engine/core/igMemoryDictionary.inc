@@ -1,11 +1,11 @@
-/* One slot of igMemoryDictionary's open-addressed table: the address of a block and the index of its pool,
- * which is kUnusedEntry for a slot never used and kRemovedEntry for a removed one. */
+/* One slot of igMemoryDictionary's open-addressed table: the address of a block, 0 in a free slot, and the index of its
+ * pool. A search ends at a free slot with kUnusedEntry there. A removed block leaves that when the slot after it has it
+ * too, else kRemovedEntry, at which a search goes on. */
 struct MemoryEntry { const void *address; int poolIndex; };
 enum { kUnusedEntry = -1, kRemovedEntry = -2 };
 
 namespace Gap {
 namespace Core {
-
 int igMemoryDictionary::getCapacity()
 {
     return _capacity;
@@ -89,6 +89,7 @@ igResult igMemoryDictionary::find(const void *address, int &poolIndex)
     return result;
 }
 
+/* Once half the slots were tried before a free one was found, the dictionary doubles. */
 igResult igMemoryDictionary::add(const void *address, int poolIndex)
 {
     int tries = 0;
@@ -125,6 +126,7 @@ igResult igMemoryDictionary::add(const void *address, int poolIndex)
     return g_resultFailure;
 }
 
+/* A slot is only marked unused when the next one is: a search stops at an unused slot. */
 igResult igMemoryDictionary::remove(const void *address)
 {
     int tries = 0;
@@ -132,10 +134,9 @@ igResult igMemoryDictionary::remove(const void *address)
     if (size != 0) {
         int index = hash(address);
         MemoryEntry *entry = (MemoryEntry *)_memoryEntries->getArray() + index;
-        MemoryEntry *next;
         for (;;) {
             index++;
-            next = entry + 1;
+            MemoryEntry *next = entry + 1;
             if (index >= size) {
                 next = (MemoryEntry *)_memoryEntries->getArray();
                 index = 0;
@@ -172,7 +173,9 @@ int igMemoryDictionary::hash(const void *address) const
     return 0;
 }
 
-/* Gives the dictionary `size` entries and enters the present ones again. */
+/* Gives the dictionary `size` entries and enters the present ones again.
+ * A bug of the original: the free slots get pool index 0 instead of kUnusedEntry (as in reset), so from then on the
+ * search for an address that is not there goes through the whole table. */
 igResult igMemoryDictionary::rehash(int size)
 {
     igSmartPointer<igUnsignedIntListNoClean> previous(_memoryEntries.p);

@@ -80,6 +80,11 @@ dw4u_*
 # =============================================================================
 build/
 
+# The game's tables, texts and pictures, written from your own disc to be edited (`make mod-tables`,
+# `make mod-pictures`): game data.
+/tables/
+/pictures/
+
 # The retail split: the game's code as assembly text, generated from your own executable
 # by tools/split.py (`make asm`; `make check` writes it when it is missing
 # or stale). Never committed; neither is a function's retail instructions wrapped in an

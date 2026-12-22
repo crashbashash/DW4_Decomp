@@ -1,5 +1,11 @@
 /* What getEvents makes of a controller: igPsx2Controller::_type. */
 enum { kPadDigital = 1, kPadAnalog = 6, kPadOther = 7 };
+/* Kinds readPad also knows and nothing sets: two it reads like an analog controller, one it does not read. */
+enum { kPadType2 = 2, kPadType3 = 3, kPadType4 = 4 };
+
+/* A stick's reading in the middle, which is also how far it goes from there, and a button's pressed all the way down. */
+enum { kStickCentre = 128 };
+#define FULL_PRESSURE 255.0f
 
 /* The buttons that report how hard they are pressed, and the bytes that drive the motors. */
 enum { kPressureButtonCount = 12, kActuatorCount = 6 };
@@ -253,30 +259,31 @@ int igPsx2Controller::getPressureIndexFromButton(BUTTONS button) const
  * declared at first use, take other registers, and the reply as a scePadData gives 4 bytes more */
 void igPsx2Controller::readPad(igInterfaceManager *manager)
 {
-    unsigned char reply[32];
+    unsigned char reply[sizeof(scePadData)];
     const scePadData *data;
     int button;
     unsigned short changed;
     igWindow *window;
     const unsigned char *reading;
     unsigned int pressure;
+    /* the first byte is 0 when the reading is good, the second has the kind of controller in its high half */
     if (scePadRead(_port, _slot, reply) != 0 && reply[0] == 0) {
         _term_id = reply[1] >> 4;
         switch (_type) {
-        case 2:
-        case 4:
+        case kPadType2:
+        case kPadType4:
         case kPadAnalog:
             data = (const scePadData *)reply;
-            _x[0] = (data->leftX - 128) / 128.0f;
-            _y[0] = -((data->leftY - 128) / 128.0f);
+            _x[0] = (data->leftX - kStickCentre) / (float)kStickCentre;
+            _y[0] = -((data->leftY - kStickCentre) / (float)kStickCentre);
             if (data->leftX != _oldJoyX[0] || data->leftY != _oldJoyY[0]) {
                 _oldJoyX[0] = data->leftX;
                 _oldJoyY[0] = data->leftY;
                 if (manager != 0)
                     manager->controllerJoystickMotion(_attachedWindow, this, 0, _x[0], _y[0]);
             }
-            _x[1] = (data->rightX - 128) / 128.0f;
-            _y[1] = -((data->rightY - 128) / 128.0f);
+            _x[1] = (data->rightX - kStickCentre) / (float)kStickCentre;
+            _y[1] = -((data->rightY - kStickCentre) / (float)kStickCentre);
             if (data->rightX != _oldJoyX[1] || data->rightY != _oldJoyY[1]) {
                 _oldJoyX[1] = data->rightX;
                 _oldJoyY[1] = data->rightY;
@@ -304,14 +311,14 @@ void igPsx2Controller::readPad(igInterfaceManager *manager)
                         if (manager != 0) {
                             window = _attachedWindow.p;
                             manager->controllerButtonPressure(window, this, getButtonFromPressureIndex(i),
-                                                              pressure / 255.0f);
+                                                              pressure / FULL_PRESSURE);
                         }
                         *last = *reading;
                     }
                 }
             }
             break;
-        case 3:
+        case kPadType3:
             break;
         case kPadDigital:
             data = (const scePadData *)reply;

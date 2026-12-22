@@ -1,3 +1,6 @@
+/* The strip lengths are kept in 32 bits each. */
+enum { kStripLengthBits = 32 };
+
 namespace Gap {
 namespace Attrs {
 
@@ -15,13 +18,14 @@ unsigned int igGeometryAttr1_5::configureVertexArray(const igVertexFormat &verte
     return _vertexArray->configure(vertexFormat, vertexCount, usage, context);
 }
 
+/* An igGeometryAttr read from a file has its strip lengths in a list (_primLengths); they go into this class's array. */
 void igGeometryAttr1_5::makeConcrete(igMetaObject *meta)
 {
     if (igGeometryAttr::getClassMeta() == meta && _primLengths != 0) {
         /* A bug of the original: the field is not cleared, so the assignment releases the same array once more */
         _stripLengths.release();
         _stripLengths = igSmartPointer<igPrimLengthArray>(igPrimLengthArray::_instantiateRefFromPool(getMemoryPool()));
-        _stripLengths->configure(_primLengths->getCount(), 32, 0);
+        _stripLengths->configure(_primLengths->getCount(), kStripLengthBits, 0);
         for (int i = 0; i < _primLengths->getCount(); i++) {
             igGeometryAttr1_5::setPrimitiveLength(i, igGeometryAttr::getPrimitiveLength(i));
         }
@@ -82,6 +86,8 @@ void igGeometryAttr1_5::apply(igVisualContext *vc)
     }
 }
 
+/* What is drawn: `num` primitives of a kind from vertex `offset` on. For strips and fans `num` counts those, and each has its
+ * length. */
 bool igGeometryAttr1_5::configurePrimitive(IG_GFX_DRAW type, unsigned int num, unsigned int offset)
 {
     _primType = type;
@@ -92,7 +98,7 @@ bool igGeometryAttr1_5::configurePrimitive(IG_GFX_DRAW type, unsigned int num, u
             _stripLengths = igSmartPointer<igPrimLengthArray>(igPrimLengthArray::_instantiateRefFromPool(getMemoryPool()));
         }
         if (_stripLengths->getCount() < num) {
-            _stripLengths->configure(num, 32, 0);
+            _stripLengths->configure(num, kStripLengthBits, 0);
         }
     }
     return true;
@@ -217,6 +223,7 @@ bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, 
     return found;
 }
 
+/* Turns every vector of a component (normals, binormals or tangents) and gives it unit length again. */
 void igGeometryAttr1_5::transformVectors(IG_GFX_VERTEX_COMPONENT component, igVertexArray *vertexArray, const igMatrix44f &matrix)
 {
     igComponentEditInfo lock;
@@ -227,7 +234,7 @@ void igGeometryAttr1_5::transformVectors(IG_GFX_VERTEX_COMPONENT component, igVe
         igVec3f *vector = (igVec3f *)vertex;
         matrix.transformVectors(vector, vector, 1);
         float length = vector->length();
-        if (length > 5e-7f) {
+        if (length > IGMINVALUE) {
             vector->scale(1.0f / length);
         }
         vertex += lock._stride;
@@ -235,6 +242,8 @@ void igGeometryAttr1_5::transformVectors(IG_GFX_VERTEX_COMPONENT component, igVe
     vertexArray->commitComponentEdits(lock, 0);
 }
 
+/* Moves the geometry: the positions by the matrix, the vectors by the transpose of its inverse, which keeps normals at right
+ * angles to the surface when the matrix scales. */
 void igGeometryAttr1_5::transform(const igMatrix44f &m)
 {
     igVertexFormat format = _vertexArray->getVertexFormat();
@@ -245,7 +254,7 @@ void igGeometryAttr1_5::transform(const igMatrix44f &m)
         lock._startIndex = _offset;
         lock._numComponents = 0;
         _vertexArray->getEditableComponent(&lock, 0);
-        if (lock._stride == 12) {
+        if (lock._stride == sizeof(igVec3f)) {
             m.transformPoints((igVec3f *)lock._componentData, (igVec3f *)lock._componentData, lock._numComponents);
         } else {
             char *vertex = (char *)lock._componentData;
@@ -279,7 +288,7 @@ void igGeometryAttr1_5::setPrimitiveLength(unsigned int uiPrim, unsigned int uiL
     }
     unsigned int count = uiPrim + 1;
     if (_stripLengths->getCount() < count) {
-        _stripLengths->configure(count, 32, 0);
+        _stripLengths->configure(count, kStripLengthBits, 0);
     }
     _stripLengths->setPrimLength(uiPrim, uiLength);
 }
@@ -391,6 +400,8 @@ void igGeometryAttr1_5::postFileRead()
     }
 }
 
+/* Gives the first vertices their tangents, and the vertex array room for them when it has none. Fails when the list has more
+ * tangents than there are vertices. */
 igResult igGeometryAttr1_5::setTangents(igVec3fList *tangents)
 {
     unsigned int count = tangents->getCount();
@@ -408,6 +419,7 @@ igResult igGeometryAttr1_5::setTangents(igVec3fList *tangents)
     return g_resultSuccess;
 }
 
+/* The same for the binormals, bn. */
 igResult igGeometryAttr1_5::setBinormals(igVec3fList *bn)
 {
     unsigned int count = bn->getCount();

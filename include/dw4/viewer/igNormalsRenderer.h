@@ -13,7 +13,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 48 bytes */
+/* For drawing the normals of geometry; in this build it draws nothing. 48 bytes. */
 class igNormalsRenderer : public igRenderer {
 public:
     igSmartPointer<igViewerParameters> _parameters; /* +12 */

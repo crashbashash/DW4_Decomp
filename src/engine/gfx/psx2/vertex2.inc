@@ -117,7 +117,7 @@ bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataLi
         return false;
     }
     /* a list with copies of the vertices, or with references to the arrays, which can then still be written */
-    int mode = _accessMode == IG_VERTEX_ACCESS_READ_WRITE ? 2 : 1;
+    int mode = _accessMode == IG_VERTEX_ACCESS_READ_WRITE ? P2_DISPLAY_LIST_REFERENCES : P2_DISPLAY_LIST_COPIES;
     igVertexData *positions = vertexDataList->findVertexData(igVertexData::IG_VERTEX_COMPONENT_POSITION);
     unsigned int vertexCount = ((_primitive & IG_GFX_DRAW_DRAWMULTIPLE) && primLengthArray != 0) ? primLengthArray->_numStrips : ((igDataList *)componentList(positions))->_count / positions->_componentSize;
     unsigned int blendIndexSize = 0;

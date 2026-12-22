@@ -8035,9 +8035,9 @@
 00265b28 000014 ADXPS2_SendOutMode
 00265b40 000014 ADXPS2_StartAux
 00265b58 000014 ADXPS2_StopAux
-00265b70 000018 ADXPS2_RestoreIopSnd
-00265b88 000018 ADXPS2_BeginDolbyDigital
-00265ba0 000018 ADXPS2_EndDolbyDigital
+00265b70 000018 ADXPS2_SetAuxSw
+00265b88 000018 ADXPS2_SetDualSw
+00265ba0 000018 ADXPS2_GetDualSw
 00265bb8 000014 ADXPS2_OpenPort
 00265bd0 000014 ADXPS2_ClosePort
 00265be8 000014 ADXPS2_IsPortOpen
@@ -8219,13 +8219,13 @@
 00269b90 000040 ADXSJE_ExecHndl
 00269bd0 000060 ADXSJE_ExecServer
 00269c30 00000c ADXT_SetupRtimeNumStm
-00269c40 00001c ADXSTMF_SetRtimNum
+00269c40 00001c ADXT_SetupNrmlNumStm
 00269c60 00002c ADXSTM_Init
 00269c90 000008 ADXSTM_Reset
 00269c98 000008 ADXSTM_Finish
 00269ca0 000108 ADXSTMF_SetupHandleMember
-00269da8 0000d4 ADXSTMF_CreateCvfs
-00269e80 0000d0 ADXSTMF_CreateCvfsRt
+00269da8 0000d4 ADXSTMF_CreateCvfsRt
+00269e80 0000d0 ADXSTMF_CreateCvfs
 00269f50 000044 ADXSTM_Create
 00269f98 000058 ADXSTM_Destroy
 00269ff0 000074 ADXSTM_BindFileNw
@@ -12654,7 +12654,7 @@
 002f64e0 00029c igMemoryPoolContext_InitializeOnDemandPool Gap::Core::igMemoryPoolContext::initializeOnDemandPool
 002f6780 00022c igMemoryPoolContext_DestroyPool Gap::Core::igMemoryPoolContext::destroyPool
 002f69b0 000a58 igMemoryPoolContext_GlobalEventTrackingInitialize Gap::Core::igMemoryPoolContext::globalEventTrackingInitialize
-002f7410 00000c igMemoryPoolContext_CompareNames comparePoolNames
+002f7410 00000c igMemoryPoolContext_CompareNames compareClassNames
 002f7420 000488 igMemoryPoolContext_GlobalEventTrackingReset Gap::Core::igMemoryPoolContext::globalEventTrackingReset
 002f78b0 0001bc igMemoryPoolContext_GlobalEventTrackingOutput Gap::Core::igMemoryPoolContext::globalEventTrackingOutput
 002f7a70 000150 igMemoryPoolContext_HandleStateTransition Gap::Core::igMemoryPoolContext::handleStateTransition
@@ -19082,11 +19082,11 @@
 003eb980 000080 igSmartPointer_beNDMWLoadIntf2CtrlData_Destruct igSmartPointer<Gap::Bec::beNDMWLoadIntf2CtrlData>::~igSmartPointer
 003eba00 00000c beNDMWLoadIntf2__GetMeta Gap::Bec::beNDMWLoadIntf2::getMeta
 003eba10 0002c4 TextOrder_Configure Gap::Bec::beNDMWLoadIntf2TextOrder::configure
-003ebce0 000088 TextOrder_PublishLine Gap::Bec::beNDMWLoadIntf2TextOrder::publishLine
+003ebce0 000088 TextOrder_PublishLine Gap::Bec::beNDMWLoadIntf2TextOrder::clearLine
 003ebd70 000048 TextOrder_ConfigureFont Gap::Bec::beNDMWLoadIntf2TextOrder::configureFont
 003ebdc0 00003c TextOrder_ClearFont Gap::Bec::beNDMWLoadIntf2TextOrder::clearFont
 003ebe00 00024c beNDMWLoadIntf2TextOrder_PublishIdLines Gap::Bec::beNDMWLoadIntf2TextOrder::publishIdLines
-003ec050 0000c4 TextOrder_PublishLineListOnly Gap::Bec::beNDMWLoadIntf2TextOrder::publishLineListOnly
+003ec050 0000c4 TextOrder_PublishLineListOnly Gap::Bec::beNDMWLoadIntf2TextOrder::clearIdLines
 003ec120 000328 TextOrder_ConfigureUnicode Gap::Bec::beNDMWLoadIntf2TextOrder::configureUnicode
 003ec450 0005a4 beNDMWLoadIntf2MesWin__Update Gap::Bec::beNDMWLoadIntf2MesWin::update
 003eca00 000068 beNDMWLoadIntf2MesWin__IsSequencePlaying Gap::Bec::beNDMWLoadIntf2MesWin::isSequencePlaying
@@ -19271,7 +19271,7 @@
 00412cc0 000558 beNDMWStatusPowerSocket_PresentPanel Gap::Bec::beNDMWStatusPowerSocket::presentPanel
 00413220 000258 beNDMWStatusPowerSocket_RefreshSlotList Gap::Bec::beNDMWStatusPowerSocket::refreshSlotList
 00413480 0001ec beNDMWStatusPowerSocket_ShowSlotDescription Gap::Bec::beNDMWStatusPowerSocket::showSlotDescription
-00413670 000058 beNDMWStatusPowerSocket_OpenSlotList Gap::Bec::beNDMWStatusPowerSocket::openSlotList
+00413670 000058 beNDMWStatusPowerSocket_OnSlotDecided Gap::Bec::beNDMWStatusPowerSocket::onSlotDecided
 004136d0 00054c beNDMWStatusPowerSocket_RefreshPocket Gap::Bec::beNDMWStatusPowerSocket::refreshPocket
 00413c20 0003b0 beNDMWStatusPowerSocket_OpenSlotMenu Gap::Bec::beNDMWStatusPowerSocket::openSlotMenu
 00413fd0 000080 igSmartPointer_beNDMWStatusSelectE0_Destruct igSmartPointer<Gap::Bec::beNDMWStatusSelectE0>::~igSmartPointer
@@ -19291,7 +19291,7 @@
 00414ee0 000558 beNDMWStatusMainSlot_PresentPanel Gap::Bec::beNDMWStatusMainSlot::presentPanel
 00415440 000238 beNDMWStatusMainSlot_RefreshSlotList Gap::Bec::beNDMWStatusMainSlot::refreshSlotList
 00415680 0001ec beNDMWStatusMainSlot_ShowSlotDescription Gap::Bec::beNDMWStatusMainSlot::showSlotDescription
-00415870 000014 beNDMWStatusMainSlot_OpenSlotList Gap::Bec::beNDMWStatusMainSlot::openSlotList
+00415870 000014 beNDMWStatusMainSlot_OnSlotDecided Gap::Bec::beNDMWStatusMainSlot::onSlotDecided
 00415890 00054c beNDMWStatusMainSlot_RefreshPocket Gap::Bec::beNDMWStatusMainSlot::refreshPocket
 00415de0 000350 beNDMWStatusMainSlot_OpenSlotMenu Gap::Bec::beNDMWStatusMainSlot::openSlotMenu
 00416130 000120 beNDMWStatusMainSlot_OnSlotMenuDecided Gap::Bec::beNDMWStatusMainSlot::onSlotMenuDecided
@@ -19309,7 +19309,7 @@
 00417160 0001e8 beNDMWStatusSubSlot_PresentPanel Gap::Bec::beNDMWStatusSubSlot::presentPanel
 00417350 000228 beNDMWStatusSubSlot_RefreshSlotList Gap::Bec::beNDMWStatusSubSlot::refreshSlotList
 00417580 000128 beNDMWStatusSubSlot_ShowSlotDescription Gap::Bec::beNDMWStatusSubSlot::showSlotDescription
-004176b0 000018 beNDMWStatusSubSlot_OpenSlotList Gap::Bec::beNDMWStatusSubSlot::openSlotList
+004176b0 000018 beNDMWStatusSubSlot_OnSlotDecided Gap::Bec::beNDMWStatusSubSlot::onSlotDecided
 004176d0 0001a8 beNDMWStatusSubSlot_RefreshPocket Gap::Bec::beNDMWStatusSubSlot::refreshPocket
 00417880 00031c beNDMWStatusSubSlot_OpenSlotMenu Gap::Bec::beNDMWStatusSubSlot::openSlotMenu
 00417ba0 000120 beNDMWStatusSubSlot_OnSlotMenuDecided Gap::Bec::beNDMWStatusSubSlot::onSlotMenuDecided

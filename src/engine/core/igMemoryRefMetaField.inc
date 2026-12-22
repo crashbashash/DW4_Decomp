@@ -14,12 +14,11 @@ void igMemoryRefMetaField::setDefault(igMemoryRef val)
  * pool the field names, else from the owning object's. */
 void igMemoryRefMetaField::construct(igObject *src)
 {
-    igMemoryPool *pool;
-
     if (_construct) {
         unsigned int elementSize = _memType->computeSize() & 0xFFFF;
         const char *poolName = _poolName.p;
         unsigned int elementCount = (_memSize + elementSize - 1) / elementSize;
+        igMemoryPool *pool;
         if (poolName != 0 && *poolName != 0) {
             pool = igGetMemoryPool(poolName);
             if (pool == 0) {
@@ -105,19 +104,23 @@ void igMemoryRefMetaField::resetByValue(igObject *src)
     refObjects(src);
 }
 
+static inline void releaseMemory(igMemoryRef memory) {
+    if (memory != 0) {
+        memory->release();
+    }
+}
+
+static inline igMemoryRef copyOfMemory(igMemoryRef memory) {
+    return memory != 0 ? memory->createCopy() : 0;
+}
+
 void igMemoryRefMetaField::copyByValue(igObject *dst, const igObject *src)
 {
-    igMemoryRef value;
-
     releaseObjects(dst);
     if (_releaseOnCopy) {
-        value = get(dst);
-        if (value != 0) {
-            value->release();
-        }
+        releaseMemory(get(dst));
     }
-    value = get(src);
-    set(dst, value ? value->createCopy() : 0);
+    set(dst, copyOfMemory(get(src)));
     if (_memType != 0) {
         if (_memType->isOfType(igObjectRefMetaField::getClassMeta()) != 0) {
             igObject **from = (igObject **)get(src);
@@ -138,8 +141,7 @@ void igMemoryRefMetaField::copyByValue(igObject *dst, const igObject *src)
             igMemoryRef *to = (igMemoryRef *)get(dst);
             unsigned count = ((igMemoryRef)from)->getSize() / sizeof(igMemoryRef);
             for (int i = 0; i < (int)count; i++) {
-                igMemoryRef element = from[i];
-                to[i] = element ? element->createCopy() : 0;
+                to[i] = copyOfMemory(from[i]);
             }
         }
     }
@@ -147,17 +149,11 @@ void igMemoryRefMetaField::copyByValue(igObject *dst, const igObject *src)
 
 void igMemoryRefMetaField::copyByValueShallow(igObject *dst, const igObject *src)
 {
-    igMemoryRef value;
-
     releaseObjects(dst);
     if (_releaseOnCopy) {
-        value = get(dst);
-        if (value) {
-            value->release();
-        }
+        releaseMemory(get(dst));
     }
-    value = get(src);
-    set(dst, value ? value->createCopy() : 0);
+    set(dst, copyOfMemory(get(src)));
     refObjects(dst);
 }
 
@@ -227,6 +223,8 @@ void igMemoryRefMetaField::setAlignmentType(const char *name) {
     }
 }
 
+/* Enters the field's memory in the directory, and what its elements point to when they are memory themselves. Returns the
+ * index of its entry, -1 for none. */
 int igMemoryRefMetaField::addToDirectory(igObject *obj, igDirectory *dir)
 {
     unsigned int count;
@@ -263,15 +261,15 @@ bool igMemoryRefMetaField::isAlikeCompareExactly(const igObject *obj1, const igO
     return get(obj1) == get(obj2);
 }
 
+/* A bug of the original: the loop runs over the size in bytes, not over the objects. */
 bool igMemoryRefMetaField::isAlikeCompareDeep(const igObject *obj1, const igObject *obj2) const
 {
     int size;
-    igObject **firstObjects;
 
     if (_memType->isOfType(igObjectRefMetaField::getClassMeta()) == 0) {
         return isAlikeCompareShallow(obj1, obj2);
     }
-    firstObjects = (igObject **)get(obj1);
+    igObject **firstObjects = (igObject **)get(obj1);
     igObject **secondObjects = (igObject **)get(obj2);
     if (firstObjects == secondObjects) {
         return 1;
@@ -291,14 +289,15 @@ bool igMemoryRefMetaField::isAlikeCompareDeep(const igObject *obj1, const igObje
     return 1;
 }
 
+/* The file holds the index of the memory's entry in the directory, -1 for none. A field that does not know the type of its
+ * elements yet takes the entry's, except the one description all such fields without their own share. */
 int igMemoryRefMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem, igDirectory *dir, bool endianSwap) const
 {
-    int index;
     void **out = (void **)fieldMem;
     int raw;
 
     if (dir != 0 && (raw = *(const int *)srcMem) != -1) {
-        index = raw;
+        int index = raw;
         if (endianSwap) {
             igIntMetaField::getMetaField()->endianSwapMemory(&index, 1);
         }

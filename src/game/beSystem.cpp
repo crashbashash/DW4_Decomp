@@ -1,10 +1,7 @@
 #include "dw4/core/igResource.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/insight/igInsightCore.h"
-#include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/beMemoryPool.h"
-#include "dw4/core/igObject.h"
 #include <string.h>
 #include "dw4/core/igArkCore.h"
 #include "dw4/game/beTime.h"
@@ -58,8 +55,7 @@ void beSystem::removeAllInfos()
 /* Once per frame: sample the insight clock into the frame delta, then drive
  * the stage-directory handshake.  A pending _nextStage retargets the
  * resource's allocators (the ndmw.igb boot scene gets its own selector),
- * requests the directory for that name and interns an empty string in its
- * place.  Once the directory has finished loading, each of its infos is
+ * requests the directory for that name and is cleared.  Once the directory has finished loading, each of its infos is
  * offered to the insight core and the directory is released.  Finally the
  * first-frame flag is cleared while the system is active. */
 void beSystem::update()

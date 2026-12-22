@@ -207,13 +207,13 @@ int SKG_GenerateKey(const char *str, int len, unsigned short *k0, unsigned short
     return 0;
 }
 
-/* The keys of the default key string "CRI-MW". */
-int SKG_GetDefKey(unsigned short *k0, unsigned short *k1, unsigned short *k2)
+/* The key of the default key string "CRI-MW": its first number, and what SKG_GetNextKey makes the next ones with. */
+int SKG_GetDefKey(unsigned short *seed, unsigned short *mul, unsigned short *add)
 {
     if (skg_init_count == 0) {
         SKG_Init();
     }
-    SKG_GenerateKey(skg_def_key, SKG_DEF_KEY_LEN, k0, k1, k2);
+    SKG_GenerateKey(skg_def_key, SKG_DEF_KEY_LEN, seed, mul, add);
     return 0;
 }
 

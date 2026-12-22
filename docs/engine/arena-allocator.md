@@ -26,85 +26,79 @@ the notices name three of them: `igArenaDoCheckMallocState(E95)`, `igArenaSystem
 
 The checks dlmalloc compiles in under `DEBUG` are always present and run by level: `check_chunk` and
 its relatives when `_heapIntegrityCheckLevel` is above 0, `check_malloc_state` at 2, and at 3 every
-entry point checks the whole heap on entry through a scoped object (`ArenaHeapCheck`, whose
+entry point checks the whole heap on entry through a scoped object (`igArenaCheckMallocState`, whose
 constructor and destructor both call the heap check). Each `assert` became a notice: print the pool
 statistics, report, and let the answer 2 silence that check.
 
 ## The state
 
-`ArenaState` is `malloc_state`: the fast-bin size limit with its two flag bits (bit 0 any chunks, bit 1
+`igArenaState` is `malloc_state`: the fast-bin size limit with its two flag bits (bit 0 any chunks, bit 1
 fast chunks; the string calls it `_maxFastBinSize`), ten fast bins, the top chunk, the last remainder,
 96 bins, a four-word bin map (three words are scanned), the trim threshold, the top pad, the mmap
 threshold and counts, the page size and the contiguity flag. A bin (`ArenaBin`) is a 20-byte
 pseudo-chunk, a chunk header and room for the links in either header form, so bin `i` sits at
 `52 + 20 * i` and the unsorted list is bin 1, which is also the initial top. Alchemy's block list and
 address range follow. The top and the bins are typed: `top` is a chunk pointer and a bin's header is
-a `TaggedBlockHeader` member, so the allocator reaches them without a cast (see below for what a
+an `igArenaChunk` member, so the allocator reaches them without a cast (see below for what a
 cast costs).
 
 ## The header
 
-Where dlmalloc keeps a size word with two flag bits, the header is `TaggedBlockHeader`: one word
-holding the `used` bit (dlmalloc's `PREV_INUSE`), the count of header words less one, 19 bits of
-payload size, 5 bits of pool index and three flags, the last of which (`big`) says a 12-byte header
+Where dlmalloc keeps a size word with two flag bits, the header is `igArenaChunk`: one word
+holding the bit `prevInUse` (dlmalloc's `PREV_INUSE`), the count of header words less one, 19 bits of
+payload size, 5 bits of pool index and three flags, the last of which (`extended`) says a 12-byte header
 follows. That form adds 12 more bits of size and of pool index and a second flag byte, whose bit 0
 marks a system-mapped chunk (`IS_MMAPPED`). A chunk's bytes are its payload rounded to a word plus
 its header words; the word before a chunk holds the size of a free chunk in front of it, as
 `prev_size` does. The free-list links follow the header, so their offset is 4 or 12; the first is
 dlmalloc's `fd`, the second `bk`.
 
-The accesses are inline functions, shared in `CoreLibrary.h` after the struct:
+The accesses are inline functions in [`igArenaChunk.h`](../../src/engine/core/igArenaChunk.h). Those that do what a macro of dlmalloc does have its name:
 
 | Inline | dlmalloc | Notes |
 | --- | --- | --- |
-| `alignedPayloadSize`, `chunkBytes` | `chunksize` | see the operand order below |
-| `chunkLinks`, `setForwardLink`, `unlinkChunk` | `fd`, `bk`, `unlink` | |
-| `chunkMemory` | `chunk2mem` | |
-| `chunkIsMapped`, `chunkUsedBit` | `chunk_is_mmapped`, `prev_inuse` | |
-| `initChunkHeader` | `set_head` on a new chunk | takes the arena, reads its pool index, picks the header form |
-| `initFencepost` | the fencepost `size` stores of `sYSMALLOc` | an empty header with no pool, marked in use by its caller |
-| `setChunkBytes` | `set_head` on an existing chunk | keeps the pool index; changes form only when the size requires |
+| `alignedPayloadSize`, `chunksize` | `chunksize` | the first without the header's words; see [below](#what-the-bytes-showed) |
+| `chunkLinks`, `setForwardLink`, `unlink_chunk` | `fd`, `bk`, `unlink` | |
+| `chunk2mem` | `chunk2mem` | |
+| `chunk_is_mmapped`, `prev_inuse` | the same | |
+| `set_head` | `set_head` on a new chunk | takes the arena, reads its pool index, picks the header form |
+| `set_fencepost` | the fencepost `size` stores of `sYSMALLOc` | an empty header with no pool, marked in use by its caller |
+| `set_head_size` | `set_head` on an existing chunk | keeps the pool index; changes form only when the size requires |
 | `setChunkPayload` | `set_head_size` in `mEMALIGn` | records the request size inside an unchanged chunk |
-| `payloadSize`, `chunkPoolIndex`, `IS_ARENA_CHUNK` | none | the pointer check ahead of a list walk |
-| `largeBinIndex` | `largebin_index` | |
+| `largebin_index` | `largebin_index` | |
 
-`initChunkHeader` is one routine with two modes, and the malloc pool's header writes are the same
-routine with no total. Given a payload size it picks the form from the size and the pool index and
+`set_head` is one routine with two modes. Given a payload size it picks the form from the size and the pool index and
 takes the header's own size when the total is 0; given a size of -1 it derives the payload from the
 total. With the constant -1 the second mode's leftover test, `if (total == 0) total = 12`, survives
 in the bytes although that path already knows the total is 0. It takes the arena and reads
 `_poolIndex >> 1` itself: with the index passed as an argument the load is evaluated ahead of the
 size and total arguments, and the scheduler then orders one of the two header writes of `fREe`
 differently from retail. A wrapper that passes the index on to a general routine is not it either:
-the bottom-up inliner keeps the general routine as a call.
+the bottom-up inliner keeps the general routine as a call. For a block that a pool hands out whole, `initChunk` writes the header by the same rule.
 
 ## What Alchemy added
 
 - **Header size in `rEALLOc`.** A request may need the other header form than the chunk has. When
   the new form is the smaller one the chunk keeps its 12-byte header and the padded size grows by
   the difference; otherwise the payload is moved with `memmove` to its new offset before the header
-  is rewritten, and the chunk's `used` bit, read before, is put back.
+  is rewritten, and the chunk's `prevInUse`, read before, is put back.
 - **Pre-size in `sYSMALLOc`.** The request to the system is the page-rounded distance from the old
   end of the top to the new top plus one smallest chunk. While the pool's system memory is below
   `_preSize` the request becomes the whole remainder of the pre-size and `_poolPreSized` is 1; once
   it is reached the state becomes 2, with a notice when option 0x40 is set. A block the system
   cannot place after the top becomes a new top, and the old top is closed with two fenceposts and
   freed, as dlmalloc does for foreign `sbrk` memory.
-- **Retries.** `sYSMALLOc` asks the pool to trim every active pool (slot 26, `TrimAllPools`, at levels 0
-  and 1, twice at most) and then the out-of-memory hook (slot 21, attempt 3) before it reports E103 and returns 0; any of
+- **Retries.** `sYSMALLOc` asks the pool to trim every active pool (`trimAll`, slot 26: first down to the size a pool has set beforehand, then below it; twice at most) and then the out-of-memory hook (slot 21, attempt 3) before it reports E103 and returns 0; any of
   them answering nonzero restarts it. `mALLOc` consolidates the fast bins and scans once more
   before it calls `sYSMALLOc`, when the pool sits on raw memory or is not pre-sized. Option 0x10
   makes `mALLOc` allocate from the top only.
 
 ## What the bytes showed
 
-- **Chunk size into a local.** `total = chunksize(p)` reads as two statements,
-  `payload = alignedPayloadSize(p); total = payload + (p->words + 1) * 4;`, where the destination's
-  register depends on its declaration position. One inline returning the sum (`chunkBytes`) gives
-  the same instructions and is right inside a condition or an argument, but its return value
-  replaces the destination, which then colours as an inline temporary.
+- **Chunk size.** `chunksize(p)` stands wherever dlmalloc has it, except for the top chunk in `sYSTRIm`: there the payload
+  (`alignedPayloadSize`) goes into a variable of its own and the header's words are added in a second statement.
 - **Accessors, not expressions.** A link store through `setForwardLink(p, *fb)`, a saved bit through
-  `chunkUsedBit(p)` and an in-place size through a named local (`newsize = size - remainderSize`)
+  `prev_inuse(p)` and an in-place size through a named local (`newsize = size - remainderSize`)
   each move a register that the written-out expression leaves wrong.
 - **Declaration order is dlmalloc's**, with `size` ahead of `nextp` in `malloc_consolidate` and the
   loop index first in the checker.
@@ -125,6 +119,6 @@ the bottom-up inliner keeps the general routine as a call.
 
 ## Open questions
 
-- The four allocator entry points keep their address names. The notices give `igArenaSystemMalloc`
+- The names of three entry points are not proven. The notices give `igArenaSystemMalloc`
   for `sYSMALLOc` and `igArena_malloc` for `mALLOc`; `igArena_free`, `igArena_realloc` and
-  `igArena_memalign` would follow the second pattern but no string confirms them.
+  `igArena_memalign` follow the second pattern, but no string confirms them.

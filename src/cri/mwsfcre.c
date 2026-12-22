@@ -13,6 +13,7 @@
 #define MWSFD_ADDINF_BUF_SIZE 0x20000
 #define PICUSR_BUF_SIZE 2048         /* picture user data: the first 64 bytes keep the last picture's */
 #define PICUSR_UNIT 64
+#define WORK_ALIGN 64
 #define SECTOR_SIZE 2048             /* of the disc */
 #define SECOND_NSCT(bps) ((bps) / (SECTOR_SIZE * 8))    /* the sectors a stream of so many bits per second has in one */
 
@@ -59,21 +60,21 @@ static MwsfdPlyVtbl mwsfd_if = {
 static SfdCrePrm mwsfd_sfdmps_crepara = {
     .trnConfig = &mwsfd_sfdmps_trncfg,
     .bufSize = {[SFD_BUF_SYSTEM] = 0x10000, [SFD_BUF_VIDEO] = 0x50800, [SFD_BUF_AUDIO] = 0x12000},
-    .unit = 2048,
+    .unit = SECTOR_SIZE,
     .nfrm = 3,
     .bufFmt = SFD_BUFFMT_MB_ARGB8888
 };
 static SfdCrePrm mwsfd_sfdmpv_crepara = {
     .trnConfig = &mwsfd_sfdmpv_trncfg,
     .bufSize = {[SFD_BUF_SYSTEM] = 0x10000, [SFD_BUF_VIDEO] = 0x50800, [SFD_BUF_AUDIO] = 0x12000},
-    .unit = 2048,
+    .unit = SECTOR_SIZE,
     .nfrm = 3,
     .bufFmt = SFD_BUFFMT_MB_ARGB8888
 };
 static SfdCrePrm mwsfd_vonlysfd_crepara = {
     .trnConfig = &mwsfd_vonlysfd_trncfg,
     .bufSize = {[SFD_BUF_SYSTEM] = 0x10000, [SFD_BUF_VIDEO] = 0x50800, [SFD_BUF_AUDIO] = 0x12000},
-    .unit = 2048,
+    .unit = SECTOR_SIZE,
     .nfrm = 3,
     .bufFmt = SFD_BUFFMT_MB_ARGB8888
 };
@@ -89,7 +90,7 @@ static int sjb;                    /* the input ring (the file SJ) */
 static int sib;                    /* the system stream input */
 static int vib;                    /* the video stream input */
 static int aib;                    /* the audio stream input */
-static int rfb;                    /* the reference frames */
+static int rfb;                    /* the decoder's two work areas */
 static int tab;                    /* the decoded frames */
 static int adxwk;                  /* the ADXT work */
 static int adxibuf;                /* the ADXT input ring */
@@ -231,8 +232,8 @@ int mwsfcre_CalcWorkFname(void) {
 
 /* The memory a player with these parameters needs, the sum of all that mwsfcre_CreateSfd allocates: the rings of the system
  * stream (sib), the video (vib) and the audio (aib), the ring the file is read into (sjb), ADXT's input ring and work, the
- * decoder's areas (rfb) and frames (tab), the SFD handle, the file's name and the pictures' user data. The two 64 are for
- * aligning the rings. */
+ * decoder's areas (rfb) and frames (tab), the SFD handle, the file's name and the pictures' user data. The rings need WORK_ALIGN
+ * bytes more for their alignment, twice. */
 int mwPlyCalcWorkSfd(MwsfdCreInf *cprm) {
     int sjb, sib, vib, aib, adxibuf, adxwk;
     int rfb, tab;
@@ -246,10 +247,10 @@ int mwPlyCalcWorkSfd(MwsfdCreInf *cprm) {
     fname = mwsfcre_CalcWorkFname();
     /* matching construct: the sizes added in one expression give another order of additions (natural: 22 words differ) */
     input = sjb + adxibuf;
-    frames = rfb + 64;
+    frames = rfb + WORK_ALIGN;
     frames += tab + adxwk;
     size = sib + vib + aib;
-    size += 64;
+    size += WORK_ALIGN;
     size += hn;
     size += input;
     size += frames;
@@ -435,8 +436,8 @@ void *mwsfcre_CreateSfd(MwsfdPly *ply, MwsfdCreInf *cprm) {
     mwsfcre_CalcWorkHn(cprm, &hnwksiz, &sparesiz);
     fnamesiz = mwsfcre_CalcWorkFname();
     /* matching construct: the three sizes added in any plain order load their addresses differently (natural: 14 words differ) */
-    stmbuf_p = MWSFD_Malloc(ply, sib + (vib + aib + 64));
-    sjbuf_p = MWSFD_Malloc(ply, sjb + 64);
+    stmbuf_p = MWSFD_Malloc(ply, sib + (vib + aib + WORK_ALIGN));
+    sjbuf_p = MWSFD_Malloc(ply, sjb + WORK_ALIGN);
     rfbret = mwsfcre_MallocRfb(ply, cprm, &rfbbuf);
     frmret = mwsfcre_MallocTab(ply, cprm, frmtbl);
     if (mwsfcre_IsUseAdxt(type) == 1) {
@@ -548,6 +549,7 @@ int mwsfcre_IsUseAdxt(unsigned int type) {
         return 0;
     case MWSFD_FTYPE_NON:
     case MWSFD_FTYPE_SFD:
+    /* matching construct: two numbers no kind has (natural: no jump table, 5 words less) */
     case 4:
     case 5:
     default:
@@ -557,21 +559,21 @@ int mwsfcre_IsUseAdxt(unsigned int type) {
 
 /* The player's own picture user buffer: a unit for the last picture's data, the others for SFD. */
 void mwsfcre_SetupPicUsrDat(MwsfdPly *ply, char *buf, int bufsize, int unit) {
-    MwsfdPicUsrBuf *ub;
+    MwsfdPicUsrBuf *own;
     int size;
     char *addr;
 
     size = bufsize - unit;
     addr = buf + unit;
-    ub = &ply->sysPicUsrBuf;
+    own = &ply->sysPicUsrBuf;
     ply->udbuf = buf;
     ply->udbufsize = unit;
     ply->udsize = 0;
     ply->ud = 0;
-    ply->picUsrBuf = ub;
-    ub->size = size;
-    ub->unit = unit;
-    ub->addr = addr;
+    ply->picUsrBuf = own;
+    own->size = size;
+    own->unit = unit;
+    own->addr = addr;
 }
 
 /* Gives SFD the picture user buffer in use, with four units more than frames. */
@@ -586,7 +588,7 @@ void mwsfcre_AttachPicUsrBuf(MwsfdPly *ply) {
         return;
     }
     unit = buf->unit;
-    count = ply->cre.nfrmPoolWk + 4;
+    count = ply->cre.nfrmPoolWk + SFD_PICUSR_EXTRA;
     addr = buf->addr;
     if (buf->size < count * unit) {
         MWSFSVM_Error("E02120502: mwsfcre_AttachPicUsrBuf(): usrdatbuf is short.");
@@ -608,7 +610,7 @@ void mwPlyAttachPicUsrBuf(MwsfdPly *ply, char *buf, int size, int unit) {
         ub->unit = 0;
         ply->picUsrBuf = sys;
     } else {
-        if (size < (ply->cre.nfrmPoolWk + 4) * unit) {
+        if (size < (ply->cre.nfrmPoolWk + SFD_PICUSR_EXTRA) * unit) {
             MWSFSVM_Error("E02120503: mwPlyAttachPicUsrBuf(): bufsize is short.");
             return;
         }
@@ -653,7 +655,8 @@ void MWSFCRE_SetCondSfd(MwsfdPly *ply, MwsfdCreInf *cprm, int dispCycle, int dis
     SFD_SetMpvCond(sfd, MPV_COND_ADJUST_Y16, 0);
 }
 
-/* Makes the SFD handle anew for the next file. */
+/* Readies the SFD handle for the next file. SFD_Stop builds it anew in the same memory, so the error function and the pictures'
+ * user data buffer are given again. */
 int MWSFCRE_ResetSfdHn(MwsfdPly *ply) {
     void *sfd = ply->sfd;
 

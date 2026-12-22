@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 12 bytes */
+/* Does the action of a key or a button that is pressed. 12 bytes. */
 class igHotKeyEventReceiver : public igEventReceiver {
 public:
     igSmartPointer<igHotKeyBindingList> _hotKeyList; /* +8 */

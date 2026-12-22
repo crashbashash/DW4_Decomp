@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Bec {
-/* The name of the shop. 80 bytes. */
+/* The title of the shops: says which of the ten is open. 80 bytes. */
 class beNDMWShopTitle01 : public beNDMWWindowTitle {
 public:
     IG_OBJECT_DEFINE(beNDMWShopTitle01)

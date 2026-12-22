@@ -21,7 +21,7 @@ class igVertexFormat;
 struct igParticleRecord;
 namespace Gap {
 namespace Gfx {
-/* 92 bytes */
+/* Particles with their start values, speeds and lifetimes, drawn as sprites. 92 bytes. */
 class igParticleArray : public igObject {
 public:
     igSmartPointer<igParticleFormat> _particleFormat; /* +8 */

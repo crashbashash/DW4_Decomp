@@ -12,6 +12,15 @@ typedef struct SfhHn {
     int version;          /* major * 100 + minor */
 } SfhHn;
 
+/* a header version as SfhHn.version has it */
+#define SFH_VERSION(major, minor) ((major) * 100 + (minor))
+
+/* SFH_AnlyFtrColType and SFH_AnlyFtrFxType: the values the player knows */
+#define SFH_COLTYPE_CCS 3           /* the colours need adjusting */
+#define SFH_FXTYPE_ALPHFULL 1       /* the lower half of the picture is the alpha of the upper */
+#define SFH_FXTYPE_ALPH3_110 3      /* three levels of alpha in the luminance, */
+#define SFH_FXTYPE_ALPH3_211 6      /* and the same with other limits */
+
 /* the work area of n handles */
 #define SFH_WORK_SIZE(n) ((n) * sizeof(SfhHn) + 8)
 

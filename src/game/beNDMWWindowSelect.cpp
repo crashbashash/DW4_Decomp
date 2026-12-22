@@ -3,7 +3,6 @@
 #include "dw4/game/ndmw/beNDMWStatusSelect01.h"
 #include "dw4/game/ndmw/beNDMWStatusSelectE0.h"
 #include "dw4/game/ndmw/beNDMWStatusSelectE1.h"
-#include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/ndmw/beNDMWWindow.h"
 #include "dw4/game/stateSteps.h"
 #include "dw4/game/ndmw/statusMessages.h"
@@ -85,9 +84,7 @@ void beNDMWStatusSelect00::setup() {
     runMessageScript("txt_status.lua", STATUS_MSG_MAIN_MENU);
     _infoName = "i_stcursor02";
     _selectMax = 3;
-    _offsetPos[0] = -83.0f;
-    _offsetPos[1] = 209.0f;
-    _offsetPos[2] = 0.0f;
+    _offsetPos.set(AT_MAIN_MENU);
     _isNoCancel = 0;
 }
 
@@ -118,14 +115,13 @@ void beNDMWStatusSelect01::setup() {
         runMessageScript("txt_status.lua", _entCode);
     }
     _infoName = "i_stcursor02";
-    _offsetPos[0] = -83.0f;
-    _offsetPos[1] = 172.0f;
-    _offsetPos[2] = 0.0f;
+    _offsetPos.set(AT_SUB_MENU);
     _isNoCancel = 0;
 }
 
-/* A menu of up to three rows in the message line: the answers to a question, or what can be done with a slot. _entCode is the message with its
- * rows, 0 when the owner writes them itself. */
+/* A menu of up to three rows in the message box: the answers to a question, or what can be done with a slot. It empties the
+ * question's cell and the three of the rows, then lets the script write message _entCode into them; with 0 the owner writes
+ * them. The owner also sets the number of rows. */
 void beNDMWStatusSelectE0::setup() {
     queueText(FIELD_MESSAGE, "font100", " ", "LEFT");
     queueText(FIELD_MESSAGE, "font000", " ", "LEFT");
@@ -135,9 +131,7 @@ void beNDMWStatusSelectE0::setup() {
         runMessageScript("txt_status.lua", _entCode);
     }
     _infoName = "i_stmesscr";
-    _offsetPos[0] = 0;
-    _offsetPos[1] = 0;
-    _offsetPos[2] = 0;
+    _offsetPos.set(0.0f, 0.0f, 0.0f);
     _startPoint = 0;
     _isNoCancel = 0;
 }

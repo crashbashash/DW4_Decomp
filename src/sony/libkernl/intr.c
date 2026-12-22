@@ -23,56 +23,57 @@ int QueryIntrContext(void)
     return !(stat & SR_IE);
 }
 
+/* `enabled`: whether interrupts were on, and so have to come on again. */
 int DisableIntc(int cause)
 {
-    u_int stat;
-    int ret;
-    GET_SR(stat);
-    stat &= SR_EIE;
-    if (stat) DIntr();
-    ret = _DisableIntc(cause);
+    u_int enabled;
+    int result;
+    GET_SR(enabled);
+    enabled &= SR_EIE;
+    if (enabled) DIntr();
+    result = _DisableIntc(cause);
     __asm__("sync");
-    if (stat) EIntr();
-    return ret;
+    if (enabled) EIntr();
+    return result;
 }
 
 int EnableIntc(int cause)
 {
-    u_int stat;
-    int ret;
-    GET_SR(stat);
-    stat &= SR_EIE;
-    if (stat) DIntr();
-    ret = _EnableIntc(cause);
+    u_int enabled;
+    int result;
+    GET_SR(enabled);
+    enabled &= SR_EIE;
+    if (enabled) DIntr();
+    result = _EnableIntc(cause);
     __asm__("sync");
-    if (stat) EIntr();
-    return ret;
+    if (enabled) EIntr();
+    return result;
 }
 
 int DisableDmac(int channel)
 {
-    u_int stat;
-    int ret;
-    GET_SR(stat);
-    stat &= SR_EIE;
-    if (stat) DIntr();
-    ret = _DisableDmac(channel);
+    u_int enabled;
+    int result;
+    GET_SR(enabled);
+    enabled &= SR_EIE;
+    if (enabled) DIntr();
+    result = _DisableDmac(channel);
     __asm__("sync");
-    if (stat) EIntr();
-    return ret;
+    if (enabled) EIntr();
+    return result;
 }
 
 int EnableDmac(int channel)
 {
-    u_int stat;
-    int ret;
-    GET_SR(stat);
-    stat &= SR_EIE;
-    if (stat) DIntr();
-    ret = _EnableDmac(channel);
+    u_int enabled;
+    int result;
+    GET_SR(enabled);
+    enabled &= SR_EIE;
+    if (enabled) DIntr();
+    result = _EnableDmac(channel);
     __asm__("sync");
-    if (stat) EIntr();
-    return ret;
+    if (enabled) EIntr();
+    return result;
 }
 
 void iEnableIntc(int cause)

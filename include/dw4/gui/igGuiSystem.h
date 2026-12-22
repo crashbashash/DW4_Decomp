@@ -19,7 +19,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 36 bytes */
+/* The user interface: gets the events, keeps the focus and the mouse cursor, and draws the root component. 36 bytes. */
 class igGuiSystem : public igEventReceiver {
 public:
     igSmartPointer<igGuiSystemRenderer> _renderer; /* +8 */

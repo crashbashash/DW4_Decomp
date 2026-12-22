@@ -10,7 +10,7 @@ struct igParticleRecord;
 
 namespace Gap {
 namespace Gfx {
-/* 120 bytes */
+/* Particles that a VU1 program moves and draws. 120 bytes. */
 class igPsx2ParticleArray : public igParticleArray {
 public:
     bool _hardwareSupport;                         /* +92 */

@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Opt {
-/* 36 bytes */
+/* Prints messages, or keeps silent. 36 bytes. */
 class igLogInterface : public igInterface {
 public:
     bool _verbose;                                 /* +32 */

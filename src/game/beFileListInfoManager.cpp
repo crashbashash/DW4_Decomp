@@ -12,12 +12,9 @@
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/scenegraph/igSceneInfo.h"
 #include "dw4/viewer/igViewerSceneInfoManager.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/game/country.h"
-#include "dw4/core/igObject.h"
 #include "dw4/core/igArkCore.h"
-#include "dw4/support/emptyString.h"
 #include <stdio.h>
 
 /* beFileListInfoManager::_proc: the step of loading a stage. */
@@ -105,8 +102,8 @@ void beFileListInfoManager::removeAllInfos() {
 
 /* Loads a stage, a step each frame. A new file list names the stage and shows its loading scene; then the sound
  * banks and the stage's files load behind it, the stage's func.lua and boot.lua run, and once the loading scene may
- * end the important scenes, the read infos and the plain scenes go to the insight core, each scene into the layer of
- * its name. start.lua and first.lua run last. */
+ * end the read infos go to the insight core, with the important scenes behind them, and each plain scene's graph is
+ * hung into the layer of its name. start.lua and first.lua run last. */
 void beFileListInfoManager::update() {
     beSystem *system = _system;
     if (system->_execDvdErr > 0) return;
@@ -351,8 +348,8 @@ void beFileListInfoManager::update() {
 }
 
 /* One step of loading the file list, called each frame until it returns 1 (every file loaded).
- * With no directory pending it starts loading the next file, the first times switching the global
- * context's pools to the ndmw allocator and then to the default one. Once that directory is loaded
+ * With no directory pending it starts loading the next file, the first times switching the
+ * resource loader's object and data pools to the ndmw allocator and then to the default one. Once that directory is loaded
  * it sorts its infos: a Lua info goes straight to the insight core, a scene with cameras or whose
  * scene graph is named ROOTATTR is important, any other scene is a plain info, and every other
  * info is a read info. */

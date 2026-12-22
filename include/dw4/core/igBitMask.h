@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Core {
-/* 24 bytes */
+/* Flags by number, 32 to a word. 24 bytes. */
 class igBitMask : public igUnsignedIntList {
 public:
     unsigned int _bitCount;                        /* +20 */

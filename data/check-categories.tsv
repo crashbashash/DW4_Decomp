@@ -8031,9 +8031,9 @@
 00265b28	ADXPS2_SendOutMode	match	-
 00265b40	ADXPS2_StartAux	match	-
 00265b58	ADXPS2_StopAux	match	-
-00265b70	ADXPS2_RestoreIopSnd	match	-
-00265b88	ADXPS2_BeginDolbyDigital	match	-
-00265ba0	ADXPS2_EndDolbyDigital	match	-
+00265b70	ADXPS2_SetAuxSw	match	-
+00265b88	ADXPS2_SetDualSw	match	-
+00265ba0	ADXPS2_GetDualSw	match	-
 00265bb8	ADXPS2_OpenPort	match	-
 00265bd0	ADXPS2_ClosePort	match	-
 00265be8	ADXPS2_IsPortOpen	match	-
@@ -8215,13 +8215,13 @@
 00269b90	ADXSJE_ExecHndl	match	-
 00269bd0	ADXSJE_ExecServer	match	-
 00269c30	ADXT_SetupRtimeNumStm	match	-
-00269c40	ADXSTMF_SetRtimNum	match	-
+00269c40	ADXT_SetupNrmlNumStm	match	-
 00269c60	ADXSTM_Init	match	-
 00269c90	ADXSTM_Reset	match	-
 00269c98	ADXSTM_Finish	match	-
 00269ca0	ADXSTMF_SetupHandleMember	match	-
-00269da8	ADXSTMF_CreateCvfs	match	-
-00269e80	ADXSTMF_CreateCvfsRt	match	-
+00269da8	ADXSTMF_CreateCvfsRt	match	-
+00269e80	ADXSTMF_CreateCvfs	match	-
 00269f50	ADXSTM_Create	match	-
 00269f98	ADXSTM_Destroy	match	-
 00269ff0	ADXSTM_BindFileNw	match	-
@@ -19267,7 +19267,7 @@
 00412cc0	beNDMWStatusPowerSocket_PresentPanel	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 00413220	beNDMWStatusPowerSocket_RefreshSlotList	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 00413480	beNDMWStatusPowerSocket_ShowSlotDescription	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
-00413670	beNDMWStatusPowerSocket_OpenSlotList	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
+00413670	beNDMWStatusPowerSocket_OnSlotDecided	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 004136d0	beNDMWStatusPowerSocket_RefreshPocket	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 00413c20	beNDMWStatusPowerSocket_OpenSlotMenu	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 00413fd0	igSmartPointer_beNDMWStatusSelectE0_Destruct	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
@@ -19287,7 +19287,7 @@
 00414ee0	beNDMWStatusMainSlot_PresentPanel	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 00415440	beNDMWStatusMainSlot_RefreshSlotList	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 00415680	beNDMWStatusMainSlot_ShowSlotDescription	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
-00415870	beNDMWStatusMainSlot_OpenSlotList	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
+00415870	beNDMWStatusMainSlot_OnSlotDecided	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 00415890	beNDMWStatusMainSlot_RefreshPocket	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 00415de0	beNDMWStatusMainSlot_OpenSlotMenu	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 00416130	beNDMWStatusMainSlot_OnSlotMenuDecided	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
@@ -19305,7 +19305,7 @@
 00417160	beNDMWStatusSubSlot_PresentPanel	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 00417350	beNDMWStatusSubSlot_RefreshSlotList	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 00417580	beNDMWStatusSubSlot_ShowSlotDescription	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
-004176b0	beNDMWStatusSubSlot_OpenSlotList	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
+004176b0	beNDMWStatusSubSlot_OnSlotDecided	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 004176d0	beNDMWStatusSubSlot_RefreshPocket	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 00417880	beNDMWStatusSubSlot_OpenSlotMenu	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)
 00417ba0	beNDMWStatusSubSlot_OnSlotMenuDecided	match	DEFERRED duplicate 0x130720 __dt__11igStringRefFv 120B (compared under the profile of its retail unit)

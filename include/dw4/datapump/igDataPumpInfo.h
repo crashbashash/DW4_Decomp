@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Utils {
-/* 24 bytes */
+/* The data pumps of a file. 24 bytes. */
 class igDataPumpInfo : public igInfo {
 public:
     igSmartPointer<igDataPumpList> _dataPumpList;  /* +20 */

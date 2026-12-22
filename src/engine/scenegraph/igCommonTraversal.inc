@@ -1,24 +1,24 @@
-/* Classes of the library the game links and never registers: their metaobjects stay null. */
-igMetaObject *g_igBumpMapShader_metaObject;
-igMetaObject *g_igCartoonShader_metaObject;
-igMetaObject *g_igDOFShader_metaObject;
-igMetaField *g_igInverseKinematicsHandle_matrixField;
-igMetaObject *g_igInverseKinematicsHandle_metaObject;
-igMetaField *g_igInverseKinematicsJoint_matrixField;
-igMetaObject *g_igInverseKinematicsJoint_metaObject;
-igMetaObject *g_igInverseKinematicsSolver_metaObject;
-igMetaObject *g_igMorphInstance2_metaObject;
-igMetaObject *g_igMorphInstance_metaObject;
-igMetaObject *g_igMultiResolutionMeshInstance_metaObject;
-igMetaObject *g_igMultiTextureShader_metaObject;
-igMetaObject *g_igSelfShadowShader_metaObject;
-igMetaObject *g_igShader2_metaObject;
-igMetaObject *g_igShader_metaObject;
-igMetaObject *g_igTimeSwitch_metaObject;
-igMetaObject *g_igTimeTransform_metaObject;
-
 namespace Gap {
 namespace Sg {
+
+/* Classes of the library the game links and never registers: their metaobjects stay null. */
+igMetaObject *igBumpMapShader::_Meta;
+igMetaObject *igCartoonShader::_Meta;
+igMetaObject *igDOFShader::_Meta;
+igMetaField *igInverseKinematicsHandle::k_matrix;
+igMetaObject *igInverseKinematicsHandle::_Meta;
+igMetaField *igInverseKinematicsJoint::k_matrix;
+igMetaObject *igInverseKinematicsJoint::_Meta;
+igMetaObject *igInverseKinematicsSolver::_Meta;
+igMetaObject *igMorphInstance2::_Meta;
+igMetaObject *igMorphInstance::_Meta;
+igMetaObject *igMultiResolutionMeshInstance::_Meta;
+igMetaObject *igMultiTextureShader::_Meta;
+igMetaObject *igSelfShadowShader::_Meta;
+igMetaObject *igShader2::_Meta;
+igMetaObject *igShader::_Meta;
+igMetaObject *igTimeSwitch::_Meta;
+igMetaObject *igTimeTransform::_Meta;
 
 void igCommonTraversal::registerClass(igMetaObject *meta)
 {
@@ -574,7 +574,8 @@ IG_TRAVERSAL_RETURN igCommonTraverseInverseKinematicsJoint(igTraversal *trav, ig
     return igCommonTraverseJoint(traversal, joint);
 }
 
-/* Solves the chains, then draws each from its first joint, with the matrix the handle left in the joint pushed. */
+/* Solves the chains, then draws each from its first joint. On the stack is then the matrix that the joint's own traversal
+ * stored in it last (getStartMatrix). */
 IG_TRAVERSAL_RETURN igCommonTraverseInverseKinematicsSolver(igTraversal *trav, igObject *object) {
     igCommonTraversal *traversal = (igCommonTraversal *)trav;
     igInverseKinematicsSolver *solver = (igInverseKinematicsSolver *)object;
@@ -615,25 +616,26 @@ IG_TRAVERSAL_RETURN igCommonTraverseBillboard(igTraversal *trav, igObject *objec
     return stopOrContinue(result);
 }
 
+/* An attribute set whose attributes win over those further down: they are pushed as overrides while its children are traversed. */
 IG_TRAVERSAL_RETURN igCommonTraverseOverrideAttributeSet(igTraversal *trav, igObject *object) {
     igCommonTraversal *traversal = (igCommonTraversal *)trav;
     igOverrideAttrSet *set = (igOverrideAttrSet *)object;
     igAttrList *attrs = set->_attributes;
     igAttrStackManager *manager = traversal->_attrStack;
-    igAttr *const *p = attrs->getArray();
-    igAttr *const *limit = p + attrs->getCount();
-    for (; p < limit; p++) {
-        manager->fastPushOverride(*p);
+    igAttr *const *attr = attrs->getArray();
+    igAttr *const *limit = attr + attrs->getCount();
+    for (; attr < limit; attr++) {
+        manager->fastPushOverride(*attr);
     }
     if (set->_trigger) {
         traversal->_attrStack->flushUpdateAttrs(traversal->_flushedAttrs);
         traversal->_sorter->_dlist->append(traversal->_flushedAttrs->getArray(), traversal->_flushedAttrs->getCount());
     }
     const IG_TRAVERSAL_RETURN result = igTraverseGroup(traversal, set);
-    if (p != 0) {
+    if (attr != 0) {
         limit = attrs->getArray();
-        for (p--; p >= limit; p--) {
-            manager->fastPopOverride(*p);
+        for (attr--; attr >= limit; attr--) {
+            manager->fastPopOverride(*attr);
         }
     }
     return stopOrContinue(result);
@@ -644,20 +646,20 @@ IG_TRAVERSAL_RETURN igCommonTraverseAttributeSet(igTraversal *trav, igObject *ob
     igAttrSet *set = (igAttrSet *)object;
     igAttrList *attrs = set->_attributes;
     igAttrStackManager *manager = traversal->_attrStack;
-    igAttr *const *p = attrs->getArray();
-    igAttr *const *limit = p + attrs->getCount();
-    for (; p < limit; p++) {
-        manager->fastPushAttr(*p);
+    igAttr *const *attr = attrs->getArray();
+    igAttr *const *limit = attr + attrs->getCount();
+    for (; attr < limit; attr++) {
+        manager->fastPushAttr(*attr);
     }
     if (set->_trigger) {
         traversal->_attrStack->flushUpdateAttrs(traversal->_flushedAttrs);
         traversal->_sorter->_dlist->append(traversal->_flushedAttrs->getArray(), traversal->_flushedAttrs->getCount());
     }
     const IG_TRAVERSAL_RETURN result = igTraverseGroup(traversal, set);
-    if (p != 0) {
+    if (attr != 0) {
         limit = attrs->getArray();
-        for (p--; p >= limit; p--) {
-            manager->fastPopAttr(*p);
+        for (attr--; attr >= limit; attr--) {
+            manager->fastPopAttr(*attr);
         }
     }
     return stopOrContinue(result);

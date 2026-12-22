@@ -8,7 +8,7 @@ class igVec4f;
 
 namespace Gap {
 namespace Gui {
-/* 88 bytes */
+/* Other colours for a component that is on than for one that is off. 88 bytes. */
 class igOnOffColorChanger : public igBasicColorChanger {
 public:
     IG_OBJECT_DEFINE(igOnOffColorChanger)

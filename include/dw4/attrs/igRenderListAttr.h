@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 20 bytes */
+/* Draws a render list that is there already. 20 bytes. */
 class igRenderListAttr : public igVisualAttribute {
 public:
     int _handle;                                   /* +12 */

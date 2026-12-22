@@ -6,7 +6,8 @@
 
 namespace Gap {
 namespace Core {
-/* 28 bytes */
+/* One reference that a directory holds, to an object or to memory, and how it is read from a file and written to it.
+ * 28 bytes. */
 class igDirEntry : public igNamedObject {
 public:
     enum ResolveMethod { kLocal, kNameSpace, kGlobal };

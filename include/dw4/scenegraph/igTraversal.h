@@ -17,7 +17,7 @@ IG_TRAVERSAL_RETURN igTraverseGroup(igTraversal *traversal, igObject *object);
 }
 namespace Gap {
 namespace Sg {
-/* 32 bytes */
+/* A walk over the scene graph. For each node it calls the function registered for the node's class. 32 bytes. */
 class igTraversal : public igObject {
 public:
     bool _nodeSelectProcEnabled;                   /* +8 */

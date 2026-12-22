@@ -11,7 +11,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 36 bytes */
+/* One transform of a compiled graph: its parent and where its matrix comes from. 36 bytes. */
 class igCompiledTransform : public igObject {
 public:
     int _parentIdx;                                /* +8 */

@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Utils {
-/* 28 bytes */
+/* Writes a value that changes with time into a field of an object. 28 bytes. */
 class igDataPump : public igObject {
 public:
     igSmartPointer<igObject> _destObj;             /* +8 */

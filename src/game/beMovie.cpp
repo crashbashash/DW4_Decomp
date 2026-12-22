@@ -11,14 +11,11 @@
 #include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/maths/igMath.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igTDataList.h"
 #include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/game/beMemoryPool.h"
-#include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include <string.h>
-#include "dw4/support/emptyString.h"
+#include "dw4/cri/cri_adxt.h"
 #include "dw4/cri/cri_sndf.h"
 #include "dw4/game/beTime.h"
 #include "dw4/game/padBits.h"
@@ -46,16 +43,20 @@ static float g_fadeOutCurve[FADE_STEPS] = {
     0.02f, 0.01f, 0.01f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
 };
 
-/* The sound-bank sequence commands, named by the error strings of the calls that send them. */
-enum SndfSeqCommand { kSeqSet = 1, kSeqPlay = 2, kSeqStop = 3, kSeqVolume = 4, kSeqGetStatus = 7 };
 
 namespace Gap {
 namespace Bec {
+
+/* A sequence of the sound bank plays under an id from 1 to 255; its volume goes to 127. */
+enum { SNDF_LAST_ID = 255, SNDF_FULL_LEVEL = 127 };
 
 static inline bool isSndfVoice(beCriAudio *s) { return s->_sndf != 0 && s->_audioType == AUDIO_SNDF; }
 static inline bool isAdxFileVoice(beCriAudio *s) { return s->_adxt != 0 && s->_audioType == AUDIO_ADX_FILE; }
 static inline bool isAdxMemoryVoice(beCriAudio *s) { return s->_adxt != 0 && s->_audioType == AUDIO_ADX_MEMORY; }
 
+/* Makes the voice's player: for the sound bank when `channels` is negative, else for ADX, at 48000 samples a second for two
+ * channels and 24000 for one. False when the ADX player cannot be
+ * made. */
 bool beCriAudio::setup(int channels) {
     if (channels < 0) {
         igMemoryPool *pool = getMemoryPool();
@@ -86,19 +87,15 @@ void beCriAudio::shutdown() {
 }
 
 bool beCriAudio::playFile(const char *name) {
-    bool ready = false;
-    igAdxAudio *adxt = _adxt;
-    if (adxt != 0) {
-        if (_audioType == AUDIO_ADX_FILE) ready = 1;
-    }
-    if (ready) {
-        adxt->stop();
+    if (isAdxFileVoice(this)) {
+        _adxt->stop();
         return _adxt->startFile(name);
     }
     return 0;
 }
 
 int beCriAudio::playMemory(void *data, int size) {
+    /* matching construct: natural, isAdxMemoryVoice(this) as in playFile: 16 bytes less */
     bool ready = false;
     igAdxAudio *adxt = _adxt;
     if (adxt != 0) {
@@ -111,19 +108,18 @@ int beCriAudio::playMemory(void *data, int size) {
     return 0;
 }
 
+/* Plays a sequence of the sound bank under an id of its own, by which the other functions find it again. */
 bool beCriAudio::playSfp(int requestId, long long sequence) {
-    int ready = _sndf != 0;
-    if (ready) ready = _audioType == AUDIO_SNDF;
-    if (ready) {
-        if (requestId < 1 || requestId > 255) {
+    if (isSndfVoice(this)) {
+        if (requestId < 1 || requestId > SNDF_LAST_ID) {
             reportError(requestId, "playSfp() - REQUESTID");
             return 0;
         }
-        if (SNDF_SeqCommand(kSeqSet, requestId, (int)sequence)) {
+        if (SNDF_SeqCommand(SNDF_SEQ_SET, requestId, (int)sequence)) {
             reportError(requestId, "playSfp() - SNDF_SEQ_SET");
             return 0;
         }
-        if (SNDF_SeqCommand(kSeqPlay, requestId, 0)) {
+        if (SNDF_SeqCommand(SNDF_SEQ_PLAY, requestId, 0)) {
             reportError(requestId, "playSfp() - SNDF_SEQ_PLAY");
             return 0;
         }
@@ -139,16 +135,16 @@ void beCriAudio::stop() {
     if (isSndfVoice(this)) {
         int requestId = _sndf->_req;
         if (requestId != 0) {
-            if (requestId <= 0 || requestId > 255) {
+            if (requestId <= 0 || requestId > SNDF_LAST_ID) {
                 reportError(requestId, "stop() - REQUESTID");
             } else {
-                int status = SNDF_SeqCommand(kSeqGetStatus, requestId & 0xFF, 0);
+                int status = SNDF_SeqCommand(SNDF_SEQ_GETSTATUS, requestId & 0xFF, 0);
                 if (status < 0) {
                     reportError(status, "stop() - SNDF_SEQ_GETSTATUS");
                     return;
                 }
                 if (status > 0) {
-                    status = SNDF_SeqCommand(kSeqStop, _sndf->_req & 0xFF, 0);
+                    status = SNDF_SeqCommand(SNDF_SEQ_STOP, _sndf->_req & 0xFF, 0);
                     if (status < 0) reportError(status, "stop() - SNDF_SEQ_STOP");
                 }
                 _sndf->_req = 0;
@@ -156,8 +152,7 @@ void beCriAudio::stop() {
             }
         }
     } else {
-        bool adxFile = isAdxFileVoice(this);
-        if (adxFile || isAdxMemoryVoice(this)) {
+        if (isAdxFileVoice(this) || isAdxMemoryVoice(this)) {
             _adxt->setOutVolume(ADX_SILENT);
             _adxt->pause(1);
             _adxt->stop();
@@ -169,21 +164,20 @@ void beCriAudio::setVolume(int volume) {
     if (isSndfVoice(this)) {
         int requestId = _sndf->_req;
         if (requestId != 0) {
-            if (requestId <= 0 || requestId > 255) {
+            if (requestId <= 0 || requestId > SNDF_LAST_ID) {
                 reportError(requestId, "setVolume() - REQUESTID");
             } else {
-                int status = SNDF_SeqCommand(kSeqGetStatus, requestId & 0xFF, 0);
+                int status = SNDF_SeqCommand(SNDF_SEQ_GETSTATUS, requestId & 0xFF, 0);
                 if (status < 0) {
                     reportError(status, "setVolume() - SNDF_SEQ_GETSTATUS");
                     return;
                 }
-                status = SNDF_SeqCommand(kSeqVolume, _sndf->_req & 0xFF, volume);
+                status = SNDF_SeqCommand(SNDF_SEQ_VOLUME, _sndf->_req & 0xFF, volume);
                 if (status < 0) reportError(status, "setVolume() - SNDF_SEQ_VOLUME");
             }
         }
     } else {
-        bool adxFile = isAdxFileVoice(this);
-        if (adxFile || isAdxMemoryVoice(this)) _adxt->setOutVolume(volume);
+        if (isAdxFileVoice(this) || isAdxMemoryVoice(this)) _adxt->setOutVolume(volume);
     }
 }
 
@@ -192,30 +186,31 @@ int beCriAudio::getStatus() {
     if (isSndfVoice(this)) {
         int requestId = _sndf->_req;
         if (requestId == 0) return 0;
-        if (requestId < 1 || requestId > 255) {
+        if (requestId < 1 || requestId > SNDF_LAST_ID) {
             reportError(requestId, "getStatus() - REQUESTID");
             return -1;
         }
-        int status = SNDF_SeqCommand(kSeqGetStatus, requestId & 0xff, 0);
+        int status = SNDF_SeqCommand(SNDF_SEQ_GETSTATUS, requestId & 0xff, 0);
         if (status < 0) {
             reportError(status, "getStatus() - SNDF_SEQ_GETSTATUS");
             return -1;
         }
         switch (status) {
-        case 1: case 2:
+        case SNDF_SEQ_VOICES: case SNDF_SEQ_NOTES:
             _sndf->_isPlaying = 1;
             return 1;
+        /* Not begun yet counts as playing. A bug of the original: notes and voices at once, 3, come here too, so a sequence that goes on after a
+         * pause without voices counts as over, and beCri::update stops it. */
         default:
             return _sndf->_isPlaying == 0;
         }
     }
-    bool adxFile = isAdxFileVoice(this);
-    if (adxFile || isAdxMemoryVoice(this)) {
+    if (isAdxFileVoice(this) || isAdxMemoryVoice(this)) {
         switch (_adxt->getStatus()) {
-        case 0: return 0;
-        case 1: case 2: case 3: case 4: return 1;
-        case 5: return 0;
-        case 6: default: return -1;
+        case ADXT_STAT_STOP: return 0;
+        case ADXT_STAT_DECINFO: case ADXT_STAT_PREP: case ADXT_STAT_PLAYING: case ADXT_STAT_DECEND: return 1;
+        case ADXT_STAT_PLAYEND: return 0;
+        case ADXT_STAT_ERROR: default: return -1;
         }
     }
     return -1;
@@ -223,8 +218,7 @@ int beCriAudio::getStatus() {
 
 void beCriAudio::pause(bool pause) {
     if (!isSndfVoice(this)) {
-        bool adxFile = isAdxFileVoice(this);
-        if (adxFile || isAdxMemoryVoice(this)) _adxt->pause(pause);
+        if (isAdxFileVoice(this) || isAdxMemoryVoice(this)) _adxt->pause(pause);
     }
 }
 
@@ -232,27 +226,19 @@ int beCriAudio::isPaused() {
     if (isSndfVoice(this)) {
         return 0;
     }
-    bool adxFile = isAdxFileVoice(this);
-    if (adxFile || isAdxMemoryVoice(this)) {
+    if (isAdxFileVoice(this) || isAdxMemoryVoice(this)) {
         return _adxt->getPauseState();
     }
     return 0;
 }
 
-/* Mutes and pauses a playing ADX voice, saving its level in _errVolume for resume(). */
+/* Mutes and pauses a playing ADX voice, saving its level in _errVolume for resume(). A sound-bank voice plays on. */
 void beCriAudio::suspend() {
     if (isSndfVoice(this)) {
-        _errVolume = 127;
+        _errVolume = SNDF_FULL_LEVEL;
         return;
     }
-    bool adxFile = false;
-    if (_adxt != 0) {
-        int type = _audioType;
-        if (type == AUDIO_ADX_FILE) {
-            adxFile = true;
-        }
-    }
-    if (adxFile || isAdxMemoryVoice(this)) {
+    if (isAdxFileVoice(this) || isAdxMemoryVoice(this)) {
         int volume = _adxt->getOutVolume();
         if (volume != ADX_SILENT) {
             if (_adxt->getPauseState() == 0) {
@@ -271,8 +257,7 @@ void beCriAudio::resume() {
         _errVolume = ADX_SILENT;
         return;
     }
-    bool adxFile = isAdxFileVoice(this);
-    if (adxFile || isAdxMemoryVoice(this)) {
+    if (isAdxFileVoice(this) || isAdxMemoryVoice(this)) {
         if (_errVolume != ADX_SILENT) {
             _adxt->setOutVolume(_errVolume);
             _adxt->pause(0);
@@ -288,11 +273,19 @@ void beCriAudio::reportError(int code, char *where)
 /* A float's sign bit, cleared to take its magnitude. */
 typedef union FloatBits { float f; struct { unsigned magnitude : 31; unsigned sign : 1; } bits; } FloatBits;
 
+/* The ADX level for a fade's factor: 21 dB under the base volume at 0, the base volume at 1. */
+static inline int fadeLevel(int baseVolume, float factor, int max)
+{
+    FloatBits below;
+    below.f = -(float)FADE_RANGE * factor;
+    below.bits.sign = 0;
+    return baseVolume + ((int)below.f - FADE_RANGE + max);
+}
+
 /* Starts a fade from the factor `from` to `to`, 0 the quietest to 1 the full level, over `frames` frames, and returns the ADX level to
  * start with. The fade walks along the curve for its direction: it begins at the first step that has reached `from`, ends
  * at the last that has not passed `to`, and _unit is the part of a step it goes each frame. */
 int beCriVolume::startFade(int baseVolume, float from, float to, float frames) {
-    FloatBits level;
     _isExec = FADE_RUNNING;
     _sta = from;
     _end = to;
@@ -307,9 +300,7 @@ int beCriVolume::startFade(int baseVolume, float from, float to, float frames) {
         }
         _current = (float)first;
         _unit = (float)(last - first) / frames;
-        level.f = -(float)FADE_RANGE * g_fadeInCurve[(int)_current];
-        level.bits.sign = 0;
-        return baseVolume + ((int)level.f - FADE_RANGE + _max);
+        return fadeLevel(baseVolume, g_fadeInCurve[(int)_current], _max);
     }
     int first = -1;
     int last = -1;
@@ -321,9 +312,7 @@ int beCriVolume::startFade(int baseVolume, float from, float to, float frames) {
     }
     _current = (float)first;
     _unit = (float)(last - first) / frames;
-    level.f = -(float)FADE_RANGE * g_fadeOutCurve[(int)_current];
-    level.bits.sign = 0;
-    return baseVolume + ((int)level.f - FADE_RANGE + _max);
+    return fadeLevel(baseVolume, g_fadeOutCurve[(int)_current], _max);
 }
 
 /* Advances the fade by one frame and returns its curve factor. */
@@ -339,23 +328,17 @@ float beCriVolume::stepFade() {
     return g_fadeOutCurve[(int)position];
 }
 
-/* The sign bit of the two scaled factors is cleared through a byte bit-field union. */
-typedef union FloatBytes { float f; struct { unsigned char b0, b1, b2; unsigned char high : 7; unsigned char sign : 1; } bytes; } FloatBytes;
-
-/* The next fade level of an ADX voice in 0.1 dB; the fade ends on reaching its target, and a fade
- * to 0 ends in silence. */
+/* One frame of an ADX voice's fade: its new level, in tenths of a decibel. The fade is over once the level has reached or
+ * passed that of its end, _end. A fade down to 0 then gives silence, as its lowest level is still 21 dB under the full one. */
 int beCriVolume::stepAdxLevel(int baseVolume) {
     float from = _sta;
     float to = _end;
-    FloatBytes current, target;
-    int level, targetLevel;
+    FloatBits current;
     current.f = -(float)FADE_RANGE * stepFade();
-    current.bytes.sign = 0;
-    /* matching construct: read through its address; a plain _max is read earlier */
-    level = baseVolume + ((int)current.f - FADE_RANGE + *(int *)&_max);
-    target.f = -(float)FADE_RANGE * to;
-    target.bytes.sign = 0;
-    targetLevel = baseVolume + ((int)target.f - FADE_RANGE + _max);
+    current.bits.sign = 0;
+    /* matching construct: natural, fadeLevel(baseVolume, stepFade(), _max): _max is read too early */
+    int level = baseVolume + ((int)current.f - FADE_RANGE + *(int *)&_max);
+    int targetLevel = fadeLevel(baseVolume, to, _max);
     if (from > to) {
         if (level <= targetLevel) {
             _isExec = FADE_OFF;
@@ -370,10 +353,9 @@ int beCriVolume::stepAdxLevel(int baseVolume) {
 /* The next fade level of a sound-bank voice on its 0..127 scale. A bug of the original: the direction is not asked as in
  * stepAdxLevel, so a rising fade ends on its first step. */
 int beCriVolume::stepSndfLevel(int baseVolume) {
-
     float to = _end;
-    int level = (int)(127.0f * stepFade());
-    if (level <= (int)(127.0f * to)) {
+    int level = (int)((float)SNDF_FULL_LEVEL * stepFade());
+    if (level <= (int)((float)SNDF_FULL_LEVEL * to)) {
         _isExec = FADE_OFF;
         if (to == 0.0f) {
             level = 0;
@@ -391,7 +373,6 @@ static inline long long worldTimeOf(beBaseInfoRam *ram) { return ram->_parentMan
 /* Starts a timer at 0, making it on first use. */
 void beBaseInfoRam::startTimer(const char *name, long long endTime)
 {
-
     beBaseInfoRamTimer *timer = (beBaseInfoRamTimer *)getData(name);
     if (timer == 0) {
         igSmartPointer<beBaseInfoRamTimer> created = beBaseInfoRamTimer::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser1, getMemoryPool()));

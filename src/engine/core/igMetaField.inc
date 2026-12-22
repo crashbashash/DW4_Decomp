@@ -419,13 +419,11 @@ void igMetaField::endianSwapMemory(void *fieldMem, int nFieldElts) const {
     int size = _size;
     int i;
     int j;
-    int half;
-    int first;
-    int last;
     if (size != 1) {
+        int half;
         for (i = 0, half = size >> 1; i < nFieldElts; i++) {
-            first = i * size;
-            last = (i + 1) * size - 1;
+            int first = i * size;
+            int last = (i + 1) * size - 1;
             for (j = 0; j < half; j++) {
                 unsigned char *low = (unsigned char *)fieldMem + (j + first);
                 unsigned char *high = (unsigned char *)fieldMem + (last - j);

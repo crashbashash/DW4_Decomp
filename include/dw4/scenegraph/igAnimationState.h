@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 160 bytes */
+/* One animation that plays in a combiner: its clock, its speed, and its blend in and out. 160 bytes. */
 class igAnimationState : public igObject {
 public:
     enum CombineMode { kOverride, kBlend, kTween };

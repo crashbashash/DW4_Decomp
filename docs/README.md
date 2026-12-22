@@ -20,7 +20,7 @@ without success under "What didn't work".
 | bring the game to another machine | [what touches the hardware](engine/platform-boundary.md) | [how a picture is drawn](engine/drawing.md), [sound](engine/cri-sound.md) |
 | work on this source | [CONTRIBUTING](../CONTRIBUTING.md) | [the classes](engine/classes.md), [what the compilers react to](engine/understanding-shapes.md) |
 
-**A changed rule becomes a game that runs with `make mod`** ([changing the game](changing-the-game.md)). `make` itself only reproduces the original: it compares every function and stops at the first one that differs.
+**A changed rule becomes a game that runs with `make mod`** ([changing the game](changing-the-game.md)). `make check` and `make link` only reproduce the original: they fail when a function differs.
 
 Everything, by subject: [`engine/`](engine/README.md) for the code, [`systems/`](systems/README.md) for the game's data and rules,
 [`reference/`](reference/README.md) for the manual's side. What nobody has worked out yet: [open questions](systems/open-questions.md).
@@ -79,6 +79,7 @@ Everything, by subject: [`engine/`](engine/README.md) for the code, [`systems/`]
 | Looking for | Read |
 |---|---|
 | How the build works | [build system](build-system.md), [build profiles](engine/build-profiles.md) |
+| Building the European or the Japanese version | [the other versions](build-system.md#the-other-versions) |
 | Why a function stopped matching after a change | [what the compilers react to](engine/understanding-shapes.md), [the matching build](engine/matching-decomp.md) |
 | Where a name comes from, and how to change one | [naming](engine/naming.md) |
 | A class's functions, base class or vtable | [the classes](engine/classes.md), [RTTI and vtables](engine/rtti-and-vtables.md) |
@@ -122,12 +123,8 @@ Committed files, and the gitignored working directories the analysis writes to. 
   subject document listed in `../config/doc-subjects.txt`, and every name it uses exists in the symbol
   table, so a rename updates it. `../scripts/check_doc_function_names.py` enforces both in `make hygiene`
   and the pre-commit hook.
-- **Progress is fully matched source.** The headline is `functions.fully_matched` and
-  `code_bytes.fully_matched` in `progress.json`: units `make check` classifies as `match`, plus
-  owner-approved assembly sources. `fully_verified` is the `match` count alone, which the regression rule
-  compares. The code-bytes-identical figure adds the verification debt and is reported second, never as
-  the headline. Nothing else earns credit: no partial score for a near miss (objdiff's fuzzy percentage
-  included), and no figure summed with asm bodies.
+- **A function counts when its bytes are equal**, and not before: there is no part credit for a near miss, such as objdiff's percentage.
+  [How progress is counted](engine/progress-metrics.md) defines the numbers.
 - **A savestate carries the loaded world in RAM**, so it cannot test a disc change. To test one, boot
   the disc and then load the stage.
 - **Never write the pristine disc.** Work from a copy.
@@ -135,21 +132,14 @@ Committed files, and the gitignored working directories the analysis writes to. 
   `systems/flags/flag-meanings.{md,tsv}`, `../data/`,
   `../lua/`, `../config/{symbols,layout,jumptables,syscalls}.txt`,
   `../PROGRESS.md`, `progress.json`, the `<!-- progress:start -->` block in `../README.md`, and
-  `../data/check-categories.tsv` (the per-unit verification category, written by a complete
-  `make check` and read by `tools/progress.py` for the fully-verified / debt split).
+  `../data/check-categories.tsv` (what a complete `make check` found for each function).
   `make check` writes the progress files at its end (`make progress` alone does the same from the committed
   categories), and CI re-runs it on every push. `../PROGRESS.md` is the
   single source of counts: other pages point at it rather than restating numbers that go stale.
-- **CI counts; the author's gates prove.** The hosted GitHub workflows can only run what needs no
-  game and no compiler: the hygiene scan, the readability gate and `tools/progress.py`. The byte
-  oracle (`make check`, `make link`) needs the retail ELF and the proprietary toolchains: the author
-  of a change runs it on the final tree and quotes its lines, and the self-hosted
-  [oracle runner](engine/oracle-runner.md) repeats it from a clean checkout when started by hand. The
-  **pre-push hook** (`.githooks/pre-push`, enabled by `scripts/install_git_hooks.sh`) does not run it
-  again: it checks the pushed lines and commit messages for host details, refuses a commit whose tree has
-  no stamp from the author's passing `make check`, `make link`, `make readable-check` and `make hygiene`
-  ([the local stamp](engine/oracle-runner.md#the-local-stamp)), and applies the oracle-change rule when a
-  push touches the oracle's own files.
+- **Only `make check` and `make link` prove a match.** They need the game and the compilers, so GitHub's workflows run what needs neither:
+  the scan for private details, the readability check and the progress numbers. Whoever makes a change runs the four checks of
+  [CONTRIBUTING](../CONTRIBUTING.md#checking-your-work) on the final tree. The pre-push hook refuses a commit without their record
+  ([the local stamp](engine/oracle-runner.md#the-local-stamp)); the [oracle runner](engine/oracle-runner.md) repeats them from a clean checkout when started by hand.
 - **Game data stays out of the repo.** `.gitignore` enforces it; a disc image dropped into a working
   directory is easy to do and easy to miss, and `git add -f` is never the answer.
 - **No host details, ever; this is enforced.** Nothing that identifies a developer's machine or account (absolute home

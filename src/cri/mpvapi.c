@@ -23,7 +23,7 @@ int MPV_SetErrFunc(MpvHn *mpv, MpvErrFn fn, void *obj) {
     int status = MPVLIB_CheckHn(mpv);
 
     if (status != 0) {
-        return MPVERR_SetCode(0, MPV_ERR_HN(0x03));
+        return MPVERR_SetCode(0, MPV_ERR_HN(MPV_FN_SET_ERR_FUNC));
     }
     err = &mpv->err;
     err->fn = fn;
@@ -35,7 +35,7 @@ int MPV_GetErrInf(MpvHn *mpv, MpvErrObj *out) {
     int status = MPVLIB_CheckHn(mpv);
 
     if (status != 0) {
-        return MPVERR_SetCode(0, MPV_ERR_HN(0x04));
+        return MPVERR_SetCode(0, MPV_ERR_HN(MPV_FN_GET_ERR_INF));
     }
     *out = mpv->err;
     return status;
@@ -81,7 +81,7 @@ int MPV_SkipFrm(MpvHn *mpv, SjChunk *buf, int *ofst) {
     int code;
 
     if (MPVLIB_CheckHn(mpv) != 0) {
-        return MPVERR_SetCode(0, MPV_ERR_HN(0x0A));
+        return MPVERR_SetCode(0, MPV_ERR_HN(MPV_FN_SKIP_FRM));
     }
     data = buf->data;
     len = buf->len;
@@ -110,7 +110,7 @@ int MPV_SkipFrmSj(MpvHn *mpv, SjObj *sj) {
     int kind;
 
     if (MPVLIB_CheckHn(mpv) != 0) {
-        return MPVERR_SetCode(0, MPV_ERR_HN(0x0A));
+        return MPVERR_SetCode(0, MPV_ERR_HN(MPV_FN_SKIP_FRM));
     }
     code = MPV_ERR_NO_DELIM;
     for (;;) {
@@ -122,7 +122,7 @@ int MPV_SkipFrmSj(MpvHn *mpv, SjObj *sj) {
             code = 0;
             break;
         }
-        if (MPV_MoveChunk(sj, SJ_LIN_DATA, 4) != 4) {
+        if (MPV_MoveChunk(sj, SJ_LIN_DATA, MPV_DLM_LEN) != MPV_DLM_LEN) {
             break;
         }
     }
@@ -131,14 +131,14 @@ int MPV_SkipFrmSj(MpvHn *mpv, SjObj *sj) {
 
 int MPV_GetPicAtr(MpvHn *mpv, M2vPicAtr *out) {
     if (MPVLIB_CheckHn(mpv) != 0)
-        return MPVERR_SetCode(0, MPV_ERR_HN(0x0C));
+        return MPVERR_SetCode(0, MPV_ERR_HN(MPV_FN_PIC_ATR));
     *out = mpv->picInf;
     return 0;
 }
 
 int MPV_GetBitRate(MpvHn *mpv, int *bitRate) {
     if (MPVLIB_CheckHn(mpv) != 0) {
-        return MPVERR_SetCode(0, MPV_ERR_HN(0x0D));
+        return MPVERR_SetCode(0, MPV_ERR_HN(MPV_FN_GET_BIT_RATE));
     }
     *bitRate = mpv->bitRate;
     return 0;
@@ -148,21 +148,21 @@ int MPV_GetBitRate(MpvHn *mpv, int *bitRate) {
  * (-1 for a variable bit rate). */
 int MPV_GetVbvBufSiz(MpvHn *mpv, int *size, int *delay, int *bytes) {
     if (MPVLIB_CheckHn(mpv) != 0) {
-        return MPVERR_SetCode(0, MPV_ERR_HN(0x0F));
+        return MPVERR_SetCode(0, MPV_ERR_HN(MPV_FN_GET_VBV_BUF_SIZ));
     }
-    *size = mpv->vbvBufferSize * 2048;
+    *size = mpv->vbvBufferSize * MPV_VBV_UNIT;
     *delay = mpv->vbvDelay;
     if (mpv->bitRate == MPV_BITRATE_VARIABLE) {
         *bytes = -1;
     } else {
-        *bytes = mpv->vbvDelay * mpv->bitRate / 1800;
+        *bytes = mpv->vbvDelay * mpv->bitRate / (90000 * 8 / MPV_BITRATE_UNIT); /* the delay is in 1/90000 s */
     }
     return 0;
 }
 
 int MPV_GetLinkFlg(MpvHn *mpv, int *closedGop, int *brokenLink) {
     if (MPVLIB_CheckHn(mpv) != 0) {
-        return MPVERR_SetCode(0, MPV_ERR_HN(0x0E));
+        return MPVERR_SetCode(0, MPV_ERR_HN(MPV_FN_GET_LINK_FLG));
     }
     *closedGop = mpv->closedGop;
     *brokenLink = mpv->brokenLink;

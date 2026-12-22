@@ -23,9 +23,11 @@ int igMemoryDirEntry::refNeedsEntryForPostFileReadCleanup()
     return _memType->isOfType(igRefMetaField::getClassMeta());
 }
 
+/* Takes the memory the entry's data will be read into: aligned as the file's list of alignments says, else as the type of
+ * its elements needs, and from the pool the file names, else from the file's pool for data. */
 void igMemoryDirEntry::readSetup(igIGBFile *file) {
     igMetaFieldList *fields = file->_metaFieldListInFile;
-    int alignment = 16;
+    int alignment = 16; /* when the file says nothing */
     igSmartPointer<igIntList> alignments(file->_alignmentListInFile);
     igMemoryPool *pool;
 
@@ -37,7 +39,7 @@ void igMemoryDirEntry::readSetup(igIGBFile *file) {
             alignment = _memType->computeRequiredAlignment();
         }
     }
-    if (_memoryPoolHandle == -1 || _memoryPoolHandle == 1 || _memoryPoolHandle == 2) {
+    if (_memoryPoolHandle == -1 || _memoryPoolHandle == kIGMemoryPoolHandleDefaultID || _memoryPoolHandle == kIGMemoryPoolHandleCurrentID) {
         pool = file->_dataMemoryPool;
     } else {
         pool = igGetMemoryPool(_memoryPoolHandle);
@@ -45,7 +47,7 @@ void igMemoryDirEntry::readSetup(igIGBFile *file) {
             pool = file->_dataMemoryPool;
         }
     }
-    if (alignment <= 4) {
+    if (alignment <= 4) { /* a word's, which every block has */
         file->setRef(_index, pool->malloc(_memSize));
     } else {
         file->setRef(_index, pool->mallocAligned(_memSize, alignment & 0xFFFF));
@@ -61,7 +63,8 @@ static inline int isPlainValue(igMetaField *type) {
  * written out and the buffer begins again. The chunk's place, what is left of it and what has been written are carried
  * in the file object from block to block; the last chunk is as short as the section's rest. For the other byte order
  * plain values are swapped in the block itself and swapped back afterwards; references are written one by one in the
- * form they have in a file, an object as the index of its entry, and swapped on the way. */
+ * form they have in a file, an object as the index of its entry, and swapped on the way.
+ * A bug of the original: the block that ends the section exactly is not swapped back. */
 void igMemoryDirEntry::writeMemorySpecial(igIGBFile *file) {
     int chunkSize = file->_chunkSize;
     int place = file->_memoryBufferPlace;
@@ -219,6 +222,8 @@ void igMemoryDirEntry::readReadVersion3(igIGBFile *file)
     readRead(file);
 }
 
+/* The data is read. Plain elements only change their byte order; elements that refer to objects or memory hold the indices
+ * of directory entries, and each becomes the entry's reference. */
 void igMemoryDirEntry::readRead(igIGBFile *file) {
     igMetaField *type = file->_metaFieldListInFile->get(_memTypeIndex);
     _memType = type;
@@ -229,6 +234,7 @@ void igMemoryDirEntry::readRead(igIGBFile *file) {
         int elementSize = type->_size;
         int count = _memSize / elementSize;
         char *base = (char *)_ref;
+        /* the field reads as counted or not as this entry says */
         bool saved = 0;
         int holdsObjects = type->isOfType(igObjectRefMetaField::getClassMeta()) & 0xff;
         if (holdsObjects != 0) {

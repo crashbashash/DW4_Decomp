@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Utils {
-/* 2508 bytes */
+/* Random numbers by the Mersenne Twister, MT19937. 2508 bytes. */
 class igMersenneTwisterRandomNumber : public igRandomNumber {
 public:
     int _mti;                                      /* +8 */

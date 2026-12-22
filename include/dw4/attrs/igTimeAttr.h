@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 24 bytes */
+/* The time that the visual context draws for. 24 bytes. */
 class igTimeAttr : public igVisualAttribute {
 public:
     char _pad12[4];

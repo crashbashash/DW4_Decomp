@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Core {
-/* 56 bytes */
+/* The base of the fields that hold a pointer: to an object, to memory, to a string or to anything else. 56 bytes. */
 class igRefMetaField : public igMetaField {
 public:
     bool _construct;                               /* +52 */

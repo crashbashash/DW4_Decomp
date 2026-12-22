@@ -256,7 +256,7 @@ clock pointer (`utytmr_ptr`), the nesting count (`utytmr_lock`), and the two tab
 
 ### mwsfd-handle-used
 
-The MWSFD player handle's in-use word, which the server pass reads (`mwPlyExecSvrHndl`) while the application side
+The MWSFD player handle's in-use word, which the server pass reads (`mwSfdExecSvrHndl`) while the application side
 clears it when it destroys a player (`mwSfdDestroy`). The server pass runs as an SVM server callback, and the
 read is the server half of the destroy handshake, so it reads the word where the other side's change must be seen.
 `MwsfdPly` declares the member `volatile`, and every function that reads or writes the word keeps its bytes. The
@@ -266,7 +266,7 @@ state alone.
 `mwPlyCreateSofdec` (`0x292ba8`) is the application side of the same word, approved by the owner on the evidence
 below. Its search for a free entry reads each player's in-use word, and its last statement
 sets the word, which is what hands the player to the server: `MWSFSVR_DecodeServer`, the SVM server callback, calls
-`mwPlyExecSvrHndl` for all eight entries on every pass, and that function and `mwsfd_ExecSvrHndl` act on the word.
+`mwSfdExecSvrHndl` for all eight entries on every pass, and that function and `mwsfd_ExecSvrHndl` act on the word.
 The writers are this function and `mwSfdDestroy`. Here the keyword changes more than a slot, and one keyword gives
 all of it:
 
@@ -507,7 +507,7 @@ Sony libkernl functions written in C with instructions C has no spelling for: re
   out of a delay slot. The others (the syscall locals, the `mtc0` and `cache` statements, `sync`, `ei` and the
   write-back block) were inert and are left out.
 * `SetT2` writes a timer-2 register, which user mode cannot reach: it reads Status, turns interrupts off in a `di`
-  loop written as one statement (as in `DIntr`), sets EXL and ERL and keeps the old EIE, writes Status back, stores
+  loop written as one statement (as in `DIntr`), sets ERL, clears EXL and keeps the old EIE, writes Status back, stores
   the value, then runs `mtc0 $31, $30; sync.p; eret` in one `.set noreorder` region, returning to its caller through
   ErrorEPC. The SDK 3.0.3 `timer.o` member is byte-identical to it. No C spells the COP0 accesses or `eret`. Of its
   five `asm` statements only two keep `volatile`: the `di` loop and the Status read with `sync.p`; stripped from
@@ -686,7 +686,7 @@ only a `volatile` flag gives that. The row has one keyword, approved by the owne
 
 Accesses to EE and GS registers in Sony's libraries, and in the CRI code that drives the same registers. Each
 keyword is on a fixed register address, or for the DMA channels on a register reached through a channel pointer.
-The `sync` and `ei` statements in these functions are written without the qualifier, which changes no bytes there,
+The `sync` and `ei` statements in these functions are written without the qualifier, which changes no bytes there (`csc.c` keeps it on its `ei`),
 although SDK 3.0.3 `eekernel.h` writes `EI()` as `__asm__ volatile("ei")`, by the rule in "Testing a `volatile`".
 
 * Sony's `eeregs.h` in SDK 3.0.3 defines the registers as `volatile` pointers to their fixed addresses, and its

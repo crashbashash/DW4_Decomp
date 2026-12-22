@@ -4,7 +4,6 @@
 #include "dw4/viewer/igRotateMode.h"
 #include "dw4/viewer/igViewModel.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMath.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
@@ -91,6 +90,10 @@ void igCameraMode::stop()
         _camera->deactivate();
 }
 
+/* The far plane is this many times as far as the near one when the camera has no near plane of its own. */
+static const float FAR_TO_NEAR = 1000.0f;
+
+/* Shows the scene through the camera: switches it on and takes over its angle and its planes. */
 void igCameraMode::start()
 {
     if (_camera) {
@@ -103,7 +106,7 @@ void igCameraMode::start()
         model->notifyAllViews(igNotifyEvent(igViewModel::k_hfov));
         model->_farPlane = farPlane;
         model->notifyAllViews(igNotifyEvent(igViewModel::k_farPlane));
-        model->_nearPlane = nearPlane == 0.0f ? farPlane / 1000.0f : nearPlane;
+        model->_nearPlane = nearPlane == 0.0f ? farPlane / FAR_TO_NEAR : nearPlane;
         model->notifyAllViews(igNotifyEvent(igViewModel::k_nearPlane));
     }
 }
@@ -195,18 +198,20 @@ void igFlyMode::resetAiming()
 {
 }
 
+/* Moves the view as the keys and the stick ask. The speed changes only gradually: by no more than SMOOTHNESS allows in the
+ * time. */
 void igFlyMode::translate(float deltaTime)
 {
-    float smoothness = SMOOTHNESS * _speed * deltaTime;
+    float largestChange = SMOOTHNESS * _speed * deltaTime;
     igVec3f translation = _moveDirection;
     translation.add(_joystickT);
     translation.scale(_speed);
-    igVec3f diff = translation;
-    diff.subtract(_lastTranslation);
-    float l = diff.length();
-    if (l > smoothness) {
-        diff.scale(smoothness / l);
-        translation.add(diff, _lastTranslation);
+    igVec3f change = translation;
+    change.subtract(_lastTranslation);
+    float length = change.length();
+    if (length > largestChange) {
+        change.scale(largestChange / length);
+        translation.add(change, _lastTranslation);
     }
     _lastTranslation = translation;
     translation.scale(deltaTime);
@@ -214,39 +219,45 @@ void igFlyMode::translate(float deltaTime)
     model->_viewMatrix.postTranslation(translation);
 }
 
+/* Turns the view as the stick asks, about the scene's up vector and about its own x axis, with the same gradual change. */
 void igFlyMode::rotate(float deltaTime)
 {
-    float smoothness = ROTATION_ACCEL * deltaTime;
+    float largestChange = ROTATION_ACCEL * deltaTime;
     igVec2f rotation = _joystickR;
     rotation.scale(ROTATION_SPEED);
-    igVec2f diff = rotation;
-    diff.subtract(_lastRotation);
-    float l = diff.length();
-    if (l > smoothness) {
-        diff.scale(smoothness / l);
-        rotation.add(diff, _lastRotation);
+    igVec2f change = rotation;
+    change.subtract(_lastRotation);
+    float length = change.length();
+    if (length > largestChange) {
+        change.scale(largestChange / length);
+        rotation.add(change, _lastRotation);
     }
     _lastRotation = rotation;
     rotation.scale(deltaTime);
     igViewModel *model = (igViewModel *)getModel();
-    igVec3f vec;
-    vec.transformVector(model->_sceneUpVector, model->_viewMatrix);
-    vec.normalize();
-    model->_viewMatrix.postRotation(rotation[0], vec);
+    igVec3f up;
+    up.transformVector(model->_sceneUpVector, model->_viewMatrix);
+    up.normalize();
+    model->_viewMatrix.postRotation(rotation[0], up);
     model->_viewMatrix.postRotation(rotation[1], g_vec3XAxis);
 }
 
+/* Degrees the view turns for a mouse move of 1, up and down and to the sides. */
+static const float AIM_PITCH = 30.0f;
+static const float AIM_HEADING = 60.0f;
+
+/* Turns the view with the mouse: to the sides about the scene's up vector, up and down about its own x axis. */
 void igFlyMode::aim()
 {
     igViewModel *model = (igViewModel *)getModel();
     if (_lastAimValid) {
-        float p = 30.0f * (_mousePos[1] - _lastAim[1]);
-        float h = 60.0f * (_mousePos[0] - _lastAim[0]);
-        igVec3f vec;
-        vec.transformVector(model->_sceneUpVector, model->_viewMatrix);
-        vec.normalize();
-        model->_viewMatrix.postRotation(h, vec);
-        model->_viewMatrix.postRotation(-p, g_vec3XAxis);
+        float pitch = AIM_PITCH * (_mousePos[1] - _lastAim[1]);
+        float heading = AIM_HEADING * (_mousePos[0] - _lastAim[0]);
+        igVec3f up;
+        up.transformVector(model->_sceneUpVector, model->_viewMatrix);
+        up.normalize();
+        model->_viewMatrix.postRotation(heading, up);
+        model->_viewMatrix.postRotation(-pitch, g_vec3XAxis);
     }
     _lastAim = _mousePos;
     _lastAimValid = true;
@@ -261,6 +272,7 @@ void igFlyMode::transform(float deltaTime)
     model->notifyAllViews(igNotifyEvent(igViewModel::k_viewMatrix));
 }
 
+/* The view flies the faster, the farther it is from what is selected. */
 void igFlyMode::start()
 {
     _aiming = false;
@@ -269,9 +281,9 @@ void igFlyMode::start()
     _lastRotation.set(0.0f, 0.0f);
     _lastAimValid = false;
     igViewModel *model = (igViewModel *)getModel();
-    igVec3f vec = model->_selectedCenter;
-    vec.subtract(model->_position);
-    _speed = vec.length() * SPEED;
+    igVec3f toCenter = model->_selectedCenter;
+    toCenter.subtract(model->_position);
+    _speed = toCenter.length() * SPEED;
 }
 
 void igFlyMode::stop()
@@ -372,6 +384,7 @@ void igRotateMode::controllerMotionEvent(int controllerNum, unsigned short joyst
         _joystickT.set(x, y);
 }
 
+/* Nothing is turned or moved yet; the view turns about the centre of what is selected. */
 void igRotateMode::start()
 {
     igViewModel *model = (igViewModel *)getModel();
@@ -383,9 +396,9 @@ void igRotateMode::start()
     _pitch = 0.0f;
     _zoom = 1.0f;
     _translation = g_vec3Zero;
-    igVec3f vec = model->_selectedCenter;
-    vec.subtract(model->_position);
-    _distance = vec.length();
+    igVec3f toCenter = model->_selectedCenter;
+    toCenter.subtract(model->_position);
+    _distance = toCenter.length();
 }
 
 #if VERSION >= VERSION_EUR
@@ -398,26 +411,32 @@ static inline void turn(igMatrix44f &matrix, const float &radians, const igVec3f
     matrix.postRotationRadians(radians, axis);
 }
 
+/* What a stick held fully over adds, as a part of ROTATION_SPEED. */
+static const float STICK_SPEED = 0.1f;
+
+/* Turns the view about the selection's centre by what the sticks and the mouse have gathered since the last frame, then
+ * starts gathering anew. As in Maya, the heading can go about the scene's up vector instead of the view's. */
 void igRotateMode::transform(float deltaTime)
 {
     igViewModel *model = (igViewModel *)getModel();
     float speed = ROTATION_SPEED * deltaTime;
-    _head += 0.1f * speed * _joystickR[0];
-    _pitch += 0.1f * speed * _joystickR[1];
-    _roll += 0.1f * speed * _joystickT[0];
-    _zoom *= 1.0f - _joystickT[1] * speed * 0.1f;
+    _head += STICK_SPEED * speed * _joystickR[0];
+    _pitch += STICK_SPEED * speed * _joystickR[1];
+    _roll += STICK_SPEED * speed * _joystickT[0];
+    _zoom *= 1.0f - _joystickT[1] * speed * STICK_SPEED;
 
     if (_active) {
+        /* the selection's centre to the origin, turn, and back out, nearer or farther by the zoom */
         igVec3f position;
         position.transformPoint(model->_selectedCenter, model->_viewMatrix);
         position.negate();
         model->_viewMatrix.postTranslation(position);
         if (_maya) {
             if (_head != 0.0f) {
-                igVec3f vec;
-                vec.transformVector(model->_sceneUpVector, model->_viewMatrix);
-                vec.normalize();
-                turn(model->_viewMatrix, _head, vec);
+                igVec3f up;
+                up.transformVector(model->_sceneUpVector, model->_viewMatrix);
+                up.normalize();
+                turn(model->_viewMatrix, _head, up);
             }
         } else if (_head != 0.0f) {
             turn(model->_viewMatrix, _head, g_vec3YAxis);

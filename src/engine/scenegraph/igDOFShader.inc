@@ -14,13 +14,13 @@ bool g_depthOfFieldCheckSupport = true;
 igClearAttr *g_depthOfFieldClearAttr;
 igAttr *g_depthOfFieldFarPassAttr0;
 igAttr *g_depthOfFieldFarPassAttr1;
-igAttr *g_depthOfFieldNearPassAttr1;
-igAttr *g_depthOfFieldNearPassAttr2;
+igAttr *g_depthOfFieldBlurPassAttr1;
+igAttr *g_depthOfFieldBlurPassAttr2;
 bool g_depthOfFieldSupported;
 igAttr *g_depthOfFieldBlurAttr2;
 igAttr *g_depthOfFieldFixedFunctionAttr;
 igAttr *g_depthOfFieldPixelShaderAttr;
-igAttr *g_depthOfFieldNearPassAttr0;
+igAttr *g_depthOfFieldBlurPassAttr0;
 igProjectionMatrixAttr *g_depthOfFieldFarProjectionAttr;
 
 namespace Gap {
@@ -47,13 +47,18 @@ bool igDOFShader::isSupported(igCapabilityManager *capabilityManager)
     return false;
 }
 
-/* Draws what lies past the focus range, blurs it on a quad over the viewport and draws the near part over that; without
- * the hardware for it, or when switched off, only the children. */
+/* Draws the children with depth of field: first what lies past the focus range, then that picture blurred, on a quad
+ * over the viewport, then the near part, sharp, over it. When switched off, or without the hardware for it, the
+ * children are drawn once as they are.
+ *
+ * On the PS2 that is always so: isSupported says no. Nothing makes the attributes named by number either, so what
+ * each of them sets is not known. */
 void igDOFShader::shade(igCommonTraversal *ct)
 {
     if (getChildCount() != 0) {
         if (_bEnabled && !(_fBlurriness <= 1.0f)) {
             igVisualContext *vc = ct->_vc;
+            /* asked only once */
             if (g_depthOfFieldCheckSupport) {
                 if (isSupported(ct->_capabilityManager) == true) {
                     g_depthOfFieldSupported = true;
@@ -69,11 +74,13 @@ void igDOFShader::shade(igCommonTraversal *ct)
                     updateProjections();
                     _bChanged = false;
                 }
+                /* the far part is cleared as the frame is */
                 vc->getClearColor(color);
                 float depth = vc->getClearDepth();
                 g_depthOfFieldClearAttr->setColor(color);
                 g_depthOfFieldClearAttr->setDepth(depth);
                 ct->_sorter->beginCompoundRenderPackage(false);
+                /* the far part: the children, from the focus range to the far plane */
                 manager->pushOverride(g_depthOfFieldFarPassAttr0);
                 manager->pushOverride(g_depthOfFieldFarPassAttr1);
                 ct->_sorter->closeDisplayList(manager);
@@ -85,9 +92,10 @@ void igDOFShader::shade(igCommonTraversal *ct)
                 manager->popOverride(g_depthOfFieldFarPassAttr1);
                 manager->popOverride(g_depthOfFieldFarPassAttr0);
                 ct->_sorter->closeDisplayList(manager);
-                manager->pushOverride(g_depthOfFieldNearPassAttr1);
-                manager->pushOverride(g_depthOfFieldNearPassAttr0);
-                manager->pushOverride(g_depthOfFieldNearPassAttr2);
+                /* the blur: the quad, by a pixel shader or without one */
+                manager->pushOverride(g_depthOfFieldBlurPassAttr1);
+                manager->pushOverride(g_depthOfFieldBlurPassAttr0);
+                manager->pushOverride(g_depthOfFieldBlurPassAttr2);
                 ct->_sorter->closeDisplayList(manager);
                 manager->pushOverride(g_depthOfFieldBlurAttr0);
                 manager->pushOverride(g_depthOfFieldBlurAttr1);
@@ -110,10 +118,11 @@ void igDOFShader::shade(igCommonTraversal *ct)
                 }
                 manager->popOverride(g_depthOfFieldBlurAttr1);
                 manager->popOverride(g_depthOfFieldBlurAttr0);
-                manager->popOverride(g_depthOfFieldNearPassAttr2);
-                manager->popOverride(g_depthOfFieldNearPassAttr0);
-                manager->popOverride(g_depthOfFieldNearPassAttr1);
+                manager->popOverride(g_depthOfFieldBlurPassAttr2);
+                manager->popOverride(g_depthOfFieldBlurPassAttr0);
+                manager->popOverride(g_depthOfFieldBlurPassAttr1);
                 ct->_sorter->closeDisplayList(manager);
+                /* the near part: the children again, up to the end of the focus range */
                 manager->pushOverride(g_depthOfFieldNearProjectionAttr);
                 igTraverseGroup(ct, this);
                 manager->popOverride(g_depthOfFieldNearProjectionAttr);

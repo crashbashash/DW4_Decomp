@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Core {
-/* 8 bytes */
+/* A clock that can be stopped, started and reset. Times are in nanoseconds, or in seconds as a double. 8 bytes. */
 class igTimer : public igObject {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igTimer)

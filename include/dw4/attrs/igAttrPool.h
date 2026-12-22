@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 20 bytes */
+/* One shared copy for all attributes that are alike. 20 bytes. */
 class igAttrPool : public igObject {
 public:
     igSmartPointer<igMetaObjectList> _metaList;    /* +8 */

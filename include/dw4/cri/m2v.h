@@ -297,6 +297,8 @@ typedef struct M2vLibWork {
     M2vObj *obj;  /* +68 */
 } M2vLibWork;
 
+#define M2V_ATR_NONE 255         /* a value of M2vPicAtr the stream has not given */
+#define M2V_WORK_ALIGN 64
 #define M2V_OBJ_WORK_SIZE 0x700
 
 void M2V_Init(int nobj, char *work, unsigned int size);

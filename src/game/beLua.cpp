@@ -3,7 +3,6 @@
 #include "dw4/game/beLuaInfo.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/insight/igInsightCore.h"
-#include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"

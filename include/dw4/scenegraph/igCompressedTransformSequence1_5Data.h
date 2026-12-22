@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 48 bytes */
+/* The key frames of an igTransformSequence1_5 as its file holds them, 16 bits a value. 48 bytes. */
 class igCompressedTransformSequence1_5Data : public igObject {
 public:
     igSmartPointer<igUnsignedShortList> _compressedTranslationList; /* +8 */

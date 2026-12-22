@@ -22,7 +22,7 @@ namespace Gap { namespace Insight { class igViewerDefaults; } }
 
 namespace Gap {
 namespace Insight {
-/* 112 bytes */
+/* The frame of a program: its window, its visual context, its managers and renderers, and the main loop. 112 bytes. */
 class igInsightCore : public igObject {
 public:
     igSmartPointer<igInfoManagerOrderedList> _managerList; /* +8 */

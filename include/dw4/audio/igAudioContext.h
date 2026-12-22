@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Audio {
-/* 12 bytes */
+/* The sound hardware. 12 bytes. */
 class igAudioContext : public igObject {
 public:
     bool _immediateMode;                           /* +8 */

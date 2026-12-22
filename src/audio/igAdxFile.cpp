@@ -9,7 +9,6 @@
 #include "dw4/core/igObject.h"
 #include "dw4/core/igOutput.h"
 #include "dw4/core/igResult.h"
-#include "dw4/core/igThread.h"
 #include "dw4/cri/cri_adxf.h"
 #include "dw4/cri/cri_adxt.h"
 #include "dw4/cri/sndf.h"
@@ -171,6 +170,11 @@ void igAdxFile::fclose()
     ADXF_Close(_adxf);
 }
 
+/* Reads `count` things of `size` bytes and says that all came, even at the end of the file; 0 only when there is no memory
+ * for the second buffer.
+ * Without a buffer the sectors go straight to `ptr`: the part of a sector counts as a whole one, so there has to be room.
+ * With one, a request the buffer still holds is copied from it. For a larger one the second buffer is filled, the rest of
+ * the first is copied, the two change places and the copy goes on from the new one, again and again until all is there. */
 int igAdxFile::fread(void *ptr, int size, int count)
 {
     char *dest = (char *)ptr;
@@ -216,7 +220,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
     if (total < remaining) {
         _pBufferPtr = _pBuffer + _iBufferPos;
         memcpy(dest, _pBufferPtr, total);
-        _iBufferPos = _iBufferPos + total;
+        _iBufferPos += total;
         if (_iBufferPos > _iBufferSize - 1) {
             _bBufferFilled = false;
         }
@@ -261,7 +265,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
             _pBuffer = _pBufferPtr;
             memcpy(dest + done, _pBufferPtr, remaining);
             done += remaining;
-            _iBufferPos = _iBufferPos + remaining;
+            _iBufferPos += remaining;
         } while (done < total);
     }
     return count;

@@ -1,3 +1,6 @@
+/* A character is a rectangle of two triangles. */
+enum { CHARACTER_TRIANGLES = 2, CHARACTER_VERTICES = 3 * CHARACTER_TRIANGLES };
+
 /* The order igCharMetricsList is kept in. */
 static int compareCharNumbers(const void *metrics1, const void *metrics2)
 {
@@ -11,7 +14,7 @@ int igBitmapFont::getCharTriangleCount(unsigned short c)
 {
     if (getCharMetricsIndex(c) < 0)
         return 0;
-    return 2;
+    return CHARACTER_TRIANGLES;
 }
 
 float igBitmapFont::getCharWidth(unsigned short c)
@@ -22,6 +25,8 @@ float igBitmapFont::getCharWidth(unsigned short c)
     return _charMetricsList->get(index).step;
 }
 
+/* Writes the characters' rectangles into the vertex array, one behind the other on the base line, as far as there is room.
+ * Characters the font does not have are left out. */
 void igBitmapFont::rasterize(igVertexArray *va, const char *string)
 {
     int vertexCount;
@@ -34,16 +39,17 @@ void igBitmapFont::rasterize(igVertexArray *va, const char *string)
     for (; *character != 0; character++) {
         int index = getCharMetricsIndex(*character);
         if (index >= 0) {
-            if (offset + 6 > vertexCount)
+            if (offset + CHARACTER_VERTICES > vertexCount)
                 break;
             const igCharMetrics &metrics = _charMetricsList->get(index);
             rasterizeChar(va, offset, position, metrics);
-            offset += 6;
+            offset += CHARACTER_VERTICES;
             position[0] += metrics.step;
         }
     }
 }
 
+/* The same for 16-bit characters. */
 void igBitmapFont::rasterize(igVertexArray *va, const unsigned short *string)
 {
     int vertexCount;
@@ -57,11 +63,13 @@ void igBitmapFont::rasterize(igVertexArray *va, const unsigned short *string)
     for (; (code = *character) != 0; character++) {
         int index = getCharMetricsIndex(code);
         if (index >= 0) {
-            if (offset + 6 >= vertexCount)
+            /* A bug of the original: `>` as above is right. A string that fills the array loses its last character; beFont
+             * makes its arrays for such strings one character larger. */
+            if (offset + CHARACTER_VERTICES >= vertexCount)
                 break;
             const igCharMetrics &metrics = _charMetricsList->get(index);
             rasterizeChar(va, offset, position, metrics);
-            offset += 6;
+            offset += CHARACTER_VERTICES;
             position[0] += metrics.step;
         }
     }
@@ -107,7 +115,7 @@ void igBitmapFont::userResetFields(bool resetPersistent)
         igSmartPointer<igTextureStateAttr> texture = igTextureStateAttr::_instantiateRefFromPool(getMemoryPool());
         texture->setState(true);
         _attrList->append(texture);
-        _vertexFlags = 0x10001;
+        _vertexFlags = 0x10001; /* an igVertexFormat with positions and one set of texture coordinates */
     }
 }
 }

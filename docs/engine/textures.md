@@ -18,6 +18,8 @@ python3 scripts/igb.py NDMW.AFS:625 --textures
 python3 scripts/igb.py NDMW.AFS:625 --texture P12W00.png --png P12W00.png
 ```
 
+Most are copies: there are 1,690 different pictures. [`make mod-pictures`](../changing-the-game.md#changing-a-picture) writes them all, to be painted over.
+
 ## Two ways to a mesh
 
 **With the mesh.** An attribute set (`igAttrSet`) above the mesh holds an `igTextureBindAttr`, and that the texture. The crates and barrels, the enemies and the menus are done this way.
@@ -35,5 +37,5 @@ Blending is on for much of the ground, and changes nothing: the palettes' alpha 
 
 ## Loading into the GS
 
-`p2LoadTexture` sends a texture to the GS's memory when it is first drawn. `igPsx2VisualContext` keeps a table of the textures that are there; a stage uses about 50 at a time. What the renderer draws into (a
+`p2LoadTexture` only makes the record of a texture: its format and how much of the GS's memory it needs. It gets its place and is sent there when it is first used in a draw. `igPsx2VisualContext` keeps a table of the textures that are there; a stage uses about 50 at a time. What the renderer draws into (a
 shadow, a copy of the screen) becomes a texture the same way, with its pixels already in place.

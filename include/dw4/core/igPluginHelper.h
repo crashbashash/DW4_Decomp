@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Core {
-/* 24 bytes */
+/* Where plugins are looked for, and the ones that are loaded. 24 bytes. */
 class igPluginHelper : public igObject {
 public:
     igStringRef _pluginExtension;                  /* +8 */

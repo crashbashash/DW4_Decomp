@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Display {
-/* 76 bytes */
+/* Passes each kind of event to a function that the program sets. 76 bytes. */
 class igDefaultInterfaceManager : public igInterfaceManager {
 public:
     int _mouseMotionFunction;                      /* +12 */

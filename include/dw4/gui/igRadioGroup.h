@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 32 bytes */
+/* Buttons of which one at most is on. 32 bytes. */
 class igRadioGroup : public igObject {
 public:
     igSmartPointer<igRadioGroupModel> _model;      /* +8 */

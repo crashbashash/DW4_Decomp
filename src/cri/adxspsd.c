@@ -15,7 +15,7 @@ typedef struct AdxbSpsdHeader {
     char rsv4[3];
     unsigned char hdr_units;    /* the header's size / 16 */
     unsigned char codec;
-    unsigned char chmask;       /* low bit: stereo */
+    unsigned char chmask;       /* the low two bits: channels, less one */
     char rsv10[2];
     int data_size;
     char rsv16[26];

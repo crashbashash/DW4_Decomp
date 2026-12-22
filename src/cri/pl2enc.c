@@ -228,7 +228,8 @@ void PL2ENC_ExecOneBlk(Pl2Enc *pl2, short *in, short *out_l, short *out_r)
     pl2enc_Unlock();
 }
 
-/* A block of samples; unlike the single ones it always takes the delay lines from their start. Nothing calls it. */
+/* A block of samples; unlike the single ones it always takes the delay lines from their start. Nothing calls
+ * PL2ENC_ExecOneBlk, which leads here. */
 void pl2enc_ExecOneBlk(Pl2Enc *pl2, short *in, short *out_l, short *out_r)
 {
     int i;

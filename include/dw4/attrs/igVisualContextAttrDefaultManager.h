@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 12 bytes */
+/* Defaults read from the state of a visual context. 12 bytes. */
 class igVisualContextAttrDefaultManager : public igAttrDefaultManager {
 public:
     igSmartPointer<igVisualContext> _visualContext; /* +8 */

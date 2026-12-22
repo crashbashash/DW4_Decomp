@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 36 bytes */
+/* A group that switches lights on or off for what is below it. 36 bytes. */
 class igLightStateSet : public igGroup {
 public:
     igSmartPointer<igLightStateAttrList> _lightEnables; /* +32 */

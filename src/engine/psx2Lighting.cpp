@@ -60,6 +60,9 @@ enum {
     P2_GENERAL_HEADER = 2,              /* light count; ambient light and emission together */
     P2_GENERAL_MATERIAL_HEADER = 6,     /* with a colour material: light count, the scene's light, the material's four colours */
     P2_GENERAL_MATERIAL_RECORD = 6,
+    P2_GENERAL_SPECULAR = 3,            /* a record's parts that are there when a light needs them: colour, shininess, direction */
+    P2_GENERAL_CONE = 2,                /* axis with the cosine of the cutoff, falloff */
+    P2_GENERAL_ATTENUATION = 1,
     P2_LARGEST_LIGHTING_BLOCK = 78      /* six and nine for each of the eight lights */
 };
 
@@ -70,9 +73,6 @@ enum {
 #define P2_INFINITE_PROGRAM_LIGHTS 4
 #define P2_LOCAL_PROGRAM_LIGHTS 8
 
-/* What 1 is for the GS: a colour goes to 255, an alpha to 128. */
-#define P2_COLOUR_ONE 255.0f
-#define P2_ALPHA_ONE 128.0f
 #define P2_COLOUR_ONE_BITS 0x437F0000
 
 /* What a VIF code or a quadword of them adds to a DMA tag's count. */
@@ -81,9 +81,15 @@ enum {
 /* p2AppendLightingPacket's cursor for a packet of its own that only follows a new model-view matrix. */
 #define P2_LIGHTING_AFTER_MATRIX ((float *)-1)
 
-/* p2LightingVariantKey: the variant stands behind as many ones as say which feature it belongs to: 4 for more than four
- * directional lights, 9 for local lights in eye space, 10 for spot lights, 15 for local lights in object space.
- * The original's fault: 9 and 10 are too close, so local variant 2n + 1 has the same number as spot variant n. */
+/* p2LightingVariantKey: the variant stands behind as many ones as say which feature it belongs to, none for up to four
+ * directional lights.
+ * A bug of the original: 9 and 10 are too close, so local variant 2n + 1 has the same number as spot variant n. */
+enum {
+    P2_DIRECTIONAL_ONES = 4,            /* more than four directional lights */
+    P2_LOCAL_ONES = 9,                  /* local lights in eye space */
+    P2_SPOT_ONES = 10,
+    P2_LOCAL_OBJECT_ONES = 15           /* local lights in object space */
+};
 #define P2_VARIANT_KEY(variant, ones) (((variant) << (ones)) | ((1 << (ones)) - 1))
 
 /* p2RefreshLightState's light classification: which programs and light record fields the draw takes. */
@@ -292,7 +298,7 @@ static inline bool p2NoLocalAmbient(void) {
 }
 
 /* Every local light attenuates linearly only and none has an ambient colour: the LINEAR_ATT programs
- * take two records per light instead of four. */
+ * then take a record of two quadwords for each light instead of four. */
 static inline bool p2AllLinearAttenuation(void) {
     return p2LightState.linearAttenuationCount == p2LightState.localLightCount && !p2LightState.localAmbient;
 }
@@ -488,13 +494,13 @@ void p2RefreshLightState(void) {
     if (p2VertexArrayMask & (1 << P2_FEATURE_INFINITE_LIGHTS)) {
         p2LightingVariantKey = p2VariantSlots[P2_FEATURE_INFINITE_LIGHTS].index;
     } else if (p2VertexArrayMask & (1 << P2_FEATURE_DIRECTIONAL_LIGHTS)) {
-        p2LightingVariantKey = P2_VARIANT_KEY(p2VariantSlots[P2_FEATURE_DIRECTIONAL_LIGHTS].index, 4);
+        p2LightingVariantKey = P2_VARIANT_KEY(p2VariantSlots[P2_FEATURE_DIRECTIONAL_LIGHTS].index, P2_DIRECTIONAL_ONES);
     } else if (p2VertexArrayMask & (1 << P2_FEATURE_LOCAL_LIGHTS)) {
-        p2LightingVariantKey = P2_VARIANT_KEY(p2VariantSlots[P2_FEATURE_LOCAL_LIGHTS].index, 9);
+        p2LightingVariantKey = P2_VARIANT_KEY(p2VariantSlots[P2_FEATURE_LOCAL_LIGHTS].index, P2_LOCAL_ONES);
     } else if (p2VertexArrayMask & (1 << P2_FEATURE_SPOT_LIGHTS)) {
-        p2LightingVariantKey = P2_VARIANT_KEY(p2VariantSlots[P2_FEATURE_SPOT_LIGHTS].index, 10);
+        p2LightingVariantKey = P2_VARIANT_KEY(p2VariantSlots[P2_FEATURE_SPOT_LIGHTS].index, P2_SPOT_ONES);
     } else if (p2VertexArrayMask & (1 << P2_FEATURE_LOCAL_OBJECT_LIGHTS)) {
-        p2LightingVariantKey = P2_VARIANT_KEY(p2VariantSlots[P2_FEATURE_LOCAL_OBJECT_LIGHTS].index, 15);
+        p2LightingVariantKey = P2_VARIANT_KEY(p2VariantSlots[P2_FEATURE_LOCAL_OBJECT_LIGHTS].index, P2_LOCAL_OBJECT_ONES);
     }
     if (oldKey != p2LightingVariantKey) {
         p2DirtyFlags |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_VU_BUFFERS;
@@ -964,13 +970,13 @@ void p2UpdateLights(void) {
         }
         recordSize++;
         if (p2LightState.specular != 0) {
-            recordSize += 3;
+            recordSize += P2_GENERAL_SPECULAR;
         }
         if (p2LightState.spotCone != 0) {
-            recordSize += 2;
+            recordSize += P2_GENERAL_CONE;
         }
         if (p2LightState.attenuation != 0) {
-            recordSize += 1;
+            recordSize += P2_GENERAL_ATTENUATION;
         }
         header = (p2DmaTag *)cursor;
         cursor += 4;
@@ -1108,19 +1114,20 @@ int p2LightingBlockQuadwords(void) {
     } else if (colorMaterial && p2LightState.localLightCount != 0) {
         size = p2ActiveLightCount * P2_GENERAL_MATERIAL_RECORD + P2_GENERAL_MATERIAL_HEADER;
     } else {
+        /* the position, the ambient colour where it is apart, the diffuse colour, and the parts beyond that */
         perLight = 1;
         if (p2LightState.spotCone != 0 || p2LightState.attenuation != 0) {
             perLight++;
         }
         perLight++;
         if (p2LightState.specular != 0) {
-            perLight += 3;
+            perLight += P2_GENERAL_SPECULAR;
         }
         if (p2LightState.spotCone != 0) {
-            perLight += 2;
+            perLight += P2_GENERAL_CONE;
         }
         if (p2LightState.attenuation != 0) {
-            perLight += 1;
+            perLight += P2_GENERAL_ATTENUATION;
         }
         size = p2ActiveLightCount * perLight + P2_GENERAL_HEADER;
     }
@@ -1474,6 +1481,14 @@ static inline void p2CopyMatrix(float *dst, const float *src) {
     }
 }
 
+/* p2MatricesChanged, as far as the places that set it show: what follows from a matrix sent since. A normal matrix that is
+ * sent itself takes its two bits off again. Why it has two is not known. */
+enum {
+    P2_CHANGED_NORMAL = 0x3,
+    P2_CHANGED_PROJECTION = 0x4,
+    P2_CHANGED_TEXTURE = 0x8
+};
+
 /* Sends a matrix to its place in VU1 memory (p2MatrixAddresses). The projection's x and y are made smaller by the
  * viewport scale, which is how many times the screen the clip volume is wide, so that clipping leaves what the GS cuts
  * off by itself. Lighting keeps the model-view and the normal matrix, and a new model-view matrix sends the lights
@@ -1504,27 +1519,33 @@ void p2SetMatrix(int slot, const float *matrix) {
     p2EndVif1Write(packet->word);
     switch (slot) {
     case P2_MATRIX_MODEL_VIEW:
-        p2MatricesChanged |= 0xF;
+        p2MatricesChanged |= P2_CHANGED_NORMAL | P2_CHANGED_PROJECTION | P2_CHANGED_TEXTURE;
         p2CopyMatrix(p2LightMatrix, matrix);
         p2AppendLightingPacket(P2_LIGHTING_AFTER_MATRIX);
         break;
     case P2_MATRIX_PROJECTION:
-        p2MatricesChanged |= 4;
+        p2MatricesChanged |= P2_CHANGED_PROJECTION;
         break;
     case P2_MATRIX_TEXTURE:
-        p2MatricesChanged |= 8;
+        p2MatricesChanged |= P2_CHANGED_TEXTURE;
         break;
     case P2_MATRIX_TEXGEN:
-        p2MatricesChanged |= 8;
+        p2MatricesChanged |= P2_CHANGED_TEXTURE;
         break;
     case P2_MATRIX_NORMAL:
         p2CopyMatrix(p2NormalMatrix, matrix);
-        p2MatricesChanged &= ~3;
+        p2MatricesChanged &= ~P2_CHANGED_NORMAL;
         break;
     }
     p2LightCalcPending = 1;
 }
 
+/* Works out the adjoint of a 4 x 4 matrix, which is its inverse times its determinant, and returns what is meant to be
+ * the determinant. Each element is the determinant of the 3 x 3 matrix that is left without its row and column, by the
+ * 2 x 2 determinants that several of them share.
+ * A bug of the original: the elements have their signs already, but the sum at the end takes m1's and m3's term off
+ * again. For a turn about z by 60 degrees it returns -0.5, not 1. p2InvertMatrix is wrong by that factor; its only user
+ * divides the point it gets by w, which takes the factor out again unless the sum is 0. */
 float p2AdjointMatrix(const float *m, float *adjoint) {
     /* matching construct: MWCC hands out the float registers in the order of the declarations; with the elements set where
      * they are declared, the loads of m11 and m13 swap */

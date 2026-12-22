@@ -48,7 +48,9 @@ enum {
 
 #define SFX_MAX_HN 8
 #define SFX_TBL_SIZE 0x1800                     /* a colour table (CftColTbl) */
-#define SFX_WORK_SIZE (SFX_TBL_SIZE + 31)       /* aligned to 32 bytes */
+#define SFX_LUMI_TBL_SIZE (256 * 4)              /* a table with a word for each luminance */
+#define SFX_WORK_ALIGN 32
+#define SFX_WORK_SIZE (SFX_TBL_SIZE + SFX_WORK_ALIGN - 1)
 
 /* a piece of the text a movie brings along (its tags); valid once it was looked for */
 typedef struct SfxChunk {

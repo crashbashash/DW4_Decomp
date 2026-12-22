@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 20 bytes */
+/* How to come from one given animation into this one, by the point in time at which it is left. 20 bytes. */
 class igAnimationTransitionDefinition : public igObject {
 public:
     igAnimation *_baseAnimation;                   /* +8 */

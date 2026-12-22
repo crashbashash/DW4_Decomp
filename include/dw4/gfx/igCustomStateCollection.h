@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 28 bytes */
+/* Custom states that belong together, under one name. 28 bytes. */
 class igCustomStateCollection : public Core::igTObjectList<igCustomState> {
 public:
     igStringRef _name;                             /* +20 */

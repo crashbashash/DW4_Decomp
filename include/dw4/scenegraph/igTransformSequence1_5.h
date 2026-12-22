@@ -15,7 +15,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 104 bytes */
+/* Key frames with their own interpolation for each of translation, rotation and scale. 104 bytes. */
 class igTransformSequence1_5 : public igTransformSequence {
 public:
     igSmartPointer<igLongList> _timeListLong;      /* +56 */

@@ -536,6 +536,47 @@ unsigned int igVertexArray2Helper::getIndexCount(const igVertexData *indexVertex
     return 0;
 }
 
+/* A start value that every value in a list takes the place of. */
+#define BEYOND_ANY_VALUE 1e23f
+
+/* The smallest (worse >, better <) or largest (worse <, better >) component in a list of vectors: each component's own
+ * first, then the best of those. Macros, so that the bodies below share one text. */
+#define EXTREME_OF_PAIRS(result, start, worse, better)  \
+    x = start; y = start;                               \
+    count = vertexData->_data->_count;                  \
+    for (i = 0; i < count; i++) {                       \
+        igVec2f &vec = pairs->get(i);                   \
+        if (x worse vec[0]) x = vec[0];                 \
+        if (y worse vec[1]) y = vec[1];                 \
+    }                                                   \
+    result = x better y ? x : y;
+#define EXTREME_OF_TRIPLES(result, start, worse, better) \
+    x = start; y = start; z = start;                    \
+    count = vertexData->_data->_count;                  \
+    for (i = 0; i < count; i++) {                       \
+        igVec3f &vec = triples->get(i);                 \
+        if (x worse vec[0]) x = vec[0];                 \
+        if (y worse vec[1]) y = vec[1];                 \
+        if (z worse vec[2]) z = vec[2];                 \
+    }                                                   \
+    result = x better y ? x : y;                        \
+    result = result better z ? result : z;
+#define EXTREME_OF_QUADS(result, start, worse, better)  \
+    x = start; y = start; z = start; w = start;         \
+    count = vertexData->_data->_count;                  \
+    for (i = 0; i < count; i++) {                       \
+        igVec4f &vec = quads->get(i);                   \
+        if (x worse vec[0]) x = vec[0];                 \
+        if (y worse vec[1]) y = vec[1];                 \
+        if (z worse vec[2]) z = vec[2];                 \
+        if (w worse vec[3]) w = vec[3];                 \
+    }                                                   \
+    result = x better y ? x : y;                        \
+    result = result better z ? result : z;              \
+    result = result better w ? result : w;
+
+/* The smallest number in one component of the vertices, over all its x, y, z and w. The game calls neither this nor
+ * getMaxValue. */
 void igVertexArray2Helper::getMinValue(igVertexData::IG_VERTEX_COMPONENT_TYPE type, float &minNum, int index)
 {
     igVertexData *vertexData = _vertexArray->findVertexData(type, index);
@@ -549,7 +590,7 @@ void igVertexArray2Helper::getMinValue(igVertexData::IG_VERTEX_COMPONENT_TYPE ty
      * the float registers; local to every block, two of the pair's swap in the size case */
     float x, y, z;
 
-    minNum = 1e23f;
+    minNum = BEYOND_ANY_VALUE;
     scalars = igFloatList::dynamicCast(vertexData->_data);
     pairs = igVec2fList::dynamicCast(vertexData->_data);
     triples = igVec3fList::dynamicCast(vertexData->_data);
@@ -565,77 +606,37 @@ void igVertexArray2Helper::getMinValue(igVertexData::IG_VERTEX_COMPONENT_TYPE ty
     case igVertexData::IG_VERTEX_COMPONENT_BINORMAL:
     case igVertexData::IG_VERTEX_COMPONENT_TANGENT:
         if (triples != 0) {
-            x = 1e23f; y = 1e23f; z = 1e23f;
-            count = vertexData->_data->_count;
-            for (i = 0; i < count; i++) {
-                igVec3f &vec = triples->get(i);
-                if (x > vec[0]) x = vec[0];
-                if (y > vec[1]) y = vec[1];
-                if (z > vec[2]) z = vec[2];
-            }
-            minNum = x < y ? x : y;
-            minNum = minNum < z ? minNum : z;
+            EXTREME_OF_TRIPLES(minNum, BEYOND_ANY_VALUE, >, <)
         }
         break;
     case igVertexData::IG_VERTEX_COMPONENT_TEXCOORD:
         if (pairs != 0) {
-            float x = 1e23f, y = 1e23f;
-            count = vertexData->_data->_count;
-            for (i = 0; i < count; i++) {
-                igVec2f &vec = pairs->get(i);
-                if (x > vec[0]) x = vec[0];
-                if (y > vec[1]) y = vec[1];
-            }
-            minNum = x < y ? x : y;
+            float x, y;
+            EXTREME_OF_PAIRS(minNum, BEYOND_ANY_VALUE, >, <)
         }
         break;
     case igVertexData::IG_VERTEX_COMPONENT_WEIGHT:
     case igVertexData::IG_VERTEX_COMPONENT_SIZE:
         if (scalars != 0) {
-            float lowest = 1e23f;
+            float lowest = BEYOND_ANY_VALUE;
             count = vertexData->_data->_count;
             for (i = 0; i < count; i++) {
                 lowest = lowest < scalars->get(i) ? lowest : scalars->get(i);
             }
             minNum = lowest;
         } else if (pairs != 0) {
-            x = 1e23f; y = 1e23f;
-            count = vertexData->_data->_count;
-            for (i = 0; i < count; i++) {
-                igVec2f &vec = pairs->get(i);
-                if (x > vec[0]) x = vec[0];
-                if (y > vec[1]) y = vec[1];
-            }
-            minNum = x < y ? x : y;
+            EXTREME_OF_PAIRS(minNum, BEYOND_ANY_VALUE, >, <)
         } else if (triples != 0) {
-            x = 1e23f; y = 1e23f; z = 1e23f;
-            count = vertexData->_data->_count;
-            for (i = 0; i < count; i++) {
-                igVec3f &vec = triples->get(i);
-                if (x > vec[0]) x = vec[0];
-                if (y > vec[1]) y = vec[1];
-                if (z > vec[2]) z = vec[2];
-            }
-            minNum = x < y ? x : y;
-            minNum = minNum < z ? minNum : z;
+            EXTREME_OF_TRIPLES(minNum, BEYOND_ANY_VALUE, >, <)
         } else if (quads != 0) {
-            float x = 1e23f, y = 1e23f, z = 1e23f, w = 1e23f;
-            count = vertexData->_data->_count;
-            for (i = 0; i < count; i++) {
-                igVec4f &vec = quads->get(i);
-                if (x > vec[0]) x = vec[0];
-                if (y > vec[1]) y = vec[1];
-                if (z > vec[2]) z = vec[2];
-                if (w > vec[3]) w = vec[3];
-            }
-            minNum = x < y ? x : y;
-            minNum = minNum < z ? minNum : z;
-            minNum = minNum < w ? minNum : w;
+            float x, y, z, w;
+            EXTREME_OF_QUADS(minNum, BEYOND_ANY_VALUE, >, <)
         }
         break;
     }
 }
 
+/* The largest number in one component of the vertices. */
 void igVertexArray2Helper::getMaxValue(igVertexData::IG_VERTEX_COMPONENT_TYPE type, float &maxNum, int index)
 {
     igVertexData *vertexData = _vertexArray->findVertexData(type, index);
@@ -649,7 +650,7 @@ void igVertexArray2Helper::getMaxValue(igVertexData::IG_VERTEX_COMPONENT_TYPE ty
      * the float registers; local to every block, two of the pair's swap in the size case */
     float x, y, z;
 
-    maxNum = -1e23f;
+    maxNum = -BEYOND_ANY_VALUE;
     scalars = igFloatList::dynamicCast(vertexData->_data);
     pairs = igVec2fList::dynamicCast(vertexData->_data);
     triples = igVec3fList::dynamicCast(vertexData->_data);
@@ -665,76 +666,39 @@ void igVertexArray2Helper::getMaxValue(igVertexData::IG_VERTEX_COMPONENT_TYPE ty
     case igVertexData::IG_VERTEX_COMPONENT_BINORMAL:
     case igVertexData::IG_VERTEX_COMPONENT_TANGENT:
         if (triples != 0) {
-            x = -1e23f; y = -1e23f; z = -1e23f;
-            count = vertexData->_data->_count;
-            for (i = 0; i < count; i++) {
-                igVec3f &vec = triples->get(i);
-                if (x < vec[0]) x = vec[0];
-                if (y < vec[1]) y = vec[1];
-                if (z < vec[2]) z = vec[2];
-            }
-            maxNum = x > y ? x : y;
-            maxNum = maxNum > z ? maxNum : z;
+            EXTREME_OF_TRIPLES(maxNum, -BEYOND_ANY_VALUE, <, >)
         }
         break;
     case igVertexData::IG_VERTEX_COMPONENT_TEXCOORD:
         if (pairs != 0) {
-            float x = -1e23f, y = -1e23f;
-            count = vertexData->_data->_count;
-            for (i = 0; i < count; i++) {
-                igVec2f &vec = pairs->get(i);
-                if (x < vec[0]) x = vec[0];
-                if (y < vec[1]) y = vec[1];
-            }
-            maxNum = x > y ? x : y;
+            float x, y;
+            EXTREME_OF_PAIRS(maxNum, -BEYOND_ANY_VALUE, <, >)
         }
         break;
     case igVertexData::IG_VERTEX_COMPONENT_WEIGHT:
     case igVertexData::IG_VERTEX_COMPONENT_SIZE:
         if (scalars != 0) {
-            float highest = -1e23f;
+            float highest = -BEYOND_ANY_VALUE;
             count = vertexData->_data->_count;
             for (i = 0; i < count; i++) {
                 highest = highest > scalars->get(i) ? highest : scalars->get(i);
             }
             maxNum = highest;
         } else if (pairs != 0) {
-            x = -1e23f; y = -1e23f;
-            count = vertexData->_data->_count;
-            for (i = 0; i < count; i++) {
-                igVec2f &vec = pairs->get(i);
-                if (x < vec[0]) x = vec[0];
-                if (y < vec[1]) y = vec[1];
-            }
-            maxNum = x > y ? x : y;
+            EXTREME_OF_PAIRS(maxNum, -BEYOND_ANY_VALUE, <, >)
         } else if (triples != 0) {
-            x = -1e23f; y = -1e23f; z = -1e23f;
-            count = vertexData->_data->_count;
-            for (i = 0; i < count; i++) {
-                igVec3f &vec = triples->get(i);
-                if (x < vec[0]) x = vec[0];
-                if (y < vec[1]) y = vec[1];
-                if (z < vec[2]) z = vec[2];
-            }
-            maxNum = x > y ? x : y;
-            maxNum = maxNum > z ? maxNum : z;
+            EXTREME_OF_TRIPLES(maxNum, -BEYOND_ANY_VALUE, <, >)
         } else if (quads != 0) {
-            float x = -1e23f, y = -1e23f, z = -1e23f, w = -1e23f;
-            count = vertexData->_data->_count;
-            for (i = 0; i < count; i++) {
-                igVec4f &vec = quads->get(i);
-                if (x < vec[0]) x = vec[0];
-                if (y < vec[1]) y = vec[1];
-                if (z < vec[2]) z = vec[2];
-                if (w < vec[3]) w = vec[3];
-            }
-            maxNum = x > y ? x : y;
-            maxNum = maxNum > z ? maxNum : z;
-            maxNum = maxNum > w ? maxNum : w;
+            float x, y, z, w;
+            EXTREME_OF_QUADS(maxNum, -BEYOND_ANY_VALUE, <, >)
         }
         break;
     }
 }
+
+/* The parts of a float. */
+#define FLOAT_MANTISSA_BITS 23
+#define FLOAT_EXPONENT_BIAS 127
 
 /* `value` as a fixed-point word with `fractionBits` fraction bits: the integer part shifted up, joined by the
  * mantissa bits below the binary point, read through the float's bit fields (the union is read back through the
@@ -744,13 +708,13 @@ static int floatToFixedPoint(float value, unsigned int fractionBits) {
     int exponent, power;
     unsigned int pointShift, fraction, fixedFraction, mantissa;
     word.f = value;
-    exponent = (word.u >> 23) & 0xFF;
+    exponent = (word.u >> FLOAT_MANTISSA_BITS) & 0xFF;
     mantissa = word.bits.mantissa;
     if (mantissa != 0 || exponent != 0) {
-        mantissa |= 0x800000;
+        mantissa |= 1 << FLOAT_MANTISSA_BITS;     /* the first bit is not stored */
     }
-    power = exponent - 0x7F;
-    pointShift = 23;
+    power = exponent - FLOAT_EXPONENT_BIAS;
+    pointShift = FLOAT_MANTISSA_BITS;
     if (power != 0) {
         pointShift -= power;
     } else {
@@ -802,9 +766,22 @@ static inline float quantizeMagnitude(float x) { return x < 0.0f ? -x : x; }
         if (quantizeMagnitude(error) > quantizeMagnitude(maxError)) maxError = error; \
     }
 
+/* Quantises a list of vectors component by component. */
+#define QUANTIZE_VECTORS(vectors, components)             \
+    for (i = 0; i < vectors->getCount(); i++) {           \
+        for (j = 0; j < components; j++) {                \
+            float value = vectors->get(i)[j];             \
+            QUANTIZE_COMPONENT(value)                     \
+        }                                                 \
+    }                                                     \
+    vertexData->_componentSize = components;
+
 /* Replaces one float vertex-data list (scalar, 2-, 3- or 4-component) by a list of `byteCount`-wide fixed-point
  * values with `fraction` fraction bits, and returns the largest error the quantisation made (-1 when the vertex
- * data does not exist). */
+ * data does not exist).
+ * With useFixedPoint a number is written as it is; without, 2^range is added to it, which keeps it positive, as the VIF and
+ * the VU1 programs expect it. An unsigned type cuts that off again.
+ * A bug of the original: for vectors of an unsigned type the cut is left out of the error, which is 2^range too large. */
 float igVertexArray2Helper::compressVertexData(igVertexData::IG_VERTEX_COMPONENT_TYPE type, int byteCount, bool useFixedPoint, bool isSigned, int fraction, int index)
 {
     int i;
@@ -850,8 +827,8 @@ float igVertexArray2Helper::compressVertexData(igVertexData::IG_VERTEX_COMPONENT
         fraction = 2;
     }
     int range = byteCount * 8 - (int)isSigned - fraction;
-    int exponent = (150 - fraction) << 23;
-    unsigned int bias = (1 << (23 - fraction)) + (isSigned ? 1 << range : 0);
+    int exponent = (FLOAT_EXPONENT_BIAS + FLOAT_MANTISSA_BITS - fraction) << FLOAT_MANTISSA_BITS;
+    unsigned int bias = (1 << (FLOAT_MANTISSA_BITS - fraction)) + (isSigned ? 1 << range : 0);
 
     if (scalars) {
         for (i = 0; i < scalars->getCount(); i++) {
@@ -883,29 +860,11 @@ float igVertexArray2Helper::compressVertexData(igVertexData::IG_VERTEX_COMPONENT
             if (quantizeMagnitude(error) > quantizeMagnitude(maxError)) maxError = error;
         }
     } else if (pairs) {
-        for (i = 0; i < pairs->getCount(); i++) {
-            for (j = 0; j < 2; j++) {
-                float value = pairs->get(i)[j];
-                QUANTIZE_COMPONENT(value)
-            }
-        }
-        vertexData->_componentSize = 2;
+        QUANTIZE_VECTORS(pairs, 2)
     } else if (triples) {
-        for (i = 0; i < triples->getCount(); i++) {
-            for (j = 0; j < 3; j++) {
-                float value = triples->get(i)[j];
-                QUANTIZE_COMPONENT(value)
-            }
-        }
-        vertexData->_componentSize = 3;
+        QUANTIZE_VECTORS(triples, 3)
     } else if (quads) {
-        for (i = 0; i < quads->getCount(); i++) {
-            for (j = 0; j < 4; j++) {
-                float value = quads->get(i)[j];
-                QUANTIZE_COMPONENT(value)
-            }
-        }
-        vertexData->_componentSize = 4;
+        QUANTIZE_VECTORS(quads, 4)
     }
 
     if (chars) {

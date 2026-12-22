@@ -2,13 +2,12 @@
 #include "dw4/game/beDataObjList.h"
 #include "dw4/game/beMessenger.h"
 #include "dw4/game/beModelCtrlInfoRamData.h"
+#include "dw4/game/beTime.h"
 #include "dw4/game/ndmw/beNDMWMdlPEBase.h"
 #include "dw4/game/ndmw/beNDMWMdlPEBaseInfoWork.h"
 #include "dw4/core/igMetaEnum.h"
-#include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/game/ndmw/playerLists.h"
 #include "dw4/maths/igMathConstants.h"
-#include "dw4/maths/igMatrix44f.h"
 #include <string.h>
 
 /* The model of each status icon, and the open and loop sequences by the place in the row. A bug of the original: eight
@@ -30,9 +29,6 @@ enum { ENEMY_DOWN_COUNT = DOWN_DELAY, ENEMY_UP_COUNT = UP_FIRE };
 enum { POISON_TICK_FRAMES = 120, POISON_TICK_TIME = 2000000000 };
 /* METAL makes the attack delay longer: by four frames every ATTACKDELAY * 120 frames. */
 enum { METAL_STEP = 4, METAL_DELAY_SCALE = 120 };
-
-/* Timers run in nanoseconds; durations arrive in frames at 60 per second. */
-static inline long long framesToTime(int frames) { return (long long)frames * 1000000000 / 60; }
 
 namespace Gap {
 namespace Bec {

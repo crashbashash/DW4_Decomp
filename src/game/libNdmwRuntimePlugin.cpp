@@ -4,8 +4,6 @@
 #include "dw4/game/ndmw/beNDMWLoadCtrl2.h"
 #include "dw4/game/ndmw/beNDMWLoadIntf2.h"
 #include "dw4/game/ndmw/beNDMWTitle2.h"
-#include "dw4/core/igMemoryPoolHandles.h"
-#include "dw4/core/igObject.h"
 #include "dw4/game/beMemoryPool.h"
 
 static inline void addManager(igInsightCore *insight, igInfoManager *manager) {

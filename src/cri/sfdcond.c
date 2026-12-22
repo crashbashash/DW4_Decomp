@@ -98,12 +98,12 @@ int SFSET_GetCond(void *sfd, int index)
 int SFD_GetMvInf(void *sfd, SfdMvInf *out)
 {
     SfdPly *hn = sfd;
-    int r = SFLIB_CheckHn(hn);
-    if (r != 0) {
+    int err = SFLIB_CheckHn(hn);
+    if (err != 0) {
         return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_MV_INF));
     }
     *out = hn->mvInf;
-    return r;
+    return err;
 }
 
 int SFD_GetPlyInf(void *sfd, SfdPlyInf *out)
@@ -125,7 +125,7 @@ int SFD_GetTmrInf(SfdPly *hn, SfdTmrInf *inf)
         return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_GET_TMR_INF));
     }
     *inf = hn->tmr;
-    for (i = 1; i < 4; i++) {
+    for (i = M2V_PICTYPE_I; i <= M2V_PICTYPE_B; i++) {
         inf->tsum[0].sum += inf->tsum[i].sum;
         inf->tsum[0].min = (inf->tsum[i].min < inf->tsum[0].min) ? inf->tsum[i].min : inf->tsum[0].min;
         inf->tsum[0].max = (inf->tsum[0].max < inf->tsum[i].max) ? inf->tsum[i].max : inf->tsum[0].max;

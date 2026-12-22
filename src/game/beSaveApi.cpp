@@ -11,11 +11,8 @@
 #include "dw4/game/beSvStartApi.h"
 #include "dw4/game/beSvUseCheckApi.h"
 #include "dw4/game/beSvWriteMediaApi.h"
-#include "dw4/core/igobject_release.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/core/igMemory.h"
-#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igObject.h"
 #include <stdio.h>
@@ -54,7 +51,10 @@ enum SceMcResult {
 
 /* The modes sceMcOpen takes, and the kind of card sceMcGetInfo tells. */
 enum { SCE_MC_READ = 1, SCE_MC_READ_WRITE = 3, SCE_MC_CREATE_WRITE = 0x202 };
-enum { SCE_MC_TYPE_PS2 = 2 };
+enum SceMcCardType { SCE_MC_TYPE_NONE = 0, SCE_MC_TYPE_PS1 = 1, SCE_MC_TYPE_PS2 = 2, SCE_MC_TYPE_PDA = 3 };
+/* What it tells of the card's format, and how sceMcSync is asked: it waits for the request's end or only looks. */
+enum { SCE_MC_UNFORMATTED = 0, SCE_MC_FORMATTED = 1 };
+enum { SCE_MC_SYNC_WAIT = 0, SCE_MC_SYNC_LOOK = 1 };
 
 /* What an unformatted card will have free: its bytes, and a number of files that is never the limit. */
 enum { UNFORMATTED_FREE = 0x04E00000, FREE_FILES = 128 };
@@ -64,6 +64,20 @@ enum { DIR_ENTRIES = 7 };
  * result. */
 enum { SV_MC_REQUEST_ISSUED = 1, SV_MC_REQUEST_DONE = 2 };
 
+/* The cards that can be in the console: one in each port, or four on a multitap in port 1 and one in port 2. Port 2 is libmtap's number for the
+ * memory-card side of port 1. A change is believed when it has been seen this many times running. */
+enum { CARDS_WITHOUT_MULTITAP = 2, CARDS_WITH_MULTITAP = 5, CARD_PLACES = 8 };
+enum { CARD_MULTITAP_PORT = 2, MULTITAP_POLLS = 3 };
+/* g_svMultitapState, and g_svMultitapChanged besides 0. */
+enum { MULTITAP_THERE = 1, MULTITAP_GONE = -1 };
+/* The request numbers that are watched lie below this. */
+enum { REQUEST_NUMBERS = 22 };
+/* The save stands twice in its file. */
+enum { SAVE_COPIES = 2 };
+
+/* beSaveApi::_st0 of a request that is only one call of the library: it is prepared, sent, and its result waited for. */
+enum CallPhase { CALL_PREPARE = 0, CALL_SEND = 1, CALL_WAIT = 2 };
+
 struct CardSlot { int port; int slot; };
 
 static bool g_svCardBusy;
@@ -71,14 +85,14 @@ static int g_svMcRequestState[24];
 static int g_svMcRequestResult[24];
 static bool g_svConnectCheckPending;
 static beSvPlatDataPS2 *g_svPlatformData[1];
-static CardSlot g_svCardSlots[8] = {{0, 0}, {1, 0}, {0, 1}, {0, 2}, {0, 3}, {1, 1}, {1, 2}, {1, 3}};
+static CardSlot g_svCardSlots[CARD_PLACES] = {{0, 0}, {1, 0}, {0, 1}, {0, 2}, {0, 3}, {1, 1}, {1, 2}, {1, 3}};
 static int g_svSaveFd[1];
-static int g_svConnectMax[1] = {2};
+static int g_svConnectMax[1] = {CARDS_WITHOUT_MULTITAP};
 static int g_svSaveVersion[1];
 static signed char g_svMultitapState = -1;
 static bool g_svMcModulesLoaded;
 static char g_svMultitapChanged;
-static int g_svSlotPresent[8];
+static int g_svSlotPresent[CARD_PLACES];
 static int g_svMultitapPollCount[1];
 static int g_svMultitapPollSuspended[1];
 static sceMcTblGetDir g_svDirEntries[DIR_ENTRIES] __attribute__((aligned(64)));
@@ -928,11 +942,18 @@ void beSvFileFindApi::start(beSvDeliver *deliver) {
     begin(this);
 }
 
+/* The search: _st0, _st1 of a listing, and _stage, the file that is looked for. The icons between the first and the save are only there when
+ * the save has three. */
+enum FindPhase { FIND_BEGIN = 0, FIND_LIST = 1 };
+enum ListStep { LIST_PREPARE = 0, LIST_SEND = 1, LIST_WAIT = 2 };
+enum FindFile { FIND_ICON_SYS = 0, FIND_ICON0 = 1, FIND_ICON1 = 2, FIND_ICON2 = 3, FIND_SAVE = 4 };
+enum { THREE_ICONS = 3 };
+
 /* Looks for the save on the card in slot _connect: lists the save directory and checks that icon.sys,
  * the icon files and the save file are all in it, one listing per file (_stage). A listing that fails
  * three times ends the search with MC_RESULT_NOT_FOUND for the codes below, or MC_RESULT_NO_CARD otherwise; a
  * missing file is MC_RESULT_NOT_FOUND, the save file present is MC_RESULT_OK. When every card is being
- * searched (_isConAllChk) a miss restarts the search on the next slot (up to 2, or 5 with a multitap). */
+ * searched (_isConAllChk) a miss restarts the search on the next slot (of two, or five with a multitap). */
 bool beSvFileFindApi::update() {
     char path[256];
     beSvPlatDataPS2 *platform;
@@ -947,31 +968,31 @@ bool beSvFileFindApi::update() {
     }
     platform = g_svPlatformData[0];
     switch (getPhase()) {
-    case 0:
-        _stage = 0;
+    case FIND_BEGIN:
+        _stage = FIND_ICON_SYS;
         nextPhase();
         /* fall through */
-    case 1:
+    case FIND_LIST:
         switch (_st1) {
-        case 0:
+        case LIST_PREPARE:
             _retryCount = 0;
             nextStep();
             break;
-        case 1:
+        case LIST_SEND:
             switch (_stage) {
             default:
                 sprintf(path, "/%s/icon.sys", (const char *)platform->_dirName);
                 break;
-            case 1:
+            case FIND_ICON0:
                 sprintf(path, "/%s/%s", (const char *)platform->_dirName, (const char *)platform->_fnameIcon0);
                 break;
-            case 2:
+            case FIND_ICON1:
                 sprintf(path, "/%s/%s", (const char *)platform->_dirName, (const char *)platform->_fnameIcon1);
                 break;
-            case 3:
+            case FIND_ICON2:
                 sprintf(path, "/%s/%s", (const char *)platform->_dirName, (const char *)platform->_fnameIcon2);
                 break;
-            case 4:
+            case FIND_SAVE:
                 sprintf(path, "/%s/%s", (const char *)platform->_dirName, (const char *)platform->_dirName);
                 break;
             }
@@ -980,50 +1001,50 @@ bool beSvFileFindApi::update() {
                 nextStep();
             }
             break;
-        case 2:
+        case LIST_WAIT:
             if (g_svMcRequestState[SCE_MC_FUNC_GET_DIR] == SV_MC_REQUEST_ISSUED) {
                 return false;
             }
             mcResult = g_svMcRequestResult[SCE_MC_FUNC_GET_DIR];
             if (mcResult >= 0) {
-                if (mcResult < 8) {
+                if (mcResult <= DIR_ENTRIES) {
                     found = 0;
                     for (int i = 0; i < mcResult; i++) {
                         switch (_stage) {
-                        case 0:
+                        case FIND_ICON_SYS:
                             if (strcmp("icon.sys", (const char *)g_svDirEntries[i].EntryName) == 0) {
-                                _stage = 1;
-                                setStep(1);
+                                _stage = FIND_ICON0;
+                                setStep(LIST_SEND);
                                 found = 1;
                             }
                             break;
-                        case 1:
+                        case FIND_ICON0:
                             if (strcmp(platform->_fnameIcon0, (const char *)g_svDirEntries[i].EntryName) == 0) {
-                                if (platform->_iconCount >= 3) {
-                                    _stage = 2;
-                                    setStep(1);
+                                if (platform->_iconCount >= THREE_ICONS) {
+                                    _stage = FIND_ICON1;
+                                    setStep(LIST_SEND);
                                 } else {
-                                    _stage = 4;
-                                    setStep(1);
+                                    _stage = FIND_SAVE;
+                                    setStep(LIST_SEND);
                                 }
                                 found = 1;
                             }
                             break;
-                        case 2:
+                        case FIND_ICON1:
                             if (strcmp(platform->_fnameIcon1, (const char *)g_svDirEntries[i].EntryName) == 0) {
-                                _stage = 3;
+                                _stage = FIND_ICON2;
                                 found = 1;
-                                setStep(1);
+                                setStep(LIST_SEND);
                             }
                             break;
-                        case 3:
+                        case FIND_ICON2:
                             if (strcmp(platform->_fnameIcon2, (const char *)g_svDirEntries[i].EntryName) == 0) {
-                                _stage = 4;
+                                _stage = FIND_SAVE;
                                 found = 1;
-                                setStep(1);
+                                setStep(LIST_SEND);
                             }
                             break;
-                        case 4:
+                        case FIND_SAVE:
                             if (strcmp(platform->_dirName, (const char *)g_svDirEntries[i].EntryName) == 0) {
                                 _result = MC_RESULT_OK;
                                 found = 1;
@@ -1038,7 +1059,7 @@ bool beSvFileFindApi::update() {
                 }
             } else {
                 if (shouldRetry(this) == true) {
-                    setStep(1);
+                    setStep(LIST_SEND);
                 } else {
                     switch (mcResult) {
                     case SCE_MC_RES_NOT_EMPTY:
@@ -1085,23 +1106,23 @@ void beSvFormatApi::start(beSvDeliver *deliver) {
 }
 
 bool beSvFormatApi::update() {
-    int connect;
+    int slot;
     int mcResult;
     if (_isEnd) return true;
     if (g_svConnectCheckPending == true) return false;
     switch (_st0) {
-    case 0:
+    case CALL_PREPARE:
         _retryCount = 0;
         nextPhase();
         break;
-    case 1:
-        connect = _connect;
-        if (sceMcFormat(g_svCardSlots[connect].port, g_svCardSlots[connect].slot) >= 0) {
+    case CALL_SEND:
+        slot = _connect;
+        if (sceMcFormat(g_svCardSlots[slot].port, g_svCardSlots[slot].slot) >= 0) {
             g_svMcRequestState[SCE_MC_FUNC_FORMAT] = SV_MC_REQUEST_ISSUED;
             nextPhase();
         }
         break;
-    case 2:
+    case CALL_WAIT:
         if (g_svMcRequestState[SCE_MC_FUNC_FORMAT] == SV_MC_REQUEST_ISSUED) return false;
         mcResult = g_svMcRequestResult[SCE_MC_FUNC_FORMAT];
         if (mcResult >= 0) {
@@ -1109,7 +1130,7 @@ bool beSvFormatApi::update() {
             _result = MC_RESULT_OK;
         } else {
             if (shouldRetry(this) == true) {
-                _st0 = 1;
+                _st0 = CALL_SEND;
                 firstStep();
             } else {
                 switch (mcResult) {
@@ -1143,44 +1164,44 @@ void beSvUseCheckApi::start(beSvDeliver *deliver) {
 }
 
 bool beSvUseCheckApi::update() {
-    int connect;
+    int slot;
     int mcResult;
     if (_isEnd) return true;
     if (g_svConnectCheckPending == true) return false;
     switch (_st0) {
-    case 0:
+    case CALL_PREPARE:
         _retryCount = 0;
         nextPhase();
         break;
-    case 1:
-        connect = _connect;
-        if (sceMcGetInfo(g_svCardSlots[connect].port, g_svCardSlots[connect].slot, &_cardType, 0, &_format) >= 0) {
+    case CALL_SEND:
+        slot = _connect;
+        if (sceMcGetInfo(g_svCardSlots[slot].port, g_svCardSlots[slot].slot, &_cardType, 0, &_format) >= 0) {
             g_svMcRequestState[SCE_MC_FUNC_GET_INFO] = SV_MC_REQUEST_ISSUED;
             nextPhase();
         }
         break;
-    case 2:
+    case CALL_WAIT:
         if (g_svMcRequestState[SCE_MC_FUNC_GET_INFO] == SV_MC_REQUEST_ISSUED) return false;
         mcResult = g_svMcRequestResult[SCE_MC_FUNC_GET_INFO];
         if (mcResult >= 0) {
             switch (_cardType) {
             case SCE_MC_TYPE_PS2:
-                if (_format == 1) {
+                if (_format == SCE_MC_FORMATTED) {
                     _result = MC_RESULT_OK;
                 } else {
                     _result = MC_RESULT_UNFORMATTED;
                 }
                 break;
-            case 0:
-            case 1:
-            case 3:
+            case SCE_MC_TYPE_NONE:
+            case SCE_MC_TYPE_PS1:
+            case SCE_MC_TYPE_PDA:
                 _result = MC_RESULT_NO_CARD;
                 break;
             }
             _isEnd = true;
         } else {
             if (shouldRetry(this) == true) {
-                _st0 = 1;
+                _st0 = CALL_SEND;
                 firstStep();
             } else {
                 switch (mcResult) {
@@ -1422,7 +1443,7 @@ bool beSvReadMediaApi::update() {
             break;
         }
         break;
-    case READ_CHECK: {
+    case READ_CHECK: { /* the sums are calculated once more at the end, and not used */
         int stored;
         int i;
         int *image;
@@ -1430,7 +1451,7 @@ bool beSvReadMediaApi::update() {
         beSaveDataDeliver *gameData;
         int j;
         intact = false;
-        for (i = 0; i < 2; i++) {
+        for (i = 0; i < SAVE_COPIES; i++) {
             int actual;
             image = (int *)loadBuffer(this, i)->_mem;
             stored = image[0];
@@ -1446,7 +1467,7 @@ bool beSvReadMediaApi::update() {
                 break;
             }
         }
-        for (j = 0; j < 2; j++) {
+        for (j = 0; j < SAVE_COPIES; j++) {
             checksum((int *)loadBuffer(this, j)->_mem, platform->_dataSize);
         }
         if (!intact) {
@@ -1458,7 +1479,7 @@ bool beSvReadMediaApi::update() {
     }
     if (_isEnd) {
         int i;
-        for (i = 0; i < 2; i++) {
+        for (i = 0; i < SAVE_COPIES; i++) {
             loadBuffer(this, i)->free();
         }
         g_svCardBusy = false;
@@ -1741,7 +1762,7 @@ void beSvGetFreeSizeApi::start(beSvDeliver *deliver) {
 }
 
 bool beSvGetFreeSizeApi::update() {
-    int connect;
+    int slot;
     int mcResult;
 
     if (_isEnd) {
@@ -1752,18 +1773,18 @@ bool beSvGetFreeSizeApi::update() {
     }
     beSvPlatDataPS2 *platform = g_svPlatformData[0];
     switch (_st0) {
-    case 0:
+    case CALL_PREPARE:
         _retryCount = 0;
         nextPhase();
         break;
-    case 1:
-        connect = _connect;
-        if (sceMcGetInfo(g_svCardSlots[connect].port, g_svCardSlots[connect].slot, &_cardType, &_freeKb, &_format) >= 0) {
+    case CALL_SEND:
+        slot = _connect;
+        if (sceMcGetInfo(g_svCardSlots[slot].port, g_svCardSlots[slot].slot, &_cardType, &_freeKb, &_format) >= 0) {
             g_svMcRequestState[SCE_MC_FUNC_GET_INFO] = SV_MC_REQUEST_ISSUED;
             nextPhase();
         }
         break;
-    case 2:
+    case CALL_WAIT:
         if (g_svMcRequestState[SCE_MC_FUNC_GET_INFO] == SV_MC_REQUEST_ISSUED) {
             return false;
         }
@@ -1775,10 +1796,10 @@ bool beSvGetFreeSizeApi::update() {
                 _fileCapa = FREE_FILES;
                 _isEnd = true;
                 switch (_format) {
-                case 0:
+                case SCE_MC_UNFORMATTED:
                     _memCapa = UNFORMATTED_FREE;
                     break;
-                case 1:
+                case SCE_MC_FORMATTED:
                     _memCapa = _freeKb * 1024;
                     break;
                 }
@@ -1788,9 +1809,9 @@ bool beSvGetFreeSizeApi::update() {
                     _result = MC_RESULT_NO_SPACE;
                 }
                 break;
-            case 0:
-            case 3:
-            case 1:
+            case SCE_MC_TYPE_NONE:
+            case SCE_MC_TYPE_PDA:
+            case SCE_MC_TYPE_PS1:
                 _result = MC_RESULT_NO_CARD;
                 break;
             }
@@ -1798,7 +1819,7 @@ bool beSvGetFreeSizeApi::update() {
             break;
         }
         if (shouldRetry(this) == true) {
-            _st0 = 1;
+            _st0 = CALL_SEND;
             firstStep();
         } else {
             switch (mcResult) {
@@ -1829,7 +1850,7 @@ void beSvGetFreeSizeApi::report(beSvDeliver *deliver) {
 
     deliver->_result = _result;
     deliver->_isEndOperat = true;
-    if (_format == 1) {
+    if (_format == SCE_MC_FORMATTED) {
         deliver->_memCapa = _memCapa;
     } else {
         deliver->_memCapa = UNFORMATTED_FREE;
@@ -1846,20 +1867,20 @@ void beSvGetFreeSizeApi::report(beSvDeliver *deliver) {
 void beSvStartApi::start(beSvDeliver *deliver) {
     _isEnd = false;
     if (!g_svMcModulesLoaded) {
-        igPsx2_LoadIopModule("mcman.irx", 1, 0, 0);
-        igPsx2_LoadIopModule("mcserv.irx", 1, 0, 0);
+        igPsx2_LoadIopModule("mcman.irx", kIopModuleSony, 0, 0);
+        igPsx2_LoadIopModule("mcserv.irx", kIopModuleSony, 0, 0);
         sceMcInit();
         g_svMcModulesLoaded = 1;
     }
-    sceMtapPortOpen(2);
-    g_svConnectMax[0] = 5;
+    sceMtapPortOpen(CARD_MULTITAP_PORT);
+    g_svConnectMax[0] = CARDS_WITH_MULTITAP;
     g_svSaveVersion[0] = deliver->_saveVer;
-    if (sceMtapGetConnection(2) == 1) {
-        g_svMultitapState = 1;
+    if (sceMtapGetConnection(CARD_MULTITAP_PORT) == 1) {
+        g_svMultitapState = MULTITAP_THERE;
         g_svMultitapChanged = 0;
     } else {
         g_svMultitapChanged = 0;
-        g_svMultitapState = -1;
+        g_svMultitapState = MULTITAP_GONE;
     }
     g_svCardBusy = false;
     g_svConnectCheckPending = 0;
@@ -1885,7 +1906,7 @@ void beSvStartApi::report(beSvDeliver *deliver) {
 void beSvEndApi::start(beSvDeliver *deliver) {
     _isEnd = false;
     _result = MC_RESULT_RUNNING;
-    sceMtapPortClose(2);
+    sceMtapPortClose(CARD_MULTITAP_PORT);
     _st0 = 0;
     firstStep();
 }
@@ -1904,12 +1925,13 @@ void beSvEndApi::report(beSvDeliver *deliver) {
     deliver->_isEndOperat = true;
 }
 
+/* Asks at once whether a PS2 card is in the place. */
 bool beSvConnectCheck::probeSlot(int slot) {
 
     int cardType = 0;
     sceMcGetInfo(g_svCardSlots[slot].port, g_svCardSlots[slot].slot, &cardType, 0, 0);
-    sceMcSync(0, 0, 0);
-    if (cardType == 2) {
+    sceMcSync(SCE_MC_SYNC_WAIT, 0, 0);
+    if (cardType == SCE_MC_TYPE_PS2) {
         g_svSlotPresent[slot] = 1;
         return 1;
     }
@@ -1917,46 +1939,47 @@ bool beSvConnectCheck::probeSlot(int slot) {
     return 0;
 }
 
+/* Looks at every place where a card can be, or only at those that had one, and answers how many places there are. */
 int beSvConnectCheck::probeSlots(int onlyPresent) {
     int count;
     int i;
-    count = 5;
-    if (g_svMultitapState == -1)
-        count = 2;
-    else if (g_svMultitapState == 1)
-        count = 5;
+    count = CARDS_WITH_MULTITAP;
+    if (g_svMultitapState == MULTITAP_GONE)
+        count = CARDS_WITHOUT_MULTITAP;
+    else if (g_svMultitapState == MULTITAP_THERE)
+        count = CARDS_WITH_MULTITAP;
     for (i = 0; i < count; i++) {
         if (!onlyPresent || g_svSlotPresent[i] == 1)
             probeSlot(i);
     }
-    for (i = count; i < 8; i++)
+    for (i = count; i < CARD_PLACES; i++)
         g_svSlotPresent[i] = 0;
     return count;
 }
 
 void beSvConnectCheck::pollMultitap(beSvDeliver *deliver) {
     if (g_svMultitapPollSuspended[0] == 0 || g_svMultitapPollCount[0] > 0) {
-        if (sceMtapGetConnection(2) == 1) {
-            if (g_svMultitapState == 1) {
+        if (sceMtapGetConnection(CARD_MULTITAP_PORT) == 1) {
+            if (g_svMultitapState == MULTITAP_THERE) {
                 g_svMultitapChanged = 0;
                 g_svMultitapPollCount[0] = 0;
             } else {
                 g_svMultitapPollCount[0] += 1;
-                if (g_svMultitapPollCount[0] >= 3) {
+                if (g_svMultitapPollCount[0] >= MULTITAP_POLLS) {
                     g_svMultitapPollCount[0] = 0;
-                    g_svMultitapChanged = 1;
-                    g_svMultitapState = 1;
+                    g_svMultitapChanged = MULTITAP_THERE;
+                    g_svMultitapState = MULTITAP_THERE;
                 }
             }
-        } else if (g_svMultitapState == -1) {
+        } else if (g_svMultitapState == MULTITAP_GONE) {
             g_svMultitapChanged = 0;
             g_svMultitapPollCount[0] = 0;
         } else {
             g_svMultitapPollCount[0] += 1;
-            if (g_svMultitapPollCount[0] >= 3) {
+            if (g_svMultitapPollCount[0] >= MULTITAP_POLLS) {
                 g_svMultitapPollCount[0] = 0;
-                g_svMultitapChanged = -1;
-                g_svMultitapState = -1;
+                g_svMultitapChanged = MULTITAP_GONE;
+                g_svMultitapState = MULTITAP_GONE;
             }
         }
         deliver->_useMtap = g_svMultitapState;
@@ -1964,13 +1987,15 @@ void beSvConnectCheck::pollMultitap(beSvDeliver *deliver) {
     }
 }
 
+/* Called every frame. While a request has the card, its result is put where the request looks for it. Otherwise the places
+ * are looked at, and then an empty one is asked for a card, another one each time; that answer comes in a later frame. */
 void beSvConnectCheck::poll() {
     if (g_svConnectCheckPending == true) {
         int result;
         int cmd;
         result = 0;
         cmd = 0;
-        int done = sceMcSync(1, &cmd, &result);
+        int done = sceMcSync(SCE_MC_SYNC_LOOK, &cmd, &result);
         if (done != 0 && done == 1) {
             switch (result) {
             case 0:
@@ -2008,9 +2033,9 @@ void beSvConnectCheck::poll() {
         int cmd;
         result = 0;
         cmd = 0;
-        int done = sceMcSync(1, &cmd, &result);
+        int done = sceMcSync(SCE_MC_SYNC_LOOK, &cmd, &result);
         if (done != 0 && done == 1) {
-            if (cmd > 0 && cmd < 22 && g_svMcRequestState[cmd] == SV_MC_REQUEST_ISSUED) {
+            if (cmd > 0 && cmd < REQUEST_NUMBERS && g_svMcRequestState[cmd] == SV_MC_REQUEST_ISSUED) {
                 g_svMcRequestResult[cmd] = result;
                 g_svMcRequestState[cmd] = SV_MC_REQUEST_DONE;
             }

@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 24 bytes */
+/* One bone: its parent and the number of its matrix. 24 bytes. */
 class igSkeletonBoneInfo : public igNamedObject {
 public:
     int _parentIdx;                                /* +12 */

@@ -22,7 +22,7 @@ A third one, `__internalFunctionList`, holds the functions a registration leaves
 - **`igTDataList` does not count references**, `igObjectList` does: it takes the new reference before it drops the old, so an object may replace itself.
 - **Unused cells are zero.** The object list clears a cell behind the last element after each removal. The
   [memory fields](objects-and-metadata.md#what-a-field-does) rely on it.
-- **Positions are not checked** by `get` and `set`. Insert and remove test them.
+- **`get` does not check the position.** `set` does, and leaves the list alone when it is outside. In an object list that test comes too late: the count of the new object has gone up by then, and that of whatever `get` found there down. Insert and remove test it.
 - **`appendUnique`** returns the index the object has, new or old. `removeAllByValue` looks at the same index again after a removal, so neighbours that are equal all go.
 - **`setCount`** of an object list releases what falls away, and does not refuse a negative number.
 - A destructor that runs inside one of these functions may change the list. Most loops keep the count they started with and read the block again.

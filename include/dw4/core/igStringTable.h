@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Core {
-/* 24 bytes */
+/* Strings, each kept once and known by its place; a hash table finds it again. 24 bytes. */
 class igStringTable : public igObject {
 public:
     int _capacity;                                 /* +8 */

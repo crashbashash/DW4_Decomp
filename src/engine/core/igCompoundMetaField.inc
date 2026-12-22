@@ -1,6 +1,5 @@
 namespace Gap {
 namespace Core {
-
 int igCompoundMetaField::computeTypeSize()
 {
     return getSize();
@@ -169,7 +168,7 @@ bool igCompoundMetaField::isAlikeCompareNoCompare(const igObject *obj1, const ig
 int igCompoundMetaField::getIoSize(const igObject *obj) const
 {
     int size = 0;
-    int padding = 0;
+    int padding = 0;    /* matching construct: always 0; without it the code differs */
 
     for (int i = 0; i < _fieldList->_count; i++) {
         size += _fieldList->get(i)->getIoSize(obj) + padding;

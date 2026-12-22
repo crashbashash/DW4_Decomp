@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 32 bytes */
+/* A named part of a figure, which an appearance can replace. 32 bytes. */
 class igSegment : public igGroup {
 public:
     IG_OBJECT_DEFINE(igSegment)

@@ -12,9 +12,6 @@
 #include "dw4/maths/igVec4f.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/gfx/igComponentEditInfo.h"
-#include "dw4/core/igInternalStringPool.h"
-#include "dw4/core/igDataLists.h"
-#include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igMath.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/game/beMemoryPool.h"
@@ -168,7 +165,8 @@ static SjisUnicodeTable g_sjisToUnicodeTable = {{
     {0x59d4, 0x88cf}, {0x5a01, 0x88d0}, {0x5c09, 0x88d1}, {0x60df, 0x88d2},
     {0x610f, 0x88d3}, {0x6170, 0x88d4}, {0x6613, 0x88d5}, {0x6905, 0x88d6},
 #else
-    /* Latin-1: Shift-JIS has none of these, so they take the codes of kanji (0x889f on) */
+    /* Latin-1. Shift-JIS lacks nearly all of these signs, and all of them take the codes of kanji (0x889f on), even the three
+     * it has a code for: the pound, the section and the degree sign */
     {0x00a1, 0x88d7}, {0x00a3, 0x88d8}, {0x00a7, 0x88d9}, {0x00b5, 0x88a2},
     {0x00bf, 0x88a3}, {0x00c3, 0x88a4}, {0x00c4, 0x88a5}, {0x00c5, 0x88a6},
     {0x00c6, 0x88a7}, {0x00c7, 0x88a8}, {0x00d1, 0x88a9}, {0x00d5, 0x88aa},
@@ -237,9 +235,16 @@ static inline bool anyBit(const igBitMask *mask) {
     return any;
 }
 
+/* What is shown for a text that is missing: Shift-JIS "karappo", empty. */
+#define EMPTY_TEXT "\202\251\202\347\202\301\202\333"
+/* The greys of ordinary text, and of what cannot be chosen. */
+#define DEFAULT_GREY 0.9f
+#define CANCELLED_GREY 0.5f
+
 /* Message handler. INITIALIZE asks the layer controller for the font's layer node, keeps its
  * attribute set as _root and pairs every panel of every category with a new geometry attribute;
- * the other messages act on every layout entry the first two string arguments select. */
+ * REPLACEUNKNOWN puts another character in the place of those the first font cannot draw, in the text it is
+ * given; the other messages act on every layout entry the first two string arguments select. */
 bool beFont::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
     if (_fonts->getCount() <= 0) return 1;
     beFontInfo *info = (beFontInfo *)ram->_parentInfo;
@@ -290,7 +295,7 @@ bool beFont::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
             igSmartPointer<igStringObj> scratch(_system->_globalStrObj);
             if (_messenger->getStringCount() > 2) {
                 if (_messenger->getString(2) != 0) scratch->set(_messenger->getString(2));
-                else scratch->set("\202\251\202\347\202\301\202\333");
+                else scratch->set(EMPTY_TEXT);
                 text = scratch;
             } else if (_messenger->getIntCount() > 0) {
                 int textNo = _messenger->getInt(0);
@@ -304,7 +309,7 @@ bool beFont::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
                 if (beUnicodeObj::getClassMeta() == object->getMeta()) {
                     text = object;
                 } else {
-                    scratch->set("\202\251\202\347\202\301\202\333");
+                    scratch->set(EMPTY_TEXT);
                     text = scratch;
                 }
             }
@@ -392,9 +397,9 @@ bool beFont::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
             float green;
             float blue;
             if (message == DEFAULTCOLOR) {
-                blue = green = red = 0.9f;
+                blue = green = red = DEFAULT_GREY;
             } else if (message == CANCELCOLOR) {
-                blue = green = red = 0.5f;
+                blue = green = red = CANCELLED_GREY;
             } else {
                 igVec3f requested = _messenger->getVec3(0);
                 red = requested[0];

@@ -84,21 +84,17 @@
 #include "dw4/scenegraph/igTransformSequence1_5.h"
 #include "dw4/viewer/igViewerLoadingFileMessage.h"
 #include "dw4/insight/igCommandLine.h"
-#include "dw4/core/igTDataList.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
 #include "dw4/viewer/igViewerWrapper.h"
 #include "dw4/support/ClassRegistration.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igArkCore.h"
-#include "dw4/core/igObject.h"
 #include "dw4/core/igResult.h"
 #include "dw4/core/igOutput.h"
 #include "dw4/core/igPsx2File.h"
 #include "dw4/core/igTimer.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/core/igStringObj.h"
-#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igStringRef.h"
 #include "dw4/support/softfloat.h"
 #include "dw4/sony/sifdev.h"
@@ -339,11 +335,12 @@ extern "C" void GameMain_RegisterEngineClasses(void) {
 extern "C" int main(int argc, char **argv) {
     GameMain_ApplyIniText();
     GameMain_SetAtfilePrefix(argv[0]);
-    g_igPsx2_useCdrom = 2;
+    g_igPsx2_useCdrom = 2; /* from a DVD; 1 would be a CD */
     Gap::Core::igOutput::setUsePrintfForStandardOut(false);
     g_igPsx2_iopImagePath = "cdrom0:\\MODULES\\IOPRP280.IMG;1";
     g_igPsx2_resetIopServices = 1;
     g_unreadStartupFlag = 0;
+    /* How large the engine's own pools are made at once, in bytes. */
     igMemoryPoolContext::setBootstrapPoolPreSize(0x40000);
     igMemoryPoolContext::setSystemPoolPreSize(0x4000);
     igMemoryPoolContext::setMetaPoolPreSize(0xA0000);
@@ -392,12 +389,15 @@ void GameMain_ApplyIniText(void) {
     }
 }
 
+/* In nanoseconds, as threads sleep and the insight measures its frames; and how many frames lie between two times that autoReload may sleep. */
+enum { ONE_MILLISECOND = 1000000, ONE_FRAME = 16666667, RELOAD_FRAMES = 15 };
+
 /* What the debugger on the development computer sends over its stream device: a length and a kind, then the data. */
 enum { ATSTREAM_TEXT = 1 };
 enum { ATSTREAM_BUFFER = 0x200 };
 
-/* Waits for ever for messages of the development computer. A text is kept in g_atstreamText for the game to take; every message that
- * was read is answered with "a". */
+/* Waits for ever for messages of the development computer. A text is kept in g_atstreamText for the game to take. A message is
+ * answered with "a", unless its kind is 0. */
 extern "C" void *GameMain_AtstreamThread(void *argument) {
     struct { int length; int kind; } header;
     char *buf;
@@ -450,10 +450,12 @@ void GameMain_InitAtstream(void) {
 namespace Gap {
 namespace Viewer {
 
+/* While a debugger is there: gives the thread that waits for the development computer a millisecond, when the caller says so, and loads the
+ * file whose name has come in. */
 void igStandaloneViewer::autoReload(bool idle) {
     if (g_atfilePrefixSet) {
         if (idle) {
-            igThreadManager::getThreadManager()->_threadList->get(0)->internalSleep(1000000);
+            igThreadManager::getThreadManager()->_threadList->get(0)->internalSleep(ONE_MILLISECOND);
         }
         if (g_atstreamTextReady) {
             loadFile(g_atstreamText, g_atstreamFullReload);
@@ -536,8 +538,8 @@ void igStandaloneViewer::run() {
     context->setClearColor(igVec4f(0.0f, 0.0f, 0.0f, 1.0f));
     while (!_done && !system->_isShutDown) {
         while (!_done && system->_isStageLoop) {
-            bool idle = _viewer._insight->_frameTime >= 0xFE502B;
-            if (_viewer._insight->getFrames() % 15 != 0) idle = false;
+            bool idle = _viewer._insight->_frameTime >= ONE_FRAME;
+            if (_viewer._insight->getFrames() % RELOAD_FRAMES != 0) idle = false;
             autoReload(idle);
             if (!_viewer.handleEvents()) break;
             _viewer.drawFrame();

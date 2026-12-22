@@ -59,9 +59,6 @@ void p2UploadViewport(void) {
     p2EndVif1Write(packet[4].word);
 }
 
-/* p2SetViewport's rectangle for the registry's showGuardBand. */
-enum { P2_GUARD_BAND_VIEW_X = 286, P2_GUARD_BAND_VIEW_Y = 198, P2_GUARD_BAND_VIEW_WIDTH = 53, P2_GUARD_BAND_VIEW_HEIGHT = 37 };
-
 /* Sets the rectangle of the buffer that is drawn into, y counted from the bottom, and the depth range. The VU1 programs multiply
  * a position in clip space, behind the division by w, by the scale and add the offset. The scale is half the rectangle, times
  * p2ViewportScale by which the clip volume is larger; its y is negative because the GS counts lines from the top. The offset is

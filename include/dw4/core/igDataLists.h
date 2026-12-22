@@ -11,8 +11,6 @@ extern "C" {
 /* Removes the word-sized element at `index`, moving the later ones down. */
 void List_RemoveWordAt(igDataList *list, int index);
 void List_InsertWords(igDataList *list, int index, int count, const void *src);
-/* Where `*key` is in a sorted list, or where it would go. */
-extern igMetaObject *g_igDataList_metaObject;
 
 #ifdef __cplusplus
 }

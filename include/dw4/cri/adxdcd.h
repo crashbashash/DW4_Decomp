@@ -18,6 +18,7 @@ void ADX_GetCoefficient(int cutoff, int sfreq, short *k0, short *k1);
 /* A 4-bit block: a 16-bit scale, then 32 samples of one channel. */
 #define ADX_BLK_LEN 18
 #define ADX_BLK_SMPL 32
+#define ADX_BLK_SMPL_SHIFT 5    /* its logarithm */
 #define ADX_DATAID_LEN 16       /* the data id of an AINF chunk */
 /* The high-pass cutoff the encoder uses by default, and the usual rate. */
 #define ADX_DEF_COF 500

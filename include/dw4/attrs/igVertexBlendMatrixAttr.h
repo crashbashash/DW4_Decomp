@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 80 bytes */
+/* One of the matrices for vertex blending, by its number. 80 bytes. */
 class igVertexBlendMatrixAttr : public igVisualAttribute {
 public:
     igMatrix44f _m;                                /* +12 */

@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Insight {
-/* 16 bytes */
+/* A part of the program that takes the infos it understands from a loaded file and is updated each frame. 16 bytes. */
 class igInfoManager : public igNamedObject {
 public:
     igInsightCore *_insight;                       /* +12 */

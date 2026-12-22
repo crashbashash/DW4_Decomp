@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Core {
-/* 32 bytes */
+/* Code addresses with their function and their place in the source, each kept once. 32 bytes. */
 class igLocationTable : public igObject {
 public:
     int _capacity;                                 /* +8 */

@@ -31,6 +31,9 @@ typedef struct AdxDecPara {
 #define ADXB_NSMPL_UNKNOWN 0x7fffffff
 #define ADXB_BLKLEN_NONE 127
 #define ADXB_DEF_SFREQ 48000
+#define ADXB_DEF_NCH 2
+#define ADXB_DEF_BPS 16
+#define ADXB_DEF_BLKSMPL 1024
 #define ADXB_AHX_FRMSMPL 96     /* the AHX decoder works in units of 96 samples */
 #define ADXB_AC3_FRMSMPL 1536   /* samples of an AC-3 frame */
 

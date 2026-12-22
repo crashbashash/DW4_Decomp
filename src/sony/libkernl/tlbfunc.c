@@ -65,8 +65,10 @@ static SyscallEntry SysEntry[8] = {
     {SYSCALL_EXPAND_SCRATCHPAD, 0},
 };
 
-/* The tables below map with EntryLo's low bits: 0x3f uncached accelerated, 0x1f cached, 0x17 uncached (bits 3-5 say
- * which), 0x13 the same but read only; all valid and global. */
+/* The low bits of EntryLo in the tables below: 0x3f uncached accelerated, 0x1f cached, 0x17 uncached (bits 3-5 say
+ * which), 0x13 the same but read only; all of these valid and global. 0x15, for the odd halves at 0x11010000 and
+ * 0x12010000, is not valid: nothing lies there (ps2tek's memory map). The scratchpad's entry has 0x07, with its own
+ * bit 31. */
 
 /* the scratchpad, the kernel's page and the hardware registers: wired */
 static TlbEntry kernelTLB[13] = {
@@ -178,7 +180,7 @@ static void setup(int number, void *handler)
 }
 
 /* Installs the patch at start-up: Copy's kernel side, the patch copied into kernel memory, the caches brought up to
- * date with the new code, then the way out of a TLB handler, the patch's lookup and the calls whose handlers it
+ * date with the new code, then the patch's lookup, the way out of a TLB handler and the calls whose handlers the lookup
  * names. */
 void InitTLBFunctions(void)
 {
@@ -210,7 +212,8 @@ static int _SetTLBEntry(int index, u_int pagemask, u_int hi, u_int lo0, u_int lo
     __asm__("li $3, 86\n\tsyscall");
 }
 
-/* Sets one of the TLB entries left to the program; the kernel's and the wired ones are refused. */
+/* Sets a TLB entry from 13 on; the first 13, the kernel's, are refused. The default entries that follow are not,
+ * although they are wired. */
 int SetTLBEntry(int index, u_int pagemask, u_int hi, u_int lo0, u_int lo1)
 {
     int result;
@@ -252,55 +255,63 @@ int ExpandScratchPad(u_int page)
     __asm__("li $3, 89\n\tsyscall");
 }
 
+/* Fills the TLB: with 32 MB of memory the function below does it, otherwise the kernel's system call. */
 int InitTLB(void)
 {
-    int r;
+    int result;
     if (GetMemorySize() == EXTENDED_MEMORY) {
-        r = InitTLB32MB();
+        result = InitTLB32MB();
     } else {
-        r = _InitTLB();
+        result = _InitTLB();
     }
-    return r;
+    return result;
 }
 
+/* writes `table` into the entries from i up to `end` */
+#define SET_ENTRIES(table) \
+    for (entry = table; i < end; i++, entry++) \
+        _SetTLBEntry(i, (*entry)[0], (*entry)[1], (*entry)[2], (*entry)[3])
+/* the address an unused entry stands on: 8 KB of the kernel's mapped segment for each, so that no two agree */
+#define UNUSED_ENTRY_HI(index) (0xe0000000 + ((index) << 13))
+
+/* Fills the TLB of a machine with 32 MB: the kernel's entries, the default ones, then those that map the same memory
+ * once more, uncached accelerated. The first two groups are wired: `tlbwr`, which replaces a random entry, leaves
+ * them alone. COP0 register 6, Wired, holds their number. */
 static int InitTLB32MB(void)
 {
     register int i asm("$25");
-    int n;
+    int end;
     int j;
-    TlbEntry *e;
+    TlbEntry *entry;
     kprintf("# TLB spad=0 kernel=1:%d default=%d:%d extended=%d:%d\n", TLBInfo.nkernel - 1, TLBInfo.nkernel,
                  TLBInfo.nkernel + TLBInfo.ndefault - 1, TLBInfo.nkernel + TLBInfo.ndefault,
                  TLBInfo.nkernel + TLBInfo.ndefault + TLBInfo.nextend - 1);
     __asm__("mtc0 $0, $6\n\tsync.p");
     i = 0;
-    n = TLBInfo.nkernel;
-    if (n > TLB_ENTRIES) {
+    end = TLBInfo.nkernel;
+    if (end > TLB_ENTRIES) {
         kprintf("# TLB over flow (1)");
         Exit(1);
     }
-    for (e = TLBInfo.kernel; i < n; i++, e++)
-        _SetTLBEntry(i, (*e)[0], (*e)[1], (*e)[2], (*e)[3]);
-    n = i + TLBInfo.ndefault;
-    if (n > TLB_ENTRIES) {
+    SET_ENTRIES(TLBInfo.kernel);
+    end = i + TLBInfo.ndefault;
+    if (end > TLB_ENTRIES) {
         kprintf("# TLB over flow (2)");
         Exit(1);
     }
-    for (e = TLBInfo.deflt; i < n; i++, e++)
-        _SetTLBEntry(i, (*e)[0], (*e)[1], (*e)[2], (*e)[3]);
+    SET_ENTRIES(TLBInfo.deflt);
     TLBInfo.wired = i;
     __asm__("mtc0 %0, $6\n\tsync.p" : : "r"(i));
     if (TLBInfo.nextend > 0) {
-        n = i + TLBInfo.nextend;
-        if (n > TLB_ENTRIES) {
+        end = i + TLBInfo.nextend;
+        if (end > TLB_ENTRIES) {
             kprintf("# TLB over flow (3)");
             Exit(1);
         }
-        for (e = TLBInfo.extend; i < n; i++, e++)
-            _SetTLBEntry(i, (*e)[0], (*e)[1], (*e)[2], (*e)[3]);
+        SET_ENTRIES(TLBInfo.extend);
     }
-    /* the unused entries map nothing: each gets its own unmapped EntryHi */
+    /* the unused entries map nothing */
     for (j = i; j < TLB_ENTRIES; j++)
-        _SetTLBEntry(j, 0, 0xe0000000 + (j << 13), 0, 0);
+        _SetTLBEntry(j, 0, UNUSED_ENTRY_HI(j), 0, 0);
     return i;
 }

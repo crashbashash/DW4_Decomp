@@ -10,7 +10,7 @@ namespace Gap { namespace Gui { class igNotifyEvent; } }
 
 namespace Gap {
 namespace Gui {
-/* 24 bytes */
+/* Tells the components when the one under the mouse, the focused one or the pressed one changes. 24 bytes. */
 class igActiveComponentsObserver : public igView {
 public:
     igSmartPointer<igGuiComponent> _oldComponentUnderMouse; /* +12 */

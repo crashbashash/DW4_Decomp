@@ -12,7 +12,6 @@
 #include "dw4/game/ndmw/beNDMWMdlPlayer2InfoWork.h"
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igStringRef.h"
-#include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/maths/igMatrix44f.h"
 #include <stdio.h>
 #include <string.h>

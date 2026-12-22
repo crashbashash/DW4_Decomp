@@ -5,17 +5,11 @@
 #include "dw4/game/beSelectCtrlInfoRamData.h"
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igInternalStringPool.h"
-#include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/game/listAppend.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMathConstants.h"
-#include "dw4/core/igMemoryPoolHandles.h"
-#include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include <stdio.h>
 #include <string.h>
-#include "dw4/support/emptyString.h"
 #include "dw4/game/stateSteps.h"
 #include "dw4/game/padBits.h"
 

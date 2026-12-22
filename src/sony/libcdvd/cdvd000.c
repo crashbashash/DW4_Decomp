@@ -14,7 +14,7 @@
 #define CD_INIT_DEBUG 254
 #define CD_MODULE_MAJOR 2
 
-/* The search request the N-command server takes and the record it answers with. */
+/* The request the file-search server takes, and the record it answers with. */
 typedef struct _CdSearchBuffer {
     sceCdlFILE file;
     char name[CD_NAME_MAX];
@@ -34,6 +34,8 @@ typedef struct _CdSearchBuffer {
 #define CD_BUSY_ANSWER(mode) ((mode) != CD_READY_REPORT_BUSY ? SCECdNotReady : -1)
 /* the number of binds sceCdDiskReady gives the newer server */
 #define CD_READY_BINDS 17
+/* the turns of the empty loop between two of them */
+#define CD_BIND_SPINS 0x100000
 
 /* what _sceCdSC hands out of the N-command and the S-command channel */
 enum {
@@ -148,9 +150,11 @@ static void _sceCd_cbLoop(void *arg)
     }
 }
 
+/* Starts the thread that runs the callbacks and returns 1; when it is there already, only its priority changes and the
+ * answer is 0. */
 int sceCdInitEeCB(int cb_prio, void *stack_addr, int stack_size)
 {
-    int ret = 1;
+    int isNew = 1;
 
     if (cb_thid == 0) {
         init_thid = GetThreadId();
@@ -164,9 +168,9 @@ int sceCdInitEeCB(int cb_prio, void *stack_addr, int stack_size)
         _StartThread(cb_thid, 0);
     } else {
         ChangeThreadPriority(cb_thid, cb_prio);
-        ret = 0;
+        isNew = 0;
     }
-    return ret;
+    return isNew;
 }
 
 void _sceCd_cd_read_intr(void *param)
@@ -368,9 +372,10 @@ int _sceCd_ncmd_prechk(int cmd)
     return 1;
 }
 
+/* Asks the N-command server whether the drive is ready; 0 also when it could not be asked. */
 int sceCdNcmdDiskReady(void)
 {
-    int ret;
+    int answer;
 
     if (_sceCd_ncmd_prechk(CD_PRECHK_NCMD_DISK_READY) == 0) {
         return 0;
@@ -379,9 +384,9 @@ int sceCdNcmdDiskReady(void)
         SignalSema(_sceCd_ncmd_semid);
         return 0;
     }
-    ret = UNCACHED_WORD(_sceCd_ncmdrdata);
+    answer = UNCACHED_WORD(_sceCd_ncmdrdata);
     SignalSema(_sceCd_ncmd_semid);
-    return ret;
+    return answer;
 }
 
 int sceCdSync(int mode)
@@ -562,12 +567,14 @@ int sceCdDiskReady_old(int mode)
     return ret;
 }
 
-/* Asks the newer disk-ready server, or the old one when it does not appear. */
+/* Says whether the drive can take a command. It asks the newer disk-ready server of the I/O processor's driver; when
+ * that does not appear after a number of tries, the driver is an old one and sceCdDiskReady_old asks its server.
+ * `mode` goes to the server as it is. The answer comes back by DMA, so it is read past the cache. */
 int sceCdDiskReady(int mode)
 {
     int tries;
     int spins; /* matching construct: with waitBeforeRetry five words differ */
-    int ret;
+    int answer;
 
     if (SCE_CD_debug > 0) {
         scePrintf("NEW DiskReady Call\n");
@@ -584,7 +591,7 @@ int sceCdDiskReady(int mode)
                 if (SCE_CD_debug > 0) {
                     scePrintf("Libcdvd bind err CdDiskReady\n");
                 }
-                spins = 0x100000;
+                spins = CD_BIND_SPINS;
                 while (spins--);
                 continue;
             }
@@ -596,7 +603,7 @@ int sceCdDiskReady(int mode)
                 SignalSema(_sceCd_rcmd_semid);
                 return sceCdDiskReady_old(mode);
             }
-            spins = 0x100000;
+            spins = CD_BIND_SPINS;
             while (spins--);
             tries++;
         }
@@ -610,9 +617,9 @@ int sceCdDiskReady(int mode)
     if (SCE_CD_debug > 0) {
         scePrintf("DiskReady ended\n");
     }
-    ret = UNCACHED_WORD(_sceCd_rcmdrdata);
+    answer = UNCACHED_WORD(_sceCd_rcmdrdata);
     SignalSema(_sceCd_rcmd_semid);
-    return ret;
+    return answer;
 }
 
 volatile int sceCdCbfunc_num = 0;

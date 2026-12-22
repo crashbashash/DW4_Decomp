@@ -118,6 +118,9 @@ extern "C" void igObject_FreeStorage(const igObject *object, void *storage);
 extern "C" char *igMetaEnum_GetNamesByMask(char *buffer, int size, int mask, igMetaEnum *metaEnum);
 extern "C" char *igMetaEnum_GetValueName(char *buffer, int size, int value, igMetaEnum *metaEnum);
 
+/* The room the file classes give to a path. */
+enum { kLongestPath = 512 };
+
 /* An object record in an .igb object section: its meta-object index and byte size, then (old format)
  * the count of persistent fields written. */
 struct FieldRecordHead { int kind; int size; int fieldCount; };

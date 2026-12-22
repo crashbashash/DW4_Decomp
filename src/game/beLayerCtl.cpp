@@ -7,9 +7,7 @@
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igObject.h"
 #include "dw4/game/beMemoryPool.h"
-#include "dw4/core/igNamedObject.h"
 #include <string.h>
-#include "dw4/support/emptyString.h"
 #include "dw4/game/receivers.h"
 
 /* beLayerCtl sorts the scene root's children into named layers. ORDER builds an igSwitch,

@@ -22,6 +22,7 @@ void igMultiResolutionMeshInstance::setResolution(float resolution) {
     unsigned int maximum = mesh->_maxTriangleCount;
     topVertices = mesh->_topVertexList.p;
     _triangleCount = (unsigned int)((float)minimum + resolution * (float)(maximum - minimum));
+    /* the highest vertex so many triangles use; a triangle that uses no higher one comes along */
     if (_triangleCount != minimum) {
         _topVertex = topVertices->get(_triangleCount - 1);
         if (_triangleCount < maximum) {
@@ -37,6 +38,7 @@ void igMultiResolutionMeshInstance::setResolution(float resolution) {
         indices = _indexArray->getEditableIndices16(0, 0, -1);
         parents = (unsigned short *)_mesh->_parentList->_data;
         if (_shownTopVertex > _topVertex) {
+            /* fewer: each vertex above the top one gives way to its parent, until one is low enough */
             unsigned int count = _triangleCount * 3;
             for (unsigned int i = 0; i < count; i++, indices++) {
                 if (*indices > _topVertex) {
@@ -47,10 +49,14 @@ void igMultiResolutionMeshInstance::setResolution(float resolution) {
             }
             _shownTopVertex = _topVertex;
         } else if (_topVertex > _shownTopVertex) {
+            /* More: the parents of the vertices that come back are marked. An index that shows a marked one is read
+             * from the mesh again and brought down to the new top vertex; then the triangles that were not there
+             * follow. */
             unsigned int splitCount = _topVertex - _shownTopVertex;
             walk = indices;
             split = &parents[_shownTopVertex];
-            /* matching construct: _splitVertices->setBit(*split) written out; the call takes other registers in 17 places */
+            /* matching construct: _splitVertices->setBit(*split) written out; the call takes other registers in 17
+             * places */
             unsigned int vertex;
             for (j = 0; j <= splitCount; j++) {
                 vertex = *split;

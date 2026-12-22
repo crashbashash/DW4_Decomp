@@ -68,14 +68,14 @@ standard player with the name `でばっくん` ("debug-kun").
 
 - `DegiSaveRecord` is one character as it is stored. `beNDMWDegiData` turns it into the [game data](game-ram.md) and back. Items are stored as numbers and made anew on loading ([items](../systems/items.md)).
 - `playerName[0]` is `0xFFFF` once the name has been turned into Unicode.
-- `g_playerModelRow` has the select-screen model and sequences of the 16 forms.
+- `g_playerModelRow` has, for each of the 16 forms, the name of the player's model and the two sequences of its face window. The models on the select screen are in `g_starterSelectModelNames`.
 - `g_loadMessageTable` has the lines of each message and the number for the script (`txt_mem.lua` or `txt_Tar.lua`) that writes the text.
 
 ## Reproducing the code
 
 - `beNDMWLoadIntf2::updateRam` is defined near the top of the file, before the functions it calls. With bottom-up inlining they would otherwise go into it, and retail calls them. The compiler still writes it at its own place.
 - `updateCutConnect` reaches the card utility through a `const` function. The compiler does not join a read through a `const` object before a loop with the one inside it, which is why retail reads the list twice.
-- The message table is read through byte offsets in `publishIdLines`; with typed fields the code differs.
+
 
 ## Open questions
 

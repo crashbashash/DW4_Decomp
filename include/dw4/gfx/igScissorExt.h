@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 20 bytes */
+/* Limits drawing to a rectangle of the screen. 20 bytes. */
 class igScissorExt : public igContextExt {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igScissorExt)

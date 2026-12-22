@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 36 bytes */
+/* A part of the user interface, joined from a model, a look and a controller, with its node in the scene. 36 bytes. */
 class igGuiComponent : public igObject {
 public:
     igGuiSystem *_guiSystem;                       /* +8 */

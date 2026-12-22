@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Insight {
-/* 12 bytes */
+/* Sends off what the renderers before it have drawn. 12 bytes. */
 class igFlushRenderer : public igRenderer {
 public:
     IG_OBJECT_DEFINE(igFlushRenderer)

@@ -41,7 +41,7 @@ the caller's, else the one `_poolName` of the class names, else the pool of the 
 An object read from a file gets steps 1 and 2 before its fields are read. `finishConstructDerivedFromFile` runs the hooks afterwards and calls
 `userInstantiate(1)`: the argument tells a hook whether the object came from a file.
 
-Retail does not test for a failed allocation anywhere on these ways. `igObject::operator new` has a fault of its own: when no pool exists, it falls back to
+A failed allocation is noticed only for a class without run-time fields: `createInstance` adds their size to the address before it compares it with 0. `igObject::operator new` has a fault of its own: when no pool exists, it falls back to
 `malloc` and returns the block without skipping the room for the run-time fields.
 
 ## Dying
@@ -108,4 +108,4 @@ element class; `getClassTypeSafe` also registers it. This is how classes that re
 ## Open questions
 
 - Whether retail relies on `append` of the internal lists returning the old count is not known. The callers looked at ignore it.
-- The meaning of the copy flag that `createCopy` passes on is known only from its use: 1 clones deeply.
+

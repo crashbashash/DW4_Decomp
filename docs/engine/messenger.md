@@ -45,7 +45,7 @@ The scripts' `sd` sends a message. Its arguments are one text, split at each `/`
 There is room for 12 parts and 1,024 characters. The parts are not counted, and a text that is too long is cut in the caller's own string.
 
 A receiver that sends messages of its own saves the current arguments with `pushArgContext` and gets them back with `popArgContext`. There are four spare
-argument objects, and neither function counts: a fifth level takes what is not there.
+argument objects. `_pushPopCount` counts the levels, but nothing looks at it: a fifth level takes the object with the arguments saved first, and they are lost.
 
 `resolveEnumValue` remembers the last enum value it looked up. It copies the name into a buffer of 16 bytes without a check. A name that is not found gives -1 and is not remembered.
 

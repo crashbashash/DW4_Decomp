@@ -301,8 +301,8 @@ long long igAnimationCombiner::getAnimationStateTime() {
     return g_globalTimer->getTimeAsLong();
 }
 
-/* Retires the states whose transition ended longer ago than the margin, once every threshold: a combiner that is not
- * drawn does not update its states, which would pile up. */
+/* Retires the states that another one has replaced, when its transition ended longer ago than the margin. That is done only
+ * when the last update is at least the threshold ago: a combiner that is not drawn does not update its states, and they pile up. */
 void igAnimationCombiner::cleanStates() {
     long long last = _lastCleanStatesTime;
     long long now = getAnimationStateTime();

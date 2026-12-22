@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 36 bytes */
+/* A group that shows some of its children. 36 bytes. */
 class igSwitch : public igGroup {
 public:
     igSmartPointer<igBitMask> _childMask;          /* +32 */

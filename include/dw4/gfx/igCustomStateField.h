@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 20 bytes */
+/* One value of a custom state that a shader can name. 20 bytes. */
 class igCustomStateField : public igNamedObject {
 public:
     unsigned int _stateCollectionHandle;           /* +12 */

@@ -6,7 +6,8 @@
 
 namespace Gap {
 namespace Bec {
-/* Adds effects to actions: when a figure begins an action, it starts the other models that belong to it. 32 bytes. */
+/* Adds effects to actions: when a figure begins an action, it tells the figure's model which effects to start with
+ * it. 32 bytes. */
 class beActionStarter : public beBaseInfoManager {
 public:
     IG_OBJECT_DEFINE(beActionStarter)

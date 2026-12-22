@@ -54,7 +54,7 @@ are only names for the default pool.
 
 - An alias is either the other pool itself or, when the context's flag asks for it, an `igAliasMemoryPool` that counts for itself and passes every request on.
 - While the MetaData place gets its alias pool, it points at the bootstrap pool, because making the alias pool already needs metadata.
-- The place Current simply takes the default pool, whatever its settings.
+- The place Current gets the default pool first. When it has settings, the pool they describe then takes its place.
 - Retail ignores nearly every result on this way. Only a failed alias stops the building.
 
 `destroyPool` gives the block back only when nobody else holds the pool. Its last test compares with `_nextUserHandle + 1`, so the next free handle does not go
@@ -80,6 +80,6 @@ that index in 8 bits of its header, so `igObject::getMemoryPool` finds the pool 
 - Over the pool's limit it calls `allocationFailure` and tries again for as long as that answers yes.
 - Resizing gives the block back to the inner pool first, and takes it again afterwards. When the inner pool fails, the bytes stay subtracted and the block stays the inner
   pool's, though it still exists.
-- The counters are 64 bits wide, the sizes 32.
+- The totals in bytes are 64 bits wide; the numbers of allocations and frees, and the size of one block, are 32.
 - `dump` only prints that it is not supported.
 - Setting the same inner pool again does all the work again. It is safe, because the new reference is taken before the old one is dropped.

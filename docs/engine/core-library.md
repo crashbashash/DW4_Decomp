@@ -54,8 +54,7 @@ A change anywhere is checked for the whole unit: `python3 tools/check.py --no-ca
   metadata](reflection-metadata.md).
 - **Registration.** Every class has the same functions, in the form Alchemy's generator wrote them: `arkRegister` hands `arkRegisterInternal` to
   the object system, which passes the parent's functions, the class name, the instance size, the vtable probe and `arkRegisterInitialize`
-  to `igArkRegister`. `arkRegisterInitialize` creates the class's fields and names them. An abstract class names there the class to make instead
-  (`igTimer` names `igLongTimer`, `igMedia` `igPsx2Media`, `igFolder` `igPsx2Folder`). The arguments and states are in
+  to `igArkRegister`. `arkRegisterInitialize` creates the class's fields and names them. A class can name there another to make instead: the abstract `igTimer` names `igLongTimer` and `igMedia` `igPsx2Media`, and `igFolder`, which is not abstract, `igPsx2Folder`. The arguments and states are in
   [class registration](reflection-registration.md); the object's side in
   [objects and metadata](objects-and-metadata.md).
 - **Object system.** `igArkCore.inc` holds the kit's `igArkCore` (`include/dw4/core/igArkCore.h`): start-up,
@@ -65,9 +64,8 @@ A change anywhere is checked for the whole unit: `python3 tools/check.py --no-ca
 
 ### Lists
 
-`igTDataList<T>` is the one list template (`_count`, `_capacity`, `_data` after the object header);
-`igDataList` and the typed lists (`igIntList`, `igObjectList`, the `*NoClean` and `*ListList` variants, …) are
-its registered instances. How they grow, count references and search is in [lists and strings](lists-and-strings.md), as are
+`igDataList` is the list without a type: `_count`, `_capacity` and `_data` after the object header; its functions are told the size of an element. `igTDataList<T>` is the template over it, from which the typed
+lists derive (`igIntList`, `igObjectList`, the `*NoClean` and `*ListList` variants, …). Lists of one class of objects derive from `igTObjectList<T>`, which is `igObjectList` with the class's type. How they grow, count references and search is in [lists and strings](lists-and-strings.md), as are
 `__internalObjectList` and `__internalNonRefCountedObjectList`.
 
 ### Memory

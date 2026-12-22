@@ -63,12 +63,14 @@ typedef struct SfhAudioStm {
     unsigned char avail;
 } SfhAudioStm;
 
+#define BITRATE_UNKNOWN 0xFFFF
+
 typedef struct SfhVideoStm {
     SfhStr12 fname;          /* the source file and its date */
     SfhStr12 timStmp;
     unsigned char id;
     unsigned char codec;
-    unsigned short bitRate;  /* 0xFFFF: unknown */
+    unsigned short bitRate;
     unsigned char size[3];   /* 12-bit width, 12-bit height */
     unsigned char frmRateCode;
     unsigned char avail;     /* 1: the features that follow are given */
@@ -248,7 +250,7 @@ int isEffectiveVer(SfhHn *hn) {
     int ok = isEffectiveObj(hn);
 
     if (ok != 0) {
-        if (hn->version == 107 || hn->version >= 110) {
+        if (hn->version == SFH_VERSION(1, 7) || hn->version >= SFH_VERSION(1, 10)) {
             ok = 1;
         } else {
             ok = 0;
@@ -288,7 +290,7 @@ int SFH_IsSfdHeader(SfhHn *hn, int *ok) {
     if (SFH_AnlyHdrToolVer(hn, &version[0], &version[1]) == 0) {
         return 0;
     }
-    hn->version = version[0] * 100 + version[1];
+    hn->version = SFH_VERSION(version[0], version[1]);
     *ok = 1;
     return 1;
 }
@@ -314,7 +316,7 @@ int SFH_IsExistStmId(SfhHn *hn, unsigned char id, int *exist) {
 int SFH_IsEffFtrInf(SfhHn *hn, unsigned char id, int *avail) {
     void *stm;
 
-    if (hn->version < 110) { /* 1.10 */
+    if (hn->version < SFH_VERSION(1, 10)) {
         return 0;
     }
     switch (chkStmId(id)) {
@@ -553,6 +555,7 @@ int SFH_AnlyNumElemPrv(SfhHn *hn, int *value) {
     return 1;
 }
 
+/* The movie's bytes per second, from header version 1.10 on. */
 int SFH_AnlyByteRate(SfhHn *hn, int *value) {
     SfhMuxInf *mux;
 
@@ -561,7 +564,7 @@ int SFH_AnlyByteRate(SfhHn *hn, int *value) {
     if (isEffectiveVer(hn) == 0) {
         return 0;
     }
-    if (hn->version < 110) {
+    if (hn->version < SFH_VERSION(1, 10)) {
         return 0;
     }
     *value = mux->byteRate;
@@ -610,19 +613,20 @@ int SFH_AnlyExtFirst(SfhHn *hn, int *value) {
 
     *value = 0;
     mux = &hn->hdr->mux;
-    if (hn->version < 225) { /* 2.25 */
+    if (hn->version < SFH_VERSION(2, 25)) {
         return 0;
     }
     *value = mux->extFirst;
     return 1;
 }
 
+/* The second of the two extension fields. */
 int SFH_AnlyExtSecond(SfhHn *hn, int *value) {
     SfhMuxInf *mux;
 
     *value = 0;
     mux = &hn->hdr->mux;
-    if (hn->version < 225) {
+    if (hn->version < SFH_VERSION(2, 25)) {
         return 0;
     }
     *value = mux->extSecond;
@@ -742,6 +746,7 @@ int SFH_AnlyElemCodecVid(SfhHn *hn, unsigned char id, int *value) {
     return 1;
 }
 
+/* A video stream's bit rate as the header has it; 0 when it does not know it. */
 int SFH_AnlyElemBitRate(SfhHn *hn, unsigned char id, int *value) {
     SfhVideoStm *stm;
     unsigned short bitRate;
@@ -755,7 +760,7 @@ int SFH_AnlyElemBitRate(SfhHn *hn, unsigned char id, int *value) {
         return 0;
     }
     bitRate = stm->bitRate;
-    *value = bitRate == 0xFFFF ? 0 : bitRate;
+    *value = bitRate == BITRATE_UNKNOWN ? 0 : bitRate;
     return 1;
 }
 
@@ -892,9 +897,10 @@ int SFH_AnlyFtrGopN(SfhHn *hn, unsigned char id, int *value) {
     return 1;
 }
 
+/* The distance of a video stream's reference pictures; -1 when the header does not tell it. */
 int SFH_AnlyFtrGopM(SfhHn *hn, unsigned char id, int *value) {
     SfhVideoStm *stm;
-    int n;
+    int gopM;
 
     *value = -1;
     stm = getElemInfPtr(hn, id);
@@ -904,14 +910,15 @@ int SFH_AnlyFtrGopM(SfhHn *hn, unsigned char id, int *value) {
     if (isEnableVidFtr(id, stm) == 0) {
         return 0;
     }
-    n = stm->gopM;
-    *value = n;
-    if (n >= GOP_NONE) {
+    gopM = stm->gopM;
+    *value = gopM;
+    if (gopM >= GOP_NONE) {
         *value = -1;
     }
     return 1;
 }
 
+/* A video stream's composition (SFH_FXTYPE_*), from header version 2.10 on; -1 before. */
 int SFH_AnlyFtrFxType(SfhHn *hn, unsigned char id, int *value) {
     SfhVideoStm *stm;
 
@@ -923,7 +930,7 @@ int SFH_AnlyFtrFxType(SfhHn *hn, unsigned char id, int *value) {
     if (isEnableVidFtr(id, stm) == 0) {
         return 0;
     }
-    if (hn->version < 210) {
+    if (hn->version < SFH_VERSION(2, 10)) {
         return 0;
     }
     *value = stm->fxType;

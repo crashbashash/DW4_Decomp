@@ -2,7 +2,7 @@ namespace Gap {
 namespace Sg {
 
 /* The object a file refers to by {key}: the database itself, one of its named objects, or a track's transform source
- * named "__TS__<animation> <track>". */
+ * named "__TS__ <animation> <track>". */
 void *igAnimationDatabase::resolve(const char *key) {
     static igObjectRefMetaField *trackListField;
     char animationName[4096];
@@ -55,7 +55,8 @@ bool igAnimationDatabase::resolveInList(igObjectList *list, igDirectory *file, i
     return false;
 }
 
-/* The reverse of resolve: gives the file the name of an object the database holds. */
+/* The reverse of resolve: gives the file the name of an object the database holds. False when it holds no such
+ * object. */
 bool igAnimationDatabase::attemptResolve(igDirectory *file, void *ref) {
     static igObjectRefMetaField *trackListField;
     char name[4096];
@@ -78,6 +79,8 @@ bool igAnimationDatabase::attemptResolve(igDirectory *file, void *ref) {
     if (resolveInList(_combinerList, file, object) == true) {
         return true;
     }
+    /* A transform source has no name of its own. If the database's directory knows it, it goes by the animation and the
+     * number of the track that uses it. */
     igSmartPointer<igObject> held(object);
     igSmartPointer<igTransformSource> source(dw4_cast_or_null<igTransformSource>(held));
     if (source.get() != 0 && _directory->binaryFind((igRefMetaField *)igDirEntry::k_ref, ref) < _directory->_count) {

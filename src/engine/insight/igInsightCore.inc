@@ -244,6 +244,11 @@ void igInsightCore::end()
         _managerList->get(i)->end();
 }
 
+/* _currentToWorldTimeFactor, how fast the world's time runs, has this many bits behind the point. */
+enum { kWorldTimeFactorBits = 18 };
+
+/* Sets the order of drawing: the screen is cleared, then come the scenes, then what lies over them. The world's time runs as
+ * fast as the clock. */
 void igInsightCore::userResetFields(bool resetPersistent)
 {
     igObject::userResetFields(resetPersistent);
@@ -257,7 +262,7 @@ void igInsightCore::userResetFields(bool resetPersistent)
     _rendererList->appendDependency(scenesDone, overlaysDone);
     _rendererList->appendDependency(_clearRenderer, clearDone);
     _rendererList->append(_clearRenderer);
-    _currentToWorldTimeFactor = 1 << 18;
+    _currentToWorldTimeFactor = 1 << kWorldTimeFactorBits;
     _windowResizeReceiver->setInsightCore(this);
     _dispatcher->appendReceiver(_windowResizeReceiver);
 }
@@ -281,12 +286,13 @@ void igInsightCore::terminateDrawing()
     igAttrPool::userUnregister();
 }
 
+/* Starts a frame: moves the clock and the world's time on, then lets the events and what is scheduled run. */
 void igInsightCore::handleEvents()
 {
     long long time = _timer->getTimeAsLong();
     _frameTime = time - _currentTime;
     _currentTime = time;
-    _worldTime += (_frameTime * _currentToWorldTimeFactor) >> 18;
+    _worldTime += (_frameTime * _currentToWorldTimeFactor) >> kWorldTimeFactorBits;
     _dispatcher->handleEvents();
     _scheduler->update();
 }

@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 16 bytes */
+/* Clears the buffers before the other renderers draw. 16 bytes. */
 class igClearRenderer : public igRenderer {
 public:
     unsigned int _buffersToClear;                  /* +12 */

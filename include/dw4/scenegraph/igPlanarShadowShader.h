@@ -15,7 +15,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 112 bytes */
+/* Draws its children again for each light, flattened onto a plane in the colour of a shadow. 112 bytes. */
 class igPlanarShadowShader : public igAttrSet {
 public:
     igSmartPointer<igLightList> _lights;           /* +40 */

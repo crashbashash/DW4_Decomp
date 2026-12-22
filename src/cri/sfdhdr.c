@@ -55,26 +55,26 @@ void SFHDS_FinishFhd(SfdHdrInf *hdr) {
 
 /* Takes a packet of private stream `stm` when it is a CRI header, which begins with the pack header before the packet: 1 then.
  * *set says that it is the handle's first. */
-int SFHDS_SetHdr(SfdPly *hn, int stm, unsigned char *p, int size, int *set) {
+int SFHDS_SetHdr(SfdPly *hn, int stm, unsigned char *pket, int size, int *set) {
     *set = 0;
     if (stm != 2) {
         return 0;
     }
-    p -= PKET_HDR_LEN;
+    pket -= PKET_HDR_LEN;
     size += PKET_HDR_LEN;
-    if (!sfhds_IsPrvate2PketStart(p)) {
-        p -= 2; /* a 32-bit length */
+    if (!sfhds_IsPrvate2PketStart(pket)) {
+        pket -= 2; /* a 32-bit length */
         size += 2;
-        if (!sfhds_IsPrvate2PketStart(p)) {
+        if (!sfhds_IsPrvate2PketStart(pket)) {
             return 0;
         }
     }
-    p -= PACK_HDR_LEN;
+    pket -= PACK_HDR_LEN;
     size += PACK_HDR_LEN;
-    if (!SFHDS_IsSfdHeader(p, size)) {
+    if (!SFHDS_IsSfdHeader(pket, size)) {
         return 0;
     }
-    *set = sfhds_SetHdrRaw(hn, p, size);
+    *set = sfhds_SetHdrRaw(hn, pket, size);
     return 1;
 }
 
@@ -170,6 +170,7 @@ void SFHDS_ProcessHdr(SfdHdrInf *hdr) {
     }
 }
 
+/* Reads all fields of a CRI header into *hdr; it stays invalid when the header is none. */
 void sfhds_DoProcessHdr(SfhHn *sfh, SfdHdrInf *hdr) {
     int ok;
     int major;
@@ -189,11 +190,11 @@ void sfhds_DoProcessHdr(SfhHn *sfh, SfdHdrInf *hdr) {
     }
     hdr->verMajor = major;
     hdr->verMinor = minor;
-    version = major * 100 + minor;
+    version = SFH_VERSION(major, minor);
     if (SFH_AnlyByteRate(sfh, &byteRate) == 0) {
         byteRate = 0;
     }
-    if (version < 110) { /* negative: not to be used (sfcre_AnalySfh) */
+    if (version < SFH_VERSION(1, 10)) { /* negative: not to be used (sfcre_AnalySfh) */
         byteRate = -byteRate;
     }
     hdr->byteRate = byteRate;
@@ -308,7 +309,7 @@ int SFHDS_GetPketLenField(void) {
     return 2;
 }
 
-/* The header's version times 100, or 0 before a header has been read. */
+/* The version of the movie's header (SFH_VERSION), or 0 before a header has been read. */
 int SFHDS_GetMuxVerNum(void *sfd) {
     SfdPly *hn = sfd;
     SfdHdrInf *hdr = &hn->hdr;
@@ -316,9 +317,10 @@ int SFHDS_GetMuxVerNum(void *sfd) {
     if (hdr->valid == 0) {
         return 0;
     }
-    return hdr->verMajor * 100 + hdr->verMinor;
+    return SFH_VERSION(hdr->verMajor, hdr->verMinor);
 }
 
+/* The colour type of the video stream (SFH_COLTYPE_CCS, 0 or others), -1 when the header does not give it. */
 int SFHDS_GetColType(void *sfd) {
     SfdPly *hn = sfd;
     SfdHdrVideo *video = &hn->hdr.video;

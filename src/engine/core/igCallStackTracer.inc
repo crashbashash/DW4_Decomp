@@ -1,6 +1,5 @@
 namespace Gap {
 namespace Core {
-
 igCallStack igCallStackTracer::traceCallStack(unsigned int numLevels, unsigned int startLevel)
 {
     setCount(1);
@@ -22,8 +21,8 @@ igResult igCallStackTracer::ConvertAddressToString(igCodeAddress address, const 
     char sourceFileName[256];
     int symbolOffset;
     int sourceLine;
-    igResult resolved = ConvertAddressToComponents(address, symbolName, 255, symbolOffset, sourceFileName, 255, sourceLine);
-    igResult formatted = FormatLocationString(address, symbolName, symbolOffset, sourceFileName, sourceLine, format, output, maxLength);
+    igResult resolved = ConvertAddressToComponents(address, symbolName, sizeof(symbolName) - 1, symbolOffset, sourceFileName, sizeof(sourceFileName) - 1, sourceLine);
+    FormatLocationString(address, symbolName, symbolOffset, sourceFileName, sourceLine, format, output, maxLength);
     return resolved;
 }
 

@@ -104,12 +104,16 @@ igResult igPsx2VisualContext::open() {
     igSmartPointer<igStringObj> ucodeSym = igStringObj::_instantiateRefFromPool(getInternalMemoryPool());
     int size;
     igPsx2RenderDestination *record = renderDestination(this, _currentBuf);
-    if (record->type != 0 && record->type != 1 && record->type != 2) {
+    if (record->type != IG_GFX_RENDERDESTINATION_SINGLE_BUFFERED_VISUAL &&
+        record->type != IG_GFX_RENDERDESTINATION_DOUBLE_BUFFERED_VISUAL &&
+        record->type != IG_GFX_RENDERDESTINATION_TEXTURE) {
         igPsx2RenderDestinationPool *pool = destinationPool(this);
         record = 0;
         for (int i = 0; i < pool->capacity - pool->freeCount; i++) {
             record = renderDestination(this, i);
-            if (record->type == 0 || record->type == 1 || record->type == 2) {
+            if (record->type == IG_GFX_RENDERDESTINATION_SINGLE_BUFFERED_VISUAL ||
+                record->type == IG_GFX_RENDERDESTINATION_DOUBLE_BUFFERED_VISUAL ||
+                record->type == IG_GFX_RENDERDESTINATION_TEXTURE) {
                 _currentBuf = i;
                 break;
             }
@@ -182,7 +186,7 @@ igResult igPsx2VisualContext::open() {
     readPoolSize(registry, "IG_GFX_INTERNAL_STRUCT_MULTIPASS_PSX2", size, P2_POOL_MULTIPASS, 1);
     readPoolSize(registry, "IG_GFX_INTERNAL_STRUCT_RENDERLIST_PSX2", size, P2_POOL_DISPLAY_LIST, 1);
     registry->getValue(igRegistry::SECTION_GFX, "IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES", _maxStageNum, 1, 0);
-    _maxStageNum = _maxStageNum < 16 ? _maxStageNum : 16;
+    _maxStageNum = _maxStageNum < TEXTURE_STAGES ? _maxStageNum : TEXTURE_STAGES;
     _maxStageNum = _maxStageNum > 1 ? _maxStageNum : 1;
     int syncMode = 0;
     registry->getValue(igRegistry::SECTION_GFX, "IG_GFX_TEXTURE_SYNC_MODE_PSX2", syncMode, 1, 0);
@@ -196,6 +200,7 @@ igResult igPsx2VisualContext::open() {
         int bits = colorBits + alphaBits;
         bits = bits < 32 ? bits : 32;
         int standard = _videoMode._iVideoType;
+        /* the types 2 and 3, whose names are not known, open no display */
         if (standard != 2 && standard != 3) {
             if (standard == IG_GFX_VIDEO_FORMAT_NTSC) {
                 int mode;

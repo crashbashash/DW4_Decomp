@@ -24,7 +24,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 92 bytes */
+/* Draws the scene with the viewer's settings. 92 bytes. */
 class igViewerRenderer : public igRenderer {
 public:
     igSmartPointer<igViewerParameters> _parameters; /* +12 */

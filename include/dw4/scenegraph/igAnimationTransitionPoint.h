@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 24 bytes */
+/* A point in time of an animation and the blend that starts there. 24 bytes. */
 class igAnimationTransitionPoint : public igObject {
 public:
     long long _transitionTime;                     /* +8 */

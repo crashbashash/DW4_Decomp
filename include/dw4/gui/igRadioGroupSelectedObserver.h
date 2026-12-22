@@ -10,7 +10,7 @@ namespace Gap { namespace Gui { class igNotifyEvent; } }
 
 namespace Gap {
 namespace Gui {
-/* 16 bytes */
+/* Switches the buttons of a group when its choice changes. 16 bytes. */
 class igRadioGroupSelectedObserver : public igView {
 public:
     igRadioGroup *_group;                          /* +12 */

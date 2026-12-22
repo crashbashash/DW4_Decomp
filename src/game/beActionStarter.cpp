@@ -3,8 +3,6 @@
 #include "dw4/game/beActionStarterInfo.h"
 #include "dw4/game/beMessenger.h"
 #include "dw4/core/igObject.h"
-#include "dw4/core/igTDataList.h"
-#include "dw4/support/emptyString.h"
 #include "dw4/game/receivers.h"
 
 namespace Gap {

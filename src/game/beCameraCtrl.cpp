@@ -9,10 +9,7 @@
 #include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/game/beTime.h"
 #include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/core/igMemoryPoolHandles.h"
-#include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include <string.h>
 #include "dw4/maths/igQuaternionf.h"
@@ -27,6 +24,15 @@ float g_cameraShakeOffsetY[12] = {0.0f, 1.0f, 1.0f, 0.0f, -1.0f, -1.0f, -1.0f, 0
 
 /* The frames one box's camera takes to become the next one's. */
 #define BLEND_FRAMES 120.0f
+/* While the players stand still the change goes on faster by this. */
+#define STANDING_BLEND_RATE 1.5f
+/* One step of the zoom for the developers, and the steps the viewer is moved out at the first of them. */
+#define DEBUG_ZOOM_STEP 0.2f
+#define DEBUG_ZOOM_VIEWER_STEPS 6
+
+/* beBaseInfoRam::_st0 of a box camera, and of a demo's. */
+enum { BOX_START = 0 };
+enum { DEMO_START = 0, DEMO_RUNNING = 1 };
 
 namespace Gap {
 namespace Bec {
@@ -79,7 +85,7 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
     igQuaternionf toRot;
     beCameraBoxData *box = (beCameraBoxData *)((beCameraCtrlInfo *)ram->_parentInfo)->_data.p;
     switch (ram->_st0) {
-    case 0:
+    case BOX_START:
         _avgPos.set(-1.0f, -1.0f, -1.0f);
         _cameraNow = 0;
         nextState(ram);
@@ -220,7 +226,7 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
             }
             if (!_isPosChange) {
                 float frame = _cameraNowFrame;
-                _cameraNowFrame = frame + 1.5f * ram->getTimerFrameDelta("CAMHOKAN");
+                _cameraNowFrame = frame + STANDING_BLEND_RATE * ram->getTimerFrameDelta("CAMHOKAN");
             } else {
                 float frame = _cameraNowFrame;
                 _cameraNowFrame = frame + ram->getTimerFrameDelta("CAMHOKAN");
@@ -269,7 +275,7 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
 void beCameraCtrl::updateDemoCamera(beBaseInfoRam *ram) {
     beCameraDemoData *demo = (beCameraDemoData *)((beCameraCtrlInfo *)ram->_parentInfo)->_data.p;
     switch (ram->_st0) {
-    case 0: {
+    case DEMO_START: {
         if (_viewerMang == 0) {
             igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)_insight->getManagerByType(igViewerSceneInfoManager::getClassMeta());
             _viewerPara = viewer->_parameters;
@@ -291,7 +297,7 @@ void beCameraCtrl::updateDemoCamera(beBaseInfoRam *ram) {
         nextState(ram);
         break;
     }
-    case 1:
+    case DEMO_RUNNING:
         break;
     }
 }
@@ -364,10 +370,10 @@ bool beCameraCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
         }
         if (ram->_isRun == 1 && isDemoCamera(info)) {
             switch (ram->_st0) {
-            case 0:
+            case DEMO_START:
                 _messenger->setBool(0, true);
                 break;
-            case 1:
+            case DEMO_RUNNING:
                 if (!_cameraMode->_isEnd) _messenger->setBool(0, true);
                 break;
             }
@@ -421,7 +427,7 @@ bool beCameraCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
     case DBGZOOMIN:
         if (isBoxCamera(info)) {
             enableDebugZoom(ram, 1);
-            float zoom = _debugZoom - 0.2f;
+            float zoom = _debugZoom - DEBUG_ZOOM_STEP;
             if (!(zoom <= 0.0f)) _debugZoom = zoom;
             enableDebugZoom(ram, 0);
         }
@@ -431,9 +437,9 @@ bool beCameraCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
             enableDebugZoom(ram, 1);
             if (_debugZoom == 1.0f) {
                 igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)_insight->getManagerByType(igViewerSceneInfoManager::getClassMeta());
-                for (int i = 0; i < 6; i++) viewer->debugZoomOut();
+                for (int i = 0; i < DEBUG_ZOOM_VIEWER_STEPS; i++) viewer->debugZoomOut();
             }
-            _debugZoom = 0.2f + getDebugZoom();
+            _debugZoom = DEBUG_ZOOM_STEP + getDebugZoom();
             enableDebugZoom(ram, 0);
         }
         return true;

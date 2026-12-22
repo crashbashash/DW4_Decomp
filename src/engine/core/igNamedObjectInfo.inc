@@ -3,7 +3,7 @@ typedef igSmartPointer<igTDataList<igNamedObject *> > igNamedObjectListRef;
 namespace Gap {
 namespace Core {
 
-/* Writes the directory entry for `object`: under its own name when the info lists it, else through
+/* Writes the directory entry for the object `ref`: under its own name when the info lists it, else through
  * the base class, which looks for the object among the info's reference fields. */
 bool igNamedObjectInfo::attemptResolve(igDirectory *parentDir, void *ref)
 {

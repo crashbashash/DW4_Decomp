@@ -11,10 +11,8 @@
 #include "dw4/game/ndmw/beNDMWItemYellowArmor.h"
 #include "dw4/game/ndmw/beNDMWMdlPEBaseInfoWork.h"
 #include "dw4/game/ndmw/beNDMWStatus.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/game/be.h"
-#include "dw4/game/gameLimits.h"
 #include "dw4/game/ndmw/beNDMWGameRam.h"
 #include "dw4/game/ndmw/itemKind.h"
 #include "dw4/game/ndmw/playerLists.h"
@@ -25,8 +23,6 @@
  * revision in bits 20-30, and a disk its stack count in bits 16-19. */
 enum {
     ITEM_REC_NO_MASK = 0x3FF,
-    ITEM_KIND_SHIFT = 12,
-    ITEM_KIND_MASK = 0xF,
     ITEM_POCKET_SHIFT = 16,
     ITEM_POCKET_MASK = 0xF,
     ITEM_REVISION_SHIFT = 20,
@@ -335,14 +331,15 @@ void beNDMWItemDisk::unpack(int packed) {
     _kazu = (packed >> ITEM_DISK_COUNT_SHIFT) & ITEM_DISK_COUNT_MASK;
 }
 
-/* Uses a disk on player `playerNo`. Records 0 to 2 restore HP, 3 to 5 MP and 9 both, by the record's HP and MP values.
- * 6, the Cure Disk, takes a poison away unless the poison is too strong; 7, the Raise Disk, raises the players whose
- * backup chips lie near; 8, the Gate Disk, runs the gate script and is the only one whose use returns true. */
+/* Uses a disk on player `playerNo`. Those for HP and MP restore what the record says. The Cure Disk takes a poison away with
+ * 9 chances in ten, less one for each point of the poison's strength; the Raise Disk raises the players whose backup chips
+ * lie near; the Gate Disk runs the gate script and is the only one whose use returns true.
+ * matching construct: natural, one switch over all records: 112 bytes less */
 bool beNDMWItemDisk::use(beBaseInfoManager *manager, int playerNo) {
     int recNo = _recNo;
 
     switch (recNo) {
-    case 9: {
+    case DISK_RECOVERY: {
         beNDMWGameRam *ram = (beNDMWGameRam *)manager->_insight->getManagerByType(beNDMWGameRam::getClassMeta());
         ram->changeHp(playerNo, getRecordInt(manager, "HP"), -1);
         ram->changeMp(playerNo, getRecordInt(manager, "MP"));
@@ -350,7 +347,7 @@ bool beNDMWItemDisk::use(beBaseInfoManager *manager, int playerNo) {
     }
     }
     switch (recNo) {
-    case 0: case 1: case 2: {
+    case DISK_HP_1: case DISK_HP_2: case DISK_HP_3: {
         int hp = getRecordInt(manager, "HP");
         beNDMWGameRam *ram = (beNDMWGameRam *)manager->_insight->getManagerByType(beNDMWGameRam::getClassMeta());
         ram->changeHp(playerNo, hp, -1);
@@ -358,7 +355,7 @@ bool beNDMWItemDisk::use(beBaseInfoManager *manager, int playerNo) {
     }
     }
     switch (recNo) {
-    case 3: case 4: case 5: {
+    case DISK_MP_1: case DISK_MP_2: case DISK_MP_3: {
         int mp = getRecordInt(manager, "MP");
         beNDMWGameRam *ram = (beNDMWGameRam *)manager->_insight->getManagerByType(beNDMWGameRam::getClassMeta());
         ram->changeMp(playerNo, mp);
@@ -366,7 +363,7 @@ bool beNDMWItemDisk::use(beBaseInfoManager *manager, int playerNo) {
     }
     }
     switch (recNo) {
-    case 6: {
+    case DISK_CURE: {
         beMessenger *messenger = manager->_messenger;
         messenger->sendNamed("PLAYER", 0, playerNo, "GETPEBASEWORK");
         beBaseInfoRam *model = (beBaseInfoRam *)messenger->getObject(0);
@@ -379,7 +376,7 @@ bool beNDMWItemDisk::use(beBaseInfoManager *manager, int playerNo) {
         }
         return false;
     }
-    case 7: {
+    case DISK_RAISE: {
         beMessenger *messenger = manager->_messenger;
         messenger->selectGroup("GAMERAM");
         messenger->appendString("P2PKOUKAMAGIC");
@@ -389,7 +386,7 @@ bool beNDMWItemDisk::use(beBaseInfoManager *manager, int playerNo) {
         messenger->dispatchSelected("FIGHTCALC");
         return false;
     }
-    case 8: {
+    case DISK_GATE: {
         igObject *lua = manager->_insight->getManagerByType(beLua::getClassMeta());
         SYSsetGateStage("Player", playerNo);
         ((beLua *)lua)->runNamedChunk("gatedisc.lua", 0);
@@ -430,7 +427,7 @@ bool beNDMWItemInstant::use(beBaseInfoManager *manager, int playerNo) {
     up = getRecordInt(manager, "UP");
     unsigned int recNo = _recNo;
     switch (recNo) {
-    case 0: {
+    case INSTANT_BITS: {
         messenger->sendGroup("GAMERAM", "GETPLAYER1");
         beDataObjList *leader = (beDataObjList *)messenger->getObject(0);
         int level = leader->searchInt("LEVEL")->_data;
@@ -438,7 +435,7 @@ bool beNDMWItemInstant::use(beBaseInfoManager *manager, int playerNo) {
         messenger->sendGroup("GAMERAM", "GETCOMMON");
         beDataObjList *common = (beDataObjList *)messenger->getObject(0);
         int bits = player->searchInt("BIT")->_data;
-        common->searchInt("DIFFICULTY");
+        common->searchInt("DIFFICULTY");  /* the original looks it up and does not use it */
         if (level < 19) { low = 10; high = 55; }
         else if (level < 39) { low = 55; high = 100; }
         else if (level < 60) { low = 87; high = 195; }
@@ -454,28 +451,32 @@ bool beNDMWItemInstant::use(beBaseInfoManager *manager, int playerNo) {
         _value = amount;
         break;
     }
-    case 1: case 2: case 3: {
+    case INSTANT_XDATA_5: case INSTANT_XDATA_20: case INSTANT_XDATA_100: {
         int xdata = player->searchInt("XDATA")->_data;
         player->searchInt("XDATA")->setData(xdata + up);
         break;
     }
     default:
         break;
-    case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15:
-    case 16: case 17: case 18: case 19: case 20: case 21: case 22: case 23: case 24: case 25: {
+    case INSTANT_STRENGTH_1: case INSTANT_STRENGTH_2: case INSTANT_DEFENSE_1: case INSTANT_DEFENSE_2:
+    case INSTANT_MAX_HP_1: case INSTANT_MAX_HP_2: case INSTANT_MAX_MP_1: case INSTANT_MAX_MP_2:
+    case INSTANT_WISDOM_1: case INSTANT_WISDOM_2: case INSTANT_SPIRIT_1: case INSTANT_SPIRIT_2:
+    case INSTANT_SPEED_1: case INSTANT_SPEED_2: case INSTANT_FIRE_1: case INSTANT_FIRE_2:
+    case INSTANT_ICE_1: case INSTANT_ICE_2: case INSTANT_THUNDER_1: case INSTANT_THUNDER_2:
+    case INSTANT_DARK_1: case INSTANT_DARK_2: {
         counter = UPCNT_HP;
         switch (recNo) {
-        case 4: case 5: counter = UPCNT_ATTRIBUTES + ATTRIBUTE_TSUYOSA; break;
-        case 6: case 7: counter = UPCNT_ATTRIBUTES + ATTRIBUTE_MAMORI; break;
-        /* A bug of the original: 10 and 11 announce more MP (SQ_MMPUP) and are counted as HP. */
-        case 8: case 9: case 10: case 11: counter = UPCNT_HP; break;
-        case 12: case 13: counter = UPCNT_ATTRIBUTES + ATTRIBUTE_KASHIKOSA; break;
-        case 14: case 15: counter = UPCNT_ATTRIBUTES + ATTRIBUTE_SEISHIN; break;
-        case 16: case 17: counter = UPCNT_ATTRIBUTES + ATTRIBUTE_SUBAYASA; break;
-        case 18: case 19: counter = UPCNT_FIRE; break;
-        case 20: case 21: counter = UPCNT_ICE; break;
-        case 22: case 23: counter = UPCNT_THUNDER; break;
-        case 24: case 25: counter = UPCNT_DARK; break;
+        case INSTANT_STRENGTH_1: case INSTANT_STRENGTH_2: counter = UPCNT_ATTRIBUTES + ATTRIBUTE_TSUYOSA; break;
+        case INSTANT_DEFENSE_1: case INSTANT_DEFENSE_2: counter = UPCNT_ATTRIBUTES + ATTRIBUTE_MAMORI; break;
+        /* A bug of the original: the two plugs for MP announce more MP (SQ_MMPUP) and are counted as HP. */
+        case INSTANT_MAX_HP_1: case INSTANT_MAX_HP_2: case INSTANT_MAX_MP_1: case INSTANT_MAX_MP_2: counter = UPCNT_HP; break;
+        case INSTANT_WISDOM_1: case INSTANT_WISDOM_2: counter = UPCNT_ATTRIBUTES + ATTRIBUTE_KASHIKOSA; break;
+        case INSTANT_SPIRIT_1: case INSTANT_SPIRIT_2: counter = UPCNT_ATTRIBUTES + ATTRIBUTE_SEISHIN; break;
+        case INSTANT_SPEED_1: case INSTANT_SPEED_2: counter = UPCNT_ATTRIBUTES + ATTRIBUTE_SUBAYASA; break;
+        case INSTANT_FIRE_1: case INSTANT_FIRE_2: counter = UPCNT_FIRE; break;
+        case INSTANT_ICE_1: case INSTANT_ICE_2: counter = UPCNT_ICE; break;
+        case INSTANT_THUNDER_1: case INSTANT_THUNDER_2: counter = UPCNT_THUNDER; break;
+        case INSTANT_DARK_1: case INSTANT_DARK_2: counter = UPCNT_DARK; break;
         }
         beDataObjIntList *upcnt = player->searchIntList("UPCNT");
         int current = upcnt->_data->get(counter);

@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 20 bytes */
+/* A key or a button, and the action it is bound to. 20 bytes. */
 class igHotKeyBinding : public igObject {
 public:
     Display::igKey::KEY_VALUES _key;               /* +8 */

@@ -10,7 +10,7 @@ struct p2DisplayList;
 
 namespace Gap {
 namespace Gfx {
-/* 144 bytes */
+/* Vertices compiled into a display list, with that list's data for the file. 144 bytes. */
 class igPsx2VertexStream : public igVertexStream {
 public:
     bool _scaleAlphaState;                         /* +36 */

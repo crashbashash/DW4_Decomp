@@ -42,7 +42,7 @@ void igEventTracker::setEventTag(const char *tag)
     }
     setBusy(true);
     if (tag != 0) {
-        strncpy(_eventTag, tag, 255);
+        strncpy(_eventTag, tag, sizeof(_eventTag) - 1);
     } else {
         _eventTag[0] = 0;
     }
@@ -62,7 +62,7 @@ void igEventTracker::setEventClassName(const char *className)
     }
     setBusy(true);
     if (className != 0) {
-        strncpy(_eventClassName, className, 255);
+        strncpy(_eventClassName, className, sizeof(_eventClassName) - 1);
     } else {
         _eventClassName[0] = 0;
     }
@@ -203,6 +203,12 @@ static inline void writeUnsignedInteger(char *&cursor, unsigned int value)
 
 namespace Gap {
 namespace Core {
+/* The event's own format for a field, else the usual one. */
+static inline const char *formatOr(const char *spec, const char *usual)
+{
+    return spec[0] != 0 ? spec : usual;
+}
+
 int igEventTracker::kMaxCallStackDepth = 18;
 
 /* Appends an event to the record list: its type, a length byte, the flags of the fields that follow, then those
@@ -490,7 +496,8 @@ static inline void readUnsignedValue(const char *&cursor, unsigned int &value)
     cursor = next;
 }
 
-/* A signed value ends on a byte with bit 6 set: the bits above its top set bit are filled in. */
+/* What writeSignedValue wrote: it ends, like an unsigned value, on the first byte with bit 7 clear. When that byte's bit 6
+ * is set the value is negative, and the bits above its top set bit are filled in. */
 static inline void readSignedValue(const char *&cursor, int &value)
 {
     const char *next = cursor;
@@ -674,6 +681,7 @@ igResult igEventTracker::getMemoryEventAddress(int offset, igMemory *&address) c
     return g_resultSuccess;
 }
 
+/* The size in the record at `offset`; a failure when that is no event of memory. */
 igResult igEventTracker::getMemoryEventSize(int offset, int &size) const
 {
     const char *cursor = _eventRecords->getArray() + offset;
@@ -947,7 +955,7 @@ void igEventTracker::forceDeallocationEvent(const char *subString)
                 continue;
             }
             while (*eventData.getCallStack() != 0) {
-                ConvertAddressToComponents(*eventData.getCallStack(), symbolName, 255, symbolOffset, 0, 0, sourceLine);
+                ConvertAddressToComponents(*eventData.getCallStack(), symbolName, sizeof(symbolName) - 1, symbolOffset, 0, 0, sourceLine);
                 if (strcmp(symbolName, "main") == 0) {
                     break;
                 }
@@ -1042,7 +1050,8 @@ const char *igEventTracker::kDefaultCustomEventReportFormat = "k[i] t d";
  * s size, t event type name, u marker type name, v marker index, w marker label, x notification type
  * name, y notification code name, z notification message; "..." is literal text and \n \r \t are
  * escapes. An object deallocation without a source file takes its location from the first
- * call-stack frame outside the release functions. */
+ * call-stack frame outside the release functions.
+ * A bug of the original: strncat takes the most characters to add, not the buffer's size, so a long event runs over its end. */
 char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxLen)
 {
     int offset;
@@ -1100,7 +1109,7 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
             igCallStack frame = event.getCallStack();
             if (frame != 0) {
                 while (*frame != 0) {
-                    ConvertAddressToComponents(*frame, function, 255, offset, path, 255, line);
+                    ConvertAddressToComponents(*frame, function, sizeof(function) - 1, offset, path, sizeof(path) - 1, line);
                     if (strstr(function, "igObject::internalRelease") == 0 && strstr(function, "igObject::release") == 0 &&
                         strstr(function, "::~igSmartPointer<") == 0) {
                         event.setCallStack(frame);
@@ -1177,23 +1186,20 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
         text[0] = 0;
         switch (field) {
         case 'a':
-            sprintf(text, spec[0] != 0 ? spec : "0x%08x", event.getAddress());
+            sprintf(text, formatOr(spec, "0x%08x"), event.getAddress());
             break;
         case 'c': {
             igCallStack frame = event.getCallStack();
             if (frame != 0) {
                 while (*frame != 0) {
-                    ConvertAddressToString(*frame, frameFormat, function, 255);
-                    sprintf(text, spec[0] != 0 ? spec : "\n%s", function);
+                    ConvertAddressToString(*frame, frameFormat, function, sizeof(function) - 1);
+                    sprintf(text, formatOr(spec, "\n%s"), function);
                     strncat(buffer, text, maxLen);
                     if (maxLen != 0) {
                         buffer[maxLen - 1] = 0;
                     }
                     text[0] = 0;
-                    if (strncmp(function, "main", 4) == 0) {
-                        break;
-                    }
-                    if (strstr(function, " main") != 0) {
+                    if (strncmp(function, "main", 4) == 0 || strstr(function, " main") != 0) {
                         break;
                     }
                     frame++;
@@ -1213,13 +1219,13 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
             for (; slot < end; slot++) {
                 switch (event.getType(slot)) {
                 case igEventData::kInteger:
-                    sprintf(text + strlen(text), spec[0] != 0 ? spec : "%d", event.getInteger(slot));
+                    sprintf(text + strlen(text), formatOr(spec, "%d"), event.getInteger(slot));
                     break;
                 case igEventData::kUnsignedInteger:
-                    sprintf(text + strlen(text), spec[0] != 0 ? spec : "%u", event.getUnsignedInteger(slot));
+                    sprintf(text + strlen(text), formatOr(spec, "%u"), event.getUnsignedInteger(slot));
                     break;
                 case igEventData::kString:
-                    sprintf(text + strlen(text), spec[0] != 0 ? spec : "%s",
+                    sprintf(text + strlen(text), formatOr(spec, "%s"),
                             event.getString(slot) != 0 ? event.getString(slot) : "");
                     break;
                 case igEventData::kNoArg:
@@ -1234,7 +1240,7 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
             break;
         }
         case 'e':
-            sprintf(text, spec[0] != 0 ? spec : "%d", event.getAlignment());
+            sprintf(text, formatOr(spec, "%d"), event.getAlignment());
             break;
         case 'f':
             if (event.getSourceFile() != 0 && *event.getSourceFile() != 0) {
@@ -1252,26 +1258,26 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
                     name = event.getSourceFile();
                 }
                 if (name != 0 && *name != 0) {
-                    sprintf(text, spec[0] != 0 ? spec : "%s", name);
+                    sprintf(text, formatOr(spec, "%s"), name);
                 }
             }
             break;
         case 'g':
             if (event.getGroup() != 0 && *event.getGroup() != 0) {
-                sprintf(text, spec[0] != 0 ? spec : "%s", event.getGroup());
+                sprintf(text, formatOr(spec, "%s"), event.getGroup());
             }
             break;
         case 'i':
-            sprintf(text, spec[0] != 0 ? spec : "%d", event.getOrdinal());
+            sprintf(text, formatOr(spec, "%d"), event.getOrdinal());
             break;
         case 'j':
             if (event.getTag() != 0 && *event.getTag() != 0) {
-                sprintf(text, spec[0] != 0 ? spec : "%s", event.getTag());
+                sprintf(text, formatOr(spec, "%s"), event.getTag());
             } else if (event.getCount() == 3) {
                 igRuntimeProfilerData data;
                 event.getRuntimeProfilerData(0, &data);
                 if (data._uiUserData != 0) {
-                    sprintf(text, spec[0] != 0 ? spec : "%d", data._uiUserData);
+                    sprintf(text, formatOr(spec, "%d"), data._uiUserData);
                 }
             }
             break;
@@ -1295,43 +1301,43 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
             case kCustom:
             default: kind = 'c'; break;
             }
-            sprintf(text, spec[0] != 0 ? spec : "%c", kind);
+            sprintf(text, formatOr(spec, "%c"), kind);
             break;
         }
         case 'l':
-            sprintf(text, spec[0] != 0 ? spec : "%d", event.getLine());
+            sprintf(text, formatOr(spec, "%d"), event.getLine());
             break;
         case 'm':
             if (event.getMemberName() != 0 && *event.getMemberName() != 0) {
-                sprintf(text, spec[0] != 0 ? spec : "%s", event.getMemberName());
+                sprintf(text, formatOr(spec, "%s"), event.getMemberName());
             }
             break;
         case 'n':
             if (event.getAnnotation() != 0 && *event.getAnnotation() != 0) {
-                sprintf(text, spec[0] != 0 ? spec : "%s", event.getAnnotation());
+                sprintf(text, formatOr(spec, "%s"), event.getAnnotation());
             }
             break;
         case 'o':
             if (event.getClassName() != 0 && *event.getClassName() != 0) {
-                sprintf(text, spec[0] != 0 ? spec : "%s", event.getClassName());
+                sprintf(text, formatOr(spec, "%s"), event.getClassName());
             }
             break;
         case 'p':
             if (event.getSourceFile() != 0 && *event.getSourceFile() != 0) {
-                sprintf(text, spec[0] != 0 ? spec : "%s", event.getSourceFile());
+                sprintf(text, formatOr(spec, "%s"), event.getSourceFile());
             }
             break;
         case 'q':
             if (event.getPoolName() != 0 && *event.getPoolName() != 0) {
-                sprintf(text, spec[0] != 0 ? spec : "%s", event.getPoolName());
+                sprintf(text, formatOr(spec, "%s"), event.getPoolName());
             }
             break;
         case 'r': {
             igCallStack frame = event.getCallStack();
             if (frame != 0) {
                 while (*frame != 0) {
-                    ConvertAddressToString(*frame, frameFormat, function, 255);
-                    sprintf(text, spec[0] != 0 ? spec : "%s", function);
+                    ConvertAddressToString(*frame, frameFormat, function, sizeof(function) - 1);
+                    sprintf(text, formatOr(spec, "%s"), function);
                     frame++;
                     if (*frame != 0) {
                         if (spec[0] == 0) {
@@ -1343,10 +1349,7 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
                         buffer[maxLen - 1] = 0;
                     }
                     text[0] = 0;
-                    if (strncmp(function, "main", 4) == 0) {
-                        break;
-                    }
-                    if (strstr(function, " main") != 0) {
+                    if (strncmp(function, "main", 4) == 0 || strstr(function, " main") != 0) {
                         break;
                     }
                 }
@@ -1354,14 +1357,14 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
             break;
         }
         case 's':
-            sprintf(text, spec[0] != 0 ? spec : "0x%06x", event.getSize());
+            sprintf(text, formatOr(spec, "0x%06x"), event.getSize());
             break;
         case 't': {
             const char *name = getEventTypeName(event.getEventType());
             if (name == 0) {
                 name = "(Unknown)";
             }
-            sprintf(text, spec[0] != 0 ? spec : "%s", name);
+            sprintf(text, formatOr(spec, "%s"), name);
             break;
         }
         case 'u':
@@ -1370,25 +1373,25 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
                 if (name == 0) {
                     name = "(Unknown)";
                 }
-                sprintf(text, spec[0] != 0 ? spec : "%s", name);
+                sprintf(text, formatOr(spec, "%s"), name);
             }
             break;
         case 'v':
             if (event.getMarkerIndex() != 0) {
-                sprintf(text, spec[0] != 0 ? spec : "%d", event.getMarkerIndex());
+                sprintf(text, formatOr(spec, "%d"), event.getMarkerIndex());
             } else if (event.getCount() == 3) {
                 igRuntimeProfilerData data;
                 event.getRuntimeProfilerData(0, &data);
-                sprintf(text, spec[0] != 0 ? spec : "%d", data._uiID);
+                sprintf(text, formatOr(spec, "%d"), data._uiID);
             }
             break;
         case 'w':
             if (event.getMarkerLabel() != 0) {
-                sprintf(text, spec[0] != 0 ? spec : "%s", event.getMarkerLabel());
+                sprintf(text, formatOr(spec, "%s"), event.getMarkerLabel());
             } else if (event.getCount() == 3) {
                 igRuntimeProfilerData data;
                 event.getRuntimeProfilerData(0, &data);
-                sprintf(text, spec[0] != 0 ? spec : "%u", data._uiTimeStamp);
+                sprintf(text, formatOr(spec, "%u"), data._uiTimeStamp);
             }
             break;
         case 'x':
@@ -1397,22 +1400,22 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
                 if (name == 0) {
                     name = "(Unknown)";
                 }
-                sprintf(text, spec[0] != 0 ? spec : "%s", name);
+                sprintf(text, formatOr(spec, "%s"), name);
             }
             break;
         case 'y':
             if (event.getNotificationCode() != 0) {
                 const char *name = getNotificationCodeName(event.getNotificationCode());
                 if (name != 0) {
-                    sprintf(text, spec[0] != 0 ? spec : "%s", name);
+                    sprintf(text, formatOr(spec, "%s"), name);
                 } else {
-                    sprintf(text, spec[0] != 0 ? spec : "%d", event.getNotificationCode());
+                    sprintf(text, formatOr(spec, "%d"), event.getNotificationCode());
                 }
             }
             break;
         case 'z':
             if (event.getNotificationMessage() != 0) {
-                sprintf(text, spec[0] != 0 ? spec : "%s", event.getNotificationMessage());
+                sprintf(text, formatOr(spec, "%s"), event.getNotificationMessage());
             }
             break;
         case '\\':
@@ -1519,7 +1522,7 @@ igResult igEventTracker::ConvertAddressToString(igCodeAddress address, const cha
     char sourceFileName[256];
     int symbolOffset;
     int sourceLine;
-    igResult result = ConvertAddressToComponents(address, symbolName, 255, symbolOffset, sourceFileName, 255, sourceLine);
+    igResult result = ConvertAddressToComponents(address, symbolName, sizeof(symbolName) - 1, symbolOffset, sourceFileName, sizeof(sourceFileName) - 1, sourceLine);
     _callStackTracer->FormatLocationString(address, symbolName, symbolOffset, sourceFileName, sourceLine, format, output, maxLength);
     return result;
 }
@@ -1638,7 +1641,7 @@ void igEventTracker::primeLocationTable()
     if (callStack != 0) {
         for (i = 0; i < count; i++) {
             while (*callStack != 0) {
-                ConvertAddressToComponents(*callStack, symbolName, 255, symbolOffset, sourceFileName, 255, sourceLine);
+                ConvertAddressToComponents(*callStack, symbolName, sizeof(symbolName) - 1, symbolOffset, sourceFileName, sizeof(sourceFileName) - 1, sourceLine);
                 callStack++;
             }
             callStack++;
@@ -1704,9 +1707,9 @@ void igEventTracker::userResetFields(bool resetPersistent)
 {
     int i;
     _eventTag[0] = 0;
-    _eventTag[255] = 0;
+    _eventTag[sizeof(_eventTag) - 1] = 0;
     _eventClassName[0] = 0;
-    _eventClassName[255] = 0;
+    _eventClassName[sizeof(_eventClassName) - 1] = 0;
     if (ArkCore != 0) {
         _eventTypeFilterFlags = ArkCore->getEventTrackerEventTypeFilter();
         _markerTypeFilterFlags = ArkCore->getEventTrackerMarkerTypeFilter();
@@ -1716,6 +1719,7 @@ void igEventTracker::userResetFields(bool resetPersistent)
     _names->setCapacity(0x1000);
     _names->setHashCapacity(0x100);
     _names->activate();
+    /* -1 everywhere: no name yet */
     memset(_eventFormatOffsets, 0xFF, sizeof(_eventFormatOffsets));
     memset(_eventTypeNameOffsets, 0xFF, sizeof(_eventTypeNameOffsets));
     memset(_markerTypeNameOffsets, 0xFF, sizeof(_markerTypeNameOffsets));

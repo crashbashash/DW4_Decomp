@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Bec {
-/* A list of devices to choose from, showing only the kinds that are asked for. 116 bytes. */
+/* The devices in the folder or in the bank, to choose from. Kinds that are not asked for are grey. 116 bytes. */
 class beNDMWStatusCtrlD0 : public beNDMWListCtrl {
 public:
     bool _isBankFolder;                            /* +96 */

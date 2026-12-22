@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 12 bytes */
+/* Keeps fields of several models equal: a change of one goes to the others. 12 bytes. */
 class igFieldSynchronizer : public igObject {
 public:
     igSmartPointer<igFieldChangeViewList> _views;  /* +8 */

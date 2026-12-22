@@ -265,7 +265,8 @@ bool igDriverDatabase::readLine(igFile *file, char *buffer, int bufferLength)
     return length > 0 || character != -1;
 }
 
-/* The same from text in memory, moving `*dbBuffer` past the line. */
+/* The same from text in memory, moving `*dbBuffer` past the line. A bug of the original: past the end too, so after a last
+ * line without a line break it reads on behind the text. */
 bool igDriverDatabase::readLine(const char **dbBuffer, char *buffer, int bufferLength)
 {
     int length = 0;
@@ -378,7 +379,7 @@ void igDriverDatabase::applyToken(Token *token, igRegistry *destination, int def
     }
 }
 
-/* Write each key/value pair into the registry section, creating the key first. */
+/* Writes each key/value pair into the registry section. What the key held before is read first and not used. */
 void igDriverDatabase::applyAssignments(AssignmentList *assignments, igRegistry *destination, int defaultSectionHandle)
 {
     igSmartPointer<igStringObj> present = igStringObj::_instantiateRefFromPool(getMemoryPool());

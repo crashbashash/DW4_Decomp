@@ -12,8 +12,8 @@
 
 namespace Gap {
 namespace Bec {
-/* What the players share on the load screens: whose turn it is on the memory card, what was read from it, and the
- * kind of console. 72 bytes. */
+/* The memory card work the players share on the load screens: whose turn it is, its steps from check to write, and
+ * what was read. 72 bytes. */
 class beNDMWLoadCtrl2CommonIntf : public beBaseInfoData {
 public:
     beMessenger *_messenger;                       /* +16 */

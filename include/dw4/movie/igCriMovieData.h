@@ -8,7 +8,7 @@ struct AdxtObj;
 struct MwsfdPly;
 
 namespace Gap {
-/* 28 bytes */
+/* The player and the buffers of one Sofdec movie. 28 bytes. */
 class igCriMovieData : public igObject {
 public:
     typedef bool (*igMacroFunction)(igMovieInfo *mi, const unsigned int *image);

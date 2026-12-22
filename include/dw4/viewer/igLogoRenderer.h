@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 40 bytes */
+/* For the engine's logo at the start; in this build it draws nothing. 40 bytes. */
 class igLogoRenderer : public igRenderer {
 public:
     char _pad12[4];

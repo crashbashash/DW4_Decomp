@@ -97,15 +97,15 @@ void igPsx2ImageConvert::swapRGBA3328(unsigned char *pixels, int count, unsigned
 
 bool igPsx2Image::toggleComponentOrder()
 {
-    bool r = true;
+    bool toggled = true;
     if (_order == IG_GFX_IMAGE_ORDER_DEFAULT) {
         _order = IG_GFX_IMAGE_ORDER_PSX2;
     } else if (_order == IG_GFX_IMAGE_ORDER_PSX2) {
         _order = IG_GFX_IMAGE_ORDER_DEFAULT;
     } else {
-        r = false;
+        toggled = false;
     }
-    return r;
+    return toggled;
 }
 
 /* The empty cases, a format converted to itself and a format with no conversion, are in retail's switch tables. */
@@ -219,6 +219,12 @@ igImageConvert::conversionFn *igPsx2ImageConvert::getPackConversionFn(IG_GFX_IMA
     }
 }
 
+/* The functions below convert `nSample` pixels; `misc` is the palette of an indexed source, or a single alpha for a
+ * source without one.
+ *
+ * Pixels of 16 bits have red in the lowest bits: 5551 five bits a colour and alpha on top, 565 six for green, 4444 four
+ * bits each. Those of 24 and 32 bits have a byte a component, red first. The 32-bit ones have the GS's alpha, where 128
+ * is 1: an alpha of 255 is halved, rounded up, and going to 5551 and 4444 it is doubled again. */
 static inline int ClampIndex(int index, int last)
 {
     if (index >= last) {
@@ -290,7 +296,7 @@ void igPsx2ImageConvert::rgb_888_To_rgba_8888(unsigned char *dest, const unsigne
     const unsigned char *alphaSrc = (const unsigned char *)misc;
     unsigned int *dst = (unsigned int *)dest + nSample - 1;
     const unsigned char *src = source + nSample * 3 - 3;
-    unsigned int alpha = 0x80000000;
+    unsigned int alpha = 0x80000000;     /* opaque */
 
     if (alphaSrc) {
         alpha = ((unsigned int)*alphaSrc >> 1) + (*alphaSrc & 1);
@@ -422,6 +428,8 @@ void igPsx2ImageConvert::la_88_To_pal_8(unsigned char *dest, const unsigned char
     }
 }
 
+/* An index of four bits, the two highest of the alpha above the two highest of the intensity; two pixels a byte, the
+ * first one in the upper half. */
 void igPsx2ImageConvert::la_88_To_pal_4(unsigned char *dest, const unsigned char *source, int nSample, void *misc)
 {
     unsigned char *dst = dest;
@@ -439,6 +447,7 @@ void igPsx2ImageConvert::la_44_To_pal_8(unsigned char *dest, const unsigned char
     memcpy(dest, source, nSample);
 }
 
+/* The same from four bits each. */
 void igPsx2ImageConvert::la_44_To_pal_4(unsigned char *dest, const unsigned char *source, int nSample, void *misc) {
     unsigned char *dst = dest;
     const unsigned char *src = source;

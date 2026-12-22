@@ -121,8 +121,12 @@ def main():
     for a, length in strings.items():
         if a < FILE_HI:
             text[a - DATA_LO:min(a + length, FILE_HI) - DATA_LO] = b"\1" * (min(a + length, FILE_HI) - a)
+    # the exception tables hold code offsets, two to a word, and functions: no pointer to a datum
+    tables = range(datamap.SECTIONS["exception"], datamap.SECTIONS["exceptix"])
     pointed = set()
     for va in range(DATA_LO, FILE_HI, 4):
+        if va in tables:
+            continue
         target = word(va)
         if (DATA_LO <= target < datamap.IMG_HI and (target % 4 == 0 or target in strings)
                 and not any(text[va - DATA_LO:va + 4 - DATA_LO])):

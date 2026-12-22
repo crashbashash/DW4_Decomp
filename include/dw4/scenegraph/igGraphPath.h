@@ -11,7 +11,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 28 bytes */
+/* The way from a root down to a node. It gives the matrix of the transforms along it. 28 bytes. */
 class igGraphPath : public igObject {
 public:
     igSmartPointer<igNodeList> _path;              /* +8 */

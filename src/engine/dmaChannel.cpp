@@ -348,10 +348,21 @@ void p2InitDmaChannel(int channel) {
     EnableDmac(channel);
 }
 
-/* Creates the wait semaphores, sets the pool sizes and brings up VIF1, GIF and (when it has packets)
+/* A packet's size where nobody has chosen one, and what is kept back at its end, in quadwords. */
+#define P2_VIF0_PACKET_SIZE 256
+#define P2_VIF1_PACKET_SIZE 2048
+#define P2_GIF_PACKET_SIZE 256
+#define P2_VIF0_PACKET_RESERVE 64
+#define P2_VIF1_PACKET_RESERVE 320
+#define P2_GIF_PACKET_RESERVE 96
+
+/* The signals p2DmaWaitSema can hold. */
+#define P2_DMA_WAIT_SIGNALS 50
+
+/* Creates the wait semaphores, sets the packet sizes and brings up VIF1, GIF and (when it has packets)
  * VIF0, then enables the DMAC. */
 void p2InitDmaChannels(void) {
-    struct SemaParam wait = { 0, 50, 1, 3, 0, 0 };
+    struct SemaParam wait = { 0, P2_DMA_WAIT_SIGNALS, 1, 3, 0, 0 };
     struct SemaParam lock = { 0, 1, 0, 3, 0, 0 };
 
     if (p2FirstOpen != 0) {
@@ -360,16 +371,16 @@ void p2InitDmaChannels(void) {
         p2DmaFreePacketSema[P2_DMA_VIF1] = CreateSema(&lock);
         p2DmaFreePacketSema[P2_DMA_GIF] = CreateSema(&lock);
     }
-    p2DmaPacketSizes[P2_DMA_VIF0].reserve = 64;
-    p2DmaPacketSizes[P2_DMA_VIF1].reserve = 320;
-    p2DmaPacketSizes[P2_DMA_GIF].reserve = 96;
+    p2DmaPacketSizes[P2_DMA_VIF0].reserve = P2_VIF0_PACKET_RESERVE;
+    p2DmaPacketSizes[P2_DMA_VIF1].reserve = P2_VIF1_PACKET_RESERVE;
+    p2DmaPacketSizes[P2_DMA_GIF].reserve = P2_GIF_PACKET_RESERVE;
     p2StoreImagePending = 0;
     p2DmaWaitingForPacket[P2_DMA_VIF0] = 0;
     p2DmaWaitingForPacket[P2_DMA_VIF1] = 0;
     p2DmaWaitingForPacket[P2_DMA_GIF] = 0;
-    if (p2DmaPacketSizes[P2_DMA_VIF0].size == -1) p2DmaPacketSizes[P2_DMA_VIF0].size = 256;
-    if (p2DmaPacketSizes[P2_DMA_VIF1].size == -1) p2DmaPacketSizes[P2_DMA_VIF1].size = 2048;
-    if (p2DmaPacketSizes[P2_DMA_GIF].size == -1) p2DmaPacketSizes[P2_DMA_GIF].size = 256;
+    if (p2DmaPacketSizes[P2_DMA_VIF0].size == -1) p2DmaPacketSizes[P2_DMA_VIF0].size = P2_VIF0_PACKET_SIZE;
+    if (p2DmaPacketSizes[P2_DMA_VIF1].size == -1) p2DmaPacketSizes[P2_DMA_VIF1].size = P2_VIF1_PACKET_SIZE;
+    if (p2DmaPacketSizes[P2_DMA_GIF].size == -1) p2DmaPacketSizes[P2_DMA_GIF].size = P2_GIF_PACKET_SIZE;
     p2InitDmaPredicatePool();
     p2InitDmaCompletionPool();
     p2InitDmaChannel(P2_DMA_VIF1);
@@ -724,7 +735,8 @@ static void p2WaitDmaCondition(void)
 #define D_STAT ((unsigned int *)0x1000e010)
 #define D_PCR ((unsigned int *)0x1000e020)
 
-/* GIF_STAT with every busy bit clear: only the two reserved bits read as set */
+/* GIF_STAT when nothing is on its way: no path busy or waiting and the FIFO empty. The two bits that are set say that
+ * PATH3 is masked by VIF1 and gives way to the others between its packets, as the renderer has it. */
 #define GIF_STAT_IDLE_MASK 0x1F001FE6
 #define GIF_STAT_IDLE 6
 /* VIF1_STAT: the quadwords in the FIFO, and the bit that turns it round to read from the GS */
@@ -732,11 +744,17 @@ static void p2WaitDmaCondition(void)
 #define VIF1_STAT_FDR 0x800000
 
 #define P2_STORE_IMAGE_TIMEOUT 100000
+/* What one DMA transfer can count, and what is left of a number of quadwords when only whole eights are taken. */
 #define P2_STORE_IMAGE_MAX_QWC 0xFFFF
+#define P2_STORE_IMAGE_EIGHTS 0xFFF8
+#define P2_STORE_IMAGE_EIGHT 8
 
-/* Reads back the GS transfer a packet queued: VIF1 is turned round, channel 1 moves the image in up to
- * three pieces of at most 0xFFF8 quadwords, what is left is read from the VIF1 FIFO, and VIF1 is
- * turned back. */
+/* Reads back the GS transfer a packet queued. VIF1 and the bus are turned round, so that the GS writes to memory, and
+ * turned back at the end. DMA channel 1 moves the image in whole eights of quadwords, in up to three pieces, as it counts
+ * no more than 65,535 at once; the processor takes the quadwords left over from the VIF1 FIFO by hand. It runs both in
+ * and outside an interrupt handler, which take different kernel calls: `interrupts` is whether they are allowed now.
+ * A bug of the original: when the second piece is under 16 quadwords, `remaining` leaves `third` out. So the last quadwords
+ * of an image of up to 65,535 are never read, unless their number is a multiple of eight. */
 void p2StoreImage(p2DmaPacket *packet) {
     unsigned int status;
     p2StoreImageTarget *target;
@@ -748,6 +766,7 @@ void p2StoreImage(p2DmaPacket *packet) {
     int timeout = 0;
     target = &packet->storeImageTarget;
     *D_PCR = 1 << P2_DMA_VIF1;
+    /* the GS must be done with everything before */
     while ((*GIF_STAT & GIF_STAT_IDLE_MASK) != GIF_STAT_IDLE) {
         if (++timeout >= P2_STORE_IMAGE_TIMEOUT) {
             p2DebugBreak();
@@ -768,12 +787,12 @@ void p2StoreImage(p2DmaPacket *packet) {
         iFlushCache(0);
     }
     unsigned int remaining = target->qwc;
-    if (remaining >= 8) {
+    if (remaining >= P2_STORE_IMAGE_EIGHT) {
         remaining = remaining < P2_STORE_IMAGE_MAX_QWC ? remaining : P2_STORE_IMAGE_MAX_QWC;
-        int first = remaining & 0xFFF8;
+        int first = remaining & P2_STORE_IMAGE_EIGHTS;
         unsigned int size = target->qwc - first;
         size = size < P2_STORE_IMAGE_MAX_QWC ? size : P2_STORE_IMAGE_MAX_QWC;
-        int second = size & 0xFFF8;
+        int second = size & P2_STORE_IMAGE_EIGHTS;
         int third = target->qwc - (first + second);
         P2_IN_ORDER(
             *D1_QWC = first;
@@ -783,19 +802,19 @@ void p2StoreImage(p2DmaPacket *packet) {
         asm { sync }
         asm { sync.p }
         p2WaitDmaCondition();
-        if (second >= 16) {
+        if (second >= 2 * P2_STORE_IMAGE_EIGHT) {
             P2_IN_ORDER(
                 *D_STAT = 1 << P2_DMA_VIF1;
-                *D1_QWC = second & 0xFFF8;
+                *D1_QWC = second & P2_STORE_IMAGE_EIGHTS;
                 *D1_CHCR = CHCR_STR;
             )
             asm { sync }
             asm { sync.p }
             p2WaitDmaCondition();
-            if (third >= 16) {
+            if (third >= 2 * P2_STORE_IMAGE_EIGHT) {
                 P2_IN_ORDER(
                     *D_STAT = 1 << P2_DMA_VIF1;
-                    *D1_QWC = third & 0xFFF8;
+                    *D1_QWC = third & P2_STORE_IMAGE_EIGHTS;
                     *D1_CHCR = CHCR_STR;
                 )
                 asm { sync }
@@ -814,6 +833,8 @@ void p2StoreImage(p2DmaPacket *packet) {
     }
     while (remaining != 0) {
         int polls;
+
+        /* wait for a quadword, take it, and wait until the FIFO holds no more than is left */
 
         for (polls = 0; VIF1_STAT_FQC == 0; ) {
             if (++polls == P2_STORE_IMAGE_TIMEOUT) {
@@ -834,7 +855,7 @@ void p2StoreImage(p2DmaPacket *packet) {
     p2GsBusdir = 0;
     p2writeGSPrivRegister(GSPRIV_BUSDIR);
     *D_PCR = 0;
-    if (target->qwc >= 8) {
+    if (target->qwc >= P2_STORE_IMAGE_EIGHT) {
         *D_STAT = 1 << P2_DMA_VIF1;
     }
     if (interrupts) {

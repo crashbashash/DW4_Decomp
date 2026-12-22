@@ -6,7 +6,8 @@
 
 namespace Gap {
 namespace Opt {
-/* 32 bytes */
+/* An object that can use the library's services: optimisations, items, listeners, messages, locks and the log.
+ * 32 bytes. */
 class igInterfaced : public igObject {
 public:
     igOptInterface *_optInterface;                 /* +8 */

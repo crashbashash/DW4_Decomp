@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 160 bytes */
+/* Notes the matrices in force where it stands, each time it is drawn. 160 bytes. */
 class igTransformRecorder : public igGroup {
 public:
     igMatrix44f _m;                                /* +32 */

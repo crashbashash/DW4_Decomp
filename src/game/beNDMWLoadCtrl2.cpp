@@ -29,19 +29,17 @@
 #include "dw4/game/gameLimits.h"
 #include "dw4/game/padBits.h"
 #include "dw4/game/ndmw/loadMessages.h"
+#include "dw4/game/ndmw/itemKind.h"
+#include "dw4/game/ndmw/playerLists.h"
 #include "dw4/game/ndmw/beNDMWLoadCtrl2.h"
-#include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/be.h"
 #include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/game/ndmw/beNDMWLoadSavePlWork.h"
 #include "dw4/game/beMemoryPool.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/core/igMemoryPoolHandles.h"
-#include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include <string.h>
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igTDataList.h"
 #include "dw4/game/stateSteps.h"
 
 /* One text line of a load-screen message: the text-control line it fills and the font it uses. */
@@ -246,32 +244,36 @@ const char *g_loadFontNames[4][20] = {
 };
 }
 
+/* The first word of a name whose letters behind it are unicode; an older save has the name in Shift-JIS instead. */
+enum { NAME_IS_UNICODE = 0xFFFF };
+
 /* A Digimon's save block: the data block of a beNDMWDegiData, one record per property of the
- * save. playerName[0] is 0xFFFF once the name has been converted to unicode. */
+ * save. Items are packed into one word each, and the places of the equipment
+ * (powerSocket to subSlot) are indices into deviceFolder; -1 is an empty place. */
 struct DegiSaveRecord {
     bool isUse; char pad1[3];
     int unique;
     char digimonName[32];
     unsigned short playerName[16];
     int level, hp, maxHp, mp, maxMp, xdata, bit;
-    int deviceFolder[36];
-    int diskFolder[12];
-    bool cardList[50]; char pad294[2];
-    int bankDevice[96];
+    int deviceFolder[MAX_DEVICES];
+    int diskFolder[DISK_COUNT];
+    bool cardList[CARD_COUNT]; char pad294[2];
+    int bankDevice[BANK_DEVICE_CAPACITY];
     int bankBit;
-    int powerSocket[3];
-    int powerPocket[5];
+    int powerSocket[POWER_SOCKET_COUNT];
+    int powerPocket[POCKET_COUNT];
     int mainSlot;
-    int mainPocket[5];
+    int mainPocket[POCKET_COUNT];
     int subSlot;
-    bool baseFlag[1024];
-    bool baseFlagFolder[12];
-    int baseCounter[16];
-    bool baseIsUse[16];
-    int baseLevel[16];
-    int baseExp[16];
-    int baseSkill[144];
-    int baseUpcnt[176];
+    bool baseFlag[STORY_FLAG_COUNT];
+    bool baseFlagFolder[KEY_ITEM_COUNT];
+    int baseCounter[STORY_COUNTER_COUNT];
+    bool baseIsUse[SPECIES_COUNT];
+    int baseLevel[SPECIES_COUNT];
+    int baseExp[SPECIES_COUNT];
+    int baseSkill[SPECIES_COUNT * SKILL_COUNT];
+    int baseUpcnt[SPECIES_COUNT * UPCNT_COUNT];
 };
 
 
@@ -280,31 +282,32 @@ namespace Bec {
 
 void beNDMWLoadIntf2TextOrder::configure(const char *line, const char *font, const char *text, int align, int color) {
     switch (align) {
-    case 0:
+    case TEXT_LEFT:
         sendCell(this, line, font, "LEFT", "ALIGN");
         break;
-    case 1:
+    case TEXT_CENTER:
         sendCell(this, line, font, "CENTER", "ALIGN");
         break;
-    case 2:
+    case TEXT_RIGHT:
         sendCell(this, line, font, "RIGHT", "ALIGN");
         break;
     }
     switch (color) {
-    case 0:
+    case TEXT_COLOR_DEFAULT:
         sendCell(this, line, font, "DEFAULTCOLOR");
         break;
-    case 1:
+    case TEXT_COLOR_CANCEL:
         sendCell(this, line, font, "CANCELCOLOR");
         break;
-    case 2:
+    case TEXT_COLOR_KEEP:
         break;
     }
     sendCell(this, line, font, text, "TEXTSET");
     sendCell(this, line, font, "SET", "SWITCH");
 }
 
-void beNDMWLoadIntf2TextOrder::publishLine(const char *line, const char *font) {
+/* Takes a line off the screen. */
+void beNDMWLoadIntf2TextOrder::clearLine(const char *line, const char *font) {
     sendCell(this, line, font, "CLR", "SWITCH");
 }
 
@@ -313,7 +316,7 @@ void beNDMWLoadIntf2TextOrder::configureFont(const char *line, int player, int f
 }
 
 void beNDMWLoadIntf2TextOrder::clearFont(const char *line, int player, int fontIndex) {
-    publishLine(line, g_loadFontNames[player][fontIndex]);
+    clearLine(line, g_loadFontNames[player][fontIndex]);
 }
 
 /* Shows the message at `index` of the table: its call number and the text script of its group. */
@@ -332,6 +335,8 @@ inline void beNDMWLoadIntf2TextOrder::callText(int index, int group) {
     }
 }
 
+/* Shows a message: clears its lines and runs the script that writes its text; `withFollowUp` also shows the one after it when
+ * the table says that it belongs to it. */
 void beNDMWLoadIntf2TextOrder::publishIdLines(int messageId, int withFollowUp) {
     int index = -1;
     int entry = 0;
@@ -346,7 +351,7 @@ void beNDMWLoadIntf2TextOrder::publishIdLines(int messageId, int withFollowUp) {
         LoadMessageLine *line = g_loadMessageTable[index].lines;
         for (;;) {
             if (line->line == 0) break;
-            publishLine(line->line, g_loadFontNames[line->player][line->fontIndex]);
+            clearLine(line->line, g_loadFontNames[line->player][line->fontIndex]);
             line++;
         }
         callText(index, messageId & CARD_MSG_SET_MASK);
@@ -356,7 +361,8 @@ void beNDMWLoadIntf2TextOrder::publishIdLines(int messageId, int withFollowUp) {
     }
 }
 
-void beNDMWLoadIntf2TextOrder::publishLineListOnly(int messageId) {
+/* Clears the lines of a message. */
+void beNDMWLoadIntf2TextOrder::clearIdLines(int messageId) {
     int index = 0;
     LoadMessage *message = g_loadMessageTable;
     for (;;) {
@@ -368,27 +374,28 @@ void beNDMWLoadIntf2TextOrder::publishLineListOnly(int messageId) {
         LoadMessageLine *line = g_loadMessageTable[index].lines;
         for (;;) {
             if (line->line == 0) break;
-            publishLine(line->line, g_loadFontNames[line->player][line->fontIndex]);
+            clearLine(line->line, g_loadFontNames[line->player][line->fontIndex]);
             line++;
         }
     }
 }
 
+/* Writes a text of unicode letters into a cell; a letter the font does not have becomes a question mark. */
 void beNDMWLoadIntf2TextOrder::configureUnicode(const char *line, int player, int fontIndex, beUnicodeObj *unicodeText, int align, int color) {
 
     _messenger->selectGroup("TEXTCTL");
     _messenger->appendObject(unicodeText);
-    _messenger->appendInt(0x3F);
+    _messenger->appendInt('?');
     _messenger->dispatchSelected("REPLACEUNKNOWN");
     const char *font = g_loadFontNames[player][fontIndex];
     switch (align) {
-    case 0:
+    case TEXT_LEFT:
         sendCell(this, line, font, "LEFT", "ALIGN");
         break;
-    case 1:
+    case TEXT_CENTER:
         sendCell(this, line, font, "CENTER", "ALIGN");
         break;
-    case 2:
+    case TEXT_RIGHT:
         sendCell(this, line, font, "RIGHT", "ALIGN");
         break;
     }
@@ -399,32 +406,45 @@ void beNDMWLoadIntf2TextOrder::configureUnicode(const char *line, int player, in
     _messenger->dispatchSelected("TEXTSET");
     sendCell(this, line, font, "SET", "SWITCH");
     switch (color) {
-    case 0:
+    case TEXT_COLOR_DEFAULT:
         sendCell(this, line, font, "DEFAULTCOLOR");
         return;
-    case 1:
+    case TEXT_COLOR_CANCEL:
         sendCell(this, line, font, "CANCELCOLOR");
-    case 2:
+    case TEXT_COLOR_KEEP:
         ;
     }
 }
 
+/* What the message window waits for: one of two answers, or the button to read on. The mark on the answer moves and is
+ * confirmed by sequences of the window's model; the window takes no input before each has played. */
+enum MesKind { MES_QUESTION, MES_READ_ON };
+enum QuestionStep { QUESTION_OPEN, QUESTION_INPUT, QUESTION_MOVE_UP, QUESTION_MOVE_DOWN, QUESTION_DECIDE };
+enum ReadOnStep { READ_ON_OPEN, READ_ON_INPUT, READ_ON_DECIDE };
+
+/* Plays a sequence of the message window. */
+static inline void playWindow(beNDMWLoadIntf2MesWin *window, const char *sequence) {
+    window->_messenger->sendNamed("MODELCTRL", "j_chrselmesswin", window->_ramNo, sequence);
+}
+
+/* A frame of the message window: the answer or the button, unless a system message ("Please wait") is up, and then the text
+ * that was asked for since the last frame. An answer empties the window, sets _isSelect and leaves its number in _curPoint. */
 void beNDMWLoadIntf2MesWin::update() {
     if (_isWinOpen == 1) {
         if (_isSystemMes != 1) {
             if (_isCtrl == 1) {
                 switch (_kindCtrl) {
-                case 0:
+                case MES_QUESTION:
                     switch (_statCtrl) {
-                    case 0:
+                    case QUESTION_OPEN:
                         if (_curPoint == 0) {
-                            _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_LINESL00");
+                            playWindow(this, "SQ_LINESL00");
                         } else {
-                            _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_LINESL01");
+                            playWindow(this, "SQ_LINESL01");
                         }
-                        _statCtrl = _statCtrl + 1;
+                        _statCtrl++;
                         break;
-                    case 1: {
+                    case QUESTION_INPUT: {
                         bePadData *pad = _padManager->getPadForPlayer(_ramNo);
                         int trigger = pad->_trigger;
                         int repeat = pad->_repeat;
@@ -436,32 +456,32 @@ void beNDMWLoadIntf2MesWin::update() {
                         if (up) {
                             if (_curPoint == 1) {
                                 _curPoint = 0;
-                                _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_LINEUP00");
-                                _statCtrl = 2;
+                                playWindow(this, "SQ_LINEUP00");
+                                _statCtrl = QUESTION_MOVE_UP;
                             }
                         } else if (down) {
                             if (_curPoint == 0) {
                                 _curPoint = 1;
-                                _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_LINEDW01");
-                                _statCtrl = 3;
+                                playWindow(this, "SQ_LINEDW01");
+                                _statCtrl = QUESTION_MOVE_DOWN;
                             }
                         } else if (trigger & PAD_CROSS) {
                             if (_curPoint == 0) {
-                                _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_LINEON00");
+                                playWindow(this, "SQ_LINEON00");
                             } else {
-                                _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_LINEON01");
+                                playWindow(this, "SQ_LINEON01");
                             }
-                            _statCtrl = 4;
+                            _statCtrl = QUESTION_DECIDE;
                         }
                         break;
                     }
-                    case 2:
-                        if (isSequencePlaying(_ramNo, "j_chrselmesswin", "SQ_LINEUP00") == 0) _statCtrl = 1;
+                    case QUESTION_MOVE_UP:
+                        if (isSequencePlaying(_ramNo, "j_chrselmesswin", "SQ_LINEUP00") == 0) _statCtrl = QUESTION_INPUT;
                         break;
-                    case 3:
-                        if (isSequencePlaying(_ramNo, "j_chrselmesswin", "SQ_LINEDW01") == 0) _statCtrl = 1;
+                    case QUESTION_MOVE_DOWN:
+                        if (isSequencePlaying(_ramNo, "j_chrselmesswin", "SQ_LINEDW01") == 0) _statCtrl = QUESTION_INPUT;
                         break;
-                    case 4:
+                    case QUESTION_DECIDE:
                         if (_curPoint == 0) {
                             if (isSequencePlaying(_ramNo, "j_chrselmesswin", "SQ_LINEON00") == 0) {
                                 requestMesErase();
@@ -476,19 +496,19 @@ void beNDMWLoadIntf2MesWin::update() {
                         break;
                     }
                     break;
-                case 1:
+                case MES_READ_ON:
                     switch (_statCtrl) {
-                    case 0:
-                        _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_NEXTSL00");
-                        _statCtrl = _statCtrl + 1;
+                    case READ_ON_OPEN:
+                        playWindow(this, "SQ_NEXTSL00");
+                        _statCtrl++;
                         break;
-                    case 1:
+                    case READ_ON_INPUT:
                         if (_padManager->getPadForPlayer(_ramNo)->_trigger & PAD_CROSS) {
-                            _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_NEXTON00");
-                            _statCtrl = _statCtrl + 1;
+                            playWindow(this, "SQ_NEXTON00");
+                            _statCtrl++;
                         }
                         break;
-                    case 2:
+                    case READ_ON_DECIDE:
                         if (isSequencePlaying(_ramNo, "j_chrselmesswin", "SQ_NEXTON00") == 0) {
                             requestMesErase();
                             _isSelect = 1;
@@ -502,8 +522,8 @@ void beNDMWLoadIntf2MesWin::update() {
         } else {
             switch (_sysStat) {
             case 0:
-                _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_WAIT");
-                _sysStat = _sysStat + 1;
+                playWindow(this, "SQ_WAIT");
+                _sysStat++;
                 break;
             case 1:
                 break;
@@ -516,6 +536,7 @@ void beNDMWLoadIntf2MesWin::update() {
                 _isDisp = 1;
                 _textOrder->publishIdLines(_mesNo, 1);
             } else {
+                /* the four lines of the text and the two of the answers */
                 int line;
                 for (line = 0; line < 4; line++) {
                     _textOrder->clearFont("CHRSELFONT06", _ramNo, line);
@@ -567,7 +588,7 @@ void beNDMWLoadIntf2MesWin::requestQuestion(int messageNo, int cursor) {
     _mesNo = messageNo;
     _curPoint = cursor;
     _statCtrl = 0;
-    _kindCtrl = 0;
+    _kindCtrl = MES_QUESTION;
 }
 
 void beNDMWLoadIntf2MesWin::requestPrompt(int messageNo) {
@@ -575,7 +596,7 @@ void beNDMWLoadIntf2MesWin::requestPrompt(int messageNo) {
     _isCtrl = 1;
     _mesNo = messageNo;
     _statCtrl = 0;
-    _kindCtrl = 1;
+    _kindCtrl = MES_READ_ON;
 }
 
 void beNDMWLoadIntf2MesWin::cancel() {
@@ -612,10 +633,10 @@ void beNDMWLoadIntf2MesWin::endSystemMessage() {
     if (_isDisp == 1) {
         if (_isCtrl == 1) {
             switch (_kindCtrl) {
-            case 0:
+            case MES_QUESTION:
                 requestQuestion(_mesNo, _curPoint);
                 return;
-            case 1:
+            case MES_READ_ON:
                 requestPrompt(_mesNo);
                 return;
             }
@@ -832,6 +853,10 @@ int beNDMWLoadCtrl2CommonIntf::stepCreateSaveFile(int player, beNDMWLoadIntf2Mes
     return result;
 }
 
+/* Reads the card's four save areas into a record of their own, shared by all players who use the card; `player` is its first
+ * user. Names of older saves are turned into unicode. Like all step functions it keeps its step in the player's work record,
+ * at the level `depth`, and says each frame whether it is still running, done or has failed. */
+enum { READ_REQUEST, READ_WAIT };
 int beNDMWLoadCtrl2CommonIntf::stepReadMedia(int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int depth) {
     unsigned short *unicodeText;
 
@@ -839,17 +864,17 @@ int beNDMWLoadCtrl2CommonIntf::stepReadMedia(int player, beNDMWLoadIntf2MesWin *
     int state = stageLevel(this, player, depth);
     int charIndex;
     switch (state) {
-    case 0:
+    case READ_REQUEST:
         _mcUtilCtrl->request(CARD_REQUEST_READ, slot);
         state++;
         break;
-    case 1:
+    case READ_WAIT:
         if (_mcUtilCtrl->_isResult == 1) {
             switch (_mcUtilCtrl->_result) {
             case MC_RESULT_OK: {
                 result = STEP_DONE;
                 igSmartPointer<beNDMWLoadSlotPlayer> slotPlayer = beNDMWLoadSlotPlayer::_instantiateRefFromPool(userPool(this));
-                for (int i = 0; i < 4; i++) {
+                for (int i = 0; i < SAVE_AREAS; i++) {
                     igSmartPointer<beNDMWDegiData> degi = beNDMWDegiData::_instantiateRefFromPool(userPool(this));
                     slotPlayer->_saveDataList->append(degi);
                 }
@@ -857,23 +882,23 @@ int beNDMWLoadCtrl2CommonIntf::stepReadMedia(int player, beNDMWLoadIntf2MesWin *
                 slotPlayer->_connectNO = slot;
                 slotPlayer->_accessPlList->append(player);
                 _slotSaveData->append(slotPlayer);
-                for (int j = 0; j < 4; j++) {
+                for (int j = 0; j < SAVE_AREAS; j++) {
                     igSmartPointer<beNDMWDegiData> degi(slotPlayer->_saveDataList->get(j));
-                    if (degi->_isUse == 1 && degi->_dmNameUni[0] != 0xFFFF) {
-                        unsigned short *digimonName = (unsigned short *)(const char *)degi->_dmName;
+                    if (degi->_isUse == 1 && degi->_dmNameUni[0] != NAME_IS_UNICODE) {
+                        const char *playerName = degi->_dmName;
                         beFont *font = (beFont *)_insight->getManagerByType(beFont::getClassMeta());
-                        igSmartPointer<beUnicodeObj> str(font->convertToUnicode((const char *)digimonName));
+                        igSmartPointer<beUnicodeObj> str(font->convertToUnicode(playerName));
                         unicodeText = str->_buffer;
                         for (charIndex = 0; ; ) {
                             degi->_dmNameUni[charIndex + 1] = unicodeText[charIndex];
                             if (unicodeText[charIndex] == 0) break;
                             charIndex++;
-                            if (charIndex >= 8) break;
+                            if (charIndex >= NAME_LENGTH) break;
                         }
-                        for (; charIndex < 8; charIndex++) {
+                        for (; charIndex < NAME_LENGTH; charIndex++) {
                             degi->_dmNameUni[charIndex + 1] = 0;
                         }
-                        degi->_dmNameUni[0] = 0xFFFF;
+                        degi->_dmNameUni[0] = NAME_IS_UNICODE;
                     }
                 }
                 _flagWork->get(player)->_haveSaveData = slotPlayer.p;
@@ -943,13 +968,18 @@ int beNDMWLoadCtrl2CommonIntf::stepFormatMemoryCard(int player, beNDMWLoadIntf2M
     return result;
 }
 
+/* The frames in which a waiting player's screens still run under "Please wait", so that what moves comes to rest; then they
+ * stand still. More when a player gets the turn, fewer, unless a count is running, for an access to the card. */
+enum { TURN_WAIT_FRAMES = 60, ACCESS_WAIT_FRAMES = 10 };
+
+/* Gives the turn to one player: he goes on with his screens, the others wait. */
 void beNDMWLoadCtrl2CommonIntf::giveCtrlTo(int player) {
     beNDMWLoadSavePlWork *work;
     for (int i = 0; i < MAX_PLAYERS; i++) {
         work = _flagWork->get(i);
         setStage(work, STAGE_WAIT);
         _flagWork->get(i)->_isCtrl = 0;
-        _flagWork->get(i)->_sysCount0 = 60;
+        _flagWork->get(i)->_sysCount0 = TURN_WAIT_FRAMES;
     }
     work = _flagWork->get(player);
     setStage(work, STAGE_SCREENS);
@@ -957,13 +987,14 @@ void beNDMWLoadCtrl2CommonIntf::giveCtrlTo(int player) {
     _flagWork->get(player)->_sysCount0 = 0;
 }
 
+/* Has the memory card work of `state` done for one player; the others wait, since there is one card service for all. */
 void beNDMWLoadCtrl2CommonIntf::startUtilFor(int player, int state) {
     beNDMWLoadSavePlWork *work;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < MAX_PLAYERS; i++) {
         work = _flagWork->get(i);
         setStage(work, STAGE_WAIT);
         _flagWork->get(i)->_isCtrl = 0;
-        if (_flagWork->get(i)->_sysCount0 <= 0) _flagWork->get(i)->_sysCount0 = 10;
+        if (_flagWork->get(i)->_sysCount0 <= 0) _flagWork->get(i)->_sysCount0 = ACCESS_WAIT_FRAMES;
     }
     work = _flagWork->get(player);
     setStage(work, state);
@@ -1086,6 +1117,7 @@ void beNDMWDegiData::copyFrom(beNDMWDegiData *src) {
     updateFieldsFromData();
 }
 
+/* Copies out of the block what the load screens show. */
 void beNDMWDegiData::updateFieldsFromData() {
     DegiSaveRecord *record = (DegiSaveRecord *)_data;
     _isUse = record->isUse;
@@ -1110,8 +1142,8 @@ void beNDMWDegiData::updateFieldsFromData() {
         i++;
         name++;
         place += sizeof(unsigned short);
-    } while (i < 9);
-    for (; i < 9; i++) {
+    } while (i < NAME_LENGTH + 1);
+    for (; i < NAME_LENGTH + 1; i++) {
         _dmNameUni[i] = 0;
     }
 }
@@ -1122,6 +1154,7 @@ void beNDMWDegiData::loadFromBuffer(const char *buffer) {
     updateFieldsFromData();
 }
 
+/* Writes a player of the running game into the save block. */
 void beNDMWDegiData::loadFromProperties(beDataObjList *player) {
     DegiSaveRecord *record = (DegiSaveRecord *)_data;
     record->isUse = player->searchBool("ISUSE")->_data;
@@ -1141,22 +1174,22 @@ void beNDMWDegiData::loadFromProperties(beDataObjList *player) {
             savedName[i + 1] = text[i];
             if (text[i] == 0) break;
         }
-        for (; i < 8; i++) {
+        for (; i < NAME_LENGTH; i++) {
             savedName[i + 1] = 0;
         }
-        savedName[0] = 0xffff;
+        savedName[0] = NAME_IS_UNICODE;
     }
     const char *digimonName = player->searchString("DIGIMONNAME")->_data;
     if (digimonName != 0) strcpy(record->digimonName, digimonName);
     record->xdata = player->searchInt("XDATA")->_data;
     record->bit = player->searchInt("BIT")->_data;
-    ReadIds(record->deviceFolder, FolderList(player, "DEVICEFOLDER"), 36, true);
-    ReadIds(record->diskFolder, FolderList(player, "DISKFOLDER"), 12, true);
+    ReadIds(record->deviceFolder, FolderList(player, "DEVICEFOLDER"), MAX_DEVICES, true);
+    ReadIds(record->diskFolder, FolderList(player, "DISKFOLDER"), DISK_COUNT, true);
     ReadBools(record->cardList, BoolList(player, "CARDLIST"));
-    ReadIds(record->bankDevice, FolderList(player, "BANKDEVICE"), 96, false);
+    ReadIds(record->bankDevice, FolderList(player, "BANKDEVICE"), BANK_DEVICE_CAPACITY, false);
     record->bankBit = player->searchInt("BANKBIT")->_data;
-    FindIndices(record->powerSocket, FolderList(player, "DEVICEFOLDER"), FolderList(player, "POWERSOCKET"), 3);
-    FindIndices(record->powerPocket, FolderList(player, "DEVICEFOLDER"), FolderList(player, "POWERPOCKET"), 5);
+    FindIndices(record->powerSocket, FolderList(player, "DEVICEFOLDER"), FolderList(player, "POWERSOCKET"), POWER_SOCKET_COUNT);
+    FindIndices(record->powerPocket, FolderList(player, "DEVICEFOLDER"), FolderList(player, "POWERPOCKET"), POCKET_COUNT);
     FindFirstIndex(record->mainSlot, FolderList(player, "DEVICEFOLDER"), FolderList(player, "MAINSLOT"));
     FindIndices(record->mainPocket, FolderList(player, "DEVICEFOLDER"), FolderList(player, "MAINPOCKET"));
     FindFirstIndex(record->subSlot, FolderList(player, "DEVICEFOLDER"), FolderList(player, "SUBSLOT"));
@@ -1182,43 +1215,36 @@ static inline igMemoryPool *itemPool(igObject *owner) {
 namespace Gap {
 namespace Bec {
 
+/* Makes the item of a packed word; its kind says of which class. */
 igSmartPointer<igObject> beNDMWDegiData::createItem(int id) {
-    int kind = (id >> 12) & 0xF;
-    if (kind == 0) {
-        {
-            igSmartPointer<beNDMWItemWeapon> item = beNDMWItemWeapon::_instantiateRefFromPool(itemPool(this));
-            item->unpack(id);
-            return igSmartPointer<igObject>(item);
-        }
-    } else if (kind == 1) {
-        {
-            igSmartPointer<beNDMWItemBlueArmor> item = beNDMWItemBlueArmor::_instantiateRefFromPool(itemPool(this));
-            item->unpack(id);
-            return igSmartPointer<igObject>(item);
-        }
-    } else if (kind == 2) {
-        {
-            igSmartPointer<beNDMWItemYellowArmor> item = beNDMWItemYellowArmor::_instantiateRefFromPool(itemPool(this));
-            item->unpack(id);
-            return igSmartPointer<igObject>(item);
-        }
-    } else if (kind == 3) {
-        {
-            igSmartPointer<beNDMWItemAbilityChip> item = beNDMWItemAbilityChip::_instantiateRefFromPool(itemPool(this));
-            item->unpack(id);
-            return igSmartPointer<igObject>(item);
-        }
-    } else if (kind == 4) {
-        {
-            igSmartPointer<beNDMWItemDisk> item = beNDMWItemDisk::_instantiateRefFromPool(itemPool(this));
-            item->unpack(id);
-            return igSmartPointer<igObject>(item);
-        }
+    int kind = (id >> ITEM_KIND_SHIFT) & ITEM_KIND_MASK;
+    if (kind == ITEM_KIND_WEAPON) {
+        igSmartPointer<beNDMWItemWeapon> item = beNDMWItemWeapon::_instantiateRefFromPool(itemPool(this));
+        item->unpack(id);
+        return igSmartPointer<igObject>(item);
+    } else if (kind == ITEM_KIND_BLUE_ARMOR) {
+        igSmartPointer<beNDMWItemBlueArmor> item = beNDMWItemBlueArmor::_instantiateRefFromPool(itemPool(this));
+        item->unpack(id);
+        return igSmartPointer<igObject>(item);
+    } else if (kind == ITEM_KIND_YELLOW_ARMOR) {
+        igSmartPointer<beNDMWItemYellowArmor> item = beNDMWItemYellowArmor::_instantiateRefFromPool(itemPool(this));
+        item->unpack(id);
+        return igSmartPointer<igObject>(item);
+    } else if (kind == ITEM_KIND_ABILITY_CHIP) {
+        igSmartPointer<beNDMWItemAbilityChip> item = beNDMWItemAbilityChip::_instantiateRefFromPool(itemPool(this));
+        item->unpack(id);
+        return igSmartPointer<igObject>(item);
+    } else if (kind == ITEM_KIND_DISK) {
+        igSmartPointer<beNDMWItemDisk> item = beNDMWItemDisk::_instantiateRefFromPool(itemPool(this));
+        item->unpack(id);
+        return igSmartPointer<igObject>(item);
     } else {
         return 0;
     }
 }
 
+/* The other way: fills a player's record from the save block. Items are made anew from their words, and the equipment is
+ * looked up among them. */
 void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
     DegiSaveRecord *record = (DegiSaveRecord *)_data;
     player->searchBool("ISUSE")->_data = record->isUse;
@@ -1235,28 +1261,28 @@ void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
     ClearList(playerNameList);
     {
     igSmartPointer<beUnicodeObj> nameText = beUnicodeObj::_instantiateRefFromPool(itemPool(this));
-    nameText->allocateBuffer(8);
+    nameText->allocateBuffer(NAME_LENGTH);
     unsigned short *text = nameText->_buffer;
     unsigned short *savedName = record->playerName;
-    if (savedName[0] != 0xffff) {
+    if (savedName[0] != NAME_IS_UNICODE) {
         igSmartPointer<beUnicodeObj> converted(font->convertToUnicode(_dmName));
         unsigned short *convertedText = converted->_buffer;
         int i = 0;
-        for (; i < 8; i++) {
+        for (; i < NAME_LENGTH; i++) {
             text[i] = convertedText[i];
             if (convertedText[i] == 0)
                 break;
         }
-        for (; i < 8; i++)
+        for (; i < NAME_LENGTH; i++)
             text[i] = 0;
     } else {
         int i = 0;
-        for (; i < 8; i++) {
+        for (; i < NAME_LENGTH; i++) {
             text[i] = (savedName + 1)[i];
             if (text[i] == 0)
                 break;
         }
-        for (; i < 8; i++)
+        for (; i < NAME_LENGTH; i++)
             text[i] = 0;
     }
     playerNameList->append(nameText);
@@ -1265,7 +1291,7 @@ void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
     player->searchInt("BIT")->_data = record->bit;
     igObjectList *deviceFolderList = player->searchObjectList("DEVICEFOLDER")->_data;
     ClearList(deviceFolderList);
-    for (int i = 0; i < 36; i++) {
+    for (int i = 0; i < MAX_DEVICES; i++) {
         int id = record->deviceFolder[i];
         if (id == -1)
             break;
@@ -1274,7 +1300,7 @@ void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
     }
     igObjectList *diskFolderList = player->searchObjectList("DISKFOLDER")->_data;
     ClearList(diskFolderList);
-    for (int i = 0; i < 12; i++) {
+    for (int i = 0; i < DISK_COUNT; i++) {
         int id = record->diskFolder[i];
         if (id == -1)
             break;
@@ -1282,13 +1308,13 @@ void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
         diskFolderList->append(item);
     }
     igBoolList *cardList = player->searchBoolList("CARDLIST")->_data;
-    for (int i = 0; i < 50; i++) {
+    for (int i = 0; i < CARD_COUNT; i++) {
         bool value = record->cardList[i];
         cardList->set(i, value);
     }
     igObjectList *bankDeviceList = player->searchObjectList("BANKDEVICE")->_data;
     ClearList(bankDeviceList);
-    for (int i = 0; i < 96; i++) {
+    for (int i = 0; i < BANK_DEVICE_CAPACITY; i++) {
         int id = record->bankDevice[i];
         if (id == -1)
             break;
@@ -1298,10 +1324,10 @@ void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
     player->searchInt("BANKBIT")->_data = record->bankBit;
     igObjectList *powerSocketList = player->searchObjectList("POWERSOCKET")->_data;
     ClearList(powerSocketList);
-    for (int i = 0; i < 3; i++) {
-        int id = record->powerSocket[i];
-        if (id != -1) {
-            igSmartPointer<igObject> item(player->searchObjectList("DEVICEFOLDER")->_data->get(id));
+    for (int i = 0; i < POWER_SOCKET_COUNT; i++) {
+        int index = record->powerSocket[i];
+        if (index != -1) {
+            igSmartPointer<igObject> item(player->searchObjectList("DEVICEFOLDER")->_data->get(index));
             powerSocketList->append(item);
         } else {
             powerSocketList->append(0);
@@ -1309,10 +1335,10 @@ void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
     }
     igObjectList *powerPocketList = player->searchObjectList("POWERPOCKET")->_data;
     ClearList(powerPocketList);
-    for (int i = 0; i < 5; i++) {
-        int id = record->powerPocket[i];
-        if (id != -1) {
-            igSmartPointer<igObject> item(player->searchObjectList("DEVICEFOLDER")->_data->get(id));
+    for (int i = 0; i < POCKET_COUNT; i++) {
+        int index = record->powerPocket[i];
+        if (index != -1) {
+            igSmartPointer<igObject> item(player->searchObjectList("DEVICEFOLDER")->_data->get(index));
             powerPocketList->append(item);
         } else {
             powerPocketList->append(0);
@@ -1321,9 +1347,9 @@ void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
     igObjectList *mainSlotList = player->searchObjectList("MAINSLOT")->_data;
     ClearList(mainSlotList);
     {
-        int id = record->mainSlot;
-        if (id != -1) {
-            igSmartPointer<igObject> item(player->searchObjectList("DEVICEFOLDER")->_data->get(id));
+        int index = record->mainSlot;
+        if (index != -1) {
+            igSmartPointer<igObject> item(player->searchObjectList("DEVICEFOLDER")->_data->get(index));
             mainSlotList->append(item);
         } else {
             mainSlotList->append(0);
@@ -1331,61 +1357,61 @@ void beNDMWDegiData::storeToProperties(beDataObjList *player, beFont *font) {
     }
     igObjectList *mainPocketList = player->searchObjectList("MAINPOCKET")->_data;
     ClearList(mainPocketList);
-    for (int i = 0; i < 5; i++) {
-        int id = record->mainPocket[i];
-        if (id != -1) {
-            igSmartPointer<igObject> item(player->searchObjectList("DEVICEFOLDER")->_data->get(id));
+    for (int i = 0; i < POCKET_COUNT; i++) {
+        int index = record->mainPocket[i];
+        if (index != -1) {
+            igSmartPointer<igObject> item(player->searchObjectList("DEVICEFOLDER")->_data->get(index));
             mainPocketList->append(item);
         } else {
             mainPocketList->append(0);
         }
     }
     igObjectList *subSlotList = player->searchObjectList("SUBSLOT")->_data;
-    int subSlotId = record->subSlot;
+    int subSlotIndex = record->subSlot;
     ClearList(subSlotList);
-    if (subSlotId != -1) {
-        igSmartPointer<igObject> item(player->searchObjectList("DEVICEFOLDER")->_data->get(subSlotId));
+    if (subSlotIndex != -1) {
+        igSmartPointer<igObject> item(player->searchObjectList("DEVICEFOLDER")->_data->get(subSlotIndex));
         subSlotList->append(item);
     } else {
         subSlotList->append(0);
     }
     igBoolList *baseFlagList = player->searchBoolList("BASE_FLAG")->_data;
-    for (int i = 0; i < 1024; i++) {
+    for (int i = 0; i < STORY_FLAG_COUNT; i++) {
         bool value = record->baseFlag[i];
         baseFlagList->set(i, value);
     }
     igBoolList *baseFlagFolderList = player->searchBoolList("BASE_FLAGFOLDER")->_data;
-    for (int i = 0; i < 12; i++) {
+    for (int i = 0; i < KEY_ITEM_COUNT; i++) {
         bool value = record->baseFlagFolder[i];
         baseFlagFolderList->set(i, value);
     }
     igIntList *baseCounterList = player->searchIntList("BASE_COUNTER")->_data;
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < STORY_COUNTER_COUNT; i++) {
         int value = record->baseCounter[i];
         baseCounterList->set(i, value);
     }
     igBoolList *baseIsUseList = player->searchBoolList("BASE_ISUSE")->_data;
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < SPECIES_COUNT; i++) {
         bool value = record->baseIsUse[i];
         baseIsUseList->set(i, value);
     }
     igIntList *baseLevelList = player->searchIntList("BASE_LEVEL")->_data;
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < SPECIES_COUNT; i++) {
         int value = record->baseLevel[i];
         baseLevelList->set(i, value);
     }
     igIntList *baseExpList = player->searchIntList("BASE_EXP")->_data;
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < SPECIES_COUNT; i++) {
         int value = record->baseExp[i];
         baseExpList->set(i, value);
     }
     igIntList *baseSkillList = player->searchIntList("BASE_SKILL")->_data;
-    for (int i = 0; i < 144; i++) {
+    for (int i = 0; i < SPECIES_COUNT * SKILL_COUNT; i++) {
         int value = record->baseSkill[i];
         baseSkillList->set(i, value);
     }
     igIntList *baseUpcntList = player->searchIntList("BASE_UPCNT")->_data;
-    for (int i = 0; i < 176; i++) {
+    for (int i = 0; i < SPECIES_COUNT * UPCNT_COUNT; i++) {
         baseUpcntList->set(i, record->baseUpcnt[i]);
     }
 }
@@ -1414,6 +1440,8 @@ void beNDMWLoadSlotPlayer::readFromBuffer(const char *buffer) {
     }
 }
 
+/* Makes a record for each memory card slot of the console. On the PS2 that is slot 1, or 1-A of a multitap, then slot 2, 1-B,
+ * 1-C and 1-D. */
 void beNDMWMcUtilCtrl::init(beMessenger *messenger, int kindHard) {
     int i;
 
@@ -1422,20 +1450,20 @@ void beNDMWMcUtilCtrl::init(beMessenger *messenger, int kindHard) {
     _isResult = 0;
     _isRdy = 0;
     switch (kindHard) {
-    case 0:
-        for (i = 0; i < 5; i++) {
+    case HARDWARE_PS2:
+        for (i = 0; i < PS2_CARD_SLOTS; i++) {
             igSmartPointer<beNDMWMcSlotPS2> slot = beNDMWMcSlotPS2::_instantiateRefFromPool(userPool(this));
             _slot->append(slot);
         }
         return;
-    case 1:
-        for (i = 0; i < 2; i++) {
+    case HARDWARE_GAMECUBE:
+        for (i = 0; i < GAMECUBE_CARD_SLOTS; i++) {
             igSmartPointer<beNDMWMcSlotGC> slot = beNDMWMcSlotGC::_instantiateRefFromPool(userPool(this));
             _slot->append(slot);
         }
         return;
-    case 2:
-        for (i = 0; i < 9; i++) {
+    case HARDWARE_XBOX:
+        for (i = 0; i < XBOX_CARD_SLOTS; i++) {
             igSmartPointer<beNDMWMcSlotXbox> slot = beNDMWMcSlotXbox::_instantiateRefFromPool(userPool(this));
             _slot->append(slot);
         }
@@ -1443,9 +1471,13 @@ void beNDMWMcUtilCtrl::init(beMessenger *messenger, int kindHard) {
     }
 }
 
+/* The version the save files are written with. */
+enum { SAVE_VERSION = 4 };
+
+/* Starts the memory card service. Without one (_isUseUtil 0) every request succeeds at once. */
 void beNDMWMcUtilCtrl::generate() {
     _messenger->selectReceivers("SAVEUTILITY", 0, -1);
-    _messenger->appendInt(4);
+    _messenger->appendInt(SAVE_VERSION);
     _messenger->dispatchSelected("GENERATE");
     if (_messenger->getBoolCount() > 0) {
         _isUseUtil = 1;
@@ -1611,6 +1643,19 @@ void beNDMWLoadCtrl2::prepare() {
         _padManager = (bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta());
     }
 }
+/* The states of the title's and the lobby's character screens for up to four players, and the steps of each. */
+enum LoadCtrlState { CTRL_IDLE, CTRL_START_CARDS, CTRL_SCREENS, CTRL_LEAVE };
+enum StartCardsStep { CARDS_START, CARDS_WAIT_READY };
+enum ScreensStep { SCREENS_BACKGROUND, SCREENS_FADE_IN, SCREENS_GENERATE, SCREENS_RUN, SCREENS_CLOSE };
+enum FadeInPhase { FADE_IN_BACKGROUND, FADE_IN_START, FADE_IN_WAIT };
+enum ClosePhase { CLOSE_ASK_PLAYERS, CLOSE_WAIT_PLAYERS, CLOSE_FADE_OUT, CLOSE_WAIT_BACKGROUND, CLOSE_HAND_OVER };
+enum LeaveStep { LEAVE_STOP_CARDS, LEAVE_NEXT_STAGE };
+/* The entrances of stagML11: a new game starts at the first, who comes back from the lobby's screen at the fifth. */
+enum { ENTRANCE_NEW_GAME = 0, ENTRANCE_FROM_SCREEN = 4 };
+
+/* Runs the screens as a whole: starts the card service, opens the background and a screen for every player
+ * (beNDMWLoadIntf2 does the work of each), waits until the first player ends them, has them all closed, hands the chosen data
+ * over to the game and goes on to the lobby. */
 void beNDMWLoadCtrl2::updateRam(beBaseInfoRam *ram) {
 
     if (ram->_dataList == 0) return;
@@ -1618,31 +1663,31 @@ void beNDMWLoadCtrl2::updateRam(beBaseInfoRam *ram) {
     beNDMWLoadCtrl2CommonIntf *intf = (beNDMWLoadCtrl2CommonIntf *)ram->getData("COMMONINTF");
     int readyCount;
     switch (ctrl->_st0) {
-    case 0:
+    case CTRL_IDLE:
         break;
-    case 1:
+    case CTRL_START_CARDS:
         switch (ctrl->_st1) {
-        case 0:
+        case CARDS_START:
             intf->_mcUtilCtrl->generate();
             nextStep(ctrl);
             break;
-        case 1:
+        case CARDS_WAIT_READY:
             if (intf->_mcUtilCtrl->checkReady() == 1) {
-                setState(ctrl, 2);
+                setState(ctrl, CTRL_SCREENS);
             }
             break;
         }
         break;
-    case 2:
+    case CTRL_SCREENS:
         switch (ctrl->getSt1()) {
-        case 0:
+        case SCREENS_BACKGROUND:
             _messenger->sendNamed("MODELCTRL", "j_chrselback", 0, "GENERATE");
             _messenger->sendNamed("MODELCTRL", "j_chrselback", 0, "SQ_OPEN");
             nextStep(ctrl);
             break;
-        case 1:
+        case SCREENS_FADE_IN:
             switch (ctrl->_st2) {
-            case 0:
+            case FADE_IN_BACKGROUND:
                 _messenger->selectReceivers("MODELCTRL", "j_chrselback", 0);
                 _messenger->appendString("SQ_OPEN");
                 _messenger->dispatchSelected("ISSEQNAME");
@@ -1654,14 +1699,14 @@ void beNDMWLoadCtrl2::updateRam(beBaseInfoRam *ram) {
                     }
                 }
                 break;
-            case 1:
+            case FADE_IN_START:
                 _messenger->sendNamed("MODELCTRL", "i_fadewn01", 0, "ISRUN");
                 if (_messenger->getBool(0) == 1) {
                     _messenger->sendNamed("MODELCTRL", "i_fadewn01", 0, "SQ_WTIN60");
                 }
                 nextSubStep(ctrl);
                 break;
-            case 2:
+            case FADE_IN_WAIT:
                 _messenger->sendNamed("MODELCTRL", "i_fadewn01", 0, "ISRUN");
                 if (_messenger->getBool(0) == 0) {
                     nextStep(ctrl);
@@ -1669,38 +1714,38 @@ void beNDMWLoadCtrl2::updateRam(beBaseInfoRam *ram) {
                 break;
             }
             break;
-        case 2:
+        case SCREENS_GENERATE:
             _messenger->sendNamed("LOADINTF2_ALL", 0, -1, "GENERATE");
             nextStep(ctrl);
             break;
-        case 3:
+        case SCREENS_RUN:
             switch (intf->_intfStat) {
-            case 0:
+            case INTF_RUNNING:
                 intf->updateCutConnect();
                 break;
-            case 2:
+            case INTF_UNUSED:
                 break;
-            case 3:
+            case INTF_ENDED:
                 nextStep(ctrl);
                 break;
             }
             break;
-        case 4:
+        case SCREENS_CLOSE:
             switch (ctrl->_st2) {
-            case 0: {
+            case CLOSE_ASK_PLAYERS: {
                 int i = 0;
                 do {
                     intf->_flagWork->get(i)->_isClose = 0;
                     beNDMWLoadSavePlWork *work = intf->_flagWork->get(i);
                     i++;
                     setStage(work, STAGE_CLOSE);
-                } while (i < 4);
+                } while (i < MAX_PLAYERS);
                 nextSubStep(ctrl);
                 break;
             }
-            case 1: {
+            case CLOSE_WAIT_PLAYERS: {
                 bool allClosed = true;
-                for (int j = 0; j < 4; j++) {
+                for (int j = 0; j < MAX_PLAYERS; j++) {
                     if (intf->_flagWork->get(j)->_isClose != 1) {
                         allClosed = false;
                         break;
@@ -1711,25 +1756,23 @@ void beNDMWLoadCtrl2::updateRam(beBaseInfoRam *ram) {
                 }
                 break;
             }
-            case 2:
+            case CLOSE_FADE_OUT:
                 _messenger->sendNamed("MODELCTRL", "i_fadewn01", 0, "GENERATE");
                 _messenger->sendNamed("MODELCTRL", "i_fadewn01", 0, "SQ_BLOUT30");
                 _messenger->sendNamed("MODELCTRL", "j_chrselback", 0, "SQ_CLOSE");
                 nextSubStep(ctrl);
                 break;
-            case 3:
+            case CLOSE_WAIT_BACKGROUND:
                 _messenger->sendNamed("MODELCTRL", "j_chrselback", 0, "ISRUN");
                 if (_messenger->getBool(0) == 0) {
                     nextSubStep(ctrl);
                 }
                 break;
-            case 4: {
+            case CLOSE_HAND_OVER: {
                 _messenger->sendNamed("LOADINTF2_ALL", 0, -1, "SETSELECT_DATA");
-                {
                 readyCount = 0;
-                for (int k = 0; k < 4; k++) {
+                for (int k = 0; k < MAX_PLAYERS; k++) {
                     if (intf->_flagWork->get(k)->_isRdy == 1) readyCount++;
-                }
                 }
                 _messenger->sendGroup("GAMERAM", "GETCOMMON");
                 beDataObjList *common = (beDataObjList *)_messenger->getObject(0);
@@ -1740,30 +1783,30 @@ void beNDMWLoadCtrl2::updateRam(beBaseInfoRam *ram) {
                     common->searchInt("LIGHTMODE")->_data = _lightMode;
                     _messenger->sendGroup("TITLE2", "GAMESTART");
                 }
-                setState(ctrl, 3);
+                setState(ctrl, CTRL_LEAVE);
                 break;
             }
             }
             break;
         }
         break;
-    case 3:
+    case CTRL_LEAVE:
         switch (ctrl->_st1) {
-        case 0:
+        case LEAVE_STOP_CARDS:
             intf->_mcUtilCtrl->remove();
             nextStep(ctrl);
             break;
-        case 1:
+        case LEAVE_NEXT_STAGE:
             if (intf->_mcUtilCtrl->isRemoved() == 1) {
                 if (!ctrl->_isTitle) {
                     _messenger->selectReceivers("PLAYERPOINT", 0, -1);
-                    _messenger->appendInt(4);
+                    _messenger->appendInt(ENTRANCE_FROM_SCREEN);
                     _messenger->dispatchSelected("SETGENERATEPOS");
                 } else {
                     g_mdlEntity = 0;
                     ((beLua *)_insight->getManagerByType(beLua::getClassMeta()))->runNamedChunk("gameStart.lua", 0);
                     _messenger->selectReceivers("PLAYERPOINT", 0, -1);
-                    _messenger->appendInt(0);
+                    _messenger->appendInt(ENTRANCE_NEW_GAME);
                     _messenger->dispatchSelected("SETGENERATEPOS");
                 }
                 _messenger->selectGroup("STAGECTL");
@@ -1788,6 +1831,9 @@ void beNDMWLoadCtrl2::onAddRam(beBaseInfoRam *info)
     _messenger->registerReceiverFromInfo(info, "LOADCTRL2");
 }
 
+/* GENERATE_TITLE opens the screens from the title, with the camera and light of the options, and resets the data of all four
+ * players; GENERATE opens them in the lobby and resets only the data of those who do not play yet. Both make the control
+ * record and the record the four screens share, once. GETCOMMON answers with the shared record. */
 bool beNDMWLoadCtrl2::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
     int message;
     int j;
@@ -1811,11 +1857,11 @@ bool beNDMWLoadCtrl2::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
             ram->_dataList->append(ctrl);
             /* matching construct: the first state through a plain pointer; through ctrl, 8 words. */
             beNDMWLoadCtrl2CtrlData *newCtrl = ctrl;
-            i = 1;
+            i = 1; /* also the first player after the one who is in the lobby */
             setState(newCtrl, i);
             if (message == GENERATE_TITLE) {
                 ctrl->_isTitle = i;
-                for (j = 0; j < 4; j++) {
+                for (j = 0; j < MAX_PLAYERS; j++) {
                     _messenger->selectGroup("GAMERAM");
                     _messenger->appendInt(j);
                     _messenger->dispatchSelected("GAMEDATAINIT");
@@ -1831,7 +1877,7 @@ bool beNDMWLoadCtrl2::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
                         _messenger->dispatchSelected("GAMEDATAINIT");
                     }
                     i++;
-                } while (i < 4);
+                } while (i < MAX_PLAYERS);
                 ctrl->_isTitle = 0;
             }
             }
@@ -1844,7 +1890,7 @@ bool beNDMWLoadCtrl2::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
             if (message == GENERATE_TITLE) {
                 common->_isTitle = 1;
             }
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < MAX_PLAYERS; i++) {
                 {
                 igSmartPointer<beNDMWDegiData> degi = beNDMWDegiData::_instantiateRefFromPool(userPool(this));
                 common->_gameUseData->append(degi);
@@ -1855,7 +1901,7 @@ bool beNDMWLoadCtrl2::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
                 }
             }
             common->_kindHard = HARDWARE_PS2;
-            common->_mcUtilCtrl->init(_messenger, 0);
+            common->_mcUtilCtrl->init(_messenger, HARDWARE_PS2);
             ram->_dataList->append(common);
             }
         }

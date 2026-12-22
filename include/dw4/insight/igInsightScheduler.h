@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Insight {
-/* 8 bytes */
+/* Updates the managers each frame, in an order that keeps their dependencies. 8 bytes. */
 class igInsightScheduler : public igObject {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igInsightScheduler)

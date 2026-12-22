@@ -10,7 +10,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 32 bytes */
+/* A node that holds other nodes. 32 bytes. */
 class igGroup : public igNode {
 public:
     igSmartPointer<igNodeList> _childList;         /* +28 */

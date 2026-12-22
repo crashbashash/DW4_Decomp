@@ -1,6 +1,6 @@
 /* eeloadfile.c - libkernl's client of the IOP loadfile server: loads, starts, stops and finds IOP
- * modules, loads EE ELF files, and reads and writes IOP memory words. Every call binds the server
- * first and sends one 512-byte request, which the reply overwrites. */
+ * modules, loads EE ELF files, and reads and writes IOP memory words. Every call that
+ * asks the server binds it first and sends its request from one buffer, which the reply overwrites. */
 #include "dw4/sony/sif.h"
 #include "dw4/sony/sifdev.h"
 #include "dw4/sony/libkernl.h"
@@ -49,6 +49,12 @@ typedef struct {
 typedef struct {
     char text[4];
 } LfVersion;
+
+/* how much of the request the reply overwrites, in bytes: the server's result, that and the module's, or an ELF's four
+ * words, of which the entry point and gp are used */
+#define LF_REPLY_RESULT 4
+#define LF_REPLY_BOTH 8
+#define LF_REPLY_ELF 16
 
 typedef union {
     unsigned char b;
@@ -140,6 +146,7 @@ int sceSifLoadFileReset(void)
         size = arglen; \
     }
 
+/* Loads and starts a module that lies in the I/O processor's memory at `addr`. */
 int _sceSifLoadModuleBuffer(void *addr, int arglen, const char *args, int *modres)
 {
     int result;
@@ -150,7 +157,8 @@ int _sceSifLoadModuleBuffer(void *addr, int arglen, const char *args, int *modre
     } else {
         _senddata.module.modres = 0;
     }
-    if (sceSifCallRpc(&cd, LF_LOAD_MODULE_BUFFER, 0, &_senddata, sizeof(LfModuleRequest), &_senddata, 8, 0, 0) < 0) {
+    if (sceSifCallRpc(&cd, LF_LOAD_MODULE_BUFFER, 0, &_senddata, sizeof(LfModuleRequest), &_senddata, LF_REPLY_BOTH,
+                      0, 0) < 0) {
         return LF_ERR_RPC;
     }
     result = _senddata.module.result;
@@ -168,7 +176,8 @@ int sceSifStopModule(int modid, int arglen, const char *args, int *modres)
     } else {
         _senddata.module.modres = 0;
     }
-    if (sceSifCallRpc(&cd, LF_STOP_MODULE, 0, &_senddata, sizeof(LfModuleRequest), &_senddata, 8, 0, 0) < 0) {
+    if (sceSifCallRpc(&cd, LF_STOP_MODULE, 0, &_senddata, sizeof(LfModuleRequest), &_senddata, LF_REPLY_BOTH, 0,
+                      0) < 0) {
         return LF_ERR_RPC;
     }
     result = _senddata.module.result;
@@ -176,11 +185,12 @@ int sceSifStopModule(int modid, int arglen, const char *args, int *modres)
     return result;
 }
 
+/* Removes a module; only its id is sent. */
 int sceSifUnloadModule(int modid)
 {
     LF_CHECK_SERVER();
     _senddata.module.result = modid;
-    if (sceSifCallRpc(&cd, LF_UNLOAD_MODULE, 0, &_senddata, 4, &_senddata, 4, 0, 0) < 0) {
+    if (sceSifCallRpc(&cd, LF_UNLOAD_MODULE, 0, &_senddata, sizeof(int), &_senddata, LF_REPLY_RESULT, 0, 0) < 0) {
         return LF_ERR_RPC;
     }
     return _senddata.module.result;
@@ -191,7 +201,8 @@ int sceSifSearchModuleByName(const char *name)
     LF_CHECK_SERVER();
     strncpy(_senddata.module.path, name, LF_PATH_MAX);
     _senddata.module.path[LF_PATH_MAX - 1] = 0;
-    if (sceSifCallRpc(&cd, LF_SEARCH_MODULE_BY_NAME, 0, &_senddata, sizeof(LfModuleRequest), &_senddata, 4, 0, 0) < 0) {
+    if (sceSifCallRpc(&cd, LF_SEARCH_MODULE_BY_NAME, 0, &_senddata, sizeof(LfModuleRequest), &_senddata,
+                      LF_REPLY_RESULT, 0, 0) < 0) {
         return LF_ERR_RPC;
     }
     return _senddata.module.result;
@@ -201,7 +212,8 @@ int sceSifSearchModuleByAddress(const void *addr)
 {
     LF_CHECK_SERVER();
     _senddata.module.result = (int)addr;
-    if (sceSifCallRpc(&cd, LF_SEARCH_MODULE_BY_ADDRESS, 0, &_senddata, 4, &_senddata, 4, 0, 0) < 0) {
+    if (sceSifCallRpc(&cd, LF_SEARCH_MODULE_BY_ADDRESS, 0, &_senddata, sizeof(int), &_senddata, LF_REPLY_RESULT, 0,
+                      0) < 0) {
         return LF_ERR_RPC;
     }
     return _senddata.module.result;
@@ -218,6 +230,7 @@ int sceSifLoadStartModuleBuffer(void *addr, int arglen, const char *args, int *m
     return _sceSifLoadModuleBuffer(addr, arglen, args, modres);
 }
 
+/* Loads and starts the module in a file. */
 int _sceSifLoadModule(const char *path, int arglen, const char *args, int *modres, int cmd)
 {
     int result;
@@ -230,7 +243,7 @@ int _sceSifLoadModule(const char *path, int arglen, const char *args, int *modre
         _senddata.module.args[0] = 0;
         _senddata.module.result = 0;
     }
-    if (sceSifCallRpc(&cd, cmd, 0, &_senddata, sizeof(LfModuleRequest), &_senddata, 8, 0, 0) < 0) {
+    if (sceSifCallRpc(&cd, cmd, 0, &_senddata, sizeof(LfModuleRequest), &_senddata, LF_REPLY_BOTH, 0, 0) < 0) {
         return LF_ERR_RPC;
     }
     result = _senddata.module.result;
@@ -255,6 +268,7 @@ typedef struct {
     int gp;
 } LfElfData;
 
+/* Loads a section of an ELF file into this processor's memory; `data` receives the entry point and gp. */
 int _sceSifLoadElfPart(const char *path, const char *section, LfElfData *data, int cmd)
 {
     LF_CHECK_SERVER();
@@ -262,7 +276,7 @@ int _sceSifLoadElfPart(const char *path, const char *section, LfElfData *data, i
     _senddata.module.path[LF_PATH_MAX - 1] = 0;
     strncpy(_senddata.module.args, section, LF_ARG_MAX);
     _senddata.module.args[LF_ARG_MAX - 1] = 0;
-    if (sceSifCallRpc(&cd, cmd, 0, &_senddata, sizeof(LfModuleRequest), &_senddata, 16, 0, 0) < 0) {
+    if (sceSifCallRpc(&cd, cmd, 0, &_senddata, sizeof(LfModuleRequest), &_senddata, LF_REPLY_ELF, 0, 0) < 0) {
         return LF_ERR_RPC;
     }
     if (_senddata.module.result == 0) {

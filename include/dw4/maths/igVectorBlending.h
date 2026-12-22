@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Math {
-/* 8 bytes */
+/* Holds the functions that skin vertices: each moved by several bone matrices, by weight. 8 bytes. */
 class igVectorBlending : public igObject {
 public:
     IG_OBJECT_DEFINE(igVectorBlending)

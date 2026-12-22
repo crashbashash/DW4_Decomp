@@ -37,6 +37,10 @@ igDirectory *igResource::getImageDirectory() {
 }
 }
 
+/* What the loading thread does with each file of its queue: reads it and gives back the queue's own reference.
+ * A bug of the original: when everybody else has unloaded the file meanwhile, it does neither, and the file stays in the
+ * list without ever having been read.
+ * The null that ends the queue answers with a failure, which ends the thread. */
 static void asyncLoadThreadProc(int *result, igDirectory *file) {
     if (file == 0) {
         *result = g_resultFailure.v;

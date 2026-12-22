@@ -6,10 +6,16 @@
 namespace Gap {
 namespace Bec {
 
+/* A camera without a near plane gets one at this fraction of its far plane. */
+#define DEPTH_WITHOUT_NEAR 1000.0f
+/* The longest step along the path in one frame, in nanoseconds: 50 ms. */
+enum { LONGEST_STEP = 50000000 };
+
 void beCameraMode::stop() {
     if (_camera) _camera->deactivate();
 }
 
+/* Has the view take the camera's angle and planes. */
 void beCameraMode::start() {
     if (_camera) {
         _camera->activate();
@@ -21,7 +27,7 @@ void beCameraMode::start() {
         model->notifyAllViews(igNotifyEvent(igViewModel::k_hfov));
         model->_farPlane = farPlane;
         model->notifyAllViews(igNotifyEvent(igViewModel::k_farPlane));
-        model->_nearPlane = nearPlane == 0.0f ? farPlane / 1000.0f : nearPlane;
+        model->_nearPlane = nearPlane == 0.0f ? farPlane / DEPTH_WITHOUT_NEAR : nearPlane;
         model->notifyAllViews(igNotifyEvent(igViewModel::k_nearPlane));
     }
 }
@@ -36,7 +42,7 @@ void beCameraMode::transform(float deltaTime) {
     if (!_isEnd) {
         long long now = _insight->_worldTime;
         long long delta = _svWorldTimeL != 0 ? now - _svWorldTimeL : 0;
-        if (delta > 50000000) delta = 50000000;
+        if (delta > LONGEST_STEP) delta = LONGEST_STEP;
         _nowTimeL = delta + getNowTimeL();
         _svWorldTimeL = now;
         if (_nowTimeL >= _timeLength) {

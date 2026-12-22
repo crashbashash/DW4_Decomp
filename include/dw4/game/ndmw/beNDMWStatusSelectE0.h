@@ -6,7 +6,8 @@
 
 namespace Gap {
 namespace Bec {
-/* A question with its answers in the message window. 112 bytes. */
+/* A menu of up to three lines in the message line of the status screen, such as the answers to a question.
+ * 112 bytes. */
 class beNDMWStatusSelectE0 : public beNDMWWindowSelect {
 public:
     IG_OBJECT_DEFINE(beNDMWStatusSelectE0)

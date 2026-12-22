@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Core {
-/* 20 bytes */
+/* The name, place and size of one file in memory. 20 bytes. */
 class igMemoryFileEntry : public igNamedObject {
 public:
     void *_buffer;                                 /* +12 */

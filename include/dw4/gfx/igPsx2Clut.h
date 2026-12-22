@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 40 bytes */
+/* A colour table with its handle in the visual context. 40 bytes. */
 class igPsx2Clut : public igClut {
 public:
     int _id;                                       /* +32 */

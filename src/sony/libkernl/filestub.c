@@ -259,6 +259,14 @@ void _sceFs_Poff_Intr(void *packet, void *harg);
  * then from offset 20 what the call returns beyond it. The IOP writes it by DMA, so it is read through
  * the uncached segment, word by word, as nothing in it is aligned. A read returns the parts of the
  * caller's buffer before and after its 64-byte aligned middle in this form: */
+enum {
+    FS_REPLY_SEMA = 0,
+    FS_REPLY_COMMAND = 4,
+    FS_REPLY_RESULT_ADDR = 8,
+    FS_REPLY_RESULT_SIZE = 12,
+    FS_REPLY_RESULT = 16,
+    FS_REPLY_MORE = 20 /* for most: where it goes, then its size if that is not fixed, then the data */
+};
 typedef struct {
     int headSize;
     int tailSize;
@@ -347,6 +355,9 @@ _sceFsIob *get_iob(unsigned int fd)
     return io;
 }
 
+/* fileio's answer to a call, in an interrupt: the result and what else the call returns go where the caller wants
+ * them, then the caller is woken. A call made with SCE_NOWAIT has nobody waiting: its result stays in
+ * the reply buffer, where sceIoctl reads it, and its slot in the table of open calls is freed. */
 void _sceFs_Rcv_Intr(sceSifCmdHdr *packet)
 {
     int sema;
@@ -360,17 +371,17 @@ void _sceFs_Rcv_Intr(sceSifCmdHdr *packet)
 
     ee_retbuf_sel = _fs_rcv_bufdbl ? packet->opt : 0;
     buf = UNCACHED(&_rcv_data_cmd[ee_retbuf_sel]);
-    memcpy(&sema, buf, 4);
-    memcpy(&command, buf + 4, 4);
-    memcpy(&result, buf + 8, 4);
-    memcpy(&resultSize, buf + 12, 4);
+    memcpy(&sema, buf + FS_REPLY_SEMA, 4);
+    memcpy(&command, buf + FS_REPLY_COMMAND, 4);
+    memcpy(&result, buf + FS_REPLY_RESULT_ADDR, 4);
+    memcpy(&resultSize, buf + FS_REPLY_RESULT_SIZE, 4);
     if (sema >= 0) {
-        memcpy(result, buf + 16, resultSize);
+        memcpy(result, buf + FS_REPLY_RESULT, resultSize);
     }
     switch (command) {
     case FS_READ: {
         /* the bytes the IOP could not DMA into the caller's buffer, written to both of its views */
-        FsReadReply *reply = (FsReadReply *)(buf + 20);
+        FsReadReply *reply = (FsReadReply *)(buf + FS_REPLY_MORE);
         char *cached;
         char *uncached;
 
@@ -392,23 +403,23 @@ void _sceFs_Rcv_Intr(sceSifCmdHdr *packet)
     }
     case FS_DREAD:
         if (*result > 0) {
-            memcpy(&dst, buf + 20, 4);
-            *(FsDirentBlock *)dst = *(FsDirentBlock *)(buf + 24);
+            memcpy(&dst, buf + FS_REPLY_MORE, 4);
+            *(FsDirentBlock *)dst = *(FsDirentBlock *)(buf + FS_REPLY_MORE + 4);
         }
         break;
     case FS_GETSTAT:
-        memcpy(&dst, buf + 20, 4);
-        *(FsStatBlock *)dst = *(FsStatBlock *)(buf + 24);
+        memcpy(&dst, buf + FS_REPLY_MORE, 4);
+        *(FsStatBlock *)dst = *(FsStatBlock *)(buf + FS_REPLY_MORE + 4);
         break;
     case FS_DEVCTL:
     case FS_READLINK:
     case FS_IOCTL2:
-        memcpy(&dst, buf + 20, 4);
-        memcpy(&size, buf + 24, 4);
+        memcpy(&dst, buf + FS_REPLY_MORE, 4);
+        memcpy(&size, buf + FS_REPLY_MORE + 4, 4);
         if (size > FS_PATH_MAX) {
             size = FS_PATH_MAX;
         }
-        memcpy(dst, buf + 28, size);
+        memcpy(dst, buf + FS_REPLY_MORE + 8, size);
         break;
     }
     if (sema < 0) {
@@ -598,6 +609,9 @@ static __inline__ int waitReply(int sema, int *result)
     return *result;
 }
 
+/* Opens a file: takes a free descriptor, sends the request, waits for fileio's answer and notes its descriptor. The
+ * RPC only says whether the request was taken; the result comes later, with the reply that signals `sema`. A third
+ * argument, if there is one, is the mode of a file that is created. */
 int sceOpen(const char *name, int flag, ...)
 {
     FsOpenRequest *req = (FsOpenRequest *)&_send_data;
@@ -623,7 +637,7 @@ int sceOpen(const char *name, int flag, ...)
     }
     mode = FIRST_VARARG(flag, int);
     FS_COPY_PATH(req->name, name);
-    req->flag = flag & 0x7fffffff;
+    req->flag = flag & 0x7fffffff; /* the top bit is not sent */
     req->mode = mode;
     index = io - _iob;
     req->iob = index;
@@ -857,6 +871,9 @@ int sceWrite(int fd, const void *buf, int size)
     return result;
 }
 
+/* A request to the device of an open file. Three are answered here: whether a call made with SCE_NOWAIT is still
+ * under way, and the result of the last one that ended, as a word or as a long. Everything else goes to the device
+ * with the 1024 bytes at `arg`. */
 int sceIoctl(int fd, int cmd, void *arg)
 {
     static int *ip0;
@@ -898,11 +915,11 @@ int sceIoctl(int fd, int cmd, void *arg)
         return 0;
     case FS_IOCTL_RESULT:
         /* the result word of the last reply */
-        *(int *)arg = *(int *)UNCACHED(&_rcv_data_cmd[ee_retbuf_sel][16]);
+        *(int *)arg = *(int *)UNCACHED(&_rcv_data_cmd[ee_retbuf_sel][FS_REPLY_RESULT]);
         _sceFsSigSema();
         return 0;
     case FS_IOCTL_RESULT64:
-        *(long long *)arg = *(long long *)UNCACHED(&_rcv_data_cmd[ee_retbuf_sel][16]);
+        *(long long *)arg = *(long long *)UNCACHED(&_rcv_data_cmd[ee_retbuf_sel][FS_REPLY_RESULT]);
         _sceFsSigSema();
         return 0;
     }

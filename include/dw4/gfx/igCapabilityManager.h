@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 8 bytes */
+/* Answers what the graphics hardware can do. 8 bytes. */
 class igCapabilityManager : public igObject {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igCapabilityManager)

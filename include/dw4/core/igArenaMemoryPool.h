@@ -13,7 +13,7 @@ struct igArenaState;
 
 namespace Gap {
 namespace Core {
-/* 208 bytes */
+/* The general-purpose pool, Doug Lea's allocator on memory of its own (docs/engine/arena-allocator.md). 208 bytes. */
 class igArenaMemoryPool : public igMemoryPool {
 public:
     enum ArenaMemoryPoolFlags { kSentinels = 1, kFillMemory = 2, kZeroMemory = 4, kAutoLock = 8, kContiguous = 16, kAssertOnMaxSizeReached = 32, kAssertOnPreSizeReached = 64, kAssertOnSystemMemoryExhausted = 128, kAssertOnMemoryOperation = 256, kInhibitArenaCountMessage = 512 };

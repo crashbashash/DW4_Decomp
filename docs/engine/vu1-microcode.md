@@ -108,7 +108,7 @@ The key of a program has a bit for each feature it does. `p2FindVuProgramVariant
 
 ## Every program
 
-The program list at `0x0048dd60` has 218 lines, `name;key;list value;flags;;;;shared;`, for 201 names. Of the symbol table's 236 names besides `UCODE_BEGIN`, the other 35 contain `SHARED` and stand for code that several programs use. The high half of `flags` is the program's slot among those of its key, which the variant tables of `src/engine/renderState.cpp` index; the low half holds `p2VuProgram`'s flags. A name with several lines is in the slots of several features.
+The program list at `0x0048dd60` has 218 lines, `name;key;list value;flags;;;;shared`, for 201 names. Of the symbol table's 236 names besides `UCODE_BEGIN`, the other 35 contain `SHARED` and stand for code that several programs use. The high half of `flags` is the program's slot among those of its key, which the variant tables of `src/engine/renderState.cpp` index; the low half holds `p2VuProgram`'s flags. A name with several lines is in the slots of several features.
 
 | start | end | bytes | name | key | flags | other names at this start |
 | --- | --- | --- | --- | --- | --- | --- |

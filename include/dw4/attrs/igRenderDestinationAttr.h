@@ -11,7 +11,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 68 bytes */
+/* A buffer to draw into, of its own or in a texture. 68 bytes. */
 class igRenderDestinationAttr : public igVisualAttribute {
 public:
     enum RENDERDESTINATION_CREATE_MODE { RENDERDESTINATION_CREATE_MODE_INHERIT = 0, RENDERDESTINATION_CREATE_MODE_AUTONOMOUS = 1, RENDERDESTINATION_CREATE_MODE_USE_DEFAULT = 2 };

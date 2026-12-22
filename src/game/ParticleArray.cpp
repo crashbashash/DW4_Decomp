@@ -1,13 +1,9 @@
 #include "dw4/game/ParticleArray.h"
 #include "dw4/game/ParticleTimer.h"
-#include "dw4/core/igTDataList.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMath.h"
 #include "dw4/gfx/igComponentEditInfo.h"
-#include "dw4/core/igSmartPointer.h"
-#include "dw4/scenegraph/igFrustCullTraversal.h"
 #include "dw4/core/igObject.h"
-#include "dw4/scenegraph/igTObjectPool.h"
 #include "dw4/gfx/igParticleArray.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/gfx/igVertexArray.h"
@@ -94,16 +90,19 @@ int ParticleArray::usesBaseUpdate() {
     return extended ^ 1;
 }
 
+/* Places the particles for the time given: each one where its start, speed and acceleration have brought it, and the same for its colour, size
+ * and texture when they move. Written into one of two vertex arrays in turn, while the other is still drawn; what does not move is written into
+ * each only once. A texture of several pictures goes on by whole ones. */
 int ParticleArray::update(unsigned int num, unsigned int offset, int *status, float time) {
     if (_loopTime) time = fmod(time, _startOffset + _particleLifeEnd);
     _currentTime = time;
     float start = _startOffset;
     if (!(time <= start + _particleLifeEnd)) {
-        *status = 1;
+        *status = PARTICLES_OVER;
         return 1;
     }
     if (time < start) {
-        *status = 2;
+        *status = PARTICLES_NOT_STARTED;
         return 1;
     }
     _currentTime -= start;
@@ -117,7 +116,7 @@ int ParticleArray::update(unsigned int num, unsigned int offset, int *status, fl
                 configure(_particleFormat, _maxNum, _context, _particleLifeStart, _particleLifeEnd);
             }
         } else {
-            *status = 1;
+            *status = PARTICLES_OVER;
             return 0;
         }
     }
@@ -134,16 +133,16 @@ int ParticleArray::update(unsigned int num, unsigned int offset, int *status, fl
         format.setHasPositions(true);
         format.setHasVertexColors(true);
         if (_particleFormat->_textureCoord != IG_GFX_PARTICLE_COORD_NONE) format.setTextureCoordCount(1);
-        format.setPointSpriteCoordCount(2);
-        _pointSpriteInterface->configureVertexArray(_vertexArray1, format, _maxNum, 4);
-        _pointSpriteInterface->configureVertexArray(_vertexArray2, format, _maxNum, 4);
+        format.setPointSpriteCoordCount(2); /* width and height */
+        _pointSpriteInterface->configureVertexArray(_vertexArray1, format, _maxNum, IG_GFX_USAGE_UPDATE_AFTER_DRAW);
+        _pointSpriteInterface->configureVertexArray(_vertexArray2, format, _maxNum, IG_GFX_USAGE_UPDATE_AFTER_DRAW);
         _pointSpriteInterface->setVertexArray(_vertexArray1);
         _internalVertexArray = _vertexArray1;
     }
     igComponentEditInfo lock;
     lock._componentType.setType(IG_GFX_POSITION);
-    _internalVertexArray->getEditableComponent(&lock, 1);
-    _internalVertexArray->commitComponentEdits(lock, 2);
+    _internalVertexArray->getEditableComponent(&lock, IG_GFX_EDIT_DISCARD_CONTENTS);
+    _internalVertexArray->commitComponentEdits(lock, IG_GFX_COMMIT_NO_OVERWRITE);
     _whichVertexArray = !_whichVertexArray;
     _internalVertexArray = _whichVertexArray ? _vertexArray2 : _vertexArray1;
     bool *constantsWritten = _whichVertexArray ? &_setConstant2 : &_setConstant1;
@@ -185,7 +184,7 @@ int ParticleArray::update(unsigned int num, unsigned int offset, int *status, fl
     }
     _pointSpriteInterface->setVertexArray(0);
     *constantsWritten = 1;
-    *status = 0;
+    *status = PARTICLES_ALIVE;
     return 1;
 }
 }

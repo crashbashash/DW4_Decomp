@@ -29,10 +29,10 @@ Some lines in `src/cri/` and `src/sony/` look clumsy, and tidying them breaks th
 | `mwsfsvr` | the message about `mwPlyStartXX` is one static text, used twice |
 | `sfadx` | the renderer, the ring and the volume entries are `void *` |
 | `sfdply`, `sfdbuf` | the buffer's address in the creation parameters is a pointer; a buffer is reached through a pointer to its kind's structure where a load passes stores |
-| `sfmpv` | in `sfmpv_DecodeFrm` three locals stand right behind the initialised pointers, the frame first and the recovered count before the errors; in `sfmpv_NextTc` the sum stays in one variable. The *length of a name* counts here: `sfmpv_SetTcTtu` with 15 letters or more changes `sfmpv_SetDecTtu` |
+| `sfmpv` | in `sfmpv_DecodeFrm` three locals stand right behind the initialised pointers, the count of errors, the count of recovered ones and the frame, in this order; in `sfmpv_NextTc` the sum stays in one variable. The *length of a name* counts here: `sfmpv_SetTcTtu` with 15 letters or more changes `sfmpv_SetDecTtu` |
 | `sfmpvps2` | `SFMPVP_Create` stores the second work area in both branches |
 | `sftim`, `sfdtst` | in `sftim_Tc2Time59D` the frame's sum is first and the time's parts are read into locals; in `SFTST_Calc` the excess is computed before the test |
-| `sfh` | `SFH_Create` reads the pool's three words into locals first; `SFH_IsExistStmId` returns nothing although `sfdhdr` tests its result |
+| `sfh` | `SFH_Create` reads the pool's three words into locals first |
 | `mpvhdr` | the user-data level is an enum |
 
 ## Sony

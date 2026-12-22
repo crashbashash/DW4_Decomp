@@ -12,11 +12,11 @@
 
 #define ADXSTM_DEF_REQ_RD_SCT 512
 
-/* The normal handles start the table, the real-time ones end it. */
-static int adxstmf_nrml_ofst = 0;
-static int adxstmf_nrml_num = 16;
-static int adxstmf_rtim_ofst = 16;
-static int adxstmf_rtim_num = 24;
+/* The handles for real-time streams (ADXT plays while it reads) start the table, the normal ones (ADXF loads files) end it. */
+static int adxstmf_rtim_ofst = 0;
+static int adxstmf_rtim_num = 16;
+static int adxstmf_nrml_ofst = 16;
+static int adxstmf_nrml_num = 24;
 /* Set while a server pass runs. */
 static int adxstmf_svr_busy = 0;
 /* Failed reads in a row before a stream gives up; negative retries forever. */
@@ -24,16 +24,17 @@ static int adxstm_max_retry = -1;
 static int adxstmf_nosj_cnt = 0;  /* reads asked for without a joint; never read */
 static AdxStmObj adxstmf_obj[ADXSTM_MAX_OBJ] = {0};
 
+/* Leaves the first `num` handles of the table to real-time streams. */
 void ADXT_SetupRtimeNumStm(int num)
 {
-    adxstmf_nrml_num = num;
+    adxstmf_rtim_num = num;
 }
 
-/* Reserves the last `num` handles of the table for real-time streams. */
-void ADXSTMF_SetRtimNum(int num)
+/* Leaves the last `num` handles of the table to normal streams. */
+void ADXT_SetupNrmlNumStm(int num)
 {
-    adxstmf_rtim_ofst = ADXSTM_MAX_OBJ - num;
-    adxstmf_rtim_num = num;
+    adxstmf_nrml_ofst = ADXSTM_MAX_OBJ - num;
+    adxstmf_nrml_num = num;
 }
 
 int ADXSTM_Init(void)
@@ -81,25 +82,6 @@ void ADXSTMF_SetupHandleMember(AdxStmObj *stm, CvFsHandle *fd, int fofst, int fs
     ADXCRS_Unlock();
 }
 
-AdxStmObj *ADXSTMF_CreateCvfs(CvFsHandle *fd, int fofst, int fsize, SjObj *sj)
-{
-    AdxStmObj *stm = 0;
-    int i;
-
-    for (i = 0; i < adxstmf_nrml_num; i++) {
-        stm = &adxstmf_obj[adxstmf_nrml_ofst + i];
-        if (stm->used == 0) {
-            break;
-        }
-    }
-    if (i == adxstmf_nrml_num) {
-        return 0;
-    }
-    ADXSTMF_SetupHandleMember(stm, fd, fofst, fsize, sj);
-    stm->nrmlflg = 1;
-    return stm;
-}
-
 AdxStmObj *ADXSTMF_CreateCvfsRt(CvFsHandle *fd, int fofst, int fsize, SjObj *sj)
 {
     AdxStmObj *stm = 0;
@@ -115,19 +97,38 @@ AdxStmObj *ADXSTMF_CreateCvfsRt(CvFsHandle *fd, int fofst, int fsize, SjObj *sj)
         return 0;
     }
     ADXSTMF_SetupHandleMember(stm, fd, fofst, fsize, sj);
-    stm->nrmlflg = 0;
+    stm->rtimflg = 1;
     return stm;
 }
 
-/* A stream whose buffer holds ADXSTM_RT_NSCT sectors or more takes a real-time handle. */
+AdxStmObj *ADXSTMF_CreateCvfs(CvFsHandle *fd, int fofst, int fsize, SjObj *sj)
+{
+    AdxStmObj *stm = 0;
+    int i;
+
+    for (i = 0; i < adxstmf_nrml_num; i++) {
+        stm = &adxstmf_obj[adxstmf_nrml_ofst + i];
+        if (stm->used == 0) {
+            break;
+        }
+    }
+    if (i == adxstmf_nrml_num) {
+        return 0;
+    }
+    ADXSTMF_SetupHandleMember(stm, fd, fofst, fsize, sj);
+    stm->rtimflg = 0;
+    return stm;
+}
+
+/* A real-time stream, or a normal one when the buffer holds ADXSTM_NRML_NSCT sectors or more. */
 AdxStmObj *ADXSTM_Create(SjObj *sj, int maxsct)
 {
     AdxStmObj *stm;
 
-    if (maxsct < ADXSTM_RT_NSCT) {
-        stm = ADXSTMF_CreateCvfs(0, 0, 0, sj);
-    } else {
+    if (maxsct < ADXSTM_NRML_NSCT) {
         stm = ADXSTMF_CreateCvfsRt(0, 0, 0, sj);
+    } else {
+        stm = ADXSTMF_CreateCvfs(0, 0, 0, sj);
     }
     return stm;
 }
@@ -385,11 +386,11 @@ void adxstmf_stat_exec(AdxStmObj *stm)
         nsct = stm->rdsct;
     }
     cvFsSeek(stm->fp, stm->stpos + stm->curpos, CVFS_SEEK_SET);
-    /* Normal streams read at full spindle speed, real-time ones at the nominal speed. */
+    /* The disc's spindle speed: 0, the one for streaming, for real-time streams, and 1, the nominal one, for the others. */
     rmode = adxt_srd_rmode_sw;
     if (rmode == 1) {
         srd_spindlctrl_sw = rmode;
-        if (stm->nrmlflg == 1) {
+        if (stm->rtimflg == 1) {
             srd_spindlctrl = 0;
         } else {
             srd_spindlctrl = rmode;

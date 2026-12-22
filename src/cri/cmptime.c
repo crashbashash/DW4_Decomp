@@ -4,10 +4,10 @@
 
 int UTY_CmpTime(int num0, int den0, int num1, int den1)
 {
-    long long x = (long long)num0 * den1;
-    long long y = (long long)num1 * den0;
+    long long time0 = (long long)num0 * den1;
+    long long time1 = (long long)num1 * den0;
 
-    if (y < x) {
+    if (time1 < time0) {
         return 0;
     }
     return 1;

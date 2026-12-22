@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Core {
-/* 20 bytes */
+/* The base of all lists: equal elements in one block, which grows as needed. 20 bytes. */
 class igDataList : public igObject {
 public:
     int _count;                                    /* +8 */

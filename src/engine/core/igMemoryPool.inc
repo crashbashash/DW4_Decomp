@@ -83,8 +83,8 @@ void igMemoryPool::setMemoryDictionary(igMemoryDictionary *memoryDictionary)
 
 igResult igMemoryPool::findMemoryDirectoryEntry(const void *address, igMemoryPool *&pool)
 {
-    int poolIndex;
     if (_memoryDictionary != 0) {
+        int poolIndex;
         if (_memoryDictionary->find(address, poolIndex) == g_resultSuccess) {
             pool = getMemoryPoolByIndex(poolIndex);
             if (pool != 0) {
@@ -124,14 +124,14 @@ void igMemoryPool::addMemoryPool(igMemoryPool *memPool)
 {
     igInternalMemoryPoolList *list;
     int position;
-    int isRaw;
+    int index;
 
     if (!memPool->usesRawMemory()) {
         list = _MemoryPools;
         position = list->getCount();
-        isRaw = 0;
+        index = 0;
     } else {
-        isRaw = 1;
+        index = 1;
         list = _RawMemoryPools;
         position = list->getCount();
     }
@@ -146,8 +146,8 @@ void igMemoryPool::addMemoryPool(igMemoryPool *memPool)
             list->set(position, memPool);
         }
     }
-    isRaw = isRaw + position * 2;
-    memPool->setMemoryPoolIndex(isRaw);
+    index = index + position * 2;
+    memPool->setMemoryPoolIndex(index);
 }
 
 void igMemoryPool::removeMemoryPool(igMemoryPool *memPool)
@@ -272,27 +272,14 @@ igResult igMemoryPool::configureFromInfo(igMemoryPoolInfo *memoryPoolInfo)
 
 void igMemoryPool::displayPoolStatistics(const char *label)
 {
-    long long netCountHigh, netCount, freeCount, allocationCount, netWithOverheadHigh, netWithOverhead, freedWithOverhead, allocatedWithOverhead;
-    long long netAllocatedHigh, netAllocated, freed, allocated;
-    __int128 arenaSize;
-
     if (label != 0 && *label != 0) {
         IG_PRINTF(("%s:\n"));    /* A bug of the original: the label is not passed */
     }
-    netCountHigh = _localNetAllocationCountHigh;
-    netCount = _localNetAllocationCount;
-    freeCount = _localFreeCount;
-    allocationCount = _localAllocationCount;
-    netWithOverheadHigh = _localNetAllocatedWithOverheadHigh;
-    netWithOverhead = _localNetAllocatedWithOverhead;
-    freedWithOverhead = _localFreedWithOverhead;
-    allocatedWithOverhead = _localAllocatedWithOverhead;
-    netAllocatedHigh = _localNetAllocatedHigh;
-    netAllocated = _localNetAllocated;
-    freed = _localFreed;
-    allocated = _localAllocated;
-    arenaSize = (int)getPoolSize();
-    IG_PRINTF(("    Total allocated:                      %u\n    Total freed:                          %u\n    Net allocated:                        %u\n    Net allocated high:                   %u\n    Total allocated with overhead:        %u\n    Total freed with overhead:            %u\n    Net allocated with overhead:          %u\n    Net allocated high with overhead:     %u\n    Total allocation count:               %u\n    Total free count:                     %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\n    Total pool arena size:                %u\n    Max size limit:                       %u\n", (int)allocated, (int)freed, (int)netAllocated, (int)netAllocatedHigh, (long long)(int)allocatedWithOverhead, (long long)(int)freedWithOverhead, (long long)(int)netWithOverhead, (long long)(int)netWithOverheadHigh, (long long)(int)allocationCount, (long long)(int)freeCount, (long long)(int)netCount, (long long)(int)netCountHigh, (long long)arenaSize, (long long)(int)getMaxSize()));
+    IG_PRINTF(("    Total allocated:                      %u\n    Total freed:                          %u\n    Net allocated:                        %u\n    Net allocated high:                   %u\n    Total allocated with overhead:        %u\n    Total freed with overhead:            %u\n    Net allocated with overhead:          %u\n    Net allocated high with overhead:     %u\n    Total allocation count:               %u\n    Total free count:                     %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\n    Total pool arena size:                %u\n    Max size limit:                       %u\n",
+               (unsigned int)getLocalAllocated(), (unsigned int)getLocalFreed(), (unsigned int)getLocalNetAllocated(), (unsigned int)getLocalNetAllocatedHigh(),
+               (unsigned int)getLocalAllocatedWithOverhead(), (unsigned int)getLocalFreedWithOverhead(), (unsigned int)getLocalNetAllocatedWithOverhead(), (unsigned int)getLocalNetAllocatedWithOverheadHigh(),
+               (unsigned int)getLocalAllocationCount(), (unsigned int)getLocalFreeCount(), (unsigned int)getLocalNetAllocationCount(), (unsigned int)getLocalNetAllocationCountHigh(),
+               (unsigned int)getPoolSize(), (unsigned int)getMaxSize()));
 }
 
 long long igMemoryPool::_globalAllocated;
@@ -330,21 +317,17 @@ bool igMemoryPool::trimAll(bool evenPresized)
     int j;
     int i;
     bool trimmed = false;
-    i = _RawMemoryPools->getCount() - 1;
-    while (i >= 0) {
+    for (i = _RawMemoryPools->getCount() - 1; i >= 0; i--) {
         igMemoryPool *rawPool = _RawMemoryPools->get(i);
         if (rawPool != 0 && rawPool->isActive() && rawPool->trim(evenPresized)) {
             trimmed = true;
         }
-        i--;
     }
-    j = _MemoryPools->getCount() - 1;
-    while (j >= 0) {
+    for (j = _MemoryPools->getCount() - 1; j >= 0; j--) {
         igMemoryPool *pool = _MemoryPools->get(j);
         if (pool != 0 && pool->isActive() && pool->trim(evenPresized)) {
             trimmed = true;
         }
-        j--;
     }
     return trimmed;
 }
@@ -560,7 +543,7 @@ void igMemoryPool::freeTracked(void *mem, unsigned int trackingTargetFlags, cons
     free(mem);
 }
 
-/* The pool lists start with the bootstrap pool, which gets index 0. */
+/* Makes the two lists of pools. The bootstrap pool is the first in _MemoryPools, with index 0. */
 void igMemoryPool::initBootstrap(igMemoryPool *initialPool)
 {
     _MemoryPools = new igInternalMemoryPoolList;
@@ -616,6 +599,8 @@ void igMemoryPool::clearLocalStatistics()
     _updateStatistics = _defaultUpdateStatistics;
 }
 
+/* Enters an allocation, or a deallocation when `allocation` is 0, in the pool's own counts: the bytes asked for and those
+ * with their overhead, in total (allocated, freed) and still in use (net), with the highest net values so far. */
 void igMemoryPool::updateLocalStatistics(int size, int sizeWithOverhead, int allocation)
 {
     long long bytesWithOverhead;

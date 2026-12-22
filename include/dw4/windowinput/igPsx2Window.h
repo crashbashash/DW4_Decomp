@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Display {
-/* 56 bytes */
+/* The PlayStation 2's picture as a window. 56 bytes. */
 class igPsx2Window : public igWindow {
 public:
     int _width;                                    /* +8 */

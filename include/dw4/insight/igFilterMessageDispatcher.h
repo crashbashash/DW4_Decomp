@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Insight {
-/* 16 bytes */
+/* Passes a message to the receivers registered for its class. 16 bytes. */
 class igFilterMessageDispatcher : public igMessageDispatcher {
 public:
     igSmartPointer<igMessageFilterList> _defaultFilters; /* +8 */

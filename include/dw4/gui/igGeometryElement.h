@@ -11,7 +11,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 44 bytes */
+/* A shape in the user interface that takes a size and a colour. 44 bytes. */
 class igGeometryElement : public igObject {
 public:
     igSmartPointer<igGeometry> _geometry;          /* +8 */

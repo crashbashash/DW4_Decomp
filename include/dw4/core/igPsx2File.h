@@ -27,7 +27,7 @@ igResult igPsx2_LoadIopModule(const char *name, int kind, int argLength, const c
 
 namespace Gap {
 namespace Core {
-/* 76 bytes */
+/* A file through Sony's file calls, with a buffer. 76 bytes. */
 class igPsx2File : public igFile {
 public:
     unsigned char *_fBuf;                          /* +44 */

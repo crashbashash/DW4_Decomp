@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Core {
-/* 100 bytes */
+/* An executable in the ELF format: its header, its sections and its symbols. 100 bytes. */
 class igElfFile : public igProgramFile {
 public:
     Elf32_Ehdr _header;                            /* +16 */

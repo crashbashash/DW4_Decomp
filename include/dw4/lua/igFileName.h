@@ -7,7 +7,7 @@
 #include "dw4/core/igSmartPointer.h"
 
 namespace Gap {
-/* 16 bytes */
+/* A file name that can be found in one of several folders. 16 bytes. */
 class igFileName : public igNamedObject {
 public:
     igSmartPointer<igNamedObjectList> _pathList;   /* +12 */

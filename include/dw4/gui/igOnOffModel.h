@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 40 bytes */
+/* The state of a component that is on or off. 40 bytes. */
 class igOnOffModel : public igGuiComponentModel {
 public:
     bool _value;                                   /* +36 */

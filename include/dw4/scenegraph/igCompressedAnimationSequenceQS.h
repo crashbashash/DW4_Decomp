@@ -12,7 +12,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 64 bytes */
+/* Key frames of rotation and translation packed into 16 bits a value. 64 bytes. */
 class igCompressedAnimationSequenceQS : public igAnimationSequence {
 public:
     igSmartPointer<igUnsignedShortList> _compressedTranslationList; /* +8 */

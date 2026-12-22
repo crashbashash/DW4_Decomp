@@ -9,7 +9,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Bec {
-/* A slippery floor, on which a model slides on. 120 bytes. */
+/* A slippery floor: each step is blended with the one before, so that the model on it slides on. 120 bytes. */
 class beModelCtrlInfoRideOn4 : public beModelCtrlInfoRideOn {
 public:
     igVec3f _oldPlayerPos;                         /* +84 */

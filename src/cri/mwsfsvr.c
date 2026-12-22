@@ -239,14 +239,14 @@ void mwlSfdExecDecSvrPrep(MwsfdPly *ply)
 {
     int stmReq = ply->stmReq;
     void *sfd = ply->sfd;
-    int st;
+    int sfdStat;
 
     if (stmReq == 1 && mwsfd_StartStm(ply) == stmReq) {
         ply->stmReq = 0;
     }
     mwply_CheckPrepared(ply);
-    st = SFD_GetHnStat(sfd);
-    if (st == SFD_STAT_PLAY || st == SFD_STAT_FIN) {
+    sfdStat = SFD_GetHnStat(sfd);
+    if (sfdStat == SFD_STAT_PLAY || sfdStat == SFD_STAT_FIN) {
         ply->stat = MWSFD_STAT_PLAYING;
         mwply_ApplyCompoMode(ply);
     }

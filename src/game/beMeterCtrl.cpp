@@ -3,7 +3,6 @@
 #include "dw4/game/beMeterCtrlInfo.h"
 #include "dw4/game/beMeterCtrlOneData.h"
 #include "dw4/game/listAppend.h"
-#include "dw4/core/igTDataList.h"
 #include "dw4/core/igObject.h"
 #include "dw4/game/stateSteps.h"
 
@@ -24,9 +23,15 @@ void beMeterCtrl::onAddRam(beBaseInfoRam *ram)
     _messenger->registerReceiverFromInfo(ram, "METERCTRL");
 }
 
+/* The times at which a meter's animation stands, in nanoseconds: the bar is empty at one second and full at three, a digit d stands at d + 1
+ * seconds. */
+#define METER_EMPTY 1000000000LL
+#define METER_FULL 3000000000LL
+#define DIGIT_TIME 1000000000LL
+
 static inline float RatioTime(const float maxValue)
 {
-    return 2.0e9f / maxValue;
+    return (float)(METER_FULL - METER_EMPTY) / maxValue;
 }
 
 static inline float PerFrame(const float value)
@@ -104,25 +109,25 @@ void beMeterCtrl::updateRam(beBaseInfoRam *ram) {
         if (one->_node->_isMeter) {
             shown = one->_dspValueF;
             if (shown <= 0.0f) {
-                appendTo(times, 1000000000LL);
+                appendTo(times, METER_EMPTY);
                 one->_dspValueF = 0;
             } else {
                 float max = one->_maxValueF;
                 if (shown >= max) {
-                    appendTo(times, 3000000000LL);
+                    appendTo(times, METER_FULL);
                     one->_dspValueF = one->_maxValueF;
                 } else {
                     long long time = (long long)(shown * one->_ratioTimeValueF);
                     if (shown > 0.0f && time < one->_nonZeroTimeL) time = one->_nonZeroTimeL;
                     else if (shown < max && time > one->_nonMaxTimeL) time = one->_nonMaxTimeL;
-                    appendTo(times, time + 1000000000LL);
+                    appendTo(times, time + METER_EMPTY);
                 }
             }
         } else {
             int rest = (int)one->_dspValueF;
             int i;
             for (i = 0; i < one->_ketaKazu; i++) {
-                appendTo(times, (long long)(rest % 10) * 1000000000LL + 1000000000LL);
+                appendTo(times, (long long)(rest % 10) * DIGIT_TIME + DIGIT_TIME);
                 rest /= 10;
                 if (one->_isZeroSupp && rest == 0) break;
             }

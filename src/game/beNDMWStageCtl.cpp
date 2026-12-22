@@ -4,7 +4,6 @@
 #include "dw4/game/ndmw/beNDMWStageCtlInfo.h"
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igStringObj.h"
 #include <string.h>
 #include "dw4/game/stateSteps.h"

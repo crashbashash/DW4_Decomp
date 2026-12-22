@@ -13,7 +13,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 20 bytes */
+/* Passes each input event on to the receivers, in their order. 20 bytes. */
 class igEventDispatcher : public igInterfaceManager {
 public:
     igSmartPointer<igEventReceiverOrderedList> _receivers; /* +12 */

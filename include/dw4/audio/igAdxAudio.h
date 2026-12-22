@@ -8,7 +8,7 @@
 struct AdxtObj;
 
 namespace Gap {
-/* 48 bytes */
+/* Plays one ADX sound. 48 bytes. */
 class igAdxAudio : public igObject {
 public:
     char *_pWorkArea;                              /* +8 */

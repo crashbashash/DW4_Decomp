@@ -180,8 +180,8 @@ the original, and here `src/sony/libkernl/klib.S`, an owner-approved assembly so
 ([assembly sources](assembly-sources.md)). MWCC's own assembler rejects the `syscall` mnemonic without an operand
 (`unexpected end of line`).
 
-Three functions *use* a syscall inline but are real game code, recorded with number `-`
-and **not** skipped: `entry` (`0x00100008`), `iWakeupThread`, `iSuspendThread`.
+Three functions stand in the table with the number `-`. They are no stubs, and the split does **not** skip them: `entry` (`0x00100008`), the start-up code, and libkernl's
+`iWakeupThread` and `iSuspendThread` (`src/sony/libkernl/thread.c`). The two call the stubs `_iWakeupThread` and `_iSuspendThread`, or, when a thread names itself, leave the request to libkernl's own thread.
 
 Sample of the non-`i` stubs:
 ```

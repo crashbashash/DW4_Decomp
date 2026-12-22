@@ -14,7 +14,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 256 bytes */
+/* A figure: draws an appearance in the pose of an animation system. 256 bytes. */
 class igActor : public igGroup {
 public:
     igSmartPointer<igAnimationSystem> _animationSystem; /* +32 */

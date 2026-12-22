@@ -33,8 +33,17 @@ enum { kGifPacked = 0, kGifImage = 2, kGifAddressAndData = 14 };
 
 /* A tile: a macroblock of 32-bit pixels, moved in quadwords. The largest picture shown, in tiles. */
 enum { kTileSize = 16, kTileBytes = kTileSize * kTileSize * 4, kMaxColumns = 40, kMaxRows = 28 };
+/* What a tile takes in the chain that uploads a frame, and the room for the chain's head and tail. */
+enum { kTileQuadwords = 6, kChainQuadwords = 10, kQuadword = 16 };
 /* The lines of the European picture. Its movies fill it, so all of their rows are copied. */
 enum { kPalLines = 512 };
+/* The frame buffer is 640 pixels wide, which the GS counts in 64s. */
+enum { kFrameBufferWidth = 640 / 64 };
+
+/* What is read of a file to tell its kind: this many sectors, and as much of that for an ADX header. */
+enum { kHeaderSectors = 10, kAdxHeaderBytes = 4096 };
+/* From the quietest volume to the loudest, in tenths of a decibel. */
+#define VOLUME_RANGE 796.0f
 
 /* The rate a movie is decoded for when it does not say, in bits a second. */
 enum { kDefaultBitrate = 6000000 };
@@ -155,29 +164,31 @@ int CriMovie_BuildTileUpload(void *packet, char *image, int tileBytes, int x, in
     top = y;
     int start = ((unsigned int)packet & EE_PHYSICAL_ADDRESS) | EE_UNCACHED;
     cursor = (char *)start;
+    /* first the registers that stay the same: where to, and the size of a tile */
     Dma_SetTag((unsigned long long *)cursor, 0, 0, 0, P2_DMA_TAG_CNT, 0, 3);
-    Gif_SetTag(cursor + 16, kGifAddressAndData, 1, kGifPacked, 0, 0, 0, 2);
-    Gif_SetBitbltbuf(cursor + 32, 0, 10, 0);
-    Gif_SetTrxreg(cursor + 48, kTileSize, kTileSize);
-    cursor += 64;
+    Gif_SetTag(cursor + kQuadword, kGifAddressAndData, 1, kGifPacked, 0, 0, 0, 2);
+    Gif_SetBitbltbuf(cursor + 2 * kQuadword, 0, kFrameBufferWidth, 0);
+    Gif_SetTrxreg(cursor + 3 * kQuadword, kTileSize, kTileSize);
+    cursor += 4 * kQuadword;
     image += skippedLines * kTileSize * 4;
     for (int column = 0; column < columns; column++) {
         for (int row = 0; row < rows; row++) {
             /* matching construct: `? 1 : 0` makes last an int; without it last is masked with 0xff before it is passed */
             int last = (row == rows - 1 && column == columns - 1) ? 1 : 0;
+            /* a tile: its place, the start of the transfer, then its pixels by reference */
             Dma_SetTag((unsigned long long *)cursor, 0, 0, 0, P2_DMA_TAG_CNT, 0, 4);
-            Gif_SetTag(cursor + 16, kGifAddressAndData, 1, kGifPacked, 0, 0, 0, 2);
-            Gif_SetTrxpos(cursor + 32, 0, left + column * kTileSize, top + row * kTileSize);
-            Gif_SetTrxdir(cursor + 48, 0);
-            Gif_SetTag(cursor + 64, 0, 0, kGifImage, 0, 0, last, kTileBytes / 16);
-            Dma_SetTag((unsigned long long *)(cursor + 80), 0, (unsigned int)image & EE_PHYSICAL_ADDRESS, 0, P2_DMA_TAG_REF, 0, kTileBytes / 16);
-            cursor += 96;
+            Gif_SetTag(cursor + kQuadword, kGifAddressAndData, 1, kGifPacked, 0, 0, 0, 2);
+            Gif_SetTrxpos(cursor + 2 * kQuadword, 0, left + column * kTileSize, top + row * kTileSize);
+            Gif_SetTrxdir(cursor + 3 * kQuadword, 0);
+            Gif_SetTag(cursor + 4 * kQuadword, 0, 0, kGifImage, 0, 0, last, kTileBytes / kQuadword);
+            Dma_SetTag((unsigned long long *)(cursor + 5 * kQuadword), 0, (unsigned int)image & EE_PHYSICAL_ADDRESS, 0, P2_DMA_TAG_REF, 0, kTileBytes / kQuadword);
+            cursor += kTileQuadwords * kQuadword;
             image += tileBytes;
         }
         image += skippedLines * kTileSize * 4 * 2;
     }
     Dma_SetTag((unsigned long long *)cursor, 0, 0, 0, called ? P2_DMA_TAG_RET : P2_DMA_TAG_END, 0, 0);
-    cursor += 16;
+    cursor += kQuadword;
     return (int)cursor - start;
 }
 
@@ -196,7 +207,7 @@ bool igCriMovieCodec::initializeDrawing(igMovieInfo *mi, igSmartPointer<igVisual
     igMemoryPool *pool = getMemoryPool();
     pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser0);
     g_criMovieUploadPacket =
-        Core::igMemory::igMallocAlignedFromPool((((columns * rows * 6 + 10) * 4 + 63) >> 6) << 8, 64, pool);
+        Core::igMemory::igMallocAlignedFromPool((((columns * rows * kTileQuadwords + kChainQuadwords) * 4 + 63) >> 6) << 8, 64, pool);
     g_criMovieVisualContext = igPsx2VisualContext::dynamicCast(visualContext);
     return true;
 }
@@ -249,9 +260,8 @@ bool igCriMovieCodec::isReentrant()
     return true;
 }
 
-/* Takes the visual and audio contexts the movies play through and, the first time, initialises
- * MWSFD for the display's refresh rate: NTSC 59.94 Hz or PAL 50 Hz, 60 Hz when the context
- * reports neither. */
+/* The first time, takes the visual and audio contexts the movies play through and initialises MWSFD for the display's
+ * refresh rate: NTSC 59.94 Hz or PAL 50 Hz, 60 Hz when the context reports neither. Later calls change nothing. */
 void igCriMovieCodec::setContext(igVisualContext *visualContext, igAudioContext *audioContext) {
     if (!_initialized) {
         _visualContext = visualContext;
@@ -280,10 +290,9 @@ void igCriMovieCodec::setContext(igVisualContext *visualContext, igAudioContext 
     _initialized = true;
 }
 
-/* Opens a movie: finds its file (an AFS entry or a plain path), reads the first sectors to tell a
- * Sofdec stream from an ADX one and takes the stream's size, then creates the MWPLY or ADXT player,
- * starts it and keeps the handles in an igCriMovieData in the movie's user data. Returns 0 when the
- * movie cannot be opened. */
+/* Opens a movie: finds its file (an AFS entry or a plain path), reads the first sectors to tell a Sofdec stream from an ADX
+ * one and takes the stream's size. Then creates the MWPLY player and, for ADX, an ADXT player as well, starts the one that
+ * fits and keeps the handles in an igCriMovieData in the movie's user data. Returns 0 when the movie cannot be opened. */
 bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
     char *path;
     igMemoryPool *pool;
@@ -314,7 +323,7 @@ bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
         return false;
     }
     const int sectorSize = ADXT_SCT_LEN;
-    const int nBufSize = sectorSize * 10;
+    const int nBufSize = sectorSize * kHeaderSectors;
     const int alignment = 64;
 
     void *pBuf = criMallocAligned(this, nBufSize, alignment);
@@ -340,7 +349,7 @@ bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
     bool isAdx;
     if (hdrInfo.valid == 0) {
         AdxtHdrInfo adxhinfo;
-        ADXT_GetHdrInfo(pBuf, 4096, &adxhinfo);
+        ADXT_GetHdrInfo(pBuf, kAdxHeaderBytes, &adxhinfo);
         criFree(this, pBuf);
         if (adxhinfo.fmt == ADXT_FMT_ADX) {
             isAdx = true;
@@ -372,17 +381,17 @@ bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
         isAdx = false;
         mi->setHeight(hdrInfo.height);
     }
-    if (!isAdx && (mi->getWidth() % 16 != 0 || mi->getHeight() % 16 != 0)) {
+    if (!isAdx && (mi->getWidth() % kTileSize != 0 || mi->getHeight() % kTileSize != 0)) {
         IG_REPORT_ALWAYS(WARNING, ("On PS2, the width and height of a movie must be divisible by 16 because of macroblocking. (%d,%d)", mi->getWidth(), mi->getHeight()));
     }
     mwPlySetTimerCh(0);
     memset(&cprm, 0, sizeof(cprm));
     cprm.compoMode = MWSFD_COMPO_AUTO;
-    cprm.type = 1;
+    cprm.type = MWSFD_FTYPE_SFD;
     cprm.maxBps = mi->getBitrate() == -1 ? kDefaultBitrate : mi->getBitrate();
     cprm.maxWidth = hdrInfo.width;
     cprm.maxHeight = hdrInfo.height;
-    cprm.nfrmPoolWk = 2;
+    cprm.nfrmPoolWk = 2; /* frames in the work pool */
     cprm.maxStm = 1;
     cprm.workSize = mwPlyCalcWorkCprmSfd(&cprm);
     cprm.work = (char *)criMalloc(this, cprm.workSize);
@@ -393,13 +402,15 @@ bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
             mwPlySetAudioCh(md->_mwply, mi->getAudioChannel());
         }
         if (mi->getAudioVolume() != -1) {
+            /* The volume, 1 to 100, as a level of 0 to 1 on a logarithmic scale; the player takes tenths of a decibel below
+             * full. 0 is as loud as 1. */
             float level;
             if (mi->getAudioVolume() != 0) {
                 level = log10f((float)mi->getAudioVolume()) / 2.0f;
             } else {
                 level = 0.0f;
             }
-            mwPlySetOutVol(md->_mwply, (int)(796.0f * level - 796.0f));
+            mwPlySetOutVol(md->_mwply, (int)(VOLUME_RANGE * level - VOLUME_RANGE));
         }
     }
     if (!isAdx) {

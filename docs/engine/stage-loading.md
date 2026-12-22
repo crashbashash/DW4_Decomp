@@ -54,7 +54,7 @@ The clock's arithmetic is that of [the model actions](model-actions.md#the-clock
 
 Entry 1321 has one texture of 256 by 256 points, twelve meshes and 17 instances. Two of the animations are ordinary ones, the other 15 are `igCompressedAnimationSequenceQS`:
 
-- Every number is `base + value * step`, with a base and a step for each component.
+- Every number is `base + value * step`, with one base and step for all places and one for all turns.
 - A time is 15 bits in units of 2^23 ns and a sign bit. Reading it as a part of the duration is wrong: the last key would come at 42 ms in place of 4.8 s.
 - Target 9 means that the texture moves, not the mesh.
 - The meshes lie one behind the other by their own depth. Sorting by the matrices alone gives a wrong picture.

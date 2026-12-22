@@ -174,6 +174,15 @@ enum p2VuAddress {
     P2_VU_PASSES = 0x4E                 /* a multipass draw's passes, in the place of the table */
 };
 
+/* A packet's unit, which DMA counts. A tag's `qwc` leaves the tag itself out. */
+#define P2_QUADWORD_BYTES 16
+
+/* The bits a DMA tag has for an address in main memory; the highest one would mean the scratchpad. */
+#define P2_DMA_MAIN_MEMORY 0x7FFFFFFF
+
+/* A GIF tag's register descriptor, 4 bits each, for a quadword that brings a value and the address of its register. */
+#define P2_GIF_ADDRESS_DATA 0xEULL
+
 /* The immediate of an MSKPATH3 that keeps PATH3, the textures' way to the GS, closed. */
 #define P2_VIF_MASK_PATH3 0x8000
 
@@ -181,6 +190,7 @@ enum p2VuAddress {
 enum p2VifMark {
     P2_MARK_VU_PROGRAM = 1,
     P2_MARK_GS_REGISTERS = 2,
+    P2_MARK_GS_FINISH = 3,              /* behind the registers of p2AppendGsFinish */
     P2_MARK_VERTICES = 5,
     P2_MARK_MATRIX = 7,
     P2_MARK_LIGHTS = 9,

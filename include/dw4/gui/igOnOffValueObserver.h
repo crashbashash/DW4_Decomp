@@ -10,7 +10,7 @@ namespace Gap { namespace Gui { class igNotifyEvent; } }
 
 namespace Gap {
 namespace Gui {
-/* 16 bytes */
+/* Watches one button of a radio group. 16 bytes. */
 class igOnOffValueObserver : public igView {
 public:
     igRadioGroup *_group;                          /* +12 */

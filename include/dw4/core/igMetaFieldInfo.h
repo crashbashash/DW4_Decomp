@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Core {
-/* 20 bytes */
+/* Finds metafields by the name of their class and their own, for files that refer to one. 20 bytes. */
 class igMetaFieldInfo : public igInfo {
 public:
     IG_OBJECT_DEFINE(igMetaFieldInfo)

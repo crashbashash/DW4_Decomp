@@ -18,6 +18,8 @@ enum { kFileServerId = 0x12114, kFileSifCompletion = 4 };
 enum { kCommandSize = 16, kReadCommandSize = 32, kReplySize = 16 };
 enum { kCommandBufferSize = 144, kHeadAndTailBufferSize = 128, kWriteBufferSize = 0x8000 };
 
+enum { kCacheLineSize = 64 };
+
 /* Runs in an interrupt: puts the ends of a read into the caller's buffer, or reports a finished one. */
 void igPsx2Media::rpcCompletionHandler(MediaRpcCompletion *completion)
 {
@@ -59,14 +61,15 @@ void igPsx2Media::rpcCompletionHandler(MediaRpcCompletion *completion)
     }
 }
 
+/* The server writes the ends of a read past the cache, so their buffer has cache lines of its own, written back first. */
 void igPsx2Media::userAllocateFields(bool allocatePersistentFields)
 {
     igMedia::userAllocateFields(allocatePersistentFields);
-    _headAndTailBuffer = (char *)mallocAligned(kHeadAndTailBufferSize, 64);
+    _headAndTailBuffer = (char *)mallocAligned(kHeadAndTailBufferSize, kCacheLineSize);
     _commandBuffer = (MediaIoRequest *)mallocAligned(kCommandBufferSize, 16);
     char *buffer = _headAndTailBuffer;
     SyncDCache(buffer, buffer + kHeadAndTailBufferSize);
-    _handlePool = new MediaHandlePool(8);
+    _handlePool = new MediaHandlePool(8); /* it grows when more files are open */
 }
 
 void igPsx2Media::userDeallocateFields()
@@ -151,7 +154,7 @@ static inline void appendPath(const char *text, igStringObj *buffer) {
     buffer->insertBefore((char *)text, length, strlen(text));
 }
 
-/* The disc's form of a path from its sixth character on: in capitals, with backslashes. */
+/* The disc's form of a path from its seventh character on, the colon of "cdrom0:": in capitals, with backslashes. */
 static inline void toDiscPath(igStringObjRef &path, int end) {
     for (int i = 6; i < end; i++) {
         char *character = path->_buffer + i;
@@ -167,7 +170,9 @@ namespace Gap {
 namespace Core {
 
 /* Names a handle with the path the server opens: a path without a known device gets the default one, and a disc's is
- * in capitals with backslashes and a version number. */
+ * in capitals with backslashes and a version number.
+ * A bug of the original: when the disc's device is put before a path, the path's last character keeps its form, and the
+ * last two do when a backslash is put between them. */
 void igPsx2Media::setHandlePath(int fileHandle, igStringRef name)
 {
     bool usePrefix = true;
@@ -197,7 +202,7 @@ void igPsx2Media::setHandlePath(int fileHandle, igStringRef name)
                 appendPath("\\", _conversionString.p);
             }
             appendPath(name.p, _conversionString.p);
-            int end = strlen(name.p) + 6;
+            int end = strlen(name.p) + 6; /* "cdrom0:" alone has 7 */
             toDiscPath(_conversionString, end);
             appendPath(";1", _conversionString.p);
         } else {

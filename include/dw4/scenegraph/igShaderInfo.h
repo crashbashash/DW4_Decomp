@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 24 bytes */
+/* The shader factories of a program or a file. 24 bytes. */
 class igShaderInfo : public igInfo {
 public:
     igSmartPointer<igShaderFactoryList> _factoryList; /* +20 */

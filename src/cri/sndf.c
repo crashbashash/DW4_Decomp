@@ -40,6 +40,7 @@ enum SndfRpc {
 #define SNDF_SPU_BANK_ADDR 0x20000      /* the first port's place in the sound memory */
 #define SNDF_MIN_BUF_SIZE 0x8000        /* the IOP buffer of an upload: as much as is free, within these */
 #define SNDF_MAX_BUF_SIZE 0x100000
+#define SNDF_WHOLE_DMA_BLOCKS(size) (((size) >> 6) << 6)    /* rounded down to 64 bytes */
 #define SNDF_SEQ_ADDR_FLAG 0x80000000   /* marks the address of sequence data */
 
 static int sndf_rpc_busy = 0;
@@ -109,7 +110,7 @@ int SNDF_Init(SndfInitParam *prm)
     arg[2] = prm->initSound;
     arg[3] = prm->dmaChannel;
     sndf_dma_channel = prm->dmaChannel;
-    result = sndf_CallRpc(SNDF_RPC_INIT, arg, 4, 4);
+    result = sndf_CallRpc(SNDF_RPC_INIT, arg, 4, sizeof(int));
     if (result == 0) {
         sndf_initialized = 1;
     }
@@ -134,14 +135,14 @@ int SNDF_Start(void)
 
     if (sndf_initialized != 0) {
         sndf_ctx = &sndf_context;
-        sndf_CallRpc(SNDF_RPC_START, 0, 0, 8);
+        sndf_CallRpc(SNDF_RPC_START, 0, 0, 2 * sizeof(int));
         result = sndf_rpc_buf[0];
         sndf_ctx->iopBase = sndf_rpc_buf[1];
         memset(&sndf_status, 0, sizeof(sndf_status));
         memset(&sndf_svr_sendbuf, 0, sizeof(sndf_svr_sendbuf));
         if (result == 0) {
             req[0] = (int)&sndf_status;
-            sndf_ctx->statusResult = sndf_CallRpc(SNDF_RPC_SET_STATUS_BLOCK, req, 1, 4);
+            sndf_ctx->statusResult = sndf_CallRpc(SNDF_RPC_SET_STATUS_BLOCK, req, 1, sizeof(int));
         }
         sndf_InitContext();
         if (result == 0) {
@@ -183,7 +184,7 @@ int SNDF_Stop(void)
     int result = -1;
 
     if (sndf_started != 0) {
-        reply = sndf_CallRpc(SNDF_RPC_STOP, 0, 0, 4);
+        reply = sndf_CallRpc(SNDF_RPC_STOP, 0, 0, sizeof(int));
         sndf_started = 0;
         result = reply;
     }
@@ -201,7 +202,7 @@ int SNDF_SetPortSizes(SndfTables *tables)
         request.tblSize[i] = tables->tblSize[i];
         request.pcmSize[i] = tables->pcmSize[i];
     }
-    result = sndf_CallRpc(SNDF_RPC_SET_PORT_SIZES, (int *)&request, 64, 4);
+    result = sndf_CallRpc(SNDF_RPC_SET_PORT_SIZES, (int *)&request, sizeof(request) / sizeof(int), sizeof(int));
     if (result == 0) {
         for (i = 0; i < SNDF_MAX_PORT; i++) {
             sndf_ctx->tables.tblSize[i] = tables->tblSize[i];
@@ -273,8 +274,8 @@ int SNDF_StartTransfer(unsigned int channel, SndfBank *bank)
     sndf_ctx->transfers[channel].bufferSize = SNDF_MIN_BUF_SIZE;
     nfree = sceSifQueryMaxFreeMemSize();
     if (nfree != -1) {
-        if (sndf_ctx->transfers[channel].bufferSize < (nfree >> 6) << 6) {
-            sndf_ctx->transfers[channel].bufferSize = (nfree >> 6) << 6;
+        if (sndf_ctx->transfers[channel].bufferSize < SNDF_WHOLE_DMA_BLOCKS(nfree)) {
+            sndf_ctx->transfers[channel].bufferSize = SNDF_WHOLE_DMA_BLOCKS(nfree);
         }
     }
     if (sndf_ctx->transfers[channel].bufferSize > SNDF_MAX_BUF_SIZE - 1) {
@@ -307,7 +308,7 @@ int SNDF_LoadIopBank(unsigned int channel, int iopAddr)
         return SNDF_ERR_CHANNEL;
     }
     request[0] = iopAddr;
-    result = sndf_CallRpc(channel | SNDF_RPC_LOAD_IOP_BANK, request, 1, 4);
+    result = sndf_CallRpc(channel | SNDF_RPC_LOAD_IOP_BANK, request, 1, sizeof(int));
     if (result == 0) {
         sndf_ctx->portOpen[channel] = 1;
     }
@@ -321,7 +322,7 @@ int SNDF_OpenPort(unsigned int channel)
     if (channel >= SNDF_MAX_PORT) {
         return SNDF_ERR_CHANNEL;
     }
-    result = sndf_CallRpc(channel | SNDF_RPC_OPEN_PORT, 0, 0, 4);
+    result = sndf_CallRpc(channel | SNDF_RPC_OPEN_PORT, 0, 0, sizeof(int));
     if (result == 0) {
         sndf_ctx->portOpen[channel] = 1;
     }
@@ -335,7 +336,7 @@ int SNDF_FreePort(unsigned int channel)
     if (channel >= SNDF_MAX_PORT) {
         return SNDF_ERR_CHANNEL;
     }
-    result = sndf_CallRpc(channel | SNDF_RPC_FREE_PORT, 0, 0, 4);
+    result = sndf_CallRpc(channel | SNDF_RPC_FREE_PORT, 0, 0, sizeof(int));
     if (result == 0) {
         sndf_ctx->portOpen[channel] = 0;
     }
@@ -452,13 +453,13 @@ int SNDF_GetPlayStatus(unsigned int channel)
 
 int SNDF_GetEvent(void)
 {
-    return sndf_CallRpc(SNDF_RPC_GET_EVENT, 0, 0, 4);
+    return sndf_CallRpc(SNDF_RPC_GET_EVENT, 0, 0, sizeof(int));
 }
 
 /* The message of the last sound that could not be prepared because its pitch is out of range. */
 int SNDF_GetErrorMessage(void)
 {
-    return sndf_CallRpc(SNDF_RPC_GET_ERROR, 0, 0, 4);
+    return sndf_CallRpc(SNDF_RPC_GET_ERROR, 0, 0, sizeof(int));
 }
 
 int SNDF_GetProcTime(void)
@@ -466,11 +467,13 @@ int SNDF_GetProcTime(void)
     return sndf_status.procTime;
 }
 
+/* The ports' sizes as the IOP has them. A bug of the original: only the first of the two lists is fetched, so pcmSize gets
+ * what was in the buffer before. */
 void SNDF_GetPortSizes(int *tblSize, int *pcmSize)
 {
     int i;
 
-    sndf_CallRpc(SNDF_RPC_GET_PORT_SIZES, 0, 0, 0x80);
+    sndf_CallRpc(SNDF_RPC_GET_PORT_SIZES, 0, 0, SNDF_MAX_PORT * sizeof(int));
     for (i = 0; i < SNDF_MAX_PORT; i++) {
         *tblSize++ = sndf_rpc_buf[i];
         *pcmSize++ = sndf_rpc_buf[i + SNDF_MAX_PORT];
@@ -480,7 +483,7 @@ void SNDF_GetPortSizes(int *tblSize, int *pcmSize)
 /* The reverb in use, as SNDF_SetMasterParam chose it. */
 void SNDF_GetEffect(unsigned char *bank, unsigned char *preset)
 {
-    sndf_CallRpc(SNDF_RPC_GET_EFFECT, 0, 0, 8);
+    sndf_CallRpc(SNDF_RPC_GET_EFFECT, 0, 0, 2 * sizeof(int));
     *bank = sndf_rpc_buf[0];
     *preset = sndf_rpc_buf[1];
 }
@@ -488,7 +491,7 @@ void SNDF_GetEffect(unsigned char *bank, unsigned char *preset)
 /* How many voices of each of the SPU2's two cores play notes of sequences (`songs`) and other sounds. */
 void SNDF_GetVoiceCount(int *songs0, int *others0, int *songs1, int *others1)
 {
-    sndf_CallRpc(SNDF_RPC_GET_VOICE_COUNT, 0, 0, 0x10);
+    sndf_CallRpc(SNDF_RPC_GET_VOICE_COUNT, 0, 0, 4 * sizeof(int));
     *songs0 = sndf_rpc_buf[0];
     *others0 = sndf_rpc_buf[1];
     *songs1 = sndf_rpc_buf[2];
@@ -503,13 +506,13 @@ void SNDF_GetQueueCount(int *eeQueued, int *iopQueued)
 
 void SNDF_ClearQueue(void)
 {
-    sndf_CallRpc(SNDF_RPC_CLEAR_QUEUE, 0, 0, 4);
+    sndf_CallRpc(SNDF_RPC_CLEAR_QUEUE, 0, 0, sizeof(int));
 }
 
 void SNDF_SetCallback(void (*func)(int channel, int event))
 {
     sndf_ctx->eventFunc = func;
-    sndf_CallRpc(SNDF_RPC_SET_CALLBACK, 0, 0, 4);
+    sndf_CallRpc(SNDF_RPC_SET_CALLBACK, 0, 0, sizeof(int));
 }
 
 int SNDF_GetOutputMode(void)
@@ -532,7 +535,7 @@ int SNDF_GetSoundStatus(int id)
             result = -1;
         }
     } else {
-        result = -2;
+        result = SNDF_ERR_SOUND;
     }
     return result;
 }
@@ -554,7 +557,8 @@ int sndf_CallRpc(int cmd, int *args, int narg, int rsize)
     return SNDF_ERR_RPC_BUSY;
 }
 
-int sndf_PushCommand(unsigned short kind, unsigned short port, int a, int b, int c, int d)
+/* Puts a command into the queue, whose entries are free once SNDF_ExecServer has taken them. */
+int sndf_PushCommand(unsigned short kind, unsigned short port, int command, int id, int value1, int value2)
 {
     SndfContext *ctx = sndf_ctx;
     int result = 0;
@@ -562,14 +566,14 @@ int sndf_PushCommand(unsigned short kind, unsigned short port, int a, int b, int
     if ((signed char)ctx->count >= 0 && ctx->ring[ctx->writeIndex].kind == SNDF_QUEUE_FREE) {
         ctx->ring[ctx->writeIndex].kind = kind;
         ctx->ring[ctx->writeIndex].port = port;
-        ctx->ring[ctx->writeIndex].a = a;
-        ctx->ring[ctx->writeIndex].b = b;
-        ctx->ring[ctx->writeIndex].c = c;
-        ctx->ring[ctx->writeIndex].d = d;
+        ctx->ring[ctx->writeIndex].command = command;
+        ctx->ring[ctx->writeIndex].id = id;
+        ctx->ring[ctx->writeIndex].value1 = value1;
+        ctx->ring[ctx->writeIndex].value2 = value2;
         ctx->writeIndex = (ctx->writeIndex + 1) % SNDF_QUEUE_LEN;
         sndf_ctx->count++;
     } else {
-        result = -1;
+        result = SNDF_ERR_REFUSED;
     }
     return result;
 }
@@ -607,7 +611,7 @@ int SNDF_SeqCommand(unsigned int cmd, unsigned char id, int value)
             }
         }
     } else {
-        result = -10;
+        result = SNDF_ERR_SEQ;
     }
     sndf_ctx->sending = 0;
     return result;
@@ -709,15 +713,15 @@ void SNDF_ExecServer(void)
             ctx = sndf_ctx;
             sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].kind = ctx->ring[ctx->readIndex].kind;
             sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].port = ctx->ring[ctx->readIndex].port;
-            sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].a = ctx->ring[ctx->readIndex].a;
-            sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].b = ctx->ring[ctx->readIndex].b;
-            sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].c = ctx->ring[ctx->readIndex].c;
-            sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].d = ctx->ring[ctx->readIndex].d;
+            sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].command = ctx->ring[ctx->readIndex].command;
+            sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].id = ctx->ring[ctx->readIndex].id;
+            sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].value1 = ctx->ring[ctx->readIndex].value1;
+            sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].value2 = ctx->ring[ctx->readIndex].value2;
             if (++sndf_svr_sendbuf.count >= SNDF_QUEUE_LEN) {
                 break;
             }
             ctx->ring[ctx->readIndex].kind = SNDF_QUEUE_FREE;
-            ctx->ring[ctx->readIndex].c = 0;
+            ctx->ring[ctx->readIndex].value1 = 0;
             ctx->readIndex = (ctx->readIndex + 1) % SNDF_QUEUE_LEN;
             sndf_ctx->count--;
         } while (sndf_ctx->count != 0);
@@ -731,7 +735,7 @@ void SNDF_ExecServer(void)
     }
     if (sndf_ctx->transferFunc != 0) {
         for (i = 0; i < SNDF_MAX_PORT; i++) {
-            if ((sndf_ctx->transferMode[i] & 3) == SNDF_TRANSFER_BY_FUNC && sndf_ctx->transferState[i] == SNDF_TRANSFER_BUSY) {
+            if ((sndf_ctx->transferMode[i] & SNDF_TRANSFER_BY_MASK) == SNDF_TRANSFER_BY_FUNC && sndf_ctx->transferState[i] == SNDF_TRANSFER_BUSY) {
                 sndf_ctx->transferResult[i] = sndf_ctx->transferFunc(i);
             }
         }

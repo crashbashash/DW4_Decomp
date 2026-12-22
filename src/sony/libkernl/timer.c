@@ -215,8 +215,9 @@ int StopTimerSystemTime(void)
     return 1;
 }
 
-/* Sets the compare register for the first alarm due, and for every alarm due within 200 us of it
- * at once; an alarm already that close is given 200 us from now. */
+/* Sets the compare register for the first alarm due. If the next one is due less than 200 us later, it waits for
+ * that one, and so on down the list, so that one interrupt serves them all. A time that is past or less than 200 us
+ * away becomes 200 us from now. */
 static void SetNextComp(u_long now)
 {
     u_long first, next;
@@ -353,9 +354,9 @@ int cbTimerHandler(int cause, void *arg, void *addr)
     return 0;
 }
 
-/* The system time in bus clocks: ((overflows << 16) | counter) << shift, where the shift undoes the counter's prescale,
- * 0, 4 or 8. A pending overflow the interrupt has not counted yet is counted here, with the counter read again after it.
- * %0 is the counter and then the result, %1 timer 2's registers, %2 the overflow count. */
+/* The system time in bus clocks: ((overflows << 16) | counter) << shift, where the shift undoes the counter's
+ * prescale, 0, 4 or 8. A pending overflow the interrupt has not counted yet is counted here, with the counter read
+ * again after it. %0 is the counter and then the result, %1 timer 2's registers, %2 the overflow count. */
 static inline u_long readSystemTime(void)
 {
     u_long now;
@@ -408,6 +409,8 @@ u_long GetTimerSystemTime(void)
     return now;
 }
 
+/* Takes a counter from the free list and gives it a new key, so that an id kept from its last use no longer fits.
+ * The key is odd: 0 is a free counter's. */
 int iAllocTimerCounter(void)
 {
     Counter *c = g_Timer.freeList;
@@ -420,7 +423,7 @@ int iAllocTimerCounter(void)
     c->flags = 0;
     c->count = 0;
     g_Timer.uniqueKey++;
-    c->key = ((g_Timer.uniqueKey << 1) & 0x3fe) | 1;
+    c->key = ((g_Timer.uniqueKey << 1) & (TIMER_ID_KEY_MASK & ~1)) | 1;
     return COUNTER_ID(c);
 }
 

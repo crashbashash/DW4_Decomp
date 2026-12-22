@@ -16,7 +16,7 @@ struct igComponentEditInfo;
 
 namespace Gap {
 namespace Bec {
-/* Writes the texts: each text has a place in the scene, named by a panel and a cell, and is set letter by letter
+/* Writes the texts: each text has a place in the scene, named by a category and a panel, and is set letter by letter
  * from an image. 72 bytes. */
 class beFont : public beBaseInfoManager {
 public:

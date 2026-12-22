@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Display {
-/* 12 bytes */
+/* Finds the controllers and lets each report its events. 12 bytes. */
 class igControllerManager : public igEventProducer {
 public:
     igSmartPointer<igControllerList> _controllers; /* +8 */

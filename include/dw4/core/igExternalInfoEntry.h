@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Core {
-/* 40 bytes */
+/* A reference that an info of another directory resolves: the info's name, and the key to ask it for. 40 bytes. */
 class igExternalInfoEntry : public igDirEntry {
 public:
     igStringRef _key;                              /* +28 */

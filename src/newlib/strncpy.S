@@ -1,6 +1,8 @@
 /* strncpy.S - newlib's R5900 strncpy (libc/machine/r5900/strncpy.S). Sony changed the two byte loops: the R5900
    mishandles loops of fewer than six instructions, so nops make them longer. The increment stands before the branch,
-   which lets the assembler put them in. */
+   which lets the assembler put them in.
+   Two of the comments below do not say what the code does: the quadword loop stops after its first turn and goes on as
+   the doubleword loop at $L19, and what is said of $L17 holds for doublewords, 8 bytes at a time down to n = 8. */
 
 /* Assembler version of strncpy using quadword instructions
 	

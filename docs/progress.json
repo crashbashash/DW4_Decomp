@@ -308,7 +308,7 @@
    },
    "matching_constructs": {
     "reason": null,
-    "value": 181
+    "value": 197
    },
    "members.offset_named": {
     "reason": null,
@@ -432,7 +432,7 @@
    "link.retail_data.bytes": 0,
    "link.undefined_zeroed.bytes": 0,
    "m2c_idiom.units": 0,
-   "matching_constructs": 181,
+   "matching_constructs": 197,
    "members.offset_named": 14,
    "mismatch.bytes": 0,
    "mismatch.functions": 0,
@@ -460,7 +460,7 @@
    "free_methods.functions": "src/engine/core/CoreLibrary.cpp",
    "matching_constructs": "src/game/beNDMWLoadIntf2.cpp",
    "members.offset_named": "include/dw4/p2/p2lighting.h",
-   "reflected.untyped_refs": "include/dw4"
+   "reflected.untyped_refs": "include/dw4/viewer/igStatisticsItem.h"
   }
  },
  "functions": {

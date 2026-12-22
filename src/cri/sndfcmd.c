@@ -3,6 +3,7 @@
  * command. The game calls SNDF_SendControl and SNDF_SetMasterParam only. */
 #include "dw4/cri/sndf.h"
 
+#define SNDF_SOUND_CHANNEL_MASK 0x3F
 #define SNDF_MSG_SLOT 0xAE    /* messages from this status on take a sound slot */
 
 /* Queues a message for every channel. Its status byte has to come first in memory. */
@@ -58,7 +59,7 @@ int SNDF_SendVoiceMessage(unsigned int channel, unsigned int kind, unsigned int 
     if (channel >= SNDF_MAX_PORT) {
         return SNDF_ERR_PRM;
     }
-    if (kind - 8 >= 6) {  /* 8 to 13: a MIDI status without its high bit */
+    if (kind - 8 >= 6) {  /* 8 to 13: the upper four bits of a MIDI status, without the channel */
         return SNDF_ERR_MSG;
     }
     if (data1 >= 128) {
@@ -149,7 +150,7 @@ int SNDF_SendCtrlChange(int channel, int part, unsigned int cmd, int value)
             if (result != 0) {
                 return result;
             }
-            message = SNDF_VALUE((value % 100) * 64 / 100 + 64) + base + SNDF_MSG_PART_FINE_PITCH_NEXT;
+            message = SNDF_VALUE(SNDF_SEMITONE_REST_MUL(value)) + base + SNDF_MSG_PART_FINE_PITCH_NEXT;
             break;
         case SNDF_MSG_PART_PITCH:
             result = sndf_PushCommand(SNDF_QUEUE_MSG, channel & 0xFFFF, 0, 0,
@@ -157,7 +158,7 @@ int SNDF_SendCtrlChange(int channel, int part, unsigned int cmd, int value)
             if (result != 0) {
                 return result;
             }
-            message = SNDF_VALUE((value % 100) * 64 / 100 + 64) + base + SNDF_MSG_PART_FINE_PITCH;
+            message = SNDF_VALUE(SNDF_SEMITONE_REST_MUL(value)) + base + SNDF_MSG_PART_FINE_PITCH;
             break;
         default:
             return SNDF_ERR_MSG;
@@ -176,7 +177,7 @@ int SNDF_SetMasterParam(unsigned int kind, unsigned int value)
     if (kind != SNDF_MSG_REVERB) {
         return SNDF_ERR_MSG;
     }
-    message = (value & 0x7F00) + SNDF_MSG_REVERB_BANK;
+    message = (value & SNDF_VALUE_BITS) + SNDF_MSG_REVERB_BANK;
     result = sndf_SendMessage(SNDF_SWAP32(message));
     if (result != 0) {
         return result;
@@ -195,7 +196,7 @@ int SNDF_SetCurveSound(unsigned int id, unsigned int kind, unsigned int value)
     switch (kind) {
     case SNDF_MSG_CURVE_SOUND:
         /* `value` is the number of a bank * 256 + that of one of its curve sounds; the bank goes out first. */
-        message = idBits + (value & 0x7F00) + SNDF_MSG_CURVE_BANK;
+        message = idBits + (value & SNDF_VALUE_BITS) + SNDF_MSG_CURVE_BANK;
         result = sndf_SendMessage(SNDF_SWAP32(message));
         if (result != 0) {
             return result;
@@ -249,7 +250,7 @@ int SNDF_PrepareSound(unsigned int message, int twoVoices)
     if (id >= 0) {
         result = sndf_PushCommand(SNDF_QUEUE_SOUND, SNDF_ALL_PORTS, SNDF_SOUND_PREPARE, id, message, twoVoices);
     } else {
-        result = -2;
+        result = SNDF_ERR_SOUND;
     }
     if (result == 0) {
         result = id;
@@ -271,7 +272,7 @@ int SNDF_PlaySound(int id)
     if ((unsigned int)(id - 1) < SNDF_MAX_SLOT) {
         result = sndf_PushCommand(SNDF_QUEUE_SOUND, SNDF_ALL_PORTS, SNDF_SOUND_PLAY, id, 0, 0);
     } else {
-        result = -2;
+        result = SNDF_ERR_SOUND;
     }
     sndf_ctx->sending = 0;
     return result;
@@ -290,7 +291,7 @@ int SNDF_StopSound(int id)
     if ((unsigned int)(id - 1) < SNDF_MAX_SLOT) {
         result = sndf_PushCommand(SNDF_QUEUE_SOUND, SNDF_ALL_PORTS, SNDF_SOUND_STOP, id, 0, 0);
     } else {
-        result = -2;
+        result = SNDF_ERR_SOUND;
     }
     sndf_ctx->sending = 0;
     return result;
@@ -323,7 +324,7 @@ int SNDF_SetSoundPosition(int id, unsigned short angle, unsigned short distance)
     if ((unsigned int)(id - 1) < SNDF_MAX_SLOT) {
         result = sndf_PushCommand(SNDF_QUEUE_SOUND, SNDF_ALL_PORTS, SNDF_SOUND_POSITION, id, pan, clampedDistance);
     } else {
-        result = -1;
+        result = SNDF_ERR_REFUSED;
     }
     sndf_ctx->sending = 0;
     return result;
@@ -333,7 +334,7 @@ int SNDF_SetSoundPosition(int id, unsigned short angle, unsigned short distance)
  * channel. */
 int SNDF_SendSoundControl(unsigned int channel, unsigned int kind, unsigned int value)
 {
-    unsigned int message = (channel & 0x3F) + kind;
+    unsigned int message = (channel & SNDF_SOUND_CHANNEL_MASK) + kind;
 
     switch (kind) {
     case SNDF_MSG_STOP_SOUNDS:
@@ -343,7 +344,7 @@ int SNDF_SendSoundControl(unsigned int channel, unsigned int kind, unsigned int 
         message += SNDF_VALUE(value);
         break;
     default:
-        return -1;
+        return SNDF_ERR_REFUSED;
     }
     return SNDF_PrepareSound(SNDF_SWAP32(message), 0);
 }
@@ -362,7 +363,7 @@ int SNDF_SetSoundPitch(int id, int cents)
         result = sndf_PushCommand(SNDF_QUEUE_SOUND, SNDF_ALL_PORTS, SNDF_SOUND_PITCH, id,
                                   SNDF_SEMITONES(cents), SNDF_SEMITONE_REST(cents));
     } else {
-        result = -2;
+        result = SNDF_ERR_SOUND;
     }
     sndf_ctx->sending = 0;
     return result;

@@ -16,7 +16,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 56 bytes */
+/* The figures of the loaded files. In this build its update does nothing. 56 bytes. */
 class igActorManager : public igInfoManager {
 public:
     igSmartPointer<igAppearanceList> _skelOnlys;   /* +16 */

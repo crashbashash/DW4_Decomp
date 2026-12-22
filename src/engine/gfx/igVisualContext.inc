@@ -19,61 +19,61 @@ void igVisualContext::userAllocateFields(bool allocatePersistentFields)
 {
     igObject::userAllocateFields(allocatePersistentFields);
 
-    igMemoryPool *p = _driverDataMemoryPoolDefault;
-    if (p != 0) {
-        _driverDataMemoryPool = p;
+    igMemoryPool *pool = _driverDataMemoryPoolDefault;
+    if (pool != 0) {
+        _driverDataMemoryPool = pool;
     } else if (poolOf(this, kIGMemoryPoolHandleDriverData) != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
         _driverDataMemoryPool = poolOf(this, kIGMemoryPoolHandleDriverData);
     } else {
         _driverDataMemoryPool = getMemoryPool();
     }
-    p = _vertexMemoryPoolDefault;
-    if (p != 0) {
-        _vertexMemoryPool = p;
+    pool = _vertexMemoryPoolDefault;
+    if (pool != 0) {
+        _vertexMemoryPool = pool;
     } else if (poolOf(this, kIGMemoryPoolHandleVertex) != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
         _vertexMemoryPool = poolOf(this, kIGMemoryPoolHandleVertex);
     } else {
         _vertexMemoryPool = getMemoryPool();
     }
-    p = _internalMemoryPoolDefault;
-    if (p != 0) {
-        _internalMemoryPool = p;
+    pool = _internalMemoryPoolDefault;
+    if (pool != 0) {
+        _internalMemoryPool = pool;
     } else {
         _internalMemoryPool = getMemoryPool();
     }
-    p = _temporaryMemoryPoolDefault;
-    if (p != 0) {
-        _temporaryMemoryPool = p;
+    pool = _temporaryMemoryPoolDefault;
+    if (pool != 0) {
+        _temporaryMemoryPool = pool;
     } else if (poolOf(this, kIGMemoryPoolHandleTemporary) != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
         _temporaryMemoryPool = poolOf(this, kIGMemoryPoolHandleTemporary);
     } else {
         _temporaryMemoryPool = getMemoryPool();
     }
-    p = _imageMemoryPoolDefault;
-    if (p != 0) {
-        _imageMemoryPool = p;
+    pool = _imageMemoryPoolDefault;
+    if (pool != 0) {
+        _imageMemoryPool = pool;
     } else if (poolOf(this, kIGMemoryPoolHandleImage) != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
         _imageMemoryPool = poolOf(this, kIGMemoryPoolHandleImage);
     } else {
         _imageMemoryPool = getMemoryPool();
     }
-    p = _textureMemoryPoolDefault;
-    if (p != 0) {
-        _textureMemoryPool = p;
+    pool = _textureMemoryPoolDefault;
+    if (pool != 0) {
+        _textureMemoryPool = pool;
     } else if (poolOf(this, kIGMemoryPoolHandleTexture) != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
         _textureMemoryPool = poolOf(this, kIGMemoryPoolHandleTexture);
     } else {
         _textureMemoryPool = getMemoryPool();
     }
-    p = _statisticsMemoryPoolDefault;
-    if (p != 0) {
-        _statisticsMemoryPool = p;
+    pool = _statisticsMemoryPoolDefault;
+    if (pool != 0) {
+        _statisticsMemoryPool = pool;
     } else {
         _statisticsMemoryPool = getMemoryPool();
     }
-    p = _listMemoryPoolDefault;
-    if (p != 0) {
-        _listMemoryPool = p;
+    pool = _listMemoryPoolDefault;
+    if (pool != 0) {
+        _listMemoryPool = pool;
     } else if (poolOf(this, kIGMemoryPoolHandleList) != igGetMemoryPool(kIGMemoryPoolHandleDefault)) {
         _listMemoryPool = poolOf(this, kIGMemoryPoolHandleList);
     } else {
@@ -262,12 +262,14 @@ igVertexArray *igVisualContext::softwareBlendVertex(const igVertexArray *vertexA
     return 0;
 }
 
+/* Sets the groups of states `which` names (IG_GFX_DEFAULT_STATE_*) to what a new context has; the registry can choose
+ * the shading, culling and fill modes. */
 void igVisualContext::resetToDefault(IG_GFX_DEFAULT_STATE which)
 {
     igRegistry *registry = ArkCore->getRegistry();
     int shadingMode;
     int cullMode;
-    int i, n;
+    int i, stageCount;
     igVec4f clear, white, diffuse, emissive, ambient, specular, fogColor, clearColor;
 
     if (which & IG_GFX_DEFAULT_STATE_LIGHTING) {
@@ -292,15 +294,16 @@ void igVisualContext::resetToDefault(IG_GFX_DEFAULT_STATE which)
         setMaterialColorMode(IG_GFX_MATERIAL_COMPONENT_NONE);
     }
     if (which & IG_GFX_DEFAULT_STATE_TEXTURE) {
-        n = getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES);
-        if (n > 512) {
-            n = 1;
+        stageCount = getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES);
+        /* a count beyond 512 is taken as one stage */
+        if (stageCount > 512) {
+            stageCount = 1;
         }
-        if (n > 16) {
-            n = 16;
+        if (stageCount > TEXTURE_STAGES) {
+            stageCount = TEXTURE_STAGES;
         }
-        n = n <= 0 ? 1 : n;
-        for (i = 0; i < n; i++) {
+        stageCount = stageCount <= 0 ? 1 : stageCount;
+        for (i = 0; i < stageCount; i++) {
             setTextureStageState(i, false);
             setTextureStageFunc(i, IG_GFX_TEXTURE_FUNCTION_MODULATE);
             setTextureStageCoordSource(i, IG_GFX_TEXTURE_COORD_SOURCE_VERTEX, 0);
@@ -358,7 +361,7 @@ void igVisualContext::resetToDefault(IG_GFX_DEFAULT_STATE which)
         setDitherState(false);
         setScissorType(IG_GFX_SCISSOR_TYPE_EQUALS_VIEWPORT);
         setVertexArray(0, 0);
-        for (i = 1; i < 16; i++)
+        for (i = 1; i < VERTEX_ARRAY_STREAMS; i++)
             setVertexArray(0, i);
     }
 }
@@ -442,10 +445,10 @@ void igVisualContext::loadDefaultDriverDatabase()
     igRegistry *registry = ArkCore->getRegistry();
     igDriverDatabase *driverDatabase = ArkCore->getDriverDatabase();
     igSmartPointer<igContextList> list = igContextList::_instantiateRefFromPool(getInternalMemoryPool());
-    bool found = false;
+    bool ignored = false;
 
-    registry->getValue(igRegistry::SECTION_GFX, "ignoreDriverDatabase", found, false, true);
-    if (found) return;
+    registry->getValue(igRegistry::SECTION_GFX, "ignoreDriverDatabase", ignored, false, true);
+    if (ignored) return;
     list->append(this);
     driverDatabase->detectAllProperties(list);
     if (Gap::igAutoLoadRegistry()) {

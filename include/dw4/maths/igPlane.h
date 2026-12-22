@@ -10,7 +10,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Math {
-/* 28 bytes */
+/* A plane, by its normal and its offset along it. 28 bytes. */
 class igPlane : public igVolume {
 public:
     igVec3f _norm;                                 /* +8 */

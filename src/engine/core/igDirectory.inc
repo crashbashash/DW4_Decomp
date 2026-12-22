@@ -82,6 +82,8 @@ namespace Gap {
 namespace Core {
 /* Points every reference to `fromReference`'s object (directory slots and the object-reference fields of
  * the directory's objects) at `toReference`'s; returns the number replaced. */
+/* Puts `toReference` in the place of `fromReference`: in the directory itself and in every field of its objects. Returns the
+ * number of places. */
 int igDirectory::replaceObjectInstance(igSmartPointer<igObject> fromReference, igSmartPointer<igObject> toReference) {
     int changed = 0;
     for (int i = 0; i < _count; i++) {
@@ -107,11 +109,9 @@ int igDirectory::replaceObjectInstance(igSmartPointer<igObject> fromReference, i
             int fieldCount = source.get()->getMeta()->getMetaFieldCount();
             for (int j = 0; j < fieldCount; j++) {
                 igObjectRefMetaField *field = igObjectRefMetaField::dynamicCast(source.get()->getMeta()->getIndexedMetaField(j));
-                if (field != 0) {
-                    if (field->get(source.get()) == fromReference.p) {
-                        field->set(source.get(), toReference.p);
-                        changed++;
-                    }
+                if (field != 0 && field->get(source.get()) == fromReference.p) {
+                    field->set(source.get(), toReference.p);
+                    changed++;
                 }
             }
         }
@@ -139,12 +139,10 @@ igInfo *igDirectory::getInfo(const char *infoName) {
     return _infoList->search((igStringMetaField *)igNamedObject::k_name, infoName);
 }
 
-/* The lower bound is spelled `index <= -1` so it fuses into slti at. */
+/* matching construct: `index >= 0` is another comparison in the code */
 igInfo *igDirectory::getInfo(int index) {
-    if (!(index <= -1)) {
-        if (index < _infoList->_count) {
-            return _infoList->get(index);
-        }
+    if (!(index <= -1) && index < _infoList->_count) {
+        return _infoList->get(index);
     }
     return 0;
 }
@@ -203,6 +201,7 @@ int igDirectory::addObject(igObject *obj, const char *name, igDirEntry::ResolveM
     return -1;
 }
 
+/* The place of the entry with `key` in the field the directory is sorted by, or the place where it belongs. */
 int igDirectory::binaryFind(const igRefMetaField *field, const void *key) const {
     int lo;
     const void *value;
@@ -288,6 +287,8 @@ int igDirectory::addObjectRef(igObject *obj, const char *name, igDirEntry::Resol
     return index;
 }
 
+/* Adds an entry for `mem`, whose elements are of `memType`; -1 when there is none or it is in already. When the file is to
+ * name the pools of its memory, the entry gets the handle of the field's pool, else of the pool that holds `mem`. */
 int igDirectory::addMemoryRef(igMemoryRefMetaField *containingMetaField, void *mem, igMetaField *memType, int alignmentIndex, const char *name, igDirEntry::ResolveMethod resolveMethod, bool doRefOnRead) {
     if (mem == 0) return -1;
     int index = 0;

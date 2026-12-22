@@ -22,7 +22,8 @@ unsigned int getCycleTime(long long time, long long cycleTime, long long *deltaT
 namespace Gap {
 namespace Sg {
 
-/* Negates every quaternion key that opposes the key before it, so interpolation takes the short way. */
+/* Negates a quaternion key that is nearly the exact negative of the key before it: the same rotation with the other sign. The
+ * interpolation takes the short way between any two keys by itself (igQuaternionf::slerp and lerp). */
 void igTransformSequence1_5::validateKeyframes() {
     if (getComponentChannels() & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
         int count = getKeyFrameCount();
@@ -346,10 +347,11 @@ void igTransformSequence1_5::constructInterpolatedTranslation(igVec3f &interpola
     interpolateChannel(_interpolationMethod[TRANSLATION_KEYS], _xlateList, _interpolationDataTranslation, interpolatedTranslation.vec, lowerBound, upperBound, ratio);
 }
 
-static inline void setTranslationDelta(igMatrix44f &matrix, const igVec3f &a, const igVec3f &b) {
-    float x = a.vec[0] - b.vec[0];
-    float y = a.vec[1] - b.vec[1];
-    float z = a.vec[2] - b.vec[2];
+/* Gives the matrix the translation from `from` to `to`. */
+static inline void setTranslationBetween(igMatrix44f &matrix, const igVec3f &to, const igVec3f &from) {
+    float x = to.vec[0] - from.vec[0];
+    float y = to.vec[1] - from.vec[1];
+    float z = to.vec[2] - from.vec[2];
     matrix.mat[3][0] = x;
     matrix.mat[3][1] = y;
     matrix.mat[3][2] = z;
@@ -376,7 +378,7 @@ void igTransformSequence1_5::constructInterpolatedMatrix(igMatrix44f &matrix, in
         center.set(_centerOfRotation);
         igVec3f moved = center;
         moved.transformVector(center, matrix);
-        setTranslationDelta(matrix, center, moved);
+        setTranslationBetween(matrix, center, moved); /* so that the centre stays where it is */
     } while (0);
     if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
         constructInterpolatedTranslation(translation, lowerBound, upperBound, ratio);
@@ -720,6 +722,7 @@ bool igTransformSequence1_5::isTransformable() const {
     return true;
 }
 
+/* Takes key n out of the times and of every channel the sequence drives. */
 void igTransformSequence1_5::removeKeyFrame(int n) {
     _timeListLong->remove(n);
     if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {

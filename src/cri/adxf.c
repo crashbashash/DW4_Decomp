@@ -495,7 +495,7 @@ AdxfHandle *adxf_CreateAdxFs(void)
         ADXERR_CallErrFunc1("E04041201:not enough ADXF handle (adxf_CreateAdxFs)");
         return 0;
     }
-    stm = ADXSTM_Create(0, ADXSTM_RT_NSCT);
+    stm = ADXSTM_Create(0, ADXSTM_NRML_NSCT);
     adxf->stm = stm;
     if (stm == 0) {
         ADXERR_CallErrFunc1("E02111001:can't create stm handle (adxf_CreateAdxFs)");

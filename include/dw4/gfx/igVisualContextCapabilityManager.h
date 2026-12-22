@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 12 bytes */
+/* The answers of a visual context. 12 bytes. */
 class igVisualContextCapabilityManager : public igCapabilityManager {
 public:
     igSmartPointer<igVisualContext> _visualContext; /* +8 */

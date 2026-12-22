@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 16 bytes */
+/* Whether the visual context may use its shortcuts for matrices. 16 bytes. */
 class igMatrixOptStateAttr : public igVisualAttribute {
 public:
     bool _enabled;                                 /* +12 */

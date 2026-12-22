@@ -11,7 +11,7 @@ struct igComponentEditInfo2;
 
 namespace Gap {
 namespace Gfx {
-/* 36 bytes */
+/* The vertices of an igVertexArray2 in the form the hardware takes. 36 bytes. */
 class igVertexStream : public igNamedObject {
 public:
     enum IG_VERTEX_ACCESS_MODE { IG_VERTEX_ACCESS_READ_WRITE, IG_VERTEX_ACCESS_READ, IG_VERTEX_ACCESS_WRITE, IG_VERTEX_ACCESS_WRITE_ONCE };

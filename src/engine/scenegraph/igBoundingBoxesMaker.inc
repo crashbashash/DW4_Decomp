@@ -1,9 +1,12 @@
 namespace Gap {
 namespace Sg {
+/* A bound of nothing: the first point becomes its minimum and its maximum. */
+const float kEmptyBound = 1e20f;
+
 /* Bounds of the geometry's vertex positions, grown about their centre by g_unitScale. */
 void getGeometryBound(igGeometryAttr *geometry, igVec3f *min, igVec3f *max) {
-    min->vec[0] = min->vec[1] = min->vec[2] = 1e20f;
-    max->vec[0] = max->vec[1] = max->vec[2] = -1e20f;
+    min->vec[0] = min->vec[1] = min->vec[2] = kEmptyBound;
+    max->vec[0] = max->vec[1] = max->vec[2] = -kEmptyBound;
     igComponentEditInfo lock;
     lock._componentType.setType(IG_GFX_POSITION);
     lock._startIndex = geometry->_offset;
@@ -11,13 +14,8 @@ void getGeometryBound(igGeometryAttr *geometry, igVec3f *min, igVec3f *max) {
     geometry->_vertexArray->getEditableComponent(&lock, 0);
     for (unsigned int i = 0; i < lock._numComponents; i++) {
         igVec3f *position = (igVec3f *)((char *)lock._componentData + i * lock._stride);
-        if (!(min->vec[0] <= position->vec[0])) min->vec[0] = position->vec[0];
-        if (!(min->vec[1] <= position->vec[1])) min->vec[1] = position->vec[1];
-        if (!(min->vec[2] <= position->vec[2])) min->vec[2] = position->vec[2];
-        position = (igVec3f *)((char *)lock._componentData + i * lock._stride);
-        if (max->vec[0] < position->vec[0]) max->vec[0] = position->vec[0];
-        if (max->vec[1] < position->vec[1]) max->vec[1] = position->vec[1];
-        if (max->vec[2] < position->vec[2]) max->vec[2] = position->vec[2];
+        min->makeMin(*position);
+        max->makeMax(*(igVec3f *)((char *)lock._componentData + i * lock._stride));
     }
     igVec3f half = (*max - *min) * 0.5f;
     half.multiply(g_unitScale);
@@ -27,23 +25,19 @@ void getGeometryBound(igGeometryAttr *geometry, igVec3f *min, igVec3f *max) {
     geometry->_vertexArray->commitComponentEdits(lock, 0);
 }
 
+/* The same for a geometry whose positions are a list of their own; its bound is not grown. */
 void getGeometryBound(igGeometryAttr2 *geometry, igVec3f *min, igVec3f *max) {
-    min->vec[0] = min->vec[1] = min->vec[2] = 1e20f;
-    max->vec[0] = max->vec[1] = max->vec[2] = -1e20f;
+    min->vec[0] = min->vec[1] = min->vec[2] = kEmptyBound;
+    max->vec[0] = max->vec[1] = max->vec[2] = -kEmptyBound;
     igVertexData *data = geometry->getVertexArray()->findVertexData(igVertexData::IG_VERTEX_COMPONENT_POSITION, 0);
     if (data != 0) {
         unsigned int i;
         igVec3fList *positions = dw4_cast_or_null<igVec3fList>(data->_data);
         unsigned int first;
+        /* matching construct: `first` is read ahead of the count; without it the function is 8 bytes shorter */
         for (i = geometry->_offset; first = geometry->_offset, i < first + geometry->getNumVerts(); i++) {
-            igVec3f *position = &((igVec3f *)positions->_data)[i];
-            if (!(min->vec[0] <= position->vec[0])) min->vec[0] = position->vec[0];
-            if (!(min->vec[1] <= position->vec[1])) min->vec[1] = position->vec[1];
-            if (!(min->vec[2] <= position->vec[2])) min->vec[2] = position->vec[2];
-            position = &((igVec3f *)positions->_data)[i];
-            if (max->vec[0] < position->vec[0]) max->vec[0] = position->vec[0];
-            if (max->vec[1] < position->vec[1]) max->vec[1] = position->vec[1];
-            if (max->vec[2] < position->vec[2]) max->vec[2] = position->vec[2];
+            min->makeMin(positions->get(i));
+            max->makeMax(positions->get(i));
         }
     }
 }
@@ -114,7 +108,8 @@ static inline void makeEmpty(igAABox *box) {
 
 namespace Gap {
 namespace Sg {
-/* Extends the bound by itself moved to every keyframe of the sequence; false when the source is no sequence. */
+/* Replaces the bound by the one around all its places at the sequence's keyframes; false, and the bound stays, when the source is
+ * no sequence. */
 bool igBoundingBoxesMaker::extendByTransformSequence(igAABox *bound, igTransformSource *source) {
     if (source->isOfType(igTransformSequence::getClassMeta())) {
         igSmartPointer<igAABox> original = igAABox::_instantiateRefFromPool(bound->getMemoryPool());

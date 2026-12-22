@@ -15,7 +15,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Attrs {
-/* 52 bytes */
+/* Geometry whose strip lengths are in an array of their own. 52 bytes. */
 class igGeometryAttr1_5 : public igGeometryAttr {
 public:
     igSmartPointer<igPrimLengthArray> _stripLengths; /* +48 */

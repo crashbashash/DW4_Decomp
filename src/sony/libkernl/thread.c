@@ -11,6 +11,11 @@ typedef unsigned int u_int;
 
 #define TOP_THREAD_STACK_SIZE 1024
 #define TOP_THREAD_REQUESTS 512
+#define TOP_THREAD_PRIORITY 0 /* the highest */
+#define CALLER_PRIORITY 1 /* what InitThread gives the thread that calls it */
+#define TOP_SEMA_MAX 255 /* requests that can wait */
+#define MAX_THREAD_ID 255
+#define MAX_PRIORITY 127 /* the lowest */
 
 enum ThreadRequestCommand {
     THREAD_REQUEST_WAKEUP,
@@ -73,20 +78,21 @@ static void topThread(ThreadRequestQueue *queue)
     }
 }
 
+/* Starts topThread and its semaphore; returns its id, or -1 when that fails or it runs already. */
 int InitThread(void)
 {
     struct ThreadParam thread;
     struct SemaParam sema;
     if (topId > 0) return -1;
     sema.initCount = 0;
-    sema.maxCount = 255;
+    sema.maxCount = TOP_SEMA_MAX;
     topSema = CreateSema(&sema);
     if (topSema < 0) return -1;
     thread.entry = (void (*)(void *))topThread;
     thread.stack = stack;
     thread.stackSize = TOP_THREAD_STACK_SIZE;
     thread.gpReg = _gp;
-    thread.initPriority = 0;
+    thread.initPriority = TOP_THREAD_PRIORITY;
     topId = CreateThread(&thread);
     if (topId < 0) {
         DeleteSema(topSema);
@@ -95,7 +101,7 @@ int InitThread(void)
     topArg.readIndex = 0;
     topArg.writeIndex = 0;
     _StartThread(topId, &topArg);
-    ChangeThreadPriority(GetThreadId(), 1);
+    ChangeThreadPriority(GetThreadId(), CALLER_PRIORITY);
     return topId;
 }
 
@@ -104,7 +110,7 @@ int iWakeupThread(int thread)
     int self = iGetThreadId();
     int i;
     if (self != thread) return _iWakeupThread(thread);
-    if (self < 0 || self > 255 || topId == 0) return -1;
+    if (self < 0 || self > MAX_THREAD_ID || topId == 0) return -1;
     i = topArg.writeIndex & (TOP_THREAD_REQUESTS - 1);
     topArg.writeIndex = i + 1;
     topArg.entries[i].command = THREAD_REQUEST_WAKEUP;
@@ -113,10 +119,11 @@ int iWakeupThread(int thread)
     return self;
 }
 
+/* Asks topThread to put the first thread of this priority behind the others. */
 int iRotateThreadReadyQueue(int priority)
 {
     int i;
-    if (priority < 0 || priority > 127 || topId == 0) return -1;
+    if (priority < 0 || priority > MAX_PRIORITY || topId == 0) return -1;
     i = topArg.writeIndex & (TOP_THREAD_REQUESTS - 1);
     topArg.writeIndex = i + 1;
     topArg.entries[i].command = THREAD_REQUEST_ROTATE_READY_QUEUE;
@@ -130,7 +137,7 @@ int iSuspendThread(int thread)
     int self = iGetThreadId();
     int i;
     if (self != thread) return _iSuspendThread(thread);
-    if (self < 0 || self > 255 || topId == 0) return -1;
+    if (self < 0 || self > MAX_THREAD_ID || topId == 0) return -1;
     i = topArg.writeIndex & (TOP_THREAD_REQUESTS - 1);
     topArg.writeIndex = i + 1;
     topArg.entries[i].command = THREAD_REQUEST_SUSPEND;

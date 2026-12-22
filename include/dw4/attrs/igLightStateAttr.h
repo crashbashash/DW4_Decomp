@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 24 bytes */
+/* One light on or off. 24 bytes. */
 class igLightStateAttr : public igVisualAttribute {
 public:
     igSmartPointer<igObject> _internal;            /* +12 */

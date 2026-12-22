@@ -115,6 +115,9 @@ static PadPortState PadInfo[PAD_PORTS][PAD_SLOTS];
 static PadIopCommand dma_iop_data[PAD_PORTS][PAD_SLOTS] __attribute__((aligned(64)));
 static int buffer[32] __attribute__((aligned(64)));
 
+/* the word of `buffer` in which most answers come back */
+#define PAD_ANSWER 3
+
 char libpadVersion[16] = "PsIIlibpad  2800";
 static int isInit = 0;
 static int isWarning = 1;
@@ -203,16 +206,17 @@ int padPortInit(int mode)
     buffer[0] = PAD_RPC_INIT;
     buffer[4] = 0;
     if (padCall(buffer) < 0) return 0;
-    return buffer[3];
+    return buffer[PAD_ANSWER];
 }
 
+/* Ends the pad module's service. 1 when it has. */
 int scePadEnd(void)
 {
     int result;
 
     buffer[0] = PAD_RPC_END;
     if (padCall(buffer) < 0) return 0;
-    result = buffer[3];
+    result = buffer[PAD_ANSWER];
     if (result == 1) isInit = 0;
     return result;
 }
@@ -252,7 +256,7 @@ int scePadPortOpen(int port, int slot, void *area)
     PadInfo[port][slot].command = &dma_iop_data[port][slot];
     PadInfo[port][slot].command->count = 0;
     PadInfo[port][slot].dmaId = 0;
-    return buffer[3];
+    return buffer[PAD_ANSWER];
 }
 
 int scePadPortClose(int port, int slot)
@@ -264,7 +268,7 @@ int scePadPortClose(int port, int slot)
     buffer[4] = 1;
     if (padCall(buffer) < 0) return 0;
     PadInfo[port][slot].open = 0;
-    return buffer[3];
+    return buffer[PAD_ANSWER];
 }
 
 PadDmaData *padGetDmaStr(int port, int slot)
@@ -532,7 +536,7 @@ int scePadGetPortMax(void)
 {
     buffer[0] = PAD_RPC_GET_PORT_MAX;
     if (padCall(buffer) < 0) return 0;
-    return buffer[3];
+    return buffer[PAD_ANSWER];
 }
 
 int scePadGetSlotMax(int port)
@@ -540,14 +544,14 @@ int scePadGetSlotMax(int port)
     buffer[0] = PAD_RPC_GET_SLOT_MAX;
     buffer[1] = port;
     if (padCall(buffer) < 0) return 0;
-    return buffer[3];
+    return buffer[PAD_ANSWER];
 }
 
 int scePadGetModVersion(void)
 {
     buffer[0] = PAD_RPC_GET_MOD_VERSION;
     if (padCall(buffer) < 0) return 0;
-    return buffer[3];
+    return buffer[PAD_ANSWER];
 }
 
 int scePadSetWarningLevel(int level)

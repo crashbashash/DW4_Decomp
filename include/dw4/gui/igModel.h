@@ -10,7 +10,7 @@ namespace Gap { namespace Gui { class igNotifyEvent; } }
 
 namespace Gap {
 namespace Gui {
-/* 12 bytes */
+/* Data that views watch: a change is reported to each of them. 12 bytes. */
 class igModel : public igObject {
 public:
     igSmartPointer<igNonRefCountedViewList> _views; /* +8 */

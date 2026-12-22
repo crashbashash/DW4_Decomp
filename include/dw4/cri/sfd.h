@@ -90,6 +90,8 @@ enum {
 #define SFD_ETIME_NONE (-4)     /* no end time */
 #define SFTIM_SPEED_NORMAL 1000  /* SfdTim.speed */
 #define SFTIM_UNSET (-5)        /* a time not known yet */
+#define SFTIM_NEVER 0x7FFFFFFF  /* later than any time */
+#define SFD_PTS_FREQ 90000      /* time stamps per second */
 #define SFSEE_UNKNOWN (-8)      /* the total time of a movie before it is known */
 
 /* A clock source: the time of the handle as a count of units. */
@@ -156,6 +158,9 @@ typedef struct SfdTst {
     int diff_a_min;
     int pad444;
 } SfdTst;
+
+#define SFD_PICUSR_EXTRA 4      /* the pictures need so many user data buffers more than there are frames */
+#define SFD_NFIELD 64           /* SfdTim.fields */
 
 #define SFCON_NHIST 32
 
@@ -379,7 +384,7 @@ typedef struct SfdTim {
     int ext_obj;               /* 744 */
     int pad748;
     SfdTst tst;                /* 752 */
-    SfdFieldEntry fields[64];  /* 1200: by temporal reference */
+    SfdFieldEntry fields[SFD_NFIELD];  /* 1200: by temporal reference */
     SfdPtsm ptsm;              /* 1456 */
     char pad1468[36];
 } SfdTim;

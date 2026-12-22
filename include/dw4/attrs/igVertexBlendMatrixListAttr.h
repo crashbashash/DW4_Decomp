@@ -11,7 +11,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 156 bytes */
+/* The matrices for vertex blending, together with the skeleton's own transform. 156 bytes. */
 class igVertexBlendMatrixListAttr : public igVisualAttribute {
 public:
     bool _isSkeletonTransformIdentity;             /* +12 */

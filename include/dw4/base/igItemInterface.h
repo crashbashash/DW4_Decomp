@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Opt {
-/* 52 bytes */
+/* Which items there are for which class. 52 bytes. */
 class igItemInterface : public igInterface {
 public:
     igSmartPointer<igItemDataBaseList> _itemDataBaseList; /* +32 */

@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 20 bytes */
+/* Several textures on one surface: what each texture stage does with the one before. 20 bytes. */
 class igMultiTextureExt : public igContextExt {
 public:
     enum TEXTURE_FUNCTION_TYPE { IG_MULTITEXTURE_FUNCTION_TYPE_COLOR = 0, IG_MULTITEXTURE_FUNCTION_TYPE_ALPHA = 1, IG_MULTITEXTURE_FUNCTION_TYPE_COLOR_AND_ALPHA = 2 };

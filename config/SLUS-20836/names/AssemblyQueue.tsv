@@ -203,7 +203,7 @@
 0x00267348	ADXSJD_GetLpEndOfst	cri
 0x00267378	ADXSJD_GetDefOutVol	cri
 0x002674b0	ADXSJD_GetSpsdInfo	cri
-0x00269c40	ADXSTMF_SetRtimNum	cri
+0x00269c40	ADXT_SetupNrmlNumStm	cri	high	3s-decomp adx_stmc O by order: after ADXT_SetupRtimeNumStm; sets the number of the handles at the end of the table, the normal ones [3s-decomp github.com/crowded-street/3s-decomp]
 0x00269c90	ADXSTM_Reset	cri
 0x00269ca0	ADXSTMF_SetupHandleMember	cri
 0x00269f50	ADXSTM_Create	cri
@@ -628,8 +628,8 @@
 0x002618c0	ADXF_Open	cri
 0x00269c60	ADXSTM_Init	cri
 0x00269c98	ADXSTM_Finish	cri
-0x00269da8	ADXSTMF_CreateCvfs	cri
-0x00269e80	ADXSTMF_CreateCvfsRt	cri
+0x00269da8	ADXSTMF_CreateCvfsRt	cri	high	3s-decomp adx_stmc: the same body at the same place, and its real-time handles are the first 16 of the table, for buffers under 256 sectors (ADXT), its normal ones the last 24 (ADXF) [3s-decomp github.com/crowded-street/3s-decomp]
+0x00269e80	ADXSTMF_CreateCvfs	cri	high	3s-decomp adx_stmc: the same body at the same place, and its real-time handles are the first 16 of the table, for buffers under 256 sectors (ADXT), its normal ones the last 24 (ADXF) [3s-decomp github.com/crowded-street/3s-decomp]
 0x00269ff0	ADXSTM_BindFileNw	cri
 0x0026a068	ADXSTM_BindFile	cri
 0x0026a0a0	ADXSTM_ReleaseFileNw	cri

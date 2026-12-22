@@ -400,7 +400,7 @@ void igMatrix44f::makePerspectiveProjectionRadians(float hfovRad, float vfovRad,
     makePerspectiveProjection(left, -left, bottom, -bottom, zNear, zFar);
 }
 
-/* Scales the axis to unit length (igVec3f::normalize) unless it is shorter than the smallest normal float. */
+/* Scales the axis to unit length (igVec3f::normalize) unless the square of its length is no greater than FLT_MIN. */
 static inline void normalizeAxis(igVec3f &axis) {
     float lengthSquared = axis.length2();
     if (FLT_MIN < lengthSquared) {
@@ -409,9 +409,9 @@ static inline void normalizeAxis(igVec3f &axis) {
     }
 }
 
-/* The view matrix looking from `eye` at `point`: the rows of the rotation are the camera's x, y and
- * z axes (z points from the point back to the eye), and the last row holds the eye rotated by them
- * (igMatrix44f::makeLookAt). An axis shorter than the smallest normal float is left as it is. */
+/* The view matrix looking from `eye` at `point`: the columns of the rotation are the camera's x, y and
+ * z axes (z points from the point back to the eye), and the last row holds the eye rotated by them, negated
+ * (igMatrix44f::makeLookAt). */
 void igMatrix44f::makeLookAt(const igVec3f &eye, const igVec3f &point, const igVec3f &up) {
     igVec3f z;
     z.subtract(eye, point);

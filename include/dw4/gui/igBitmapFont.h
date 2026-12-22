@@ -12,7 +12,7 @@ class igVec2f;
 
 namespace Gap {
 namespace Gui {
-/* 36 bytes */
+/* A font whose characters are parts of a texture. 36 bytes. */
 class igBitmapFont : public igFont {
 public:
     igSmartPointer<igCharMetricsList> _charMetricsList; /* +28 */

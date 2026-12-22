@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 8 bytes */
+/* The base of the image helpers, with functions for file names. 8 bytes. */
 class igImageUtils : public igObject {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igImageUtils)

@@ -106,8 +106,7 @@ The blocks one after the other, each at a multiple of four from the start of the
 
 ## Loading
 
-`igIGBFile::readFile` goes through the sections once. It creates all objects before it reads the fields of any, so a reference can point ahead. A number becomes a pointer in
-`igRefMetaField::readRawFieldMemory`, which counts the reference; the numbers are gone afterwards. The memory comes last. Then the objects are told, one after the other, that they are complete (`makeConcrete`), and that is where a
+`igIGBFile::readFile` goes through the sections once. It creates all objects before it reads the fields of any, so a reference can point ahead. A number becomes a pointer in `igRefMetaField::readRawFieldMemory`; for a field that owns its object, `igObjectRefMetaField` counts the reference too. The numbers are gone afterwards. The memory comes last. Then the objects are told, one after the other, that they are complete (`makeConcrete`), and that is where a
 class turns what the file holds into what it needs: palettes and colours have their alpha halved for the PS2 there.
 
 An object goes into the pool its entry names. That can be switched off per file (`_useMemoryPoolAssignmentsState`).

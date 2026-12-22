@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 36 bytes */
+/* A group that hangs on a bone of the figure drawn. 36 bytes. */
 class igModelViewMatrixBoneSelect : public igGroup {
 public:
     int _matrixIndex;                              /* +32 */

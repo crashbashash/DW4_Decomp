@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 8 bytes */
+/* Gets the events of keyboard, mouse, controllers and window. 8 bytes. */
 class igEventReceiver : public igObject {
 public:
     IG_OBJECT_DEFINE(igEventReceiver)

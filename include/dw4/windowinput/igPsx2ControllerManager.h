@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Display {
-/* 20 bytes */
+/* The controllers of both ports, with a multitap where there is one. 20 bytes. */
 class igPsx2ControllerManager : public igControllerManager {
 public:
     enum MultitapPort { NONE = 0, PORT0 = 1, PORT1 = 2, ALL = 0xffff };

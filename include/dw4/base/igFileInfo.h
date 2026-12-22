@@ -11,7 +11,7 @@
 
 namespace Gap {
 namespace Opt {
-/* 28 bytes */
+/* The infos of an .igb file, and of the files it refers to. 28 bytes. */
 class igFileInfo : public igNamedObject {
 public:
     igSmartPointer<igDirectory> _externalEntryList; /* +12 */

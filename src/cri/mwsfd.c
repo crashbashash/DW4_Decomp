@@ -22,7 +22,7 @@ static MwsfdWork mwsfd_libwork = {0};
 static int mwsfd_err_mwsfdhn = 0;
 static int mwsfd_err_sfdhn = 0;
 static char *volatile mwsfd_version_ptr; /* set to the version string when the library is initialised */
-static int mwsfd_err_hist[ERR_HIST_NUM];           /* the error codes SFD reported, in order (the last slot stays free) */
+static int mwsfd_err_hist[ERR_HIST_NUM];           /* the error codes SFD reported, in order; the last slot is overwritten */
 static int mwsfd_err_hist_cnt;
 static char mwsfd_err_text[272];         /* the formatted SFD error report */
 extern volatile int mwg_vcnt; /* bumped by the vsync server */
@@ -58,8 +58,8 @@ void mwsflib_LscErrFunc(void *obj, const char *msg)
     MWSFSVM_Error(msg);
 }
 
-/* Starts everything on the first call; later ones only count. Two V-syncs of the display latency are taken off, which the library
- * itself has. */
+/* Starts all libraries on the first call; a later one only runs MWSFSVM_Init and MWSFD_InitRsc again and is counted. Two V-syncs
+ * of the display latency are taken off, which the library itself has. */
 void mwPlyInitSfdFx(MwsfdInitPrm *iprm)
 {
     MwsfdInitPrm prm;
@@ -247,7 +247,8 @@ int mwPlySfdFinish(void)
 /* no function reads it */
 const char mwsfd_err_codec_size[] = "E4041601 mwPlySfdInit: MwsfdFrmCodec size is wrong.";
 
-/* SFD's error callback: keeps the last handles and all codes, and hands a text for the code to the application's error function. */
+/* SFD's error callback: keeps the last handles and the codes (mwsfd_err_hist), and hands a text for the code to the
+ * application's error function. */
 void MWSFLIB_SfdErrFunc(void *obj, int code)
 {
     MwsfdPly *ply;

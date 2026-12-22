@@ -36,7 +36,7 @@ gets that class's empty metaobject at once; the functions of the list register i
 `validate` numbers the class's own fields behind the inherited ones. A field that replaced an inherited one counts as own. Run-time fields are not numbered; they are placed backwards from the
 start of the object, so their offsets are negative, and together they give `_runTimeSize`.
 
-- Every field is asked for its alignment, but the result is only recorded. No offset is checked or moved.
+- Every field is asked for its alignment. A run-time field is placed by it. For all others the class only records it: their offsets are neither checked nor moved.
 - The end of the last field is worked out and then not used.
 
 ## Generated boilerplate

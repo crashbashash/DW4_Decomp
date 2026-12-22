@@ -594,16 +594,20 @@ def source_accuracy(places=None):
                 c["boilerplate.functions"] += len(_BOILERPLATE_DEF.findall(code))
                 c["strings.externs"] += len(_TEXT_EXTERN.findall(code))
     try:
-        c["reflected.untyped_refs"] = untyped_refs(reflectedclasses.load(os.path.join(ROOT, reflectedclasses.INCLUDE)))
+        c["reflected.untyped_refs"] = untyped_refs(reflectedclasses.load(os.path.join(ROOT, reflectedclasses.INCLUDE)), places)
     except OSError:
         c["reflected.untyped_refs"] = None
     return c
 
 
-def untyped_refs(classes):
-    """Object-reference fields the class headers still declare as an `int`."""
-    return sum(1 for cls in classes.values() for f in cls.fields
-               if f.kind == "igObjectRefMetaField" and f.type == "int" and f.offset != 0)
+def untyped_refs(classes, places=None):
+    """Object-reference fields the class headers still declare as an `int`. `places` as for `source_accuracy`."""
+    found = [cls.path for cls in classes.values() for f in cls.fields
+             if f.kind == "igObjectRefMetaField" and f.type == "int" and f.offset != 0]
+    if places is not None:
+        for path in found:
+            places["reflected.untyped_refs"][os.path.relpath(path, ROOT)] += 1
+    return len(found)
 
 
 def method_shaped(syms, paths, classes, places=None):
@@ -859,7 +863,6 @@ def debt_summary(d, syms, matched, asm_body, paths, inline):
     c.update(declarations.index(ROOT).counts())
     # the file with the most of each open kind, for PROGRESS.md
     most = {k: min(files, key=lambda path: (-files[path], path)) for k, files in places.items()}
-    most["reflected.untyped_refs"] = reflectedclasses.INCLUDE
     return dict(counters={k: c.get(k) for k, _ in DEBT_COUNTERS}, look_at=most,
                 baseline=load_debt_baseline())
 
@@ -1480,23 +1483,43 @@ def readme_block(d):
             % (matched_words(d), format(rd["functions"], ",")))
 
 
+VERSIONS_TSV = os.path.join(ROOT, "config", "versions.tsv")
+
+
 def version_rows(d):
     """[(name, what differs, state)] of config/versions.tsv; the first version is the one these figures are of."""
     f, rows = d["functions"], []
-    with open(os.path.join(ROOT, "config", "versions.tsv")) as fh:
+    with open(VERSIONS_TSV) as fh:
         for line in fh:
             if line.startswith("#") or not line.strip():
                 continue
-            game, region, date, differs = line.rstrip("\n").split("\t")
-            if rows:
-                state = "in work"
-            elif not (d.get("categories") or {}).get("recorded"):
-                state = "not checked"
+            game, region, date, differs, matched, total = line.rstrip("\n").split("\t")
+            if not rows and (d.get("categories") or {}).get("recorded"):
+                matched, total = f["fully_matched"], f["total"]
+            if not total:
+                state = "not checked yet"
+            elif int(matched) == int(total):
+                state = "complete: all %s functions match" % format(int(total), ",")
             else:
-                state = ("complete" if f["fully_matched"] == f["total"]
-                         else "%s of %s functions" % (format(f["fully_matched"], ","), format(f["total"], ",")))
+                state = "%s of %s functions match" % (format(int(matched), ","), format(int(total), ","))
             rows.append(("%s, `%s`, %s" % (region, game, date), differs, state))
     return rows
+
+
+def record_version(version, rows, symbols=None):
+    """Write what the last complete `make check` of another version found into config/versions.tsv."""
+    if rows is None:
+        print("progress: %s has no complete check yet" % version)
+        return 1
+    syms = load_symbols() if symbols is None else symbols
+    matched = sum(rows.get(va, ("",))[0] in ("match", "assembly") for va, _size, _name in syms)
+    lines = open(VERSIONS_TSV).read().split("\n")
+    for i, line in enumerate(lines):
+        if line.startswith(version + "\t"):
+            lines[i] = "\t".join(line.split("\t")[:4] + [str(matched), str(len(syms))])
+    write(VERSIONS_TSV, "\n".join(lines))
+    print("progress: %s: %d of %d functions match (config/versions.tsv)" % (version, matched, len(syms)))
+    return 0
 
 
 def open_work(d):
@@ -1530,7 +1553,7 @@ def render_md(d):
     A("")
     if complete:
         A("The game is complete in source. Compiled with the original compilers, it gives the original program byte "
-          "for byte, code and data, and nothing in it is copied from the original.")
+          "for byte, code and data, and nothing in it is copied from the original. What is left is to make it read well.")
     else:
         A("Matched with the original: %s." % matched_words(d))
     A("")
@@ -1580,7 +1603,7 @@ def render_md(d):
     A("After each change, check the file; the original's bytes have to come out:")
     A("")
     A("```sh")
-    A("python3 tools/check.py --function 0xVA --cand src/<folder>/<file>    # the address of its first function")
+    A("make verify SRC=src/<folder>/<file>")
     A("```")
     A("")
     A("[CONTRIBUTING.md](CONTRIBUTING.md) has the rest. How these numbers are made is in "
@@ -1611,8 +1634,12 @@ def main(argv=None):
                     help="re-record config/debt-baseline.json (refuses an increase without --allow-increase)")
     ap.add_argument("--allow-increase", metavar="REASON", default=None,
                     help="with --debt-baseline: record a counter that went up, keeping this reason next to it")
+    ap.add_argument("--record-version", action="store_true",
+                    help="write the result of the version named by DW4_VERSION into config/versions.tsv (`make check` does)")
     a = ap.parse_args(argv)
 
+    if a.record_version:
+        return record_version(project.VERSION, load_categories())
     d = collect()
     f, b = d["functions"], d["code_bytes"]
     if a.debt_check:

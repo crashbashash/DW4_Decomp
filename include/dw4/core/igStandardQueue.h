@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Core {
-/* 44 bytes */
+/* A queue in a ring that grows to a limit. Taking from an empty one can wait. 44 bytes. */
 class igStandardQueue : public igQueue {
 public:
     igSmartPointer<igSemaphore> _insertLock;       /* +12 */

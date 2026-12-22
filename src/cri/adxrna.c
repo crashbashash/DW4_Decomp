@@ -1,4 +1,5 @@
-/* CRI ADXRNA: the ADX renderer interface, which on the PS2 forwards every call to PS2RNA. */
+/* CRI ADXRNA: the ADX renderer interface, which on the PS2 forwards nearly every call to PS2RNA. A few do nothing here, and
+ * ADXRNA_GetStat, which it does not have, stops the game. */
 #include "dw4/cri/adxrna.h"
 #include "dw4/cri/adxmsg.h"
 
@@ -47,17 +48,17 @@ void ADXPS2_StopAux(void)
     PS2RNA_StopAux();
 }
 
-void ADXPS2_RestoreIopSnd(AdxtObj *adxt, int sw)
+void ADXPS2_SetAuxSw(AdxtObj *adxt, int sw)
 {
     PS2RNA_SetAuxSw(adxt->rna, sw);
 }
 
-void ADXPS2_BeginDolbyDigital(AdxtObj *adxt, int sw)
+void ADXPS2_SetDualSw(AdxtObj *adxt, int sw)
 {
     PS2RNA_SetDualSw(adxt->rna, sw);
 }
 
-void ADXPS2_EndDolbyDigital(AdxtObj *adxt)
+void ADXPS2_GetDualSw(AdxtObj *adxt)
 {
     PS2RNA_GetDualSw(adxt->rna);
 }

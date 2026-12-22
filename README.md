@@ -1,15 +1,24 @@
 # Digimon World 4 decompilation
 
-A matching decompilation of *Digimon World 4* for the PS2 (USA, `SLUS-20836`): readable source code that
-rebuilds the retail executable byte for byte.
+The source code of *Digimon World 4* for the PS2, worked back from the finished game: C++ and C you can read, which the
+original compilers turn into the original program (USA, `SLUS-20836`), byte for byte.
 
 <!-- progress:start -->
 Matched with the original: **100.0 %** of the 20,576 functions and **100.0 %** of the 3,472,700 bytes of code. 20,576 functions pass the test for readable source.
 What is left to do, and the other versions: [PROGRESS.md](PROGRESS.md).
 <!-- progress:end -->
 
-The whole program is here in source, code and data: the link copies nothing from your own executable, the build only compares its result with
-it. To change a rule of the game and play the result, use `make mod` ([changing the game](docs/changing-the-game.md)).
+**Does it work?** Yes. The whole program is here in source, code and data. The link copies nothing from your own executable; the build only
+compares its result with it. On a copy of your disc it starts and plays like the original, because it is the same program.
+
+**What can you do with it?**
+
+- Look up how the game works: how damage is counted, what an enemy drops, what a script does. That needs no build.
+- Change a rule and play the result: `make mod` ([changing the game](docs/changing-the-game.md)). Pictures, models, sound, the scripts and the tables of
+  items and enemies are not in the program but in other files of your disc; nothing here writes those yet.
+- Bring it to another machine: [what touches the hardware](docs/engine/platform-boundary.md).
+
+To build anything you need your own disc of the game ([quick start](#quick-start)); none of its files are here.
 
 The build makes `build/SLUS-20836/main.bin`, the game as it lies in memory (4,541,184 bytes, SHA-1 `ffad4dab663cb290190bdfa34a8016d616a1652a`).
 
@@ -144,13 +153,14 @@ make link                 # relink the executable and compare it with retail
 make verify SRC=src/game/beSwitchCtrl.cpp      # one source file; shows the instructions that differ and the lines they come from
 make asm                  # regenerate asm/
 make iso                  # a disc image with the built executable
+make mod                  # a changed game, built without comparing it; make mod-iso puts it on a copy of your disc
 ```
 
 `make iso` writes the rebuilt executable into a copy of your disc at `build/SLUS-20836/SLUS-20836.iso`
 (or `make iso DISC=<path>` for a disc elsewhere). The result boots in an emulator. It is game data, so it
 stays in `build/`.
 
-See [build system](docs/build-system.md) for how the build works.
+See [build system](docs/build-system.md) for how the build works, and for [the European and the Japanese version](docs/build-system.md#the-other-versions).
 
 ## Repository layout
 

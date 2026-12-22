@@ -309,6 +309,13 @@ static inline unsigned int p2VifCodeWord(const p2VifCode &code) {
     return *(const unsigned int *)&code;
 }
 
+/* A function table is sent as halfwords, two of which make up a word of the packet. */
+static inline void p2PadTable(p2PacketCursor &data, int size) {
+    if (size % 2 != 0) {
+        *data.half++ = 0;
+    }
+}
+
 /* Sends the render state `mask` selects and p2DirtyFlags marks: the VU program addresses of the
  * function tables, the GIF tags, the multipass setup and the VU buffer layout (all skipped when the
  * state cache already holds them), the lights, the blend matrices and the GS registers. Recording a
@@ -321,27 +328,29 @@ int p2SendRenderState(int mask) {
     int i;
 
     dirty = p2DirtyFlags & mask;
-    int load = dirty;
-    int vertexCount = p2FunctionTableSizes[0] + p2FunctionTableSizes[1];
+    int tables = dirty;
+    int vertexProgramCount = p2FunctionTableSizes[0] + p2FunctionTableSizes[1];
     lightingCount = p2FunctionTableSizes[2];
     int k;
     if (p2DisplayListMode == 0) {
         if (p2StateCacheStatus != P2_STATE_CACHE_SENT) {
             if (dirty & P2_DIRTY_CACHED_STATE) {
+                /* The programs must be in VU1 memory before their addresses can be sent. When the memory was full and had to
+                 * be emptied, both kinds of tables are sent again. */
                 if (dirty & P2_DIRTY_FUNCTION_TABLES) {
                     if (p2LoadVuPrograms(p2FunctionTables, p2LightingFunctions,
-                                         vertexCount + 1, lightingCount + 1) == 0) {
-                        load |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_LIGHTING_FUNCTIONS;
+                                         vertexProgramCount + 1, lightingCount + 1) == 0) {
+                        tables |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_LIGHTING_FUNCTIONS;
                     }
                 }
                 if (dirty & P2_DIRTY_LIGHTING_FUNCTIONS) {
                     if (p2LoadVuPrograms(p2LightingFunctions, p2FunctionTables,
-                                         lightingCount + 1, vertexCount + 1) == 0) {
-                        load |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_LIGHTING_FUNCTIONS;
+                                         lightingCount + 1, vertexProgramCount + 1) == 0) {
+                        tables |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_LIGHTING_FUNCTIONS;
                     }
                 }
                 packet = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-                if (load & P2_DIRTY_FUNCTION_TABLES) {
+                if (tables & P2_DIRTY_FUNCTION_TABLES) {
                     /* tables 0 and 1 as halfwords, each padded to whole words, the packet to a quadword */
                     p2FunctionTable0Unpack.num = p2FunctionTableSizes[0];
                     if (p2FunctionTableSizes[0] % 2 != 0) {
@@ -354,9 +363,7 @@ int p2SendRenderState(int mask) {
                     for (i = 0; i < p2FunctionTableSizes[0]; i++) {
                         *data.half++ = p2GetVuProgramAddress(p2FunctionTables[i]);
                     }
-                    if (p2FunctionTableSizes[0] % 2 != 0) {
-                        *data.half++ = 0;
-                    }
+                    p2PadTable(data, p2FunctionTableSizes[0]);
                     if (p2FunctionTableSizes[1] != 0) {
                         p2FunctionTable1Unpack.num = p2FunctionTableSizes[1];
                         if (p2FunctionTableSizes[1] % 2 != 0) {
@@ -366,9 +373,7 @@ int p2SendRenderState(int mask) {
                         for (int j = 0; j < p2FunctionTableSizes[1]; j++) {
                             *data.half++ = p2GetVuProgramAddress(p2FunctionTables[i++]);
                         }
-                        if (p2FunctionTableSizes[1] % 2 != 0) {
-                            *data.half++ = 0;
-                        }
+                        p2PadTable(data, p2FunctionTableSizes[1]);
                     }
                     while ((unsigned int)data.word & 0xF) {
                         *data.code++ = p2FunctionTablePad;
@@ -382,7 +387,7 @@ int p2SendRenderState(int mask) {
                     packet = data.word;
                     p2SentFunctionTablesQwc = k;
                 }
-                if (load & P2_DIRTY_LIGHTING_FUNCTIONS) {
+                if (tables & P2_DIRTY_LIGHTING_FUNCTIONS) {
                     /* table 2 as the first word of four vectors, a missing entry padded */
                     p2FunctionTablesTag.qwc = 2;
                     *(p2DmaTag *)packet = p2FunctionTablesTag;
@@ -1094,7 +1099,7 @@ void p2SendPassSetup(void) {
             *packet.code++ = p2PaletteFlagUnpack;
             *packet.word++ = P2_PALETTE_FLAG_OTHER;
         }
-        int quadwords = p2ExtraPassCount + 3;
+        int quadwords = p2ExtraPassCount + P2_PASS_SETUP_QWC;
         for (int i = 0; i < quadwords; i++) {
             p2SentPassSetup[i] = start[i + 1];
         }
@@ -1302,36 +1307,63 @@ p2VifCode p2VuBufferLayoutFlush = { 0, 0, P2_VIF_FLUSH };
 p2VifCode p2VuBufferBase = { 0, 0, P2_VIF_BASE };
 p2VifCode p2VuBufferOffset = { 0, 0, P2_VIF_OFFSET };
 
-/* Sends p2VuBuffers: its addresses as bytes and halfwords to the VU1 program's constants, and its
- * double buffer as the VIF BASE and OFFSET, which p2VifBase and p2VifOffset keep for the state cache. */
+/* The packet of p2SendVuBufferLayout. Its three quadwords behind the tag are what the state cache keeps. */
+typedef struct p2VuBufferPacket {
+    p2VifCode flush;
+    p2VifCode bytesUnpack;
+    unsigned char positions;
+    unsigned char normals;
+    unsigned char colours;
+    unsigned char texCoords;
+    unsigned char blendWeights;
+    unsigned char blendIndices;
+    unsigned char lighting;
+    unsigned char blendMatrices;
+} p2VuBufferPacket;
+
+typedef struct p2VuDoubleBufferPacket {
+    p2VifCode halvesUnpack;
+    short output;
+    short firstBuffer;
+    short secondBuffer;
+    short unused;
+    p2VifCode pad[3];
+    p2VifCode base;
+    p2VifCode offset;
+} p2VuDoubleBufferPacket;
+
+/* Tells the VU1 programs where the arrays of a batch are (p2VuBuffers), and the VIF where the two batch buffers are, by
+ * its BASE and OFFSET registers. p2VifBase and p2VifOffset keep those two for the state cache. */
 void p2SendVuBufferLayout(void) {
     unsigned int *packet = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
     *(p2DmaTag *)packet = p2VuBufferLayoutTag;
     __int128 *data = (__int128 *)(packet + 4);
-    *(p2VifCode *)&packet[4] = p2VuBufferLayoutFlush;
-    *(p2VifCode *)&packet[5] = p2VuBufferBytesUnpack;
-    ((unsigned char *)packet)[24] = p2VuBuffers.positions;
-    ((unsigned char *)packet)[25] = p2VuBuffers.normals;
-    ((unsigned char *)packet)[26] = p2VuBuffers.colours;
-    ((unsigned char *)packet)[27] = p2VuBuffers.texCoords;
-    ((unsigned char *)packet)[28] = p2VuBuffers.blendWeights;
-    ((unsigned char *)packet)[29] = p2VuBuffers.blendIndices;
-    ((unsigned char *)packet)[30] = p2VuBuffers.lighting;
-    ((unsigned char *)packet)[31] = p2VuBuffers.blendMatrices;
-    *(p2VifCode *)(packet += 8) = p2VuBufferHalvesUnpack;
-    ((short *)packet)[2] = p2VuBuffers.output;
-    ((short *)packet)[3] = p2VuBuffers.base;
-    ((short *)packet)[4] = p2VuBuffers.offset + p2VuBuffers.base;
-    ((short *)packet)[5] = -1;
+    p2VuBufferPacket *arrays = (p2VuBufferPacket *)(packet + 4);
+    arrays->flush = p2VuBufferLayoutFlush;
+    arrays->bytesUnpack = p2VuBufferBytesUnpack;
+    arrays->positions = p2VuBuffers.positions;
+    arrays->normals = p2VuBuffers.normals;
+    arrays->colours = p2VuBuffers.colours;
+    arrays->texCoords = p2VuBuffers.texCoords;
+    arrays->blendWeights = p2VuBuffers.blendWeights;
+    arrays->blendIndices = p2VuBuffers.blendIndices;
+    arrays->lighting = p2VuBuffers.lighting;
+    arrays->blendMatrices = p2VuBuffers.blendMatrices;
+    p2VuDoubleBufferPacket *buffers = (p2VuDoubleBufferPacket *)(packet += 8);
+    buffers->halvesUnpack = p2VuBufferHalvesUnpack;
+    buffers->output = p2VuBuffers.output;
+    buffers->firstBuffer = p2VuBuffers.base;
+    buffers->secondBuffer = p2VuBuffers.offset + p2VuBuffers.base;
+    buffers->unused = -1;
     p2VuBufferBase.immediate = p2VuBuffers.base;
     p2VifBase = p2VuBuffers.base;
     p2VuBufferOffset.immediate = p2VuBuffers.offset;
     p2VifOffset = p2VuBuffers.offset;
-    *(p2VifCode *)&packet[3] = p2VuBufferLayoutNop;
-    *(p2VifCode *)&packet[4] = p2VuBufferLayoutNop;
-    *(p2VifCode *)&packet[5] = p2VuBufferLayoutNop;
-    *(p2VifCode *)&packet[6] = p2VuBufferBase;
-    *(p2VifCode *)&packet[7] = p2VuBufferOffset;
+    buffers->pad[0] = p2VuBufferLayoutNop;
+    buffers->pad[1] = p2VuBufferLayoutNop;
+    buffers->pad[2] = p2VuBufferLayoutNop;
+    buffers->base = p2VuBufferBase;
+    buffers->offset = p2VuBufferOffset;
     p2SentVuBufferLayout[0] = data[0];
     p2SentVuBufferLayout[1] = data[1];
     p2SentVuBufferLayout[2] = data[2];

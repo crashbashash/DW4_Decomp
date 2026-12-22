@@ -2,11 +2,8 @@
 #include "dw4/game/beMessenger.h"
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igInternalStringPool.h"
-#include "dw4/core/igStringRef.h"
 #include "dw4/game/listAppend.h"
 #include "dw4/game/receivers.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
@@ -22,39 +19,44 @@ static igMetaEnum *g_resolveEnumLastMetaEnum;
 static char g_resolveEnumLastName[64];
 static int g_resolveEnumLastValue;
 
+/* The selections that are remembered; the messages that can wait before the queue grows; the arguments that can be put aside while a receiver
+ * sends messages of its own; and the elements an emptied list keeps room for. */
+enum { REMEMBERED_SELECTIONS = 64, DELAYED_AT_FIRST = 32, SPARE_ARGUMENTS = 4, KEPT_ROOM = 4 };
+
 /* igInsightCore::_worldTime nanoseconds of one 60 Hz frame. */
 #define FRAME_TIME (1000000000ULL / 60)
 
 namespace Gap {
 namespace Bec {
 
-/* Gives back the memory of an emptied list beyond four elements. */
+/* Gives back the memory of an emptied list beyond a few elements. */
 template <class List> static inline void shrinkList(List *list) {
-    if (list->_capacity > 4) {
-        list->setCapacity(4);
+    if (list->_capacity > KEPT_ROOM) {
+        list->setCapacity(KEPT_ROOM);
     }
 }
 
+/* Makes the messenger's records: the arguments, the remembered selections, the queue and the spare arguments. */
 void beMessenger::initializeMemory() {
     {
         igSmartPointer<beMessengerArgData> argData = beMessengerArgData::_instantiateRefFromPool(userPool(this));
         _argData = argData;
     }
-    _workStack->setCapacity(64);
-    _workStack->setCount(64);
-    for (int i = 0; i < 64; i++) {
+    _workStack->setCapacity(REMEMBERED_SELECTIONS);
+    _workStack->setCount(REMEMBERED_SELECTIONS);
+    for (int i = 0; i < REMEMBERED_SELECTIONS; i++) {
         igSmartPointer<beMessengerWork> object = beMessengerWork::_instantiateRefFromPool(userPool(this));
         _workStack->set(i, object);
     }
-    _delayStack->setCapacity(32);
-    _delayStack->setCount(32);
-    for (int i = 0; i < 32; i++) {
+    _delayStack->setCapacity(DELAYED_AT_FIRST);
+    _delayStack->setCount(DELAYED_AT_FIRST);
+    for (int i = 0; i < DELAYED_AT_FIRST; i++) {
         igSmartPointer<beMessengerDelay> object = beMessengerDelay::_instantiateRefFromPool(userPool(this));
         _delayStack->set(i, object);
     }
-    _pushPopStack->setCapacity(4);
-    _pushPopStack->setCount(4);
-    for (int i = 0; i < 4; i++) {
+    _pushPopStack->setCapacity(SPARE_ARGUMENTS);
+    _pushPopStack->setCount(SPARE_ARGUMENTS);
+    for (int i = 0; i < SPARE_ARGUMENTS; i++) {
         igSmartPointer<beMessengerArgData> object = beMessengerArgData::_instantiateRefFromPool(userPool(this));
         _pushPopStack->set(i, object);
     }
@@ -280,7 +282,7 @@ void beMessenger::selectReceivers(const char *group, const char *name, int id) {
                     if (count < ramNos->_capacity) {
                         ramNos->_count = ramNos->getCount() + 1;
                     } else {
-                        ramNos->resizeAndSetCount(count + 1, 4);
+                        ramNos->resizeAndSetCount(count + 1, sizeof(int));
                     }
                     ramNos->get(count) = *ramNo;
                     work->_findRamList->append(receivers->_ramList->get(k));

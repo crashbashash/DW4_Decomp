@@ -10,7 +10,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 44 bytes */
+/* A set of attributes that is drawn: vertices, and the state they need. 44 bytes. */
 class igGeometry : public igAttrSet {
 public:
     igSmartPointer<igRenderListAttr> _renderList;  /* +40 */

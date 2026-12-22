@@ -15,7 +15,7 @@ igDataList *igDataList::_instantiateFromPool(igMemoryPool *pool)
 /* Created with allocation only when missing. */
 igMetaObject *igDataList::getClassTypeLazy() {
     if (igDataList::getClassMeta() == 0) {
-        g_igDataList_metaObject = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     }
     return igDataList::getClassMeta();
 }

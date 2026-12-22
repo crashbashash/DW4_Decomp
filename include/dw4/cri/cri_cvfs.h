@@ -12,6 +12,7 @@ extern "C" {
 #define CVFS_DEV_NAME_SIZE 12
 #define CVFS_DEF_DEV_SIZE 9
 #define CVFS_PATH_SIZE 304
+#define CVFS_SIZE_UNKNOWN 0x7FFFFFFF
 #define CVFS_SCT_LEN 2048
 
 /* What cvFsGetStat says of a file's last read or write. */

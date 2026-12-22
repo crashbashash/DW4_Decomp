@@ -850,6 +850,7 @@ def main(argv=None):
             print("linkgen: no unit defines the %d data bytes at 0x%x" % (size, address), file=sys.stderr)
         print("linkgen: refused: %d data bytes would come from the retail image (--no-retail-data)"
               % sum(size for _address, size in retail), file=sys.stderr)
+        store.save()                    # the next run, with the datum defined, compiles only what changed
         return 2
     zeroed_aligned = sum(hi - lo for lo, hi in datamap.alignment_spans(placed, zero, starts) if lo >= section_end)
 

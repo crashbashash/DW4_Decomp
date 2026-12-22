@@ -58,7 +58,7 @@ file.
 Declare a symbol once, in a header, with its real type, and include that header where the symbol is
 defined and used ([rules](docs/engine/debt-ratchet.md#declarations)).
 
-A class's fields and functions are declared in tables, from which the header is generated
+A class is declared once too, in its own header. The places of its fields are the original's, and `make reflected-check` compares them
 ([adding or changing a member](docs/engine/classes.md#adding-or-changing-a-member)).
 
 Inline `asm` and `volatile` need the project owner's approval ([why](docs/engine/source-approvals.md)), so look for
@@ -95,6 +95,9 @@ make hygiene         # nothing private is about to be published
 If you changed `tools/` or the tables in `config/`, use `make check-fresh` and `make link-fresh`. A change
 that touches only the recorded baselines (`config/readable-baseline.tsv`, `config/debt-baseline.json`) and/or
 the tools test files (`tools/test_*.py`) can use `make check` and `make link`.
+
+With clang installed, `make lint` also finds what the comparison cannot: a missing `return`, a value read before it is set, an array
+too short, and what a native compiler would refuse. Add `SRC=src/game/<file>.cpp` for one file.
 
 Each of the four records the tree it passed on, and the pre-push hook refuses a commit whose tree lacks any
 of the four records, so commit exactly the tree you checked (new files included, stray files removed). A

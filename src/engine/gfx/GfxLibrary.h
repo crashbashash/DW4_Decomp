@@ -51,11 +51,9 @@
 #include "dw4/maths/igVec4ucList.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/support/typecast.h"
-#include "dw4/core/igobject_release.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igVec3f.h"
-#include "dw4/support/ClassRegistration.h"
 #include "dw4/gfx/png.h"
 #include "dw4/gfx/igParticleArray.h"
 #include "dw4/gfx/igPsx2VisualContext.h"
@@ -97,11 +95,9 @@ typedef igPsx2HandlePool<p2Light> igPsx2LightPool;
 #include "dw4/p2/dmaChannel.h"
 #include "dw4/cri/sndf.h"
 #include "dw4/cri/cri_adxt.h"
-#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igStringRef.h"
 #include <math.h>
 #include "dw4/maths/igMathConstants.h"
-#include "dw4/maths/igVec3f.h"
 
 #include "dw4/core/igMetaEnum.h"
 #include "dw4/core/igStringMetaField.h"
@@ -159,7 +155,18 @@ extern "C" igMetaEnum *IG_GFX_CLIPPING_TYPE_PSX2_GetMetaEnum(void);
 
 extern "C" int text_igImageDirectory[4];
 
-/* `name` in lower case without its underscores, as the custom states are looked up. */
+/* The context keeps a state for each of 16 texture stages, and later ones share the last; the statistics count
+ * redundant calls for the first eight. */
+enum { TEXTURE_STAGES = 16, LAST_TEXTURE_STAGE = TEXTURE_STAGES - 1, COUNTED_TEXTURE_STAGES = 8 };
+/* The vertex arrays a context can have at once (setVertexArray's `stream`). */
+#define VERTEX_ARRAY_STREAMS 16
+
+/* The depth of 1 as p2Clear takes it. */
+#define GREATEST_CLEAR_DEPTH 2147483648.0f
+/* The bit of the depth tests from IG_GFX_DEPTH_TEST_FUNCTION_GREATER on. */
+#define DEPTH_TEST_FROM_GREATER 4
+
+/* A name and the number it stands for. */
 struct NamedValue { const char *name; int value; };
 static inline igMemoryPool *poolOf(igObject *object, const igMemoryPoolHandle &handle) {
     igMemoryPool *pool = object->getMemoryPool();

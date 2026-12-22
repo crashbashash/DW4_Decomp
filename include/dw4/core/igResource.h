@@ -15,7 +15,7 @@
 
 namespace Gap {
 namespace Core {
-/* 76 bytes */
+/* The files that are loaded. Loads one at once or on a thread of its own, and finds it again by its name. 76 bytes. */
 class igResource : public igObject {
 public:
     bool _useMemoryPoolAssignmentsState;           /* +8 */

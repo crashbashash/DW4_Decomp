@@ -3,7 +3,6 @@
 #include "dw4/viewer/igViewManager.h"
 #include "dw4/viewer/igViewerParameters.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/core/igOutput.h"
 #include "dw4/insight/igCommandLine.h"
 #include "dw4/maths/igMatrix44f.h"
@@ -12,7 +11,8 @@
 namespace Gap {
 namespace Viewer {
 
-/* Keeps each field of the view model and the parameters' field of the same name equal. */
+/* Keeps each field of the view model and the field of the same name in the viewer's parameters `vp` equal, with a synchronizer for
+ * each pair. */
 void igViewManager::attachToViewerParameters(igViewerParameters *vp)
 {
     igSmartPointer<Gui::igFieldSynchronizer> synchronizer;
@@ -48,6 +48,9 @@ void igViewManager::setViewMode(igViewMode *viewMode)
     _viewMode = viewMode;
     if (viewMode) viewMode->setModel(_viewModel);
 }
+
+/* How far the view stands from what it shows, in sizes of that. */
+static const float VIEW_DISTANCE = 1.5f;
 
 static const int TIME_FACTOR = 1 << 18;
 
@@ -101,7 +104,7 @@ void igViewManager::resetView(igNode *sceneRoot)
     float length = 0.0f;
     getObjectProps(sceneRoot, &center, &length, true, -1);
     if (length == 0.0f) length = 1.0f;
-    length *= 1.5f;
+    length *= VIEW_DISTANCE;
     igVec3f position;
     igVec3f up = _viewModel->_sceneUpVector;
     position.set(up[2], up[0], up[1]);
@@ -118,22 +121,24 @@ void igViewManager::resetView(igNode *sceneRoot)
     _viewModel->_selectedLength = length;
 }
 
+/* Takes the angle of view from the defaults, and the near and far planes too unless they are to follow the scene: then a
+ * hundredth of its size and three times it. */
 void igViewManager::resetProjection(igNode *sceneRoot)
 {
     igVec3f center;
-    float l;
-    getObjectProps(sceneRoot, &center, &l, true, -1);
-    Insight::igViewerDefaults *vd = Insight::igViewerDefaults::getInstance();
-    if (l > 0.0f && vd->autoPlanes) {
-        _viewModel->_nearPlane = l / 100.0f;
-        _viewModel->_farPlane = l * 3.0f;
+    float size;
+    getObjectProps(sceneRoot, &center, &size, true, -1);
+    Insight::igViewerDefaults *defaults = Insight::igViewerDefaults::getInstance();
+    if (size > 0.0f && defaults->autoPlanes) {
+        _viewModel->_nearPlane = size / 100.0f;
+        _viewModel->_farPlane = size * 3.0f;
     } else {
-        _viewModel->_nearPlane = vd->nearPlane;
-        _viewModel->_farPlane = vd->farPlane;
+        _viewModel->_nearPlane = defaults->nearPlane;
+        _viewModel->_farPlane = defaults->farPlane;
     }
     _viewModel->notifyAllViews(igNotifyEvent(igViewModel::k_nearPlane));
     _viewModel->notifyAllViews(igNotifyEvent(igViewModel::k_farPlane));
-    _viewModel->_hfov = vd->hfov;
+    _viewModel->_hfov = defaults->hfov;
     _viewModel->notifyAllViews(igNotifyEvent(igViewModel::k_hfov));
     Insight::igViewerDefaults::releaseInstance();
 }
@@ -145,7 +150,7 @@ void igViewManager::centerOnSelected(bool resetPosition)
     if (resetPosition) {
         igVec3f position;
         igVec3f up = _viewModel->_sceneUpVector;
-        float distance = 1.5f * _viewModel->_selectedLength;
+        float distance = VIEW_DISTANCE * _viewModel->_selectedLength;
         position.set(up[2], up[0], up[1]);
         position.scale(distance);
         position.add(center);
@@ -162,12 +167,12 @@ void igViewManager::fitSelected()
     igVec3f center = _viewModel->_selectedCenter;
     igVec3f position = _viewModel->_position;
     position.subtract(center);
-    float l = position.length();
-    if (l == 0.0) {
-        position = _viewModel->_direction;
-        l = 1;
+    float distance = position.length();
+    if (distance == 0.0) {
+        position = _viewModel->_direction;    /* already there: back off along the line of sight */
+        distance = 1;
     }
-    position.scale(1.5f * _viewModel->_selectedLength / l);
+    position.scale(VIEW_DISTANCE * _viewModel->_selectedLength / distance);
     position.add(center);
     _viewModel->_viewMatrix.makeLookAt(position, center, _viewModel->_viewUpVector);
     _viewModel->notifyAllViews(igNotifyEvent(igViewModel::k_viewMatrix));

@@ -14,10 +14,10 @@ void igRenderer::setVisualContext(igVisualContext *context)
 
 void igClearRenderer::initializeDrawing() {
     _visualContext->setClearStencil(0);
-    _buffersToClear = 3;
+    _buffersToClear = IG_GFX_RENDER_BUFFER_BITS_COLOR | IG_GFX_RENDER_BUFFER_BITS_DEPTH;
     igVisualContext *context = _visualContext;
     if (context->getStencilBitsPerPixel(context->getCurrentRenderDestination()) > 0) {
-        _buffersToClear = _buffersToClear | 4;
+        _buffersToClear = _buffersToClear | IG_GFX_RENDER_BUFFER_BITS_STENCIL;
     }
 }
 

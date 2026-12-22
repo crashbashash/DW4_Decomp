@@ -2,8 +2,6 @@
 #include "dw4/game/bePadManager.h"
 #include "dw4/game/beTimer.h"
 #include "dw4/insight/igInsightCore.h"
-#include "dw4/core/igDataLists.h"
-#include "dw4/core/igObject.h"
 #include "dw4/game/gameLimits.h"
 #include <string.h>
 

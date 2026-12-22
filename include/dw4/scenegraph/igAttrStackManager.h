@@ -19,7 +19,8 @@
 
 namespace Gap {
 namespace Sg {
-/* 76 bytes */
+/* A stack for each class of attribute. Before something is drawn it hands on only the attributes that changed.
+ * 76 bytes. */
 class igAttrStackManager : public igObject {
 public:
     bool _stackChanged;                            /* +8 */

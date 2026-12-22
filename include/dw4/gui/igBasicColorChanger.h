@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 88 bytes */
+/* One colour for each state of a component. 88 bytes. */
 class igBasicColorChanger : public igColorChanger {
 public:
     igVec4f _colors[4];                            /* +8 */

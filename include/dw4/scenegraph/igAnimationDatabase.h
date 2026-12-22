@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 40 bytes */
+/* The figures of a file in parts: skeletons, animations, skins, appearances and combiners. 40 bytes. */
 class igAnimationDatabase : public igInfo {
 public:
     igSmartPointer<igSkeletonList> _skeletonList;  /* +20 */

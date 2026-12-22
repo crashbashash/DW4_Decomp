@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 40 bytes */
+/* Computes the bounds of everything below a node, at one time or over the whole animation. 40 bytes. */
 class igBoundingBoxesMaker : public igObject {
 public:
     long long _time;                               /* +8 */

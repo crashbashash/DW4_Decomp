@@ -14,6 +14,7 @@ bool igInfo::attemptResolve(igDirectory *parentDir, void *ref) {
     return false;
 }
 
+/* The value of the info's own field of that name. */
 void *igInfo::resolve(const char *key) {
     if (key == 0) {
         return 0;

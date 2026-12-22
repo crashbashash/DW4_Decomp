@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 92 bytes */
+/* An image that can be turned into the PlayStation 2's pixel formats. 92 bytes. */
 class igPsx2Image : public igMemoryImage {
 public:
     IG_OBJECT_DEFINE(igPsx2Image)

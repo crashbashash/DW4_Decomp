@@ -42,7 +42,7 @@ A call of a virtual function is written as a call of a member, and the class is 
 | 3 | `scripts/dump_getvtable_vtables.py` | the vtables without a type record (`data/vtables-getvtable.json`) |
 | 4 | `scripts/dump_reflection.py --hierarchy` | the base of each class (`data/class-hierarchy.tsv`) |
 
-**A vtable without a type record** gets its class from the function `<Class>_GetVTable`, which every class has. It makes an object on the stack and reads its first word. Traps:
+**A vtable without a type record** gets its class from the function `<Class>::retrieveVTablePointer` (`<Class>_GetVTable` in `symbols.txt`), which every class has. It makes an object on the stack and reads its first word. Traps:
 
 * The table that counts is the *last* one stored before the word is read: a base class's constructor stores its own first. When the constructor is called instead of written out, it is the first one behind the call.
 * Only what is *stored* counts. The function also forms the address of the base's table to compare with it.

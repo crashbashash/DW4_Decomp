@@ -20,7 +20,7 @@ A second figure, *data identified*, says for how much is known what it is. It do
 | Kind | Meaning |
 | --- | --- |
 | `source`, `align` | from the source; filling between |
-| `jtbl`, `exc`, `literal` | jump tables, exception tables and numbers of code that does not match yet |
+| `jtbl`, `exc`, `literal` | jump tables, exception tables and numbers of code that does not match |
 | `vtable`, `str`, `handle`, `table`, `region` | recognised, not defined |
 | `pad` | filling beside something unclaimed |
 | `named`, `ref`, `ptr` | the start is known: it has a name, code uses it, data points at it. It is taken to run to the next start |

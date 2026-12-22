@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Insight {
-/* 8 bytes */
+/* Passes messages on to their receivers. 8 bytes. */
 class igMessageDispatcher : public igObject {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igMessageDispatcher)

@@ -26,6 +26,7 @@ void igDataList::setCapacity(int newCapacity, unsigned int itemSize)
     _capacity = newCapacity;
 }
 
+/* Sets the count and makes room for it: at least 4, twice as much each time up to 1024, then 1024 more. */
 void igDataList::resizeAndSetCount(int newCount, unsigned int itemSize)
 {
     int capacity = _capacity > 4 ? _capacity : 4;

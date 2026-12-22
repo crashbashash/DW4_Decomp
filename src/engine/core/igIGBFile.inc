@@ -1,6 +1,9 @@
 /* One metaobject record of an .igb file's metaobject table: from version 4 on; before that only the first three words.
- * The names follow the records, each with its class's fields behind it. */
-struct MetaTableRecord { int nameSize; int majorVersion; int minorVersion; int fieldCount; int parentIndex; int persistCount; };
+ * The names follow the records, each with its class's written fields behind it. slotCount counts all fields of the class
+ * but the run-time ones, those of its parents included. */
+struct MetaTableRecord {
+    int nameSize; int majorVersion; int minorVersion; int writtenFieldCount; int parentIndex; int slotCount;
+};
 
 /* One persistent field of a metaobject in the file: the index of its type in the file's field
  * types, its slot among the fields of the class that wrote it, and its size. */
@@ -27,8 +30,13 @@ enum IgbFileFlag {
 struct IgbSectionHeader { int size; int version; int count; };
 struct NameHeader { int size; int count; };
 
-/* The newest version of the format this library reads. */
-enum { kNewestVersion = 7 };
+/* Versions of the format that changed the file: from 3 on the types of its fields stand before the classes, with the
+ * alignments, which older files lack; from 4 on every class lists its written fields; from 5 on the external directories
+ * and the info list's entry stand before the objects. 7 is the newest this library reads. */
+enum { kVersionTypesFirst = 3, kVersionFieldLists = 4, kVersionExternalsFirst = 5, kNewestVersion = 7 };
+
+/* The buffers the parts of a file are put together in begin on a multiple of this. */
+enum { kBufferAlignment = 16 };
 
 /* A record's length in the integers it is made of, for swapping their bytes. */
 #define WORDS_OF(type) (sizeof(type) / sizeof(int))
@@ -195,7 +203,7 @@ igResult igIGBFile::writeCreateMetaObjectBuffer() {
         _metaObjectBufferSize += strlen(meta->getName()) + 1;
         _metaObjectBufferSize = (_metaObjectBufferSize + 1) & ~1;
     }
-    _metaObjectBuffer = (char *)_temporaryMemoryPool->mallocAligned(_metaObjectBufferSize, 16);
+    _metaObjectBuffer = (char *)_temporaryMemoryPool->mallocAligned(_metaObjectBufferSize, kBufferAlignment);
     {
         /* the records */
         int k;
@@ -206,9 +214,9 @@ igResult igIGBFile::writeCreateMetaObjectBuffer() {
             record->nameSize = (nameSize + 1) & ~1;
             record->majorVersion = meta->_majorVersion;
             record->minorVersion = meta->_minorVersion;
-            record->fieldCount = writtenFields->get(k);
+            record->writtenFieldCount = writtenFields->get(k);
             record->parentIndex = _metaObjectListInFile->find(meta->_parent, 0);
-            record->persistCount = firstField + storedFields->get(k);
+            record->slotCount = firstField + storedFields->get(k);
             record++;
         }
     }
@@ -258,7 +266,7 @@ igResult igIGBFile::writeCreateMetaFieldBuffer() {
     for (i = 0; i < _metaFieldCount; i++) {
         _metaFieldBufferSize += strlen(igMetaField::getMetaFieldTypes()->get(i)->getMeta()->getName()) + 1;
     }
-    _mfBuf = (char *)_temporaryMemoryPool->mallocAligned(_metaFieldBufferSize, 16);
+    _mfBuf = (char *)_temporaryMemoryPool->mallocAligned(_metaFieldBufferSize, kBufferAlignment);
     int k = 0;
     int *words = (int *)_mfBuf; /* the records, word by word */
     for (i = 0; i < _metaFieldCount; i++) {
@@ -283,17 +291,17 @@ igResult igIGBFile::writeCreateMemoryAlignmentBuffer() {
     int *lengths;
     _alignmentCount = names.p != 0 ? names->_count : 0;
     int i = 0;
-    _alignmentBufferSize = _alignmentCount * 4 + 12;
+    _alignmentBufferSize = _alignmentCount * sizeof(int) + sizeof(IgbSectionHeader);
     for (; i < _alignmentCount; i++) {
         _alignmentBufferSize += strlen(names->get(i)->getBuffer()) + 1;
     }
-    _alignmentBuffer = (char *)_temporaryMemoryPool->mallocAligned(_alignmentBufferSize, 16);
+    _alignmentBuffer = (char *)_temporaryMemoryPool->mallocAligned(_alignmentBufferSize, kBufferAlignment);
     {
-        int *header = (int *)_alignmentBuffer;
-        lengths = header + 3;
-        header[0] = _alignmentBufferSize;
-        header[1] = 1;
-        header[2] = _alignmentCount;
+        IgbSectionHeader *header = (IgbSectionHeader *)_alignmentBuffer;
+        lengths = (int *)&header[1];
+        header->size = _alignmentBufferSize;
+        header->version = 1;
+        header->count = _alignmentCount;
     }
     for (i = 0; i < _alignmentCount; i++) {
         lengths[i] = strlen(names->get(i)->getBuffer()) + 1;
@@ -303,27 +311,29 @@ igResult igIGBFile::writeCreateMemoryAlignmentBuffer() {
         strcpy(out, names->get(i)->getBuffer());
         out += lengths[i];
     }
-    if (_endianSwap) { imf->endianSwapMemory(_alignmentBuffer, _alignmentCount + 3); }
+    if (_endianSwap) { imf->endianSwapMemory(_alignmentBuffer, _alignmentCount + WORDS_OF(IgbSectionHeader)); }
     return g_resultSuccess;
 }
 
-/* The external directories' names, laid out as the alignment names are. */
+/* The external directories' names, laid out as the alignment names are.
+ * A bug of the original: for the other byte order the last length is left out of the swap (count + 2 words, not
+ * count + 3). */
 igResult igIGBFile::writeCreateExternalDirectoryBuffer() {
     igDirectoryList *list = _externalDirectoryList;
     int count, i, k;
     if (list != 0 && (count = list->_count) > 0) {
         int *lengths;
         _hasExternal = 1;
-        int headerSize = (count + 3) * 4;
+        int headerSize = (count + WORDS_OF(IgbSectionHeader)) * sizeof(int);
         _externalDirectoryBufferSize = headerSize;
         for (i = 0; i < count; i++) {
             _externalDirectoryBufferSize += strlen(_externalDirectoryList->get(i)->_name.p) + 1;
         }
-        _externalDirectoryBuffer = (char *)_temporaryMemoryPool->mallocAligned(_externalDirectoryBufferSize, 16);
-        ((int *)_externalDirectoryBuffer)[0] = _externalDirectoryBufferSize;
-        ((int *)_externalDirectoryBuffer)[1] = 1;
-        ((int *)_externalDirectoryBuffer)[2] = count;
-        lengths = &((int *)_externalDirectoryBuffer)[3];
+        _externalDirectoryBuffer = (char *)_temporaryMemoryPool->mallocAligned(_externalDirectoryBufferSize, kBufferAlignment);
+        ((IgbSectionHeader *)_externalDirectoryBuffer)->size = _externalDirectoryBufferSize;
+        ((IgbSectionHeader *)_externalDirectoryBuffer)->version = 1;
+        ((IgbSectionHeader *)_externalDirectoryBuffer)->count = count;
+        lengths = (int *)((IgbSectionHeader *)_externalDirectoryBuffer + 1);
         for (i = 0; i < count; i++) {
             lengths[i] = strlen(_externalDirectoryList->get(i)->_name.p) + 1;
         }
@@ -348,7 +358,7 @@ igResult igIGBFile::writeCreateAndFillSharedEntryBuffer() {
     for (int i = 0; i < _entryCount; i++) {
         _entryBufferSize += _uniqueEntryList->getShared(i)->getIoSize();
     }
-    _dirBuf = (char *)_temporaryMemoryPool->mallocAligned(_entryBufferSize, 16);
+    _dirBuf = (char *)_temporaryMemoryPool->mallocAligned(_entryBufferSize, kBufferAlignment);
     char *cursor = _dirBuf;
     for (int i = 0; i < _entryCount; i++) {
         cursor += _uniqueEntryList->getShared(i)->writeToMemory(cursor, 0, _metaObjectListInFile, _endianSwap);
@@ -360,7 +370,7 @@ igResult igIGBFile::writeCreateAndFillSharedEntryBuffer() {
 igResult igIGBFile::writeCreateAndFillEntryIndexBuffer() {
     int count = _count;
     _indexBufferSize = count * 2 + 8;
-    _indexBuffer = (char *)_temporaryMemoryPool->mallocAligned(_indexBufferSize, 16);
+    _indexBuffer = (char *)_temporaryMemoryPool->mallocAligned(_indexBufferSize, kBufferAlignment);
     ((int *)_indexBuffer)[0] = _indexBufferSize;
     ((int *)_indexBuffer)[1] = count;
     for (int i = 0; i < count; i++) {
@@ -407,7 +417,7 @@ igResult igIGBFile::writeCreateAndFillEntryBuffer() {
     for (int i = 0; i < _entryCount; i++) {
         _entryBufferSize += getNonShared(i)->getIoSize();
     }
-    _dirBuf = (char *)_temporaryMemoryPool->mallocAligned(_entryBufferSize, 16);
+    _dirBuf = (char *)_temporaryMemoryPool->mallocAligned(_entryBufferSize, kBufferAlignment);
     char *cursor = _dirBuf;
     for (int i = 0; i < _entryCount; i++) {
         cursor += getNonShared(i)->writeToMemory(cursor, 0, _metaObjectListInFile, _endianSwap);
@@ -415,9 +425,10 @@ igResult igIGBFile::writeCreateAndFillEntryBuffer() {
     return g_resultSuccess;
 }
 
+/* Puts the object section together: every entry writes what it has for it, each behind the last (_objectBufferPlace). */
 igResult igIGBFile::writeCreateAndFillObjectBuffer() {
     int i;
-    _objBuf = (char *)_temporaryMemoryPool->mallocAligned(_objectBufferSize, 16);
+    _objBuf = (char *)_temporaryMemoryPool->mallocAligned(_objectBufferSize, kBufferAlignment);
     _objectBufferPlace = _objBuf;
     int count = _count;
     for (i = 0; i < count; i++) {
@@ -429,7 +440,7 @@ igResult igIGBFile::writeCreateAndFillObjectBuffer() {
 /* The 48-byte header: the table sizes and counts, then the magic cookie and the version word with the
  * file's flags in its top bits. */
 igResult igIGBFile::writeCreateAndWriteHeader() {
-    IgbFileHeader *header = (IgbFileHeader *)_temporaryMemoryPool->mallocAligned(sizeof(IgbFileHeader), 16);
+    IgbFileHeader *header = (IgbFileHeader *)_temporaryMemoryPool->mallocAligned(sizeof(IgbFileHeader), kBufferAlignment);
     memset(header, 0, sizeof(IgbFileHeader));
     header->entryBufferSize = _entryBufferSize; header->entryCount = _entryCount;
     header->metaObjectBufferSize = _metaObjectBufferSize; header->metaObjectCount = _metaObjectCount;
@@ -512,6 +523,9 @@ igResult igIGBFile::writeProcessInfoList() {
     return g_resultSuccess;
 }
 
+/* Writes the directory to a file and returns the number of its entries, 0 when a step fails. The parts are put together in
+ * buffers, in the order in which one needs the other's counts and sizes, and written in the file's order at the end. `imf`
+ * and `smf` are the fields for whole and short numbers, which swap the bytes for the other byte order. */
 int igIGBFile::writeFile(const char *fileName)
 {
     ArkCore->getRegistry()->getValue(igRegistry::SECTION_CORE, "forceWriteMemoryPoolInfoFromMetaState", _forceWriteMemoryPoolInfoFromMetaState, 0, 0);
@@ -634,21 +648,21 @@ igResult igIGBFile::readMetaObjectBuffer() {
 }
 }
 
-/* The slot a listed field of the class `record`, number `index` in the file, has in this program: moved by the shift of
- * the class that declares it, the nearest ancestor (or the class itself) whose own slots reach it. `stride` is a
- * record's length in words. */
+/* The slot a listed field of the class `record`, number `index` in the file, has in this program. A class's fields follow
+ * those of its parent, so the field moved by as many slots as the parent of the class that declares it gained since: by
+ * the shift of the nearest ancestor whose slots all come before the field's. `stride` is a record's length in words. */
 static inline short slotInProgram(const MetaTableField *field, MetaTableRecord *records, int stride,
                                   MetaTableRecord *record, int index, const igSmartPointer<igShortList> &slotShifts) {
-    int firstOwnSlot = record->persistCount;
-    int owner = index;
+    int slotCount = record->slotCount;
+    int before = index; /* the class whose slots come before the field's */
     short slot = field->slot;
     MetaTableRecord *ancestor = record;
-    while (slot < firstOwnSlot) {
-        owner = ancestor->parentIndex;
-        ancestor = (MetaTableRecord *)((int *)records + owner * stride);
-        firstOwnSlot = ancestor->persistCount;
+    while (slot < slotCount) {
+        before = ancestor->parentIndex;
+        ancestor = (MetaTableRecord *)((int *)records + before * stride);
+        slotCount = ancestor->slotCount;
     }
-    slot += slotShifts->get(owner);
+    slot += slotShifts->get(before);
     return slot;
 }
 
@@ -670,7 +684,7 @@ bool igIGBFile::gBlindObjectEnabled;
 /* Reads the file's metaobject table into _metaObjectListInFile. From version 4 each record also
  * lists the persistent fields its class had when the file was written, and the file's slot numbers
  * are mapped to this program's: _metaFieldPerObjectIndices gets one list of slots per metaobject,
- * each slot moved by the number of fields the class that declares it gained or lost since. A class
+ * each slot moved by the number of fields the parent of the class that declares it gained or lost since. A class
  * this program does not have fails the read, unless blind objects are on: then a stand-in class is
  * built from its parent and the listed fields, with one-byte fields filling the unlisted slots.
  * A record is `stride` words long and a listed field `fieldWords` shorts; before version 4 there are
@@ -683,7 +697,7 @@ igResult igIGBFile::processMetaObjectList() {
     _metaObjectListInFile = igSmartPointer<igMetaObjectList>(igMetaObjectList::_instantiateRefFromPool(_temporaryMemoryPool.p));
     _metaObjectListInFile->setCapacity(_metaObjectCount);
     igSmartPointer<igShortList> slotShifts; /* for each class, how many fields it has more than in the file */
-    if (_magicVersion < 4) {
+    if (_magicVersion < kVersionFieldLists) {
         stride = 3;
         fieldWords = 0;
         hasFields = false;
@@ -714,18 +728,18 @@ igResult igIGBFile::processMetaObjectList() {
                 _metaObjectListInFile->append(meta);
                 if (hasFields) {
                     igSmartPointer<igShortList> slots = igShortList::_instantiateRefFromPool(_temporaryMemoryPool.p);
-                    slots->setCapacity(record->fieldCount);
+                    slots->setCapacity(record->writtenFieldCount);
                     _metaFieldPerObjectIndices->append(slots);
                     MetaTableField *field = (MetaTableField *)(name + record->nameSize);
                     int j = 0;
                     if (_endianSwap) {
-                        igShortMetaField::getMetaField()->endianSwapMemory(field, fieldWords * record->fieldCount);
+                        igShortMetaField::getMetaField()->endianSwapMemory(field, fieldWords * record->writtenFieldCount);
                     }
-                    for (; j < record->fieldCount; j++) {
+                    for (; j < record->writtenFieldCount; j++) {
                         slots->append(slotInProgram(field, records, stride, record, i, slotShifts));
                         field = (MetaTableField *)((short *)field + fieldWords);
                     }
-                    short shift = meta->getMetaFieldCount() - record->persistCount;
+                    short shift = meta->getMetaFieldCount() - record->slotCount;
                     slotShifts->append(shift);
                 }
             } else {
@@ -736,29 +750,29 @@ igResult igIGBFile::processMetaObjectList() {
             int parentIndex = record->parentIndex;
             MetaTableRecord *parentRecord = (MetaTableRecord *)((int *)records + parentIndex * stride);
             igMetaObject *parent = _metaObjectListInFile->get(parentIndex);
-            int inherited;
+            int runTimeFields; /* of the parent: they have no slot in the file */
             int j;
             if (parent->_abstractState) {
                 return g_resultFailure;
             }
             int slot = parent->getRegularFieldCount();
-            inherited = parent->getMetaFieldCount() - slot;
+            runTimeFields = parent->getMetaFieldCount() - slot;
             igMetaObject *blind = igMetaObject::_instantiateFromPool(igMemoryPool::getCurrentMemoryPool());
             blind->setName(name);
             blind->initParentInfo(parent);
             _metaObjectListInFile->append(blind);
             MetaTableField *field = (MetaTableField *)(name + record->nameSize);
             if (_endianSwap) {
-                igShortMetaField::getMetaField()->endianSwapMemory(field, fieldWords * record->fieldCount);
+                igShortMetaField::getMetaField()->endianSwapMemory(field, fieldWords * record->writtenFieldCount);
             }
-            for (j = 0; j < record->fieldCount; j++) {
+            for (j = 0; j < record->writtenFieldCount; j++) {
                 igMetaField *created;
-                if (field->slot < parentRecord->persistCount) {
+                if (field->slot < parentRecord->slotCount) {
                     field = (MetaTableField *)((short *)field + fieldWords);
                     continue;
                 }
                 /* the field's slot in the stand-in, and before it a byte for every slot the file does not list */
-                int target = field->slot + slotShifts->get(parentIndex) - inherited;
+                int target = field->slot + slotShifts->get(parentIndex) - runTimeFields;
                 while (slot < target) {
                     created = igCharMetaField::_instantiateFromPool(_temporaryMemoryPool.p);
                     created->_persistent = 0;
@@ -787,11 +801,11 @@ igResult igIGBFile::processMetaObjectList() {
             {
                 igSmartPointer<igShortList> slots = igShortList::_instantiateRefFromPool(_temporaryMemoryPool.p);
                 _metaFieldPerObjectIndices->append(slots);
-                for (j = 0; j < record->fieldCount; j++) {
+                for (j = 0; j < record->writtenFieldCount; j++) {
                     slots->append(slotInProgram(field, records, stride, record, i, slotShifts));
                     field = (MetaTableField *)((short *)field + fieldWords);
                 }
-                short shift = blind->getMetaFieldCount() - record->persistCount;
+                short shift = blind->getMetaFieldCount() - record->slotCount;
                 slotShifts->append(shift);
             }
         } else if (hasFields) { /* both fail: a class this program does not have */
@@ -801,7 +815,7 @@ igResult igIGBFile::processMetaObjectList() {
         }
         name += record->nameSize;
         if (hasFields) {
-            name += fieldWords * (record->fieldCount * 2);
+            name += fieldWords * (record->writtenFieldCount * 2);
         }
         record = (MetaTableRecord *)((int *)record + stride);
     }
@@ -883,7 +897,7 @@ igSmartPointer<igDirEntry> igIGBFile::readNextDirEntry() {
     object->release(); /* the new entry's first count: `object` holds its own */
     finishConstructDerivedFromFile(object, 0);
     int read;
-    if (_magicVersion < 4) {
+    if (_magicVersion < kVersionFieldLists) {
         read = object->readFromMemoryVersion3(record, this, _metaObjectListInFile, _endianSwap);
     } else {
         read = object->readFromMemory(record, this, _metaObjectListInFile, _endianSwap);
@@ -926,31 +940,35 @@ igResult igIGBFile::readReadSharedEntries() {
     return g_resultSuccess;
 }
 
-/* Reads the entry index table: each entry is the shared entry its index names. */
+/* The least that is read of the index table at a time. */
+enum { kIndexChunkSize = 4096 };
+
+/* Reads the entry index table: each entry is the shared entry its index names. The table is a NameHeader, whose size counts
+ * the header too, and the indices, two bytes each; `pos` is the place in it. */
 igResult igIGBFile::readReadSharedIndexes() {
     int count = 0;
     int pos;
     int chunk;
-    _file->fread(&_indexBufferSize, 4, 1);
-    _file->fread(&count, 4, 1);
+    _file->fread(&_indexBufferSize, sizeof(int), 1);
+    _file->fread(&count, sizeof(int), 1);
     if (_endianSwap) {
         imf->endianSwapMemory(&_indexBufferSize, 1);
         imf->endianSwapMemory(&count, 1);
     }
-    if (allocateReadChunkBuffer(0x1000) == g_resultFailure) {
+    if (allocateReadChunkBuffer(kIndexChunkSize) == g_resultFailure) {
         return g_resultFailure;
     }
-    pos = 8;
+    pos = sizeof(NameHeader);
     setCount(count);
     for (; pos < _indexBufferSize; pos += chunk) {
         int rest = _indexBufferSize - pos;
         chunk = _chunkSize & ~1;
         if (chunk > rest) { chunk = rest; }
-        int words = chunk >> 1;
+        int indices = chunk >> 1;
         _file->fread(_chunk, chunk, 1);
-        if (_endianSwap) { smf->endianSwapMemory(_chunk, words); }
-        int base = (unsigned int)(pos - 8) >> 1;
-        for (int i = 0; i < words; i++) {
+        if (_endianSwap) { smf->endianSwapMemory(_chunk, indices); }
+        int base = (unsigned int)(pos - (int)sizeof(NameHeader)) >> 1;
+        for (int i = 0; i < indices; i++) {
             set(i + base, _uniqueEntryList->getShared(((short *)_chunk)[i]));
         }
     }
@@ -1089,9 +1107,9 @@ igResult igIGBFile::readAlignmentList() {
     IgbSectionHeader header;
     int *sizes;
     int value;
-    if (_file->fread(&header, 12, 1) != 1) { return g_resultFailure; }
-    if (_endianSwap) { imf->endianSwapMemory(&header, 3); }
-    _alignmentBufferSize = header.size - 12;
+    if (_file->fread(&header, sizeof(header), 1) != 1) { return g_resultFailure; }
+    if (_endianSwap) { imf->endianSwapMemory(&header, WORDS_OF(IgbSectionHeader)); }
+    _alignmentBufferSize = header.size - sizeof(header);
     _alignmentCount = header.count;
     if (_alignmentCount <= 0) { return g_resultSuccess; }
     _alignmentBuffer = _chunk;
@@ -1138,7 +1156,7 @@ igResult igIGBFile::readProcessObjectEntries() {
             get(i)->readPreRead(this);
         }
     }
-    if (_magicVersion < 4) {
+    if (_magicVersion < kVersionFieldLists) {
         for (int i = 0; i < count; i++) {
             if (getNonShared(i)->isOfType(igObjectDirEntry::getClassMeta()) != 0) {
                 get(i)->readReadVersion3(this);
@@ -1167,7 +1185,7 @@ igResult igIGBFile::readProcessAllOtherEntries() {
             get(i)->readPreRead(this);
         }
     }
-    if (_magicVersion < 4) {
+    if (_magicVersion < kVersionFieldLists) {
         for (int i = 0; i < _count; i++) {
             if (isOtherEntry(getNonShared(i))) {
                 get(i)->readReadVersion3(this);
@@ -1246,11 +1264,11 @@ igResult igIGBFile::readAndResolveExternalDirectories() {
         IgbSectionHeader header;
         int count;
         int *sizes;
-        if (_file->fread(&header, 12, 1) != 1) { return g_resultFailure; }
-        if (_endianSwap) { imf->endianSwapMemory(&header, 3); }
-        _externalDirectoryBufferSize = header.size - 12;
+        if (_file->fread(&header, sizeof(header), 1) != 1) { return g_resultFailure; }
+        if (_endianSwap) { imf->endianSwapMemory(&header, WORDS_OF(IgbSectionHeader)); }
+        _externalDirectoryBufferSize = header.size - sizeof(header);
         count = header.count;
-        _externalDirectoryBuffer = (char *)_temporaryMemoryPool->mallocAligned(_externalDirectoryBufferSize, 16);
+        _externalDirectoryBuffer = (char *)_temporaryMemoryPool->mallocAligned(_externalDirectoryBufferSize, kBufferAlignment);
         if (_file->fread(_externalDirectoryBuffer, _externalDirectoryBufferSize, 1) != 1) { return g_resultFailure; }
         sizes = (int *)_externalDirectoryBuffer;
         if (_endianSwap) { imf->endianSwapMemory(sizes, count); }
@@ -1333,7 +1351,6 @@ igResult igIGBFile::postReadEntryProcessing() {
 }
 }
 
-bool g_igIGBFile_loadTimeReportSuppressed;
 char g_igIGBFile_readFileLabel[256];
 
 namespace Gap {
@@ -1348,18 +1365,18 @@ int igIGBFile::readFile(const char *path) {
     _concreteState = 0;
     if (readOpen(path).failed()) return readErrorCleanup();
     if (readHeader().failed()) return readErrorCleanup();
-    if (_magicVersion < 5 && _hasExternal) {
+    if (_magicVersion < kVersionExternalsFirst && _hasExternal) {
         IG_REPORT_ALWAYS(ERROR, ("igIGBFile::readFile(%s) - unable to read this oldversion of igb file format with external references.Run igbUpdate %s on this file (or re-export) to fix.", _file->_fileName.p, _file->_fileName.p));
         return readErrorCleanup();
     }
-    if (_magicVersion >= 3) {
+    if (_magicVersion >= kVersionTypesFirst) {
         if (readMetaFieldList().failed()) return readErrorCleanup();
         if (readAlignmentList().failed()) return readErrorCleanup();
     }
     if (readMetaObjectBuffer().failed()) return readErrorCleanup();
     if (processMetaObjectList().failed()) return readErrorCleanup();
     if (setupFilePaths().failed()) return readErrorCleanup();
-    if (_magicVersion >= 5) {
+    if (_magicVersion >= kVersionExternalsFirst) {
         if (readAndResolveExternalDirectories().failed()) return readErrorCleanup();
     }
     if (_hasMemoryPoolNames) {
@@ -1372,18 +1389,18 @@ int igIGBFile::readFile(const char *path) {
     } else {
         if (readProcessDirectory().failed()) return readErrorCleanup();
     }
-    if (_magicVersion >= 5) {
+    if (_magicVersion >= kVersionExternalsFirst) {
         if (readInfoIndex().failed()) return readErrorCleanup();
     }
     if (readProcessObjectEntries().failed()) return readErrorCleanup();
     if (readMemoryRefBuffer().failed()) return readErrorCleanup();
-    if (_magicVersion < 3) {
+    if (_magicVersion < kVersionTypesFirst) {
         if (readMetaFieldList().failed()) return readErrorCleanup();
     }
-    if (_magicVersion < 5) {
+    if (_magicVersion < kVersionExternalsFirst) {
         if (readInfoIndex().failed()) return readErrorCleanup();
     }
-    if (_magicVersion < 5) {
+    if (_magicVersion < kVersionExternalsFirst) {
         if (readAndResolveExternalDirectories().failed()) return readErrorCleanup();
     }
     if (readProcessAllOtherEntries().failed()) return readErrorCleanup();
@@ -1396,10 +1413,7 @@ int igIGBFile::readFile(const char *path) {
     releaseAllBuffers();
     _validState = 1;
     _loadPendingState = 0;
-    if (!g_igIGBFile_loadTimeReportSuppressed) {
-        int answer = igReportDetail("Total Time to load %s - %f seconds", path, g_globalTimer->getTimeAsDouble() - startTime);
-        if (answer != 1 && answer == 2) g_igIGBFile_loadTimeReportSuppressed = 1;
-    }
+    IG_REPORT_ALWAYS(DETAIL, ("Total Time to load %s - %f seconds", path, g_globalTimer->getTimeAsDouble() - startTime));
     return _count;
 }
 

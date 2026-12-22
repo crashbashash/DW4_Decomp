@@ -81,24 +81,26 @@ void M2V_Init(int nobj, char *work, unsigned int size)
     m2vlib_InitObjTbl();
 }
 
+/* Marks all handles as free. */
 void m2vlib_InitObjTbl(void)
 {
     int i;
-    int n = m2vlib_libwork.nobj;
+    int nobj = m2vlib_libwork.nobj;
     M2vObj *hn = m2vlib_libwork.obj;
 
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < nobj; i++) {
         hn->stat = M2V_HN_FREE;
         hn++;
     }
 }
 
+/* The work area for the handles, from an aligned address on; for fewer than nobj when it is too small. */
 void m2vlib_InitWork(int nobj, char *work, unsigned int size)
 {
-    while (size < nobj * M2V_OBJ_WORK_SIZE + 64) {
+    while (size < nobj * M2V_OBJ_WORK_SIZE + M2V_WORK_ALIGN) {
         nobj--;
     }
-    work = (char *)(((int)work + 63) & ~63);
+    work = (char *)(((int)work + M2V_WORK_ALIGN - 1) & ~(M2V_WORK_ALIGN - 1));
     memset(work, 0, nobj * M2V_OBJ_WORK_SIZE);
     m2vlib_libwork.nobj = nobj;
     m2vlib_libwork.obj = (M2vObj *)work;
@@ -133,18 +135,18 @@ void m2vlib_InitPicAtr(M2vPicAtr *picatr)
     picatr->top_field_first = 0;
     picatr->repeat_first_field = 0;
     picatr->second_field = 0;
-    picatr->aspect_ratio_information = 1;
+    picatr->aspect_ratio_information = 1; /* square pixels */
     picatr->constrained_parameters_flag = 0;
     picatr->frame_rate_extension_n = 0;
     picatr->frame_rate_extension_d = 0;
-    picatr->profile_and_level_indication = 255;
+    picatr->profile_and_level_indication = M2V_ATR_NONE;
     picatr->progressive_sequence = 0;
-    picatr->low_delay = 255;
-    picatr->video_format = 255;
+    picatr->low_delay = M2V_ATR_NONE;
+    picatr->video_format = M2V_ATR_NONE;
     picatr->colour_description = 0;
-    picatr->colour_primaries = 255;
-    picatr->transfer_characteristics = 255;
-    picatr->matrix_coefficients = 255;
+    picatr->colour_primaries = M2V_ATR_NONE;
+    picatr->transfer_characteristics = M2V_ATR_NONE;
+    picatr->matrix_coefficients = M2V_ATR_NONE;
 }
 
 void M2V_Finish(void)
@@ -186,7 +188,7 @@ M2vObj *m2vlib_InitHn(M2vObj *hn)
 void M2V_Destroy(M2vObj *hn)
 {
     if (M2VLIB_CheckHn(hn) != 0) {
-        M2VERR_SetCode(0, MPV_ERR_HN(0x01));
+        M2VERR_SetCode(0, MPV_ERR_HN(MPV_FN_DESTROY));
         return;
     }
     hn->stat = M2V_HN_FREE;
@@ -196,6 +198,7 @@ void M2V_MbCbFn(void)
 {
 }
 
+/* Sets condition `no` (MPV_COND_*) of a handle, or without one of all handles and the default for new ones. */
 void M2V_SetCond(M2vObj *hn, int no, M2vCondFn fn)
 {
     M2vCondFn *cond;
@@ -208,7 +211,7 @@ void M2V_SetCond(M2vObj *hn, int no, M2vCondFn fn)
         cond = m2vlib_libwork.cond;
     } else {
         if (M2VLIB_CheckHn(hn) != 0) {
-            M2VERR_SetCode(0, MPV_ERR_HN(0x02));
+            M2VERR_SetCode(0, MPV_ERR_HN(MPV_FN_SET_COND));
             return;
         }
         cond = hn->cond;
@@ -216,15 +219,16 @@ void M2V_SetCond(M2vObj *hn, int no, M2vCondFn fn)
     cond[no] = fn;
 }
 
+/* Sets a condition of all handles in use. */
 void m2vlib_SetCondAll(int no, M2vCondFn fn)
 {
     M2vObj *hn;
-    int n;
+    int nobj;
     int i;
 
-    n = m2vlib_libwork.nobj;
+    nobj = m2vlib_libwork.nobj;
     hn = m2vlib_libwork.obj;
-    for (i = 0; i < n; i++, hn++) {
+    for (i = 0; i < nobj; i++, hn++) {
         if (hn->stat == M2V_HN_USED) {
             hn->cond[no] = fn;
         }

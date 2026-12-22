@@ -1,5 +1,6 @@
 /* sequence.c - the sequence header and its extensions, and what follows from them: the picture buffers and the
- * quantiser matrices (libmpeg.a sequence.o). The headers and _initSeq's sizes come from mpeg2decode 1.2, as in ext.c. */
+ * quantiser matrices (libmpeg.a sequence.o). The headers and _initSeq's sizes come from mpeg2decode 1.2, as in
+ * ext.c. */
 #include "dw4/sony/eeregs.h"
 #include "dw4/sony/libmpeg.h"
 #include "dw4/sony/libkernl.h"
@@ -46,10 +47,12 @@ void _sequenceHeader(_sceMpegDecoder *dec) {
     unsigned int bits;
 
     dec->first_picture_structure = 0;
+    /* 12 bits width, 12 height, 4 aspect ratio, 4 frame rate */
     bits = _ipuGetBits(dec, 32);
     dec->h_size = bits >> 20;
     dec->v_size = (bits >> 8) & 0xfff;
     if (dec->v_size > 2800) _sceMpegError(dec, "vertical size > 2800");
+    /* 18 bits bit rate, a marker, 10 buffer size, the constrained-parameters flag */
     bits = _ipuGetBits(dec, 30);
     dec->bit_rate = bits >> 12;
     dec->vbv_buffer_size = (bits >> 1) & 0x3ff;
@@ -71,6 +74,11 @@ void _sequenceHeader(_sceMpegDecoder *dec) {
     _initSeq(dec->mp);
 }
 
+/* matrix_coefficients: the colour conversion of ITU-R BT.470, system B and G (ISO 13818-2, table 6-9) */
+#define MATRIX_BT470_BG 5
+/* a frame buffer begins on a cache line */
+#define FRAME_ALIGN 64
+
 /* Sizes the pictures for the sequence just parsed and lays the three frame buffers out when they change. */
 void _initSeq(sceMpeg *mp)
 {
@@ -84,8 +92,10 @@ void _initSeq(sceMpeg *mp)
         dec->progressive_frame = 1;
         dec->picture_structure = MPEG_FRAME_PICTURE;
         dec->frame_pred_frame_dct = 1;
-        dec->matrix_coefficients = 5;
+        dec->matrix_coefficients = MATRIX_BT470_BG;
     }
+    /* whole macroblocks of 16 x 16 pixels; interlaced, each field has to come out whole, so the frame has an even
+     * number of rows of them */
     dec->mb_width = (dec->h_size + 15) >> 4;
     dec->mb_height = dec->mpeg2 && !dec->progressive_sequence ? (dec->v_size + 31) >> 5 << 1 : (dec->v_size + 15) >> 4;
     height = dec->mb_height << 4;
@@ -95,11 +105,11 @@ void _initSeq(sceMpeg *mp)
     }
     mp->width = width;
     mp->height = height;
-    bytes = (unsigned int)(width * MB_BYTES * height) >> 8;
+    bytes = (unsigned int)(width * MB_BYTES * height) / (16 * 16);
     _sceMpegAlalcFree(&dec->alalc);
-    dec->frame_buffers[0] = _sceMpegAlalcAlloc(dec, &dec->alalc, bytes, 64);
-    dec->frame_buffers[1] = _sceMpegAlalcAlloc(dec, &dec->alalc, bytes, 64);
-    dec->frame_buffers[2] = _sceMpegAlalcAlloc(dec, &dec->alalc, bytes, 64);
+    dec->frame_buffers[0] = _sceMpegAlalcAlloc(dec, &dec->alalc, bytes, FRAME_ALIGN);
+    dec->frame_buffers[1] = _sceMpegAlalcAlloc(dec, &dec->alalc, bytes, FRAME_ALIGN);
+    dec->frame_buffers[2] = _sceMpegAlalcAlloc(dec, &dec->alalc, bytes, FRAME_ALIGN);
     _setFieldPointers(&dec->pictures[0], &dec->pictures[1], &dec->pictures[2], &dec->pictures[3], &dec->pictures[4],
                       &dec->pictures[5], &dec->pictures[6], &dec->pictures[7], &dec->pictures[8],
                       dec->frame_buffers[0], dec->frame_buffers[1], dec->frame_buffers[2], width, height);
@@ -119,6 +129,9 @@ static __inline__ char *_uncached(char *p)
     return UNCACHED(DMA_ADDR(p));
 }
 
+/* the pixels of one field: half the frame's macroblocks of 16 x 16 */
+#define FIELD_BYTES(width, height) ((width) * (height) / (2 * 16 * 16) * MB_BYTES)
+
 /* Points the nine pictures at their pixels: three frames, their top fields in the first half of each buffer, and
  * their bottom fields in the second. */
 void _setFieldPointers(_sceMpegPicture *frame0, _sceMpegPicture *frame1, _sceMpegPicture *frame2,
@@ -132,9 +145,9 @@ void _setFieldPointers(_sceMpegPicture *frame0, _sceMpegPicture *frame1, _sceMpe
     top0->base = _uncached(buffer0);
     top1->base = _uncached(buffer1);
     top2->base = _uncached(buffer2);
-    bottom0->base = _uncached(buffer0 + width * height / 512 * MB_BYTES);
-    bottom1->base = _uncached(buffer1 + width * height / 512 * MB_BYTES);
-    bottom2->base = _uncached(buffer2 + width * height / 512 * MB_BYTES);
+    bottom0->base = _uncached(buffer0 + FIELD_BYTES(width, height));
+    bottom1->base = _uncached(buffer1 + FIELD_BYTES(width, height));
+    bottom2->base = _uncached(buffer2 + FIELD_BYTES(width, height));
 }
 
 /* Sends a 64-byte matrix to the IPU and loads it with `command`, with the stream's DMA stopped

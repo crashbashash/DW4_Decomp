@@ -10,7 +10,8 @@
 
 namespace Gap {
 namespace Core {
-/* 68 bytes */
+/* The file the engine makes when code asks for an igFile: buffered, on whichever igMedia its path belongs to.
+ * 68 bytes. */
 class igMediaFile : public igFile {
 public:
     bool _isBinary;                                /* +44 */

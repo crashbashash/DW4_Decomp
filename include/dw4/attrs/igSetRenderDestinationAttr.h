@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 16 bytes */
+/* Makes a buffer the one that is drawn into. 16 bytes. */
 class igSetRenderDestinationAttr : public igVisualAttribute {
 public:
     igSmartPointer<igRenderDestinationAttr> _pRDAttr; /* +12 */

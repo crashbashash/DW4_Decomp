@@ -31,6 +31,9 @@ int p2GetVu0Program(void) {
     return p2Vu0Program;
 }
 
+/* Makes the semaphores, the first time the display is opened, and links the requests into the free list. One semaphore lets
+ * one user at a time have VU0; for the other, meant for loading programs by its name, nobody waits. The fourth word of a
+ * semaphore's description, the number of threads that wait, only means something when the kernel fills it in. */
 void p2InitVu0(void) {
     struct SemaParam loadParam = { 0, P2_VU0_REQUESTS, 0, 2, 0, 0 };
     struct SemaParam lockParam = { 0, P2_VU0_REQUESTS, 1, 16, 0, 0 };

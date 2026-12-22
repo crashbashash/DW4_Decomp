@@ -16,7 +16,8 @@ namespace Gap { namespace Core { class __internalFunctionList; } }
 template <class T> struct igSmartPointer;
 namespace Gap {
 namespace Core {
-/* 8 bytes */
+/* The base of every reflected class: a reference count, the pool the object came from, and the functions that make,
+ * copy, compare and save it. 8 bytes. */
 class igObject {
 protected:
     igObject();

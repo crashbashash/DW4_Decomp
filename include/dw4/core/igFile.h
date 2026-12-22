@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Core {
-/* 44 bytes */
+/* A file with the functions of the C library, and the search path along which names are found. 44 bytes. */
 class igFile : public igNamedObject {
 public:
     enum OpenMode { kRead, kWrite, kAppend, kReadWrite, kReadBinary, kWriteBinary, kAppendBinary, kReadWriteBinary, kDefaultOpenMode };

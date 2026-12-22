@@ -15,6 +15,9 @@ static inline igMemoryPool *currentAllocator(void) {
 /* What the IOP takes of a module's path, and of its arguments. */
 enum { kLoadFileLength = 251 };
 
+/* How many directories of the development host a module is looked for in. */
+enum { MODULE_DIRS = 3 };
+
 /* The complete path of a module, null when it is too long or none of the usual directories has it. */
 static char *resolveModulePath(const char *name, int kind) {
     char *joined = 0;
@@ -22,7 +25,7 @@ static char *resolveModulePath(const char *name, int kind) {
     if (kind == kIopModulePath) {
         joined = Gap::Core::igMemory::igStrdupFromPool(name, currentAllocator());
     } else {
-        char *dirs[3];
+        char *dirs[MODULE_DIRS];
         const char *key;
         igStringObjRef path = igStringObj::_instantiateRefFromPool(currentAllocator());
         if (kind == kIopModuleSony) {
@@ -34,15 +37,15 @@ static char *resolveModulePath(const char *name, int kind) {
             igPsx2Folder::trimPath(path);
             const char *dir = path->getBuffer();
             igMemoryPool *allocator = currentAllocator();
-            joined = (char *)allocator->malloc(strlen(dir) + strlen(name) + 2);
+            joined = (char *)allocator->malloc(strlen(dir) + strlen(name) + 2); /* the slash and the end */
             sprintf(joined, "%s/%s", dir, name);
         } else if (g_igPsx2_useCdrom != 0) {
             igMemoryPool *allocator = currentAllocator();
-            joined = (char *)allocator->malloc(strlen(name) + 10);
+            joined = (char *)allocator->malloc(strlen(name) + sizeof("\\MODULES\\"));
             sprintf(joined, "\\MODULES\\%s", name);
         } else {
             igMemoryPool *allocator = currentAllocator();
-            char *candidate = (char *)allocator->malloc(strlen(name) + 40);
+            char *candidate = (char *)allocator->malloc(strlen(name) + 40); /* the longest directory below has 35 characters */
             int i;
             if (kind == kIopModuleSony) {
                 dirs[0] = "/usr/local/sce/iop/modules";
@@ -53,7 +56,7 @@ static char *resolveModulePath(const char *name, int kind) {
                 dirs[1] = "c:/Alchemy/iop/modules";
                 dirs[2] = 0;
             }
-            for (i = 0; i < 3; i++) {
+            for (i = 0; i < MODULE_DIRS; i++) {
                 if (dirs[i] != 0) {
                     sprintf(candidate, "%s/%s", dirs[i], name);
                     resolved = igPsx2File::makeCompletePath(candidate);
@@ -67,7 +70,7 @@ static char *resolveModulePath(const char *name, int kind) {
                 }
             }
             Gap::Core::igMemory::igFree(candidate);
-            if (i == 3) {
+            if (i == MODULE_DIRS) {
                 return 0;
             }
         }

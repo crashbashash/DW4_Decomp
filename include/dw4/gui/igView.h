@@ -8,7 +8,7 @@ namespace Gap { namespace Gui { class igNotifyEvent; } }
 
 namespace Gap {
 namespace Gui {
-/* 12 bytes */
+/* Watches a model and is told of its changes. 12 bytes. */
 class igView : public igObject {
 public:
     igModel *_model;                               /* +8 */

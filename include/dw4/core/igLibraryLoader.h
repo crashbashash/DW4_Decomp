@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Core {
-/* 8 bytes */
+/* Loads libraries while the program runs, and unloads them. 8 bytes. */
 class igLibraryLoader : public igObject {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igLibraryLoader)

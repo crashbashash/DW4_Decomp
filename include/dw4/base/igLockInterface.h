@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Opt {
-/* 44 bytes */
+/* Asks every kind of lock whether an object is locked. 44 bytes. */
 class igLockInterface : public igInterface {
 public:
     igSmartPointer<igStringRefList> _objectCacheNames; /* +32 */

@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 52 bytes */
+/* The attributes of one class in force during a traversal, the innermost on top. 52 bytes. */
 class igAttrStack : public igNonRefCountedObjectStack {
 public:
     igSmartPointer<igAttr> _default;               /* +20 */

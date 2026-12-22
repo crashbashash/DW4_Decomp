@@ -9,7 +9,7 @@ namespace Gap { namespace Gui { class igNotifyEvent; } }
 
 namespace Gap {
 namespace Gui {
-/* 12 bytes */
+/* How a component answers to the mouse and the keys. 12 bytes. */
 class igGuiComponentController : public igView {
 public:
     IG_OBJECT_DEFINE(igGuiComponentController)

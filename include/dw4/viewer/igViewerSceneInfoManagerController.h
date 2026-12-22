@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 20 bytes */
+/* Acts on changes of the viewer's settings. 20 bytes. */
 class igViewerSceneInfoManagerController : public igView {
 public:
     igViewerSceneInfoManager *_application;        /* +12 */

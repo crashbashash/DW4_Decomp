@@ -9,7 +9,7 @@ namespace Gap { namespace Gui { class igNotifyEvent; } }
 
 namespace Gap {
 namespace Gui {
-/* 40 bytes */
+/* What a component looks like. 40 bytes. */
 class igGuiComponentAspect : public igView {
 public:
     igGuiComponentNode *_node;                     /* +12 */

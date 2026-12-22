@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 56 bytes */
+/* A camera: its field of view and its near and far plane. Its place comes from the transforms above it. 56 bytes. */
 class igCamera : public igNode {
 public:
     enum CameraType { CameraPoint, CameraTarget };

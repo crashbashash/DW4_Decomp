@@ -171,13 +171,13 @@ int igMemoryFile::fputs(const char *s)
 int igMemoryFile::fseek(int offset, int whence)
 {
     switch (whence) {
-    case 0:
+    case SCE_SEEK_SET:
         _iSeekPosition = offset;
         break;
-    case 1:
-        _iSeekPosition = _iSeekPosition + offset;
+    case SCE_SEEK_CUR:
+        _iSeekPosition += offset;
         break;
-    case 2:
+    case SCE_SEEK_END:
         _iSeekPosition = _iBufferSize + offset;
         break;
     }

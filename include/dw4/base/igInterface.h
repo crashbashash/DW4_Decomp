@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Opt {
-/* 32 bytes */
+/* One service of the library, which every igInterfaced can hold. 32 bytes. */
 class igInterface : public igInterfaced {
 public:
     IG_OBJECT_DEFINE(igInterface)

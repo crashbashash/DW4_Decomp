@@ -17,12 +17,12 @@ struct _sif_client_data;
 /* SndfQueueEntry.kind */
 enum SndfQueueKind {
     SNDF_QUEUE_FREE = 0,
-    SNDF_QUEUE_MSG = 1,         /* c: a message */
-    SNDF_QUEUE_SEQ = 2,         /* a: SndfSeqCmd, b: the sequence's id, c and d: the value */
-    SNDF_QUEUE_SOUND = 3        /* a: SndfSoundCmd, b: the sound's id, c and d: the values */
+    SNDF_QUEUE_MSG = 1,         /* value1 is a message */
+    SNDF_QUEUE_SEQ = 2,         /* command is a SndfSeqCmd, id the sequence's */
+    SNDF_QUEUE_SOUND = 3        /* command is a SndfSoundCmd, id the sound's */
 };
 
-/* SndfQueueEntry.a of a sound command */
+/* SndfQueueEntry.command of a sound */
 enum SndfSoundCmd {
     SNDF_SOUND_PREPARE = 0xF00,     /* gives it a voice, silent still */
     SNDF_SOUND_PLAY = 0x1000,
@@ -40,16 +40,22 @@ enum SndfSoundCmd {
  * half, what it sets, and the value: 0 to 127, or -64 to 63 around 64. SNDF_SWAP32 puts the status byte first in memory,
  * where sndf_SendMessage looks for it. */
 #define SNDF_MSG_STATUS 0x80
+#define SNDF_VALUE_BITS 0x7F00
 #define SNDF_VALUE(value) (((value) & 0x7F) << 8)
 #define SNDF_SIGNED_VALUE(value) ((((value) + 64) & 0x7F) << 8)
 /* A pitch in cents as whole semitones and 64ths of one, both around 64. */
 #define SNDF_SEMITONES(cents) ((cents) / 100 + 64)
 #define SNDF_SEMITONE_REST(cents) (((cents) % 100 << 6) / 100 + 64)
+/* matching construct: the same for SNDF_SendCtrlChange, with a multiplication instead of the shift */
+#define SNDF_SEMITONE_REST_MUL(cents) (((cents) % 100) * 64 / 100 + 64)
 
 typedef struct SndfQueueEntry {
     unsigned short kind;    /* SndfQueueKind */
     unsigned short port;
-    int a, b, c, d;
+    int command;
+    int id;
+    int value1;
+    int value2;
 } SndfQueueEntry;
 
 typedef struct SndfSlot {
@@ -62,7 +68,8 @@ typedef struct SndfSlot {
 /* SndfContext.transferMode: who moves a bank; nothing here chooses SNDF_TRANSFER_BY_FUNC. */
 enum SndfTransferBy {
     SNDF_TRANSFER_BY_SNDF = 0,  /* sndf_ExecTransfer */
-    SNDF_TRANSFER_BY_FUNC = 1   /* SndfContext.transferFunc */
+    SNDF_TRANSFER_BY_FUNC = 1,  /* SndfContext.transferFunc */
+    SNDF_TRANSFER_BY_MASK = 3   /* the bits that say so */
 };
 
 /* SndfTransfer.state */
@@ -209,7 +216,7 @@ unsigned int sceSifQueryMaxFreeMemSize(void);
 int sndf_CallRpc(int cmd, int *args, int narg, int rsize);
 void sndf_InitContext(void);
 int sndf_GetPortArea(unsigned int channel, int *tblAddr, int *spuAddr);
-int sndf_PushCommand(unsigned short kind, unsigned short port, int a, int b, int c, int d);
+int sndf_PushCommand(unsigned short kind, unsigned short port, int command, int id, int value1, int value2);
 void sndf_ExecTransfer(unsigned int channel);
 int sndf_SendMessage(unsigned int message);
 void sndf_SvrCallback(void *reply);

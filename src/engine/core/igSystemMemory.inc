@@ -544,52 +544,32 @@ void igSystemMemory::dumpMemoryMap(const char *label, const char *eventTrackerFi
 
 void igSystemMemory::loadPlatformMemoryMap(igPointerList *memoryMap) {}
 
+/* Adds a section of the program to the map, unless its start is -1, which the platform does not know.
+ * matching construct: `item` is the caller's, one for all sections, and is set through `created`. */
+static inline void addSection(igPointerList *memoryMap, igMemoryMapItem *&item, const unsigned int &start,
+                              const unsigned int &size, const char *annotation) {
+    if (start != -1) {
+        igMemoryMapItem *created = new igMemoryMapItem;
+        item = created;
+        created->_start = start;
+        item->_size = size;
+        addItem(memoryMap, item, annotation, "Program");
+    }
+}
+
 void igSystemMemory::loadSectionMemoryMap(igPointerList *memoryMap) {
     igMemoryMapItem *item;
     igSystemMemoryStatistics stats;
     getSystemMemoryStatistics(stats);
-    unsigned int *start = &stats.codeStart;
-    if (*start != -1) {
-        igMemoryMapItem *created = new igMemoryMapItem;
-        item = created;
-        created->_start = *start;
-        item->_size = stats.codeSize;
-        addItem(memoryMap, item, "Section Code", "Program");
-    }
-    start = &stats.dataStart;
-    if (*start != -1) {
-        igMemoryMapItem *created = new igMemoryMapItem;
-        item = created;
-        created->_start = *start;
-        item->_size = stats.dataSize;
-        addItem(memoryMap, item, "Section Data", "Program");
-    }
-    start = &stats.initializedStart;
-    if (*start != -1) {
-        igMemoryMapItem *created = new igMemoryMapItem;
-        item = created;
-        created->_start = *start;
-        item->_size = stats.initializedSize;
-        addItem(memoryMap, item, "Section Initialized Data", "Program");
-    }
-    start = &stats.uninitializedStart;
-    if (*start != -1) {
-        igMemoryMapItem *created = new igMemoryMapItem;
-        item = created;
-        created->_start = *start;
-        item->_size = stats.uninitializedSize;
-        addItem(memoryMap, item, "Section Uninitialized Data", "Program");
-    }
-    start = &stats.stackStart;
-    if (*start != -1) {
-        igMemoryMapItem *created = new igMemoryMapItem;
-        item = created;
-        created->_start = *start;
-        item->_size = stats.stackSize;
-        addItem(memoryMap, item, "Section Stack Data", "Program");
-    }
+    addSection(memoryMap, item, stats.codeStart, stats.codeSize, "Section Code");
+    addSection(memoryMap, item, stats.dataStart, stats.dataSize, "Section Data");
+    addSection(memoryMap, item, stats.initializedStart, stats.initializedSize, "Section Initialized Data");
+    addSection(memoryMap, item, stats.uninitializedStart, stats.uninitializedSize, "Section Uninitialized Data");
+    addSection(memoryMap, item, stats.stackStart, stats.stackSize, "Section Stack Data");
 }
 
+/* Adds the system's heap to the map: in every arena each run of pages with the same state, then what is left above the
+ * heap's top. */
 void igSystemMemory::loadSystemMemoryMap(igPointerList *memoryMap) {
     igMemoryMapItem *item;
     igSystemMemoryStatistics stats;
@@ -600,7 +580,7 @@ void igSystemMemory::loadSystemMemoryMap(igPointerList *memoryMap) {
     getSystemMemoryStatistics(stats);
     for (i = 0; i < kIGSystemMemoryArenaCount; i++) {
         igSystemMemoryArenaState *arena = _arenaManagers[i];
-        if (arena != 0) for (page = 0; page < kIGSystemMemoryArenaPageCount; page += run) {
+        if (arena != 0) for (page = 0; page < kIGSystemMemoryArenaPageCount; page += run) { /* a run of pages */
             state = arena->getBlockState(page);
             run = arena->getBlockRunSize(page, kIGSystemMemoryArenaPageCount - page, state, kIGSystemMemoryArenaStateBitMask);
             igMemoryMapItem *created = new igMemoryMapItem;

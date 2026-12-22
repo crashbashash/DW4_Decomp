@@ -13,7 +13,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 72 bytes */
+/* A texture: its image and mipmaps, its filters and what lies beyond its edges. 72 bytes. */
 class igTextureAttr : public igVisualAttribute {
 public:
     igSmartPointer<igVisualContext> _vc;           /* +12 */

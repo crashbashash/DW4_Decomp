@@ -10,7 +10,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Math {
-/* 32 bytes */
+/* A box along the axes, by its lowest and its highest corner. 32 bytes. */
 class igAABox : public igVolume {
 public:
     igVec3f _min;                                  /* +8 */

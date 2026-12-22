@@ -76,14 +76,11 @@
 #include "dw4/maths/igVec4fMetaField.h"
 #include "dw4/support/unregisteredClasses.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igStringRef.h"
 #include "dw4/core/igTDataList.h"
-#include "dw4/support/ClassRegistration.h"
 #include "dw4/attrs/igLightAttr.h"
 #include "dw4/attrs/igMipMapAttr.h"
 #include <string.h>
 #include <stdio.h>
-#include "dw4/support/softfloat.h"
 #include "dw4/gfx/igVertexArray.h"
 #include "dw4/core/igResult.h"
 #include "dw4/core/igRegistry.h"
@@ -92,19 +89,16 @@
 #include <math.h>
 #include "dw4/core/igArkCore.h"
 #include "dw4/core/igObject.h"
-#include "dw4/core/igNamedObject.h"
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/maths/igIntersect.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/core/igInternalStringPool.h"
 #include "dw4/gfx/igGfx.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/core/igMetaEnum.h"
 #include "dw4/maths/igVec3fList.h"
 #include "dw4/maths/igVec4f.h"
-#include "dw4/runtime/New.h"
 
 namespace Gap {
 void _libIGAttrs_Init();
@@ -116,7 +110,6 @@ typedef igSmartPointer<igObject> igObjectPointer;
 #include "dw4/gfx/igComponentEditInfo.h"
 #include "dw4/gfx/igParticleArray.h"
 
-#include "dw4/datapump/igMatrixObject.h"
 
 
 

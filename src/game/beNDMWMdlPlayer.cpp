@@ -5,20 +5,19 @@
 #include "dw4/game/beModelCtrlHITBOX.h"
 #include "dw4/game/beModelCtrlInfoRamData.h"
 #include "dw4/game/bePadManager.h"
+#include "dw4/game/beTime.h"
 #include "dw4/game/ndmw/beNDMWMdlPlayer.h"
 #include "dw4/game/ndmw/beNDMWMdlPlayerInfoWork.h"
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/core/igMetaEnum.h"
 #include "dw4/core/igStringRef.h"
-#include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/game/gameLimits.h"
 #include "dw4/game/ndmw/beNDMWGameRam.h"
 #include "dw4/game/ndmw/playerLists.h"
 #include "dw4/game/padBits.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/support/softfloat.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -33,6 +32,13 @@
 enum { TURN_DIRECTIONS = 8 };
 /* _bodyAtkSt0: with guard held, the stick pushed twice the same way within fifteen frames starts the body attack. */
 enum BodyAttackStep { BODY_WAIT_NEUTRAL, BODY_FIRST_PUSH, BODY_RELEASE, BODY_SECOND_PUSH };
+#define BODY_PUSH_FRAMES 15.0f
+/* The kind of the hit box that talks to people. It lies outside the kinds of all attacks of the players. */
+enum { HIT_KIND_TALK = 60000 };
+/* The shortest ATTACKDELAY, in frames, and what each of the panel's thirteen steps adds. */
+enum { DELAY_SHORTEST = 22, DELAY_STEP = 4 };
+/* The frame of SQ_WAIT at which the player's number appears over the Digimon: eight seconds after the sequence began. */
+#define NUMBER_ICON_FRAME 480.0f
 extern "C" {
 int g_stickTurnAttackSlot[16] = {-1, 0, 2, 1, 4, -1, 3, -1, 6, 7, -1, -1, 5, -1, -1, -1};
 int g_turnAttackTimerStart = 30;
@@ -139,7 +145,7 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
                 break;
             case BODY_FIRST_PUSH:
                 if (work->_keyInput == 1) {
-                    work->_bodyAtkTimer = 15.0f;
+                    work->_bodyAtkTimer = BODY_PUSH_FRAMES;
                     work->_bodyAtkPad = stickDir;
                     work->_bodyAtkSt0 = BODY_RELEASE;
                 }
@@ -214,7 +220,7 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
                     /* Talk: a hit box in front of the player for one frame. */
                     igSmartPointer<beModelCtrlHITBOX> hitBox = beModelCtrlHITBOX::_instantiateRefFromPool(userPool(this));
                     hitBox->setName("Set");
-                    hitBox->_kind = 60000;
+                    hitBox->_kind = HIT_KIND_TALK;
                     hitBox->_start = 1.0f;
                     hitBox->_length = 1.0f;
                     hitBox->_offset.set(0.0f, 4.0f, 7.0f);
@@ -235,8 +241,8 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
                             work->setKeyEventName("SQ_ATCK1");
                         }
                         int delay = _gameRam->_playerDataListList->get(ram->_ramNo)->searchInt("ATTACKDELAY")->_data;
-                        ram->startTimer("ATDELAY", (long long)delay * 1000000000 / 60);
-                        int delayStep = (delay - 22) / 4;
+                        ram->startTimer("ATDELAY", framesToTime(delay));
+                        int delayStep = (delay - DELAY_SHORTEST) / DELAY_STEP;
                         _messenger->sendNamed("MODELCTRL", "i_stpnl05", ram->_ramNo, g_attackDelaySeqNames[delayStep]);
                     }
                 }
@@ -328,6 +334,7 @@ void beNDMWMdlPlayer::onGenerate(beBaseInfoRam *ram)
         if (list->getCount() != 0) memset(list->_data, 0, list->getCount() * 4);
         work->_turnAtkTimer = timers.p;
     }
+    /* without a place in the message, the stage's start point for this player */
     if (_messenger->getVec3Count() == 0 && _messenger->getMatrixCount() == 0) {
         igMatrix44f startMatrix;
         _messenger->pushArgContext();
@@ -348,6 +355,7 @@ void beNDMWMdlPlayer::onGenerate(beBaseInfoRam *ram)
     beDataObjList *player = (beDataObjList *)_messenger->getObject(0);
     work->_hp = player->searchInt("HP");
     work->_mHp = player->searchInt("MHP");
+    /* who has no HP starts with everything */
     if (work->_hp->_data == 0) {
         int full = player->searchInt("MHP")->_data;
         player->searchInt("HP")->_data = full;
@@ -370,6 +378,7 @@ void beNDMWMdlPlayer::onGenerate(beBaseInfoRam *ram)
         _messenger->dispatchSelected("GAMESTART");
         player->searchBoolList("BASE_ISUSE")->_data->setAll(g_baseIsUseInitial);
     }
+    /* the weapon in the hand */
     if (player->searchStringList("POWERSOCKETNAME")->_data->getCount() != 0) {
         igStringRef socket = player->searchStringList("POWERSOCKETNAME")->_data->get(0);
         _messenger->sendDelayedNamed("PLAYERARMS", socket, ram->_ramNo, "GENERATE", 1);
@@ -400,14 +409,14 @@ void beNDMWMdlPlayer::onGenerate(beBaseInfoRam *ram)
     _messenger->appendInt(player->searchInt("MP")->_data);
     _messenger->dispatchSelected("SETVALUE");
     const char *const stageName = _system->_stageName;
-    for (int j = 0; j < METAL_STAGES; j++) {
-        if (strcmp(g_metalStageNames[j], stageName) == 0) {
+    for (int i = 0; i < METAL_STAGES; i++) {
+        if (strcmp(g_metalStageNames[i], stageName) == 0) {
             _messenger->sendNamed("PLAYER", 0, ram->_ramNo, "SETMETAL");
             break;
         }
     }
-    for (int k = 0; k < MAIN_LOBBY_STAGES; k++) {
-        if (strcmp(g_mainLobbyStageNames[k], stageName) == 0) {
+    for (int i = 0; i < MAIN_LOBBY_STAGES; i++) {
+        if (strcmp(g_mainLobbyStageNames[i], stageName) == 0) {
             work->_isMainLobby = true;
             break;
         }
@@ -437,23 +446,23 @@ void beNDMWMdlPlayer::onFreeze(beBaseInfoRam *ram)
 void beNDMWMdlPlayer::onSequenceChange(beBaseInfoRam *ram)
 {
     beBaseInfo *info = ram->_parentInfo;
-    char seqName[24];
+    char openSequence[24];
     beNDMWMdlPlayerInfoWork *work = (beNDMWMdlPlayerInfoWork *)((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work.p;
     if (strcmp(work->_seqCodeName, "SQ_WAIT") == 0) {
         int ramNo = ram->_ramNo;
         _messenger->selectReceivers("MODELCTRL", info->getName(), ramNo);
         _messenger->appendString("i_pcnumic");
-        sprintf(seqName, "SQ_OPENP%d", ram->_ramNo);
-        _messenger->appendString(seqName);
-        _messenger->appendFloat(480.0f);
+        sprintf(openSequence, "SQ_OPENP%d", ram->_ramNo);
+        _messenger->appendString(openSequence);
+        _messenger->appendFloat(NUMBER_ICON_FRAME);
         _messenger->appendVec3(igVec3f(0.0f, 10.0f, 0.0f));
-        _messenger->appendBool(1);
-        _messenger->appendBool(1);
+        _messenger->appendBool(1);  /* ends with the sequence */
+        _messenger->appendBool(1);  /* follows the model */
         _messenger->dispatchSelected("SETEFFECT");
     }
     if (work->_isPanel) {
-        int enumValue;
-        if (getPanelCloseSeqListMetaEnum()->getEnumValue(work->_seqCodeName, enumValue) == g_resultSuccess) {
+        int closeSeq;
+        if (getPanelCloseSeqListMetaEnum()->getEnumValue(work->_seqCodeName, closeSeq) == g_resultSuccess) {
             work->_isPanel = false;
             _messenger->sendNamed("NDMWPANEL", 0, ram->_ramNo, "REMOVE");
         }

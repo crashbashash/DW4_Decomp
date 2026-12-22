@@ -25,7 +25,7 @@ int SKG_CallErrFunc(int code);
 int SKG_Init(void);
 int SKG_Finish(void);
 int SKG_GenerateKey(const char *str, int len, unsigned short *k0, unsigned short *k1, unsigned short *k2);
-int SKG_GetDefKey(unsigned short *k0, unsigned short *k1, unsigned short *k2);
+int SKG_GetDefKey(unsigned short *seed, unsigned short *mul, unsigned short *add);
 int SKG_GetNextKey(unsigned short *seed, unsigned short *mul, unsigned short *add);
 
 #ifdef __cplusplus

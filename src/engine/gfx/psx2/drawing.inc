@@ -198,14 +198,14 @@ void igPsx2VisualContext::drawMultiple(IG_GFX_DRAW_MULTIPLE stripType, int numSt
                 int offset = _texCoordIndex[0] + VERTEX_STREAM_TEXTURE_COORD; texCoordStream = (int *)streams[offset];
                 texCoords = 0;
                 if (texCoordStream != 0) {
-                    texCoords = (int *)((char *)texCoordStream + vertexOffset * 8);
+                    texCoords = (int *)((char *)texCoordStream + vertexOffset * sizeof(igVec2f));
                 }
                 colors = 0;
                 if (streams[VERTEX_STREAM_COLOR] != 0) {
                     colors = (int *)streams[VERTEX_STREAM_COLOR] + vertexOffset;
                 }
                 setMultiPassTexCoordArrays(vertexOffset);
-                offset = vertexOffset * 12;
+                offset = vertexOffset * sizeof(igVec3f);
                 p2SetVertexArrays((float *)((char *)positions + offset), (float *)((char *)normals + offset), (unsigned int *)colors, (float *)texCoords);
                 p2DrawTriangleStrips(numStrips, lengths);
             }

@@ -1,0 +1,44 @@
+# What `make lint` reports and the source keeps, because the original program does it. Our own mistakes are mended in the source, never listed.
+# warning	file	a piece of the message or of the source line	reason
+format	src/cri/adxdvd.c	void *	the original writes the address itself into the file name
+tautological-pointer-compare	src/cri/cvfs.c	devname == 0	the original tests its array for null; the message behind it never appears
+format-security	src/engine/core/igAliasMemoryPool.inc	printf(message)	the original prints its own fixed text
+format-security	src/engine/core/igMallocMemoryPool.inc	printf(message)	the original prints a message it has made itself
+tautological-undefined-compare	src/engine/core/igMetaField.inc	this != 0	the kit's own test of `this`
+tautological-undefined-compare	src/engine/gfx/psx2/modes.inc	&pFormat == 0	the original tests a reference for null
+array-bounds	src/engine/psx2ParticleFormat.cpp	][2];	the original does not decode the rotation: it packs the word behind the term's size (comment at the loop)
+conditional-uninitialized	src/engine/scenegraph/igBumpMapShader.inc	'toLight	the direction to the light: a point light sets it per vertex, every other light before the vertices
+conditional-uninitialized	src/game/beCameraCtrl.cpp	'from'	the loop runs over 0 and 1, and both cases set it
+conditional-uninitialized	src/game/beCameraCtrl.cpp	'out'	the loop runs over 0 and 1, and both cases set it
+conditional-uninitialized	src/game/beCameraCtrl.cpp	'to'	the loop runs over 0 and 1, and both cases set it
+conditional-uninitialized	src/game/beCri.cpp	'best'	the original never sets it to -1: unset when no handle can be taken (comment in the source)
+conditional-uninitialized	src/game/beFont.cpp	'vertex'	the original leaves it unset for a text without glyphs (comment in the source)
+conditional-uninitialized	src/game/beFont.cpp	'visible'	the original leaves it unset when the message carries no switch value (comment in the source)
+conditional-uninitialized	src/game/beModelCtrl.cpp	'floorRamNo'	read only with hasFloorModel, which stays set only where it is read from the message
+conditional-uninitialized	src/game/beModelCtrl.cpp	'hitBox'	read only with `found`, set together with it
+conditional-uninitialized	src/game/beModelCtrl.cpp	'mode'	the original leaves it unset for any other letter (comment in the source)
+conditional-uninitialized	src/game/beModelCtrl.cpp	'zone'	the original leaves it unset for an empty zone list (comment in the source)
+conditional-uninitialized	src/game/beNDMWGameRam.cpp	'skillValue'	unset only for a technique without power, whose damage is 0; it is read only when there is damage
+sometimes-uninitialized	src/game/beNDMWGameRam.cpp	'skillBand'	the skill is below its limit, and the last threshold is above every limit
+sometimes-uninitialized	src/game/beNDMWLoadIntf2.cpp	'entries'	the original leaves it unset for the other consoles' slots (comment in the source)
+sometimes-uninitialized	src/game/beNDMWLoadIntf2.cpp	'row'	all four starters are in the table (comment in the source)
+conditional-uninitialized	src/game/beNDMWPanelWaza.cpp	'cursor'	read only when `best` is set, and set together with it
+conditional-uninitialized	src/game/beNDMWPanelWaza.cpp	'offset'	read only when `best` is set, and set together with it
+conditional-uninitialized	src/game/beNDMWPanelWaza.cpp	'panel'	the cases are all pages there are
+conditional-uninitialized	src/game/beNDMWShopCtrl00.cpp	'packSequence'	the original has no picture for any other number of packs
+conditional-uninitialized	src/game/beNDMWShopCtrl00.cpp	'statKey'	the cases are all stats the list offers
+format-extra-args	src/game/beNDMWShopSelect00.cpp	"----", cost	the original passes the cost to a text without a number
+conditional-uninitialized	src/game/beNDMWShopTitle00.cpp	runMessageScript	the original has no title for any other entry code
+conditional-uninitialized	src/game/beTargetObj.cpp	'best'	the first candidate is taken without the comparison
+conditional-uninitialized	src/game/beTargetObj.cpp	'ramNo'	set for the first candidate; the original does not ask whether there is one
+implicit-function-declaration	src/newlib/calloc.c	__malloc_	C of its time: newlib declares its lock nowhere
+implicit-function-declaration	src/newlib/malloc.c	__malloc_	C of its time: newlib declares its lock nowhere
+implicit-function-declaration	src/newlib/realloc.c	__malloc_	C of its time: newlib declares its lock nowhere
+conditional-uninitialized	src/newlib/vfprintf.c	'_double'	read only with the floating-point flag, set together with it
+conditional-uninitialized	src/newlib/vfprintf.c	'expsize'	read only for %e and %E, which set it
+conditional-uninitialized	src/newlib/vfprintf.c	'expt'	read only with the floating-point flag, set together with it
+conditional-uninitialized	src/newlib/vfprintf.c	'ndig'	read only with the floating-point flag, set together with it
+conditional-uninitialized	src/newlib/vfprintf.c	'xdigs'	set by every conversion of base 16
+conditional-uninitialized	src/runtime/ExceptionHandlerTS.cpp	'fpr_save'	set and read with has_fprs
+conditional-uninitialized	src/runtime/ExceptionHandlerTS.cpp	'n_fprs'	set and read with has_fprs
+nonnull	src/runtime/NMWException.cpp	null returned	with __throws_bad_alloc off the original returns null

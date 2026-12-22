@@ -29,28 +29,30 @@ int SFTRN_Finish(SfdTrnModules *modules)
     return sftrn_CallTrEntry(modules, SFD_TRF_FINISH);
 }
 
+/* Calls function `entry` of each stream module the library has, without a handle: to start and to finish it. */
 int sftrn_CallTrEntry(const SfdTrnModules *modules, int entry)
 {
-    const SfdTrnFn *const *tbl = modules->fns;
+    const SfdTrnFn *const *module = modules->fns;
     int i;
-    int r = 0;
+    int err = 0;
     for (i = 0; i < SFTRN_NMODULE; i++) {
-        const SfdTrnFn *t = *tbl++;
-        if (t == 0) break;
-        r = t[entry](0, 0, 0, 0);
-        if (r != 0) break;
+        const SfdTrnFn *fns = *module++;
+        if (fns == 0) break;
+        err = fns[entry](0, 0, 0, 0);
+        if (err != 0) break;
     }
-    return r;
+    return err;
 }
 
-void SFTRN_InitHn(void *sfd, SfdTrnSlot *s, SfdCrePrm *prm, int arg)
+/* The stream modules of a new handle: each gets its functions by the configuration, then they are connected. */
+void SFTRN_InitHn(void *sfd, SfdTrnSlot *slots, SfdCrePrm *prm, int arg)
 {
     SfdPly *hn = sfd;
     const SfdTrnConfig *config = prm->trnConfig;
     int i;
     for (i = 0; i < SFD_TR_NUM; i++) {
-        s[i].hn.obj = 0;
-        sftrn_InitTrData(&s[i], config->fns[i]);
+        slots[i].hn.obj = 0;
+        sftrn_InitTrData(&slots[i], config->fns[i]);
     }
     if (sftrn_BuildAll(hn, config) != 0) {
         SFLIB_SetErr(hn, SFD_ERR_TR_GRAPH);
@@ -199,19 +201,19 @@ int SFTRN_CallTrSetup(void *sfd, int entry)
 {
     SfdPly *hn = sfd;
     int i;
-    int r = 0;
-    SfdTrnSlot *s = hn->trn;
+    int err = 0;
+    SfdTrnSlot *slot = hn->trn;
     for (i = 0; i < SFD_TR_NUM; i++) {
-        const SfdTrnFn *t = (s++)->fns;
-        if (t == 0) continue;
-        r = t[entry](hn, 0, 0, 0);
-        if (r != 0) break;
+        const SfdTrnFn *fns = (slot++)->fns;
+        if (fns == 0) continue;
+        err = fns[entry](hn, 0, 0, 0);
+        if (err != 0) break;
     }
-    return r;
+    return err;
 }
 
 /* Calls function `entry` (SFD_TRF_*) of one module, with up to two arguments; 0 when the handle has no such module. */
-int SFTRN_CallTrtTrif(void *sfd, int index, int entry, int a, int b)
+int SFTRN_CallTrtTrif(void *sfd, int index, int entry, int first, int second)
 {
     SfdPly *hn = sfd;
     SfdTrnSlot *trn = hn->trn;
@@ -219,7 +221,7 @@ int SFTRN_CallTrtTrif(void *sfd, int index, int entry, int a, int b)
     if (fns == 0) {
         return 0;
     }
-    return fns[entry](hn, a, b, 0);
+    return fns[entry](hn, first, second, 0);
 }
 
 void SFTRN_SetPrepFlg(void *sfd, int index, int value)

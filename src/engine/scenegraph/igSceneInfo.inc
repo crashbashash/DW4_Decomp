@@ -52,7 +52,8 @@ void igSceneInfo::updateAnimationTime()
     updateAnimationTime(directory);
 }
 
-/* The span of time the directory's transform sources have keyframes in. */
+/* The span of time that holds 0 and every transform source of the directory: from its first keyframe to its last, or for an
+ * igTransformSequence1_5 to the end of its duration when that is later. */
 void igSceneInfo::updateAnimationTime(igDirectory *dir)
 {
     _animationBegin = 0;

@@ -14,7 +14,7 @@ struct igWaveFormat;
 
 namespace Gap {
 namespace Audio {
-/* 52 bytes */
+/* Plays sounds through a server on the IOP. 52 bytes. */
 class igPsx2AudioContext : public igAudioContext {
 public:
     igSmartPointer<igPsx2IopRpcConnection> _connection; /* +12 */
@@ -71,7 +71,7 @@ public:
     virtual void linkSources(int first, int second);
     virtual void pauseSource(int index);
     virtual void *getModuleInfo();
-    virtual void getModuleStatus(int *first, int *second, int *third, int *fourth);
+    virtual void getModuleStatus(int *word0, int *word1, int *word2, int *word3);
     virtual void setSourceBufferSize(int index, int size);
     virtual void startStreamingThread(int (*callback)(int));
     virtual int allocateStreamMemory(int size);

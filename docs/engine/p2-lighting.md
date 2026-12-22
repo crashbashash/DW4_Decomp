@@ -62,4 +62,4 @@ those of the game to 1/255. No other place where it shows has been found.
 
 ## Shadows
 
-A stage's `igProjectiveShadowShader` draws the shadow of a figure into a texture of 256 x 256 seen from the spot light, and lays it over the ground. In the Main Lobby its strength is 0.4 (`_shadowFactor`), without blur.
+A stage's `igProjectiveShadowShader` draws the shadow of a figure into a texture of 256 x 256 seen from the spot light, and lays it over the ground. In the shadow the ground keeps 0.4 of its colour (`_shadowFactor`; 97 of the 98 files with such a shader have this value, one has 0.1). The files ask for a blur, and the game turns it off (`beShadow01.cpp`).

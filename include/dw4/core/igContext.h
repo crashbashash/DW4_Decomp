@@ -9,7 +9,8 @@
 
 namespace Gap {
 namespace Core {
-/* 20 bytes */
+/* What belongs to one device and offers extensions of itself by their class; the base of the visual context.
+ * 20 bytes. */
 class igContext : public igObject {
 public:
     igSmartPointer<igContextExtInfoList> _pExtList; /* +8 */

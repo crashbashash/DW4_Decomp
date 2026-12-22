@@ -11,6 +11,9 @@ enum {
     EXFRAME_SAVED_FPRS = 0x40
 };
 
+/* The registers a function has to preserve: s0 to s7, fp, and the float registers from f20 on. */
+enum { REG_S0 = 16, REG_FP = 30, REG_F20 = 20 };
+
 /* Restores the catching frame's saved registers, drops the stack to its arguments and jumps to `address`. */
 extern "C" asm void __TransferControl(register ThrowContext *context, register MWExceptionInfo *info, register char *address)
 {
@@ -82,17 +85,17 @@ extern "C" asm void __throw(register char *throwtype, register void *location, r
 
 /* The exception record past its frame description: the code ranges and their action lists. */
 extern "C" unsigned char *__SkipFrameInfo(char *exception_record) {
-    unsigned int value;
+    unsigned int skipped;
     int has_fprs = *exception_record & EXFRAME_SAVED_FPRS;
-    unsigned char *p = (unsigned char *)exception_record;
+    unsigned char *next = (unsigned char *)exception_record;
 
-    p = __DecodeUnsignedNumber(p + 1, &value); /* past the flag byte: the frame size */
-    p = __DecodeUnsignedNumber(p, &value);     /* the argument size */
+    next = __DecodeUnsignedNumber(next + 1, &skipped); /* past the flag byte: the frame size */
+    next = __DecodeUnsignedNumber(next, &skipped);     /* the argument size */
 
     if (has_fprs) {
-        p = __DecodeUnsignedNumber(p, &value);
+        next = __DecodeUnsignedNumber(next, &skipped);
     }
-    return p;
+    return next;
 }
 
 /* The exception index this image searches: its one table. */
@@ -102,32 +105,35 @@ extern "C" int __GetExceptionIndexBounds(MWExceptionInfo *info, char *return_add
     return 1;
 }
 
-/* Reads the frame description of the function `info` found into the context's target. */
+/* Reads the frame description of the function `info` found into the context's target: the flag byte, the frame's size,
+ * the arguments' size and the number of saved float registers. The frame starts at the function's frame pointer if it
+ * has one, else at the stack pointer. */
 extern "C" void __SetupFrameInfo(ThrowContext *context, MWExceptionInfo *info) {
     char *record = info->exception_record;
-    unsigned char *p;
+    unsigned char *next;
     int has_fprs = *record & EXFRAME_SAVED_FPRS;
 
     context->target.has_frame_ptr = *record & EXFRAME_FRAME_POINTER;
     context->target.has_flushback = *record & EXFRAME_FLUSHBACK;
     context->target.n_saved_GPRs = *record & EXFRAME_SAVED_GPRS;
-    p = (unsigned char *)record;
-    p = __DecodeUnsignedNumber(p + 1, &context->target.frame_size); /* past the flag byte */
-    p = __DecodeUnsignedNumber(p, &context->target.argument_size);
+    next = (unsigned char *)record;
+    next = __DecodeUnsignedNumber(next + 1, &context->target.frame_size); /* past the flag byte */
+    next = __DecodeUnsignedNumber(next, &context->target.argument_size);
     if (context->target.has_frame_ptr) {
-        context->FP = (char *)(int)context->target.GPR[30];
+        context->FP = (char *)(int)context->target.GPR[REG_FP];
     } else {
         context->FP = context->SP;
     }
     if (has_fprs) {
-        __DecodeUnsignedNumber(p, &context->target.n_saved_FPRs);
+        __DecodeUnsignedNumber(next, &context->target.n_saved_FPRs);
     } else {
         context->target.n_saved_FPRs = 0;
     }
 }
 
-/* Restores the registers the frame saved (the s registers above the arguments, then fp, the return address, and
- * the float registers below them) and steps to the caller's frame; returns the return address. */
+/* Restores the registers the frame saved and steps to the caller's frame; returns the return address. A frame is, from
+ * its start up: the arguments; filling, then the saved float registers, 4 bytes each, together a multiple of 16; the
+ * saved s registers, 16 bytes each; fp, when the function uses it as its frame pointer; the return address. */
 extern "C" char *__PopStackFrame(ThrowContext *context, MWExceptionInfo *info) {
     unsigned long long argument_size;
     int has_fprs;
@@ -143,6 +149,7 @@ extern "C" char *__PopStackFrame(ThrowContext *context, MWExceptionInfo *info) {
     argument_size = context->target.argument_size;
     has_fprs = *info->exception_record & EXFRAME_SAVED_FPRS;
     n_gprs = context->target.n_saved_GPRs;
+    /* gpr_save: where the s registers end; fpr_save: where the float registers end */
     if (has_fprs) {
         n_fprs = context->target.n_saved_FPRs;
         fpr_save = (unsigned int *)(context->FP + (int)argument_size + (int)((n_fprs * 4 + 15) & ~15ULL));
@@ -156,22 +163,22 @@ extern "C" char *__PopStackFrame(ThrowContext *context, MWExceptionInfo *info) {
     return_address = *(char **)gpr_save;
     if (context->target.has_frame_ptr) {
         gpr_save--;
-        context->target.GPR[30] = *gpr_save;
+        context->target.GPR[REG_FP] = *gpr_save;
     } else if (n_gprs == 9) {
-        /* s0-s7 and fp */
+        /* nine saved registers are s0 to s7 and fp, here an ordinary one */
         gpr_save--;
         n_gprs--;
-        context->target.GPR[30] = *gpr_save;
+        context->target.GPR[REG_FP] = *gpr_save;
     }
     gpr_save -= (int)n_gprs;
     for (i = 0; (unsigned long long)i < n_gprs; i++) {
-        context->target.GPR[16 + i] = *gpr_save++;
+        context->target.GPR[REG_S0 + i] = *gpr_save++;
     }
     context->SP = context->FP + (int)frame_size;
     if (has_fprs) {
         fpr_save -= (int)n_fprs;
         for (i = 0; (unsigned long long)i < n_fprs; i++) {
-            context->target.FPR[20 + i] = *fpr_save++;
+            context->target.FPR[REG_F20 + i] = *fpr_save++;
         }
     }
     return return_address;

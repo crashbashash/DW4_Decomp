@@ -4,8 +4,6 @@
 #include "dw4/game/ndmw/beNDMWAfsSetupInfo.h"
 #include "dw4/game/ndmw/beNDMWAfsStageLoad.h"
 #include "dw4/insight/igInsightCore.h"
-#include "dw4/core/igDataLists.h"
-#include "dw4/core/igObject.h"
 #include "dw4/support/emptyString.h"
 
 namespace Gap {

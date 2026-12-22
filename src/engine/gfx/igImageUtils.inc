@@ -53,10 +53,10 @@ void igImageConvert::pal_4_To_pal_8(unsigned char *dest, const unsigned char *so
  * unknown packed one gives -1. */
 IG_GFX_TEXTURE_FORMAT igImage::estimateUnpackedFmt2(IG_GFX_TEXTURE_FORMAT packed)
 {
-    int x = packed;
-    switch (x) {
+    int format = packed;
+    switch (format) {
     default:
-        switch (x) {
+        switch (format) {
         case IG_GFX_TEXTURE_FORMAT_LA_44_8: return IG_GFX_TEXTURE_FORMAT_LA_88_16;
         case IG_GFX_TEXTURE_FORMAT_RGB_332_8: return IG_GFX_TEXTURE_FORMAT_RGB_888_24;
         case IG_GFX_TEXTURE_FORMAT_RGBA_2222_8: return IG_GFX_TEXTURE_FORMAT_RGBA_8888_32;
@@ -69,10 +69,10 @@ IG_GFX_TEXTURE_FORMAT igImage::estimateUnpackedFmt2(IG_GFX_TEXTURE_FORMAT packed
     case IG_GFX_TEXTURE_FORMAT_RGBA_4444_16: return IG_GFX_TEXTURE_FORMAT_RGBA_8888_32;
     case IG_GFX_TEXTURE_FORMAT_RGBA_3328_16: return IG_GFX_TEXTURE_FORMAT_RGBA_8888_32;
     }
-    if (isPacked((IG_GFX_TEXTURE_FORMAT)x)) {
-        x = -1;
+    if (isPacked((IG_GFX_TEXTURE_FORMAT)format)) {
+        format = -1;
     }
-    return (IG_GFX_TEXTURE_FORMAT)x;
+    return (IG_GFX_TEXTURE_FORMAT)format;
 }
 
 void igImageLoader::setImageData(igImage *image, void *data)
@@ -85,12 +85,13 @@ void igImageLoader::estimateImageSize(igImage *image, IG_GFX_TEXTURE_FORMAT form
     image->estimateImageSize(format, width, height, imageSize, components, bytesPerRow);
 }
 
+/* The extension of a file's name from its last dot on, 0 without one. */
 const char *igImageUtils::getExt(const char *path) {
     int length = strlen(path);
 
     while (length > 0) {
         length--;
-        if (path[length] == 0x2E) {
+        if (path[length] == '.') {
             return path + length;
         }
     }

@@ -147,7 +147,7 @@ void igClut::releaseDefaults()
 void igClut::resize(int numClutEntries)
 {
     if (numClutEntries != _numEntries) {
-        _pData = (unsigned char *)reallocAligned(_pData, numClutEntries * _stride, 0x80);
+        _pData = (unsigned char *)reallocAligned(_pData, numClutEntries * _stride, IG_IMAGE_ALIGNMENT);
         _numEntries = numClutEntries;
         _clutSize = numClutEntries * _stride;
     }

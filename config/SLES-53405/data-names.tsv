@@ -3,3 +3,4 @@
 0x000383fb	__uninitialized_data_size__	recovered-global
 0x000d2d64	__initialized_data_size__	recovered-global
 0x00382900	__code_size__	recovered-global
+0x004c9f20	g_country	recovered-global

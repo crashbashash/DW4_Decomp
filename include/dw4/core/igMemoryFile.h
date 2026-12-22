@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Core {
-/* 60 bytes */
+/* A file that lies in memory; the ones there are have names. 60 bytes. */
 class igMemoryFile : public igFile {
 public:
     bool _bIsOpen;                                 /* +44 */

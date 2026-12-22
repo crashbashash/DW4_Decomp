@@ -262,8 +262,9 @@ void igSorter::userInstantiate(bool fromPersistentObject) {
 }
 
 /* Closes the frame's sorting: each package list is sorted as the mode asks and reduced into its own display list, and
- * the frame's display list takes the opaque, transparent, last state, clear and first lists. Transparent geometry drawn
- * front and back is given twice, once with each face culled. */
+ * the frame's display list takes the opaque, transparent and last state lists and the default clear attribute. The first
+ * packages go into the first list, which initDisplayList has put ahead of all these. Transparent geometry drawn front and back
+ * is given twice, once with each face culled. */
 igDisplayListAttr *igSorter::getOutput(igAttrStackManager *amgr) {
     if (_outputCreated) {
         return _dlist;

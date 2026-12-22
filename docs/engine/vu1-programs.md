@@ -225,8 +225,7 @@ cone while capability 24 is off.
 
 ### Point and spot lights without highlights
 
-These programs light with one kind of light each, and the `_N_INFINITE_4` ones add four directional lights. All read the
-block `p2WriteLights` makes: emission (w the number of lights), the material's ambient and diffuse colour, the scene's
+These programs light with one kind of light each, and the `_N_INFINITE_4` ones add four directional lights. All read a block of one form, which `p2WriteLights` writes for point lights and `p2UpdateLights` for spots: emission (w the number of lights), the material's ambient and diffuse colour, the scene's
 ambient light, then the lights, and last the directional lights' rows and colours. The colour starts as emission plus
 ambient times scene ambient, and is cut at 255 at the end. A light at distance `d` adds, with `n` the normal and `l` the
 direction to it:

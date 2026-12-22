@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 40 bytes */
+/* The figures of a file, with their appearances and animations. 40 bytes. */
 class igActorInfo : public igInfo {
 public:
     igSmartPointer<igActor> _actor;                /* +20 */

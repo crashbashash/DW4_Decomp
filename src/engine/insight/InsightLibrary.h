@@ -24,11 +24,9 @@
 #include "dw4/core/igObject.h"
 #include "dw4/core/igTimer.h"
 #include "dw4/core/igOutput.h"
-#include "dw4/support/gap_classes.h"
 namespace Gap {
 void _libIGInsight_Init();
 }
-#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igArkCore.h"
 #include "dw4/core/igMemoryPoolHandles.h"
@@ -36,9 +34,7 @@ void _libIGInsight_Init();
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include "dw4/support/softfloat.h"
 #include "dw4/datapump/igUtils.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/core/igStringObj.h"
 #include "dw4/core/igResult.h"

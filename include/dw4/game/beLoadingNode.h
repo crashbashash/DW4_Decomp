@@ -7,7 +7,8 @@
 
 namespace Gap {
 namespace Bec {
-/* The scene shown while a stage loads. It repeats until the stage is ready. 128 bytes. */
+/* The scene shown while a stage loads: an animation that repeats, may end once it has played long enough, and is then
+ * stopped. 128 bytes. */
 class beLoadingNode : public beNodeAnim {
 public:
     long long _lockTime;                           /* +112 */

@@ -638,16 +638,16 @@ void mwPlyFxSetLumiPrm(MwsfdPly *ply, int lo, int hi, int key)
  * white is the transparent end. SFX has the latter as 1 for white. */
 void mwPlyFxGetLumiPrm(MwsfdPly *ply, int *lo, int *hi, MwsfdLumiKey *key)
 {
-    int l;
-    int h;
-    int k;
+    int first;
+    int last;
+    int isWhite;
     int high;
     MwsfdLumiKey lumikey;
 
-    SFX_GetALumiPrm(MWSFSFX_GetSfxHn(ply), &l, &h, &k);
-    high = h;
-    lumikey = (k ^ 1) != 0 ? 0 : k;
-    *lo = l;
+    SFX_GetALumiPrm(MWSFSFX_GetSfxHn(ply), &first, &last, &isWhite);
+    high = last;
+    lumikey = (isWhite ^ 1) != 0 ? 0 : isWhite;
+    *lo = first;
     *key = lumikey;
     *hi = high;
 }

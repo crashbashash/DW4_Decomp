@@ -6,7 +6,7 @@
 #include "dw4/core/igSmartPointer.h"
 
 namespace Gap {
-/* 16 bytes */
+/* Draws the movies. 16 bytes. */
 class igMovieRenderer : public igRenderer {
 public:
     igSmartPointer<igMovieManager> _movieManager;  /* +12 */

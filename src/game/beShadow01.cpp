@@ -4,7 +4,6 @@
 #include "dw4/gfx/igPsx2MultiTextureExt.h"
 #include "dw4/maths/igVec3fMetaField.h"
 #include "dw4/maths/igVec3f.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/attrs/igLightAttr.h"
 #include "dw4/core/igObject.h"
 #include "dw4/game/stateSteps.h"
@@ -41,6 +40,12 @@ void beShadow01::attachPendingInfos(beShadow01Info *info) {
     _svInfoList->setCapacity(0);
 }
 
+/* Half the angle of the shadow's light, in degrees, and how far the shadow reaches to every side; a shader that comes with 5 gets the latter. */
+#define SHADOW_HALF_ANGLE 22.5f
+#define SMALL_EXTENT 5.0f
+#define SHADOW_EXTENT 100.0f
+
+/* Takes a shadow. One with a shader is set up and gets the casters and receivers that came before it; one without waits for the next shader. */
 bool beShadow01::appendInfo(igInfo *info) {
     if (info->isOfType(beShadow01Info::getClassMeta())) {
         beShadow01Info *shadowInfo = (beShadow01Info *)info;
@@ -49,12 +54,12 @@ bool beShadow01::appendInfo(igInfo *info) {
             shader->_drawReceiver = 0;
             shader->_useOrthographic = 1;
             shader->_blurState = 0;
-            shader->_cutoff = 22.5f;
-            if (shader->_top == 5.0f) {
-                shader->_top = 100.0f;
-                shader->_bottom = -100.0f;
-                shader->_right = 100.0f;
-                shader->_left = -100.0f;
+            shader->_cutoff = SHADOW_HALF_ANGLE;
+            if (shader->_top == SMALL_EXTENT) {
+                shader->_top = SHADOW_EXTENT;
+                shader->_bottom = -SHADOW_EXTENT;
+                shader->_right = SHADOW_EXTENT;
+                shader->_left = -SHADOW_EXTENT;
             }
             attachPendingInfos(shadowInfo);
             beBaseInfoManager::appendInfo(info);

@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Opt {
-/* 48 bytes */
+/* Which listeners there are for which object and which class. 48 bytes. */
 class igListenerInterface : public igInterface {
 public:
     igSmartPointer<igObjectList> _instances;       /* +32 */

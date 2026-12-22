@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 32 bytes */
+/* One thing to draw while the scene is sorted: its geometry, the state it needs, and what it is sorted by. 32 bytes. */
 class igRenderPackage : public igObject {
 public:
     igSmartPointer<igNonRefCountedAttrList> _stateAttrs; /* +8 */

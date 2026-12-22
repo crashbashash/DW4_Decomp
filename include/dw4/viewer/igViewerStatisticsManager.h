@@ -14,7 +14,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 72 bytes */
+/* Counts what the scene holds and what is drawn, for the statistics display. 72 bytes. */
 class igViewerStatisticsManager : public igObject {
 public:
     igSmartPointer<igStatisticsItemList> _items;   /* +8 */

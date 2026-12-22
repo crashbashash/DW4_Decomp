@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 40 bytes */
+/* How a texture stage joins its texture with the colour before it. 40 bytes. */
 class igTextureFunctionAttr : public igVisualAttribute {
 public:
     enum IG_TEXTURE_FUNCTION_ATTR_TYPE { IG_TEXTURE_FUNCTION_ATTR_TYPE_ALL, IG_TEXTURE_FUNCTION_ATTR_TYPE_ARGS, IG_TEXTURE_FUNCTION_ATTR_TYPE_FUNC };

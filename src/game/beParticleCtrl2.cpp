@@ -11,7 +11,6 @@
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igObject.h"
-#include "dw4/support/emptyString.h"
 #include "dw4/game/stateSteps.h"
 #include "dw4/maths/igMath.h"
 
@@ -110,6 +109,11 @@ void beParticleCtrl2::onAddRam(beBaseInfoRam *ramArg) {
     ram->_work = 0;
 }
 
+/* A random turn, in thousandths of a radian: a little less than a full one. */
+#define RANDOM_TURN 6144U
+
+/* GENERATE starts the particles: at a model's place, moved and turned by the vectors, following it when the truth value says so; or, without a
+ * model's name, at the origin. SQ_ERAS takes them away at once. */
 bool beParticleCtrl2::onMessage(beBaseInfoRam *ramArg, beMessengerWork *work) {
     beParticleCtrl2InfoRam *ram = (beParticleCtrl2InfoRam *)ramArg;
     switch (_messenger->resolveEnumValue(getMessageMetaEnum(), work->_message)) {
@@ -125,8 +129,8 @@ bool beParticleCtrl2::onMessage(beBaseInfoRam *ramArg, beMessengerWork *work) {
                 rotationY = rotation[1];
                 rotationX = rotation[0];
                 rotationZ = rotation[2];
-                if (!(rotationY <= 2.0f * IGPIf)) {
-                    rotationY = (float)(_system->_random->getNumber() % 6144U) / 1000.0f;
+                if (!(rotationY <= 2.0f * IGPIf)) { /* more than a full turn asks for a random one */
+                    rotationY = (float)(_system->_random->getNumber() % RANDOM_TURN) / 1000.0f;
                 }
             } else {
                 rotationX = g_vec3Zero[0];

@@ -55,8 +55,8 @@ void _sceMpegOutputFrame(_sceMpegDecoder *dec, int count, int output)
             _outputFieldPair(dec, top, bottom, count - 1);
         }
     }
-    if (dec->ptm_state == 1) {
-        dec->ptm_state = 2;
+    if (dec->ptm_state == PTM_SET) {
+        dec->ptm_state = PTM_DUE;
     }
 }
 

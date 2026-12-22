@@ -67,8 +67,8 @@ unsigned char igTgaLoader::getNextChar()
     return _tempRow[_nextChar++];
 }
 
-/* The next pixel of a run-length file into `dp`. Inside a run `dp` still has it, and nothing is read. */
-void igTgaLoader::cGetPixel(unsigned char *dp)
+/* The next pixel of a run-length file into `pixel`. Inside a run `pixel` still has it, and nothing is read. */
+void igTgaLoader::cGetPixel(unsigned char *pixel)
 {
 
     int remaining = _bCount - 1;
@@ -79,14 +79,14 @@ void igTgaLoader::cGetPixel(unsigned char *dp)
         if (count & TGA_RUN) {
             _bCount = (count & TGA_RUN_LENGTH) + 1;
             _bType = 1;
-            for (int i = 0; i < _psize; i++) { dp[i] = getNextChar(); }
+            for (int i = 0; i < _psize; i++) { pixel[i] = getNextChar(); }
         } else {
             _bCount = count + 1;
             _bType = 0;
         }
     }
     if (_bType == 0) {
-        for (int i = 0; i < _psize; i++) { dp[i] = getNextChar(); }
+        for (int i = 0; i < _psize; i++) { pixel[i] = getNextChar(); }
     }
 }
 
@@ -185,7 +185,7 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
     /* The field holds its own reference; drop the one the pool handed out. */
     _file->release();
     igClut *clut = 0;
-    bool opaque = true;     /* nothing reads it */
+    bool opaque = true;     /* no 16-bit pixel had its topmost bit set yet; nothing uses it */
     if (!_file->fopen(fileName->getBuffer(), "rb")) {
         return cleanup(false);
     }
@@ -231,7 +231,7 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
         unsigned char *entry = _palette;
         if (kindFlags & TGA_HAS_PALETTE) {
             switch (paletteBytes) {
-            case 2:
+            case 2:     /* five bits a colour, blue the lowest; the topmost bit is not used */
                 for (int i = 0; i < paletteLength; i++) {
                     unsigned short texel = *(unsigned short *)raw;
                     raw += 2;

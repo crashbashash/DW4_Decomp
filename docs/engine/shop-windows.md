@@ -29,8 +29,8 @@ What the windows inside a service are for stands above each class in [include/dw
 - **BANK** (`beNDMWShopCtrl30::update`): deposit or withdraw devices (a `beNDMWStatusCtrlD0` list moving
   items between DEVICEFOLDER, at most 36, and BANKDEVICE, at most 96) or bits (`beNDMWShopCtrlEditBit`,
   moving BIT and BANKBIT).
-- **CNOS** (`beNDMWShopCtrl40::update`): re-rolls a device for 300 bits. The device's level picks a band
-  (40/100/200/300/400/above), its kind the database (`coweapon`, `coarmor1`, `coarmor2`); `genrand() %
+- **CNOS** (`beNDMWShopCtrl40::update`): re-rolls a device for 300 bits. The player's `LEVEL` picks a band
+  (40/100/200/300/400/above), the device's kind the database (`coweapon`, `coarmor1`, `coarmor2`); `genrand() %
   10000` walks the band's RATE column and the row's ID becomes the device's `_recNo`.
 - **DISK** (`beNDMWShopCtrl50::update`): buy consumable disks (ten `conItem` rows, a stack holds at most 9;
   `beNDMWShopCtrl50::showQuantity`/`hideQuantity` show quantity and total) or sell through
@@ -39,7 +39,7 @@ What the windows inside a service are for stands above each class in [include/dw
   with the entry code, sell opens `beNDMWShopCtrlSell`.
 - **JUNK** (`beNDMWShopJunk::update`): SUBWND GETSHOPDATA 9 supplies the stock and the lifetime donation
   total. Donating (EditBit mode 2) adds to GAMERAM COUNTER[1]; crossing one of the thresholds 1,000 ..
-  3,956,000 runs `junkexit.lua` / `stagML13.lua` and ends the visit. Buying opens `beNDMWShopCtrlSales`.
+  3,956,000 runs `junkexit.lua` of `stagML13/lua` and ends the visit. Buying opens `beNDMWShopCtrlSales`.
 
 ## Lists, selling and chips
 

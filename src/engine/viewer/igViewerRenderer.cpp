@@ -7,8 +7,6 @@
 #include "dw4/scenegraph/igFrustCullTraversal.h"
 #include "dw4/viewer/igViewerRenderer.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igDataLists.h"
-#include "dw4/core/igMetaObject.h"
 #include "dw4/insight/igCommandLine.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/viewer/DisableInfo.h"
@@ -16,7 +14,8 @@
 namespace Gap {
 namespace Viewer {
 
-/* Traverses the nodes that hold lights, but not a transform or a light set itself. */
+/* Of the nodes that hold lights, goes into the transforms and light sets themselves; of other groups only the children are
+ * visited, and everything else is skipped. */
 static Sg::IG_TRAVERSAL_SELECT_NODE_RETURN ObjectsTraverseNodeSelectFunction(Sg::igTraversal *trav, Sg::igNode *node)
 {
     if (node->_flags & Sg::igNode::HAS_LIGHT) {
@@ -115,37 +114,37 @@ void igViewerRenderer::draw() {
 }
 
 void igViewerRenderer::resetParameters() {
-    Insight::igViewerDefaults *vd = Insight::igViewerDefaults::getInstance();
+    Insight::igViewerDefaults *defaults = Insight::igViewerDefaults::getInstance();
     bool sceneHasLights = _lightList->getCount() > 0;
-    if (vd->autoSceneLights) {
+    if (defaults->autoSceneLights) {
         _parameters->_useSceneLights = sceneHasLights;
     } else {
-        _parameters->_useSceneLights = vd->sceneLights;
+        _parameters->_useSceneLights = defaults->sceneLights;
     }
     _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_useSceneLights));
 
     bool headLight;
-    if (vd->autoHeadLight) {
+    if (defaults->autoHeadLight) {
         headLight = !sceneHasLights;
     } else {
-        headLight = vd->headLight;
+        headLight = defaults->headLight;
     }
-    _parameters->_useHeadLight = headLight & !vd->useHeadLightSpecular;
+    _parameters->_useHeadLight = headLight & !defaults->useHeadLightSpecular;
     _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_useHeadLight));
-    _parameters->_useHeadLightSpecular = headLight & vd->useHeadLightSpecular;
+    _parameters->_useHeadLightSpecular = headLight & defaults->useHeadLightSpecular;
     _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_useHeadLightSpecular));
 
-    _parameters->_alphaTest = vd->alphaTest;
+    _parameters->_alphaTest = defaults->alphaTest;
     _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_alphaTest));
-    _parameters->_alphaTestForce = vd->forceAlphaTest;
+    _parameters->_alphaTestForce = defaults->forceAlphaTest;
     _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_alphaTestForce));
-    _parameters->_backFaceCulling = vd->backFaceCullingMode;
+    _parameters->_backFaceCulling = defaults->backFaceCullingMode;
     _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_backFaceCulling));
-    _parameters->_backFaceCullingForce = vd->forceBackFaceCulling;
+    _parameters->_backFaceCullingForce = defaults->forceBackFaceCulling;
     _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_backFaceCullingForce));
-    _parameters->_wireframe = vd->wireframeMode;
+    _parameters->_wireframe = defaults->wireframeMode;
     _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_wireframe));
-    _parameters->_wireframeForce = vd->forceWireframe;
+    _parameters->_wireframeForce = defaults->forceWireframe;
     _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_wireframeForce));
     _parameters->_flatShading = false;
     _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_flatShading));
@@ -163,19 +162,24 @@ void igViewerRenderer::resetParameters() {
     Insight::igViewerDefaults::releaseInstance();
 }
 
+/* How much wider than the view the outer frustum is that the scene's boxes are tested against as well. */
+static const float OUTER_FRUSTUM_SCALE = 1.1f;
+
+/* Builds what every scene is drawn under: the states of the viewer's defaults, and the headlight, a directional light that
+ * turns with the view. */
 void igViewerRenderer::userResetFields(bool resetPersistent) {
     igSmartPointer<Attrs::igColorAttr> color = Attrs::igColorAttr::_instantiateRef();
     color->set(igVec4f(1.0f, 1.0f, 1.0f, 1.0f));
 
-    Insight::igViewerDefaults *vd = Insight::igViewerDefaults::getInstance();
+    Insight::igViewerDefaults *defaults = Insight::igViewerDefaults::getInstance();
 
     igSmartPointer<Attrs::igAlphaFunctionAttr> alphaFunctionAttr = Attrs::igAlphaFunctionAttr::_instantiateRef();
     alphaFunctionAttr->setAlphaFunc(IG_GFX_ALPHA_FUNCTION_GREATER);
-    alphaFunctionAttr->setRefValue(vd->alphaTestReference);
+    alphaFunctionAttr->setRefValue(defaults->alphaTestReference);
 
-    _headlightAttr->setDiffuse(vd->headLightDiffuse);
+    _headlightAttr->setDiffuse(defaults->headLightDiffuse);
     _headlightAttr->setSpecular(g_vec4Zero);
-    _headlightAttr->setAmbient(vd->headLightAmbient);
+    _headlightAttr->setAmbient(defaults->headLightAmbient);
     _headlightAttr->setDirection(-g_vec3ZAxis);
     _headlightAttr->setType(IG_GFX_LIGHT_TYPE_DIRECTIONAL);
     _headlightStateAttr->setLight(_headlightAttr);
@@ -202,7 +206,7 @@ void igViewerRenderer::userResetFields(bool resetPersistent) {
 
     igSmartPointer<Sg::igFrustCullTraversal> sceneTraversal = Sg::igFrustCullTraversal::_instantiateRef();
     sceneTraversal->setUserTimeState(true);
-    sceneTraversal->setOuterFrustCullScale(1.1f);
+    sceneTraversal->setOuterFrustCullScale(OUTER_FRUSTUM_SCALE);
     _sceneTraversal = sceneTraversal;
 }
 
@@ -275,8 +279,8 @@ void igViewerRenderer::updateLightState() {
     if (_parameters->_useHeadLight || _parameters->_useHeadLightSpecular) {
         _headlightStateAttr->setState(true);
         if (_parameters->_useHeadLightSpecular) {
-            Insight::igViewerDefaults *vd = Insight::igViewerDefaults::getInstance();
-            _headlightAttr->setSpecular(vd->headLightSpecular);
+            Insight::igViewerDefaults *defaults = Insight::igViewerDefaults::getInstance();
+            _headlightAttr->setSpecular(defaults->headLightSpecular);
             Insight::igViewerDefaults::releaseInstance();
         } else {
             _headlightAttr->setSpecular(g_vec4Zero);

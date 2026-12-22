@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 36 bytes */
+/* A component that holds others. 36 bytes. */
 class igBoxComponent : public igGuiComponent {
 public:
     IG_OBJECT_DEFINE(igBoxComponent)

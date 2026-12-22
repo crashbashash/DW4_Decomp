@@ -4,7 +4,7 @@
 layers that scripts and controllers show, hide and fetch by name. It registers with the messenger under the
 `LAYERCTL` group (`beLayerCtl::onAddRam`); its info class is `beLayerInfo`
 (`beLayerCtl::getInfoMeta`), whose `_groups` is a `beLayerGroupList` of `beLayerGroup` names. The per-frame
-`beLayerCtl::update` is empty: everything happens in `beLayerCtl::onMessage`.
+`beLayerCtl::updateRam` is empty: everything happens in `beLayerCtl::onMessage`.
 
 ## Fields
 

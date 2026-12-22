@@ -8,7 +8,6 @@
 #include "dw4/p2/p2core.h"
 #include "dw4/p2/p2dma.h"
 #include "dw4/p2/dmaChannel.h"
-#include "dw4/p2/p2packet.h"
 #include "dw4/p2/p2swap.h"
 #include "dw4/p2/p2texture.h"
 #include "dw4/p2/p2textureCalls.h"

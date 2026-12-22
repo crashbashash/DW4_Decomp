@@ -7,7 +7,7 @@
 #include "dw4/movie/igMovieManager.h"
 
 namespace Gap {
-/* 12 bytes */
+/* Registers the movie manager with the core. 12 bytes. */
 class igMoviePlugin : public igInsightPlugin {
 public:
     igSmartPointer<igMovieManager> _movieManager;  /* +8 */

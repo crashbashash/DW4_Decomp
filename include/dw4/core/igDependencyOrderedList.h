@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Core {
-/* 28 bytes */
+/* A list whose order fulfils rules of the form "this one before that one". 28 bytes. */
 class igDependencyOrderedList : public igObject {
 public:
     igSmartPointer<igObjectList> _objectList;      /* +8 */

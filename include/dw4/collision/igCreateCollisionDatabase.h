@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Collision {
-/* 68 bytes */
+/* Makes the collision grid of a scene and can write it to a file. 68 bytes. */
 class igCreateCollisionDatabase : public igOptBase {
 public:
     int _sizeX;                                    /* +40 */

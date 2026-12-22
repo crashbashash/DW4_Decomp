@@ -20,9 +20,7 @@
 #include "dw4/game/ndmw/beNDMWLoadCtrl2.h"
 #include "dw4/game/ndmw/beNDMWLoadIntf2.h"
 #include "dw4/game/ndmw/beNDMWLoadSavePlWork.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/core/igMemoryPoolHandles.h"
-#include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include "dw4/game/stateSteps.h"
 #include "dw4/support/version.h"
@@ -48,6 +46,35 @@ enum SaveStep {
     SAVE_WAIT_PLAYERS = 8,
     SAVE_DONE = 9
 };
+/* The steps below run through the levels _st1, _st2 and _st3 (_sysStat1 to _sysStat3 in the stages that use the card). Most
+ * of them start something, a window or a message, and wait in the next frame's phase until it has come to rest. */
+enum { PHASE_START, PHASE_WAIT };
+/* A message that is read on with a button, and the question behind it. */
+enum { ASK_SAY, ASK_SAID, ASK_QUESTION, ASK_ANSWER };
+enum { OPEN_LOAD_PLAYER = 2 };
+enum { SAVE_ASK_SHOW, SAVE_ASK_ANSWER, SAVE_ASK_REFUSED };
+enum { CARDS_OPEN, CARDS_CHOOSE, CARDS_CLOSE };
+enum { CHOOSE_INPUT, CHOOSE_ACCESS };
+enum { AREAS_INIT, AREAS_OPEN };
+enum { AREA_CHOOSE, AREA_SAVE, AREA_SAVED };
+enum { CHOOSE_CANCELLED = 2, CHOOSE_WAIT_CLOSED = 3 };
+enum { SAVED_ANOTHER_AREA = 4, SAVED_LEAVE = 5 };
+enum { CONTINUE_ASK_LOBBY, CONTINUE_END_GAME };
+enum { END_GAME_LEAVE = 4, END_GAME_BACK = 5 };
+enum { PLAYERS_READY, PLAYERS_WAIT, PLAYERS_GO_BACK, PLAYERS_PRESS_START };
+enum { WAIT_FOR_PLAYERS, WAIT_FOR_START };
+enum { WAIT_SHOW_TEXT, WAIT_COUNT };
+enum { CLOSING_START, CLOSING_WAIT, CLOSING_WAIT_STATUS, CLOSING_DONE };
+enum { ASKING, ASKED_CLOSE_STATUS, ASKED_DECIDE, ASKED_GO_BACK };
+enum { WRITE_OPEN_SLOTS, WRITE_CHECK_CARD, WRITE_DATA };
+enum { OPEN_CARD_GONE = 2 };
+enum { CLOSE_SLOTS, CLOSE_WAIT_SLOTS, CLOSE_OPEN_AREAS, CLOSE_WAIT_AREAS, CLOSE_SHOW_PLAYERS, CLOSE_WAIT_PLAYERS };
+enum {
+    REPLACE_SAY_CORRUPTED, REPLACE_CORRUPTED_READ, REPLACE_SAY_ASK, REPLACE_ASK_READ, REPLACE_QUESTION, REPLACE_ANSWER,
+    REPLACE_WITH_EMPTY
+};
+/* The card's step functions keep their own step in _sysStat3. */
+enum { CARD_STEP_LEVEL = 3 };
 /* _st1 of SAVE_SELECT_DATA when the card was pulled out, and its _st2 that closes the slot screen after a failure. */
 enum { SAVE_DATA_CARD_GONE = 100, SAVE_DATA_CLOSE_SLOTS = 50 };
 /* beNDMWLoadSavePlWork::_sysStat1 in STAGE_SAVE_DATA: the steps of saving into the chosen area. */
@@ -97,6 +124,11 @@ void beNDMWSaveIntf::prepare() {
     }
 }
 
+/* One player's quarter of the save screen. The player's work record says which stage he is in: his own screens
+ * (STAGE_SCREENS, the states SAVE_*), the use of the memory card, which only one player has at a time (STAGE_SAVE_CARD readies
+ * the card, STAGE_SAVE_DATA writes into an area, STAGE_CARD_ERROR says what went wrong), or waiting for the one who has it
+ * (STAGE_WAIT). The card's stages leave their outcome in _utilReturn and end in STAGE_CARD_DONE, which lets all players go on.
+ * The first player ends the whole screen, when all others have saved or left. */
 void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
     int questionText;
     int noticeText;
@@ -121,11 +153,11 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
         case STAGE_WAIT: {
             countdownDone = false;
             switch (common->getFlagWork()->get(ram->getRamNo())->_sysStat1) {
-            case 0:
+            case WAIT_SHOW_TEXT:
                 mesWin->requestSystemMessage(TextId(ram, LOAD_MSG_PLEASE_WAIT));
-                setStageStep(common->getFlagWork()->get(ram->getRamNo()), 1);
+                setStageStep(common->getFlagWork()->get(ram->getRamNo()), WAIT_COUNT);
                 break;
-            case 1: {
+            case WAIT_COUNT: {
                 beNDMWLoadSavePlWork *waitWork = common->getFlagWork()->get(ram->getRamNo());
                 int remaining = waitWork->_sysCount0 - 1;
                 waitWork->_sysCount0 = remaining;
@@ -140,19 +172,21 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
             case STAGE_SCREENS:
                 switch (ctrl->_st0) {
                 case SAVE_OPEN:
+                    /* opens the quarter and copies the player's data; who does not play is done at once. The first player gets a test
+                    * character when there is none, which only a debug start can bring about */
                     switch (ctrl->_st1) {
                     default: {
                         comMdl->startAt(ram->getRamNo(), "j_chrselbase", "SQ_OPEN", comMdl->_pos, 1);
                         nextStep(ctrl);
                         return;
                     }
-                    case 1:
+                    case PHASE_WAIT:
                         if (comMdl->isOpenQueueEmpty() == 1) {
                             nextStep(ctrl);
                             return;
                         }
                         break;
-                    case 2: {
+                    case OPEN_LOAD_PLAYER: {
                         _messenger->selectGroup("GAMERAM");
                         _messenger->appendInt(ram->getRamNo());
                         _messenger->dispatchSelected("GETPLAYER");
@@ -189,13 +223,13 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     break;
                 case SAVE_OPEN_WINDOW:
                     switch (ctrl->_st1) {
-                    case 0: {
+                    case PHASE_START: {
                         comMdl->startAt(ram->getRamNo(), "j_chrselmesswin", "SQ_OPEN", comMdl->_pos, 1);
                         mesWin->requestOpen();
                         nextStep(ctrl);
                         return;
                     }
-                    case 1:
+                    case PHASE_WAIT:
                         if (comMdl->isOpenQueueEmpty() == 1) {
                             mesWin->requestMesErase();
                             setState(ctrl, SAVE_ASK);
@@ -205,12 +239,13 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     }
                     break;
                 case SAVE_ASK:
+                    /* does the player want to save? "Do not save" shows his status and goes on to the question about the lobby */
                     switch (ctrl->_st1) {
                     default:
                         mesWin->requestQuestion(TextId(ram, LOAD_MSG_SAVE_CHOICE), 0);
                         nextStep(ctrl);
                         return;
-                    case 1:
+                    case SAVE_ASK_ANSWER:
                         if (mesWin->getIsCtrl() == 0) {
                             switch (mesWin->getCurPoint()) {
                             case 0:
@@ -222,22 +257,22 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                             }
                         }
                         break;
-                    case 2:
+                    case SAVE_ASK_REFUSED:
                         switch (ctrl->_st2) {
-                        case 0: {
+                        case PHASE_START: {
                             int degiNo = ram->getRamNo();
                             degiStates->_statDataList->get(0)->requestOpen(1, degiNo);
                             nextSubStep(ctrl);
                             return;
                         }
-                        case 1:
+                        case PHASE_WAIT:
                             if (degiStates->_statDataList->get(0)->update() == 1) {
                                 if (ram->getRamNo() == 0) {
                                     otherEntry = false;
                                     for (int player = 1; player < 4; player++) {
                                         if (common->getFlagWork()->get(player)->_isEntry == 1) {
                                             otherEntry = true;
-                        break;
+                                            break;
                                         }
                                     }
                                     if (otherEntry == true) {
@@ -256,28 +291,29 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     }
                     break;
                 case SAVE_SELECT_CARD:
+                    /* which card; the chosen one is then readied in STAGE_SAVE_CARD */
                     switch (ctrl->_st1) {
-                    case 0:
+                    case CARDS_OPEN:
                         switch (ctrl->_st2) {
-                        case 0:
+                        case PHASE_START:
                             common->removeAccessPlayer(ram->getRamNo());
                             selSlot->init();
-                            setState(selSlot, 0);
+                            setState(selSlot, SELSLOT_OPEN);
                             nextSubStep(ctrl);
                             return;
-                        case 1:
+                        case PHASE_WAIT:
                             if (selSlot->open(-1) == 1) {
                                 mesWin->requestMessage(cardMessage(ram, common->_kindHard, CARD_MSG_SELECT_TO_SAVE));
-                                setState(selSlot, 1);
+                                setState(selSlot, SELSLOT_SELECT);
                                 nextStep(ctrl);
                                 return;
                             }
                             break;
                         }
                         break;
-                    case 1:
+                    case CARDS_CHOOSE:
                         switch (ctrl->_st2) {
-                        case 0:
+                        case CHOOSE_INPUT:
                             if (selSlot->updateSelection(common->getFlagWork()->get(ram->getRamNo())->_isCtrl, 1) == 1) {
                                 if (selSlot->_isReOpenReq == true) {
                                     nextStep(ctrl);
@@ -291,14 +327,14 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                                 return;
                             }
                             break;
-                        case 1:
+                        case CHOOSE_ACCESS:
                             switch (ctrl->_st3) {
-                            case 0:
+                            case PHASE_START:
                                 mesWin->requestMessage(cardMessage(ram, common->_kindHard, CARD_MSG_ACCESSING));
                                 common->startUtilFor(ram->getRamNo(), STAGE_SAVE_CARD);
                                 NextTick(ctrl);
                                 return;
-                            case 1:
+                            case PHASE_WAIT:
                                 switch (common->getFlagWork()->get(ram->getRamNo())->_utilReturn) {
                                 case UTIL_OK:
                                     nextStep(ctrl);
@@ -307,12 +343,12 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                                 case UTIL_CARD_GONE:
                                     mesWin->requestMessage(cardMessage(ram, common->_kindHard, CARD_MSG_SELECT_TO_SAVE));
                                     selSlot->publishCursor();
-                                    setStep(ctrl, 1);
+                                    setStep(ctrl, CARDS_CHOOSE);
                                     return;
                                 case UTIL_FORMATTED:
                                     mesWin->requestMessage(cardMessage(ram, common->_kindHard, CARD_MSG_SELECT_TO_SAVE));
                                     selSlot->publishCursor();
-                                    setStep(ctrl, 1);
+                                    setStep(ctrl, CARDS_CHOOSE);
                                     return;
                                 }
                                 break;
@@ -320,13 +356,13 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                             break;
                         }
                         break;
-                    case 2:
+                    case CARDS_CLOSE:
                         switch (ctrl->_st2) {
-                        case 0:
-                            setState(selSlot, 2);
+                        case PHASE_START:
+                            setState(selSlot, SELSLOT_CLOSE);
                             nextSubStep(ctrl);
                             return;
-                        case 1:
+                        case PHASE_WAIT:
                             if (selSlot->close() == 1) {
                                 if (selSlot->_isReOpenReq == true) {
                                     setState(ctrl, SAVE_SELECT_CARD);
@@ -345,18 +381,19 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     }
                     break;
                 case SAVE_PREPARE_DATA:
+                    /* shows the card's four areas */
                     switch (ctrl->_st1) {
-                    case 0:
+                    case AREAS_INIT:
                         dataSel->init(ram->getRamNo(), 1);
                         nextStep(ctrl);
                         return;
-                    case 1:
+                    case AREAS_OPEN:
                         switch (ctrl->_st2) {
-                        case 0:
+                        case PHASE_START:
                             dataSel->clearStatesFrom(0);
                             nextSubStep(ctrl);
                             return;
-                        case 1:
+                        case PHASE_WAIT:
                             if (dataSel->openSaveArea(0) == 1) {
                                 setState(ctrl, SAVE_SELECT_DATA);
                                 return;
@@ -367,18 +404,19 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     }
                     break;
                 case SAVE_SELECT_DATA:
+                    /* which area; the data is written in STAGE_SAVE_DATA. Then one more area, or on to the question about the lobby */
                     switch (ctrl->_st1) {
-                    case 0:
+                    case AREA_CHOOSE:
                         if (common->getFlagWork()->get(ram->getRamNo())->_isCutConnect == true) {
                             setStep(ctrl, SAVE_DATA_CARD_GONE);
                             return;
                         }
                         switch (ctrl->_st2) {
-                        case 0:
+                        case PHASE_START:
                             dataSel->clearStatesFrom(0);
                             nextSubStep(ctrl);
                             return;
-                        case 1:
+                        case PHASE_WAIT:
                             if (dataSel->updateSelection(0) == 1) {
                                 if (dataSel->_isCancel) {
                                     nextSubStep(ctrl);
@@ -388,11 +426,11 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                                 return;
                             }
                             break;
-                        case 2:
+                        case CHOOSE_CANCELLED:
                             dataSel->clearStatesFrom(0);
                             nextSubStep(ctrl);
                             return;
-                        case 3:
+                        case CHOOSE_WAIT_CLOSED:
                             if (dataSel->closeAll(0) == 1) {
                                 setState(ctrl, SAVE_SELECT_CARD);
                                 return;
@@ -400,13 +438,13 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                             break;
                         }
                         break;
-                    case 1:
+                    case AREA_SAVE:
                         switch (ctrl->_st2) {
-                        case 0:
+                        case PHASE_START:
                             common->startUtilFor(ram->getRamNo(), STAGE_SAVE_DATA);
                             nextSubStep(ctrl);
                             return;
-                        case 1:
+                        case PHASE_WAIT:
                             switch (common->getFlagWork()->get(ram->getRamNo())->_utilReturn) {
                             case UTIL_OK:
                                 ctrl->_isOneSave = true;
@@ -417,7 +455,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                                 return;
                             case UTIL_OTHER_AREA:
                                 selSlot->_isSelect = false;
-                                setStep(ctrl, 0);
+                                setStep(ctrl, AREA_CHOOSE);
                                 return;
                             case UTIL_CARD_GONE:
                                 setSubStep(ctrl, SAVE_DATA_CLOSE_SLOTS);
@@ -425,7 +463,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                             }
                             break;
                         case SAVE_DATA_CLOSE_SLOTS:
-                            setState(selSlot, 2);
+                            setState(selSlot, SELSLOT_CLOSE);
                             nextSubStep(ctrl);
                             return;
                         case SAVE_DATA_CLOSE_SLOTS + 1:
@@ -436,46 +474,46 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                             break;
                         }
                         break;
-                    case 2:
+                    case AREA_SAVED:
                         if (common->getFlagWork()->get(ram->getRamNo())->_isCutConnect == true) {
                             setStep(ctrl, SAVE_DATA_CARD_GONE);
                             return;
                         }
                         switch (ctrl->_st2) {
                         default:
-                        case 0:
+                        case ASK_SAY:
                             mesWin->requestPrompt(TextId(ram, LOAD_MSG_SAVED));
                             nextSubStep(ctrl);
                             return;
-                        case 1:
+                        case ASK_SAID:
                             if (mesWin->getIsCtrl() == 0) {
                                 nextSubStep(ctrl);
                                 return;
                             }
                             break;
-                        case 2:
+                        case ASK_QUESTION:
                             mesWin->requestQuestion(TextId(ram, LOAD_MSG_SAVED_CHOICE), 0);
                             nextSubStep(ctrl);
                             return;
-                        case 3:
+                        case ASK_ANSWER:
                             if (mesWin->getIsCtrl() == 0) {
                                 switch (mesWin->getCurPoint()) {
                                 case 0:
-                                    setSubStep(ctrl, 5);
+                                    setSubStep(ctrl, SAVED_LEAVE);
                                     return;
                                 case 1:
-                                    setSubStep(ctrl, 4);
+                                    setSubStep(ctrl, SAVED_ANOTHER_AREA);
                                     return;
                                 }
                             }
                             break;
-                        case 4:
+                        case SAVED_ANOTHER_AREA:
                             switch (ctrl->_st3) {
-                            case 0:
+                            case PHASE_START:
                                 dataSel->clearStatesFrom(0);
                                 NextTick(ctrl);
                                 return;
-                            case 1:
+                            case PHASE_WAIT:
                                 if (dataSel->openAreaCursor(0) == 1) {
                                     setState(ctrl, SAVE_SELECT_DATA);
                                     return;
@@ -483,14 +521,14 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                                 break;
                             }
                             break;
-                        case 5:
+                        case SAVED_LEAVE:
                             switch (ctrl->_st3) {
-                            case 0:
+                            case PHASE_START:
                                 common->removeAccessPlayer(ram->getRamNo());
                                 dataSel->clearStatesFrom(0);
                                 NextTick(ctrl);
                                 return;
-                            case 1:
+                            case PHASE_WAIT:
                                 if (dataSel->closeSaveArea(0) == 1) {
                                     if (ram->getRamNo() == 0) {
                                         otherEntry = false;
@@ -517,12 +555,12 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         break;
                     case SAVE_DATA_CARD_GONE:
                         switch (ctrl->_st2) {
-                        case 0:
+                        case PHASE_START:
                             mesWin->cancel();
                             dataSel->clearStatesFrom(0);
                             nextSubStep(ctrl);
                             return;
-                        case 1:
+                        case PHASE_WAIT:
                             if (dataSel->closeAll(0) == 1) {
                                 setState(ctrl, SAVE_SELECT_CARD);
                                 return;
@@ -533,25 +571,26 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     }
                     break;
                 case SAVE_ASK_CONTINUE:
+                    /* back to the lobby, or an end for this player; who has not saved is asked whether his data may go */
                     switch (ctrl->_st1) {
-                    case 0:
+                    case CONTINUE_ASK_LOBBY:
                     default:
                         switch (ctrl->_st2) {
-                        case 0:
+                        case ASK_SAY:
                             mesWin->requestPrompt(TextId(ram, LOAD_MSG_ASK_LOBBY));
                             nextSubStep(ctrl);
                             return;
-                        case 1:
+                        case ASK_SAID:
                             if (mesWin->getIsCtrl() == 0) {
                                 nextSubStep(ctrl);
                                 return;
                             }
                             break;
-                        case 2:
+                        case ASK_QUESTION:
                             mesWin->requestQuestion(TextId(ram, LOAD_MSG_LOBBY_CHOICE), 0);
                             nextSubStep(ctrl);
                             return;
-                        case 3:
+                        case ASK_ANSWER:
                             if (mesWin->getIsCtrl() == 0) {
                                 switch (mesWin->getCurPoint()) {
                                 case 0:
@@ -565,47 +604,47 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                             break;
                         }
                     break;
-                    case 1:
+                    case CONTINUE_END_GAME:
                         switch (ctrl->_st2) {
-                        case 0:
+                        case ASK_SAY:
                             if (ctrl->_isOneSave == true) {
-                                setSubStep(ctrl, 4);
+                                setSubStep(ctrl, END_GAME_LEAVE);
                                 return;
                             }
                             mesWin->requestPrompt(TextId(ram, LOAD_MSG_ASK_DELETE_DATA));
                             nextSubStep(ctrl);
                             return;
-                        case 1:
+                        case ASK_SAID:
                             if (mesWin->getIsCtrl() == 0) {
                                 nextSubStep(ctrl);
                                 return;
                             }
                             break;
-                        case 2:
+                        case ASK_QUESTION:
                             mesWin->requestQuestion(TextId(ram, LOAD_MSG_DELETE_DATA_CHOICE), 1);
                             nextSubStep(ctrl);
                             return;
-                        case 3:
+                        case ASK_ANSWER:
                             if (mesWin->getIsCtrl() == 0) {
                                 switch (mesWin->getCurPoint()) {
                                 case 0:
-                                    setSubStep(ctrl, 4);
+                                    setSubStep(ctrl, END_GAME_LEAVE);
                                     return;
                                 case 1:
-                                    setSubStep(ctrl, 5);
+                                    setSubStep(ctrl, END_GAME_BACK);
                                     return;
                                 }
                             }
                             break;
-                        case 4:
+                        case END_GAME_LEAVE:
                             switch (ctrl->_st3) {
-                            case 0:
-                                degiStates->_statDataList->get(0)->requestClose(1);
+                            case PHASE_START:
+                                degiStates->_statDataList->get(0)->requestClose(CLOSE_CONFIRMED);
                                 comMdl->close(ram->getRamNo(), "j_chrselmesswin", "SQ_CLOSE", 1);
                                 mesWin->requestClose();
                                 NextTick(ctrl);
                                 return;
-                            case 1:
+                            case PHASE_WAIT:
                                 if (degiStates->_statDataList->get(0)->update() == 1 && comMdl->isCloseQueueEmpty() == 1) {
                                     setState(ctrl, SAVE_DONE);
                                     common->getFlagWork()->get(ram->getRamNo())->_isEntry = false;
@@ -615,13 +654,13 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                                 break;
                             }
                             break;
-                        case 5:
+                        case END_GAME_BACK:
                             switch (ctrl->_st3) {
-                            case 0:
-                                degiStates->_statDataList->get(0)->requestClose(0);
+                            case PHASE_START:
+                                degiStates->_statDataList->get(0)->requestClose(CLOSE_PLAIN);
                                 NextTick(ctrl);
                                 return;
-                            case 1:
+                            case PHASE_WAIT:
                                 if (degiStates->_statDataList->get(0)->update() == 1) {
                                     setState(ctrl, SAVE_ASK);
                                     return;
@@ -634,14 +673,15 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     }
                     break;
                 case SAVE_WAIT_PLAYERS:
+                    /* ready for the lobby: the first player presses Start when all are. Circle goes back */
                     switch (ctrl->_st1) {
-                    case 0: {
+                    case PLAYERS_READY: {
                         common->getFlagWork()->get(ram->getRamNo())->_isRdy = true;
                         int ramNo = ram->getRamNo();
                         if (ramNo == 0) {
                             if (AllEntriesReady(common->getFlagWork()) == 1) {
                                 mesWin->requestMessage(TextId(ram, LOAD_MSG_PRESS_START));
-                                setStep(ctrl, 3);
+                                setStep(ctrl, PLAYERS_PRESS_START);
                                 return;
                             }
                             mesWin->requestMessage(TextId(ram, LOAD_MSG_WAIT_FOR_PLAYERS));
@@ -652,12 +692,12 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         nextStep(ctrl);
                         return;
                     }
-                    case 1:
+                    case PLAYERS_WAIT:
                         switch (ctrl->_st3) {
-                        case 0:
+                        case WAIT_FOR_PLAYERS:
                             if (ram->getRamNo() == 0) {
                                 if (AllEntriesReady(common->getFlagWork()) == 1) {
-                                    setStep(ctrl, 3);
+                                    setStep(ctrl, PLAYERS_PRESS_START);
                                     return;
                                 }
                                 if (padTrigger & PAD_CIRCLE) {
@@ -678,7 +718,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                                 }
                             }
                             break;
-                        case 1:
+                        case WAIT_FOR_START:
                             if (AllEntriesReady(common->getFlagWork()) == 0) {
                                 mesWin->requestMessage(TextId(ram, LOAD_MSG_WAIT_FOR_PLAYERS));
                                 ctrl->_st3 = 0;
@@ -692,13 +732,13 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                             break;
                         }
                         break;
-                    case 2:
+                    case PLAYERS_GO_BACK:
                         switch (ctrl->_st2) {
-                        case 0:
-                            degiStates->_statDataList->get(0)->requestClose(2);
+                        case PHASE_START:
+                            degiStates->_statDataList->get(0)->requestClose(CLOSE_CANCELLED);
                             nextSubStep(ctrl);
                             return;
-                        case 1:
+                        case PHASE_WAIT:
                             if (degiStates->_statDataList->get(0)->update() == 1) {
                                 setState(ctrl, SAVE_ASK);
                                 return;
@@ -706,28 +746,28 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                             break;
                         }
                         break;
-                    case 3:
+                    case PLAYERS_PRESS_START:
                         switch (ctrl->_st2) {
-                        case 0:
+                        case PHASE_START:
                             mesWin->requestMessage(TextId(ram, LOAD_MSG_PRESS_START));
                             nextSubStep(ctrl);
                             return;
-                        case 1:
+                        case PHASE_WAIT:
                             if (padTrigger & PAD_CIRCLE) {
                                 common->getFlagWork()->get(ram->getRamNo())->_isRdy = false;
-                                setStep(ctrl, 2);
+                                setStep(ctrl, PLAYERS_GO_BACK);
                                 return;
                             }
                             if (AllEntriesReady(common->getFlagWork()) == 1) {
                                 if (padTrigger & PAD_START) {
-                                    common->_intfStat = 3;
-                        BlockPads(common->getFlagWork());
+                                    common->_intfStat = INTF_ENDED;
+                                    BlockPads(common->getFlagWork());
                                     nextSubStep(ctrl);
                                     return;
                                 }
                             } else {
                                 mesWin->requestMessage(TextId(ram, LOAD_MSG_WAIT_FOR_PLAYERS));
-                                setStep(ctrl, 1);
+                                setStep(ctrl, PLAYERS_WAIT);
                                 return;
                             }
                             break;
@@ -736,18 +776,19 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     }
                     break;
                 case SAVE_DONE:
+                    /* this player has left; if he is the first, the screen ends */
                     switch (ctrl->_st1) {
-                    case 0: {
+                    case PHASE_START: {
                         int ramNo = ram->getRamNo();
                         if (ramNo == 0) {
                             mesWin->requestMessage(playerMessage(ramNo, LOAD_MSG_WAIT_FOR_START));
-                            common->_intfStat = 3;
-                        BlockPads(common->getFlagWork());
+                            common->_intfStat = INTF_ENDED;
+                            BlockPads(common->getFlagWork());
                         }
                         nextStep(ctrl);
                         return;
                     }
-                    case 1:
+                    case PHASE_WAIT:
                         break;
                     }
                     break;
@@ -757,36 +798,36 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
         }
         case STAGE_CLOSE:
             switch (common->getFlagWork()->get(ram->getRamNo())->_sysStat1) {
-            case 0:
+            case CLOSING_START:
                 switch (ctrl->_st0) {
                 case SAVE_DONE:
                 default:
-                    setStageStep(common->getFlagWork()->get(ram->getRamNo()), 1);
+                    setStageStep(common->getFlagWork()->get(ram->getRamNo()), CLOSING_WAIT);
                     break;
                 case SAVE_WAIT_PLAYERS:
                     comMdl->close(ram->getRamNo(), "j_chrselmesswin", "SQ_CLOSE", 1);
                     mesWin->requestClose();
                     degiStates->_statDataList->get(0)->requestConfirmClose();
-                    setStageStep(common->getFlagWork()->get(ram->getRamNo()), 2);
+                    setStageStep(common->getFlagWork()->get(ram->getRamNo()), CLOSING_WAIT_STATUS);
                     break;
                 }
                 comMdl->close(ram->getRamNo(), "j_chrselbase", "SQ_CLOSE", 1);
                 return;
-            case 1:
+            case CLOSING_WAIT:
                 if (comMdl->isCloseQueueEmpty() == 1) {
                     common->getFlagWork()->get(ram->getRamNo())->_isClose = true;
-                    setStageStep(common->getFlagWork()->get(ram->getRamNo()), 3);
+                    setStageStep(common->getFlagWork()->get(ram->getRamNo()), CLOSING_DONE);
                     return;
                 }
                 break;
-            case 2:
+            case CLOSING_WAIT_STATUS:
                 if (degiStates->_statDataList->get(0)->update() == 1 && comMdl->isCloseQueueEmpty() == 1) {
                     common->getFlagWork()->get(ram->getRamNo())->_isClose = true;
-                    setStageStep(common->getFlagWork()->get(ram->getRamNo()), 3);
+                    setStageStep(common->getFlagWork()->get(ram->getRamNo()), CLOSING_DONE);
                     return;
                 }
                 break;
-            case 3:
+            case CLOSING_DONE:
                 break;
             }
             break;
@@ -795,11 +836,11 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
             switch (selectWork->_sysStat1) {
             case SAVING_SHOW_AREA:
                 switch (selectWork->_sysStat2) {
-                case 0:
+                case PHASE_START:
                     dataSel->clearStatesFrom(0);
                     nextStageSubStep(selectWork);
                     return;
-                case 1:
+                case PHASE_WAIT:
                     if (dataSel->showSelectedStatus(0) == 1) {
                         nextStageStep(selectWork);
                         return;
@@ -808,6 +849,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 }
                 break;
             case SAVING_ASK:
+                /* asks whether to save into the area, or over what it holds */
                 switch (selectWork->_sysStat2) {
                 default:
                     if (common->getFlagWork()->get(ram->getRamNo())->_isCutConnect == true) {
@@ -815,7 +857,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         return;
                     }
                     switch (selectWork->_sysStat3) {
-                    case 0:
+                    case ASK_SAY:
                         if (!selectWork->_haveSaveData->_saveDataList->get(dataSel->_svDataSelPoint)->_isUse) {
                             mesWin->requestPrompt(TextId(ram, LOAD_MSG_ASK_SAVE_HERE));
                         } else {
@@ -823,13 +865,13 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         }
                         NextStageTick(selectWork);
                         return;
-                    case 1:
+                    case ASK_SAID:
                         if (mesWin->getIsCtrl() == 0) {
                             NextStageTick(selectWork);
                             return;
                         }
                         break;
-                    case 2:
+                    case ASK_QUESTION:
                         /* A bug of the original: the answers are the wrong way round. "Record over it." stands under the question for a
                          * free area, and "Save." under the one for an area with a Digimon */
                         if (selectWork->_haveSaveData->_saveDataList->get(dataSel->_svDataSelPoint)->_isUse == true) {
@@ -839,7 +881,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         }
                         NextStageTick(selectWork);
                         return;
-                    case 3:
+                    case ASK_ANSWER:
                         if (mesWin->getIsCtrl() == 0) {
                             nextStageSubStep(selectWork);
                             return;
@@ -847,13 +889,13 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         break;
                     }
                     break;
-                case 1:
+                case ASKED_CLOSE_STATUS:
                     switch (selectWork->_sysStat3) {
-                    case 0:
+                    case PHASE_START:
                         dataSel->clearStatesFrom(0);
                         NextStageTick(selectWork);
                         return;
-                    case 1:
+                    case PHASE_WAIT:
                         if (mesWin->getCurPoint() == 0) {
                             if (dataSel->closeStatusWindows(0) == 1) {
                                 nextStageSubStep(selectWork);
@@ -866,7 +908,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         break;
                     }
                     break;
-                case 2:
+                case ASKED_DECIDE:
                     switch (mesWin->getCurPoint()) {
                     case 0:
                         nextStageStep(selectWork);
@@ -877,13 +919,13 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         return;
                     }
                     break;
-                case 3:
+                case ASKED_GO_BACK:
                     switch (selectWork->_sysStat3) {
-                    case 0:
+                    case PHASE_START:
                         dataSel->clearStatesFrom(0);
                         NextStageTick(selectWork);
                         return;
-                    case 1:
+                    case PHASE_WAIT:
                         if (dataSel->openAreaCursor(0) == 1) {
                             setStage(selectWork, STAGE_CARD_DONE);
                             selectWork->_utilReturn = UTIL_OTHER_AREA;
@@ -895,16 +937,17 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 }
                 break;
             case SAVING_WRITE:
+                /* the slots open again to show the card; it is checked, then written */
                 switch (selectWork->_sysStat2) {
-                case 0:
+                case WRITE_OPEN_SLOTS:
                     switch (selectWork->_sysStat3) {
-                    case 0:
+                    case PHASE_START:
                         _system_->_isResetEnable = false;
                         selSlot->reset();
-                        setState(selSlot, 0);
+                        setState(selSlot, SELSLOT_OPEN);
                         NextStageTick(selectWork);
                         return;
-                    case 1:
+                    case PHASE_WAIT:
                         if (common->getMcUtilCtrl()->_slot->get(selSlot->_mcSelPoint)->_isConnect != 1) {
                             NextStageTick(selectWork);
                             return;
@@ -914,7 +957,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                             return;
                         }
                         break;
-                    case 2:
+                    case OPEN_CARD_GONE:
                         if (selSlot->open(-1) == 1) {
                             common->getMcUtilCtrl()->_result = MC_RESULT_NO_CARD;
                             _system_->_isResetEnable = true;
@@ -924,8 +967,8 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         break;
                     }
                     break;
-                case 1:
-                    switch (common->stepCheckMemoryCard(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, 3)) {
+                case WRITE_CHECK_CARD:
+                    switch (common->stepCheckMemoryCard(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, CARD_STEP_LEVEL)) {
                     case STEP_RUNNING:
                         break;
                     case STEP_DONE:
@@ -944,8 +987,8 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         }
                     }
                     break;
-                case 2:
-                    switch (common->stepWriteSaveData(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, dataSel->_svDataSelPoint, 3)) {
+                case WRITE_DATA:
+                    switch (common->stepWriteSaveData(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, dataSel->_svDataSelPoint, CARD_STEP_LEVEL)) {
                     case STEP_RUNNING:
                         break;
                     case STEP_DONE:
@@ -967,36 +1010,37 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 }
                 break;
             case SAVING_CLOSE:
+                /* back to the areas, with the new data shown; _sysStat3 keeps whether the card was pulled out meanwhile */
                 if (selectWork->_sysStat3 == 0 && common->getMcUtilCtrl()->_slot->get(selSlot->_mcSelPoint)->_isConnect != 1) {
                     selectWork->_sysStat3 = 1;
                 }
                 switch (selectWork->_sysStat2) {
-                case 0:
+                case CLOSE_SLOTS:
                     _system_->_isResetEnable = true;
-                    setState(selSlot, 2);
+                    setState(selSlot, SELSLOT_CLOSE);
                     nextStageSubStep(selectWork);
                     return;
-                case 1:
+                case CLOSE_WAIT_SLOTS:
                     if (selSlot->close() == 1) {
                         nextStageSubStep(selectWork);
                         return;
                     }
                     break;
-                case 2:
+                case CLOSE_OPEN_AREAS:
                     dataSel->clearStatesFrom(0);
                     nextStageSubStep(selectWork);
                     return;
-                case 3:
+                case CLOSE_WAIT_AREAS:
                     if (dataSel->openSlotSaveArea(0) == 1) {
                         nextStageSubStep(selectWork);
                         return;
                     }
                     break;
-                case 4:
+                case CLOSE_SHOW_PLAYERS:
                     dataSel->clearStatesFrom(0);
                     nextStageSubStep(selectWork);
                     return;
-                case 5:
+                case CLOSE_WAIT_PLAYERS:
                     if (dataSel->showAccessPlayers(0) == 1) {
                         if (selectWork->_sysStat3 == 0) {
                             setStage(selectWork, STAGE_CARD_DONE);
@@ -1010,12 +1054,13 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 }
                 break;
             case SAVING_CARD_GONE:
+                /* the data was still saved */
                 switch (selectWork->_sysStat3) {
-                case 0:
+                case ASK_SAY:
                     mesWin->requestPrompt(TextId(ram, LOAD_MSG_SAVED));
                     NextStageTick(selectWork);
                     return;
-                case 1:
+                case ASK_SAID:
                     if (mesWin->getIsCtrl() == 0) {
                         setStageStep(selectWork, SAVING_ABORT);
                         return;
@@ -1024,13 +1069,14 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 }
                 break;
             case SAVING_ABORT:
+                /* the card is gone: closes everything of it */
                 switch (selectWork->_sysStat2) {
-                case 0:
+                case PHASE_START:
                     mesWin->cancel();
                     nextStageSubStep(selectWork);
                     dataSel->clearStatesFrom(0);
                     return;
-                case 1:
+                case PHASE_WAIT:
                     if (dataSel->closeAll(0) == 1) {
                         setStage(selectWork, STAGE_CARD_DONE);
                         selectWork->_utilReturn = UTIL_CARD_GONE;
@@ -1046,7 +1092,8 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
             beNDMWLoadSavePlWork *cardWork = common->getFlagWork()->get(ram->getRamNo());
             switch (cardWork->_sysStat1) {
             case CARD_STEP_CHECK:
-                switch (common->stepCheckMemoryCard(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, 3)) {
+                /* can the card be used? */
+                switch (common->stepCheckMemoryCard(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, CARD_STEP_LEVEL)) {
                 case STEP_RUNNING:
                     break;
                 case STEP_DONE:
@@ -1097,7 +1144,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     questionText = TextId(ram, CARD_MSG_XBOX + CARD_MSG_CREATE_CHOICE);
                     break;
                 }
-                switch (common->stepNoticeQuestion(ram->getRamNo(), mesWin, noticeText, questionText, 0, 3)) {
+                switch (common->stepNoticeQuestion(ram->getRamNo(), mesWin, noticeText, questionText, 0, CARD_STEP_LEVEL)) {
                 case STEP_RUNNING:
                     break;
                 case STEP_DONE:
@@ -1111,12 +1158,12 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 break;
             case CARD_STEP_CREATE:
                 switch (cardWork->_sysStat2) {
-                case 0:
+                case PHASE_START:
                     _system_->_isResetEnable = false;
                     nextStageSubStep(cardWork);
                     return;
-                case 1: {
-                    int result = common->stepCreateSaveFile(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, 3);
+                case PHASE_WAIT: {
+                    int result = common->stepCreateSaveFile(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, CARD_STEP_LEVEL);
                     switch (result) {
                     case STEP_RUNNING:
                         break;
@@ -1138,7 +1185,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         case MC_RESULT_DAMAGED:
                         case MC_RESULT_NOT_READY:
                         case MC_RESULT_BROKEN:
-                        case 11:
+                        case MC_RESULT_UNUSED:
                         case MC_RESULT_NO_CARD:
                         default:
                             cardError(cardWork, true);
@@ -1178,7 +1225,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     questionText = TextId(ram, CARD_MSG_XBOX + CARD_MSG_FORMAT_CHOICE);
                     break;
                 }
-                switch (common->stepNoticeQuestion(ram->getRamNo(), mesWin, noticeText, questionText, 1, 3)) {
+                switch (common->stepNoticeQuestion(ram->getRamNo(), mesWin, noticeText, questionText, 1, CARD_STEP_LEVEL)) {
                 case STEP_RUNNING:
                     break;
                 case STEP_DONE:
@@ -1192,13 +1239,13 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 break;
             case CARD_STEP_FORMAT:
                 switch (cardWork->_sysStat2) {
-                case 0:
+                case PHASE_START:
                     mesWin->requestMessage(cardMessage(ram, common->_kindHard, CARD_MSG_FORMATTING));
                     _system_->_isResetEnable = false;
                     nextStageSubStep(cardWork);
                     return;
-                case 1: {
-                    int result = common->stepFormatMemoryCard(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, 3);
+                case PHASE_WAIT: {
+                    int result = common->stepFormatMemoryCard(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, CARD_STEP_LEVEL);
                     switch (result) {
                     case STEP_RUNNING:
                         break;
@@ -1219,7 +1266,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         case MC_RESULT_BROKEN:
                         case MC_RESULT_NO_SPACE:
                         case MC_RESULT_TOO_MANY_FILES:
-                        case 11:
+                        case MC_RESULT_UNUSED:
                         default:
                             cardWork->_utilReturn = UTIL_CARD_GONE;
                             cardError(cardWork, false);
@@ -1236,6 +1283,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 }
                 break;
             case CARD_STEP_ATTACH: {
+                /* another player may have read this card already: they share one copy of its data */
                 beNDMWLoadSlotPlayer *slotPlayer = 0;
                 for (int slot = 0; slot < common->getSlotSaveData()->getCount(); slot++) {
                     beNDMWLoadSlotPlayer *candidate = common->_slotSaveData->get(slot);
@@ -1259,7 +1307,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 break;
             }
             case CARD_STEP_READ:
-                switch (common->stepReadMedia(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, 3)) {
+                switch (common->stepReadMedia(ram->getRamNo(), mesWin, selSlot->_mcSelPoint, CARD_STEP_LEVEL)) {
                 case STEP_RUNNING:
                     break;
                 case STEP_DONE:
@@ -1283,7 +1331,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     case MC_RESULT_NOT_FOUND:
                     case MC_RESULT_DAMAGED:
                     case MC_RESULT_NOT_READY:
-                    case 11:
+                    case MC_RESULT_UNUSED:
                     case MC_RESULT_NO_CARD:
                     default:
                         cardError(cardWork, false);
@@ -1294,6 +1342,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 }
                 break;
             case CARD_STEP_ASK_REPLACE:
+                /* the game data is damaged: replace it by four empty areas? */
                 if (common->getMcUtilCtrl()->_slot->get(selSlot->_mcSelPoint)->_isConnect != 1) {
                     mesWin->cancel();
                     setStage(cardWork, STAGE_CARD_DONE);
@@ -1301,31 +1350,31 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                     return;
                 }
                 switch (cardWork->_sysStat2) {
-                case 0:
+                case REPLACE_SAY_CORRUPTED:
                     mesWin->requestPrompt(cardMessage(ram, common->_kindHard, CARD_MSG_FILE_CORRUPTED));
                     nextStageSubStep(cardWork);
                     return;
-                case 1:
+                case REPLACE_CORRUPTED_READ:
                     if (mesWin->getIsCtrl() == 0) {
                         nextStageSubStep(cardWork);
                         return;
                     }
                     break;
-                case 2:
+                case REPLACE_SAY_ASK:
                     mesWin->requestPrompt(cardMessage(ram, common->_kindHard, CARD_MSG_ASK_REPLACE_FILE));
                     nextStageSubStep(cardWork);
                     return;
-                case 3:
+                case REPLACE_ASK_READ:
                     if (mesWin->getIsCtrl() == 0) {
                         nextStageSubStep(cardWork);
                         return;
                     }
                     break;
-                case 4:
+                case REPLACE_QUESTION:
                     mesWin->requestQuestion(cardMessage(ram, common->_kindHard, CARD_MSG_REPLACE_CHOICE), 0);
                     nextStageSubStep(cardWork);
                     return;
-                case 5:
+                case REPLACE_ANSWER:
                     if (mesWin->getIsCtrl() == 0) {
                         switch (mesWin->getCurPoint()) {
                         case 0:
@@ -1338,7 +1387,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         }
                     }
                     break;
-                case 6: {
+                case REPLACE_WITH_EMPTY: {
                     {
                     igMemoryPool *pool = choosePool(kIGMemoryPoolHandleUser1, getMemoryPool());
                     igSmartPointer<beNDMWLoadSlotPlayer> newSlotPlayer = beNDMWLoadSlotPlayer::_instantiateRefFromPool(pool);
@@ -1375,7 +1424,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
             switch (errorWork->_sysStat1) {
             case 0:
             switch (errorWork->_sysStat2) {
-            case 0: {
+            case PHASE_START: {
                 beNDMWMcUtilCtrl *mcUtil = common->getMcUtilCtrl();
                 if (mcUtil->_isFormatRun == 1) {
                     if (mcUtil->_result == MC_RESULT_NO_CARD) {
@@ -1419,7 +1468,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                         mesWin->requestPrompt(cardMessage(ram, common->_kindHard, CARD_MSG_NO_GAME_DATA));
                         break;
                     case MC_RESULT_UNUSABLE:
-                    case 11:
+                    case MC_RESULT_UNUSED:
                     default:
                         mesWin->requestPrompt(errorMessage(ram, common->_kindHard, CARD_MSG_WRITE_FAILED));
                         break;
@@ -1433,7 +1482,7 @@ void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
                 nextStageSubStep(errorWork);
                 return;
             }
-            case 1:
+            case PHASE_WAIT:
                 if (mesWin->getIsCtrl() == 0) {
                     errorWork->_utilReturn = UTIL_GIVEN_UP;
                     setStage(errorWork, STAGE_CARD_DONE);
@@ -1469,6 +1518,10 @@ void beNDMWSaveIntf::onAddRam(beBaseInfoRam *ram) {
     _messenger->registerReceiver(ram, "SAVEINTF", 0, ram->_ramNo);
 }
 
+/* GENERATE builds one player's screen, once: his control record, the record all four share, and the parts of the screen (texts,
+ * models, message window, card slots, two status windows, the choice of an area), each with the parts it needs. LINKCOMMON
+ * hands over a shared record, ISENTRY and ISRDY count the players who take part and those who are ready, ONCTRL and OFFCTRL
+ * switch his pad, and SETSELECT_DATA at the end takes a player out of the game who has left. */
 bool beNDMWSaveIntf::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
     unsigned int command = _messenger->resolveEnumValue(getMessageMetaEnum(), message->_message);
     if (command == GENERATE) {

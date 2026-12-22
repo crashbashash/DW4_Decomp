@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 8 bytes */
+/* Defaults as the attribute's own class has them, for a traversal without a visual context. 8 bytes. */
 class igGenericAttrDefaultManager : public igAttrDefaultManager {
 public:
     IG_OBJECT_DEFINE(igGenericAttrDefaultManager)

@@ -21,6 +21,9 @@ p2StateCacheEntry *p2StateCache[P2_STATE_CACHE_BUCKETS];
 p2StateCacheEntry *p2CurrentStateCacheEntry;
 p2StateCacheEntry *p2FreeStateCacheEntries;
 
+/* A word of p2StaleStateBuckets has bits for 64 buckets. */
+#define P2_BUCKETS_PER_WORD_LOG2 6
+
 /* A bit for each bucket whose entries are to be marked stale before they are looked at again. */
 long long p2StaleStateBuckets[P2_STATE_CACHE_BUCKETS / 64];
 int p2VifOffset;
@@ -67,6 +70,32 @@ static inline int p2StateCacheBucket(unsigned int programFlags) {
     return bucket;
 }
 
+/* The first bit of each field in a state's key.
+ * A bug of the original: the generation of texture coordinates shares a bit with the texture function, so with a function
+ * whose lowest bit is set, settings that differ in that bit only make the same key. */
+enum {
+    P2_KEY_PRIMITIVE = 0,               /* in the first half */
+    P2_KEY_TEXGEN = 3,
+    P2_KEY_TEXTURE_FUNCTION = 4,
+    P2_KEY_FOG = 6,
+    P2_KEY_SPRITE = 8,
+    P2_KEY_POLYGON_MODE = 15,
+    P2_KEY_VU0_PROGRAM = 17,
+    P2_KEY_BLEND_WEIGHTS = 21,
+    P2_KEY_BLEND_MATRICES = 23,
+    P2_KEY_VERTEX_FORMAT = 31,
+    P2_KEY_COLOUR_SCALE = 37,
+    P2_KEY_POINT_LIGHTS = 0,            /* in the second half */
+    P2_KEY_COLOUR_MATERIAL = 4,
+    P2_KEY_LIGHT_VARIANT = 7,
+    P2_KEY_LIGHTS = 27
+};
+#define P2_KEY_FIELD(value, bits, first) ((long long)((value) & ((1 << (bits)) - 1)) << (first))
+
+/* What a sprite's field has beside the size mode. */
+#define P2_SPRITES_TURNED 8
+#define P2_SPRITES_WITHOUT_LIFETIME 16
+
 /* Packs what the VU1 programs depend on besides the capabilities into the two halves of a key: the draw
  * state into the first, the lights into the second. */
 static inline void p2MakeStateKey(long long *key) {
@@ -78,42 +107,43 @@ static inline void p2MakeStateKey(long long *key) {
     int arrayFormat = (flags >> P2_CAP_ARRAY_FORMAT) & 1;
     int lighting = (flags >> P2_CAP_LIGHTING) & 1;
     int vertexBlend = (flags >> P2_CAP_VERTEX_BLEND) & 1;
-    key[0] = (long long)(p2PolygonMode & 3) << 15;
-    key[0] |= (long long)(p2CurrentPrimitive & 0xF);
-    key[0] |= (long long)(p2ColorScalerState & 3) << 37;
+    key[0] = P2_KEY_FIELD(p2PolygonMode, 2, P2_KEY_POLYGON_MODE);
+    key[0] |= P2_KEY_FIELD(p2CurrentPrimitive, 4, P2_KEY_PRIMITIVE);
+    key[0] |= P2_KEY_FIELD(p2ColorScalerState, 2, P2_KEY_COLOUR_SCALE);
     if (textured) {
-        key[0] |= (long long)(p2TextureFunction[0] & 3) << 4;
+        key[0] |= P2_KEY_FIELD(p2TextureFunction[0], 2, P2_KEY_TEXTURE_FUNCTION);
         if (texgen) {
-            key[0] |= (long long)((p2TexgenMode[0] | p2TexgenMode[1] << 1) & 3) << 3;
+            key[0] |= P2_KEY_FIELD(p2TexgenMode[0] | p2TexgenMode[1] << 1, 2, P2_KEY_TEXGEN);
         }
     }
     if (fog) {
-        key[0] |= (long long)(p2FogMode & 3) << 6;
+        key[0] |= P2_KEY_FIELD(p2FogMode, 2, P2_KEY_FOG);
     }
     if (sprite) {
         bool counted = p2CurrentParticleFormat != 0 && p2CurrentParticleFormat->lifetimeCount > 0;
 
-        key[0] |= (long long)((p2SpriteSizeMode | (p2SpriteRotations == 0 ? 0 : 8) | (counted ? 0 : 16)) & 0x1F) << 8;
+        key[0] |= P2_KEY_FIELD(p2SpriteSizeMode | (p2SpriteRotations == 0 ? 0 : P2_SPRITES_TURNED) |
+                                   (counted ? 0 : P2_SPRITES_WITHOUT_LIFETIME), 5, P2_KEY_SPRITE);
     }
     if (arrayFormat) {
-        key[0] |= (long long)(p2Vu0Program & 0xF) << 17;
+        key[0] |= P2_KEY_FIELD(p2Vu0Program, 4, P2_KEY_VU0_PROGRAM);
     }
     if (lighting) {
         long long *lights = &key[1];
 
-        *lights = (long long)(p2LightingVariantKey & 0xFFFFF) << 7;
-        *lights |= (long long)(p2GetActiveLightCount() & 0xF) << 27;
-        *lights |= (long long)(p2GetActivePointLightCount() & 0xF);
-        *lights |= (long long)(p2LightingMode & 7) << 4;
+        *lights = P2_KEY_FIELD(p2LightingVariantKey, 20, P2_KEY_LIGHT_VARIANT);
+        *lights |= P2_KEY_FIELD(p2GetActiveLightCount(), 4, P2_KEY_LIGHTS);
+        *lights |= P2_KEY_FIELD(p2GetActivePointLightCount(), 4, P2_KEY_POINT_LIGHTS);
+        *lights |= P2_KEY_FIELD(p2LightingMode, 3, P2_KEY_COLOUR_MATERIAL);
     } else {
         key[1] = 0;
     }
     if (vertexBlend) {
-        key[0] |= (long long)(p2BlendMatrixCount & 0xFF) << 23;
-        key[0] |= (long long)(p2BlendWeightCount & 3) << 21;
+        key[0] |= P2_KEY_FIELD(p2BlendMatrixCount, 8, P2_KEY_BLEND_MATRICES);
+        key[0] |= P2_KEY_FIELD(p2BlendWeightCount, 2, P2_KEY_BLEND_WEIGHTS);
     }
     if ((p2VertexFormat & P2_FORMAT_RECORDING) || arrayFormat) {
-        key[0] |= (long long)(p2VertexFormat & 0x3F) << 31;
+        key[0] |= P2_KEY_FIELD(p2VertexFormat, 6, P2_KEY_VERTEX_FORMAT);
     }
 }
 
@@ -153,8 +183,8 @@ enum p2StateCacheState p2LookupStateCacheEntry(void) {
     bucket = p2StateCacheBucket(flags);
     p2MakeStateKey((long long *)&key);
     entry = p2StateCache[bucket];
-    staleBuckets = &p2StaleStateBuckets[bucket >> 6];
-    bucketBit = (long long)1 << (bucket & 0x3F);
+    staleBuckets = &p2StaleStateBuckets[bucket >> P2_BUCKETS_PER_WORD_LOG2];
+    bucketBit = (long long)1 << (bucket & ((1 << P2_BUCKETS_PER_WORD_LOG2) - 1));
     /* p2InvalidateStateCache only marks the buckets; the entries get it here, when they are needed. */
     if (bucketBit & *staleBuckets) {
         for (staleEntry = entry; staleEntry != 0; staleEntry = staleEntry->next) {
@@ -196,7 +226,7 @@ enum p2StateCacheState p2LookupStateCacheEntry(void) {
                     p2FunctionTableSizes[0] = entry->functionTableSizes[0];
                     p2FunctionTableSizes[1] = entry->functionTableSizes[1];
                     p2FunctionTableSizes[2] = entry->functionTableSizes[2];
-                    for (int i = 0; i < 2; i++) {
+                    for (int i = 0; i < P2_STATE_GIF_TAGS; i++) {
                         p2SentGifTags[i].quad = entry->gifTags[i];
                     }
                     if (multipass) {
@@ -219,13 +249,13 @@ enum p2StateCacheState p2LookupStateCacheEntry(void) {
             if (p2VuBuffers.lighting != entry->vuBuffers[P2_VU_BUFFER_LIGHTING]) {
                 p2DirtyFlags |= P2_DIRTY_LIGHTS;
             }
-            for (i = 0; i < 3; i++) {
+            for (i = 0; i < P2_STATE_LAYOUT_QWC; i++) {
                 ((long long *)&p2VuBuffers)[i] = ((long long *)entry->vuBuffers)[i];
             }
             packet = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-            p2StateCacheTag.qwc = 3;
+            p2StateCacheTag.qwc = P2_STATE_LAYOUT_QWC;
             (packet++)->tag = p2StateCacheTag;
-            for (i = 0; i < 3; i++) {
+            for (i = 0; i < P2_STATE_LAYOUT_QWC; i++) {
                 (packet++)->quad = entry->vuBufferLayout[i];
             }
             /* the same double buffer: no wait for the GIF, and no VIF OFFSET, which would restart it */
@@ -237,24 +267,24 @@ enum p2StateCacheState p2LookupStateCacheEntry(void) {
             p2VifOffset = entry->vuBuffers[P2_VU_BUFFER_OFFSET];
             /* the programs' addresses and the GIF tags, or only the tags, as the addresses are not known */
             if (result == P2_STATE_CACHE_SENT) {
-                p2StateCacheTag.qwc = entry->functionTablesQwc + 4;
+                p2StateCacheTag.qwc = entry->functionTablesQwc + P2_STATE_TABLES_HEAD_QWC;
                 (packet++)->tag = p2StateCacheTag;
-                for (i = 0; i < entry->functionTablesQwc + 4; i++) {
+                for (i = 0; i < entry->functionTablesQwc + P2_STATE_TABLES_HEAD_QWC; i++) {
                     (packet++)->quad = (&entry->lightingFunctionsCode)[i];
                 }
                 if (multipass) {
-                    p2StateCacheTag.qwc = entry->extraPassCount + 3;
+                    p2StateCacheTag.qwc = entry->extraPassCount + P2_PASS_SETUP_QWC;
                     (packet++)->tag = p2StateCacheTag;
-                    for (unsigned int i = 0; i < entry->extraPassCount + 3; i++) {
+                    for (unsigned int i = 0; i < entry->extraPassCount + P2_PASS_SETUP_QWC; i++) {
                         (packet++)->quad = entry->packet[i];
                     }
                 }
             } else if (entry->spriteBits != p2VuProgramSpriteBits || multipass) {
                 p2DirtyFlags &= ~P2_DIRTY_GIF_TAGS;
                 p2VuProgramSpriteBits = entry->spriteBits;
-                p2StateCacheTag.qwc = 2;
+                p2StateCacheTag.qwc = P2_STATE_GIF_TAGS;
                 (packet++)->tag = p2StateCacheTag;
-                for (i = 0; i < 2; i++) {
+                for (i = 0; i < P2_STATE_GIF_TAGS; i++) {
                     (packet++)->quad = entry->gifTags[i];
                 }
             }
@@ -278,6 +308,9 @@ enum p2StateCacheState p2LookupStateCacheEntry(void) {
     return result;
 }
 
+/* Keeps what was just sent for the current drawing state, so that p2LookupStateCacheEntry finds it the next time. After a
+ * miss the state gets a new entry in its bucket. An entry that is new gets all of it, one that was stale only the packets,
+ * as they are what had changed: where the programs are. */
 void p2StoreStateCacheEntry(void) {
     int multipass = (p2GetProgramFlags() >> P2_CAP_MULTIPASS) & 1;
     int i;
@@ -323,7 +356,7 @@ void p2StoreStateCacheEntry(void) {
             p2CurrentStateCacheEntry->functionTableSizes[0] = p2FunctionTableSizes[0];
             p2CurrentStateCacheEntry->functionTableSizes[1] = p2FunctionTableSizes[1];
             p2CurrentStateCacheEntry->functionTableSizes[2] = p2FunctionTableSizes[2];
-            for (i = 0; i < 2; i++) {
+            for (i = 0; i < P2_STATE_GIF_TAGS; i++) {
                 p2CurrentStateCacheEntry->gifTags[i] = p2SentGifTags[i].quad;
             }
             unsigned int flags = p2GetProgramFlags();
@@ -372,16 +405,16 @@ void p2StoreStateCacheEntry(void) {
                 char *ownsPacket = &p2CurrentStateCacheEntry->ownsPacket;
 
                 *ownsPacket = 0;
-                if (p2StateCachePacketArena == 0 || room < p2ExtraPassCount + 3) {
+                if (p2StateCachePacketArena == 0 || room < p2ExtraPassCount + P2_PASS_SETUP_QWC) {
                     p2GrowPool(P2_POOL_MULTIPASS, &p2StateCachePacketArena);
                     p2StateCachePacketsUsed = 0;
                     *ownsPacket = 1;
                 }
                 __int128 *packet = p2StateCachePacketArena + p2StateCachePacketsUsed;
-                p2StateCachePacketsUsed += p2ExtraPassCount + 3;
+                p2StateCachePacketsUsed += p2ExtraPassCount + P2_PASS_SETUP_QWC;
                 p2CurrentStateCacheEntry->packet = packet;
             }
-            for (int i = 0; i < p2ExtraPassCount + 3; i++) {
+            for (int i = 0; i < p2ExtraPassCount + P2_PASS_SETUP_QWC; i++) {
                 p2CurrentStateCacheEntry->packet[i] = p2SentPassSetup[i];
             }
         } else {

@@ -43,10 +43,10 @@ extern igAttr *g_depthOfFieldBlurAttr1;
 extern igAttr *g_depthOfFieldBlurAttr2;
 extern igAttr *g_depthOfFieldFixedFunctionAttr;
 extern igAttr *g_depthOfFieldPixelShaderAttr;
-extern igAttr *g_depthOfFieldNearPassAttr0;
+extern igAttr *g_depthOfFieldBlurPassAttr0;
 extern igAttr *g_depthOfFieldBlurAttr3;
-extern igAttr *g_depthOfFieldNearPassAttr1;
-extern igAttr *g_depthOfFieldNearPassAttr2;
+extern igAttr *g_depthOfFieldBlurPassAttr1;
+extern igAttr *g_depthOfFieldBlurPassAttr2;
 extern igAttr *g_depthOfFieldBlurAttr4;
 /* Whether isSupported has still to be asked, and its answer. */
 extern bool g_depthOfFieldCheckSupport;

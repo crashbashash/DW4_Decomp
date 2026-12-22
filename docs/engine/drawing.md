@@ -20,7 +20,7 @@ A scene is a graph of nodes (`igNode`). A stage's file brings one, and the manag
 | `igAttrSet` | sets the state for everything below it: texture, colour, blending, light |
 | `igGeometry` | a mesh |
 | `igLightSet`, `igLightStateSet` | lights, and which of them are on below |
-| `igActor`, `igSkin`, `igBlendMatrixSelect` | a figure with bones |
+| `igActor`, `igBlendMatrixSelect` | a figure with bones. Its skins (`igSkin`) are no nodes; each holds the nodes with its meshes |
 | `igPlanarShadowShader`, `igProjectiveShadowShader`, `igEnvironmentMapShader2` | draw what is below them in several passes |
 
 The game has node classes of its own for what needs a function each frame, such as `beModelCtrlNode2` for a model and `beMeterCtrlNode` for a row of digits. Each gives the traversal its own function.

@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 76 bytes */
+/* A way to move the camera. 76 bytes. */
 class igViewMode : public igView {
 public:
     igMatrix44f _inverseMatrix;                    /* +12 */

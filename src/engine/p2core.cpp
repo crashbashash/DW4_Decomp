@@ -34,7 +34,6 @@
 #include "dw4/p2/p2viewport.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/p2/p2texture.h"
-#include "dw4/p2/p2viewport.h"
 #include "dw4/sony/libgraph.h"
 
 #define P2_COMPONENT_COUNT 5
@@ -66,6 +65,9 @@ enum {
 #define P2_SCREEN_Y_PAL_512 72
 #define P2_SCREEN_LINE_CLOCKS 2560
 
+/* The bias of the mipmap level: -5, with 4 fraction bits, in 12 bits. */
+#define P2_MIPMAP_BIAS 0xFB0
+
 /* SCANMSK: the lines that are not drawn. */
 #define P2_SCANMSK_EVEN 2
 #define P2_SCANMSK_ODD 3
@@ -75,7 +77,6 @@ enum {
 
 /* A page of the GS's memory holds 64 x 32 pixels of 24 or 32 bits or 64 x 64 of 16 bits; texture addresses count 64
  * words. */
-#define P2_GS_PAGE_PIXELS 64
 #define P2_GS_PAGE_LINES 32
 #define P2_GS_PAGE_LINES_16 64
 #define P2_GS_PAGE_WORDS_LOG2 11
@@ -155,6 +156,8 @@ p2DmaTag p2BlendMatrixUploadTag = { 1, 0, 0, P2_DMA_TAG_CNT };
 p2VifCode p2BlendMatrixUploadUnpack = { 0, 0, P2_VIF_UNPACK_V4 };
 p2VifCode p2BlendMatrixUploadFlushe = { 0, 0, P2_VIF_FLUSHE };
 
+#define P2_COUNT_OF(array) (sizeof(array) / sizeof((array)[0]))
+
 int p2ClearRegisters[8] = {
     P2_GS_SCISSOR_1, P2_GS_PRIM, P2_GS_PRMODE, P2_GS_TEST_1, P2_GS_FRAME_1, P2_GS_ZBUF_1,
     P2_GS_RGBAQ, P2_GS_XYOFFSET_1
@@ -167,7 +170,7 @@ int p2ClearDrawBufferRegisters[10] = {
 
 int p2ClearSpriteRegisters[2] = { P2_GS_XYZ3, P2_GS_XYZ2 };
 
-/* The built-in program list: a line for each program of the VU1 microcode, `name;key;list value;flags;;;;shared;`
+/* The built-in program list: a line for each program of the VU1 microcode, `name;key;list value;flags;;;;shared`
  * with '.' for the newline. `key` is the program's feature mask and the high half of `flags` its slot among the
  * programs of that mask (renderState.cpp's variant tables); the low half are p2VuProgram's flags. A line that
  * names a shared program is another name for that program's code. p2InitVuPrograms splits the list where it stands. */
@@ -557,7 +560,7 @@ void p2SetCapability(int capability, int on) {
         p2DepthTestEnabled[p2CurrentProgram] = on;
         p2UpdateDepthTest();
         break;
-    case P2_CAP_TEXTURE:
+    case P2_CAP_TEXTURE: {
         if (p2CurrentProgram == 0) {
             p2CurrentGsRegisters->prmode.field.tme = on;
             p2DirtyFlags |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_VERTEX_FORMAT | P2_DIRTY_GS_REGISTERS;
@@ -570,6 +573,7 @@ void p2SetCapability(int capability, int on) {
             p2CurrentPassState.texture.enabled &= ~bit;
         }
         break;
+    }
     case P2_CAP_ALPHA_BLEND:
         p2CurrentGsRegisters->prmode.field.abe = on;
         p2MarkGsRegisters(P2_GS_BIT(P2_GS_PRMODE));
@@ -719,34 +723,37 @@ void p2SetDepthFunction(int function, int writeDisabled) {
     p2UpdateDepthTest();
 }
 
-/* Sets the GS blend equation of the current program, (A - B) * C >> 7 + D, and keeps it packed
- * as the program's ALPHA image. */
+/* Writes the blend equation to ALPHA of one drawing context. */
+static inline void p2SetAlphaRegister(int context, int a, int b, int c, int d, int fix) {
+    p2CurrentGsRegisters->alpha[context].field.a = a;
+    p2CurrentGsRegisters->alpha[context].field.b = b;
+    p2CurrentGsRegisters->alpha[context].field.c = c;
+    p2CurrentGsRegisters->alpha[context].field.d = d;
+    p2CurrentGsRegisters->alpha[context].field.fix = fix;
+}
+
+/* Sets how the current program's pixels are mixed with the frame: (A - B) * C / 128 + D. a, b and d choose the source's
+ * colour, the frame's or 0, c the source's alpha, the frame's or `fix`. The pass state keeps the five in 16 bits. */
 void p2SetBlendEquation(int a, int b, int c, int d, int fix) {
     ((unsigned short *)p2CurrentPassState.blendEquations)[p2CurrentProgram] = a | (b << 2) | (c << 4) | (d << 6) | (fix << 8);
     if (p2CurrentProgram == 0) {
-        p2CurrentGsRegisters->alpha[0].field.a = a;
-        p2CurrentGsRegisters->alpha[0].field.b = b;
-        p2CurrentGsRegisters->alpha[0].field.c = c;
-        p2CurrentGsRegisters->alpha[0].field.d = d;
-        p2CurrentGsRegisters->alpha[0].field.fix = fix;
+        p2SetAlphaRegister(0, a, b, c, d, fix);
         p2MarkGsRegisters(P2_GS_BIT(P2_GS_ALPHA_1));
     } else {
-        p2CurrentGsRegisters->alpha[1].field.a = a;
-        p2CurrentGsRegisters->alpha[1].field.b = b;
-        p2CurrentGsRegisters->alpha[1].field.c = c;
-        p2CurrentGsRegisters->alpha[1].field.d = d;
-        p2CurrentGsRegisters->alpha[1].field.fix = fix;
+        p2SetAlphaRegister(1, a, b, c, d, fix);
         p2MarkGsRegisters(P2_GS_BIT(P2_GS_ALPHA_2));
     }
 }
 
+/* Sets whether the GS sets the highest bit of every alpha it writes into the frame (its FBA register). With more passes
+ * than one the first program's setting counts for the second context too, in which they are drawn. */
 void p2SetFrameBufferAlpha(int on) {
     if (p2CurrentProgram == 0) {
-        int value = on;
-        p2CurrentGsRegisters->fba[0].field.on = value;
+        int allPasses = on;
+        p2CurrentGsRegisters->fba[0].field.on = allPasses;
         p2MarkGsRegisters(P2_GS_BIT(P2_GS_FBA_1));
         if (p2ExtraPassCount != 0) {
-            p2CurrentGsRegisters->fba[1].field.on = value;
+            p2CurrentGsRegisters->fba[1].field.on = allPasses;
             p2MarkGsRegisters(P2_GS_BIT(P2_GS_FBA_2));
         }
     } else {
@@ -826,11 +833,12 @@ void p2SetFog(int mode, int unused, float start, float end, float density, float
         p2DirtyFlags |= P2_DIRTY_FUNCTION_TABLES;
     }
     switch (mode) {
-    case P2_FOG_LINEAR:
+    case P2_FOG_LINEAR: {
         float scale = -255.0f / (end - start);
         p2Fog.scale = scale;
         p2Fog.offset = 255.0f - scale * start;
         break;
+    }
     case P2_FOG_EXP:
     case P2_FOG_EXP2:
         p2Fog.scale = density;
@@ -872,8 +880,16 @@ int p2SetColorScaler(int state, const float *value) {
     return 1;
 }
 
-/* Sets the scissor rectangle in GL terms (origin at the bottom left) for the current program's
- * context, clamped to the buffer drawn into. In field rendering the buffer is half height. */
+static inline void p2SetScissorRegister(int context, int left, int top, int right, int bottom) {
+    p2CurrentGsRegisters->scissor[context].field.scay1 = bottom;
+    p2CurrentGsRegisters->scissor[context].field.scay0 = top;
+    p2CurrentGsRegisters->scissor[context].field.scax1 = right;
+    p2CurrentGsRegisters->scissor[context].field.scax0 = left;
+}
+
+/* Sets the scissor rectangle for the current program's context, with y counted from the bottom of the buffer drawn into, as
+ * in GL. Edges below 0 are cut to 0 and the right edge to the display's width, also when a texture is drawn into; the
+ * bottom edge is not cut. In field rendering the buffer is half height. */
 void p2SetScissor(int x, int y, int width, int height) {
     int top;
     int right;
@@ -902,23 +918,14 @@ void p2SetScissor(int x, int y, int width, int height) {
         right = limit - 1;
     }
     if (p2CurrentProgram == 0) {
-        p2CurrentGsRegisters->scissor[0].field.scay1 = bottom;
-        p2CurrentGsRegisters->scissor[0].field.scay0 = top;
-        p2CurrentGsRegisters->scissor[0].field.scax1 = right;
-        p2CurrentGsRegisters->scissor[0].field.scax0 = x;
+        p2SetScissorRegister(0, x, top, right, bottom);
         p2MarkGsRegisters(P2_GS_BIT(P2_GS_SCISSOR_1));
         if (p2ExtraPassCount != 0) {
-            p2CurrentGsRegisters->scissor[1].field.scay1 = bottom;
-            p2CurrentGsRegisters->scissor[1].field.scay0 = top;
-            p2CurrentGsRegisters->scissor[1].field.scax1 = right;
-            p2CurrentGsRegisters->scissor[1].field.scax0 = x;
+            p2SetScissorRegister(1, x, top, right, bottom);
             p2MarkGsRegisters(P2_GS_BIT(P2_GS_SCISSOR_2));
         }
     } else {
-        p2CurrentGsRegisters->scissor[1].field.scay1 = bottom;
-        p2CurrentGsRegisters->scissor[1].field.scay0 = top;
-        p2CurrentGsRegisters->scissor[1].field.scax1 = right;
-        p2CurrentGsRegisters->scissor[1].field.scax0 = x;
+        p2SetScissorRegister(1, x, top, right, bottom);
         p2MarkGsRegisters(P2_GS_BIT(P2_GS_SCISSOR_2));
     }
 }
@@ -936,7 +943,7 @@ void p2SetSoftwareBlendSource(const float *positions, const float *matrices, con
 /* The software blend's five forms. Each moves count packed three-float positions:
  *     out = the sum over the weights of weight * (position * matrix)
  *     position * matrix = x * row0 + y * row1 + z * row2 + row3
- * vf17 is the position, vf20 the weights, vf30 the result. The matrices are on 16 bytes; positions and weights are read
+ * but the form for one weight leaves the weight out. vf17 is the position, vf20 the weights, vf30 the result. The matrices are on 16 bytes; positions and weights are read
  * from any address (mtsab, two lq, qfsrv), and out is written a word at a time (prot3w brings the next one down). */
 
 /* Any number of weights per vertex, one indexed matrix per weight: vf1 to vf4 the matrix, vf8.x its weight, vf9 the
@@ -1290,7 +1297,9 @@ typedef struct p2BlendMatrix {
     unsigned __int128 row[4];
 } p2BlendMatrix;
 
-/* Sends the current blend matrices to VU1 when the program blends vertices and they changed. */
+/* Sends the current blend matrices to VU1 when the program blends vertices and they changed: one packet, with a quadword of
+ * VIF codes in front of every 64 matrices, as one UNPACK takes no more. The packet needs room for the DMA tag and the
+ * codes of two such parts beside the matrices. */
 void p2UploadBlendMatrices(void) {
     unsigned int flags = p2ProgramFlags[p2CurrentProgram];
     p2BlendMatrix *dest;
@@ -1305,7 +1314,7 @@ void p2UploadBlendMatrices(void) {
         return;
     }
     p2PacketQuad *packet = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-    if ((char *)packet + p2BlendMatrixCount * sizeof(p2BlendMatrix) + 48 > p2DmaCurrentPacket[P2_DMA_VIF1]->end) {
+    if ((char *)packet + p2BlendMatrixCount * sizeof(p2BlendMatrix) + 3 * sizeof(p2PacketQuad) > p2DmaCurrentPacket[P2_DMA_VIF1]->end) {
         p2FlushVif1Packet();
         packet = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
     }
@@ -1357,6 +1366,9 @@ void p2SetClearPasses(int on) {
     p2ClearPasses = on ? 2 : 0;
 }
 
+/* How much redder each rectangle of showGuardBand is than the one around it. */
+#define P2_CLEAR_PASS_RED 32
+
 /* Clears the colour (P2_CLEAR_COLOUR) and depth (P2_CLEAR_DEPTH) of the buffer drawn into by drawing
  * sprites over it in context 1, then restores the registers it borrowed. */
 void p2Clear(int mask, unsigned int colour, int depth) {
@@ -1391,14 +1403,14 @@ void p2Clear(int mask, unsigned int colour, int depth) {
         p2CurrentGsRegisters->zbuf[0].field.zmsk = ((mask & P2_CLEAR_DEPTH) != 0) ^ 1;
         for (p2ClearPass = 0; p2ClearPass < p2ClearPasses + 1; p2ClearPass++) {
             if (p2ClearPasses != 0) {
-                p2CurrentGsRegisters->rgbaq.field.r = p2ClearPass * 32;
+                p2CurrentGsRegisters->rgbaq.field.r = p2ClearPass * P2_CLEAR_PASS_RED;
             } else {
                 p2CurrentGsRegisters->rgbaq.field.r = colour & 0xff;
             }
             p2CurrentGsRegisters->rgbaq.field.g = (colour >> 8) & 0xff;
             p2CurrentGsRegisters->rgbaq.field.b = (colour >> 16) & 0xff;
             p2CurrentGsRegisters->rgbaq.field.a = (colour >> 24) & 0xff;
-            p2UploadGsRegisters(8, p2ClearRegisters);
+            p2UploadGsRegisters(P2_COUNT_OF(p2ClearRegisters), p2ClearRegisters);
             if (p2ClearWidth != 0) {
                 p2DrawClearSprites(p2ClearWidth, height, depth);
             } else {
@@ -1503,7 +1515,7 @@ void p2OpenDisplay(int mode, int colourBits, int depthBits, const char *programL
         strcpy(name, "VESA");
         break;
     case P2_VIDEO_HD_1920:
-        /* the original's fault: the size is that of 1080i, whose number is 0x51 */
+        /* A bug of the original: the size is that of 1080i, whose number is 0x51 */
         p2OpenProgressive(SCE_GS_DTV_576P, 1920, 1080, width, height, interlaced);
         strcpy(name, "HD");
         break;
@@ -1601,7 +1613,7 @@ void p2OpenDisplay(int mode, int colourBits, int depthBits, const char *programL
     p2Display.frameCount = p2DisplayFrameCount;
 
     /* The frame and the depth buffer. From here on `antialias ? antialiasWidth : width` is the size that is drawn in. */
-    p2CurrentGsRegisters->frame[0].field.fbw = (antialias ? antialiasWidth : width) / 64;
+    p2CurrentGsRegisters->frame[0].field.fbw = (antialias ? antialiasWidth : width) / P2_GS_PAGE_PIXELS;
     int pageHeight = 0;
     int depthPageWidth = 0;
     int depthPageHeight = 0;
@@ -1658,7 +1670,8 @@ void p2OpenDisplay(int mode, int colourBits, int depthBits, const char *programL
     p2Display.secondBufferPage = ((pageWidth - 1 + (antialias ? antialiasWidth : width)) / pageWidth)
         * ((pageHeight - 1 + (antialias ? antialiasHeight : height)) / pageHeight);
     if (p2GetDisplayFlags() & P2_DISPLAY_32_BACK_16_FRONT) {
-        p2CurrentGsRegisters->zbuf[0].field.zbp = p2Display.secondBufferPage + ((width + 63) / 64) * ((height + 63) / 64);
+        p2CurrentGsRegisters->zbuf[0].field.zbp = p2Display.secondBufferPage +
+            ((width + P2_GS_PAGE_PIXELS - 1) / P2_GS_PAGE_PIXELS) * ((height + P2_GS_PAGE_LINES_16 - 1) / P2_GS_PAGE_LINES_16);
     } else {
         p2CurrentGsRegisters->zbuf[0].field.zbp = p2Display.secondBufferPage
             + ((width + (pageWidth - 1)) / pageWidth) * ((height + (pageHeight - 1)) / pageHeight);
@@ -1782,7 +1795,7 @@ void p2OpenDisplay(int mode, int colourBits, int depthBits, const char *programL
                                           : (height < width ? width : height))));
     p2SetViewport(0, 0, antialias ? antialiasWidth : width, antialias ? antialiasHeight : height,
                   1.0f, 0.0f);
-    p2SetTextureLod(0, 0, 0xFB0);
+    p2SetTextureLod(0, 0, P2_MIPMAP_BIAS);
     if (p2WatchdogEnabled != 0) {
         p2StartWatchdog();
     }
@@ -1835,7 +1848,7 @@ void p2InitReadCircuits(int width, int height, int psm) {
     } else {
         p2GsDispfb1.field.fbp = p2Display.displayBuffer ? p2Display.secondBufferPage : 0;
     }
-    p2GsDispfb1.field.fbw = width / 64;
+    p2GsDispfb1.field.fbw = width / P2_GS_PAGE_PIXELS;
     p2GsDispfb1.field.psm = psm;
     p2GsDispfb1.field.dbx = 0;
     p2GsDispfb1.field.dby = 0;
@@ -1844,7 +1857,7 @@ void p2InitReadCircuits(int width, int height, int psm) {
     } else {
         p2GsDispfb2.field.fbp = p2Display.displayBuffer ? p2Display.secondBufferPage : 0;
     }
-    p2GsDispfb2.field.fbw = width / 64;
+    p2GsDispfb2.field.fbw = width / P2_GS_PAGE_PIXELS;
     p2GsDispfb2.field.psm = psm;
     p2GsDispfb2.field.dbx = 0;
     if (p2Display.frameMode == 1 && p2Display.frameCount == 2) {
@@ -1934,7 +1947,7 @@ void p2ClearDrawBuffer(int colour, int depth) {
     p2CurrentGsRegisters->xyoffset[0].field.ofx = offset[0];
     p2CurrentGsRegisters->xyoffset[0].field.ofy = offset[1];
     p2CurrentGsRegisters->frame[0].field.fbmsk = 0;
-    p2CurrentGsRegisters->frame[0].field.fbw = p2DrawWidth(antialias) / 64;
+    p2CurrentGsRegisters->frame[0].field.fbw = p2DrawWidth(antialias) / P2_GS_PAGE_PIXELS;
     p2CurrentGsRegisters->zbuf[0].field.zmsk = 0;
     p2CurrentGsRegisters->prmode.word = 0;
     p2CurrentGsRegisters->prim.field.type = P2_PRIM_SPRITE;
@@ -1951,15 +1964,15 @@ void p2ClearDrawBuffer(int colour, int depth) {
     p2CurrentGsRegisters->xyz2.field.x = offset[0] + (p2DrawWidth(antialias) << P2_GS_SUBPIXEL_BITS);
     p2CurrentGsRegisters->xyz2.field.y = offset[1];
     p2CurrentGsRegisters->xyz2.field.z = depth;
-    p2UploadGsRegistersGif(10, p2ClearDrawBufferRegisters, 0);
+    p2UploadGsRegistersGif(P2_COUNT_OF(p2ClearDrawBufferRegisters), p2ClearDrawBufferRegisters, 0);
     p2SubmitDmaPacket(P2_DMA_GIF);
     p2CurrentGsRegisters->prmode.word = prmode;
     p2CurrentGsRegisters->test[0].word = test;
     p2CurrentGsRegisters->zbuf[0].word = zbuf;
 }
 
-/* Draws the clearing sprite over the viewport, in strips of the given width when the viewport
- * divides into them; the clear passes cover fixed rectangles of the antialiasing buffer instead. */
+/* Draws the sprite that clears the viewport, `height` being the buffer's. Where the viewport is a multiple of `width`
+ * wide it is drawn in strips of that width. */
 void p2DrawClearSprites(int width, int height, unsigned int depth) {
     int i;
     int x = p2Viewport.x;
@@ -1967,6 +1980,8 @@ void p2DrawClearSprites(int width, int height, unsigned int depth) {
     int areaHeight = p2Viewport.height;
     int areaWidth = p2Viewport.width;
 
+    /* The registry's showGuardBand: three rectangles, each a little redder, for the whole screen, the guard band and the
+     * picture itself. */
     if (p2ClearPasses != 0) {
         if (p2ClearPass == 0) {
             x = 0;
@@ -1979,10 +1994,10 @@ void p2DrawClearSprites(int width, int height, unsigned int depth) {
             areaWidth = 320;
             areaHeight = 224;
         } else {
-            x = 286;
-            y = 198;
-            areaWidth = 53;
-            areaHeight = 37;
+            x = P2_GUARD_BAND_VIEW_X;
+            y = P2_GUARD_BAND_VIEW_Y;
+            areaWidth = P2_GUARD_BAND_VIEW_WIDTH;
+            areaHeight = P2_GUARD_BAND_VIEW_HEIGHT;
         }
     }
     if (width < areaWidth && x == 0 && y == 0 && areaWidth % width == 0) {
@@ -2174,6 +2189,10 @@ int p2LoadVuPrograms(int *programs, int *extraPrograms, int count, int extraCoun
     return result;
 }
 
+/* A VU instruction has 8 bytes. An MPG loads at most 256, from a DMA tag that counts two to the quadword. */
+#define P2_VU_INSTRUCTION_SHIFT 3
+#define P2_MPG_INSTRUCTIONS 256
+
 /* Puts a program into VU memory unless it is there: an alias takes its address from the
  * program it shares microcode with, loading that one when it is not loaded. Returns 0 when
  * the program does not fit. */
@@ -2190,10 +2209,10 @@ int p2LoadVuProgram(int index) {
         program->state |= P2_VU_PROGRAM_LOADED;
         p2VuProgram *alias = program->alias;
         if (!(alias->state & P2_VU_PROGRAM_LOADED)) {
-            program->address = address + ((int)(program->code - alias->code) >> 3);
+            program->address = address + ((int)(program->code - alias->code) >> P2_VU_INSTRUCTION_SHIFT);
             program = program->alias;
         } else {
-            program->address = alias->address + ((int)(program->code - alias->code) >> 3);
+            program->address = alias->address + ((int)(program->code - alias->code) >> P2_VU_INSTRUCTION_SHIFT);
         }
     }
     if (!(program->state & P2_VU_PROGRAM_LOADED)) {
@@ -2207,7 +2226,7 @@ int p2LoadVuProgram(int index) {
         program->address = address;
         packet = (p2PacketQuad *)p2DmaCurrentPacket[channel]->cursor;
         while (remaining > 0) {
-            int chunk = remaining < 256 ? remaining : 256;
+            int chunk = remaining < P2_MPG_INSTRUCTIONS ? remaining : P2_MPG_INSTRUCTIONS;
             p2VuProgramUploadMpg.num = chunk;
             p2VuProgramUploadRefTag.qwc = chunk >> 1;
             p2VuProgramUploadMpg.immediate = address;
@@ -2222,7 +2241,7 @@ int p2LoadVuProgram(int index) {
             p2PacketQuad *refTag = packet += 2;
             packet++;
             refTag->tag = p2VuProgramUploadRefTag;
-            code += chunk * 8;
+            code += chunk << P2_VU_INSTRUCTION_SHIFT;
         }
         p2DmaCurrentPacket[channel]->cursor = (char *)packet;
         if (p2DmaCurrentPacket[channel]->cursor >= p2DmaCurrentPacket[channel]->limit) {
@@ -2253,7 +2272,7 @@ int p2AddVuProgram(unsigned int flags, unsigned int start, unsigned int end) {
     if (p2VuProgramLast + 1 < P2_VU_PROGRAM_COUNT) {
         result = ++p2VuProgramLast;
         p2VuPrograms[p2VuProgramLast].code = start;
-        p2VuPrograms[p2VuProgramLast].size = (end - start) >> 3;
+        p2VuPrograms[p2VuProgramLast].size = (end - start) >> P2_VU_INSTRUCTION_SHIFT;
         p2VuPrograms[p2VuProgramLast].state = 0;
         p2VuPrograms[p2VuProgramLast].index = p2VuProgramLast;
         p2VuPrograms[p2VuProgramLast].address = 0;
@@ -2268,6 +2287,17 @@ int p2AddVuProgram(unsigned int flags, unsigned int start, unsigned int end) {
         p2VuPrograms[p2VuProgramLast].name = 0;
     }
     return result;
+}
+
+/* The names of the symbols between which a program's microcode stands, up to the program's own. */
+static inline void p2StartSymbolNames(unsigned int flags, char *entryName, char *endName) {
+    if (flags & P2_VU_PROGRAM_VU1) {
+        strcpy(entryName, "vu1_entry_");
+        strcpy(endName, "vu1_end_");
+    } else {
+        strcpy(entryName, "vu0_entry_");
+        strcpy(endName, "vu0_end_");
+    }
 }
 
 /* Reads the program list: one line a program, eight fields separated by ';' (name, key, list
@@ -2312,13 +2342,8 @@ void p2ParseVuProgramList(const char *list) {
         if (strlen(*sharedField) != 0) {
             sharedName = *sharedField;
             if ((shared = p2FindVuProgram(sharedName)) == -1) {
-                if (flags & P2_VU_PROGRAM_VU1) {
-                    strcpy(entryName, "vu1_entry_");
-                    strcpy(endName, "vu1_end_");
-                } else {
-                    strcpy(entryName, "vu0_entry_");
-                    strcpy(endName, "vu0_end_");
-                }
+                /* the first program that shares it: the code gets an entry under its own name */
+                p2StartSymbolNames(flags, entryName, endName);
                 char *baseName = *sharedField;
                 strcat(entryName, baseName);
                 strcat(endName, baseName);
@@ -2327,13 +2352,7 @@ void p2ParseVuProgramList(const char *list) {
                 p2SetVuProgramName(shared, sharedName);
             }
         }
-        if (flags & P2_VU_PROGRAM_VU1) {
-            strcpy(entryName, "vu1_entry_");
-            strcpy(endName, "vu1_end_");
-        } else {
-            strcpy(entryName, "vu0_entry_");
-            strcpy(endName, "vu0_end_");
-        }
+        p2StartSymbolNames(flags, entryName, endName);
         strcat(entryName, fields[0]);
         strcat(endName, fields[0]);
         entry = p2FindVu1Symbol(entryName);
@@ -2539,11 +2558,11 @@ asm void p2DebugBreak(void) {
     addiu   sp, sp, -16
     sd      ra, 0(sp)
     sync.p
-    mfbpc   a0
+    mfbpc   a0                      /* BPC; its sign bit is the switch */
     bgez    a0, set_breakpoint
     nop
     nop
-    ori     a1, zero, 0             /* a1 = 0x80000000 */
+    ori     a1, zero, 0             /* the switch is on: a1 = 0x80000000 takes it off */
     dsll    a1, a1, 16
     dsll    a1, a1, 16
     ori     a1, a1, 0x8000
@@ -3055,7 +3074,7 @@ void p2ReleaseDisplayList(p2DisplayList *list) {
 int p2GetDisplayListSize(p2DisplayList *list) {
     int size = list->end - list->data;
     while ((list = list->next) != 0) {
-        size -= 16;
+        size -= sizeof(p2DmaTag);
         size += list->end - list->data;
     }
     return size;

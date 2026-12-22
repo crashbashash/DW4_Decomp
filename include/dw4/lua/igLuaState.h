@@ -10,7 +10,7 @@ struct lua_State;
 
 namespace Gap {
 namespace Lua {
-/* 20 bytes */
+/* A Lua interpreter that runs scripts from text and files. 20 bytes. */
 class igLuaState : public igNamedObject {
 public:
     typedef void (*ErrorHandler)(const char *message, void *data);

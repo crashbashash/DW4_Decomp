@@ -106,29 +106,33 @@ const SfdTrnFn SFD_tr_ad_adxt[14] = {
 /* a silent ADX frame */
 static const char sfadx_silent_block[ADX_BLK_LEN] = {0};
 
+#define COPYRIGHT_LEN 6     /* "(c)CRI" */
+
+/* Whether an ADX stream begins here: the header's mark, and CRI's name at its end. *headerSize is the header's length. */
 int SFADXT_IsHeader(unsigned char *header, int length, int *headerSize) {
     *headerSize = ADX_HDR_LEN;
     if (length < ADX_HDR_LEN) {
         return 0;
     }
-    if (header[0] != 0x80) {
+    if (header[0] != ADX_MARK_HEADER >> 8) {
         return 0;
     }
-    if (header[1] != 0) {
+    if (header[1] != (ADX_MARK_HEADER & 0xFF)) {
         return 0;
     }
-    return strncmp(header + ADX_HDR_LEN - 6, "(c)CRI", 6) == 0;
+    return strncmp(header + ADX_HDR_LEN - COPYRIGHT_LEN, "(c)CRI", COPYRIGHT_LEN) == 0;
 }
 
+/* Whether the block here is an ADX stream's footer; it is as long as a block. */
 int SFADXT_IsEndcode(unsigned char *header, int length, int *headerSize) {
     *headerSize = ADX_BLK_LEN;
     if (length < ADX_BLK_LEN) {
         return 0;
     }
-    if (header[0] != 0x80) {
+    if (header[0] != ADX_MARK_FOOTER >> 8) {
         return 0;
     }
-    return header[1] == 1;
+    return header[1] == (ADX_MARK_FOOTER & 0xFF);
 }
 
 void SFADXT_SetOutPan(SfdPly *hn, int ch, int pan) {
@@ -152,7 +156,7 @@ void SFADXT_SetSpeed(SfdPly *hn, int speed) {
     AdxtObj *adxt = hn->trn[SFD_TR_AUDIO].hn.adxt->adxt;
     int semitones;
     int cents;
-    float t;
+    float transpose;
     if (adxt == 0) {
         return;
     }
@@ -160,9 +164,9 @@ void SFADXT_SetSpeed(SfdPly *hn, int speed) {
         semitones = 0;
         cents = 0;
     } else {
-        t = (logf(speed) - LOG_1000) * CENTS_PER_LOG;
-        semitones = t * 0.01f;
-        cents = (int)t - semitones * 100;
+        transpose = (logf(speed) - LOG_1000) * CENTS_PER_LOG;
+        semitones = transpose * 0.01f; /* a semitone has 100 cents */
+        cents = (int)transpose - semitones * 100;
     }
     ADXT_SetTranspose(adxt, semitones, cents);
     return;
@@ -211,6 +215,8 @@ void SFADXT_ExecServer(SfdPly *hn) {
     sfadxt_ExecServerSub(hn);
 }
 
+/* The audio module's server step, while the movie has sound and the output is not ended: moves data to ADXT, then sees what that
+ * changes: prepared, ended, the header's values known. */
 int sfadxt_ExecServerSub(SfdPly *hn) {
     int avail;
     int ret;
@@ -302,7 +308,7 @@ void sfadxt_AdjustSync(SfdPly *hn, char *buf, int size, int *used) {
     int need;
     int len;
     int silence;
-    int n;
+    int inserted;
     *used = 0;
     ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
     if (sfadxt_GetNchSfreq(hn, &nch, &sfreq) != 0) {
@@ -324,13 +330,13 @@ void sfadxt_AdjustSync(SfdPly *hn, char *buf, int size, int *used) {
     SFTIM_SetStartTime(tim, vstart, sfreq);
     diff = vstart - astart - ctx->skipsmpl;
     if (diff >= 0) {
-        need = (diff >> 5) * nch * ADX_BLK_LEN;
+        need = (diff >> ADX_BLK_SMPL_SHIFT) * nch * ADX_BLK_LEN;
         end = 0;
         if (need > 0) {
             len = size / (nch * ADX_BLK_LEN) * nch * ADX_BLK_LEN;
             len = len < need ? len : need;
             dropped = sfadxt_AdjDiscard(buf, len, &end);
-            ctx->skipsmpl += dropped / (nch * ADX_BLK_LEN) << 5;
+            ctx->skipsmpl += dropped / (nch * ADX_BLK_LEN) << ADX_BLK_SMPL_SHIFT;
             need -= len;
         }
         if (need <= 0 && decoded != 0) {
@@ -343,9 +349,9 @@ void sfadxt_AdjustSync(SfdPly *hn, char *buf, int size, int *used) {
         silence = -diff;
         silence = silence / ADX_BLK_SMPL * ADX_BLK_SMPL;
         if (silence > 0) {
-            n = sfadxt_InsertSilence(hn, nch, silence);
-            ctx->skipsmpl -= n;
-            silence -= n;
+            inserted = sfadxt_InsertSilence(hn, nch, silence);
+            ctx->skipsmpl -= inserted;
+            silence -= inserted;
         }
         if (silence <= 0)
             ctx->step = sfadxt_CopyData;

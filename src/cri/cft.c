@@ -285,32 +285,32 @@ void CFT_Argb8888mbToZ32(CftArgb8888mb *src, CftImage *img, int *table)
 {
     int cols = img->width / 16;
     int rows = img->height / 16;
-    unsigned char *s = (unsigned char *)src->addr;
+    unsigned char *luma = (unsigned char *)src->addr;
     int *column = img->base;
-    int x, y;
-    int *o;
+    int col, mb;
+    int *out;
 
-    for (x = 0; x < cols; x++) {
-        o = column;
-        s += rows * MB_ARGB8888_SIZE; /* the upper half of the frame */
-        for (y = 0; y < rows; y++) {
+    for (col = 0; col < cols; col++) {
+        out = column;
+        luma += rows * MB_ARGB8888_SIZE; /* the upper half of the frame */
+        for (mb = 0; mb < rows; mb++) {
             /* a macroblock: 16 rows of 16 pixels, each through the table */
-            CFT_ROW(o, s, table)
-            CFT_ROW(o, s, table)
-            CFT_ROW(o, s, table)
-            CFT_ROW(o, s, table)
-            CFT_ROW(o, s, table)
-            CFT_ROW(o, s, table)
-            CFT_ROW(o, s, table)
-            CFT_ROW(o, s, table)
-            CFT_ROW(o, s, table)
-            CFT_ROW(o, s, table)
-            CFT_ROW(o, s, table)
-            CFT_ROW(o, s, table)
-            CFT_ROW(o, s, table)
-            CFT_ROW(o, s, table)
-            CFT_ROW(o, s, table)
-            CFT_ROW(o, s, table)
+            CFT_ROW(out, luma, table)
+            CFT_ROW(out, luma, table)
+            CFT_ROW(out, luma, table)
+            CFT_ROW(out, luma, table)
+            CFT_ROW(out, luma, table)
+            CFT_ROW(out, luma, table)
+            CFT_ROW(out, luma, table)
+            CFT_ROW(out, luma, table)
+            CFT_ROW(out, luma, table)
+            CFT_ROW(out, luma, table)
+            CFT_ROW(out, luma, table)
+            CFT_ROW(out, luma, table)
+            CFT_ROW(out, luma, table)
+            CFT_ROW(out, luma, table)
+            CFT_ROW(out, luma, table)
+            CFT_ROW(out, luma, table)
         }
         column += 16;
     }
@@ -326,57 +326,57 @@ void CFT_MakeArgb8888AlpLumiTbl(int mode, int lo, int hi, CftColTbl *t)
     int i;
     short y;
     short cbToG, cbToB, crToR, crToG;
-    float c;
+    float chroma;
     float scale;
     int range;
-    CftEntry *ty;
-    CftEntry *tb;
-    CftEntry *tr;
+    CftEntry *yTbl;
+    CftEntry *cbTbl;
+    CftEntry *crTbl;
 
     max = CFT_GetMaxAlpha();
     i = 0;
-    ty = t->y;
-    tb = t->cb;
-    tr = t->cr;
+    yTbl = t->y;
+    cbTbl = t->cb;
+    crTbl = t->cr;
     for (; i < 256; i++) {
         y = (int)((float)(i - 16) * Y_TO_RGB + 0.5f);
-        c = (float)(i - 128);
-        cbToB = (int)(c * CB_TO_B + 0.5f);
-        cbToG = (int)(c * CB_TO_G + 0.5f);
-        crToG = (int)(c * CR_TO_G + 0.5f);
-        crToR = (int)(c * CR_TO_R + 0.5f);
-        ty[i].b = y;
-        ty[i].g = y;
-        ty[i].r = y;
-        tb[i].b = cbToB;
-        tb[i].g = cbToG;
-        tb[i].r = 0;
-        tb[i].a = 0;
-        tr[i].g = crToG;
-        tr[i].r = crToR;
-        tr[i].b = 0;
-        tr[i].a = 0;
+        chroma = (float)(i - 128);
+        cbToB = (int)(chroma * CB_TO_B + 0.5f);
+        cbToG = (int)(chroma * CB_TO_G + 0.5f);
+        crToG = (int)(chroma * CR_TO_G + 0.5f);
+        crToR = (int)(chroma * CR_TO_R + 0.5f);
+        yTbl[i].b = y;
+        yTbl[i].g = y;
+        yTbl[i].r = y;
+        cbTbl[i].b = cbToB;
+        cbTbl[i].g = cbToG;
+        cbTbl[i].r = 0;
+        cbTbl[i].a = 0;
+        crTbl[i].g = crToG;
+        crTbl[i].r = crToR;
+        crTbl[i].b = 0;
+        crTbl[i].a = 0;
     }
     range = hi - lo;
     scale = (float)max / (float)range;
     if (mode == 1) /* white is transparent */ {
         for (i = 0; i < 256; i++) {
             if (i < lo) {
-                ty[i].a = max << 6;
+                yTbl[i].a = max << 6;
             } else if (hi < i) {
-                ty[i].a = 0;
+                yTbl[i].a = 0;
             } else {
-                ty[i].a = (int)((float)(range - (i - lo)) * scale) << 6;
+                yTbl[i].a = (int)((float)(range - (i - lo)) * scale) << 6;
             }
         }
     } else {
         for (i = 0; i < 256; i++) {
             if (i < lo) {
-                ty[i].a = 0;
+                yTbl[i].a = 0;
             } else if (hi < i) {
-                ty[i].a = max << 6;
+                yTbl[i].a = max << 6;
             } else {
-                ty[i].a = (int)((float)(i - lo) * scale) << 6;
+                yTbl[i].a = (int)((float)(i - lo) * scale) << 6;
             }
         }
     }
@@ -388,48 +388,48 @@ void CFT_MakeArgb8888AlpLumiTbl(int mode, int lo, int hi, CftColTbl *t)
 void CFT_MakeArgb8888Alp3110Tbl(CftColTbl *t, unsigned char alpha0, unsigned char alpha1, unsigned char alpha2)
 {
     int i;
-    float c;
-    float f;
-    short y;
-    CftEntry *ty;
-    CftEntry *tb;
-    CftEntry *tr;
+    float chroma;
+    float lumi;
+    short bright;
+    CftEntry *yTbl;
+    CftEntry *cbTbl;
+    CftEntry *crTbl;
 
-    ty = t->y;
-    tb = t->cb;
-    tr = t->cr;
+    yTbl = t->y;
+    cbTbl = t->cb;
+    crTbl = t->cr;
     for (i = 0; i < 256; i++) {
-        c = (float)(i - 128);
-        tb[i].r = 0;
-        tb[i].b = (int)(c * CB_TO_B + 0.5f);
-        tb[i].g = (int)(c * CB_TO_G + 0.5f);
-        tb[i].a = 0;
-        tr[i].g = (int)(c * CR_TO_G + 0.5f);
-        tr[i].r = (int)(c * CR_TO_R + 0.5f);
-        tr[i].b = 0;
-        tr[i].a = 0;
+        chroma = (float)(i - 128);
+        cbTbl[i].r = 0;
+        cbTbl[i].b = (int)(chroma * CB_TO_B + 0.5f);
+        cbTbl[i].g = (int)(chroma * CB_TO_G + 0.5f);
+        cbTbl[i].a = 0;
+        crTbl[i].g = (int)(chroma * CR_TO_G + 0.5f);
+        crTbl[i].r = (int)(chroma * CR_TO_R + 0.5f);
+        crTbl[i].b = 0;
+        crTbl[i].a = 0;
     }
     for (i = 0; i < 9; i++) {
-        ty[i].b = 0;
-        ty[i].g = 0;
-        ty[i].r = 0;
-        ty[i].a = alpha0;
+        yTbl[i].b = 0;
+        yTbl[i].g = 0;
+        yTbl[i].r = 0;
+        yTbl[i].a = alpha0;
     }
     for (i = 9; i < 134; i++) {
-        f = (float)i - 16.0f;
-        y = (int)(CLAMP255(f) * 64.0f * (255.0f / 110.0f) + 0.5f);
-        ty[i].a = alpha1 << 6;
-        ty[i].b = y;
-        ty[i].g = y;
-        ty[i].r = y;
+        lumi = (float)i - 16.0f;
+        bright = (int)(CLAMP255(lumi) * 64.0f * (255.0f / 110.0f) + 0.5f);
+        yTbl[i].a = alpha1 << 6;
+        yTbl[i].b = bright;
+        yTbl[i].g = bright;
+        yTbl[i].r = bright;
     }
     for (i = 134; i < 256; i++) {
-        f = 251.0f - (float)i;
-        y = (int)(CLAMP255(f) * 64.0f * (255.0f / 110.0f) + 0.5f);
-        ty[i].a = alpha2 << 6;
-        ty[i].b = y;
-        ty[i].g = y;
-        ty[i].r = y;
+        lumi = 251.0f - (float)i;
+        bright = (int)(CLAMP255(lumi) * 64.0f * (255.0f / 110.0f) + 0.5f);
+        yTbl[i].a = alpha2 << 6;
+        yTbl[i].b = bright;
+        yTbl[i].g = bright;
+        yTbl[i].r = bright;
     }
 }
 
@@ -440,49 +440,49 @@ void CFT_MakeArgb8888Alp3110Tbl(CftColTbl *t, unsigned char alpha0, unsigned cha
 void CFT_MakeArgb8888Alp3211Tbl(CftColTbl *t, unsigned char alpha0, unsigned char alpha1, unsigned char alpha2)
 {
     int i;
-    float c;
-    float f;
-    short y;
-    CftEntry *ty;
-    CftEntry *tb;
-    CftEntry *tr;
+    float chroma;
+    float lumi;
+    short bright;
+    CftEntry *yTbl;
+    CftEntry *cbTbl;
+    CftEntry *crTbl;
 
-    ty = t->y;
-    tb = t->cb;
-    tr = t->cr;
+    yTbl = t->y;
+    cbTbl = t->cb;
+    crTbl = t->cr;
     for (i = 0; i < 256; i++) {
-        c = (float)(i - 128);
-        tb[i].r = 0;
-        tb[i].b = (int)(c * CB_TO_B + 0.5f);
-        tb[i].g = (int)(c * CB_TO_G + 0.5f);
-        tb[i].a = 0;
-        tr[i].g = (int)(c * CR_TO_G + 0.5f);
-        tr[i].r = (int)(c * CR_TO_R + 0.5f);
-        tr[i].b = 0;
-        tr[i].a = 0;
+        chroma = (float)(i - 128);
+        cbTbl[i].r = 0;
+        cbTbl[i].b = (int)(chroma * CB_TO_B + 0.5f);
+        cbTbl[i].g = (int)(chroma * CB_TO_G + 0.5f);
+        cbTbl[i].a = 0;
+        crTbl[i].g = (int)(chroma * CR_TO_G + 0.5f);
+        crTbl[i].r = (int)(chroma * CR_TO_R + 0.5f);
+        crTbl[i].b = 0;
+        crTbl[i].a = 0;
     }
-    y = -1160; /* below black, so that the colours cannot show */
+    bright = -1160; /* -18, a little below black */
     for (i = 0; i < 48; i++) {
-        ty[i].b = y;
-        ty[i].g = y;
-        ty[i].r = y;
-        ty[i].a = alpha0;
+        yTbl[i].b = bright;
+        yTbl[i].g = bright;
+        yTbl[i].r = bright;
+        yTbl[i].a = alpha0;
     }
     for (i = 48; i < 130; i++) {
-        f = (float)i - 68.0f; /* black at 68, white at 123 */
-        y = (int)(CLAMP255(f) * 64.0f * (255.0f / 55.0f) + 0.5f);
-        ty[i].a = alpha1 << 6;
-        ty[i].b = y;
-        ty[i].g = y;
-        ty[i].r = y;
+        lumi = (float)i - 68.0f; /* black at 68, white at 123 */
+        bright = (int)(CLAMP255(lumi) * 64.0f * (255.0f / 55.0f) + 0.5f);
+        yTbl[i].a = alpha1 << 6;
+        yTbl[i].b = bright;
+        yTbl[i].g = bright;
+        yTbl[i].r = bright;
     }
     for (i = 130; i < 256; i++) {
-        f = 247.0f - (float)i; /* white at 136, black at 247 */
-        y = (int)(CLAMP255(f) * 64.0f * (255.0f / 111.0f) + 0.5f);
-        ty[i].a = alpha2 << 6;
-        ty[i].b = y;
-        ty[i].g = y;
-        ty[i].r = y;
+        lumi = 247.0f - (float)i; /* white at 136, black at 247 */
+        bright = (int)(CLAMP255(lumi) * 64.0f * (255.0f / 111.0f) + 0.5f);
+        yTbl[i].a = alpha2 << 6;
+        yTbl[i].b = bright;
+        yTbl[i].g = bright;
+        yTbl[i].r = bright;
     }
 }
 
@@ -503,18 +503,18 @@ void cft_MergeArgb8888mbAlpha(CftPlane *plane)
     int cols = plane->width / 16;
     int mbs = plane->height / 32;
     unsigned char *column = plane->base;
-    unsigned char *d, *s;
-    int x, y, r, c;
+    unsigned char *dst, *src;
+    int col, mb, row, pixel;
 
-    for (x = 0; x < cols; x++) {
-        d = column + 3;
-        s = d + mbs * MB_ARGB8888_SIZE - 1;
-        for (y = 0; y < mbs; y++) {
-            for (r = 0; r < 16; r++) {
-                for (c = 0; c < 16; c++) {
-                    *d = (*s >> 1) + 1;
-                    s += 4;
-                    d += 4;
+    for (col = 0; col < cols; col++) {
+        dst = column + 3;
+        src = dst + mbs * MB_ARGB8888_SIZE - 1;
+        for (mb = 0; mb < mbs; mb++) {
+            for (row = 0; row < 16; row++) {
+                for (pixel = 0; pixel < 16; pixel++) {
+                    *dst = (*src >> 1) + 1;
+                    src += 4;
+                    dst += 4;
                 }
             }
         }
@@ -529,25 +529,25 @@ void cft_CopyMbAlphaToArgb8888(CftPlane *plane, CftArgbBuf *dest, unsigned char 
     int columns = plane->width / 16;
     int mbs = plane->height / 32;
     /* matching construct: s is set here too (natural: 64 words differ) */
-    unsigned char *s = plane->base + mbs * MB_YCC420_SIZE;
+    unsigned char *src = plane->base + mbs * MB_YCC420_SIZE;
     int stride = dest->stride;
-    unsigned char *d;
-    int x, y, r, c;
+    unsigned char *dst;
+    int column, mb, row, pixel;
 
-    for (x = 0; x < columns; x++) {
-        s = plane->base + mbs * x * 2 * MB_YCC420_SIZE + mbs * MB_YCC420_SIZE;
-        for (y = 0; y < mbs; y++) {
+    for (column = 0; column < columns; column++) {
+        src = plane->base + mbs * column * 2 * MB_YCC420_SIZE + mbs * MB_YCC420_SIZE;
+        for (mb = 0; mb < mbs; mb++) {
             /* the macroblock's first alpha byte; a row of 16 pixels has 64 bytes */
-            d = dest->base + x * 64 + y * stride * 16 + 3;
-            for (r = 0; r < 16; r++) {
-                for (c = 0; c < 16; c++) {
-                    *d = table[*s];
-                    s++;
-                    d += 4;
+            dst = dest->base + column * 64 + mb * stride * 16 + 3;
+            for (row = 0; row < 16; row++) {
+                for (pixel = 0; pixel < 16; pixel++) {
+                    *dst = table[*src];
+                    src++;
+                    dst += 4;
                 }
-                d += stride - 64;
+                dst += stride - 64;
             }
-            s += 128; /* the two chrominances */
+            src += 128; /* the two chrominances */
         }
     }
 }
@@ -560,20 +560,20 @@ void cft_CopyMbAlphaToArgb8888mb(CftPlane *plane, CftArgbBuf *dest, unsigned cha
     int columns = plane->width / 16;
     int mbs = plane->height / 32;
     /* matching construct: as above (natural: 54 words differ) */
-    unsigned char *s = plane->base + mbs * MB_YCC420_SIZE;
-    unsigned char *d = dest->base + 3;
-    int x, y, i;
+    unsigned char *src = plane->base + mbs * MB_YCC420_SIZE;
+    unsigned char *dst = dest->base + 3;
+    int column, mb, pixel;
 
-    for (x = 0; x < columns; x++) {
-        s = plane->base + mbs * x * 2 * MB_YCC420_SIZE + mbs * MB_YCC420_SIZE;
-        d = dest->base + mbs * x * MB_ARGB8888_SIZE + 3;
-        for (y = 0; y < mbs; y++) {
-            for (i = 0; i < 256; i++) {
-                *d = table[*s];
-                s++;
-                d += 4;
+    for (column = 0; column < columns; column++) {
+        src = plane->base + mbs * column * 2 * MB_YCC420_SIZE + mbs * MB_YCC420_SIZE;
+        dst = dest->base + mbs * column * MB_ARGB8888_SIZE + 3;
+        for (mb = 0; mb < mbs; mb++) {
+            for (pixel = 0; pixel < 256; pixel++) {
+                *dst = table[*src];
+                src++;
+                dst += 4;
             }
-            s += 128; /* the two chrominances */
+            src += 128; /* the two chrominances */
         }
     }
 }

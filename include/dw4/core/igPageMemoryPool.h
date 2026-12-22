@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Core {
-/* 272 bytes */
+/* A pool of whole pages, with two bits for each that mark the first and the last page of a block. 272 bytes. */
 class igPageMemoryPool : public igMemoryPool {
 public:
     enum MessageLevel { kNoMessages, kErrorMessages, kWarningMessages, kNotifications };

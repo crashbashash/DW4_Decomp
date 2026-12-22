@@ -16,8 +16,9 @@ namespace Sg {
 
 /* For each geometry, copies the bump texture coordinates into the reserved set and fills the vertex colours with
  * the ambient level, then for each enabled light (the light attrs, or the bare light positions when there are
- * none) shifts the reserved coordinates along the light's reflection in tangent space and adds the diffuse colour
- * scaled by the light's intensity. */
+ * none) shifts the reserved coordinates along the part of the light's direction that lies in the surface, and adds the diffuse
+ * colour scaled by the light's intensity. */
+enum { kMaxLights = 8 };
 void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
     int geometryIndex;
     float shift;
@@ -43,6 +44,7 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
     igMatrix44f model(0);
     igMatrix44f normalMatrix(0);
     float ambient[4];
+    /* the vertex components it reads and writes */
     sourceLock._componentType.setType(IG_GFX_TEXTURE_COORD, _bumpTexCoordIndex);
     sourceLock._startIndex = 0;
     shiftedLock._componentType.setType(IG_GFX_TEXTURE_COORD, _reservedTexCoordIndex);
@@ -102,6 +104,7 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
             }
             vertices->getEditableComponent(&binormalLock, 0);
             vertices->getEditableComponent(&tangentLock, 0);
+            /* every vertex starts with the unshifted coordinates and the ambient colour */
             float ambientLevel = (float)_ambient / 255.0f;
             ambient[3] = 1.0f;
             ambient[0] = ambientLevel;
@@ -122,9 +125,10 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
             } else {
                 lightCount = _lights->_count;
             }
-            if (lightCount > 8) {
-                lightCount = 8;
+            if (lightCount > kMaxLights) {
+                lightCount = kMaxLights;
             }
+            /* the strength counts texels, the coordinates run from 0 to 1 */
             shift = _strength / (float)(int)_bumpTexImage->_px;
             igMatrix44f sourceMatrix;
             if (_ts != 0) {
@@ -134,6 +138,8 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
                 if (!getLightState(l)) {
                     continue;
                 }
+                /* where the light is, and for one that is no point light the direction to it, the same for all
+                 * vertices */
                 igVec3f lightPos;
                 if (_lights->getCount() == 0) {
                     type = IG_GFX_LIGHT_TYPE_POINT;
@@ -187,27 +193,31 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
                         toLightZ *= scaleToUnit;
                     }
                     /* matching construct: the normal's x is read here, through the const operator[]; read in the
-                     * reflection itself, the loads from there on take other registers */
+                     * subtraction itself, the loads from there on take other registers */
                     float normalX = ((const igVec3f &)normal)[0];
                     cosine = toLightX * normal[0] + toLightY * normal[1] + toLightZ * normal[2];
+                    /* a light behind the surface adds nothing */
                     if (cosine < 0.0f) {
                         continue;
                     }
-                    float reflectedX = toLightX - cosine * normalX;
-                    float reflectedY = toLightY - cosine * normal[1];
-                    float reflectedZ = toLightZ - cosine * normal[2];
+                    /* the light's part along the surface, in the directions the texture runs in; it fades out
+                     * towards the edge of the light */
+                    float tangentialX = toLightX - cosine * normalX;
+                    float tangentialY = toLightY - cosine * normal[1];
+                    float tangentialZ = toLightZ - cosine * normal[2];
                     float shiftS;
                     float shiftT;
                     if (cosine < 0.5f) {
                         float fade = 2.0f * cosine * shift;
-                        shiftS = fade * (reflectedX * tangent[0] + reflectedY * tangent[1] + reflectedZ * tangent[2]);
-                        shiftT = fade * (reflectedX * binormal[0] + reflectedY * binormal[1] + reflectedZ * binormal[2]);
+                        shiftS = fade * (tangentialX * tangent[0] + tangentialY * tangent[1] + tangentialZ * tangent[2]);
+                        shiftT = fade * (tangentialX * binormal[0] + tangentialY * binormal[1] + tangentialZ * binormal[2]);
                     } else {
-                        shiftS = shift * (reflectedX * tangent[0] + reflectedY * tangent[1] + reflectedZ * tangent[2]);
-                        shiftT = shift * (reflectedX * binormal[0] + reflectedY * binormal[1] + reflectedZ * binormal[2]);
+                        shiftS = shift * (tangentialX * tangent[0] + tangentialY * tangent[1] + tangentialZ * tangent[2]);
+                        shiftT = shift * (tangentialX * binormal[0] + tangentialY * binormal[1] + tangentialZ * binormal[2]);
                     }
                     uv[0] = uv[0] + shiftS;
                     uv[1] = uv[1] + shiftT;
+                    /* the light's colour on top, up to white */
                     igVec4f lit;
                     lit.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, *color);
                     float weight = cosine * intensity;
@@ -319,9 +329,10 @@ void igBumpMapShader::shade(igCommonTraversal *traversal)
     drawPasses(traversal);
 }
 
+/* _lightMask holds a bit for each light. */
 void igBumpMapShader::setLightState(int i, bool enable)
 {
-    if (i < 8) {
+    if (i < kMaxLights) {
         if (enable) {
             _lightMask |= 1 << i;
         } else {
@@ -332,7 +343,7 @@ void igBumpMapShader::setLightState(int i, bool enable)
 
 unsigned char igBumpMapShader::getLightState(int i)
 {
-    if (i >= 8) {
+    if (i >= kMaxLights) {
         return 0;
     }
     return _lightMask & (1 << i);
@@ -360,6 +371,7 @@ bool igBumpMapShader::isDrawable()
     return true;
 }
 
+/* Takes over which of the shader's lights are on where the traversal is. */
 void igBumpMapShader::updateLightStates(igCommonTraversal *traversal)
 {
     igAttrStackManager *manager = traversal->_attrStack;
@@ -367,8 +379,8 @@ void igBumpMapShader::updateLightStates(igCommonTraversal *traversal)
     if (_lights != 0) {
         count = _lights->getCount();
     }
-    if (count > 8) {
-        count = 8;
+    if (count > kMaxLights) {
+        count = kMaxLights;
     }
     for (int i = 0; i < count; i++) {
         setLightState(i, manager->getLightState(_lights->get(i)));

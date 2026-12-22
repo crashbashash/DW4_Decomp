@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 20 bytes */
+/* How many vertices each strip or fan has. 20 bytes. */
 class igPrimLengthArray : public igObject {
 public:
     unsigned char *_lengthData;                    /* +8 */

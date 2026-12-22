@@ -94,13 +94,13 @@ void igVertexArray1_1::checkVDataSize()
     }
 }
 
-/* Population count. */
-int countBits(unsigned int v) {
+/* How many bits of `bits` are set. */
+int countBits(unsigned int bits) {
     int count = 0;
-    while (v) {
-        if (v & 1)
+    while (bits) {
+        if (bits & 1)
             count++;
-        v >>= 1;
+        bits >>= 1;
     }
     return count;
 }
@@ -127,8 +127,9 @@ unsigned int igVertexArray1_1::configure(unsigned int vertexFormatFlags, unsigne
     return configure(vertexFormat, vertexCount, usageFlags, context);
 }
 
-/* Moves a pre-1.1 array's per-weight and per-index streams (3-6 and 7-10) into the interleaved _blendWeights and
- * _blendIndices, and its `_vtype` word into _vertexFormat. */
+/* Brings an array of an earlier version up to date after it was read from a file. That version kept one stream for each of
+ * a vertex's blend weights and one for each of its blend indices; now all weights of a vertex stand together in
+ * _blendWeights, and its indices in _blendIndices. The old streams are freed. The `_vtype` word becomes _vertexFormat. */
 void igVertexArray1_1::makeConcrete(igMetaObject *meta)
 {
     /* matching construct: the loops are gotos and the streams reached by byte offset. A for loop takes the table's address
@@ -150,7 +151,7 @@ void igVertexArray1_1::makeConcrete(igMetaObject *meta)
     count = vertexFormat.getBlendWeightCount();
     vertexCount = _numVerts;
     if (count != 0) {
-        _blendWeights = (float *)_memPool.p->mallocAligned(vertexCount * (count * 4), 0x10);
+        _blendWeights = (float *)_memPool.p->mallocAligned(vertexCount * (count * sizeof(float)), 0x10);
         i = 0;
         goto testWeights;
     weights:
@@ -190,34 +191,35 @@ void igVertexArray1_1::cache()
 {
 }
 
+/* Gives every array the vertex format has its memory and returns how many bytes that is. Blend weights and indices that are
+ * there already stay. Where there are binormals or tangents the normals' array gets room for two more vectors a vertex. */
 unsigned int igVertexArray1_1::allocateAbstractVertexArrayMemory()
 {
-
     unsigned int total = 0;
     const igVertexFormat &vertexFormat = getVertexFormat();
     if (_memPool == 0) {
         _memPool = getMemoryPool();
     }
     if (vertexFormat.hasPositions()) {
-        unsigned int size = _numVerts * 12;
+        unsigned int size = _numVerts * sizeof(igVec3f);
         _vdata[VERTEX_STREAM_POSITION] = _memPool.p->malloc(size);
         total += size;
     }
     if (vertexFormat.hasNormals()) {
-        unsigned int size = _numVerts * 12;
+        unsigned int size = _numVerts * sizeof(igVec3f);
         if (vertexFormat.hasBinormals() || vertexFormat.hasTangents()) {
-            size += _numVerts * 24;
+            size += _numVerts * (2 * sizeof(igVec3f));
         }
         _vdata[VERTEX_STREAM_NORMAL] = _memPool.p->malloc(size);
         total += size;
     }
     if (vertexFormat.hasVertexColors()) {
-        unsigned int size = _numVerts * 4;
+        unsigned int size = _numVerts * sizeof(unsigned int);     /* r, g, b, a */
         _vdata[VERTEX_STREAM_COLOR] = _memPool.p->malloc(size);
         total += size;
     }
     if (vertexFormat.getBlendWeightCount() != 0) {
-        unsigned int size = _numVerts * vertexFormat.getBlendWeightCount() * 4;
+        unsigned int size = _numVerts * vertexFormat.getBlendWeightCount() * sizeof(float);
         total += size;
         if (_blendWeights == 0) {
             _blendWeights = (float *)_memPool.p->mallocAligned(size, 0x10);
@@ -232,7 +234,7 @@ unsigned int igVertexArray1_1::allocateAbstractVertexArrayMemory()
     }
     for (unsigned int i = 0; i < vertexFormat.getTextureCoordCount(); i++) {
         unsigned int stream = i + VERTEX_STREAM_TEXTURE_COORD;
-        unsigned int size = _numVerts * 8;
+        unsigned int size = _numVerts * sizeof(igVec2f);
         _vdata[stream] = _memPool.p->malloc(size);
         total += size;
     }
@@ -255,6 +257,7 @@ static inline void freeStream(void **&streams, unsigned int index) {
     }
 }
 
+/* Frees every array and clears its place. */
 void igVertexArray1_1::freeAbstractVertexArrayMemory()
 {
     unsigned int i;
@@ -377,9 +380,9 @@ void igVertexArray1_1::getPointSpriteSize(unsigned int idx, igVec2f &size) const
     size[1] = size[1] * scale;
 }
 
-void igVertexArray1_1::setPointSpriteRadian(unsigned int idx, float size)
+void igVertexArray1_1::setPointSpriteRadian(unsigned int idx, float radian)
 {
-    ((float *)_vdata[VERTEX_STREAM_SPRITE_RADIAN])[idx] = size;
+    ((float *)_vdata[VERTEX_STREAM_SPRITE_RADIAN])[idx] = radian;
 }
 
 float igVertexArray1_1::getPointSpriteRadian(unsigned int idx) const
@@ -477,6 +480,8 @@ void igVertexArray1_1::freePointSpriteMemory()
     freeStream(streams, VERTEX_STREAM_SPRITE_RADIAN);
 }
 
+/* The arrays only point sprites have: the size, of one or two numbers, and the angle. The centres get none, and
+ * their pointer becomes 0; that of a size or an angle the format does not have stays as it was. Returns the bytes. */
 unsigned int igVertexArray1_1::allocatePointSpriteMemory()
 {
     unsigned int size;
@@ -494,7 +499,7 @@ unsigned int igVertexArray1_1::allocatePointSpriteMemory()
     void **&streams = _vdata;
     streams[VERTEX_STREAM_SPRITE_CENTER] = 0;
     if (vertexFormat.hasSpriteRadians()) {
-        size = _numVerts * 4;
+        size = _numVerts * sizeof(float);
         stream = &streams[VERTEX_STREAM_SPRITE_RADIAN];
         *stream = _memPool.p->malloc(size);
         total += size;
@@ -510,6 +515,7 @@ void igVertexArray1_1::freeAbstractBiNormalsAndTangentsMemory()
     freeStream(streams, VERTEX_STREAM_TANGENT);
 }
 
+/* The arrays of the binormals and the tangents. Returns the bytes. */
 unsigned int igVertexArray1_1::allocateAbstractBiNormalsAndTangentsMemory()
 {
     unsigned int total;
@@ -520,13 +526,13 @@ unsigned int igVertexArray1_1::allocateAbstractBiNormalsAndTangentsMemory()
     total = 0;
     if (vertexFormat.hasBinormals()) {
         stream = &_vdata[VERTEX_STREAM_BINORMAL];
-        size = _numVerts * 12;
+        size = _numVerts * sizeof(igVec3f);
         *stream = _memPool.p->malloc(size);
         total += size;
     }
     if (vertexFormat.hasTangents()) {
         stream = &_vdata[VERTEX_STREAM_TANGENT];
-        size = _numVerts * 12;
+        size = _numVerts * sizeof(igVec3f);
         *stream = _memPool.p->malloc(size);
         total += size;
     }

@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 32 bytes */
+/* The colour table of a paletted image. 32 bytes. */
 class igClut : public igObject {
 public:
     IG_GFX_TEXTURE_FORMAT _fmt;                    /* +8 */

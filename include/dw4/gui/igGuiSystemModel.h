@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 184 bytes */
+/* The state of the user interface: the mouse, and which component is focused, pressed or under it. 184 bytes. */
 class igGuiSystemModel : public igModel {
 public:
     igVec2f _windowSize;                           /* +12 */

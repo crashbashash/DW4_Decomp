@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 20 bytes */
+/* Puts a texture on a texture stage. 20 bytes. */
 class igTextureBindAttr : public igVisualAttribute {
 public:
     igSmartPointer<igTextureAttr> _texture;        /* +12 */

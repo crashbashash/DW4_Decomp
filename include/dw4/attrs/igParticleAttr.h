@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 48 bytes */
+/* Draws a range of a particle array, at a time of its own or at the current one. 48 bytes. */
 class igParticleAttr : public igVisualAttribute {
 public:
     bool _bUseCurrentTime;                         /* +12 */

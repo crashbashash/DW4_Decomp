@@ -152,6 +152,9 @@ void igPsx2EnvironmentMapShader::configure(igCapabilityManager *capabilityManage
     }
 }
 
+/* the blend constant that stands for 1 on the PlayStation 2 */
+#define PSX2_FULL_BLEND 128.0f
+
 /* An amount outside 0 to 1 counts as 1. */
 static inline void clampReflectionAmount(float &amount)
 {
@@ -175,6 +178,7 @@ void igPsx2EnvironmentMapShader::configureMultiStage(igCapabilityManager *capabi
     igSmartPointer<igAttrList> popList = igAttrList::_instantiateRefFromPool(getMemoryPool());
     _attrPushLists->append(pushList);
     _attrPopLists->append(popList);
+    /* the environment map first, on stage 0: it replaces, at full strength or by the blend constant */
     _multiPassEnable->setNumPasses(2);
     appendToBoth(pushList, popList, _multiPassEnable);
     appendToBoth(pushList, popList, g_envMapPixelPipelineModeAttr);
@@ -188,7 +192,7 @@ void igPsx2EnvironmentMapShader::configureMultiStage(igCapabilityManager *capabi
     if (_reflectionAmount != 1.0f) {
         clampReflectionAmount(_reflectionAmount);
         _envMapBlendFunc->setSource(IG_GFX_BLENDING_FUNCTION_CONSTANT_PSX2);
-        _envMapBlendFunc->_blendConstant = (unsigned char)(unsigned int)(128.0f * _reflectionAmount);
+        _envMapBlendFunc->_blendConstant = (unsigned char)(unsigned int)(PSX2_FULL_BLEND * _reflectionAmount);
     } else {
         _envMapBlendFunc->setSource(IG_GFX_BLENDING_FUNCTION_ONE);
     }
@@ -196,6 +200,7 @@ void igPsx2EnvironmentMapShader::configureMultiStage(igCapabilityManager *capabi
     appendToBoth(pushList, popList, _envMapBlendFunc);
     appendToBoth(pushList, popList, g_envMapBlendOneOneUnit1);
     appendToBoth(pushList, popList, _texEnableStage0);
+    /* the diffuse map on stage 1 */
     if (_diffuseTextureBind != 0) {
         appendToBoth(pushList, popList, g_envMapTextureUnit1On);
         igSmartPointer<igTextureBindAttr> textureBind = igTextureBindAttr::_instantiateRefFromPool(getMemoryPool());
@@ -222,6 +227,7 @@ void igPsx2EnvironmentMapShader::configureMultiPass(igCapabilityManager *capabil
     igSmartPointer<igAttrList> popEnvMap = igAttrList::_instantiateRefFromPool(getMemoryPool());
     _attrPushLists->append(pushEnvMap);
     _attrPopLists->append(popEnvMap);
+    /* what holds for both passes is pushed before the first and popped after the second */
     pushList->append(g_envMapMatrixOptStateAttr);
     popEnvMap->append(g_envMapMatrixOptStateAttr);
     if (_diffuseTextureBind != 0) {
@@ -239,7 +245,7 @@ void igPsx2EnvironmentMapShader::configureMultiPass(igCapabilityManager *capabil
     if (_reflectionAmount != 1.0f) {
         clampReflectionAmount(_reflectionAmount);
         _envMapBlendFunc->setSource(IG_GFX_BLENDING_FUNCTION_CONSTANT_PSX2);
-        _envMapBlendFunc->_blendConstant = (unsigned char)(unsigned int)(128.0f * _reflectionAmount);
+        _envMapBlendFunc->_blendConstant = (unsigned char)(unsigned int)(PSX2_FULL_BLEND * _reflectionAmount);
     }
     appendToBoth(pushEnvMap, popEnvMap, _envMapBlendFunc);
     appendToBoth(pushEnvMap, popEnvMap, _envMapCoordSource);

@@ -116,8 +116,8 @@ void igAttrStackManager::registerAttribute(igMetaObject *meta) {
     }
 }
 
-/* Binds the default and capability managers and rebuilds one stack for every registered attribute
- * type; the root type is unused. */
+/* Binds the default and capability managers and rebuilds the stacks of every registered attribute type, one for each unit the
+ * type has (a light or texture stage, say); the root type is unused. */
 void igAttrStackManager::setup(igMetaObject *rootMeta, igAttrDefaultManager *defaultManager, igCapabilityManager *capabilityManager)
 {
     _defaultManager = defaultManager;
@@ -132,9 +132,11 @@ void igAttrStackManager::setup(igMetaObject *rootMeta, igAttrDefaultManager *def
     }
 }
 
+/* Appends to the list what has changed since the last flush: with the simple light manager the light states switched since, then
+ * the attribute now on top of each stack that was touched, unless it is the one flushed last. */
 void igAttrStackManager::flushUpdateAttrsNoReset(igNonRefCountedAttrList *al) {
     igAttr **out;
-    int updateCount;
+    int updateCount;    /* the stacks that were touched */
     int start = al->getCount();
     int outCount = 0;
     updateCount = _attrIncrementalUpdateList->getCount();

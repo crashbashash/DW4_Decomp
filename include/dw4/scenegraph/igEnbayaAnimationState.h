@@ -10,7 +10,7 @@ class PgAnimationContextImp;
 
 namespace Gap {
 namespace Sg {
-/* 168 bytes */
+/* An animation state that keeps the decoder of an Enbaya animation. 168 bytes. */
 class igEnbayaAnimationState : public igAnimationState {
 public:
     PgAnimationContextImp *_context;               /* +160 */

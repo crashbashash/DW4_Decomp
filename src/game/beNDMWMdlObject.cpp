@@ -1,7 +1,6 @@
 #include "dw4/game/beMessenger.h"
 #include "dw4/game/beModelCtrlInfoRamData.h"
 #include "dw4/game/ndmw/beNDMWMdlObject.h"
-#include "dw4/game/beBaseInfoDataList.h"
 #include <string.h>
 
 namespace Gap {

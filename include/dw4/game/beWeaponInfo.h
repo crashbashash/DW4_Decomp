@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Bec {
-/* A weapon's models and the bones they belong to. 40 bytes. */
+/* A weapon: its models, the bones they belong to, and the sequences that change while it is held. 40 bytes. */
 class beWeaponInfo : public beBaseInfo {
 public:
     igSmartPointer<igNodeList> _nodeList;          /* +28 */

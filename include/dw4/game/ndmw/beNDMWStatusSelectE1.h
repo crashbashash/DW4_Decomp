@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Bec {
-/* A cursor over lines that the window itself shows. 112 bytes. */
+/* A cursor over a list that the window it belongs to draws. 112 bytes. */
 class beNDMWStatusSelectE1 : public beNDMWWindowSelect {
 public:
     IG_OBJECT_DEFINE(beNDMWStatusSelectE1)

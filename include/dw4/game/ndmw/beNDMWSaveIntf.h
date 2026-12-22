@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Bec {
-/* One player's own set of save screens. 44 bytes. */
+/* The save screens of all players: builds a set for each player and runs it. 44 bytes. */
 class beNDMWSaveIntf : public beBaseInfoManager {
 public:
     enum Message { GENERATE, LINKCOMMON, ISENTRY, ISRDY, ONCTRL, OFFCTRL, SETSELECT_DATA };

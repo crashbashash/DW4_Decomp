@@ -124,15 +124,15 @@ void SFTST_GoNextFrame(SfdTst *tst, SfdRatio *ratio)
  * stands (adjmode 0) the output waits for it. The output never goes back. */
 void SFTST_Calc(SfdTst *tst, SfdRatio *mt, SfdRatio *hlp, SfdRatio *out)
 {
-    long adj;
+    long offset;
     long est;
     long excess;
     long ave;
     long tol;
-    long q;
+    long halves;
     long step;
-    long t;
-    int d;
+    long now;
+    int diff;
 
     if (hlp->den == 1 || tst->tstflg == 0) {
         *out = *mt;
@@ -147,12 +147,12 @@ void SFTST_Calc(SfdTst *tst, SfdRatio *mt, SfdRatio *hlp, SfdRatio *out)
         if (mt->num > tst->mt_max) {
             tst->adjmode = 1;
             if (tst->base_hlp == -1) {
-                adj = mt->den * tst->adj_start.num / tst->adj_start.den;
+                offset = mt->den * tst->adj_start.num / tst->adj_start.den;
             } else {
-                adj = mt->den * tst->adj_poff.num / tst->adj_poff.den;
+                offset = mt->den * tst->adj_poff.num / tst->adj_poff.den;
             }
             tst->base_hlp = hlp->num;
-            tst->base_out = mt->num + adj;
+            tst->base_out = mt->num + offset;
             sftst_ResetHist(tst);
         } else if (tst->adjflg == 0) {
             tst->adjmode = 1;
@@ -190,13 +190,13 @@ void SFTST_Calc(SfdTst *tst, SfdRatio *mt, SfdRatio *hlp, SfdRatio *out)
             tol = mt->den * tst->tolerance.num / tst->tolerance.den;
             if (tol < ((ave < 0) ? -ave : ave)) {
                 if (tol < ave) {
-                    q = ave * 2 / tol - 1;
-                    tst->adj_front += (int)q;
+                    halves = ave * 2 / tol - 1;
+                    tst->adj_front += (int)halves;
                 } else {
-                    q = ave * 2 / tol + 1;
-                    tst->adj_rear -= (int)q;
+                    halves = ave * 2 / tol + 1;
+                    tst->adj_rear -= (int)halves;
                 }
-                step = q * tol / 2;
+                step = halves * tol / 2;
                 tst->base_hlp = hlp->num;
                 tst->base_out = est + step;
                 sftst_ModifyHist(tst, (int)step);
@@ -204,11 +204,11 @@ void SFTST_Calc(SfdTst *tst, SfdRatio *mt, SfdRatio *hlp, SfdRatio *out)
         }
     }
     if (tst->base_hlp != -1) {
-        t = tst->base_out + mt->den * (hlp->num - tst->base_hlp) / hlp->den;
+        now = tst->base_out + mt->den * (hlp->num - tst->base_hlp) / hlp->den;
     } else {
-        t = 0;
+        now = 0;
     }
-    out->num = t;
+    out->num = now;
     out->den = mt->den;
     if (out->num < tst->out.num) {
         out->num = tst->out.num;
@@ -221,13 +221,13 @@ void SFTST_Calc(SfdTst *tst, SfdRatio *mt, SfdRatio *hlp, SfdRatio *out)
     tst->out.num = out->num;
     tst->out.den = out->den;
     /* for the debug print */
-    d = (int)(mt->num - out->num);
+    diff = (int)(mt->num - out->num);
     if (tst->adjmode == 0) {
-        tst->diff_l_max = (tst->diff_l_max > d) ? tst->diff_l_max : d;
-        tst->diff_l_min = (tst->diff_l_min < d) ? tst->diff_l_min : d;
+        tst->diff_l_max = (tst->diff_l_max > diff) ? tst->diff_l_max : diff;
+        tst->diff_l_min = (tst->diff_l_min < diff) ? tst->diff_l_min : diff;
     } else {
-        tst->diff_a_max = (tst->diff_a_max > d) ? tst->diff_a_max : d;
-        tst->diff_a_min = (tst->diff_a_min < d) ? tst->diff_a_min : d;
+        tst->diff_a_max = (tst->diff_a_max > diff) ? tst->diff_a_max : diff;
+        tst->diff_a_min = (tst->diff_a_min < diff) ? tst->diff_a_min : diff;
     }
     sftst_last = tst;
     sftst_DebWrite(tst);
@@ -237,10 +237,10 @@ void SFTST_Calc(SfdTst *tst, SfdRatio *mt, SfdRatio *hlp, SfdRatio *out)
 int sftst_UpdateMovAve(SfdTst *tst, int value)
 {
     int *pos = &tst->pos;
-    int p = *pos;
+    int no = *pos;
     int average;
-    tst->values[p % tst->count] = value;
-    *pos = p + 1;
+    tst->values[no % tst->count] = value;
+    *pos = no + 1;
     average = sftst_CalcMovAve(tst);
     tst->movave_1st = average;
     tst->movave_2nd = average;
@@ -273,14 +273,16 @@ void SFDEB_InitTst(char *buf, int size)
     sftst_debout_siz = size;
 }
 
+/* Writes the names of the columns at the start of the log, if a buffer was given; the log comes round to the place behind
+ * them. */
 void sftst_DebInit(void)
 {
-    char s[] = "tst, help_time_sec, help_time_msec, help_time_64, help_time, mt_max, master_time, out_time,  mt_ot, mtmax_ot,  diff_l_max, diff_l_min, diff_a_max, tst->diff_a_min, pastat, adjmode, resethist, excesserr, adj_limit, adj_front, adj_rear,  movave_1st, movave_2nd,  adxt_stat \n\n";
+    char heading[] = "tst, help_time_sec, help_time_msec, help_time_64, help_time, mt_max, master_time, out_time,  mt_ot, mtmax_ot,  diff_l_max, diff_l_min, diff_a_max, tst->diff_a_min, pastat, adjmode, resethist, excesserr, adj_limit, adj_front, adj_rear,  movave_1st, movave_2nd,  adxt_stat \n\n";
     if (sftst_debout_buf != 0) {
         memset(sftst_debout_buf, 0, sftst_debout_siz);
         sftst_debout_write = sftst_debout_buf;
-        strcpy(sftst_debout_write, s);
-        sftst_debout_write += strlen(s);
+        strcpy(sftst_debout_write, heading);
+        sftst_debout_write += strlen(heading);
         sftst_debout_round = sftst_debout_write;
     }
 }

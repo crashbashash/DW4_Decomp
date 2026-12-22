@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 44 bytes */
+/* The motion of one bone: a source of transforms, and the values that stay the same without one. 44 bytes. */
 class igAnimationTrack : public igNamedObject {
 public:
     igSmartPointer<igTransformSource> _source;     /* +12 */

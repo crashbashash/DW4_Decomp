@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Core {
-/* 20 bytes */
+/* What leads into the objects of a directory: asked for a name, it gives the object. 20 bytes. */
 class igInfo : public igNamedObject {
 public:
     igDirectory *_directory;                       /* +12 */

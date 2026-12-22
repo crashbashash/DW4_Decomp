@@ -36,10 +36,7 @@ void _libIGDataPump_Init();
 }
 #include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igArkCore.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/core/igInternalStringPool.h"
-#include "dw4/core/igNamedObject.h"
 extern "C" void igCompressVec3fListRange(igVec3fList *list, unsigned short *quantized, float minimum, float range);
 
 #include <stdio.h>

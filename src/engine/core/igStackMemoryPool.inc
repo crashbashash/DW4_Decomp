@@ -100,6 +100,8 @@ long long igStackMemoryPool::getLargestAvailableAllocationSize() const
     return available > 0 ? available : 0;
 }
 
+/* The sum of all block sizes, freed blocks below others included. It goes down from the top block, whose size is the
+ * last one written, to the start of the memory. */
 long long igStackMemoryPool::getTotalAllocatedSize() const
 {
     long long total = 0;
@@ -332,6 +334,8 @@ igResult igStackMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
     if (total - mask * (unsigned short)n <= available) {
         unsigned int *end = (unsigned int *)_nextInt;
         unsigned int top = _stackPtr;
+        /* A bug of the original: the addresses are worked out from _stackPtr, which stands still here, instead of from
+         * `top`, so all blocks get the same address. */
         for (i = 0; i < (unsigned short)n; i++) {
             unsigned int padding = mask & (_alignment - (_stackPtr & mask));
             unsigned int blockSize = padding + size[i];
@@ -355,6 +359,7 @@ igResult igStackMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
     return g_resultFailure;
 }
 
+/* The same as gangAlloc with an alignment for each block, the larger one of its own and the pool's. */
 igResult igStackMemoryPool::gangAllocAligned(int n, unsigned int *size, void **array, unsigned short *alignment)
 {
     unsigned int i;
@@ -385,6 +390,8 @@ igResult igStackMemoryPool::gangAllocAligned(int n, unsigned int *size, void **a
     if (total - paddings <= available) {
         unsigned int *end = (unsigned int *)_nextInt;
         unsigned int top = _stackPtr;
+        /* A bug of the original, as in gangAlloc: the blocks lie over one another, each at _stackPtr rounded up to its
+         * alignment. */
         for (i = 0; i < (unsigned short)n; i++) {
             unsigned int align = largerAlignment(this, alignment[i]);
             unsigned int mask = align - 1;
@@ -434,6 +441,11 @@ bool igStackMemoryPool::contains(const void *mem) const
            (unsigned long long)(unsigned int)mem < (unsigned long long)(unsigned int)_rawMemory + _totalSize;
 }
 
+/* Frees the `n` blocks of a gangAlloc, which lie one after the other with array[n - 1] on top. When that one is the top
+ * block of the pool, all of them are taken off. Otherwise they are only marked as freed, and go when what lies above them
+ * does.
+ * A bug of the original: after taking them off, `size` still stands at the gang's own lowest block (free moves on first).
+ * So the blocks below that were freed before stay, and that block's size stays in the list as the top block's. */
 void igStackMemoryPool::gangFree(unsigned int n, void **array)
 {
     unsigned int last;
@@ -444,6 +456,7 @@ void igStackMemoryPool::gangFree(unsigned int n, void **array)
     unsigned int start = top - end[1];
     unsigned int *size = end + 1;
     if (!(start > last)) {
+        /* The gang is on top. */
         _stackPtr = start;
         for (i = 0; i < n - 1; i++) {
             size++;
@@ -456,6 +469,7 @@ void igStackMemoryPool::gangFree(unsigned int n, void **array)
         _nextInt = (unsigned int)(size - 1);
         return;
     }
+    /* Down to the gang's last block, then mark it and those before it. */
     size++;
     start = start - (*size & kBlockSizeMask);
     while (start > last) {

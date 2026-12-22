@@ -9,7 +9,7 @@ namespace Gap { namespace Sg { class igSimpleShader; } }
 
 namespace Gap {
 namespace Sg {
-/* 8 bytes */
+/* What a shader does: configured once for the hardware, updated and drawn each frame. 8 bytes. */
 class igShaderProcessor : public igObject {
 public:
     IG_OBJECT_DEFINE(igShaderProcessor)

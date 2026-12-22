@@ -3,11 +3,14 @@
 namespace Gap {
 namespace Core {
 
-/* A relative name is tried under each entry of the search path list in turn; the disc gets ten tries. A text file is read
- * whole into the buffer. */
+/* How many places a name is looked for in, and how often more the disc is asked for each. */
+enum { kMostPathsTried = 256, kDiscRetries = 10 };
+
+/* A relative name is tried under each entry of the search path list in turn. On the disc a name that does not open is
+ * tried ten times more. A text file is read whole into the buffer. */
 igResult igPsx2File::open(OpenMode mode)
 {
-    char path[512];
+    char path[kLongestPath];
     int flags;
     bool more;
     char *devicePath;
@@ -51,7 +54,7 @@ igResult igPsx2File::open(OpenMode mode)
     bool absolute = isAbsolutePath(_fileName.p);
     int hasDirectory = containsRelativePath(_fileName.p);
     const char *searchPaths = getSearchPath();
-    for (int attempt = 0; more && attempt < 256; attempt++) {
+    for (int attempt = 0; more && attempt < kMostPathsTried; attempt++) {
         if (absolute) {
             path[0] = 0;
             more = false;
@@ -67,12 +70,12 @@ igResult igPsx2File::open(OpenMode mode)
         strcat(path, _fileName.p);
         devicePath = (char *)generateFilename(path);
         if (*devicePath == 'c') {
-            int retries = 10;
+            int retries = kDiscRetries;
             while ((handle = sceOpen(devicePath, flags)) < 0 && retries != 0) {
                 retries -= 1;
             }
         } else {
-            handle = sceOpen(devicePath, flags, 0666);
+            handle = sceOpen(devicePath, flags, 0666); /* a file it makes may be read and written by all */
         }
         _fileHandle = handle;
         if (!(0 > handle)) {
@@ -494,7 +497,7 @@ char *igPsx2File::makeCompletePath(char *path) {
     return igMemory::igStrdupFromPool(text.p, igGetMemoryPool(kIGMemoryPoolHandleString));
 }
 
-/* Joins the file's device prefix and `path`, keeps the result as _completeFilename and returns it. */
+/* Joins the file's device prefix and `name`, keeps the result as _completeFilename and returns it. */
 const char *igPsx2File::generateFilename(const char *name)
 {
     igStringRef full = joinPrefix(_prefix.p, (char *)name);

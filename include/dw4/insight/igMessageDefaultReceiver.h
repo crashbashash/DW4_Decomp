@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Insight {
-/* 24 bytes */
+/* Passes messages on to a member function of an object. 24 bytes. */
 class igMessageDefaultReceiver : public igMessageReceiver {
 public:
     igSmartPointer<igObject> _msgHandler;          /* +8 */

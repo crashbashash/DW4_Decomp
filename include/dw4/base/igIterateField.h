@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Opt {
-/* 16 bytes */
+/* Goes through the fields of a class. 16 bytes. */
 class igIterateField : public igIterator {
 public:
     igSmartPointer< ::igMetaObject> _iterated;     /* +8 */

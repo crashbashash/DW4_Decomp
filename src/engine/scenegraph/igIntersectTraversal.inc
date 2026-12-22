@@ -1,7 +1,8 @@
 namespace Gap {
 namespace Sg {
 
-/* The nearest triangle of a geometry attribute the ray hits after (primIndex, polyIndex): igGeometryAttr1_5::intersectRay
+/* The first triangle of a geometry attribute, in the order they are drawn and not by distance, that the ray hits after
+ * (primIndex, polyIndex): igGeometryAttr1_5::intersectRay
  * for either geometry class, with the vertices, the indices and the strip lengths taken from the attribute. */
 bool igIntersectTraversal::intersectRay(igAttr *geoAttr, const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, int &primIndex, int &polyIndex, igRay::ISET_SIDES whichFaces, bool findNextIntersection)
 {
@@ -170,6 +171,8 @@ void igIntersectTraversal::userUnregister() {
     igObject::release(travProcs);
 }
 
+/* Gives a class of nodes its function in the list `tpl`. The first class that fits decides, so a derived class stands before
+ * its base. */
 void igIntersectTraversal::_registerClass(igTraversalFunctionList *tpl, igMetaObject *meta)
 {
     igTraversal::_registerClass(tpl, meta);
@@ -401,8 +404,8 @@ IG_TRAVERSAL_RETURN igIntersectGeometry(igTraversal *trav, igObject *object) {
         igVec3f min;
         igVec3f boundMin;
         igVec3f boundMax;
-        boundMin[0] = boundMin[1] = boundMin[2] = 1e20f;
-        boundMax[0] = boundMax[1] = boundMax[2] = -1e20f;
+        boundMin[0] = boundMin[1] = boundMin[2] = kEmptyBound;
+        boundMax[0] = boundMax[1] = boundMax[2] = -kEmptyBound;
         for (unsigned int i = 0; i < count; i++) {
             igAttr *attr = geometry->_attributes->get(i);
             igVec3f max;

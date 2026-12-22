@@ -14,17 +14,18 @@
 /* The size of an MPEG macroblock: a tile this wide holds one column of the decoded picture. */
 enum { kMacroblockSize = 16 };
 
+/* A tile of the picture is a strip of two triangles. The camera stands this far from the picture, which is 1 wide. */
+enum { kTileVertices = 4 };
+#define CAMERA_DISTANCE 1.2f
+
 #include "dw4/core/igMetaObject.h"
 
 #include "dw4/core/igObject.h"
 #include "dw4/core/igMemoryPoolHandles.h"
 #include <string.h>
-#include "dw4/core/igDataLists.h"
 #include "dw4/core/igOutput.h"
 #include "dw4/gfx/igVertexArray.h"
-#include "dw4/core/igNamedObject.h"
 #include <stdio.h>
-#include "dw4/cri/cri_adxt.h"
 
 #include "dw4/movie/igMovieRenderer.h"
 
@@ -109,7 +110,7 @@ void igMovieManager::end()
 
 /* Starts a movie: finds a reusable codec of the movie's codec type or creates one, opens the movie
  * in it, builds its scene (an ADX stream needs none) and starts it, then schedules the manager and
- * puts the movie renderer in place of the insight's renderers, which it keeps until the last movie
+ * puts the movie renderer in place of the insight's renderers, which it keeps until a movie
  * stops. Returns false when the movie cannot be played. */
 bool igMovieManager::appendInfo(igInfo *info) {
     igMovieInfo *movie = igMovieInfo::dynamicCast(info);
@@ -204,6 +205,8 @@ bool igMovieManager::removeInfo(igInfo *info) {
             if (_codecList != 0) {
                 _codecList = 0;
             }
+            /* A bug of the original: with two movies the first to stop brings the renderers back and drops the list, and the
+             * second then reads a list that is gone. */
             _insight->getRendererList()->removeAll();
             int rendererCount = _rendererList->getCount();
             for (int i = 0; i < rendererCount; i++) {
@@ -312,6 +315,7 @@ bool igMovieManager::buildScene(igMovieInfo *mi) {
             if (aspect >= 1.0f) {
                 width = 1.0f;
             } else {
+                /* A bug of the original: `aspect` is meant. The height is 1 here, so an upright movie is shown wide. */
                 width = 1.0f / aspect;
             }
             float height;
@@ -343,7 +347,7 @@ bool igMovieManager::buildScene(igMovieInfo *mi) {
                     igSmartPointer<igGeometry> geometry(igGeometry::_instantiateRefFromPool(MovieAllocator(this)));
                     igSmartPointer<igGeometryAttr> geometryAttr(igGeometryAttr::_instantiateRefFromPool(MovieAllocator(this)));
                     igSmartPointer<igVertexArray> vertices(igVertexArray::_instantiateRefFromPool(MovieAllocator(this)));
-                    vertices->configure(format, 4, 2, 0);
+                    vertices->configure(format, kTileVertices, IG_GFX_USAGE_FREQUENT_UPDATES, 0);
                     /* the quad's left edge (0) and right edge (1), top vertex then bottom */
                     for (int edge = 0; edge <= 1; edge++) {
                         vertices->setPosition(edge * 2, igVec3f(x + (float)edge * tileSizeX, y, 0.0f));
@@ -355,7 +359,7 @@ bool igMovieManager::buildScene(igMovieInfo *mi) {
                     }
                     geometryAttr->configureVertexArray(vertices);
                     geometryAttr->configurePrimitive(IG_GFX_DRAW_TRIANGLE_STRIP, 1, 0);
-                    geometryAttr->setPrimitiveLength(0, 4);
+                    geometryAttr->setPrimitiveLength(0, kTileVertices);
                     bind = igTextureBindAttr::_instantiateRefFromPool(MovieAllocator(this));
                     binds->append(bind);
                     tile->getAttrs()->append(bind);
@@ -369,12 +373,12 @@ bool igMovieManager::buildScene(igMovieInfo *mi) {
             }
 
             igMatrix44f view;
-            view.makeTranslation(igVec3f(0.0f, 0.0f, -1.2f));
+            view.makeTranslation(igVec3f(0.0f, 0.0f, -CAMERA_DISTANCE));
             view.invert(view);
             igSmartPointer<igCamera> camera(igCamera::_instantiateRefFromPool(MovieAllocator(this)));
             camera->setName("Movie camera");
             camera->setNearPlane(0.0f);
-            camera->setFarPlane(1.2f);
+            camera->setFarPlane(CAMERA_DISTANCE);
             igSmartPointer<igTransform> transform(igTransform::_instantiateRefFromPool(MovieAllocator(this)));
             transform->setName("Default primitive camera");
             transform->setMatrix(&view);

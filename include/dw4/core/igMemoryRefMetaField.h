@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Core {
-/* 80 bytes */
+/* A field that points to a block of memory whose elements have a known type. 80 bytes. */
 class igMemoryRefMetaField : public igRefMetaField {
 public:
     int _memSize;                                  /* +56 */

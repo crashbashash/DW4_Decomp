@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 92 bytes */
+/* A picture: its size, its format, its pixels and, for a paletted one, its colour table. 92 bytes. */
 class igImage : public igObject {
 public:
     unsigned int _px;                              /* +8 */
@@ -92,7 +92,7 @@ public:
     virtual void copySubImage(const igImage *src, int offX, int offY, int width, int height);
     virtual void scale(int x, int y, igImage *src = 0);
     void setClut(igClut *clut);
-    bool canConvert(IG_GFX_TEXTURE_FORMAT tfmt, igSmartPointer<igImageConvert> convert) const;
+    bool canConvert(IG_GFX_TEXTURE_FORMAT format, igSmartPointer<igImageConvert> convert) const;
     bool convert(IG_GFX_TEXTURE_FORMAT format, const igImage *src);
     virtual void reduce(igImage *img);
     inline int getSize() const { return _imageSize; }
@@ -144,7 +144,7 @@ public:
     bool scaleAlpha();
     static void unScaleAlpha(unsigned char *dp, int nSample, IG_GFX_TEXTURE_FORMAT fmt);
     static void scaleAlpha(unsigned char *dp, int nSample, IG_GFX_TEXTURE_FORMAT fmt);
-    int estimateImageSize(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int w, unsigned int h, int &imageSize, unsigned int &stride, int &pitch);
+    int estimateImageSize(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int w, unsigned int h, int &imageSize, unsigned int &components, int &pitch);
     static void estimateBitDepths(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int &bI, unsigned int &bIdx, unsigned int &bR, unsigned int &bG, unsigned int &bB, unsigned int &bA, unsigned int &bD);
     static IG_GFX_TEXTURE_FORMAT guessPixelFormatFromNumComponents(unsigned int numComponents);
     static IG_GFX_TEXTURE_FORMAT estimateUnpackedFmt2(IG_GFX_TEXTURE_FORMAT packed);

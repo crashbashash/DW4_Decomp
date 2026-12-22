@@ -16,9 +16,14 @@ static char *getFileName(char *path) {
     return name;
 }
 
+/* The room for an image's name in a key. */
+enum { kMaxKeyName = 8192 };
+
+/* A text that is the same for two textures with the same image name and settings; isKeyForAttr reads it. The name is always
+ * taken without its path, whatever stripPath says. The caller frees the text. */
 char *igTextureAttr::generateKey(bool stripPath, igMemoryPool *mp)
 {
-    char text[8204];
+    char text[kMaxKeyName + 12];
 
     if (mp == 0) {
         mp = igGetMemoryPool(kIGMemoryPoolHandleDefault);
@@ -38,7 +43,7 @@ char *igTextureAttr::generateKey(bool stripPath, igMemoryPool *mp)
 
 bool igTextureAttr::isKeyForAttr(char *key)
 {
-    char name[8192];
+    char name[kMaxKeyName];
 
     int bColor;
     int magFilter;

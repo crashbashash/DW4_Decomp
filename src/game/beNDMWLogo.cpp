@@ -11,9 +11,7 @@
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/game/be.h"
 #include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/game/beMemoryPool.h"
-#include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include "dw4/game/stateSteps.h"
 

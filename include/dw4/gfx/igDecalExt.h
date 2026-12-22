@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 24 bytes */
+/* Moves the depth of surfaces that lie on others, so that they do not flicker. 24 bytes. */
 class igDecalExt : public igContextExt {
 public:
     unsigned int _decalOffset;                     /* +20 */

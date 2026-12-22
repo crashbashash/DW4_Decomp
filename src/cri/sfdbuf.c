@@ -84,8 +84,8 @@ void sfbuf_MakeBufPtr(char **areas, int *sizes, char *work) {
     }
 }
 
-/* Makes one of the handle's rings from its part of the work area, with xsize extra bytes behind it; with size 0 the handle has
- * no such stream. */
+/* Makes one of the handle's rings from its part of the work area, with xsize extra bytes behind it. With size 0 the handle has
+ * none of its own there: the application can supply one (SFBUF_SetSupplySj), or there is no such stream. */
 int sfbuf_InitRingSj(SfdBufEnt *ents, char **areas, int *sizes, int index, int xsize) {
     SfdSupplyPrm prm;
     SfdBufEnt *ent = &ents[index];

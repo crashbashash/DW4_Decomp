@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Math {
-/* 8 bytes */
+/* Holds the function that morphs vertices: each moved towards several targets, by weight. 8 bytes. */
 class igVectorMorphing : public igObject {
 public:
     IG_OBJECT_DEFINE(igVectorMorphing)

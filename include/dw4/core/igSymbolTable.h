@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Core {
-/* 44 bytes */
+/* The program's symbols by address: from an address in the code to the function and its source file. 44 bytes. */
 class igSymbolTable : public igObject {
 public:
     int _capacity;                                 /* +8 */

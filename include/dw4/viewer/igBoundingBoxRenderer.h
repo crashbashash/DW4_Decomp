@@ -13,7 +13,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 44 bytes */
+/* For drawing a bounding box; in this build it draws nothing. 44 bytes. */
 class igBoundingBoxRenderer : public igRenderer {
 public:
     igSmartPointer<igViewerParameters> _parameters; /* +12 */

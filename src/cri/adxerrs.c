@@ -8,7 +8,8 @@
 AdxErrFunc adxerr_func = 0;
 void *adxerr_obj = 0;
 char adxerr_msg[ADXERR_MSG_SIZE] = {0};
-static char adxerr_digits[32];  /* nothing writes it; see ADXERR_ItoA */
+#define ADXERR_ITOA_DIGITS 32
+static char adxerr_digits[ADXERR_ITOA_DIGITS];  /* nothing writes it; see ADXERR_ItoA */
 
 void ADXERR_Init(void)
 {
@@ -57,7 +58,7 @@ void ADXERR_ItoA(int value, char *text, int size)
     int i;
     int len;
 
-    for (i = 0; i < 32; i++) {
+    for (i = 0; i < ADXERR_ITOA_DIGITS; i++) {
         text[i] = value % 10;
         value /= 10;
         if (value == 0) {
@@ -75,9 +76,11 @@ void ADXERR_ItoA(int value, char *text, int size)
     text[i] = 0;
 }
 
+/* Meant to write both numbers with a space between them. The size handed on for the second is taken from the size of the
+ * pointer text, 4, not from size. */
 void ADXERR_ItoA2(int value1, int value2, char *text, int size)
 {
     ADXERR_ItoA(value1, text, size);
     strncat(text, " ", (size - strlen(text)) - 1);
-    ADXERR_ItoA(value2, text + strlen(text), 4 - strlen(text));
+    ADXERR_ItoA(value2, text + strlen(text), sizeof(text) - strlen(text));
 }

@@ -3,7 +3,6 @@
 #include "dw4/game/beModelCtrlInfoRamData.h"
 #include "dw4/game/ndmw/beNDMWMdlEnemy.h"
 #include "dw4/game/ndmw/beNDMWMdlEnemyInfoWork.h"
-#include "dw4/game/beBaseInfoDataList.h"
 #include <string.h>
 
 /* Delay before the rare icon request is delivered. */

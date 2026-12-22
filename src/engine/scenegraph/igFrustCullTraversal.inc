@@ -193,8 +193,8 @@ int igFrustCullTraversal::testBoxAgainstMatrix(const float *matrix, const float 
     }
     if ((any & CLIP_NEAR_AND_FAR) == 0) {
         if (narrow) {
-            /* matching construct: a local of its own and volatile asm: else the load into the FPU and the move out of it fold
-             * into one lw */
+            /* matching construct: a local of its own and volatile asm: else the load into the FPU and the move out
+             * of it fold into one lw */
             float full = g_fullFrustCullScale;
             /* the sides of the outer window; at the same time vf10 to vf14 are scaled again, for the full window */
             asm volatile {
@@ -267,12 +267,14 @@ int igFrustCullTraversal::testBound(const igAABox *box) {
  * clipping off, and below one that is wholly inside nothing is tested any more. */
 IG_TRAVERSAL_RETURN igFrustCullTraversal::traverseTested(igNode *node, int result) {
     IG_TRAVERSAL_RETURN status;
+    /* _cd is the attribute that switches clipping off. The node goes to igCommonTraversal's function for its class. */
     switch (result) {
     case FRUST_CULL_OUTSIDE:
         return IG_TRAVERSAL_CONTINUE;
     case FRUST_CULL_INSIDE_WINDOW:
     case FRUST_CULL_INSIDE: {
         _attrStack->fastPushAttr(_cd);
+        /* below it igCommonTraversal's functions, which test nothing, take over */
         igTraversalFunctionList *saved = _travProcs;
         _travProcs = igCommonTraversal::_getTraversalFunctions();
         status = igCommonTraversal::_getTraversalFunctions()->get((unsigned)node->_handle)(this, node);
@@ -289,6 +291,7 @@ IG_TRAVERSAL_RETURN igFrustCullTraversal::traverseTested(igNode *node, int resul
         }
         return IG_TRAVERSAL_CONTINUE;
     case FRUST_CULL_INSIDE_SCISSOR_WINDOW:
+        /* no clipping, but what is below is tested on */
         _attrStack->fastPushAttr(_cd);
         status = igCommonTraversal::_getTraversalFunctions()->get((unsigned)node->_handle)(this, node);
         _attrStack->fastPopAttr(_cd);

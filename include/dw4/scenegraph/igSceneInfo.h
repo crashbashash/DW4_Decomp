@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 64 bytes */
+/* The scene of a file: its graph, its textures, its cameras and the length of its animation. 64 bytes. */
 class igSceneInfo : public igInfo {
 public:
     igSmartPointer<igNode> _sceneGraph;            /* +20 */

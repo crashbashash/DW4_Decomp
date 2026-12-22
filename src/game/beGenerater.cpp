@@ -10,18 +10,16 @@
 #include "dw4/game/beTargetObj.h"
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igVec3f.h"
-#include "dw4/core/igobject_release.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/game/be.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igObject.h"
-#include "dw4/support/softfloat.h"
 #include <string.h>
 #include "dw4/support/emptyString.h"
 #include "dw4/game/stateSteps.h"
 #include "dw4/maths/igMath.h"
+#include "dw4/game/receivers.h"
 
 /* The generator data the ram plays: its entry in the parent info's data list. */
 static inline beGeneraterData *dataOf(beGeneraterInfoRam *geneRam)
@@ -113,7 +111,12 @@ static const char *g_itemDropCategories[] = {
     0, 0,
 };
 
-/* Rolls the item drop of every enemy that has died since the last call and removes it from the live list. */
+/* The rates of a drop list are parts of this whole. */
+enum { RATE_WHOLE = 10000 };
+
+/* Rolls the item drop of every enemy that has died since the last call and removes it from the live list. The list depends on the number of
+ * players and the difficulty; the last enemy of the last wave has one of its own. The rates are taken off the roll one after the other; when
+ * they do not use it up nothing drops, unless PERFECTDROP has it rolled again until something does. */
 void beGenerater::dropItemsForDead(beBaseInfoRam *ram, bool lastWave)
 {
     beGeneraterInfoRam *geneRam = (beGeneraterInfoRam *)ram;
@@ -142,7 +145,7 @@ void beGenerater::dropItemsForDead(beBaseInfoRam *ram, bool lastWave)
             if (dropCount != 0) {
                 do {
                     dropped = false;
-                    unsigned int roll = _system->_random->getNumber() % 10000;
+                    unsigned int roll = _system->_random->getNumber() % RATE_WHOLE;
                     for (int i = 0; i < dropCount; i++) {
                         beGeneraterItemDataOne *drop = items->_dataList->get(i);
                         roll -= drop->_rate;
@@ -158,7 +161,7 @@ void beGenerater::dropItemsForDead(beBaseInfoRam *ram, bool lastWave)
                                 }
                                 if (strcmp(entry, category) == 0) {
                                     const char *model = g_itemDropCategories[k + 1] ? g_itemDropCategories[k + 1] : database->getRecordString(itemId, "MODEL");
-                                    _messenger->selectReceivers("MODELCTRL", model, -2);
+                                    _messenger->selectReceivers("MODELCTRL", model, IDLE_RAM);
                                     _messenger->appendVec3(igVec3f(position));
                                     _messenger->appendInt(itemId);
                                     _messenger->appendInt(k / 2);
@@ -331,6 +334,9 @@ void beGenerater::updateRam(beBaseInfoRam *ramArg)
     }
 }
 
+/* Script messages. A generator name as the first argument leaves out all others. STOP and START halt and go on (START also begins one that has
+ * not run), ONFREEZE and OFFREEZE do so for the whole game. STOPREVERS halts, takes the living enemies away and counts them as still to come.
+ * RESET ends a generator as if it had never run; RESTART begins it anew. */
 bool beGenerater::onMessageText(beBaseInfoRam *ram, const char *message)
 {
     beGeneraterInfoRam *geneRam = (beGeneraterInfoRam *)ram;

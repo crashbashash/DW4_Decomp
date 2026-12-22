@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 16 bytes */
+/* The alpha test on or off. 16 bytes. */
 class igAlphaStateAttr : public igVisualAttribute {
 public:
     bool _enabled;                                 /* +12 */

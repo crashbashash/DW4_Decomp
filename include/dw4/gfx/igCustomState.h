@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 12 bytes */
+/* The base of a program's own values for shaders, beside the ones the engine knows. 12 bytes. */
 class igCustomState : public igNamedObject {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igCustomState)

@@ -17,7 +17,7 @@ class igVec3f;
 
 namespace Gap {
 namespace Viewer {
-/* 84 bytes */
+/* Passes the input to the current view mode and keeps the camera's matrix. 84 bytes. */
 class igViewManager : public igEventReceiver {
 public:
     igSmartPointer<igViewMode> _viewMode;          /* +8 */

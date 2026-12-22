@@ -68,7 +68,7 @@ What follows from these in the game has not been looked into, except where it sa
 | Where | What happens |
 |---|---|
 | `igSorter` | "By texture and distance" orders by distance alone, "front to back" goes back to front. The game's viewer asks for neither. |
-| `igProjectiveShadowShader`, `buildBlurQuads` | Each ring of the blur is written over the one before it. The game's shadows are not blurred. |
+| `igProjectiveShadowShader`, `buildBlurQuads` | The rings of the blur are put in the wrong places: of 19 squares the first 12 are filled, some twice, and 7 never. The game's shadows are not blurred. |
 | `igGeometry::updateUsageFlags` | Clearing a flag keeps that flag and clears the others. |
 | `igTimeSwitch::getNode` | `CLAMP` runs on into `BOUNCE`. |
 | `igMorphInstance` | A morph that moves only normals does not make them unit length again. |
@@ -90,13 +90,22 @@ What follows from these in the game has not been looked into, except where it sa
 | `igMediaFile` | Reading in the background answers twice for a file that is not open and reads a binary file twice. |
 | `igMemoryRefMetaField::isAlikeCompareDeep` | Compares four times as many objects as there are. |
 | `igCallStackTable::setCount` | Cutting the table back fails whenever something is in it. |
-| `igEventTracker` | The table of member names is never set up; the one of source files is, twice. |
+| `igMemoryDictionary` | Once the table has grown, the search for an address that is not in it goes through the whole table. |
+| `igIGBFile`, writing | The names of the external directories for the other byte order: the last length stays as it was. |
+| `igPsx2Media::setHandlePath` | A path that gets the disc's device put before it is not made capitals to its end: the last one or two characters stay. |
+| `igStringTable::setCount` | Cutting the table back to fewer strings fails: it looks at the first character only. |
+| `igStackMemoryPool`, groups of blocks | When there is no room for the padding of all, the blocks of a group get addresses over one another. Freeing the top group leaves its lowest block's size behind, so the pool's next frees reckon with a wrong size. |
+| `igMemoryDirEntry::writeMemorySpecial` | Writing for the other byte order, the block that ends the section exactly stays swapped in memory. |
+| `igResource`, loading in the background | A file that everybody has unloaded before its turn stays in the list, never read. The game unloads only what has been read. |
+| `igEventTracker` | The table of member names is never set up; the one of source files is, twice. `formatEvent` gives `strncat` the size of its buffer as the number of characters to add, so a long event is written past the end. |
+| `igFile::setSearchPath` | Taking the search path away frees it and keeps the pointer; only the shutdown does so, and nothing sets a path after it. |
+| `igDriverDatabase::readLine` | Reads on behind a text in memory whose last line has no line break. |
 | `igPageMemoryPool` | The addresses of a report run ahead of the pages. |
 | `p2gs` | `SIGLBLID` is written 16 bytes behind the register. |
 | `beMessenger` | It remembers the receivers of the last 64 addresses. A message to many that makes them send to 64 others loses its own list while it is still going through it. Whether a fight ever has so many kinds of models at once is not known. |
 | `igPsx2File::fgetc` | In a binary file one byte is read into a number of four, whose other bytes stay what they were. |
 | `igObjectRefArrayMetaField`, the copies | A copy ends at the first place that is empty on both sides. An object the source lacks is released twice. The shallow copy copies missing objects deeply. |
-| `igRefMetaField::convertMemoryToString` | Of several references it prints the first again and again. |
+| `igRefMetaField::convertMemoryToString` | Of several references it prints only the first, once, behind the headers of all. |
 | `igUnsignedIntMetaField`, `igUnsignedShortMetaField`, `igUnsignedLongMetaField` | As text, the first has a `d` after its number, the others print large numbers as negative. |
 | `igSystemMemory::dumpBlock` | It prints the state of the arena's first pages instead of the block's, and leaves out a last line that is not full. |
 

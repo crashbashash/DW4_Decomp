@@ -4,7 +4,7 @@
 #include <string.h>
 #include "dw4/cri/sj.h"
 
-/* the application's error function, and how often it was called */
+/* the application's error function, and how many errors there were, also without a function */
 typedef struct SfxCbSlot {
     SfxErrFn fn;
     void *obj;
@@ -122,10 +122,12 @@ SfxHn *sfx_SearchFreeHn(void) {
     return 0;
 }
 
+/* A new handle with its defaults. Its work area is the conversion table; tbl are the first four KB of it, for tables of 256
+ * words. */
 void sfx_InitHn(SfxHn *hn, char *work, int wksize) {
     char *base;
     memset(hn, 0, sizeof(SfxHn));
-    base = (char *)(((int)work + 31) & ~31);
+    base = (char *)(((int)work + SFX_WORK_ALIGN - 1) & ~(SFX_WORK_ALIGN - 1));
     hn->width = 0;
     hn->height = 0;
     hn->zscale = 1;
@@ -134,9 +136,9 @@ void sfx_InitHn(SfxHn *hn, char *work, int wksize) {
     hn->zoffset = 0;
     hn->tblPtn = SFX_TBL_NONE;
     hn->tbl[0] = base;
-    hn->tbl[1] = base + 0x400;
-    hn->tbl[2] = base + 0x800;
-    hn->tbl[3] = base + 0xC00;
+    hn->tbl[1] = base + SFX_LUMI_TBL_SIZE;
+    hn->tbl[2] = base + 2 * SFX_LUMI_TBL_SIZE;
+    hn->tbl[3] = base + 3 * SFX_LUMI_TBL_SIZE;
     hn->work = work;
     hn->wksize = wksize;
     hn->splitField = -1;

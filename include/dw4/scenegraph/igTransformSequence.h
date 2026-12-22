@@ -16,7 +16,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 56 bytes */
+/* A motion as key frames of translation, rotation and scale. 56 bytes. */
 class igTransformSequence : public igTransformSource {
 public:
     igSmartPointer<igVec3fList> _xlateList;        /* +8 */

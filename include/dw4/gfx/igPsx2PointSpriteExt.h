@@ -11,7 +11,7 @@ class igVertexFormat;
 
 namespace Gap {
 namespace Gfx {
-/* 396 bytes */
+/* Point sprites that the p2 renderer draws by itself, where the vertex array is made for them. 396 bytes. */
 class igPsx2PointSpriteExt : public igPointSpriteExt {
 public:
     igPsx2VisualContext *_context_;                /* +392 */

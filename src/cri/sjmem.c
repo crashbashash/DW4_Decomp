@@ -1,5 +1,6 @@
 /* CRI SJMEM: a stream joint over a memory block the caller owns. Its data line hands out the block
- * front to back; nothing is ever free to put back. Every entry point takes SJCRS around the work. */
+ * front to back; nothing is ever free to put back. The entry points take SJCRS around
+ * the work, but for the three that only read a value (GetNumData, GetBufPtr, GetBufSize). */
 #include "dw4/cri/sj.h"
 #include <string.h>
 
@@ -285,7 +286,8 @@ void SJMEM_UngetChunk(SjObj *sj, int line, SjChunk *ck)
     SJCRS_Unlock();
 }
 
-/* Only the chunk last read off the data line can go back; anything else is reported. */
+/* Puts a chunk back on the data line: the read position goes back by its length. Only the chunk read last fits; another is
+ * reported, but afterwards. The free line takes nothing back. */
 void sjmem_UngetChunk(SjMemObj *sj, int line, SjChunk *ck)
 {
     int rpos;

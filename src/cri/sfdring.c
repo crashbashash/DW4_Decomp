@@ -41,6 +41,8 @@ void sfpts_SetupPtsQue(SfdRing *ring, char *buffer, int size) {
     ring->rd = 0;
 }
 
+/* Queues a time stamp for data that goes into buffer `index`. A buffer without a queue, or a stamp before 0, is no error; a full
+ * queue is. */
 int SFPTS_WritePtsQue(void *sfd, int index, SfdItem *item, int *full) {
     SfdPly *hn = sfd;
     SfdRing *ring;

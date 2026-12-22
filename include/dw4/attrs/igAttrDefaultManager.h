@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 8 bytes */
+/* Gives the attribute that holds where the scene sets none. 8 bytes. */
 class igAttrDefaultManager : public igObject {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igAttrDefaultManager)

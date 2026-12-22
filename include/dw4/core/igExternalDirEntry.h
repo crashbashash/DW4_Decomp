@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Core {
-/* 44 bytes */
+/* A reference to something in another file, by the file's name and the name of the entry there. 44 bytes. */
 class igExternalDirEntry : public igDirEntry {
 public:
     igStringRef _directoryName;                    /* +28 */

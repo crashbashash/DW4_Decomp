@@ -11,7 +11,7 @@ data objects (`beDataObjInt`, `beDataObjIntList`, …) built from a static layou
 | Member | Does |
 |---|---|
 | `beNDMWGameRam::buildDataList` | appends one named data object per layout row to a list |
-| `beNDMWGameRam::resetPlayer` | rebuilds a player's data list (player 0 also rebuilds the common list): `BASE_LEVEL` 1, `BASE_SKILL` 1, twelve disks, `BASE_FLAG[960]` set ([what it does](../systems/dev-stage-debug-menu.md)) |
+| `beNDMWGameRam::resetPlayer` | rebuilds a player's data list (player 0 also rebuilds the common list): `BASE_LEVEL` 1, `BASE_SKILL` 1, twelve disks, in the USA version `BASE_FLAG[960]` ([what it does](../systems/dev-stage-debug-menu.md)) |
 | `beNDMWGameRam::begin` | creates the two list holders and resets the four players |
 | `beNDMWGameRam::end` | empties both lists |
 | `beNDMWGameRam::prepare` | releases the eight cached database objects |

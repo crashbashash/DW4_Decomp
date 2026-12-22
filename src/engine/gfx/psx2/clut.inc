@@ -1,3 +1,6 @@
+/* The entry of g_p2PaletteFormats behind the record layouts: how the colours of all of them are stored. */
+#define PALETTE_STORAGE_FORMAT 3
+
 /* Forgets a colour table's igClut and its uploaded image state. */
 void igPsx2ClutRecord::reset() {
     igObject::release(clut);
@@ -126,7 +129,8 @@ bool igPsx2VisualContext::uploadClut(int handle) {
             clut->_clutDirty = 1;
             copyClutPalette(record->layout, (int *)record->palette, (int *)clut->_pData);
         } else {
-            record->image = p2CreateImage(g_p2PaletteFormats[record->layout], 0, g_p2PaletteFormats[3], record->palette);
+            record->image = p2CreateImage(g_p2PaletteFormats[record->layout], 0,
+                                          g_p2PaletteFormats[PALETTE_STORAGE_FORMAT], record->palette);
         }
         record->clut->_clutDirty = 0;
     }

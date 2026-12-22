@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 84 bytes */
+/* The view through a camera of the scene. 84 bytes. */
 class igCameraMode : public igViewMode {
 public:
     igSmartPointer<igGraphPath> _cameraPath;       /* +76 */

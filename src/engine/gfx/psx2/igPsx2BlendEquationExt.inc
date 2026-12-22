@@ -17,10 +17,10 @@ void igPsx2BlendEquationExt::applyEquation()
         if (source == IG_GFX_BLENDING_FUNCTION_DESTINATION_ALPHA && destination == IG_GFX_BLENDING_FUNCTION_ONE) {
             p2SetBlendEquation(BLEND_ZERO, BLEND_CS, BLEND_AD, BLEND_CD, 0);
         } else {
-            p2SetBlendEquation(BLEND_CD, BLEND_CS, BLEND_FIX, BLEND_ZERO, 128);
+            p2SetBlendEquation(BLEND_CD, BLEND_CS, BLEND_FIX, BLEND_ZERO, BLEND_FIX_ONE);
         }
     } else if (_equation == SUBTRACT) {
-        p2SetBlendEquation(BLEND_CS, BLEND_CD, BLEND_FIX, BLEND_ZERO, 128);
+        p2SetBlendEquation(BLEND_CS, BLEND_CD, BLEND_FIX, BLEND_ZERO, BLEND_FIX_ONE);
     } else if (_equation == BLEND_CUSTOM_PSX2) {
         p2SetBlendEquation(_blendA, _blendB, _blendC, _blendD, _blendConstant);
     }

@@ -20,6 +20,10 @@ class ModIso(unittest.TestCase):
                       "OUTER.DAT": bytes(20 * SECTOR)}
         build_test_iso(self.disc, self.files)
 
+    def put(self, data):
+        with open(self.disc, "r+b") as disc:
+            mod_iso.put_program(disc, "GAME.ELF", data)
+
     def read(self):
         disc = Iso(self.disc)
         try:
@@ -30,14 +34,14 @@ class ModIso(unittest.TestCase):
 
     def test_an_executable_that_fits_stays_where_it_is(self):
         before = self.read()
-        mod_iso.put(self.disc, "GAME.ELF", b"N" * (3 * SECTOR))
+        self.put(b"N" * (3 * SECTOR))
         after = self.read()
         self.assertEqual(after.pop("GAME.ELF"), (before.pop("GAME.ELF")[0], b"N" * (3 * SECTOR)))
         self.assertEqual(after, before)
 
     def test_a_longer_one_takes_the_end_of_the_filler(self):
         before, size = self.read(), os.path.getsize(self.disc)
-        mod_iso.put(self.disc, "GAME.ELF", b"N" * (3 * SECTOR + 1))
+        self.put(b"N" * (3 * SECTOR + 1))
         after = self.read()
         filler, _zeros = before["OUTER.DAT"]
         self.assertEqual(after["GAME.ELF"], (filler + 16, b"N" * (3 * SECTOR + 1)))
@@ -48,7 +52,7 @@ class ModIso(unittest.TestCase):
     def test_one_that_is_longer_than_the_filler_is_refused(self):
         before = self.read()
         with self.assertRaises(SystemExit):
-            mod_iso.put(self.disc, "GAME.ELF", bytes(20 * SECTOR))
+            self.put(bytes(20 * SECTOR))
         self.assertEqual(self.read(), before)
 
 

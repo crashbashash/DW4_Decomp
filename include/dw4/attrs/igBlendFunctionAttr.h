@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 52 bytes */
+/* How a pixel is blended with the one behind it. 52 bytes. */
 class igBlendFunctionAttr : public igVisualAttribute {
 public:
     enum BLENDING_FUNCTION_COLOR_PSX2 { IG_MULTITEXTURE_BLENDING_COLOR_SOURCE, IG_MULTITEXTURE_BLENDING_COLOR_DESTINATION, IG_MULTITEXTURE_BLENDING_COLOR_ZERO };

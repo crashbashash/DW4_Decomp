@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 20 bytes */
+/* The mesh that a skeleton moves. 20 bytes. */
 class igSkin : public igNamedObject {
 public:
     igSmartPointer<igNode> _skinnedGraph;          /* +12 */

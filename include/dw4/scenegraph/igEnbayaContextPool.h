@@ -13,7 +13,7 @@ class PgAnimationContextImp;
 
 namespace Gap {
 namespace Sg {
-/* 20 bytes */
+/* Enbaya decoders kept ready for the animations that start, by their number of bones. 20 bytes. */
 class igEnbayaContextPool : public igObject {
 public:
     igSmartPointer<igPointerListList> _poolList;   /* +8 */

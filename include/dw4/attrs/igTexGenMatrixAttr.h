@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 80 bytes */
+/* The matrix by which a texture stage makes its coordinates. 80 bytes. */
 class igTexGenMatrixAttr : public igVisualAttribute {
 public:
     igMatrix44f m;                                 /* +12 */

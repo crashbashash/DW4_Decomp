@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 40 bytes */
+/* A group whose attributes win over the ones that nodes below it set. 40 bytes. */
 class igOverrideAttrSet : public igAttrSet {
 public:
     IG_OBJECT_DEFINE(igOverrideAttrSet)

@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Core {
-/* 52 bytes */
+/* The directory entry of an object: its class, by which it is made before its fields are read. 52 bytes. */
 class igObjectDirEntry : public igDirEntry {
 public:
     igSmartPointer<igMetaObject> _typeMeta;        /* +28 */

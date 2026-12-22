@@ -15,7 +15,7 @@ class igVertexFormat;
 
 namespace Gap {
 namespace Gfx {
-/* 392 bytes */
+/* Squares that face the camera, one for each vertex. 392 bytes. */
 class igPointSpriteExt : public igContextExt {
 public:
     igVisualContext *_context;                     /* +20 */

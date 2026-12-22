@@ -60,22 +60,31 @@ static void serialPutchar(int c)
     kputchar(c);
 }
 
-/* An IEEE double's bits as an integer, rounded: 0 below 2^-53, 9999 from 2^13 up. */
+/* a double: 52 bits of mantissa, with a 1 before them that is not stored, and an exponent with 1023 added */
+#define MANTISSA_BITS 52
+#define EXPONENT_BIAS 1023
+/* from 2^(52 + 13) on a number counts as too large */
+#define FTOI_MAX_SHIFT 13
+#define FTOI_TOO_LARGE 9999
+
+/* An IEEE double's bits as an integer, rounded: 0 below 0.5, 9999 from 2^65 up. */
 static int ftoi(u_long bits)
 {
     long exponent;
 
-    exponent = (bits << 1) >> 53;
-    exponent -= 1075;
-    if (exponent < -53) {
+    /* the value is mantissa * 2^exponent, the mantissa taken as an integer */
+    exponent = (bits << 1) >> (MANTISSA_BITS + 1);
+    exponent -= EXPONENT_BIAS + MANTISSA_BITS;
+    if (exponent < -(MANTISSA_BITS + 1)) {
         return 0;
     }
-    if (exponent >= 13) {
-        return 9999;
+    if (exponent >= FTOI_MAX_SHIFT) {
+        return FTOI_TOO_LARGE;
     }
-    bits = (bits << 12) >> 12;
-    bits |= 1UL << 52;
+    bits = (bits << (64 - MANTISSA_BITS)) >> (64 - MANTISSA_BITS);
+    bits |= 1UL << MANTISSA_BITS;
     if (exponent < 0) {
+        /* two bits behind the point are kept to round with */
         exponent = -exponent;
         bits >>= (int)(exponent - 2);
         if ((bits & 3) == 3) {
@@ -120,9 +129,28 @@ static void printfloat(double value)
     }
 }
 
+/* the next argument in the size the conversion's `l` or `h` says */
+#define TAKE_UNSIGNED(u) \
+    if (length == 'l') { \
+        u = va_arg(ap, unsigned long long); \
+    } else if (length == 'h') { \
+        u = va_arg(ap, unsigned short); \
+    } else { \
+        u = va_arg(ap, unsigned int); \
+    }
+/* prints the number that starts at `p`, from the first of its padding zeros if there are more of them */
+#define PUT_DIGITS(p) \
+    if (pad && pad < p) { \
+        p = pad; \
+    } \
+    while (*p) { \
+        putchar_hook(*p++); \
+    }
+
 /* Formats `fmt` with interrupts off. A conversion takes an optional `0` with a width of one or two
  * digits (zero padding up to PAD_MAX), `l` or `h`, then one of o x d u e f s c; any other
- * character ends it unprinted. */
+ * character ends it unprinted. A number's digits are written from the end of `buf` backwards, over the zeros of the
+ * padding, which `pad` points to. */
 static void kvprintf(const char *fmt, va_list ap)
 {
     char buf[PAD_MAX + 1];
@@ -173,13 +201,7 @@ static void kvprintf(const char *fmt, va_list ap)
                 length = 'h';
                 goto next;
             case 'o':
-                if (length == 'l') {
-                    u = va_arg(ap, unsigned long long);
-                } else if (length == 'h') {
-                    u = va_arg(ap, unsigned short);
-                } else {
-                    u = va_arg(ap, unsigned int);
-                }
+                TAKE_UNSIGNED(u);
                 p = &buf[PAD_MAX];
                 *p = 0;
                 if (u == 0) {
@@ -190,21 +212,10 @@ static void kvprintf(const char *fmt, va_list ap)
                         u >>= 3;
                     } while (u);
                 }
-                if (pad && pad < p) {
-                    p = pad;
-                }
-                while (*p) {
-                    putchar_hook(*p++);
-                }
+                PUT_DIGITS(p);
                 break;
             case 'x':
-                if (length == 'l') {
-                    u = va_arg(ap, unsigned long long);
-                } else if (length == 'h') {
-                    u = va_arg(ap, unsigned short);
-                } else {
-                    u = va_arg(ap, unsigned int);
-                }
+                TAKE_UNSIGNED(u);
                 p = &buf[PAD_MAX];
                 *p = 0;
                 if (u == 0) {
@@ -221,12 +232,7 @@ static void kvprintf(const char *fmt, va_list ap)
                         u >>= 4;
                     } while (u);
                 }
-                if (pad && pad < p) {
-                    p = pad;
-                }
-                while (*p) {
-                    putchar_hook(*p++);
-                }
+                PUT_DIGITS(p);
                 break;
             case 'd':
                 if (length == 'l') {
@@ -250,21 +256,10 @@ static void kvprintf(const char *fmt, va_list ap)
                         v /= 10;
                     }
                 }
-                if (pad && pad < p) {
-                    p = pad;
-                }
-                while (*p) {
-                    putchar_hook(*p++);
-                }
+                PUT_DIGITS(p);
                 break;
             case 'u':
-                if (length == 'l') {
-                    u = va_arg(ap, unsigned long long);
-                } else if (length == 'h') {
-                    u = va_arg(ap, unsigned short);
-                } else {
-                    u = va_arg(ap, unsigned int);
-                }
+                TAKE_UNSIGNED(u);
                 p = &buf[PAD_MAX];
                 *p = 0;
                 if (u == 0) {
@@ -275,12 +270,7 @@ static void kvprintf(const char *fmt, va_list ap)
                         u /= 10;
                     } while (u);
                 }
-                if (pad && pad < p) {
-                    p = pad;
-                }
-                while (*p) {
-                    putchar_hook(*p++);
-                }
+                PUT_DIGITS(p);
                 break;
             case 'e':
             case 'f': {
@@ -295,6 +285,7 @@ static void kvprintf(const char *fmt, va_list ap)
             }
             case 's':
                 str = va_arg(ap, char *);
+                /* it is the empty string that prints as (null) */
                 if (*str == 0) {
                     putchar_hook('(');
                     putchar_hook('n');

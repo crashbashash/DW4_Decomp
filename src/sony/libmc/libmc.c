@@ -112,6 +112,13 @@ static McApdx sifParamNext __attribute__((aligned(64)));
 static char currentDir[4096] __attribute__((aligned(64)));
 static int retval[16] __attribute__((aligned(64)));
 
+/* the empty loop between two tries to bind the server */
+#define BIND_SPINS 0x100000
+/* what the first call answers: its result, then the versions of the two modules on the I/O processor */
+enum { INIT_RESULT, INIT_MCSERV_VERSION, INIT_MCMAN_VERSION, INIT_REPLY_WORDS };
+
+/* Creates the two semaphores, waits for a call still under way, binds mcserv.irx and checks that both modules are new
+ * enough. Returns the server's result or an error of its own. */
 int sceMcInit(void)
 {
     struct SemaParam sema;
@@ -137,27 +144,27 @@ int sceMcInit(void)
             while (1);
         }
         if (mcClientID.serve != 0) break;
-        retry = 0x100000;
+        retry = BIND_SPINS;
         while (--retry);
     }
     result = sceSifCallRpc(&mcClientID, sceMcFuncNoInit, 0, &sifParamOrd, sizeof(sifParamOrd), retval,
-                           3 * sizeof(int), 0, 0);
+                           INIT_REPLY_WORDS * sizeof(int), 0, 0);
     SignalSema(semaidRegFunc);
     if (result < 0) {
         mcClientID.serve = 0;
         return result + sceMcErrUnbind;
     }
-    if (retval[1] < MCSERV_VERSION) {
+    if (retval[INIT_MCSERV_VERSION] < MCSERV_VERSION) {
         scePrintf("libmc: too old release of mcserv.irx\n");
         mcClientID.serve = 0;
         return sceMcIniOldMcserv;
     }
-    if (retval[2] < MCMAN_VERSION) {
+    if (retval[INIT_MCMAN_VERSION] < MCMAN_VERSION) {
         scePrintf("libmc: too old release of mcman.irx\n");
         mcClientID.serve = 0;
         return sceMcIniOldMcman;
     }
-    return retval[0];
+    return retval[INIT_RESULT];
 }
 
 int sceMcEnd(void)
@@ -332,6 +339,8 @@ int sceMcWrite(int fd, void *buffer, int size)
 
 int sceMcSync(int mode, int *cmd, int *result)
 {
+    /* matching construct: until it is turned round it says that the call still runs; as two variables
+     * 4 bytes are missing */
     int finished;
 
     if (mcRunCmdNo == 0) return -1;

@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 20 bytes */
+/* Updates the data pumps of the loaded files. 20 bytes. */
 class igViewerDataPumpManager : public igInfoManager {
 public:
     igSmartPointer<igDataPumpManager> _dataPumpManager; /* +16 */

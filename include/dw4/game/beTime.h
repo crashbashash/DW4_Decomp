@@ -12,4 +12,7 @@ static inline long long FramesToTime(const float frames) { return (long long)(1e
 /* An animation clock counts in ticks of 2^18 nanoseconds, so that a float holds the count. */
 #define CLOCK_TICK_SHIFT 18
 
+/* Timers run in nanoseconds; durations arrive in frames at 60 per second. */
+static inline long long framesToTime(int frames) { return (long long)frames * 1000000000 / 60; }
+
 #endif

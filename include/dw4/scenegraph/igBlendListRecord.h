@@ -8,7 +8,8 @@
 
 namespace Gap {
 namespace Sg {
-/* 16 bytes */
+/* Where in a compiled graph's list a matrix palette stands, for the graph to put this frame's matrices there.
+ * 16 bytes. */
 class igBlendListRecord : public igObject {
 public:
     igSmartPointer<igBlendMatrixPaletteAttr> _attr; /* +8 */

@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 72 bytes */
+/* Clears the colour, the depth and the stencil, as its mode says. 72 bytes. */
 class igClearAttr : public igVisualAttribute {
 public:
     unsigned int _clearMode;                       /* +12 */

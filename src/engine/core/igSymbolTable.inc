@@ -27,11 +27,12 @@ void igSymbolTable::setAddressRange(unsigned int lowAddress, unsigned int highAd
     computeHashIncrement();
 }
 
+/* Makes room in the tables: for the names four characters for each symbol, for the source files 4096 in all. They grow. */
 void igSymbolTable::activate()
 {
     _symbols->setCapacity(_capacity * kSymbolWords);
     rehash(_hashCapacity);
-    _symbolNames->setCapacity(_capacity * kSymbolWords);
+    _symbolNames->setCapacity(_capacity * 4);
     _symbolNames->setHashCapacity(_capacity);
     _symbolNames->activate();
     _sourceFileNames->setCapacity(4096);

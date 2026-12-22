@@ -357,6 +357,8 @@ void igObject::decommission() {
     }
 }
 
+/* The bytes of the object's record in an .igb file: its class and its size, four bytes each, and what each field says it
+ * takes. The fields are those of the class it is written as (the write proxy). */
 int igObject::getIoSize() const {
     igMetaObject *meta = getMeta();
     igMetaObject *writeMeta;
@@ -411,6 +413,9 @@ static inline void constructAndReset(igObject *object, igMetaField *field) {
     }
 }
 
+/* As readFromMemory, for files before version 4. There the record also counts the fields it has, and each of them begins
+ * with its index in the class, a short that leaves run-time fields out: a field of the class whose index is lower than
+ * the next one in the record is not there. */
 int igObject::readFromMemoryVersion3(void *src, igDirectory *dir, igMetaObjectList *mlist, bool endianSwap) {
     int runTimeFields;
     igMetaObject *meta = getMeta();
@@ -418,7 +423,7 @@ int igObject::readFromMemoryVersion3(void *src, igDirectory *dir, igMetaObjectLi
         return 0;
     }
     if (endianSwap) {
-        igIntMetaField::getMetaField()->endianSwapMemory(src, 3);
+        igIntMetaField::getMetaField()->endianSwapMemory(src, sizeof(FieldRecordHead) / sizeof(int));
     }
     char *data = (char *)src + sizeof(FieldRecordHead);
     int i = igObject::getClassMeta()->getMetaFieldCount();
@@ -449,7 +454,7 @@ int igObject::readFromMemoryVersion3(void *src, igDirectory *dir, igMetaObjectLi
     }
     int size = ((FieldRecordHead *)src)->size;
     if (endianSwap) {
-        igIntMetaField::getMetaField()->endianSwapMemory(src, 3);
+        igIntMetaField::getMetaField()->endianSwapMemory(src, sizeof(FieldRecordHead) / sizeof(int));
     }
     postRead();
     return size;

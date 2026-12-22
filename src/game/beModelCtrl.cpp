@@ -35,16 +35,13 @@
 #include "dw4/game/listAppend.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igStringRef.h"
-#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
 #include "dw4/game/be.h"
-#include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/game/beTime.h"
-#include "dw4/support/emptyString.h"
 #include "dw4/game/stateSteps.h"
 #include "dw4/maths/igMath.h"
 #include <math.h>
@@ -287,14 +284,14 @@ void beModelCtrl::updateMapAI(void *info, beBaseInfoRam *ram, beModelCtrlInfoWor
                 return;
             }
         }
-        float distance = beTargetObj::getTargetDistanceSq();
+        float distanceSq = beTargetObj::getTargetDistanceSq();
         work->_directionLimiter[1] = map->_rotLimiter;
         beModelCtrlAIDataList *zoneList;
-        if (!(map->_x1Square <= distance)) {
+        if (!(map->_x1Square <= distanceSq)) {
             zoneList = map->_zoneA;
-        } else if (!(map->_x2Square <= distance)) {
+        } else if (!(map->_x2Square <= distanceSq)) {
             zoneList = map->_zoneB;
-        } else if (!(map->_x3Square <= distance)) {
+        } else if (!(map->_x3Square <= distanceSq)) {
             zoneList = map->_zoneC;
         } else {
             zoneList = map->_zoneD;
@@ -723,8 +720,9 @@ bool beModelCtrl::queryMove(beBaseInfoRam *ram, beModelCtrlInfoWork *work, unsig
     }
 }
 
-/* Moves by `value` in `frames` frames from here on (a push starts at full speed and slows down); it slows down
- * when `endTime` frames have passed, if that is not 0. */
+/* Starts a movement. `value` is its highest speed per frame: a push starts with it and slows down to a stop, the others change their speed
+ * from what it is. The change in each frame, value / (frames * frames / 2), is the one that covers the way `value` in `frames` frames from a
+ * standing start. When `endTime` frames have passed, if that is not 0, stop() is called. */
 void beModelCtrlMoveObject::start(int mode, float value, float frames, float endTime)
 {
     _mode = mode;
@@ -743,7 +741,7 @@ void beModelCtrlMoveObject::start(int mode, float value, float frames, float end
     _isRun = true;
 }
 
-/* Slows the movement down by _stopValue in _stopFrame frames; a movement not speeding up ends at once. */
+/* Lets a movement that speeds up slow down to a stop, as fast as _stopValue and _stopFrame say; any other ends at once. */
 void beModelCtrlMoveObject::stop()
 {
     float zero = 0.0f;
@@ -1481,7 +1479,87 @@ static inline igLod *firstLod(beModelCtrlInfoRamData *ramData) { return (igLod *
 /* What stands for the record number of whoever hit a model: players have none, and -9 is an enemy that no longer answers. */
 enum HitterRecord { HITTER_IS_PLAYER = -1, HITTER_IS_GONE = -9 };
 
-/* The messages of a model, in the order of the cases; -> is what the message answers. Most do nothing for a model that is
+/* The hit points of a model that got none from a database. */
+enum { PLAIN_HIT_POINTS = 100 };
+
+/* SETLODHIGH works on models with three levels of detail; the last is the coarsest. */
+enum { LOD_LEVELS = 3, COARSEST_LOD = 2 };
+/* The distance at which the coarsest level then begins, farther than anything stands, */
+#define LOD_NEVER 100000000.0f
+/* and what _svLODHighRange holds while the levels are as modelled. */
+#define LOD_AS_MODELLED (-1.0f)
+
+/* Passes a message on to the player of the model's animations. */
+static inline void tellAction(beModelCtrl *self, beBaseInfo *info, beBaseInfoRam *ram, const char *message)
+{
+    int id = ram->_ramNo;
+    self->_messenger->sendNamed("ACTION", info->getName(), id, message);
+}
+
+/* Moves the bound box to where the model now stands. */
+static inline void moveBound(beModelCtrl *self, beModelCtrlInfoRamData *ramData, beModelCtrlInfoWork *work)
+{
+    igAABox *baseBox = work->_baseAABox;
+    if (baseBox != 0) self->updateBound(ramData->_node, baseBox);
+}
+
+/* Turns the model to where its matrix looks, at once: `forward` is the matrix's z axis. */
+static inline void lookAlong(beModelCtrlInfoWork *work, const igVec3f &forward)
+{
+    float ang = atan2f(forward[0], forward[2]);
+    work->_direction[1] = ang;
+    work->_targetDirection[1] = ang;
+}
+
+/* Ends the movements that last only as long as their sequence, and any turn. */
+static inline void endMovements(beModelCtrlInfoWork *work)
+{
+    int moveCount = work->_moveObjectList->getCount();
+    for (int i = 0; i < moveCount; i++) {
+        beModelCtrlMoveObject *move = work->_moveObjectList->get(i);
+        if (i != MOVE_TURN) {
+            if (move->_isSeqStop) move->stop();
+        } else {
+            move->_isRun = false;
+            move->_speed = 0;
+        }
+    }
+}
+
+/* Takes the model out of the picture, with its animation, its effects and its timers. */
+static inline void hide(beModelCtrl *self, beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoRamData *ramData, beModelCtrlInfoWork *work)
+{
+    tellAction(self, info, ram, "NDSP");
+    if (work != 0) work->_subCommand->stopAll(ram);
+    ramData->_node->setBound(0);
+    ram->removeAllTimers();
+}
+
+/* Turns the matrix by one angle of a rotation in degrees. */
+static inline void turnMatrix(igMatrix44f &matrix, float degrees, const igVec3f &axis)
+{
+    if (degrees != 0.0f) matrix.preRotationRadians(igDegreesToRadiansf(degrees), axis);
+}
+
+/* Whether a hit gets through to an invulnerable model: only if it is a player's and the hit is a player's too. */
+static inline bool hitsAnyway(beModelCtrl *self, beBaseInfo *info, beModelCtrlInfoWork *work)
+{
+    bool ok = false;
+    if (*info->getName() == 'p' && *self->_messenger->getString(0) == 'p' && work->_hp != 0) ok = true;
+    return ok;
+}
+
+/* Asks the enemy that hit a model for its number in the enemy database. */
+static inline void hitterRecord(beModelCtrl *self, const char *hitterName, int hitterRamNo, int &recNo)
+{
+    self->_messenger->sendNamed("MODELCTRL", hitterName, hitterRamNo, "GETRECNO");
+    if (self->_messenger->getIntCount() == 1)
+        recNo = self->_messenger->getInt(0);
+    else
+        recNo = HITTER_IS_GONE;
+}
+
+/* The messages of a model, by what they are about; -> is what the message answers. Most do nothing for a model that is
  * not running. Derived classes see each message first (onPreMessage).
  *
  * Coming and going
@@ -1534,6 +1612,7 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
         igStringRef sequence;
         ram->_isRun = true;
         setState(ram, 0);
+        /* with two texts the first names the model it starts on, which onGenerate reads */
         if (_messenger->getStringCount() == 1) {
             sequence = _messenger->getString(0);
         } else if (_messenger->getStringCount() >= 2) {
@@ -1544,35 +1623,33 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
         beDataObjInt *mHp = started->_mHp;
         /* hit points for a model that got none from a database */
         if (mHp->_data == 0) {
-            mHp->_data = 100;
-            started->_hp->_data = 100;
+            mHp->_data = PLAIN_HIT_POINTS;
+            started->_hp->_data = PLAIN_HIT_POINTS;
         }
         /* the box as modelled; updateBound moves a copy of it along with the model */
         started->_baseAABox = (igAABox *)firstLod(ramData)->_bound.p;
         ramData->_node->setBound(0);
         startForward.transformVector(g_vec3ZAxis, ramData->_node->_m);
-        float ang = atan2f(startForward[0], startForward[2]);
-        started->_direction[1] = ang;
-        started->_targetDirection[1] = ang;
+        lookAlong(started, startForward);
         if (info->getData("AIM") != 0 || info->getData("AIH") != 0) {
             igSmartPointer<beModelCtrlInfoAI> state(beModelCtrlInfoAI::_instantiateRefFromPool(userPool(this)));
             started->_aI = state;
         }
+        /* a sequence is a message to the model itself: the default case below */
         if (sequence == 0) {
             onMessageText(ram, "SQ_WAIT");
         } else {
             onMessageText(ram, sequence);
         }
-        igAABox *baseBox = started->_baseAABox;
-        if (baseBox != 0) updateBound(ramData->_node, baseBox);
+        moveBound(this, ramData, started);
         return true;
     }
     case REMOVE:
         if (ram->_isRun) {
             onRemove(ram);
             _messenger->pushArgContext();
-            int id = ram->_ramNo;
-            _messenger->sendNamed("ACTION", info->getName(), id, "NDSP");
+            /* the steps of hide, with the work let go in between */
+            tellAction(this, info, ram, "NDSP");
             if (work != 0) work->_subCommand->stopAll(ram);
             ramData->_work = 0;
             ramData->_node->setBound(0);
@@ -1588,6 +1665,7 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
     }
     case ISSEQNAME:
         if (!ram->_isRun) {
+            /* matching construct: with the conditions joined the function is 12 instructions shorter */
             _messenger->appendBool(false);
         } else if (work == 0) {
             _messenger->appendBool(false);
@@ -1613,7 +1691,7 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
     case GETSEQNAMELIST: {
         igNamedObjectList *sequences = ((beModelCtrlInfoDataSeq *)info->getData("SEQ"))->_dataList;
         int sequenceCount = sequences->getCount();
-        _messenger->appendString("SQ_ERAS");
+        _messenger->appendString("SQ_ERAS"); /* works for every model, but has no commands and so is not in the list */
         for (int i = 0; i < sequenceCount; i++) {
             _messenger->appendString(sequences->get(i)->getName());
         }
@@ -1637,14 +1715,11 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
         if (ram->_isRun && work != 0 && _messenger->getMatrixCount() != 0) {
             igMatrix44f setMatrix = _messenger->getMatrix(0);
             ramData->_node->setMatrix(&setMatrix);
-            if (work != 0) {
+            if (work != 0) { /* tested twice in the original */
                 setForward.transformVector(g_vec3ZAxis, setMatrix);
-                float ang = atan2f(setForward[0], setForward[2]);
-                work->_direction[1] = ang;
-                work->_targetDirection[1] = ang;
+                lookAlong(work, setForward);
             }
-            igAABox *baseBox = work->_baseAABox;
-            if (baseBox != 0) updateBound(ramData->_node, baseBox);
+            moveBound(this, ramData, work);
         }
         return true;
     case GETMATRIX:
@@ -1677,8 +1752,7 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
     case ONFREEZE:
         if (ram->_isRun && work != 0) {
             ram->setAllTimerScales(0.0f);
-            int id = ram->_ramNo;
-            _messenger->sendNamed("ACTION", info->getName(), id, "ONFREEZE");
+            tellAction(this, info, ram, "ONFREEZE");
             work->_isOnFreeze = true;
             onFreeze(ram);
         }
@@ -1686,20 +1760,19 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
     case OFFREEZE:
         if (ram->_isRun && work != 0) {
             ram->setAllTimerScales(1.0f);
-            int id = ram->_ramNo;
-            _messenger->sendNamed("ACTION", info->getName(), id, "OFFREEZE");
+            tellAction(this, info, ram, "OFFREEZE");
             work->_isOnFreeze = false;
         }
         return true;
     case SETLODHIGH:
-        if (ram->_isRun && work != 0 && work->_svLODHighRange == -1.0f) {
+        if (ram->_isRun && work != 0 && work->_svLODHighRange == LOD_AS_MODELLED) {
             igMetaObject *lodMeta = igLod::getClassMeta();
             igLod *lod = firstLod(ramData);
             if (lodMeta == lod->getMeta()) {
-                if (lod->getChildCount() == 3) {
+                if (lod->getChildCount() == LOD_LEVELS) {
                     igFloatList *ranges = lod->_rangeList;
-                    work->_svLODHighRange = ranges->get(2);
-                    ranges->set(2, 100000000.0f);
+                    work->_svLODHighRange = ranges->get(COARSEST_LOD);
+                    ranges->set(COARSEST_LOD, LOD_NEVER);
                     lod->reset();
                 }
             }
@@ -1708,10 +1781,10 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
     case RESETLODHIGH:
         if (ram->_isRun && work != 0) {
             float range = work->_svLODHighRange;
-            if (range != -1.0f) {
+            if (range != LOD_AS_MODELLED) {
                 igLod *lod = firstLod(ramData);
-                lod->_rangeList->set(2, range);
-                work->_svLODHighRange = -1.0f;
+                lod->_rangeList->set(COARSEST_LOD, range);
+                work->_svLODHighRange = LOD_AS_MODELLED;
                 lod->reset();
             }
         }
@@ -1722,14 +1795,13 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
             igVec3f moveRotation = _messenger->getVec3(1);
             igMatrix44f moveMatrix;
             moveMatrix.makeTranslation(movePosition);
-            if (moveRotation[0] != 0.0f) moveMatrix.preRotationRadians(igDegreesToRadiansf(moveRotation[0]), g_vec3XAxis);
-            if (moveRotation[1] != 0.0f) moveMatrix.preRotationRadians(igDegreesToRadiansf(moveRotation[1]), g_vec3YAxis);
-            if (moveRotation[2] != 0.0f) moveMatrix.preRotationRadians(igDegreesToRadiansf(moveRotation[2]), g_vec3ZAxis);
+            turnMatrix(moveMatrix, moveRotation[0], g_vec3XAxis);
+            turnMatrix(moveMatrix, moveRotation[1], g_vec3YAxis);
+            turnMatrix(moveMatrix, moveRotation[2], g_vec3ZAxis);
             ramData->_node->setMatrix(&moveMatrix);
             work->_targetDirection[1] = igDegreesToRadiansf(moveRotation[1]);
             updateDirection(info, ram, work, true);
-            igAABox *baseBox = work->_baseAABox;
-            if (baseBox != 0) updateBound(ramData->_node, baseBox);
+            moveBound(this, ramData, work);
         }
         return true;
     case SETLABEL:
@@ -1740,6 +1812,7 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
         return true;
     case GETHP:
         if (!ram->_isRun) {
+            /* matching construct: with the conditions joined the function is 4 instructions shorter */
             _messenger->appendInt(0);
         } else if (work == 0) {
             _messenger->appendInt(0);
@@ -1763,9 +1836,7 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
     case CHKBULLET:
         /* while it is invulnerable a model can be hit only if it is a player's and the hit is a player's too */
         if (work->_mutekiCount != 0.0f) {
-            bool ok = false;
-            if (*info->getName() == 'p' && *_messenger->getString(0) == 'p' && work->_hp != 0) ok = true;
-            if (ok == false) return true;
+            if (hitsAnyway(this, info, work) == false) return true;
         }
         if (!work->_isOnCtrl || strcmp(work->_seqCodeName, "SQ_ERAS") == 0) return true;
         {
@@ -1775,16 +1846,18 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
                 work->_hitBody = created;
                 hitBody = created;
             }
+            /* which of its boxes the hit box touches first */
             igAABox *bullet = (igAABox *)_messenger->getObject(0);
             igAABoxList *boxes = hitBody->getAABoxList(ram, &ramData->_node->_m, _insight->_worldTime);
             bool found = false;
             int hitBox;
             int boxCount = boxes->getCount();
             for (int idx = 0; idx < boxCount; idx++) {
-                if (!igAABox::igAABoxIntersectAABox(boxes->get(idx), bullet)) continue;
-                hitBox = idx;
-                found = true;
-                break;
+                if (igAABox::igAABoxIntersectAABox(boxes->get(idx), bullet)) {
+                    hitBox = idx;
+                    found = true;
+                    break;
+                }
             }
             if (found) {
                 int bulletKind = _messenger->getInt(0);
@@ -1795,14 +1868,9 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
                 igVec3f bulletPos, modelPos;
                 bulletMatrix.getTranslation(bulletPos);
                 ramData->_node->_m.getTranslation(modelPos);
+                /* the script sends messages of its own, so what this one brought is put aside until it is through */
                 _messenger->pushArgContext();
-                if (*hitterName != 'p') {
-                    _messenger->sendNamed("MODELCTRL", hitterName, hitterRamNo, "GETRECNO");
-                    if (_messenger->getIntCount() == 1)
-                        hitterRecNo = _messenger->getInt(0);
-                    else
-                        hitterRecNo = HITTER_IS_GONE;
-                }
+                if (*hitterName != 'p') hitterRecord(this, hitterName, hitterRamNo, hitterRecNo);
                 if (hitterRecNo != HITTER_IS_GONE) {
                     callLua(ram, "hit", "Hit", info->getName(), bulletKind, hitBox, hitterName, hitterRamNo, hitterRecNo);
                     /* the script leaves this on if the model is to turn towards the hit */
@@ -1812,6 +1880,7 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
                     }
                 }
                 _messenger->popArgContext();
+                /* one yes is enough, however many models it hits */
                 if (_messenger->getBoolCount() == 0) _messenger->appendBool(true);
             }
         }
@@ -1824,22 +1893,21 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
                 work->setSeqCodeName("SQ_ERAS");
             } else if (strcmp(message, "SQ_ERAS2") == 0) {
                 _messenger->pushArgContext();
-                int id = ram->_ramNo;
-                _messenger->sendNamed("ACTION", info->getName(), id, "NDSP");
-                if (work != 0) work->_subCommand->stopAll(ram);
-                ramData->_node->setBound(0);
-                ram->removeAllTimers();
+                hide(this, info, ram, ramData, work);
                 _messenger->popArgContext();
             } else {
                 beModelCtrlInfoDataSeq *sequences = (beModelCtrlInfoDataSeq *)info->getData("SEQ");
+                /* the new commands, from the label set for this sequence on */
                 igNamedObject *commands = sequences->_dataList->search((igStringMetaField *)igNamedObject::k_name, message);
                 work->setSeqCodeName(message);
                 work->_comData = (beModelCtrlData *)commands;
                 work->_comIndex = findSeqLabel(work);
                 work->_comLabelCount = 0;
+                /* what the commands of the last one had set is taken back: control, speeds, waiting, effects, scripts for hits,
+                 * and the tests they had switched off */
                 work->_ctrlSt0 = CTRL_NONE;
                 work->_ctrlSt1 = 0;
-                work->_ctrlSt1 = 0;
+                work->_ctrlSt1 = 0; /* twice in the original */
                 work->_pdMoveDataList->removeAll();
                 work->setWCheckName(0);
                 work->_subCommand->stopAll(ram);
@@ -1848,16 +1916,7 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
                 work->setLuaFHit(0);
                 work->_isWallCheck = true; work->_isFloorCheck = true; work->_isFallCheck = true;
                 if (work->_mutekiCount < 0.0f) work->_mutekiCount = 0.0f;
-                int moveCount = work->_moveObjectList->getCount();
-                for (int i = 0; i < moveCount; i++) {
-                    beModelCtrlMoveObject *move = work->_moveObjectList->get(i);
-                    if (i != MOVE_TURN) {
-                        if (move->_isSeqStop) move->stop();
-                    } else {
-                        move->_isRun = false;
-                        move->_speed = 0;
-                    }
-                }
+                endMovements(work);
                 runCommands((beModelCtrlInfo *)info, ram, work);
                 onSequenceChange(ram);
             }
@@ -1866,6 +1925,9 @@ bool beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
     case ACTION1:
         onAction1(ram);
         return true;
+    /* The three floors differ in what they are told. Each gets a node of its own at the model's place, and only a model that
+     * nothing carries yet gets one.
+     * matching construct: with the node made in a function of their own, the stack slots of 37 instructions differ. */
     case SETCONVEYOR:
         if (work != 0) {
             if (_messenger->getInt(0) != 0) {

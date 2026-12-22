@@ -19,19 +19,13 @@
 
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igStringMetaField.h"
-#include "dw4/support/gap_classes.h"
 extern "C" bool g_CollisionLibrary_registered;
 namespace Gap {
 void _libIGCollision_Init();
 }
 #include "dw4/core/igObject.h"
 #include "dw4/core/igArkCore.h"
-#include "dw4/core/igDirectory.h"
-#include "dw4/core/igInternalStringPool.h"
-#include "dw4/core/igNamedObject.h"
 #include "dw4/core/igMemoryPoolHandles.h"
-#include "dw4/gfx/igVertexArray.h"
 #include "dw4/maths/igVec3f.h"
-#include "dw4/core/igDataLists.h"
 
 #endif

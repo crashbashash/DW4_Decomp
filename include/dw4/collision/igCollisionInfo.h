@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Collision {
-/* 24 bytes */
+/* The collision grid of a file. 24 bytes. */
 class igCollisionInfo : public igInfo {
 public:
     igSmartPointer<igCollisionGrid> _grid;         /* +20 */

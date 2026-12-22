@@ -10,7 +10,7 @@
 
 namespace Gap {
 namespace Core {
-/* 100 bytes */
+/* The description of a class: its name, size, parent and fields. It makes the objects of the class. 100 bytes. */
 class igMetaObject : public igObject {
 public:
     enum Validity { kInheritance = 1, kFields = 2, kInternals = 4, kBusy = 8 };

@@ -18,10 +18,8 @@
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/game/beTime.h"
 #include "dw4/scenegraph/igActor.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/scenegraph/igEnbayaAnimationSource.h"
 #include "dw4/core/igMemory.h"
-#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/scenegraph/igTransformSource.h"
@@ -163,8 +161,8 @@ void beAction2::updateWaitCheck(beAction2InfoRam *ram) {
 }
 
 /* Arms the wait the component's type names: Frame (a WAIT timer of the given frames), Motion, Joint,
- * or Random (a timer of a random length between the stored minimum and the given frames; RandomSet
- * stores the minimum and lets the list continue). */
+ * or Random (a timer of a random length between the stored minimum and the given frames). A name with R whose
+ * fourth letter is S only stores the minimum and lets the list go on. */
 bool beAction2::startWaitCheck(beAction2InfoRam *ram, beAction2WAITCHECK *component) {
     beAction2InfoWork *work = ram->_work;
     float frames = component->_waitTime;

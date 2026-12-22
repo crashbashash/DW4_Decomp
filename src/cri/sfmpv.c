@@ -12,7 +12,8 @@
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/sfdmods.h"
 
-#define PTS_TIMES_1000 90000000 /* the PTS clock, 90 kHz, for frame rates given in 1/1000 */
+#define TMPREF_MOD 1024         /* the temporal reference has 10 bits */
+#define PTS_TIMES_1000 (SFD_PTS_FREQ * 1000) /* for frame rates given in 1/1000 */
 
 static int sfmpv_discard_wsiz = 0;
 static int sfmpv_picusr_errcnt = 0;
@@ -238,8 +239,8 @@ void SFD_CalcYccPlane(char *buf, int width, int height, SfdPlanes *planes) {
     planes->cr = planes->cb + clines * mbHeight * (64 * 8);
 }
 
-/* Sets a condition of the handle's MPV decoder, or the default for new ones without a handle. The one for heights that are no
- * multiple of 16 (MPV_COND_ADJUST_Y16) cannot be switched on here: it is always set to 0. */
+/* Sets a condition of the handle's MPV decoder, or the default for new ones without a handle. The one for pictures whose black
+ * is 16 (MPV_COND_ADJUST_Y16) cannot be switched on here: it is always set to 0. */
 void SFD_SetMpvCond(void *sfd, int no, int value) {
     SfdPly *hn = sfd;
     MpvHn *dec = 0;
@@ -326,7 +327,7 @@ int sfmpv_SetPicUsrBuf(SfdPly *hn, char *buf, int num, int size)
         sfmpv_InitPicUsr(pool);
         return 0;
     }
-    if (num < hn->cre.nfrm + 4)
+    if (num < hn->cre.nfrm + SFD_PICUSR_EXTRA)
         return SFLIB_SetErr(hn, SFD_ERR_PICUSR_NUM);
     pool->buf = buf;
     i = 0;
@@ -399,7 +400,8 @@ int sfmpv_ExecServerSub(SfdPly *hn) {
     return result;
 }
 
-/* Has the decoder raise luma below 16 when the CRI header gives colour type 0; without a header nothing changes. */
+/* Would have the decoder raise luma below 16 when the CRI header gives colour type 0; but SFD_SetMpvCond always switches that
+ * condition off. Without a header nothing changes. */
 void sfmpv_SetCondY16(SfdPly *hn) {
     int colType;
     int adjust;
@@ -497,7 +499,7 @@ int sfmpv_IsVbvEnough(SfdPly *hn)
 
 void sfmpv_FixedStartTtu(SfdPly *hn) {
     SfdTimeRec *vofst = &hn->tim.vofst;
-    if (vofst->time != 0x7FFFFFFF) {
+    if (vofst->time != SFTIM_NEVER) {
         vofst->valid = 1;
     }
 }
@@ -538,9 +540,10 @@ int sfmpv_DecodeSomePic(SfdPly *hn) {
     return status;
 }
 
-/* Sizes the unit at the video ring's read position: *size bytes up to the next start code that ends it, *code the kind of the
- * start code at the read position. When there is none there, *size is the way to the first and *noCode is set. A size of 4
- * says that the end of the unit is not in the ring yet. */
+/* Measures what can be handled from the video ring's read position on: *size bytes up to the last start code in the ring of a
+ * sequence, group or picture, or a sequence's end; what lies before it is complete. *code is the kind of the start code at the
+ * read position. When there is none there, *size is the way to the first and *noCode is set. A size of 4 says that the unit at
+ * the read position is not complete yet. */
 int sfmpv_GetActiveSize(SfdPly *hn, int *size, int *code, int *noCode) {
     SfdBufStat inf;
     int bufin = hn->trn[SFD_TR_VIDEO].bufIn;
@@ -567,14 +570,14 @@ int sfmpv_GetActiveSize(SfdPly *hn, int *size, int *code, int *noCode) {
             *size = sfmpv_CalcDistance(&inf, p);
         } else {
             /* the last three bytes can be the start of one */
-            rest = inf.ck0.len + inf.ck1.len - 3;
+            rest = inf.ck0.len + inf.ck1.len - (MPV_DLM_LEN - 1);
             *size = (rest < 0) ? 0 : rest;
         }
         if (*size > 0)
             *noCode = 1;
         return 0;
     }
-    *size = 4; /* the start code */
+    *size = MPV_DLM_LEN;
     *code = dcode;
     if (dcode & MPV_DLM_END)
         return 0;
@@ -596,7 +599,8 @@ int sfmpv_GetActiveSize(SfdPly *hn, int *size, int *code, int *noCode) {
     if (dlm == 0)
         return sfmpv_CheckViBufSiz(hn);
     found = MPV_CheckDelim((unsigned char *)dlm);
-    /* a group header behind a sequence header, or a picture header behind either, does not end the unit: a second must follow */
+    /* a group header behind a sequence header, or a picture header behind either, does not end the unit: the last start code must
+     * not be the first of its kind */
     switch ((int)found) {
     case MPV_DLM_GOP:
         if (dcode & MPV_DLM_SEQ) {
@@ -621,10 +625,10 @@ int sfmpv_GetActiveSize(SfdPly *hn, int *size, int *code, int *noCode) {
     return 0;
 }
 
-/* The unit at the read position, which begins with start code `code`, ends at the next start code; `dlm` is where the last
- * search found that. 1 when it has to be searched for again, 0 when it still holds. It does not when it lies outside the data in
- * the ring or right at the read position, when no start code is there any more, or when it is a group or picture header that
- * belongs to this unit still (a header behind a sequence header, for example) and no second one follows. */
+/* `dlm` is the last start code in the ring as the last search found it, `code` the kind of the one at the read position. 1 when
+ * it has to be searched for again, 0 when it still shows that the unit at the read position is complete. It does not when it
+ * lies outside the data in the ring or right at the read position, when no start code is there any more, or when it is the first
+ * group or picture header behind the read position and belongs to this unit still (behind a sequence header, for example). */
 int sfmpv_NeedSafeDlmRefresh(SfdBufStat *ring, MpvDelim code, char *dlm) {
     char code4[4];
     int past;
@@ -722,11 +726,12 @@ char *sfmpv_SearchDelim(SfdBufStat *ring, int mask, MpvDelim *code) {
     if (ring->ck1.len == 0) {
         return 0;
     }
-    tailLen = (ring->ck0.len < 3) ? ring->ck0.len : 3;
-    headLen = (ring->ck1.len < 3) ? ring->ck1.len : 3;
+    /* one across the wrap: the last three bytes and the first three */
+    tailLen = (ring->ck0.len < MPV_DLM_LEN - 1) ? ring->ck0.len : MPV_DLM_LEN - 1;
+    headLen = (ring->ck1.len < MPV_DLM_LEN - 1) ? ring->ck1.len : MPV_DLM_LEN - 1;
     memcpy(joint, ring->ck0.data + ring->ck0.len - tailLen, tailLen);
     memcpy(joint + tailLen, ring->ck1.data, headLen);
-    for (i = 0; i < tailLen + headLen - 3; i++) {
+    for (i = 0; i < tailLen + headLen - (MPV_DLM_LEN - 1); i++) {
         kind = MPV_CheckDelim(&joint[i]);
         if (kind & mask) {
             *code = kind;
@@ -757,11 +762,12 @@ char *sfmpv_BsearchDelim(SfdBufStat *ring, int mask, MpvDelim *code) {
             *code = MPV_CheckDelim(p);
             return p;
         }
-        tailLen = (ring->ck0.len < 3) ? ring->ck0.len : 3;
-        headLen = (ring->ck1.len < 3) ? ring->ck1.len : 3;
+        /* one across the wrap: the last three bytes and the first three */
+        tailLen = (ring->ck0.len < MPV_DLM_LEN - 1) ? ring->ck0.len : MPV_DLM_LEN - 1;
+        headLen = (ring->ck1.len < MPV_DLM_LEN - 1) ? ring->ck1.len : MPV_DLM_LEN - 1;
         memcpy(joint, ring->ck0.data + ring->ck0.len - tailLen, tailLen);
         memcpy(joint + tailLen, ring->ck1.data, headLen);
-        for (i = 0; i < tailLen + headLen - 3; i++) {
+        for (i = 0; i < tailLen + headLen - (MPV_DLM_LEN - 1); i++) {
             kind = MPV_CheckDelim(&joint[i]);
             if (kind & mask) {
                 *code = kind;
@@ -777,14 +783,14 @@ char *sfmpv_BsearchDelim(SfdBufStat *ring, int mask, MpvDelim *code) {
     return 0;
 }
 
-/* Handles the unit at the read position: `size` bytes from the start code `code` to the next one; noCode when there is no start
- * code. It does the first of these that applies:
+/* Handles the unit at the read position, which begins with start code `code`; `size` and `noCode` are what sfmpv_GetActiveSize
+ * found: more than 4 bytes when the unit is complete, noCode when no start code is there. It does the first of these that applies:
  * - fewer pictures than needed are in the IPU's ring: waits, or ends the video when no more input comes;
  * - an end code: goes on to the file that follows, or passes over it, or ends the video;
  * - the unit is not complete: waits (vidShort);
  * - a header: reads it;
  * - the first slice: decodes the picture or skips it;
- * - anything else: goes on to the next picture's start code.
+ * - anything else: goes on to the next start code of a sequence, group or picture, or a sequence's end.
  * *more is set when the caller can go on with the next unit at once. */
 int sfmpv_DecodeOneUnit(SfdPly *hn, int size, int code, int noCode, int *more) {
     SfdPlyInf *inf = &hn->plyInf;
@@ -836,7 +842,7 @@ int sfmpv_DecodeOneUnit(SfdPly *hn, int size, int code, int noCode, int *more) {
         *more = 1;
     } else if (noCode == 0 && sfmpv_IsTerm(hn, size, code)) {
         SFMPVF_TermDec(hn);
-    } else if (noCode == 0 && size <= 4) {
+    } else if (noCode == 0 && size <= MPV_DLM_LEN) {
         inf->vidShort = 1;
     } else if (code & (MPV_DLM_SEQ | MPV_DLM_GOP | MPV_DLM_PIC)) {
         sfmpv_PeekChnk(hn, &chunk);
@@ -902,6 +908,8 @@ int sfmpv_Concat(SfdPly *hn, SjObj *sj) {
     return 0;
 }
 
+/* The end of a file that another one follows: adds its length to the time of the joined files and waits for the next one's
+ * sequence header. -1 while the audio's length is not known yet. */
 int sfmpv_ConcatSub(SfdPly *hn) {
     SfdTim *tim = &hn->tim;
     SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
@@ -921,7 +929,7 @@ int sfmpv_ConcatSub(SfdPly *hn) {
             tim->concat_frmcnt = SFMPVP_GetFrameCount(hn) + 1;
         }
     }
-    SFTIM_InitTtu(&tim->head, 0x7FFFFFFF);
+    SFTIM_InitTtu(&tim->head, SFTIM_NEVER);
     SFTIM_InitTtu(&tim->furthest, -1);
     mpv->dlmmask = MPV_DLM_M_SEQ;
     return 0;
@@ -1217,11 +1225,11 @@ void sfmpv_CalcRepeatField(SfdPly *hn, M2vPicAtr *pic, int newGop) {
     int skipped;
     int last;
     int cur;
-    int j;
+    int other;
 
     sfmpv_ReadTcode(pic, &tim->tc);
     if (newGop != 0) {
-        for (i = 0; i < 64; i++) {
+        for (i = 0; i < SFD_NFIELD; i++) {
             fields[i].repeat = -1;
         }
         fields[0].total = -1;
@@ -1230,32 +1238,32 @@ void sfmpv_CalcRepeatField(SfdPly *hn, M2vPicAtr *pic, int newGop) {
         cur = pic->temporal_reference;
         last = ref->picatr.temporal_reference;
         if (cur < last) {
-            cur += 1024;
+            cur += TMPREF_MOD;
         }
         for (skipped = last + 1; skipped < cur; skipped++) {
-            fields[skipped % 64].repeat = -1;
+            fields[skipped % SFD_NFIELD].repeat = -1;
         }
     }
-    idx = pic->temporal_reference % 64;
+    idx = pic->temporal_reference % SFD_NFIELD;
     fields[idx].repeat = tim->tc.repeat;
     if (newGop != 0) {
         fields[idx].total = 0;
     } else if (pic->temporal_reference == 0 && (short)fields[0].total == -1) {
         fields[0].total = 0;
     } else {
-        for (i = 0; i < 64; i++) {
-            j = (idx - i + 63) % 64;
-            if (fields[j].repeat != -1) {
-                fields[idx].total = fields[j].repeat + fields[j].total;
+        for (i = 0; i < SFD_NFIELD; i++) {
+            other = (idx - i + SFD_NFIELD - 1) % SFD_NFIELD;
+            if (fields[other].repeat != -1) {
+                fields[idx].total = fields[other].repeat + fields[other].total;
                 break;
             }
         }
     }
     tim->tc.field = fields[idx].total;
     if (pic->picture_coding_type == M2V_PICTYPE_B && fields[idx].repeat != 0) {
-        j = mpv->ref_bwd->picatr.temporal_reference % 64;
-        fields[j].total = fields[idx].repeat + fields[idx].total;
-        mpv->ref_bwd->ttu.tc.field = fields[j].total;
+        other = mpv->ref_bwd->picatr.temporal_reference % SFD_NFIELD;
+        fields[other].total = fields[idx].repeat + fields[idx].total;
+        mpv->ref_bwd->ttu.tc.field = fields[other].total;
         sfmpv_SetTcTtu(hn, mpv->ref_bwd);
         sfmpv_SetFrmTime(hn, mpv->ref_bwd);
     }
@@ -1549,7 +1557,7 @@ void sfmpv_SetMpvHd(SfdPly *hn, int bitRate, SjChunk *chunk)
         rec->unit = 0;
     } else {
         rec->unit = 1;
-        rec->byteRate = bitRate * 50;
+        rec->byteRate = bitRate * (MPV_BITRATE_UNIT / 8);
     }
     rec->stamp = tim->head;
     rec->valid = 1;
@@ -1987,16 +1995,17 @@ void sfmpv_SetStartTtu(SfdPly *hn)
     SfdTimeRec *vofst = &hn->tim.vofst;
     SfdTimeRec *head = &hn->tim.head;
     SfdTimeCode tc;
-    int time, unit;
+    /* matching construct: one array; natural (two locals): up to 7 words differ, by what the headers declare */
+    int timeUnit[2];
     if (vofst->valid != 0)
         return;
     tc = hn->tim.cur.tc;
     if (sfmpv_IsDefect(hn, M2V_PICTYPE_B) == 0 && sfmpv_IsPtypeSkip(hn, M2V_PICTYPE_B) == 0)
         tc.add = 0;
-    SFTIM_Tc2Time(&tc, &time, &unit);
+    SFTIM_Tc2Time(&tc, &timeUnit[0], &timeUnit[1]);
     vofst->tc = tc;
-    vofst->time = time - head->time;
-    vofst->unit = unit;
+    vofst->time = timeUnit[0] - head->time;
+    vofst->unit = timeUnit[1];
     vofst->valid = 1;
 }
 
@@ -2102,41 +2111,42 @@ int sfmpv_GoDdelim(SfdPly *hn, SjObj *sj, int mask)
     SfdBufStat inf;
     MpvDelim code;
     char *p;
-    int n;
+    int way;
     int i;
     int notZero;
-    int c;
+    int byte;
     if (SFBUF_RingGetRead(hn, hn->trn[SFD_TR_VIDEO].bufIn, &inf) != 0)
         return 0;
     if (inf.ck0.len == 0)
         return 0;
     p = sfmpv_SearchDelim(&inf, mask, &code);
     if (p == 0) {
-        n = inf.ck0.len + inf.ck1.len - 3;
-        if (n < 0)
-            n = 0;
+        way = inf.ck0.len + inf.ck1.len - (MPV_DLM_LEN - 1);
+        if (way < 0)
+            way = 0;
     } else if (p >= inf.ck0.data && p < inf.ck0.data + inf.ck0.len)
-        n = p - inf.ck0.data;
+        way = p - inf.ck0.data;
     else if (p >= inf.ck1.data && p < inf.ck1.data + inf.ck1.len)
-        n = p - inf.ck1.data + inf.ck0.len;
+        way = p - inf.ck1.data + inf.ck0.len;
     else
-        n = 0;
-    sfmpv_RingAddRead(hn, n);
+        way = 0;
+    sfmpv_RingAddRead(hn, way);
+    /* looks at the first three bytes */
     notZero = 0;
-    for (i = 0; i < (n < 4 ? n : 3); i++) {
+    for (i = 0; i < (way < MPV_DLM_LEN ? way : MPV_DLM_LEN - 1); i++) {
         if (i < inf.ck0.len)
-            c = inf.ck0.data[i];
+            byte = inf.ck0.data[i];
         else
-            c = inf.ck1.data[i - inf.ck0.len];
-        if (c != 0) {
+            byte = inf.ck1.data[i - inf.ck0.len];
+        if (byte != 0) {
             notZero = 1;
             break;
         }
     }
     if (notZero)
-        hn->plyInf.vidSkip += n;
-    hn->plyInf.vidByte += n;
-    return n;
+        hn->plyInf.vidSkip += way;
+    hn->plyInf.vidByte += way;
+    return way;
 }
 
 void sfmpv_RingAddRead(SfdPly *hn, int n)
@@ -2157,6 +2167,8 @@ void sfmpv_UpdateFlowCnt(SfdPly *hn) {
     }
 }
 
+/* The video module of a new handle: its data, the IPU decoder and MPV, with the conditions the handle has for them. After a
+ * reset the user data buffer is given again. Nothing for a handle without video. */
 int SFMPV_Create(SfdPly *hn)
 {
     SfdMpv *mpv = &hn->mpv;
@@ -2178,7 +2190,7 @@ int SFMPV_Create(SfdPly *hn)
         return SFLIB_SetErr(0, SFD_ERR_MPV_SETERRFN);
     }
     MPV_SetCond(dec, MPV_COND_RECOVER, SFSET_GetCond(hn, SFD_COND_DEC_RECOVER));
-    MPV_SetCond(dec, 2, SFSET_GetCond(hn, SFD_COND_DEC_COND2));
+    MPV_SetCond(dec, MPV_COND_2, SFSET_GetCond(hn, SFD_COND_DEC_COND2));
     MPV_SetCond(dec, MPV_COND_BUFFMT, hn->cre.bufFmt);
     mpv->dec = dec;
     if (SFPLY_GetResetFlg() != 0)
@@ -2488,7 +2500,7 @@ int sfmpv_ReprocessShc(SfdPly *hn, SfdMpv *mpv, int *ok)
     return 0;
 }
 
-/* The video part of the seek vfrm; it describes the first file of a concatenated stream only. */
+/* The video part of the seek record; it describes the first file of a concatenated stream only. */
 SfdRecVideo *sfmpv_GetHd(SfdPly *hn) {
     SfdRec *rec = hn->see.rec;
     SfdMpv *mpv = hn->trn[SFD_TR_VIDEO].hn.mpv;
@@ -2501,6 +2513,8 @@ SfdRecVideo *sfmpv_GetHd(SfdPly *hn) {
     return &rec->video;
 }
 
+/* The application keeps a frame it got: the decoder does not use it again until SFD_UnlockFrm was called as often. The count in
+ * plyInf goes up also when the frame is not found. */
 void SFD_LockFrm(SfdPly *hn, char *inf) {
     SfdMpvFrm *frm;
     if (SFLIB_CheckHn(hn) != 0) {

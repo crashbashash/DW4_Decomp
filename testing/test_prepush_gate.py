@@ -226,8 +226,9 @@ class GateStamp(unittest.TestCase):
         self.repo = os.path.join(self.temp.name, "repo")
         self.env = dict(os.environ, DW4_GATE_STAMPS=os.path.join(self.temp.name, "stamps"))
         os.makedirs(os.path.join(self.repo, "tools"))
-        with open(os.path.join(ROOT, "tools", "gate_stamp.py")) as src:
-            self.write("tools/gate_stamp.py", src.read())
+        for name in ("tools/gate_stamp.py", "tools/project.py", "config/SLUS-20836/config.yml"):
+            with open(os.path.join(ROOT, name)) as src:
+                self.write(name, src.read())
         self.write(".gitignore", "build/\n")
         self.write("docs/progress.json", '{"functions": {"fully_verified": 2}}\n')
         self.write("src/a.c", "int a;\n")

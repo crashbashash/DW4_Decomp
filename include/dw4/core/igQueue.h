@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Core {
-/* 12 bytes */
+/* Pointers handed from one thread to another, and the threads that take them out. 12 bytes. */
 class igQueue : public igObject {
 public:
     igSmartPointer<igThreadList> _serviceThreads;  /* +8 */

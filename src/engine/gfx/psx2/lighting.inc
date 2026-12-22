@@ -198,26 +198,26 @@ IG_GFX_LIGHT_TYPE igPsx2VisualContext::getLightType(int handle) const {
     return (IG_GFX_LIGHT_TYPE)light->lightType;
 }
 
-void igPsx2VisualContext::setLightDiffuse(int handle, const igVec4f &d) {
+void igPsx2VisualContext::setLightDiffuse(int handle, const igVec4f &diffuse) {
     p2Light *light = &_pLightList->elements[handle];
     if (light != 0) {
-        if (colorEqual(light->diffuse, d.vec)) {
+        if (colorEqual(light->diffuse, diffuse.vec)) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_DIFFUSE) += 1;
         }
-        copyColor(light->diffuse, d);
+        copyColor(light->diffuse, diffuse);
         commitLight(light);
     }
 }
 
-void igPsx2VisualContext::setLightSpecular(int handle, const igVec4f &s) {
+void igPsx2VisualContext::setLightSpecular(int handle, const igVec4f &specular) {
     p2Light *light = &_pLightList->elements[handle];
     if (light != 0) {
-        if (colorEqual(light->specular, s.vec)) {
+        if (colorEqual(light->specular, specular.vec)) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_SPECULAR) += 1;
         }
-        copyColor(light->specular, s);
+        copyColor(light->specular, specular);
         unsigned int oldFlags = light->flags;
-        if (s[0] != 0.0f || s[1] != 0.0f || s[2] != 0.0f) {
+        if (specular[0] != 0.0f || specular[1] != 0.0f || specular[2] != 0.0f) {
             light->flags |= P2_LIGHT_SPECULAR;
         } else {
             light->flags = oldFlags & ~P2_LIGHT_SPECULAR;
@@ -229,16 +229,16 @@ void igPsx2VisualContext::setLightSpecular(int handle, const igVec4f &s) {
     }
 }
 
-void igPsx2VisualContext::setLightAmbient(int handle, const igVec4f &a) {
+void igPsx2VisualContext::setLightAmbient(int handle, const igVec4f &ambient) {
     p2Light *light = &_pLightList->elements[handle];
     if (light != 0) {
-        if (colorEqual(light->ambient, a.vec)) {
+        if (colorEqual(light->ambient, ambient.vec)) {
             /* A bug of the original: the count is the render sides', not the ambient colour's */
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_RENDER_SIDES) += 1;
         }
-        copyColor(light->ambient, a);
+        copyColor(light->ambient, ambient);
         unsigned int oldFlags = light->flags;
-        if (a[0] != 0.0f || a[1] != 0.0f || a[2] != 0.0f) {
+        if (ambient[0] != 0.0f || ambient[1] != 0.0f || ambient[2] != 0.0f) {
             light->flags |= P2_LIGHT_AMBIENT;
         } else {
             light->flags = oldFlags & ~P2_LIGHT_AMBIENT;
@@ -250,15 +250,15 @@ void igPsx2VisualContext::setLightAmbient(int handle, const igVec4f &a) {
     }
 }
 
-void igPsx2VisualContext::setLightDirection(int handle, const igVec3f &d) {
+void igPsx2VisualContext::setLightDirection(int handle, const igVec3f &direction) {
     p2Light *light = &_pLightList->elements[handle];
     if (light != 0) {
-        if (vectorEqual(light->localDirection, d.vec)) {
+        if (vectorEqual(light->localDirection, direction.vec)) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_SPOT_DIRECTION) += 1;
         }
-        light->localDirection[0] = d[0];
-        light->localDirection[1] = d[1];
-        light->localDirection[2] = d[2];
+        light->localDirection[0] = direction[0];
+        light->localDirection[1] = direction[1];
+        light->localDirection[2] = direction[2];
         if (light->lightType == IG_GFX_LIGHT_TYPE_DIRECTIONAL) {
             igMatrix44f modelView(0);
             /* matching construct: the y and z components are named through pointers, which retail holds across
@@ -266,9 +266,9 @@ void igPsx2VisualContext::setLightDirection(int handle, const igVec3f &d) {
              * with the direction as a reference the function is 12 bytes shorter */
             float *y = &light->direction[1];
             float *z = &light->direction[2];
-            light->direction[0] = -d[0];
-            *y = -d[1];
-            *z = -d[2];
+            light->direction[0] = -direction[0];
+            *y = -direction[1];
+            *z = -direction[2];
             getMatrix(IG_GFX_MATRIX_STACK_MODELVIEW, modelView);
             ((igVec3f *)light->direction)->transformVector(*(igVec3f *)light->direction, modelView);
             const float length = ((igVec3f *)light->direction)->length();
@@ -279,41 +279,45 @@ void igPsx2VisualContext::setLightDirection(int handle, const igVec3f &d) {
         } else if (light->lightType == IG_GFX_LIGHT_TYPE_SPOT) {
             igMatrix44f modelView(0);
             getMatrix(IG_GFX_MATRIX_STACK_MODELVIEW, modelView);
-            ((igVec3f *)light->direction)->transformVector(d, modelView);
+            ((igVec3f *)light->direction)->transformVector(direction, modelView);
             ((igVec3f *)light->direction)->normalize();
         }
         commitLight(light);
     }
 }
 
-void igPsx2VisualContext::setLightPosition(int handle, const igVec3f &p) {
+void igPsx2VisualContext::setLightPosition(int handle, const igVec3f &position) {
     igMatrix44f modelView(0);
     p2Light *light = &_pLightList->elements[handle];
     if (light != 0) {
-        if (vectorEqual(light->position, p.vec)) {
+        if (vectorEqual(light->position, position.vec)) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_POSITION) += 1;
         }
-        light->position[0] = p[0];
-        light->position[1] = p[1];
-        light->position[2] = p[2];
+        light->position[0] = position[0];
+        light->position[1] = position[1];
+        light->position[2] = position[2];
         if (light->lightType != IG_GFX_LIGHT_TYPE_DIRECTIONAL) {
             getMatrix(IG_GFX_MATRIX_STACK_MODELVIEW, modelView);
-            ((igVec3f *)light->eyePosition)->transformPoint(p, modelView);
+            ((igVec3f *)light->eyePosition)->transformPoint(position, modelView);
         }
         commitLight(light);
     }
 }
 
-void igPsx2VisualContext::setLightCutoffAngle(int handle, float c) {
+/* A spot light with this angle has no cone: it lights to all sides. */
+#define FULL_CONE 180.0f
+
+/* The angle between the axis of a spot light and the edge of its cone. */
+void igPsx2VisualContext::setLightCutoffAngle(int handle, float degrees) {
     p2Light *light = &_pLightList->elements[handle];
 
     if (light != 0) {
         unsigned int oldFlags = light->flags;
-        if (light->cutoffAngle == c) {
+        if (light->cutoffAngle == degrees) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_SPOT_CUTOFF) += 1;
         }
-        light->cutoffAngle = c;
-        if (light->lightType == IG_GFX_LIGHT_TYPE_SPOT && c != 180.0f) {
+        light->cutoffAngle = degrees;
+        if (light->lightType == IG_GFX_LIGHT_TYPE_SPOT && degrees != FULL_CONE) {
             light->flags |= P2_LIGHT_SPOT_CONE;
         } else {
             light->flags &= ~P2_LIGHT_SPOT_CONE;
@@ -326,10 +330,11 @@ void igPsx2VisualContext::setLightCutoffAngle(int handle, float c) {
 }
 
 /* How fast a spot light falls off towards the edge of its cone; the renderer has the rate times 128. */
-void igPsx2VisualContext::setLightFalloffRate(int handle, float e) {
+#define P2_LIGHT_FALLOFF_SCALE 128.0f
+void igPsx2VisualContext::setLightFalloffRate(int handle, float rate) {
     p2Light *light = &_pLightList->elements[handle];
     if (light != 0) {
-        float scaled = 128.0f * e;
+        float scaled = P2_LIGHT_FALLOFF_SCALE * rate;
         if (light->falloff == scaled) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_SPOT_EXPONENT) += 1;
         }
@@ -338,25 +343,27 @@ void igPsx2VisualContext::setLightFalloffRate(int handle, float e) {
     }
 }
 
-void igPsx2VisualContext::setLightAttenuation(int handle, const igVec3f &a) {
+/* How a light fades with the distance: divided by a constant, a linear and a quadratic part. The light's
+ * flags say whether it fades at all, and whether by the linear part alone. */
+void igPsx2VisualContext::setLightAttenuation(int handle, const igVec3f &attenuation) {
     p2Light *light = &_pLightList->elements[handle];
     if (light != 0) {
-        if (light->attenuation[0] == a[0]) {
+        if (light->attenuation[0] == attenuation[0]) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_CONSTANT_ATTENUATION) += 1;
         }
-        if (light->attenuation[1] == a[1]) {
+        if (light->attenuation[1] == attenuation[1]) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_LINEAR_ATTENUATION) += 1;
         }
-        if (light->attenuation[2] == a[2]) {
+        if (light->attenuation[2] == attenuation[2]) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_QUADRATIC_ATTENUATION) += 1;
         }
-        light->attenuation[0] = a[0];
-        light->attenuation[1] = a[1];
-        light->attenuation[2] = a[2];
+        light->attenuation[0] = attenuation[0];
+        light->attenuation[1] = attenuation[1];
+        light->attenuation[2] = attenuation[2];
         unsigned int oldFlags = light->flags;
-        if (a[0] != 1.0f || a[1] != 0.0f || a[2] != 0.0f) {
+        if (attenuation[0] != 1.0f || attenuation[1] != 0.0f || attenuation[2] != 0.0f) {
             light->flags |= P2_LIGHT_ATTENUATED;
-            if (a[0] == 0.0f && a[1] != 0.0f && a[2] == 0.0f) {
+            if (attenuation[0] == 0.0f && attenuation[1] != 0.0f && attenuation[2] == 0.0f) {
                 light->flags |= P2_LIGHT_LINEAR_ATTENUATION;
             } else {
                 light->flags &= ~P2_LIGHT_LINEAR_ATTENUATION;
@@ -371,48 +378,48 @@ void igPsx2VisualContext::setLightAttenuation(int handle, const igVec3f &a) {
     }
 }
 
-void igPsx2VisualContext::getLightDiffuse(int handle, igVec4f &d) const {
+void igPsx2VisualContext::getLightDiffuse(int handle, igVec4f &diffuse) const {
     const p2Light *light = &_pLightList->elements[handle];
-    copyColor(d, light->diffuse);
+    copyColor(diffuse, light->diffuse);
 }
 
-void igPsx2VisualContext::getLightAmbient(int handle, igVec4f &a) const {
+void igPsx2VisualContext::getLightAmbient(int handle, igVec4f &ambient) const {
     const p2Light *light = &_pLightList->elements[handle];
-    copyColor(a, light->ambient);
+    copyColor(ambient, light->ambient);
 }
 
-void igPsx2VisualContext::getLightSpecular(int handle, igVec4f &s) const {
+void igPsx2VisualContext::getLightSpecular(int handle, igVec4f &specular) const {
     const p2Light *light = &_pLightList->elements[handle];
-    copyColor(s, light->specular);
+    copyColor(specular, light->specular);
 }
 
-void igPsx2VisualContext::getLightPosition(int handle, igVec3f &p) const {
+void igPsx2VisualContext::getLightPosition(int handle, igVec3f &position) const {
     const p2Light *light = &_pLightList->elements[handle];
-    p[0] = light->position[0];
-    p[1] = light->position[1];
-    p[2] = light->position[2];
+    position[0] = light->position[0];
+    position[1] = light->position[1];
+    position[2] = light->position[2];
 }
 
-void igPsx2VisualContext::getLightDirection(int handle, igVec3f &d) const {
+void igPsx2VisualContext::getLightDirection(int handle, igVec3f &direction) const {
     const p2Light *light = &_pLightList->elements[handle];
-    d[0] = light->localDirection[0];
-    d[1] = light->localDirection[1];
-    d[2] = light->localDirection[2];
+    direction[0] = light->localDirection[0];
+    direction[1] = light->localDirection[1];
+    direction[2] = light->localDirection[2];
 }
 
 float igPsx2VisualContext::getLightFalloffRate(int handle) const {
     return 0.0f;
 }
 
-void igPsx2VisualContext::getLightAttenuation(int handle, igVec3f &a) const {
+void igPsx2VisualContext::getLightAttenuation(int handle, igVec3f &attenuation) const {
     const p2Light *light = &_pLightList->elements[handle];
-    float x, y, z;
-    z = light->attenuation[2];
-    y = light->attenuation[1];
-    x = light->attenuation[0];
-    a.vec[0] = x;
-    a.vec[1] = y;
-    a.vec[2] = z;
+    float constant, linear, quadratic;
+    quadratic = light->attenuation[2];
+    linear = light->attenuation[1];
+    constant = light->attenuation[0];
+    attenuation.vec[0] = constant;
+    attenuation.vec[1] = linear;
+    attenuation.vec[2] = quadratic;
 }
 
 float igPsx2VisualContext::getLightCutoffAngle(int handle) const {

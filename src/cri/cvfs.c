@@ -487,6 +487,7 @@ int cvFsGetFileSize(const char *path)
     return size;
 }
 
+/* The size of a file by a call that takes one thing more. What `arg` stands for is not known: no device here has this call. */
 int cvFsGetFileSizeEx(const char *path, int arg)
 {
     char devname[CVFS_PATH_SIZE];
@@ -520,6 +521,7 @@ int cvFsGetFileSizeEx(const char *path, int arg)
     return size;
 }
 
+/* The size of an open file, or CVFS_SIZE_UNKNOWN from a device that does not tell. */
 int cvFsGetFileSizeByHndl(CvFsHandle *hdl)
 {
     int size;
@@ -528,7 +530,7 @@ int cvFsGetFileSizeByHndl(CvFsHandle *hdl)
         cvFsError("cvFsGetFileSizeByHndl #1:illegal file handle");
         return -1;
     }
-    size = 0x7FFFFFFF;
+    size = CVFS_SIZE_UNKNOWN;
     if (hdl->vtbl->OptFn1 != 0) {
         size = hdl->vtbl->OptFn1(hdl->fd, CVFS_OPT_FILE_SIZE_BY_HNDL, 0, 0);
     }

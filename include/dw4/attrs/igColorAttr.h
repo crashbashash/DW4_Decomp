@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 32 bytes */
+/* The colour of geometry that has none in its vertices. 32 bytes. */
 class igColorAttr : public igVisualAttribute {
 public:
     igVec4f _color;                                /* +12 */

@@ -13,7 +13,7 @@ public:
     virtual void refreshPocket();
     virtual void presentPanel(int open);
     virtual void refreshSlotList();
-    virtual void openSlotList();
+    virtual void onSlotDecided();
     virtual void showSlotDescription();
     virtual void openSlotMenu();
     virtual void onSlotMenuDecided();

@@ -40,8 +40,9 @@ void igPsx2Image::copy(const igImage *src, bool copyImage)
     }
 }
 
-/* The PS2 has no intensity or alpha textures, only palettes: an 8-bit image of either kind becomes an indexed one, or
- * the other kind, by its name and bit counts alone, the bytes stay as they are. Returns false for all other pairs. */
+/* The PS2 has no intensity or alpha textures, only palettes: an 8-bit image of either kind becomes an indexed one or
+ * the other kind, and one with 4 bits of each an indexed one, by name and bit counts alone: the bytes stay as they
+ * are. An 8-bit image can also stay what it is. Returns false for all other pairs. */
 bool igPsx2Image::platformConvert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
 {
     bool supported = false;
@@ -192,6 +193,9 @@ bool igPsx2Image::platformLoad(igFile *file)
     return true;
 }
 
+/* Writes the image in the format load knows by IMAGE_FILE_NEW: nine words, which are that number, the size of the
+ * pixels, the width, the height, the components, `_ps`, the bits of each component in a byte, and two zeros; then the
+ * pixels, with alpha as other platforms have it, 255 for opaque. */
 bool igPsx2Image::platformSave(igFile *file)
 {
     igSmartPointer<igImage> converted = igImage::_instantiateRefFromPool(getMemoryPool());

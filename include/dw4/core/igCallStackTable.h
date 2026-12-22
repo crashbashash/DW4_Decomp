@@ -11,7 +11,7 @@
 
 namespace Gap {
 namespace Core {
-/* 24 bytes */
+/* Call stacks, each kept once and known by its number; a hash table finds it again. 24 bytes. */
 class igCallStackTable : public igObject {
 public:
     int _capacity;                                 /* +8 */

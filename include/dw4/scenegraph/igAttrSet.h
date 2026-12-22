@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 40 bytes */
+/* A group whose attributes are in force for everything below it: texture, colour, blending. 40 bytes. */
 class igAttrSet : public igGroup {
 public:
     igSmartPointer<igAttrList> _attributes;        /* +32 */

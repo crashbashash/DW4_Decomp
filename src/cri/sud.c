@@ -20,6 +20,7 @@ enum {
     SUD_EXTSCAN = 21,         /* from version 2: "P", "I" */
     SUD_EXTFLAG = 22,         /* "A" for no */
     SUD_EXTVAL = 23,          /* four numbers of three hexadecimal digits */
+    SUD_EXTVAL_LEN = 3,
     SUD_LENGTH = 35
 };
 
@@ -183,34 +184,35 @@ int SUD_AnalyExtVal0(char *header, int size) {
     return 0;
 }
 
-/* The second. */
+/* The second of the four numbers of version 2; 0 in older records. */
 int SUD_AnalyExtVal1(char *header, int size) {
     if (header == 0 || size < 0) {
         return 0;
     }
     if (SUD_AnalyVersion(header, size) >= 2) {
-        return sud_AnalyHex3(header, size, SUD_EXTVAL + 3);
+        return sud_AnalyHex3(header, size, SUD_EXTVAL + SUD_EXTVAL_LEN);
     }
     return 0;
 }
 
-/* The third. */
+/* The third of the four numbers of version 2; 0 in older records. */
 int SUD_AnalyExtVal2(char *header, int size) {
     if (header == 0 || size < 0) {
         return 0;
     }
     if (SUD_AnalyVersion(header, size) >= 2) {
-        return sud_AnalyHex3(header, size, SUD_EXTVAL + 6);
+        return sud_AnalyHex3(header, size, SUD_EXTVAL + 2 * SUD_EXTVAL_LEN);
     }
     return 0;
 }
 
+/* The last of the four numbers of version 2; 0 in older records. */
 int SUD_AnalyExtVal3(char *header, int size) {
     if (header == 0 || size < 0) {
         return 0;
     }
     if (SUD_AnalyVersion(header, size) >= 2) {
-        return sud_AnalyHex3(header, size, SUD_EXTVAL + 9);
+        return sud_AnalyHex3(header, size, SUD_EXTVAL + 3 * SUD_EXTVAL_LEN);
     }
     return 0;
 }

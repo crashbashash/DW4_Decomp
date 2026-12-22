@@ -9,7 +9,8 @@
 
 namespace Gap {
 namespace Core {
-/* 52 bytes */
+/* The description of one field: its name, place and type, its default, and how it is reset, copied, compared and
+ * saved. 52 bytes. */
 class igMetaField : public igObject {
 public:
     enum ResetType { kResetByValue, kResetByValueShallow, kResetByReference, kResetByNoReset };
@@ -74,6 +75,7 @@ public:
 private:
     void copy(igObject *dst, const igObject *src, CopyType copyMethod);
 public:
+    /* The kit names the object `src` in reset and the functions behind it; it is the one that is written to. */
     void reset(igObject *src);
     void copyDeep(igObject *dst, const igObject *src);
     void copyShallow(igObject *dst, const igObject *src);

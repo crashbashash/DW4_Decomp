@@ -26,7 +26,7 @@
 
 namespace Gap {
 namespace Viewer {
-/* 200 bytes */
+/* The viewer: shows the scenes of the loaded files, with its menus, its view modes and its renderers. 200 bytes. */
 class igViewerSceneInfoManager : public igInfoManager {
 public:
     enum GUI_VISIBILITY { ALL_VISIBLE, ONLY_STATS, ALL_HIDDEN };

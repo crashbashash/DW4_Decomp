@@ -3,8 +3,8 @@
 From an edited line of source to a disc that starts. You need what the [README](../README.md#quick-start) asks for: Linux, the
 compilers, and your own disc image in `orig/SLUS-20836/`.
 
-`make check` and `make link` are for proving that the source is the original's. They stop at the first function that differs, so
-they are of no use for a changed game. `make mod` builds the same source without comparing it: every function and
+`make check` and `make link` are for proving that the source is the original's. They fail when a function differs, so they
+are of no use for a changed game. `make mod` builds the same source without comparing it: every function and
 variable stands where the last one ends, so anything may get longer and new things may be added.
 
 ## A first change
@@ -47,7 +47,8 @@ make mod-iso                    # or: make mod-iso DISC=/path/to/your.iso
 This writes `build/mod/SLUS-20836.iso`, a copy of your disc with the changed program on it. Start it in an emulator like any other disc.
 Your own image is only read.
 
-**Start the game from the beginning.** A savestate holds the old program and puts it back.
+**Start the game from the beginning.** A savestate holds the old program and puts it back. Saves on a memory card work with a changed
+program.
 
 The first `make mod` compiles all 535 files and takes some minutes. After that only what you touch is compiled.
 
@@ -61,8 +62,105 @@ The first `make mod` compiles all 535 files and takes some minutes. After that o
 | the title and starting a game | `src/game/beNDMWTitle2.cpp`, `src/game/beNDMWLoadCtrl2.cpp` |
 | anything else | [the game's rules](systems/README.md); most pages name the file |
 
-Much is not in the program. Enemy values, item lists, texts and stages are tables and scripts in the game's two
-[archives](engine/afs-archives.md). `make mod` does not write those: the program can only treat what it reads from them differently.
+Much is not in the program but in the game's two [archives](engine/afs-archives.md): the [scripts](#changing-a-script), the
+[tables and texts](#changing-a-table-or-a-text), and the [pictures](#changing-a-picture), which you can change too, and the models and sounds, which no tool here writes yet.
+
+## Changing a table or a text
+
+The values of items, enemies, attacks, techniques and shops are tables, and all texts are lists. Get them from your disc:
+
+```sh
+make mod-tables
+```
+
+That writes `tables/`, one file for each table, tab-separated, for a text editor or a spreadsheet. Git ignores the folder: it is the game's data, so
+do not pass it on. A file that is there already stays as it is; to start again, delete it.
+
+| File | |
+| --- | --- |
+| `weapon.tsv`, `armor1.tsv`, `armor2.tsv`, `abChip.tsv`, `conItem.tsv`, `insItem.tsv`, `impItem.tsv` | [items](systems/items.md): price to buy `HANBAI`, to sell `KAITORI`, strength `TSUYOSA` |
+| `enemy.tsv`, `eneatk.tsv` | [enemies](systems/enemy-data.md) and their attacks |
+| `pcTech.tsv`, `wazaPanel.tsv` | [techniques](systems/techniques.md), names of the states they cause |
+| `shinka.tsv` | the playable Digimon: first values and how they grow |
+| `shop….tsv` | [what the shops have](systems/items.md#shops) |
+| `texts/everywhere.tsv` | texts that read the same in every stage that has them |
+| `texts/<number>.tsv` | the other texts of one stage: find yours with `grep -r "Our role is" tables/texts` |
+
+Change a cell and write a disc:
+
+```sh
+make mod-data                   # or: make mod-iso, for the changed program as well
+```
+
+```
+build/mod/SLUS-20836.iso: your disc with its own program and 2 changed files
+    tables/weapon.tsv: 2 values
+    tables/texts/674.tsv: 1 value
+```
+
+A value that cannot be is refused, and no disc is written:
+
+```
+mod_iso: tables/conItem.tsv line 2: HANBAI: 99999 does not fit: -32768 to 32767
+```
+
+* A new line in a text is `\r\n`. A text may get longer, but its window does not.
+* The first column says which line of the table it is. No line can be added.
+* Only signs that some text of the game has can be used. The game leaves out others, `/` and `%` for example.
+* What grows by a formula is in the program: [damage and the share of experience](systems/combat-damage.md), the [price of a revision](systems/items.md#prices).
+
+## Changing a picture
+
+```sh
+make mod-pictures
+```
+
+writes all 1,690 pictures of the game into `pictures/` as PNG files: what is painted on Digimon, items and landscapes, the menus, the signs. Each is there once.
+`list.tsv` says which files of the game have it. A name is the artist's, `P_agumon01`, and six signs that tell pictures of the same name apart. Git ignores
+the folder: it is the game's data, so do not pass it on.
+
+Paint over a file, keep its name, and write a disc with `make mod-data`, or `make mod-iso` for the changed program as well. The picture changes everywhere it is used.
+
+* The size stays, and a picture has at most 256 colours, transparency included. Soft brushes make more: let your painting program reduce them at the end (in
+  GIMP: Image, Mode, Indexed). What does not fit is refused with a sentence that says why.
+* Save with 8 bits for each colour and without interlacing, as programs do if not told otherwise.
+* The landscape has each picture twice, for the two settings of the light, with its shadows painted in ([textures](engine/textures.md)).
+* To get the original back, delete the file and call `make mod-pictures` again.
+
+## Changing a script
+
+What happens in a stage is told by scripts: who stands where, what is said when, which flags open a door, what a boss does. All 5,291 are
+in [`lua/`](../lua) as text, one folder for each stage ([index](engine/lua-tree-layout.md)). Edit one and write a disc:
+
+```sh
+make mod-data                   # or: make mod-iso, for the changed program as well
+```
+
+It compiles all scripts, compares them with your disc's and puts those that say something else into the copy. It names them:
+
+```
+build/mod/SLUS-20836.iso: your disc with its own program and 1 changed file
+    lua/01-lobby-hub/05-lobby-quests_e820/009-layer-setup-sq-demowait.lua
+```
+
+This needs no compiler for the program, only `luac`, which `python3 tools/download_tools.py` builds.
+
+For example, one more elf in the first hub, beside the player's place. Behind the line with `g_cytrerp2` in that file:
+
+```lua
+be:sd("MODELCTRL", "n_digilff", 10, "GENERATE", "V<85,10,-40>/V<0,180,0>")
+```
+
+The number behind the name tells the copies of a model apart, then follow the place and the direction it faces.
+
+* The language is Lua 4.0, older than most books: no `for k, v in pairs(t)` but `for k, v in t`, no `#t`, no `//`. What `be:` can do is
+  in [the scripts' functions](engine/script-engine-lua.md).
+* A script may get longer. A new file is not loaded by anything: put new functions into a script the stage has.
+* A model can only appear in a stage that loads it. Take a name that the stage's scripts use already. A stage has a limit to
+  how many copies of a model appear, and nobody has looked up yet what sets it: of eight more elves in the first hub, two did.
+* Many stages have the same script, each its own copy. `grep -r` finds them.
+* The texts of the dialogues are not in the scripts: `mswk61129 = "…/I<266>"` stands for the
+  line `mswk61129` of the [stage's texts](#changing-a-table-or-a-text).
 
 ## Adding something
 

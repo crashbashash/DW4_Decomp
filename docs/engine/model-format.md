@@ -67,7 +67,7 @@ Alpha is 255 for opaque in the file and halved on loading, like a palette's.
 
 ## Scenes
 
-An `igSceneInfo` has a name (`Ogremon`, `Goblimon`, `Slope`) and a `_sceneGraph`: a node, or a list of paths into the graph. The nodes are `igTransform` (a matrix, rows first, the translation in the last), `igSwitch`, `igLod`, attribute sets and `igGeometry`,
+An `igSceneInfo` has a name (`Ogremon`, `Goblimon`, `Slope`) and a `_sceneGraph`, the node at the top. Beside it are `_sceneGraphList`, a list of nodes, and `_cameras`, the paths to the cameras. The nodes are `igTransform` (a matrix, rows first, the translation in the last), `igSwitch`, `igLod`, attribute sets and `igGeometry`,
 with their children in an `igNodeList`. `stag0102` has 18 scenes, 11,736 nodes and 2,724 meshes.
 
 A model's root is a `beModelCtrlNode2`, an `igTransform` with the model's own clock. The [model controller](model-controller.md) finds it by name.

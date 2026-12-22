@@ -9,6 +9,7 @@
  * decoded by Sony's libmpeg, so most of them have no reader. */
 enum {
     MPV_COND_RECOVER = 1,         /* damaged data is passed over and counted instead of reported (mpvhdec_RecoverSj) */
+    MPV_COND_2 = 2,               /* SFD_COND_DEC_COND2; what it does is not known */
     MPV_COND_FAST_HALFPEL = 3,
     MPV_COND_IPIC_ONLY = 4,
     MPV_COND_ADJUST_Y16 = 5,
@@ -34,10 +35,24 @@ typedef enum MpvDelim {
 #define MPV_DLM_M_PIC (MPV_DLM_M_GOP | MPV_DLM_PIC)  /* the end of the picture before */
 #define MPV_DLM_ANY (-1)
 
+#define MPV_DLM_LEN 4                 /* a start code: 00 00 01 and its number */
+#define MPV_VBV_UNIT 2048             /* bytes: vbv_buffer_size counts in these */
+#define MPV_BITRATE_UNIT 400          /* bits per second: bit_rate counts in these */
 #define MPV_BITRATE_VARIABLE 0x3FFFF  /* bit_rate_value of a variable bit rate, in 400 bit/s */
 
-/* The error codes of MPV and M2V: a function called without a handle or with a free one, `no` its number, and the rest. */
-#define MPV_ERR_HN(no) (0xFF030200 | (no))
+/* The error codes of MPV and M2V: a function called without a handle or with a free one, and the rest. Each function has a
+ * number, the same in both libraries. */
+#define MPV_ERR_HN(function) (0xFF030200 | (function))
+#define MPV_FN_DESTROY 0x01
+#define MPV_FN_SET_COND 0x02
+#define MPV_FN_SET_ERR_FUNC 0x03
+#define MPV_FN_GET_ERR_INF 0x04
+#define MPV_FN_SKIP_FRM 0x0A
+#define MPV_FN_PIC_ATR 0x0C             /* to decode it and to get it */
+#define MPV_FN_GET_BIT_RATE 0x0D
+#define MPV_FN_GET_LINK_FLG 0x0E
+#define MPV_FN_GET_VBV_BUF_SIZ 0x0F
+#define MPV_FN_GET_COND 0x10
 #define MPV_ERR_NO_DELIM 0xFF030305    /* the data ended before the next picture */
 #define MPV_ERR_BUILD 0xFF03FF02       /* the library does not fit its headers */
 #define MPV_ERR_CACHE_MODE 0xFF03FF05

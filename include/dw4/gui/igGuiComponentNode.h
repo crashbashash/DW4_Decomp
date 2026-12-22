@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 36 bytes */
+/* The scene node of a component; a hit on it leads back to the component. 36 bytes. */
 class igGuiComponentNode : public igGroup {
 public:
     igGuiComponent *_component;                    /* +32 */

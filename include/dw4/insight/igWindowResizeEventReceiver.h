@@ -6,7 +6,7 @@
 
 namespace Gap {
 namespace Insight {
-/* 12 bytes */
+/* Tells the core that the window has another size. 12 bytes. */
 class igWindowResizeEventReceiver : public igEventReceiver {
 public:
     igInsightCore *_insightCore;                   /* +8 */

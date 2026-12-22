@@ -72,22 +72,23 @@ int sceSifSyncIop(void)
     return 1;
 }
 
+/* Reboots the I/O processor with the image `arg` names. */
 int sceSifRebootIop(const char *arg)
 {
     char param[RESET_ARG_MAX];
     const char *udnl = UDNL;
-    const char *p;
-    char *d;
-    for (p = arg; *p; p++);
-    if ((unsigned int)(p + sizeof(UDNL) - arg) > RESET_ARG_MAX) {
+    const char *end;
+    char *out;
+    for (end = arg; *end; end++);
+    if ((unsigned int)(end + sizeof(UDNL) - arg) > RESET_ARG_MAX) {
         scePrintf("too long parameter '%s'\n", arg);
         return 0;
     }
     sceSifInitRpc(0);
     sceSifExitRpc();
-    d = param;
-    while (*udnl) *d++ = *udnl++;
-    while (*arg) *d++ = *arg++;
-    *d = 0;
+    out = param;
+    while (*udnl) *out++ = *udnl++;
+    while (*arg) *out++ = *arg++;
+    *out = 0;
     return sceSifResetIop(param, 0);
 }

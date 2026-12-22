@@ -13,7 +13,8 @@
 
 namespace Gap {
 namespace Core {
-/* 56 bytes */
+/* A text file of driver settings: a block applies when the driver has the property it names, and its assignments go
+ * into the registry. 56 bytes. */
 class igDriverDatabase : public igObject {
 public:
     enum DRIVER_PROPERTY_TYPE { OS, PLATFORM, PLATFORM_VERSION, VENDOR, CHIPSET, DRIVER, CPU_VENDOR, CPU_TYPE, GFX_CAPABILITY, USER_STRING, USER_INT, USER_FLOAT, USER_BOOL, NUM_PROPERTY_TYPES };

@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 16 bytes */
+/* Whether surfaces are drawn filled or as lines or points. 16 bytes. */
 class igPolygonModeAttr : public igVisualAttribute {
 public:
     IG_GFX_RENDER_MODE _mode;                      /* +12 */

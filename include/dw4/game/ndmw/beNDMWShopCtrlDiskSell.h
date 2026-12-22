@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Bec {
-/* The list of disks a player can sell, with the number. 104 bytes. */
+/* Sells a player's disks: lists them with number and price, asks how many, and pays for them. 104 bytes. */
 class beNDMWShopCtrlDiskSell : public beNDMWWindowCtrl {
 public:
     igSmartPointer<igIntList> _diskIdList;         /* +84 */

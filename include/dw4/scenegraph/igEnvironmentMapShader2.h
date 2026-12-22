@@ -16,7 +16,7 @@ class igVec3f;
 
 namespace Gap {
 namespace Sg {
-/* 112 bytes */
+/* Draws its children with a texture and, over it, the reflection of an environment map. 112 bytes. */
 class igEnvironmentMapShader2 : public igGroup {
 public:
     igSmartPointer<igTextureCubeAttr> _envMapTexture; /* +32 */

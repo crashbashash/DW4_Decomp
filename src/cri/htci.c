@@ -13,11 +13,37 @@
 #define HTCI_ROOT_DIR_SIZE 264
 #define HTCI_LIST_SIZE 4096             /* the longest file list */
 #define HTCI_PATH_SIZE 256
+#define HTCI_DEV_NAME_LEN 16            /* how far a path is searched for the colon of a device name */
+#define HTCI_WAIT_COUNT 0x2000          /* what htci_wait counts down, 32 a turn */
 #define HTCI_MAX_STOP_WAIT 0x63fff6     /* turns before htCiStopTr gives up */
 #define HTCI_OPEN_NOWAIT 0x8001         /* SCE_NOWAIT | SCE_RDONLY: a read returns at once */
 /* What sceOpen returns besides a descriptor and an error. */
 #define HTCI_ERR_IOP_VERSION 0x10004
 #define HTCI_ERR_MAX_FD 19
+
+/* The marks this file gives to SRD_SetHistory, by what it is about to do. */
+enum {
+    HTCI_MARK_READ_STATUS = 0x4000,
+    HTCI_MARK_EXIST_OPEN = 0x4200,
+    HTCI_MARK_EXIST_CLOSE = 0x4300,
+    HTCI_MARK_SIZE_OPEN = 0x4400,
+    HTCI_MARK_SIZE_CLOSE_FAILED = 0x4500,
+    HTCI_MARK_SIZE_SEEK = 0x4600,
+    HTCI_MARK_OPENED_SIZE_SEEK_SET = 0x4700,
+    HTCI_MARK_OPENED_SIZE_SEEK_END = 0x4800,
+    HTCI_MARK_OPEN = 0x4900,
+    HTCI_MARK_CLOSE = 0x5000,
+    HTCI_MARK_LIST_OPEN = 0x6000,
+    HTCI_MARK_LIST_SEEK_END = 0x6100,
+    HTCI_MARK_LIST_SEEK_SET = 0x6200,
+    HTCI_MARK_LIST_READ = 0x6300,
+    HTCI_MARK_LIST_CLOSE = 0x6400,
+    HTCI_MARK_LIST_CLOSE_FAILED = 0x6500,
+    HTCI_MARK_CACHE_SIZE_OPEN = 0x6600,
+    HTCI_MARK_CACHE_OPEN = 0x6700,
+    HTCI_MARK_CACHE_SIZE_CLOSE = 0x6800,
+    HTCI_MARK_CACHE_CLOSE = 0x6900
+};
 
 typedef struct HtCiFile {
     signed char used;       /* 0x00 */
@@ -130,7 +156,7 @@ void htci_wait(void)
     int count;
 
     /* matching construct: > -1; natural (>= 0): 6 words differ */
-    for (count = 0x1FFF; count > -1; count -= 32) {
+    for (count = HTCI_WAIT_COUNT - 1; count > -1; count -= 32) {
     }
 }
 
@@ -161,9 +187,9 @@ int htci_is_exec_hn_one(HtCiFile *fh)
     int result;
     int busy;
 
-    SRD_SetHistory(0x4000);
+    SRD_SetHistory(HTCI_MARK_READ_STATUS);
     result = SRD_SceIoctl(fh->fd, SRD_IOCTL_EXECUTING, &fh->end_fg);
-    SRD_SetHistory(0x4001);
+    SRD_SetHistory(SRD_AFTER(HTCI_MARK_READ_STATUS));
     busy = 0;
     if (result >= 0) {
         busy = fh->end_fg != 1;
@@ -245,15 +271,15 @@ int htCiIsExistFileOnHost(const char *name)
     htci_get_finf(name, &loc);
     if (loc.size == 0) {
         htci_conv_fname(name, htci_path);
-        SRD_SetHistory(0x4200);
+        SRD_SetHistory(HTCI_MARK_EXIST_OPEN);
         fd = SRD_SceOpen(htci_path, SCE_RDONLY);
-        SRD_SetHistory(0x4201);
+        SRD_SetHistory(SRD_AFTER(HTCI_MARK_EXIST_OPEN));
         if (fd < 0) {
             return 0;
         }
-        SRD_SetHistory(0x4300);
+        SRD_SetHistory(HTCI_MARK_EXIST_CLOSE);
         SRD_SceClose(fd);
-        SRD_SetHistory(0x4301);
+        SRD_SetHistory(SRD_AFTER(HTCI_MARK_EXIST_CLOSE));
     }
     return 1;
 }
@@ -263,8 +289,7 @@ int htCiGetFileSize(const char *fname)
     return htCiGetFileSize64(fname);
 }
 
-/* The size of a file on the host in bytes, 0 when it cannot be opened: from the cache, or by a seek to its end. The
- * SRD_SetHistory numbers are marks for SRD's debug print. */
+/* The size of a file on the host in bytes, 0 when it cannot be opened: from the cache, or by a seek to its end. */
 long htCiGetFileSize64(const char *fname)
 {
     HtCiFileLoc loc;
@@ -279,9 +304,9 @@ long htCiGetFileSize64(const char *fname)
     htci_get_finf(fname, &loc);
     if (loc.size == 0) {
         htci_conv_fname(fname, htci_path);
-        SRD_SetHistory(0x4400);
+        SRD_SetHistory(HTCI_MARK_SIZE_OPEN);
         fd = SRD_SceOpen(htci_path, SCE_RDONLY);
-        SRD_SetHistory(0x4401);
+        SRD_SetHistory(SRD_AFTER(HTCI_MARK_SIZE_OPEN));
         if (fd < 0) {
             ADXMSG_PrintErr("HTCI: sceOpen failed. \"%s\"\n", htci_path);
             htci_call_errfn(0, "E0092705:sceOpen fail.(htCiGetFileSize)");
@@ -297,22 +322,22 @@ long htCiGetFileSize64(const char *fname)
             htci_call_errfn(0, "E0082101:sceOpen fail.(htCiGetFileSize)");
             return 0;
         }
-        SRD_SetHistory(0x4600);
+        SRD_SetHistory(HTCI_MARK_SIZE_SEEK);
         SRD_SceLseek(fd, 0, SCE_SEEK_SET);
-        SRD_SetHistory(0x4601);
-        SRD_SetHistory(0x4600);
+        SRD_SetHistory(SRD_AFTER(HTCI_MARK_SIZE_SEEK));
+        SRD_SetHistory(HTCI_MARK_SIZE_SEEK);
         size = SRD_SceLseek(fd, 0, SCE_SEEK_END);
-        SRD_SetHistory(0x4601);
+        SRD_SetHistory(SRD_AFTER(HTCI_MARK_SIZE_SEEK));
         if (size < 0) {
             htci_call_errfn(0, "E0092706:sceLseek fail.(htCiGetFileSize)");
-            SRD_SetHistory(0x4500);
+            SRD_SetHistory(HTCI_MARK_SIZE_CLOSE_FAILED);
             SRD_SceClose(fd);
-            SRD_SetHistory(0x4501);
+            SRD_SetHistory(SRD_AFTER(HTCI_MARK_SIZE_CLOSE_FAILED));
             return 0;
         }
-        SRD_SetHistory(0x5000);
+        SRD_SetHistory(HTCI_MARK_CLOSE);
         fd = SRD_SceClose(fd);
-        SRD_SetHistory(0x5001);
+        SRD_SetHistory(SRD_AFTER(HTCI_MARK_CLOSE));
         if (fd < 0) {
             htci_call_errfn(0, "E0092707:sceClose fail.(htCiGetFileSize)");
             return 0;
@@ -323,21 +348,20 @@ long htCiGetFileSize64(const char *fname)
     return size;
 }
 
-/* The size of an open file by a seek to its end; 0 when that fails. The next read seeks for itself. The SRD_SetHistory numbers
- * are marks for SRD's debug print. */
+/* The size of an open file by a seek to its end; 0 when that fails. The next read seeks for itself. */
 long htci_get_fsize_opened(int fd)
 {
     long result;
 
-    SRD_SetHistory(0x4700);
+    SRD_SetHistory(HTCI_MARK_OPENED_SIZE_SEEK_SET);
     result = SRD_SceLseek(fd, 0, SCE_SEEK_SET);
-    SRD_SetHistory(0x4701);
+    SRD_SetHistory(SRD_AFTER(HTCI_MARK_OPENED_SIZE_SEEK_SET));
     if (result < 0) {
         return 0;
     }
-    SRD_SetHistory(0x4800);
+    SRD_SetHistory(HTCI_MARK_OPENED_SIZE_SEEK_END);
     result = SRD_SceLseek(fd, 0, SCE_SEEK_END);
-    SRD_SetHistory(0x4801);
+    SRD_SetHistory(SRD_AFTER(HTCI_MARK_OPENED_SIZE_SEEK_END));
     if (result < 0) {
         return 0;
     }
@@ -390,9 +414,9 @@ HtCiFile *htCiOpen(const char *fname, void *atr, int rw)
         if (fh->size == 0) {
             return 0;
         }
-        SRD_SetHistory(0x4900);
+        SRD_SetHistory(HTCI_MARK_OPEN);
         fh->fd = SRD_SceOpen(htci_path, htci_open_mode);
-        SRD_SetHistory(0x4901);
+        SRD_SetHistory(SRD_AFTER(HTCI_MARK_OPEN));
         if (fh->fd < 0) {
             htci_call_errfn(0, "E0092711:sceOpen fail.(htCiOpen)");
             htci_free(fh);
@@ -407,7 +431,7 @@ HtCiFile *htCiOpen(const char *fname, void *atr, int rw)
     fh->pos = 0;
     fh->buf = 0;
     fh->reqsct = 0;
-    fh->nsct = (fh->size + 2047) >> 11;
+    fh->nsct = (fh->size + CVFS_SCT_LEN - 1) >> HTCI_SCT_SHIFT;
     fh->end_fg = 0;
     fh->stat = CVFS_STAT_STOP;
     fh->used = 1;
@@ -423,9 +447,9 @@ void htCiClose(HtCiFile *fh)
             htCiStopTr(fh);
         }
         if (fh->cached == 0) {
-            SRD_SetHistory(0x5000);
+            SRD_SetHistory(HTCI_MARK_CLOSE);
             result = SRD_SceClose(fh->fd);
-            SRD_SetHistory(0x5001);
+            SRD_SetHistory(SRD_AFTER(HTCI_MARK_CLOSE));
             if (result < 0) {
                 ADXPS2_PrintfWarn("HTCI: Failed sceClose\n");
             }
@@ -646,13 +670,14 @@ int htCiOptFn1(void *obj, int code)
     return result;
 }
 
+/* Whether the path names a device, as "HST:" does: is there a colon near its beginning? */
 int htci_is_inc_colon(const char *path)
 {
     unsigned int len = strlen(path);
     unsigned int i;
 
-    if (len > 16) {
-        len = 16;
+    if (len > HTCI_DEV_NAME_LEN) {
+        len = HTCI_DEV_NAME_LEN;
     }
     for (i = 0; i < len; i++) {
         if (path[i] == ':') {
@@ -779,43 +804,43 @@ int htci_load_flist(const char *name, void *buf)
 
     memset(path, 0, HTCI_PATH_SIZE);
     htci_conv_fname(name, path);
-    SRD_SetHistory(0x6000);
+    SRD_SetHistory(HTCI_MARK_LIST_OPEN);
     fd = SRD_SceOpen(path, SCE_RDONLY);
-    SRD_SetHistory(0x6001);
+    SRD_SetHistory(SRD_AFTER(HTCI_MARK_LIST_OPEN));
     if (fd < 0) {
         return 0;
     }
-    SRD_SetHistory(0x6100);
+    SRD_SetHistory(HTCI_MARK_LIST_SEEK_END);
     size = SRD_SceLseek(fd, 0, SCE_SEEK_END);
-    SRD_SetHistory(0x6101);
+    SRD_SetHistory(SRD_AFTER(HTCI_MARK_LIST_SEEK_END));
     if (size < 0) {
         return 0;
     }
-    SRD_SetHistory(0x6200);
+    SRD_SetHistory(HTCI_MARK_LIST_SEEK_SET);
     result = SRD_SceLseek(fd, 0, SCE_SEEK_SET);
-    SRD_SetHistory(0x6201);
+    SRD_SetHistory(SRD_AFTER(HTCI_MARK_LIST_SEEK_SET));
     if (result < 0) {
         return 0;
     }
     if (size > HTCI_LIST_SIZE) {
         size = HTCI_LIST_SIZE;
     }
-    SRD_SetHistory(0x6300);
+    SRD_SetHistory(HTCI_MARK_LIST_READ);
     result = SRD_SceRead(fd, buf, size);
-    SRD_SetHistory(0x6301);
+    SRD_SetHistory(SRD_AFTER(HTCI_MARK_LIST_READ));
     if (result < 0) {
-        SRD_SetHistory(0x6500);
+        SRD_SetHistory(HTCI_MARK_LIST_CLOSE_FAILED);
         SRD_SceClose(fd);
-        SRD_SetHistory(0x6501);
+        SRD_SetHistory(SRD_AFTER(HTCI_MARK_LIST_CLOSE_FAILED));
         return 0;
     }
-    SRD_SetHistory(0x6400);
+    SRD_SetHistory(HTCI_MARK_LIST_CLOSE);
     SRD_SceClose(fd);
-    SRD_SetHistory(0x6401);
+    SRD_SetHistory(SRD_AFTER(HTCI_MARK_LIST_CLOSE));
     return 1;
 }
 
-/* Opens every cached file; returns how many there were. */
+/* Opens the files of the cache, HTCI_MAX_OBJ at the most; returns how many could be opened. */
 int open_file_all(HtCiFileLoc *files, int nfile)
 {
     char path[HTCI_PATH_SIZE];
@@ -835,9 +860,9 @@ int open_file_all(HtCiFileLoc *files, int nfile)
         if (name[0] == 0) {
             continue;
         }
-        SRD_SetHistory(0x6600);
+        SRD_SetHistory(HTCI_MARK_CACHE_SIZE_OPEN);
         fd = SRD_SceOpen(path, SCE_RDONLY);
-        SRD_SetHistory(0x6601);
+        SRD_SetHistory(SRD_AFTER(HTCI_MARK_CACHE_SIZE_OPEN));
         if (fd < 0) {
             failed++;
             ADXPS2_PrintfWarn("HTCI: \"%s\" can't Open.(sceOpen)\n", path);
@@ -847,12 +872,12 @@ int open_file_all(HtCiFileLoc *files, int nfile)
         opened++;
         files[i].size = htci_get_fsize_opened(fd);
         ADXPS2_PrintfWarn("HTCI: \"%s\" Opened.(sceOpen)\n", name);
-        SRD_SetHistory(0x6800);
+        SRD_SetHistory(HTCI_MARK_CACHE_SIZE_CLOSE);
         SRD_SceClose(fd);
-        SRD_SetHistory(0x6801);
-        SRD_SetHistory(0x6700);
+        SRD_SetHistory(SRD_AFTER(HTCI_MARK_CACHE_SIZE_CLOSE));
+        SRD_SetHistory(HTCI_MARK_CACHE_OPEN);
         SRD_SceOpen(path, htci_open_mode);  /* taken to give the same descriptor again */
-        SRD_SetHistory(0x6701);
+        SRD_SetHistory(SRD_AFTER(HTCI_MARK_CACHE_OPEN));
     }
     ADXPS2_PrintfWarn("HTCI: Total %d files.\n", opened);
     if (failed > 0) {
@@ -884,9 +909,9 @@ int close_file_all(void)
         if (name[0] == 0) {
             continue;
         }
-        SRD_SetHistory(0x6900);
+        SRD_SetHistory(HTCI_MARK_CACHE_CLOSE);
         result = SRD_SceClose(files[i].fd);
-        SRD_SetHistory(0x6901);
+        SRD_SetHistory(SRD_AFTER(HTCI_MARK_CACHE_CLOSE));
         if (result < 0) {
             ADXMSG_PrintErr("HTCI: \"%s\" can't Close.(sceClose)\n", path);
         } else {

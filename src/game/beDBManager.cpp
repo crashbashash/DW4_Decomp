@@ -1,10 +1,8 @@
-#include "dw4/core/igStringObj.h"
 #include "dw4/game/beDBManager.h"
 #include "dw4/game/beDBManagerInfo.h"
 #include "dw4/game/beDataObjList.h"
 #include "dw4/game/beMessenger.h"
 #include "dw4/insight/igInsightCore.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/core/igNamedObject.h"
 
 namespace Gap {

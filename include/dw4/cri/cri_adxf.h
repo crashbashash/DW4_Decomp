@@ -36,6 +36,8 @@ enum AdxfErr {
 typedef struct AdxfHandle AdxfHandle;
 /* A loaded partition's file table. */
 typedef struct AdxfPtInfo AdxfPtInfo;
+/* Its bytes before the 16-bit numbers: the first file's sector, then the sectors of each file. */
+#define ADXF_PTINFO_HEAD_LEN 280
 
 void ADXF_Ocbi(void *base, int length);
 void ADXF_Init(void);

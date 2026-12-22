@@ -8,7 +8,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 16 bytes */
+/* Attributes applied one after the other, geometry among them: what a sorted scene ends up as. 16 bytes. */
 class igDisplayListAttr : public igAttr {
 public:
     igSmartPointer<igNonRefCountedAttrList> _contents; /* +12 */

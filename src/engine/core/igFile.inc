@@ -58,6 +58,7 @@ bool igFile::containsRelativePath(const char *path) {
     return 1;
 }
 
+/* A bug of the original: no path frees the holder, but the pointer to it stays, and the next use writes into freed memory. */
 void igFile::setSearchPath(const char *path) {
     if (path == 0) {
         igStringRef *holder = getSearchPathHolder();

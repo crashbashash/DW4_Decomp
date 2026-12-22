@@ -10,7 +10,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 32 bytes */
+/* Places lights in the scene. 32 bytes. */
 class igLightSet : public igNode {
 public:
     igSmartPointer<igLightList> _lights;           /* +28 */

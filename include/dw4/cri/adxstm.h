@@ -12,7 +12,7 @@ extern "C" {
 #define ADXSTM_MAX_OBJ 40
 #define ADXSTM_SCT_LEN 2048
 #define ADXSTM_NO_MAXSCT 0xFFFFF
-#define ADXSTM_RT_NSCT 256          /* ADXSTM_Create gives buffers from here on a real-time handle */
+#define ADXSTM_NRML_NSCT 256        /* ADXSTM_Create gives buffers from here on a normal handle, smaller ones a real-time one */
 #define ADXSTM_NSCT_ALL 0xFFFFF     /* a range up to the end of the file */
 #define ADXSTM_NO_EOS 0x7fffffff    /* no end-of-stream callback */
 /* The size of a stream bound with ADXSTM_NSCT_ALL, until the file is opened. */
@@ -51,7 +51,7 @@ typedef struct AdxStmObj {
     signed char start_req;      /* a start not yet seen by the server */
     signed char stop_req;
     signed char opened;
-    signed char nrmlflg;        /* taken from the normal handles, not the real-time ones */
+    signed char rtimflg;        /* one of the real-time handles, not of the normal ones */
     char rsv[5];
     const char *fname;
     void *dir;
@@ -60,12 +60,12 @@ typedef struct AdxStmObj {
 } AdxStmObj;
 
 void ADXT_SetupRtimeNumStm(int num);
-void ADXSTMF_SetRtimNum(int num);
+void ADXT_SetupNrmlNumStm(int num);
 int ADXSTM_Init(void);
 void ADXSTM_Reset(void);
 void ADXSTM_Finish(void);
-AdxStmObj *ADXSTMF_CreateCvfs(CvFsHandle *fd, int fofst, int fsize, SjObj *sj);
 AdxStmObj *ADXSTMF_CreateCvfsRt(CvFsHandle *fd, int fofst, int fsize, SjObj *sj);
+AdxStmObj *ADXSTMF_CreateCvfs(CvFsHandle *fd, int fofst, int fsize, SjObj *sj);
 AdxStmObj *ADXSTM_Create(SjObj *sj, int maxsct);
 void ADXSTM_Destroy(AdxStmObj *stm);
 void ADXSTM_BindFileNw(AdxStmObj *stm, const char *fname, void *dir, int ofst, int nsct);

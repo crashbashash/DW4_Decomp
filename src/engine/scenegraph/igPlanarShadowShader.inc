@@ -38,6 +38,9 @@ void igPlanarShadowShader::userInstantiate(bool fromPersistentObject)
     }
 }
 
+/* Drops the attributes all shaders of the class share when the last one goes: the two blend functions (bf_blend for a shadow
+ * that lets the ground through, bf_black for a black one), the geometry mask gm and the stencil function sf, which draws a
+ * pixel only once. */
 void igPlanarShadowShader::userRelease()
 {
     if (getMeta()->getInstanceCount(true) == 0) {

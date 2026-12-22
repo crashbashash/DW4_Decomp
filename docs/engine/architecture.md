@@ -19,7 +19,7 @@ binary before use. Which stretch of the program is which library is in the [modu
 - So any object can be written to a file and read back. The game's data are such files, `.igb` ([format](igbinary-format.md)), packed in two [archives](afs-archives.md).
 - **Managers** do the work. Each takes the infos of its kind out of a stage's file: `beModelCtrl` takes models, `beSound` takes sounds. [Two plug-ins](#who-creates-the-managers) create about 60 of them.
 - An **info** is what the file says; a **ram** is one running copy of it. A stage has one info for a kind of enemy and a ram for each enemy.
-- Managers do not call each other. They send [messages](messenger.md) to names such as `MODELCTRL` or `GAMERAM`, and scripts do the same.
+- Managers mostly do not call each other. They send [messages](messenger.md) to names such as `MODELCTRL` or `GAMERAM`, and scripts do the same. A few hold another manager they need: `beModelCtrl` has `beLua` and `beTargetObj`, `beGenerater` and `beTimer` have `beLua`, `beSound` has `beCri`.
 
 ## Who creates the managers
 

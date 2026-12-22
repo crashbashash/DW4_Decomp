@@ -33,7 +33,6 @@ extern igSmartPointer<igPsx2AudioSourceList> g_audioSources;
 
 #include "dw4/audio/igPsx2AudioSource.h"
 #include "dw4/core/igObject.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igArkCore.h"
 #include "dw4/core/igMetaObject.h"
@@ -45,7 +44,6 @@ extern "C" {
 }
 #include "dw4/support/eekernel.h"
 #include <math.h>
-#include "dw4/core/igResult.h"
 extern "C" {
 #include "dw4/core/igPsx2File.h"
 #include "dw4/core/igSemaphore.h"

@@ -7,7 +7,6 @@
 #include "dw4/gfx/igComponentEditInfo.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igObject.h"
-#include "dw4/support/emptyString.h"
 #include "dw4/game/stateSteps.h"
 
 namespace Gap {
@@ -22,18 +21,21 @@ igMetaObject *beNumberCtrl::getInfoMeta()
     return beNumberCtrlInfo::getClassMeta();
 }
 
+/* beBaseInfoRam::_st0 of a number. */
+enum { NUMBER_BEGIN = 0, NUMBER_SHOWN = 1 };
+
 /* Counts the displayed number toward the real one by the change step, one step a frame. */
 void beNumberCtrl::updateRam(beBaseInfoRam *ramArg) {
     beNumberCtrlInfoRam *ram = (beNumberCtrlInfoRam *)ramArg;
     switch (ram->_st0) {
-    case 0:
+    case NUMBER_BEGIN:
     default:
         if (ram->_work == 0) {
             igSmartPointer<beNumberCtrlInfoWork> created = beNumberCtrlInfoWork::_instantiateRefFromPool(userPool(this));
             ram->_work = created;
         }
         nextState(ram);
-    case 1: {
+    case NUMBER_SHOWN: {
         int next;
         beNumberCtrlInfoWork *work = ram->_work;
         if (work->_dispNum != work->_realNum) {
@@ -50,7 +52,7 @@ void beNumberCtrl::updateRam(beBaseInfoRam *ramArg) {
         }
         break;
     }
-    case 2:
+    case 2: /* not used here */
         break;
     case 3:
         break;

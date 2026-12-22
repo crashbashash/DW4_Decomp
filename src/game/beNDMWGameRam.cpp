@@ -159,7 +159,9 @@ const char *g_attributeInitialFields[5] = { "STR_INI", "AC_INI", "INT_INI", "MND
 const char *g_attributeGrowthFields[5] = { "STR_GROW", "AC_GROW", "INT_GROW", "MND_GROW", "DEX_GROW" };
 const char *g_techniqueFields[6] = { "TECH1", "TECH2", "TECH3", "TECH4", "TECH5", "TECH6" };
 const char *g_techniqueLevelFields[6] = { "TECH1_LEVEL", "TECH2_LEVEL", "TECH3_LEVEL", "TECH4_LEVEL", "TECH5_LEVEL", "TECH6_LEVEL" };
-const char *g_techniqueSkillFields[6][5] = {
+/* the skill a technique needs for each of its ranks */
+enum { TECHNIQUE_RANKS = 5 };
+const char *g_techniqueSkillFields[6][TECHNIQUE_RANKS] = {
     {"TECH1_SKILL1", "TECH1_SKILL2", "TECH1_SKILL3", "TECH1_SKILL4", "TECH1_SKILL5"},
     {"TECH2_SKILL1", "TECH2_SKILL2", "TECH2_SKILL3", "TECH2_SKILL4", "TECH2_SKILL5"},
     {"TECH3_SKILL1", "TECH3_SKILL2", "TECH3_SKILL3", "TECH3_SKILL4", "TECH3_SKILL5"},
@@ -293,6 +295,9 @@ void beNDMWGameRam::buildDataList(beDataObjList *list, const DataLayoutEntry *la
     list->setCapacity(list->getCount());
 }
 
+/* While it is set, most of the people are missing from the developers' stage, from which any other can be reached. */
+enum { FLAG_CLOSE_DEV_STAGE = 960 };
+
 void beNDMWGameRam::resetPlayer(int playerNo)
 {
     if (playerNo == 0) {
@@ -318,7 +323,7 @@ void beNDMWGameRam::resetPlayer(int playerNo)
         item->set(disk);
         data->searchObjectList("DISKFOLDER")->getData()->append(item);
     }
-    if (g_country == COUNTRY_USA) data->searchBoolList("BASE_FLAG")->getData()->set(960, true);
+    if (g_country == COUNTRY_USA) data->searchBoolList("BASE_FLAG")->getData()->set(FLAG_CLOSE_DEV_STAGE, true);
     _playerDataListList->set(playerNo, data.p);
 }
 
@@ -452,7 +457,7 @@ void beNDMWGameRam::giveInitialWeapons(int playerNo)
     igObjectList *devices = player->searchObjectList("DEVICEFOLDER")->getData();
     int species = player->searchInt("DIGIMONNO")->getData();
     devices->removeAll();
-    for (int slot = 0; slot < 3; slot++) {
+    for (int slot = 0; slot < WEAPON_SLOTS; slot++) {
         igSmartPointer<beNDMWItemWeapon> weapon(beNDMWItemWeapon::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
         weapon->set(getDBShinka()->getRecordInt(species, g_initialWeaponFields[slot]), 0, 0);
         devices->append(weapon.p);
@@ -471,7 +476,7 @@ void beNDMWGameRam::equipWeapon(int playerNo, bool strongest)
         names->removeAll();
         int deviceCount = devices->_count;
         for (int i = 0; i < deviceCount; i++) {
-            if (sockets->_count == 3) break;
+            if (sockets->_count == WEAPON_SLOTS) break;
             beNDMWItemBase *item = (beNDMWItemBase *)devices->get(i);
             if (item->_kindNo == ITEM_KIND_WEAPON) {
                 sockets->append(item);
@@ -491,8 +496,8 @@ void beNDMWGameRam::equipWeapon(int playerNo, bool strongest)
         }
         sockets->setAll(0);
         names->removeAll();
-        int bestValue = 0;
-        int best = -1;
+        int bestStrength = 0;
+        int bestIndex = -1;
         int count = devices->_count;
         int speciesBit = 1 << species;
         for (int i = 0; i < count; i++) {
@@ -501,14 +506,14 @@ void beNDMWGameRam::equipWeapon(int playerNo, bool strongest)
                 int fits = speciesBit & item->getRecordInt(this, "SOUBI");
                 int skill = item->getRecordInt(this, "SKILL");
                 int needed = item->getRecordInt(this, "SKILLPOINT");
-                if (fits != 0 && skills->get(skill) >= needed && (best < 0 || bestValue < item->getRecordInt(this, "TSUYOSA"))) {
-                    bestValue = item->getRecordInt(this, "TSUYOSA");
-                    best = i;
+                if (fits != 0 && skills->get(skill) >= needed && (bestIndex < 0 || bestStrength < item->getRecordInt(this, "TSUYOSA"))) {
+                    bestStrength = item->getRecordInt(this, "TSUYOSA");
+                    bestIndex = i;
                 }
             }
         }
-        if (best >= 0) {
-            beNDMWItemBase *chosen = (beNDMWItemBase *)devices->get(best);
+        if (bestIndex >= 0) {
+            beNDMWItemBase *chosen = (beNDMWItemBase *)devices->get(bestIndex);
             sockets->set(0, chosen);
             names->append(itemString(chosen, this, "MODEL"));
             chosen->_isEquip = 1;
@@ -893,6 +898,7 @@ void beNDMWGameRam::recomputeStats(int playerNo, bool withEquipment)
     CLAMP_ATTR(dark)
     player->searchInt("YAMITEIKO")->setData(dark);
 
+    /* the techniques the level and the skills allow, each in the highest rank */
     {
         igObjectList *techniques = player->searchObjectList("WAZALIST")->getData();
         techniques->removeAll();
@@ -901,7 +907,7 @@ void beNDMWGameRam::recomputeStats(int playerNo, bool withEquipment)
             int skill = getDBPcTech()->getRecordInt(technique, "SKILL");
             int skillPoints = player->searchIntList("SKILL")->getData()->get(skill);
             if (getDBShinka()->getRecordInt(species, g_techniqueLevelFields[slot]) <= level) {
-                for (int rank = 4; rank >= 0; rank--) {
+                for (int rank = TECHNIQUE_RANKS - 1; rank >= 0; rank--) {
                     if (getDBShinka()->getRecordInt(species, g_techniqueSkillFields[slot][rank]) <= skillPoints) {
                         igSmartPointer<beNDMWItemWaza> item(beNDMWItemWaza::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
                         item->set(technique + rank, technique);
@@ -912,9 +918,11 @@ void beNDMWGameRam::recomputeStats(int playerNo, bool withEquipment)
             }
         }
     }
+    /* the experience of the next level: 200 for each level so far, and level + 140 times its square */
     int nextExp = level == MAX_LEVEL ? 0 : level * 200 + (level + 140) * (level * level);
     player->searchInt("NEXTEXP")->setData(nextExp);
 
+    /* the rates of the fight, which only the equipment and techniques give */
     if (withEquipment) {
         int delay, hitRate, critRate, paralysisRate, evadeRate, guardRate;
         int paralysisResist, poisonResist, bitRate, expRate;
@@ -968,6 +976,7 @@ void beNDMWGameRam::recomputeStats(int playerNo, bool withEquipment)
         addSubSlotBonus(player, &luckRate, "LUCKRITSU", false);
         player->searchInt("LUCKRITSU")->setData(luckRate);
 
+        /* the element of the attack: the first chip in the weapon that has one */
         player->searchInt("ATTACKZOKUSEI")->setData(ELEMENT_NONE);
         found = false;
         int pocketCount = player->searchObjectList("POWERPOCKET")->getData()->_count;
@@ -997,6 +1006,7 @@ void beNDMWGameRam::recomputeStats(int playerNo, bool withEquipment)
         player->searchInt("CHOHATURITSU")->setData(player->searchInt("KAIHIRITSU")->getData());
     }
 
+    /* the weapon's number and skill, and the models of what the hands hold */
     if (withEquipment) {
         beNDMWItemBase *weapon = (beNDMWItemBase *)player->searchObjectList("POWERSOCKET")->getData()->get(0);
         int weaponRecNo = 0;
@@ -1064,8 +1074,9 @@ igSmartPointer<igIntList> beNDMWGameRam::collectNearbyNonzeroHp(const char *grou
 /* The amounts an enemy's down effects take off its values. */
 static inline igIntList *downData(beNDMWMdlPEBaseInfoWork *work) { return work->_downDataList; }
 
-/* The moves of the model behind `ram`.
- * matching construct: natural, ram->getData("ONE"): onMessage comes out 104 bytes shorter */
+/* The list of moves of the model behind `ram`, found in its part "ONE", where a model keeps its work. This is
+ * ram->getData("ONE") written out: a row without parts first gets an empty list.
+ * matching construct: with the call itself onMessage comes out 104 bytes shorter */
 static inline beModelCtrlMoveObjectList *moveObjects(beBaseInfoRam *ram)
 {
     if (ram->_dataList == 0) {
@@ -1870,16 +1881,16 @@ bool beNDMWGameRam::onMessage(beBaseInfoRam *ram, beMessengerWork *message)
                 currentSkill = player->searchIntList("SKILL")->getData()->get(skillNo);
             }
             if (currentSkill < limit) {
-                int levelBand;
+                int skillBand;
                 int levelGroup = levelGroupOf(level);
                 int gainMode = isCritical == 1 ? 2 : 0;
                 for (int bandIndex = 0; bandIndex < SKILL_BANDS; bandIndex++) {
                     if (currentSkill <= g_skillGainThresholds[bandIndex]) {
-                        levelBand = bandIndex;
+                        skillBand = bandIndex;
                         break;
                     }
                 }
-                int gainRate = g_skillGainTable[levelGroup][levelBand][gainMode];
+                int gainRate = g_skillGainTable[levelGroup][skillBand][gainMode];
                 int gainChance;
                 switch (attackId / BULLET_KIND_GROUP_SIZE) {
                 default: {
@@ -2352,13 +2363,13 @@ bool beNDMWGameRam::onMessage(beBaseInfoRam *ram, beMessengerWork *message)
             int attackType = getDBEneatk()->getRecordInt(attackNo, "TYPE");
             int damage = 0;
             int element = ELEMENT_NONE;
-            int critBonus;
+            int extraDamage;
             switch (attackType) {
             case ENEATK_PHYSICAL: {
                 int defense = player->searchInt("MAMORI")->getData();
-                int downDefense = downData(enemy) == 0 ? 0 : downData(enemy)->get(DOWN_TSUYOSA);
+                int downStrength = downData(enemy) == 0 ? 0 : downData(enemy)->get(DOWN_TSUYOSA);
                 int enemyStrength = getDBEnemy()->getRecordInt(enemyRecNo, "TSUYOSA");
-                int netStrength = enemyStrength - downDefense;
+                int netStrength = enemyStrength - downStrength;
                 int attackStrength = getDBEneatk()->getRecordInt(attackNo, "TSUYOSA");
                 damage = netStrength * attackStrength / defense;
                 if (damage < 0) {
@@ -2402,8 +2413,8 @@ bool beNDMWGameRam::onMessage(beBaseInfoRam *ram, beMessengerWork *message)
                     int attackCrit = getDBEneatk()->getRecordInt(attackNo, "CHIMEIRITSU");
                     int critRoll = randomNumber(this)->getNumber() % 10000U;
                     if ((100 - netCrit) * (100 - attackCrit) <= critRoll) {
-                        critBonus = damage * (attackCrit / 2 + 90) / 100;
-                        damage += critBonus;
+                        extraDamage = damage * (attackCrit / 2 + 90) / 100;
+                        damage += extraDamage;
                     }
                 }
                 break;
@@ -2456,8 +2467,8 @@ bool beNDMWGameRam::onMessage(beBaseInfoRam *ram, beMessengerWork *message)
                              * resistance make fewer critical hits; and the bonus adds the 90 percent where the physical hit
                              * multiplies by them, which leaves about a hundredth. */
                             if (magicCritThreshold <= magicCritRoll) {
-                                critBonus = (damage + (magicCrit / 2 + 90)) / 100;
-                                damage += critBonus;
+                                extraDamage = (damage + (magicCrit / 2 + 90)) / 100;
+                                damage += extraDamage;
                                 break;
                             }
                         }
@@ -2491,13 +2502,13 @@ bool beNDMWGameRam::onMessage(beBaseInfoRam *ram, beMessengerWork *message)
                 }
                 if (resistance != 0) {
                     if (resistance < 1001) {
-                        critBonus = damage * ((1000 - resistance) / 20 + 50) / 100;
-                        damage += critBonus;
+                        extraDamage = damage * ((1000 - resistance) / 20 + 50) / 100;
+                        damage += extraDamage;
                         break;
                     }
                     if (resistance < 5001) {
-                        critBonus = damage * ((5000 - resistance) / 80) / 100;
-                        damage += critBonus;
+                        extraDamage = damage * ((5000 - resistance) / 80) / 100;
+                        damage += extraDamage;
                         break;
                     }
                 }
@@ -2647,11 +2658,11 @@ bool beNDMWGameRam::onMessage(beBaseInfoRam *ram, beMessengerWork *message)
                 int resist = player->searchInt("MAHITEIKOU")->getData();
                 int roll = randomNumber(this)->getNumber() % 100U;
                 int paralysis = attackParalysis + enemyParalysis;
-                int damagePercent = damage * 50 / maxHp;
-                int chanceTwice = resist + (damagePercent + 100 + paralysis);
+                int halfDamagePercent = damage * 50 / maxHp;
+                int chanceTwice = resist + (halfDamagePercent + 100 + paralysis);
                 int chance = chanceTwice / 2;
                 if (roll < chance) {
-                    int timeSum = resist + (damagePercent + 30 + paralysis);
+                    int timeSum = resist + (halfDamagePercent + 30 + paralysis);
                     time = timeSum / 4;
                 }
                 if (time == 0) {
@@ -2778,8 +2789,8 @@ bool beNDMWGameRam::onMessage(beBaseInfoRam *ram, beMessengerWork *message)
                     int spirit = player->searchInt("SEISHIN")->getData();
                     int roll = randomNumber(this)->getNumber() % 10000U;
                     int chanceBase = enemyIntelligence * 3 / spirit + 100 - spirit / 40;
-                    int timeScale = rank * 160 / 100;
-                    if (roll < timeScale * chanceBase) {
+                    int hitBase = rank * 160 / 100;
+                    if (roll < hitBase * chanceBase) {
                         int baseTime = getDBEneatk()->getRecordInt(attackNo, "KOUKATIME");
                         time = baseTime * chanceBase / 100;
                     }
@@ -2842,8 +2853,8 @@ bool beNDMWGameRam::onMessage(beBaseInfoRam *ram, beMessengerWork *message)
                     int spirit = player->searchInt("SEISHIN")->getData();
                     int roll = randomNumber(this)->getNumber() % 10000U;
                     int chanceBase = enemyIntelligence * 3 / spirit + 100 - spirit / 40;
-                    int timeScale = rank * 160 / 100;
-                    if (roll < timeScale * chanceBase) {
+                    int hitBase = rank * 160 / 100;
+                    if (roll < hitBase * chanceBase) {
                         int baseTime = getDBEneatk()->getRecordInt(attackNo, "KOUKATIME");
                         time = baseTime * chanceBase / 100;
                     }

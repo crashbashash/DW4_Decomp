@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Gui {
-/* 36 bytes */
+/* The state of a component: enabled, focused, pressed, its size. 36 bytes. */
 class igGuiComponentModel : public igModel {
 public:
     bool _enabled;                                 /* +12 */

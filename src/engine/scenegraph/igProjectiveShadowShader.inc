@@ -129,6 +129,10 @@ void igProjectiveShadowShader::initStaticAttrs()
 }
 }
 
+enum { BLUR_RINGS = 4, QUAD_VERTICES = 6 };
+/* How many texels an offset of 1 in the outermost ring is. */
+#define BLUR_REACH 8.0f
+
 /* One ring of blur taps: how opaque its quads are, how many it has and how far out they lie. */
 struct BlurRing {
     float alpha;
@@ -147,10 +151,11 @@ struct BlurTexCoord {
 namespace Gap {
 namespace Sg {
 
-/* Builds the shadow blur: one quad per tap, four rings of taps with their own alpha, each quad's texture coordinates
- * shifted by a jitter offset. Grows `border` to the largest offset in texels. */
+/* Builds the shadow blur: one quad per tap, four rings of taps with their own alpha. Each quad's texture coordinates are pulled
+ * in from all four edges by a jitter offset, so it shows the map a little enlarged, not shifted. Grows `border` to one texel
+ * more than the largest offset, rounded up. */
 static int buildBlurQuads(igGeometryAttr **out, int width, int height, int *border) {
-    BlurRing rings[4];
+    BlurRing rings[BLUR_RINGS];
     rings[0].alpha = 0.4f;
     rings[0].samples = 8;
     rings[0].radius = 1.0f;
@@ -163,8 +168,8 @@ static int buildBlurQuads(igGeometryAttr **out, int width, int height, int *bord
     rings[3].alpha = 1.0f;
     rings[3].samples = 1;
     rings[3].radius = 0.0f;
-    BlurTexCoord texCoords[6] = { { 0, 0, 1, 1 }, { 1, 0, -1, 1 }, { 0, 1, 1, -1 }, { 1, 1, -1, -1 }, { 0, 1, 1, -1 }, { 1, 0, -1, 1 } };
-    igVec3f positions[6];
+    BlurTexCoord texCoords[QUAD_VERTICES] = { { 0, 0, 1, 1 }, { 1, 0, -1, 1 }, { 0, 1, 1, -1 }, { 1, 1, -1, -1 }, { 0, 1, 1, -1 }, { 1, 0, -1, 1 } };
+    igVec3f positions[QUAD_VERTICES];
     positions[0].set(-1.0f, -1.0f, 0.0f);
     positions[1].set(1.0f, -1.0f, 0.0f);
     positions[2].set(-1.0f, 1.0f, 0.0f);
@@ -172,7 +177,7 @@ static int buildBlurQuads(igGeometryAttr **out, int width, int height, int *bord
     positions[4].set(-1.0f, 1.0f, 0.0f);
     positions[5].set(1.0f, -1.0f, 0.0f);
     int total = 0;
-    for (unsigned int i = 0; i < 4; i++) {
+    for (unsigned int i = 0; i < BLUR_RINGS; i++) {
         total += rings[i].samples;
     }
     igSmartPointer<igGeometryAttr> quads = igGeometryAttr::_instantiateRefFromPool(Memory_GetCurrentAllocator());
@@ -180,20 +185,20 @@ static int buildBlurQuads(igGeometryAttr **out, int width, int height, int *bord
     format.setHasPositions(true);
     format.setHasVertexColors(true);
     format.setTextureCoordCount(1);
-    quads->configureVertexArray(format, total * 6, 0, 0);
+    quads->configureVertexArray(format, total * QUAD_VERTICES, 0, 0);
     quads->configurePrimitive(IG_GFX_DRAW_TRIANGLES, total * 2, 0);
-    for (unsigned int r = 0; r < 4; r++) {
+    for (unsigned int r = 0; r < BLUR_RINGS; r++) {
         int samples = rings[r].samples;
         igVec4f color;
         color.set(0.0f, 0.0f, 0.0f, rings[r].alpha);
         for (int s = 0; s < samples; s++) {
             float invWidth = 1.0f / (float)width;
             float invHeight = 1.0f / (float)height;
-            /* A bug of the original: a ring starts at its own number of samples times {r}, not behind the rings before it, so
-             * the first 12 quads are filled, some of them twice, and the other 7 stay as they are. */
-            int base = (s + samples * r) * 6;
-            float x = 8.0f * g_blurTapOffsets[s][0] * rings[r].radius;
-            float y = 8.0f * g_blurTapOffsets[s][1] * rings[r].radius;
+            /* A bug of the original: a ring starts at its own number of samples times r, not behind the rings
+             * before it, so the first 12 quads are filled, some of them twice, and the other 7 stay as they are. */
+            int base = (s + samples * r) * QUAD_VERTICES;
+            float x = BLUR_REACH * g_blurTapOffsets[s][0] * rings[r].radius;
+            float y = BLUR_REACH * g_blurTapOffsets[s][1] * rings[r].radius;
             if (x > (float)*border) {
                 *border = (int)ceil(x) + 1;
             }
@@ -202,7 +207,7 @@ static int buildBlurQuads(igGeometryAttr **out, int width, int height, int *bord
             }
             x *= invWidth;
             y *= invHeight;
-            for (int v = 0; v < 6; v++) {
+            for (int v = 0; v < QUAD_VERTICES; v++) {
                 int index = base + v;
                 quads->_vertexArray->setPosition(index, positions[v]);
                 quads->_vertexArray->setColor(index, color);
@@ -218,6 +223,9 @@ static int buildBlurQuads(igGeometryAttr **out, int width, int height, int *bord
     return 0;
 }
 
+/* Sizes and connects the attributes of the shadow map and of its blurred copy: both are textures drawn into, and the
+ * blur draws the quads of buildBlurQuads with a camera that looks at them straight on. A border as wide as the blur
+ * reaches stays free around the map. */
 void igProjectiveShadowShader::initAttrs()
 {
     int border = 1;
@@ -260,6 +268,7 @@ void igProjectiveShadowShader::initAttrs()
         _pShadowTex->setMagnificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
         _pShadowTex->setMinificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
     }
+    /* the quads fill -1 to 1 at z 0; the eye stands in front of them */
     _blurProjAttr->getMatrix()->makeOrthographicProjection(-1.0f, 1.0f, -1.0f, 1.0f, -8.0f, 8.0f);
     up.set(0.0f, 1.0f, 0.0f);
     origin.set(0.0f, 0.0f, 0.0f);
@@ -282,6 +291,7 @@ void igProjectiveShadowShader::initAttrs()
     _pBlurTexBind->setUnitID(0);
     _pBlurTexBind->setTexture(_pBlurTex);
 
+    /* the shadow map as something to draw into, colour only; then the blurred copy the same way */
     _pShadowTexRD->setState(true);
     _pShadowTexRD->setHandle(-1);
     _pShadowTexRD->setType(IG_GFX_RENDERDESTINATION_TEXTURE);
@@ -355,9 +365,9 @@ igTextureBindAttr *igProjectiveShadowShader::updateShadowMapAlphaBlend(igCommonT
 {
     igAttrStackManager *manager = ct->_attrStack;
     ct->_sorter->beginCompoundRenderPackage(false);
-    const float lightness = 1.0f - _shadowFactor;
+    const float darkness = 1.0f - _shadowFactor; /* _shadowFactor is what the shadow leaves of the light */
     igVec4f color;
-    color.set(0.0f, 0.0f, 0.0f, lightness);
+    color.set(0.0f, 0.0f, 0.0f, darkness);
     _shadowColor->set(color);
     manager->pushOverride(_lightingDisable);
     manager->pushOverride(_pDepthOff);

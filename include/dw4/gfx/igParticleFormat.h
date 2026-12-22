@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 48 bytes */
+/* Which attributes the particles of an array have, and how each changes with time. 48 bytes. */
 class igParticleFormat : public igObject {
 public:
     IG_GFX_PARTICLE_COORD _position;               /* +8 */

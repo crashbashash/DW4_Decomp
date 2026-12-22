@@ -10,7 +10,6 @@
 #include "dw4/viewer/igViewerAction.h"
 #include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/core/igStringRef.h"
 #include "dw4/insight/igCommandLine.h"
 #include "dw4/maths/igMathConstants.h"
@@ -140,11 +139,11 @@ void igViewerSceneInfoManager::updateDrawTime() {
 
 void igViewerSceneInfoManager::userResetFields(bool resetPersistent) {
     Core::igObject::userResetFields(resetPersistent);
-    Insight::igViewerDefaults *vd = Insight::igViewerDefaults::getInstance();
-    _parameters->_showBoundingBox = vd->showBBox;
-    _parameters->_showNormals = vd->showNormals;
-    _parameters->_showGui = vd->showUI;
-    if (!vd->showUI) _guiVisibility = ALL_HIDDEN;
+    Insight::igViewerDefaults *defaults = Insight::igViewerDefaults::getInstance();
+    _parameters->_showBoundingBox = defaults->showBBox;
+    _parameters->_showNormals = defaults->showNormals;
+    _parameters->_showGui = defaults->showUI;
+    if (!defaults->showUI) _guiVisibility = ALL_HIDDEN;
     Insight::igViewerDefaults::releaseInstance();
     _viewManager->attachToViewerParameters(_parameters);
     _viewerRenderer->setParameters(_parameters);
@@ -248,7 +247,7 @@ bool igViewerSceneInfoManager::appendInfo(igInfo *info) {
     if (info->isOfType(Sg::igSceneInfo::getClassTypeSafe())) {
         Sg::igSceneInfo *sceneInfo = (Sg::igSceneInfo *)info;
         if (!sceneInfo->_sceneGraph) return false;
-        Insight::igViewerDefaults *vd = Insight::igViewerDefaults::getInstance();
+        Insight::igViewerDefaults *defaults = Insight::igViewerDefaults::getInstance();
         if (sceneInfo != 0 && sceneInfo->_animationBegin == 0 && sceneInfo->_animationEnd == 0) {
             sceneInfo->updateAnimationTime();
         }
@@ -256,8 +255,8 @@ bool igViewerSceneInfoManager::appendInfo(igInfo *info) {
         _parameters->_scene->appendChild(sceneInfo->_sceneGraph);
         _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_scene));
         _viewerRenderer->updateScene();
-        if (vd->upVector == g_vec3Zero) _parameters->_upVector = sceneInfo->_upVector;
-        else _parameters->_upVector = vd->upVector;
+        if (defaults->upVector == g_vec3Zero) _parameters->_upVector = sceneInfo->_upVector;
+        else _parameters->_upVector = defaults->upVector;
         _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_upVector));
         _parameters->_cameras->concatenate(sceneInfo->_cameras);
         _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_cameras));
@@ -311,8 +310,8 @@ void igViewerSceneInfoManager::resetParams() {
 
     _parameters->_timeOperation = igViewerParameters::PLAY;
     _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_timeOperation));
-    Insight::igViewerDefaults *vd = Insight::igViewerDefaults::getInstance();
-    if (_parameters->_cameras->getCount() > 0 && vd->autoSelectCamera) {
+    Insight::igViewerDefaults *defaults = Insight::igViewerDefaults::getInstance();
+    if (_parameters->_cameras->getCount() > 0 && defaults->autoSelectCamera) {
         _parameters->_operationMode = _parameters->_firstCameraMode;
     } else {
         _parameters->_operationMode = igViewerParameters::ROTATE;
@@ -399,6 +398,8 @@ void igViewerSceneInfoManager::toggleGuiVisibility() {
 void igViewerSceneInfoManager::updateDisable(int index) {
 }
 
+/* Gives the view the mode the parameters ask for: picking, flying, turning, turning as Maya does it, or from _firstCameraMode
+ * on the view through one of the scene's cameras. */
 void igViewerSceneInfoManager::updateOperationMode() {
     igViewerParameters *parameters = _parameters;
     int operationMode = parameters->_operationMode;
@@ -429,11 +430,11 @@ void igViewerSceneInfoManager::updateOperationMode() {
         break;
     }
     default:
-        int i = parameters->_firstCameraMode;
-        if (operationMode >= i) {
-            i = operationMode - i;
+        int camera = parameters->_firstCameraMode; /* the first camera's mode; then which camera it is, from 0 */
+        if (operationMode >= camera) {
+            camera = operationMode - camera;
             igSmartPointer<igCameraMode> mode = igCameraMode::_instantiateRef();
-            mode->setCameraPath(_parameters->_cameras->get(i));
+            mode->setCameraPath(_parameters->_cameras->get(camera));
             _viewManager->setViewMode(mode);
             _clippingCheckFrame = _insight->getFrames() + 1;
         }

@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Sg {
-/* 20 bytes */
+/* What an intersection traversal tests with: a volume and rays. 20 bytes. */
 class igProbe : public igObject {
 public:
     igSmartPointer<igVolume> _volume;              /* +8 */

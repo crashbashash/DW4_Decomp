@@ -10,12 +10,17 @@ Run everything from the repository root. The Makefile calls the build tools; the
 | [`check.py`](check.py) | coverage and correctness for the matching-decompilation build; `--changed-since REV` checks only the units a change since REV reaches (the edit-verify loop of a slice, not a gate) |
 | [`verify.py`](verify.py) | verify a candidate C function against the retail binary, WITH relocations |
 | [`compare.py`](compare.py) | what `make verify SRC=<file>` runs: verify.py on one file, told for the person changing it: how many functions match, and the differing instructions beside retail's with their source lines |
+| [`lint.py`](lint.py) | what `make lint` runs: clang over the source, for the mistakes that leave the bytes right and for what a native compiler would refuse; [`config/lint-reasons.tsv`](../config/lint-reasons.tsv) says why a finding stays |
 | [`linkgen.py`](linkgen.py) | build the relink inputs from config/SLUS-20836/layout.txt |
 | [`linkcheck.py`](linkcheck.py) | compare a relinked section against the retail binary |
 | [`modbuild.py`](modbuild.py) | `make mod`: compile what changed, link the game without addresses and say what differs from the original ([changing the game](../docs/changing-the-game.md)); `--exceptions` measures `config/SLUS-20836/link-exceptions.tsv` again |
 | [`gamelink.py`](gamelink.py) | that link: which copy of a function stays, what is left out, the order, the pool of float constants; GNU ld places the rest by `config/SLUS-20836/game.ld` |
 | [`originalplaces.py`](originalplaces.py) | where the original has each piece of a linked program, for the report and the order's exceptions |
-| [`mod_iso.py`](mod_iso.py) | `make mod-iso`: a copy of your disc with the changed game on it, at the end of the filler file when it is longer than the original |
+| [`mod_iso.py`](mod_iso.py) | `make mod-iso`: a copy of your disc with the changed game, scripts, tables and pictures on it; what gets longer takes room from the disc's filler file |
+| [`mod_scripts.py`](mod_scripts.py) | the scripts of `lua/` that differ from the disc's: compiled and put into their stage's file |
+| [`mod_tables.py`](mod_tables.py) | `make mod-tables`: the game's tables and texts from your disc into `tables/`, and what was changed there back into the language packs |
+| [`mod_pictures.py`](mod_pictures.py) | `make mod-pictures`: the game's pictures from your disc as PNG files into `pictures/`, and the ones painted over back into every file that has them |
+| [`mod_archive.py`](mod_archive.py) | writes archives and `.igb` files with changed contents |
 | [`gate_stamp.py`](gate_stamp.py) | record the tree id each of `make check`, `make link`, `make readable-check` and `make hygiene` passed on; `.githooks/pre-push` refuses a commit whose tree lacks one (`status [REV]` lists a tree's stamps) |
 | [`make_iso.py`](make_iso.py) | `make iso`: write the built executable into a copy of your disc image, in `build/` |
 | [`layout.py`](layout.py) | turn the symbol map into a DISJOINT, ordered tiling of the section |

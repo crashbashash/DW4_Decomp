@@ -1,6 +1,9 @@
 /* A texture has up to six levels below the full size, and its record eight GS textures: the seven levels and the palette. */
 enum { MAX_MIP_LEVELS = 6, TEXTURE_BUFFERS = 8 };
 
+/* The upper limits of a new texture's clamp region, for the wrap modes that have one; the lower ones are 0. */
+#define DEFAULT_CLAMP_LIMIT 32
+
 void igPsx2TextureRecord::reset() {
     format = IG_GFX_TEXTURE_FORMAT_RGBA_8888_32;
     minFilter = IG_GFX_TEXTURE_FILTER_LINEAR;
@@ -8,9 +11,9 @@ void igPsx2TextureRecord::reset() {
     wrapU = IG_GFX_TEXTURE_WRAP_REPEAT;
     wrapV = IG_GFX_TEXTURE_WRAP_REPEAT;
     clampRegion[0] = 0;
-    clampRegion[1] = 0x20;
+    clampRegion[1] = DEFAULT_CLAMP_LIMIT;
     clampRegion[2] = 0;
-    clampRegion[3] = 0x20;
+    clampRegion[3] = DEFAULT_CLAMP_LIMIT;
     source = IG_GFX_TEXTURE_SOURCE_IMAGE;
     width = -1;
     height = -1;
@@ -58,16 +61,20 @@ int igPsx2TextureFormat_GetP2Format(int format) {
 namespace Gap {
 namespace Gfx {
 
+/* The texture records of a context unless the registry says otherwise. */
+#define DEFAULT_TEXTURE_RECORDS 64
+
 /* Builds the texture pool, sized by the registry value IG_GFX_VC_TEXTURE_ARRAY_SIZE, and the list of loaded
  * textures, and clears the current-texture state and the stage enables. */
 void igPsx2VisualContext::initializeTextures() {
-    int textureArraySize = 0x40;
-    igGetRegistryValue(ArkCore->getRegistry(), igRegistry::SECTION_GFX, "IG_GFX_VC_TEXTURE_ARRAY_SIZE", textureArraySize, 0x40);
+    int textureArraySize = DEFAULT_TEXTURE_RECORDS;
+    igGetRegistryValue(ArkCore->getRegistry(), igRegistry::SECTION_GFX, "IG_GFX_VC_TEXTURE_ARRAY_SIZE",
+                       textureArraySize, DEFAULT_TEXTURE_RECORDS);
     igPsx2TexturePool *pool = new (this->getListMemoryPool()) igPsx2TexturePool(textureArraySize, "IG_GFX_VC_TEXTURE_ARRAY_SIZE");
     _pTexList = pool;
     _currentTex = -1;
     _iNextFreeTexID = 1;
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < TEXTURE_STAGES; i++) {
         _texEnable[i] = false;
     }
     _pTexLoadedList = igIntList::_instantiateFromPool(this->getListMemoryPool());
@@ -149,12 +156,12 @@ int igPsx2VisualContext::getAvailableTextureMemory(IG_GFX_TEXTURE_MEMORY which) 
 
 void igPsx2VisualContext::setTextureStageState(int stage, bool enable) {
     int index;
-    if (stage < 15) {
+    if (stage < LAST_TEXTURE_STAGE) {
         index = stage;
     } else {
-        index = 15;
+        index = LAST_TEXTURE_STAGE;
     }
-    if (index < 8) {
+    if (index < COUNTED_TEXTURE_STAGES) {
         if (_texEnable[index] == enable) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_ENABLE_0 + index) += 1;
         }
@@ -170,7 +177,7 @@ void igPsx2VisualContext::setTextureStageState(int stage, bool enable) {
 }
 
 bool igPsx2VisualContext::getTextureStageState(int stage) const {
-    return _texEnable[stage < 15 ? stage : 15];
+    return _texEnable[stage < LAST_TEXTURE_STAGE ? stage : LAST_TEXTURE_STAGE];
 }
 
 int igPsx2VisualContext::createTexture(int width, int height, IG_GFX_TEXTURE_FORMAT format, IG_GFX_TEXTURE_SOURCE source, unsigned int textureMode) {
@@ -415,12 +422,12 @@ bool igPsx2VisualContext::setTexture(int texHandle, int stage)
             clutDirty = true;
         }
     }
-    int isTarget = entry != 0;
-    if (isTarget) {
-        isTarget = entry->source == IG_GFX_TEXTURE_SOURCE_VIDEO;
+    int isVideo = entry != 0;
+    if (isVideo) {
+        isVideo = entry->source == IG_GFX_TEXTURE_SOURCE_VIDEO;
     }
     bool reload = false;
-    if (isTarget && entry->reload) {
+    if (isVideo && entry->reload) {
         reload = true;
     }
     if (_currentTex != texHandle || entry->stage != stage || clutDirty || reload) {
@@ -637,7 +644,7 @@ bool igPsx2VisualContext::setTextureSource(int handle, igImage *image, unsigned 
     igPsx2TextureRecord *entry = _pTexList->getElement(handle);
     igSmartPointer<igImage> converted(0);
 
-    if (level > 6) {
+    if (level > MAX_MIP_LEVELS) {
         return false;
     }
     if (entry->buffers[0] != 0) {
@@ -780,7 +787,7 @@ void igPsx2VisualContext::resetTextureStages() {
 }
 
 void igPsx2VisualContext::setTextureMatrixProjectiveState(int stage, bool enable) {
-    if (stage < 8) {
+    if (stage < COUNTED_TEXTURE_STAGES) {
         if (_currentTextureProjectiveState[stage] == enable) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_PROJECTIVE_STATE_0 + stage) += 1;
         }
@@ -800,8 +807,8 @@ bool igPsx2VisualContext::getTextureMatrixProjectiveState(int stage) {
 }
 
 void igPsx2VisualContext::setTextureStageFunc(int stage, IG_GFX_TEXTURE_FUNCTION func) {
-    stage = stage < 15 ? stage : 15;
-    if (stage < 8) {
+    stage = stage < LAST_TEXTURE_STAGE ? stage : LAST_TEXTURE_STAGE;
+    if (stage < COUNTED_TEXTURE_STAGES) {
         if (_texStageFunc[stage] == func) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_STAGE_FUNCTION_0 + stage) += 1;
         }
@@ -819,12 +826,12 @@ void igPsx2VisualContext::setTextureFuncAndColorComponent(IG_GFX_TEXTURE_FUNCTIO
 void igPsx2VisualContext::setTextureStageFuncAndColorComponent(int stage, IG_GFX_TEXTURE_FUNCTION function, bool colorComponent) {
     int index;
 
-    if (stage < 15) {
+    if (stage < LAST_TEXTURE_STAGE) {
         index = stage;
     } else {
-        index = 15;
+        index = LAST_TEXTURE_STAGE;
     }
-    if (index < 8) {
+    if (index < COUNTED_TEXTURE_STAGES) {
         if (_texStageFunc[index] == function) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_STAGE_FUNCTION_0 + index) += 1;
         }
@@ -837,12 +844,12 @@ void igPsx2VisualContext::setTextureStageFuncAndColorComponent(int stage, IG_GFX
 }
 
 IG_GFX_TEXTURE_FUNCTION igPsx2VisualContext::getTextureStageFunc(int stage) const {
-    return _texStageFunc[stage < 15 ? stage : 15];
+    return _texStageFunc[stage < LAST_TEXTURE_STAGE ? stage : LAST_TEXTURE_STAGE];
 }
 
 void igPsx2VisualContext::setTextureStageCoordSource(int stage, IG_GFX_TEXTURE_COORD_SOURCE source, int coordIndex) {
-    stage = stage < 15 ? stage : 15;
-    if (stage < 8) {
+    stage = stage < LAST_TEXTURE_STAGE ? stage : LAST_TEXTURE_STAGE;
+    if (stage < COUNTED_TEXTURE_STAGES) {
         if (_texCoordSource[stage] == source) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_SOURCE_0 + stage) += 1;
         }
@@ -880,7 +887,7 @@ void igPsx2VisualContext::setTextureStageCoordSource(int stage, IG_GFX_TEXTURE_C
 /* The base is kept in its own local rather than written back into the parameter; otherwise the add
  * is emitted with the operands swapped. */
 void igPsx2VisualContext::getTextureStageCoordSource(int stage, IG_GFX_TEXTURE_COORD_SOURCE &source, int &coordIndex) const {
-    int i = stage < 15 ? stage : 15;
+    int i = stage < LAST_TEXTURE_STAGE ? stage : LAST_TEXTURE_STAGE;
     source = (IG_GFX_TEXTURE_COORD_SOURCE)_texCoordSource[i];
     coordIndex = _texCoordIndex[i];
 }

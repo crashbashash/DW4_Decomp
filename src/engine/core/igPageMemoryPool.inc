@@ -393,7 +393,7 @@ void igPageMemoryPool::setMemoryPoolIndex(int index)
     _poolIndex = index;
 }
 
-/* The page pool's allocate / reallocate / free core: size -1 frees `block`; otherwise the size is
+/* The page pool's allocate / reallocate / free core: size -1 frees `oldMem`; otherwise the size is
  * rounded up to whole 4KB pages and the block (re)allocated from the system allocator, with the
  * out-of-memory hook given a chance to make room before the maximum size refuses the request. */
 void *igPageMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned short alignment)
@@ -404,7 +404,7 @@ void *igPageMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned shor
     if (isAssertOnMemoryOperation()) {
         IG_MEMORY_POOL_REPORT_WARNING(("igPageMemoryPool(E110): Assert-on-memory-operation is in effect and %s was requested.",
                                (newSize == -1 && oldMem == 0) ?"a deallocation" :"an allocation"));
-        if (allocationFailure(newSize, 4) == 0) {
+        if (allocationFailure(newSize, kAllocationFailureMemoryOperationInhibited) == 0) {
             return 0;
         }
     }
@@ -434,7 +434,7 @@ void *igPageMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned shor
             }
         }
         if ((unsigned int)(newSize + (int)_localNetAllocated) > _maxSize) {
-            if (allocationFailure(newSize, 1) != 0) {
+            if (allocationFailure(newSize, kAllocationFailureMaxSizeExceeded) != 0) {
                 continue;
             }
             if (isAssertOnMaxSizeReached()) {
@@ -557,10 +557,12 @@ bool igPageMemoryPool::getPageState(const void *mem) const
     return ((kIGPageMemoryBlockStart << (page % kIGPageMemoryRegionWordFieldCount * kIGPageMemoryBlockBitCount)) & bits[page / kIGPageMemoryRegionWordFieldCount]) != 0;
 }
 
-/* Marks the block's first page as a block start and its last as a block end (the region's bits come with its first
- * block), or clears both. */
+/* Marks the block's first page as a block start and its last as a block end, or clears both. The address space is divided
+ * into regions; each has words of its own, made with its first block, with kIGPageMemoryBlockBitCount bits a page. A block
+ * can end in another region than it starts in, so region, word and bit are worked out for either page. */
 void igPageMemoryPool::setPageState(void *mem, int size, bool isAllocated)
 {
+    /* the first page */
     unsigned int word, bit;
     unsigned int *bits = _regionBits[(unsigned int)mem / kIGPageMemoryRegionSizeBytes];
     unsigned int page = (unsigned int)mem % kIGPageMemoryRegionSizeBytes / kIGPageMemoryRegionPageSize;
@@ -575,6 +577,7 @@ void igPageMemoryPool::setPageState(void *mem, int size, bool isAllocated)
     } else {
         bits[word] &= ~bit;
     }
+    /* the last page, the one with the block's last byte */
     if (size > 0) {
         size -= 1;
     }

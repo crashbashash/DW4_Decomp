@@ -12,6 +12,18 @@ static int adx_decode_output_mono_flag = 0;  /* nothing sets it */
 #define HDR_BASE_LEN 20
 #define HDR_IDLY_LEN 12
 #define HDR_LOOP_LEN 20
+#define HDR_HEAD_LEN 4          /* the mark and the length field, which the length does not count */
+#define HDR_VER 18              /* the places of the version and the flag byte */
+#define HDR_FLAG 19
+#define HDR_IDLY_WORD 12        /* the 16-bit word at which the initial samples begin */
+#define HDR_CRI "(c)CRI"        /* a header ends with this */
+#define HDR_CRI_LEN 6
+#define ADX_MIN_CHECK 0x8000    /* ADX_IsAdxFmt takes no smaller piece of a file for ADX */
+
+/* What the readers of a header return, 0 for success. */
+#define ADX_ERR_SHORT (-1)      /* too few bytes, or a header without the part asked for */
+#define ADX_ERR_MARK (-2)       /* not the mark the header or the footer begins with */
+
 /* What a header without the initial samples has at least when it holds a loop, and when it holds an AINF chunk. */
 #define HDR_MIN_LOOP 48
 #define HDR_MIN_AINF 60
@@ -20,11 +32,13 @@ static int adx_decode_output_mono_flag = 0;  /* nothing sets it */
 #define HDINFO_LOOP_LEN 58
 
 #define ADX_COEF_SHIFT 12       /* the coefficients are in 1/4096 */
+#define ADX_COEF_ONE 4096.0f
 #define ADX_PI 3.14159265f
 #define ADX_KEY_MASK 0x7FFF
 #define ADX_MIN_HDR 16
 #define ADX_SCALE_END 0x8000    /* the bit of a block's scale that marks the end of the data */
 #define ADX_SCALE_MASK 0x1FFF
+#define ADX_SCALE_BITS 16       /* a block begins with its scale */
 
 /* Clamps a sample to 16 bits. A bare if: do { } while (0) around it changes the decoders' code. */
 #define ADX_CLAMP16(v) \
@@ -48,18 +62,19 @@ static int adx_decode_output_mono_flag = 0;  /* nothing sets it */
 /* a block's scale */
 #define RD_SCALE(p) ((short)(((*(short *)(p) & 0xFF00) >> 8) | ((*(short *)(p) << 8) & 0xFF00)))
 
-/* The two predictor coefficients, in 1/4096, of a high-pass filter with the given cutoff. */
+/* The two predictor coefficients, in 1/4096, of a high-pass filter with the given cutoff. A sample is predicted from the last
+ * one times k0 plus the one before times k1, which is a filter with the double pole computed here. */
 void ADX_GetCoefficient(int cutoff, int sfreq, short *k0, short *k1)
 {
-    float a, b, r, root2, c;
+    float a, b, pole, root2, cos_w;
 
     root2 = sqrtf(2.0f);
-    c = cosf(((float)cutoff * (2.0f * ADX_PI)) / (float)sfreq);
-    a = root2 - c;
+    cos_w = cosf(((float)cutoff * (2.0f * ADX_PI)) / (float)sfreq);
+    a = root2 - cos_w;
     b = sqrtf(2.0f) - 1.0f;
-    r = (a - sqrtf((a + b) * (a - b))) / b;
-    *k0 = (short)(int)(2.0f * r * 4096.0f);
-    *k1 = (short)(int)(-r * r * 4096.0f);
+    pole = (a - sqrtf((a + b) * (a - b))) / b;
+    *k0 = (short)(int)(2.0f * pole * ADX_COEF_ONE);
+    *k1 = (short)(int)(-pole * pole * ADX_COEF_ONE);
 }
 
 /* Finds the next header mark; pos gets its offset. */
@@ -99,13 +114,13 @@ int ADX_IsAdxFmt(unsigned char *hdr, int size, short *ofst)
     if ((hdr[1] | (hdr[0] << 8)) != ADX_MARK_HEADER) {
         return 0;
     }
-    hdrlen = ((hdr[2] << 8) | hdr[3]) + 4;
+    hdrlen = ((hdr[2] << 8) | hdr[3]) + HDR_HEAD_LEN;
     /* the six copyright bytes end the header, just before the data */
-    copyright = hdrlen - 6;
-    if (size < 0x8000) {
+    copyright = hdrlen - HDR_CRI_LEN;
+    if (size < ADX_MIN_CHECK) {
         return 0;
     }
-    if (memcmp(hdr + copyright, "(c)CRI", 6) != 0) {
+    if (memcmp(hdr + copyright, HDR_CRI, HDR_CRI_LEN) != 0) {
         return 0;
     }
     if (ofst != 0) {
@@ -114,26 +129,27 @@ int ADX_IsAdxFmt(unsigned char *hdr, int size, short *ofst)
     return 1;
 }
 
+/* The fields every ADX header has. blksmpl: how many samples a block holds, 0 for data that does not come in blocks. */
 int ADX_DecodeInfo(unsigned char *hdr, int size, short *hdrlen, signed char *code, signed char *bps,
                    signed char *blklen, signed char *nch, int *sfreq, int *nsmpl, int *blksmpl)
 {
     if (size < ADX_MIN_HDR) {
-        return -1;
+        return ADX_ERR_SHORT;
     }
     if ((hdr[1] | (hdr[0] << 8)) != ADX_MARK_HEADER) {
-        return -2;
+        return ADX_ERR_MARK;
     }
-    *hdrlen = ((hdr[2] << 8) | hdr[3]) + 4;
+    *hdrlen = ((hdr[2] << 8) | hdr[3]) + HDR_HEAD_LEN;
     *code = hdr[4];
     *blklen = hdr[5];
     *bps = hdr[6];
     *nch = hdr[7];
-    *sfreq = (hdr[8] << 24) | (hdr[9] << 16) | (hdr[10] << 8) | hdr[11];
-    *nsmpl = (hdr[12] << 24) | (hdr[13] << 16) | (hdr[14] << 8) | hdr[15];
+    *sfreq = RDB32(hdr, 8);
+    *nsmpl = RDB32(hdr, 12);
     if (*bps == 0) {
         *blksmpl = 0;
     } else {
-        *blksmpl = (*blklen * 8 - 16) / *bps;
+        *blksmpl = (*blklen * 8 - ADX_SCALE_BITS) / *bps;
     }
     return 0;
 }
@@ -145,13 +161,13 @@ int ADX_DecodeInfoExADPCM2(unsigned char *hdr, int size, short *cof)
     const unsigned short *words = (const unsigned short *)hdr;
 
     if (size < 18) {
-        return -1;
+        return ADX_ERR_SHORT;
     }
     if (HDR_MARK(words) != ADX_MARK_HEADER) {
-        return -2;
+        return ADX_ERR_MARK;
     }
     if (HDR_LEN(words, hdr) < 14) {
-        return -1;
+        return ADX_ERR_SHORT;
     }
     *cof = SWAP16(words[8]);
     return 0;
@@ -162,16 +178,16 @@ int ADX_DecodeInfoExVer(unsigned char *hdr, int size, unsigned char *ver, unsign
     const unsigned short *words = (const unsigned short *)hdr;
 
     if (size < HDR_BASE_LEN) {
-        return -1;
+        return ADX_ERR_SHORT;
     }
     if (HDR_MARK(words) != ADX_MARK_HEADER) {
-        return -2;
+        return ADX_ERR_MARK;
     }
-    if (HDR_LEN(words, hdr) < HDR_BASE_LEN - 4) {
-        return -1;
+    if (HDR_LEN(words, hdr) < HDR_BASE_LEN - HDR_HEAD_LEN) {
+        return ADX_ERR_SHORT;
     }
-    *ver = hdr[18];
-    *flag = hdr[19];
+    *ver = hdr[HDR_VER];
+    *flag = hdr[HDR_FLAG];
     return 0;
 }
 
@@ -183,22 +199,22 @@ int ADX_DecodeInfoExIdly(unsigned char *hdr, int size, unsigned short *dly1, uns
     unsigned char flag;
 
     if (ADX_DecodeInfoExVer(hdr, size, &ver, &flag) != 0) {
-        return -1;
+        return ADX_ERR_SHORT;
     }
     if (ver >= ADX_VER_IDLY) {
         if (size < HDR_BASE_LEN + HDR_IDLY_LEN) {
-            return -1;
+            return ADX_ERR_SHORT;
         }
         if (HDR_MARK(words) != ADX_MARK_HEADER) {
-            return -2;
+            return ADX_ERR_MARK;
         }
-        if (HDR_LEN(words, hdr) < HDR_BASE_LEN + HDR_IDLY_LEN - 4) {
-            return -1;
+        if (HDR_LEN(words, hdr) < HDR_BASE_LEN + HDR_IDLY_LEN - HDR_HEAD_LEN) {
+            return ADX_ERR_SHORT;
         }
-        dly1[0] = SWAP16(words[12]);
-        dly2[0] = SWAP16(words[13]);
-        dly1[1] = SWAP16(words[14]);
-        dly2[1] = SWAP16(words[15]);
+        dly1[0] = SWAP16(words[HDR_IDLY_WORD]);
+        dly2[0] = SWAP16(words[HDR_IDLY_WORD + 1]);
+        dly1[1] = SWAP16(words[HDR_IDLY_WORD + 2]);
+        dly2[1] = SWAP16(words[HDR_IDLY_WORD + 3]);
     } else {
         dly2[1] = 0;
         dly1[1] = 0;
@@ -209,7 +225,7 @@ int ADX_DecodeInfoExIdly(unsigned char *hdr, int size, unsigned short *dly1, uns
 }
 
 /* The loop block, at 20 or, after the initial samples of version 4, at 32: the samples inserted before the data so
- * that the loop starts on a block, the loop count (one loop or none; more give -2), the loop's type, and its start and
+ * that the loop starts on a block, the loop count (one; another number, none too, gives -2), the loop's type, and its start and
  * end in samples and in bytes. */
 int ADX_DecodeInfoExLoop(unsigned char *hdr, int size, int *ins_nsmpl, short *nloop, short *type, int *spos,
                          int *sofst, int *epos, int *eofst)
@@ -231,13 +247,13 @@ int ADX_DecodeInfoExLoop(unsigned char *hdr, int size, int *ins_nsmpl, short *nl
         minsize = HDR_MIN_LOOP + HDR_IDLY_LEN;
     }
     if (size < minsize) {
-        return -1;
+        return ADX_ERR_SHORT;
     }
     if (HDR_MARK(words) != ADX_MARK_HEADER) {
-        return -2;
+        return ADX_ERR_MARK;
     }
     if (HDR_LEN(words, hdr) < minsize - 4) {
-        return -1;
+        return ADX_ERR_SHORT;
     }
     pos = HDR_BASE_LEN;
     if (ver == ADX_VER_IDLY) {
@@ -248,7 +264,7 @@ int ADX_DecodeInfoExLoop(unsigned char *hdr, int size, int *ins_nsmpl, short *nl
     *nloop = RD16(hdr, pos);
     pos += 2;
     if (*nloop != 1) {
-        return -2;
+        return ADX_ERR_MARK;
     }
     pos += 2;
     *type = RD16(hdr, pos);
@@ -285,13 +301,13 @@ int ADX_DecodeInfoAinf(unsigned char *hdr, int size, int *ainflen, char *dataid,
         minsize = HDR_MIN_AINF + HDR_IDLY_LEN;
     }
     if (size < minsize) {
-        return -1;
+        return ADX_ERR_SHORT;
     }
     if (HDR_MARK(words) != ADX_MARK_HEADER) {
-        return -2;
+        return ADX_ERR_MARK;
     }
     if (HDR_LEN(words, hdr) < minsize - 4) {
-        return -1;
+        return ADX_ERR_SHORT;
     }
     pos = HDR_BASE_LEN;
     if (ver == ADX_VER_IDLY) {
@@ -306,7 +322,7 @@ int ADX_DecodeInfoAinf(unsigned char *hdr, int size, int *ainflen, char *dataid,
     id = RDB32(hdr, pos);
     pos += 4;
     if (id != ADX_AINF_ID) {
-        return -2;
+        return ADX_ERR_MARK;
     }
     *ainflen = RD32(hdr, pos);
     pos += 4;
@@ -325,10 +341,10 @@ int ADX_DecodeFooter(unsigned char *ftr, int size, short *ftrlen)
     const unsigned short *words = (const unsigned short *)ftr;
 
     if (size < ADX_MIN_HDR) {
-        return -1;
+        return ADX_ERR_SHORT;
     }
     if (HDR_MARK(words) != ADX_MARK_FOOTER) {
-        return -2;
+        return ADX_ERR_MARK;
     }
     *ftrlen = ((words[1] << 8) & 0xFF00 | ftr[3]) + 4;
     return 0;
@@ -550,6 +566,8 @@ int ADX_DecodeSte4AsSte(unsigned char *ibuf, int nblk, short *obufl, short *dlyl
     return nblk;
 }
 
+/* Decodes stereo blocks, into one sound for both sides when adx_decode_output_mono_flag says so. dlyl and dlyr hold each side's
+ * last two samples, k0 and k1 are the predictor's coefficients, and seed, mul and add are the key of the scales. */
 int ADX_DecodeSte4(unsigned char *ibuf, int nblk, short *obufl, short *dlyl, short *obufr, short *dlyr,
                  short k0, short k1, unsigned short *seed, short mul, short add)
 {

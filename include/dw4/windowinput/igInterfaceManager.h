@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Display {
-/* 12 bytes */
+/* Asks the event producers for their events and gets them, one function for each kind. 12 bytes. */
 class igInterfaceManager : public igObject {
 public:
     igSmartPointer<igEventProducerList> _devices;  /* +8 */

@@ -12,7 +12,7 @@
 
 namespace Gap {
 namespace Attrs {
-/* 148 bytes */
+/* A light: its kind, place, direction, colours and fall-off. 148 bytes. */
 class igLightAttr : public igVisualAttribute {
 public:
     IG_GFX_LIGHT_TYPE _lightType;                  /* +12 */

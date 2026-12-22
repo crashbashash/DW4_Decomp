@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Opt {
-/* 40 bytes */
+/* A step that changes a scene, such as an optimisation; it can be configured from a registry file. 40 bytes. */
 class igOptBase : public igBase {
 public:
     igSmartPointer<igRegistry> _registry;          /* +32 */

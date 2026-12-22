@@ -6,7 +6,7 @@
 #include "dw4/core/igObjectMacros.h"
 
 namespace Gap {
-/* 8 bytes */
+/* The start and stop of CRI's sound library, and the AFS archives it reads. 8 bytes. */
 class igAdx : public igObject {
 public:
     IG_OBJECT_DEFINE(igAdx)

@@ -5,12 +5,14 @@
 
 typedef int quadword __attribute__((mode(TI)));
 
+/* the top bit of IPU_CTRL is set while a command runs */
+#define IPU_WAIT_IDLE() while ((int)IPU_CTRL < 0)
 #define IPU_IN_FIFO (*(volatile quadword *)0x10007010)
 
 static char __ps2_libinfo__[16] = "PsIIlibipu  2800";
 
-/* MPEG's default quantiser matrices: the intra matrix in zigzag order, and one row of the non-intra
- * matrix, whose rows are all alike */
+/* MPEG's default quantiser matrices: the intra matrix in zigzag order, and two rows of the
+ * non-intra matrix, whose rows are all alike */
 static unsigned char iqval[80] __attribute__((aligned(16))) = {
     8, 16, 16, 19, 16, 19, 22, 22, 22, 22, 22, 22, 26, 24, 26, 27,
     27, 27, 26, 26, 26, 26, 27, 27, 27, 29, 29, 29, 34, 34, 34, 29,
@@ -35,6 +37,7 @@ static void setD4_CHCR(unsigned int chcr)
     if (intr) EIntr();
 }
 
+/* Resets the unit, empties its input and loads its tables: both quantiser matrices, the palette and the thresholds. */
 void sceIpuInit(void)
 {
     /* matching construct: set at once to iqval the function is a word shorter */
@@ -42,10 +45,11 @@ void sceIpuInit(void)
 
     setD4_CHCR(D_CHCR_DIR);
     IPU_CTRL = IPU_CTRL_RST;
-    while ((int)IPU_CTRL < 0);
+    IPU_WAIT_IDLE();
     IPU_CMD = IPU_BCLR;
-    while ((int)IPU_CTRL < 0);
+    IPU_WAIT_IDLE();
 
+    /* eight rows of 8 numbers for each matrix, two rows to a quadword; the last quadword of iqval serves four times */
     p = (quadword *)iqval;
     IPU_IN_FIFO = p[0];
     IPU_IN_FIFO = p[1];
@@ -56,19 +60,21 @@ void sceIpuInit(void)
     IPU_IN_FIFO = p[4];
     IPU_IN_FIFO = p[4];
     IPU_CMD = IPU_SETIQ_INTRA;
-    while ((int)IPU_CTRL < 0);
+    IPU_WAIT_IDLE();
     IPU_CMD = IPU_SETIQ_NON_INTRA;
-    while ((int)IPU_CTRL < 0);
+    IPU_WAIT_IDLE();
 
+    /* the palette, then the thresholds of the conversion to RGB: 0 */
     IPU_IN_FIFO = ((quadword *)vqval)[0];
     IPU_IN_FIFO = ((quadword *)vqval)[1];
     IPU_CMD = IPU_SETVQ;
-    while ((int)IPU_CTRL < 0);
+    IPU_WAIT_IDLE();
     IPU_CMD = IPU_SETTH;
-    while ((int)IPU_CTRL < 0);
+    IPU_WAIT_IDLE();
 
+    /* and once more from the start, now with the tables loaded */
     IPU_CTRL = IPU_CTRL_RST;
-    while ((int)IPU_CTRL < 0);
+    IPU_WAIT_IDLE();
     IPU_CMD = IPU_BCLR;
-    while ((int)IPU_CTRL < 0);
+    IPU_WAIT_IDLE();
 }

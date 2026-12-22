@@ -36,7 +36,7 @@ false and returns 0. The two wall checks run only while `_isHitWall` is set and 
 the info's name list (a string-object list or a named-object list).
 
 - **`beHitLandModel::checkWall`** probes a segment of 1.42 radii either side of the position along the direction, with
-  two more segments a radius to either side. On a hit it moves the position back along the direction to the nearest
+  two more segments the same distance to either side. On a hit it moves the position back along the direction to the nearest
   wall the closer side probes find, then probes sideways three quarters of the reach ahead and pushes the position off
   the nearest wall along the wall's normal. It posts the hit's ram number and info name, the position and whether a wall
   was hit. An int of 1 in the message skips that check.

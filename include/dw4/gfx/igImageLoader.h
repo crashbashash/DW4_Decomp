@@ -7,7 +7,7 @@
 
 namespace Gap {
 namespace Gfx {
-/* 8 bytes */
+/* The base of the readers of image files. 8 bytes. */
 class igImageLoader : public igImageUtils {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igImageLoader)

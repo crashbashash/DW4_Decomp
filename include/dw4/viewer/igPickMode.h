@@ -20,7 +20,7 @@ class igHit;
 
 namespace Gap {
 namespace Viewer {
-/* 188 bytes */
+/* Selects what is under the cursor. 188 bytes. */
 class igPickMode : public igViewMode {
 public:
     igSmartPointer<igViewerParameters> _parameters; /* +76 */

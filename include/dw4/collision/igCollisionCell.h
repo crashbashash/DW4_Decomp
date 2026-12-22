@@ -9,7 +9,7 @@
 
 namespace Gap {
 namespace Collision {
-/* 32 bytes */
+/* One cell of the collision grid, with the groups in it. 32 bytes. */
 class igCollisionCell : public igObject {
 public:
     igSmartPointer<igCollisionGroupList> _objects; /* +8 */

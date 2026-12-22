@@ -11,7 +11,7 @@ struct igMatrix44f;
 
 namespace Gap {
 namespace Sg {
-/* 28 bytes */
+/* A node of the scene graph: its bounds, its parents and its flags. 28 bytes. */
 class igNode : public igNamedObject {
 public:
     enum NODE_FLAGS { START_BIT = 1, HAS_LIGHT = 1, HAS_TRANSFORM = 2, USE_RENDER_LIST = 4, USE_RENDER_LIST_DELETE_ORIGINAL = 8, IS_COLLIDABLE = 16, IS_INVISIBLE = 32, IS_DYNAMIC = 64, IS_DYNAMIC_GEOMETRY = 128, ENDBIT = IS_DYNAMIC };
