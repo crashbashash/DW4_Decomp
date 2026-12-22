@@ -38,7 +38,7 @@ CallbackArray *beModelCtrlSubComBase::arkRegisterInternal()
 
 void beModelCtrlSubComBase::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
     static const char *names[] = { "_isOneSet", "_runFrame", "_startFrame" };
     static igMetaField **enumStorage[] = { &k_isOneSet, &k_runFrame, &k_startFrame };
     static int offsets[] = { 8, 12, 16 };

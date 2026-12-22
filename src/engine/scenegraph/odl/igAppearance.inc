@@ -35,7 +35,7 @@ void igAppearance::arkRegister()
 
 CallbackArray *igAppearance::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igSkin::arkRegister, Gap::Sg::igSkinList::arkRegister, Gap::Sg::igModelViewMatrixBoneSelectList::arkRegister, igStringObjList_EnsureRegistered, Gap::Sg::igNodeList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igSkin::arkRegister, Gap::Sg::igSkinList::arkRegister, Gap::Sg::igModelViewMatrixBoneSelectList::arkRegister, Gap::Core::igStringObjList::arkRegister, Gap::Sg::igNodeList::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -55,7 +55,7 @@ CallbackArray *igAppearance::arkRegisterInternal()
 
 void igAppearance::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_skin", "_attachedSkins", "_attachedGraphs", "_segmentOverrideNameList", "_segmentOverrideGraphList" };
     static igMetaField **enumStorage[] = { &k_skin, &k_attachedSkins, &k_attachedGraphs, &k_segmentOverrideNameList, &k_segmentOverrideGraphList };
     static int offsets[] = { 12, 16, 20, 24, 28 };
@@ -79,7 +79,7 @@ void igAppearance::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)igStringObjList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igStringObjList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {

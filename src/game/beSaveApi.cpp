@@ -12,8 +12,6 @@
 #include "dw4/core/igPsx2File.h"
 #include "dw4/sony/libmtap.h"
 #include "dw4/game/beMemoryPool.h"
-#pragma push
-#pragma readonly_strings on
 
 /* libmc request numbers: sceMcSync reports the number of the request that finished. */
 enum SceMcFuncNo {
@@ -2176,5 +2174,3 @@ void beSaveMemoryObj::userConstruct(int flag) {
 }
 }
 }
-
-#pragma pop

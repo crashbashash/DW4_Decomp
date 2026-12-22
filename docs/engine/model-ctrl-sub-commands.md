@@ -6,7 +6,7 @@ traversal of a `beModelCtrlNode2`, and the timed sub-commands (`beModelCtrlSCHit
 
 ## The node traversal
 
-`beModelCtrlNode2_RegisterTraversalFunction` registers `beModelCtrlNode2_TraversalFunction` for the class
+`beModelCtrlNode2_RegisterTraversalFunction` registers `beModelCtrlNode2TraversalFunction` for the class
 (meta object from `beModelCtrlNode2_ResolveMetaObject`), the same shape as `beNodeAnim` in `bePadData.cpp`.
 `beModelCtrlNode2_Traverse`:
 

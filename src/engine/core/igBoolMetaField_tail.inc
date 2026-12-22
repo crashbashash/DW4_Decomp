@@ -62,11 +62,11 @@ void igBoolMetaField::setDefault(bool def)
 int igBoolMetaField::computeRequiredAlignment() {
     return 1;
 }
-}
-}
 
-void igCallStackTable_SetCapacity(int table, int capacity)
+void igCallStackTable::setCapacity(int capacity)
 {
-    ((igCallStackTable *)table)->_capacity = capacity;
+    _capacity = capacity;
+}
+}
 }
 

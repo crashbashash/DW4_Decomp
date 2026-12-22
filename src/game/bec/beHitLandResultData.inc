@@ -49,7 +49,7 @@ CallbackArray *beHitLandResultData::arkRegisterInternal()
 
 void beHitLandResultData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_infoName", "_ramNo" };
     static igMetaField **enumStorage[] = { &k_infoName, &k_ramNo };
     static int offsets[] = { 8, 12 };

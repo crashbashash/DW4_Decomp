@@ -64,7 +64,7 @@ CallbackArray *beCameraMode::arkRegisterInternal()
 
 void beCameraMode::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, igBoolMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_cameraPath", "_camera", "_insight", "_svWorldTimeL", "_nowTimeL", "_timeLength", "_isEnd", "_isFreeze" };
     static igMetaField **enumStorage[] = { &k_cameraPath, &k_camera, &k_insight, &k_svWorldTimeL, &k_nowTimeL, &k_timeLength, &k_isEnd, &k_isFreeze };
     static int offsets[] = { 76, 80, 84, 88, 96, 104, 112, 113 };

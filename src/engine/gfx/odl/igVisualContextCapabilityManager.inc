@@ -70,7 +70,7 @@ CallbackArray *igVisualContextCapabilityManager::arkRegisterInternal()
 
 void igVisualContextCapabilityManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_visualContext" };
     static igMetaField **enumStorage[] = { &k_visualContext };
     static int offsets[] = { 8 };

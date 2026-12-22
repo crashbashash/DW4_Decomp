@@ -47,7 +47,7 @@ CallbackArray *beModelCtrlMOVEEX::arkRegisterInternal()
 
 void beModelCtrlMOVEEX::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, igBoolMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
     static const char *names[] = { "_value", "_frame", "_playTime", "_isSeqStop", "_stopValue", "_stopFrame" };
     static igMetaField **enumStorage[] = { &k_value, &k_frame, &k_playTime, &k_isSeqStop, &k_stopValue, &k_stopFrame };
     static int offsets[] = { 12, 16, 20, 24, 28, 32 };

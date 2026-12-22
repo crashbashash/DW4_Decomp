@@ -52,7 +52,7 @@ CallbackArray *igMediaFile::arkRegisterInternal()
 
 void igMediaFile::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igIntMetaField_Create, igIntMetaField_Create, igIntMetaField_Create, igMemoryRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_isBinary", "_isOpen", "_write", "_read", "_bufSize", "_fileSize", "_bufPos", "_fBuf", "_media" };
     static igMetaField **enumStorage[] = { &k_isBinary, &k_isOpen, &k_write, &k_read, &k_bufSize, &k_fileSize, &k_bufPos, &k_fBuf, &k_media };
     static int offsets[] = { 44, 45, 46, 47, 48, 52, 56, 60, 64 };

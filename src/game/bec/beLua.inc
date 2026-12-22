@@ -91,10 +91,10 @@ void beLua_GetMetaObjectFunction(void)
 }
 
 static FieldFactory g_beLua_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
 };
 static const char *g_beLua_fieldTable[] = {
     "_system",

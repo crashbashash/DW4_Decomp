@@ -7,16 +7,12 @@ igUnsignedShortMetaField *igStructMetaField::k_size;
 igMetaField *igStructMetaField::k_alignment;
 igMetaField *igStructMetaField::k_cppConstructor;
 igMetaField *igStructMetaField::k_cppDestructor;
-}
-}
 
-igMetaField *igStructMetaField_Create(igMemoryPoolView *pool) {
-    Gap::Core::igStructMetaField::arkRegister();
-    return (igMetaField *)igMetaObject_CreateInstance(Gap::Core::igStructMetaField::getClassMeta(), pool);
+igStructMetaField *igStructMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igStructMetaField *)igMetaObject_CreateInstance(_Meta, pool);
 }
-
-namespace Gap {
-namespace Core {
 
 igMetaObject *igStructMetaField::getClassTypeSafe()
 {
@@ -67,7 +63,7 @@ namespace Core {
 
 void igStructMetaField::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_alignment", "_cppConstructor", "_cppDestructor" };
     static igMetaField **enumStorage[] = { &k_alignment, &k_cppConstructor, &k_cppDestructor };
     static int offsets[] = { 52, 56, 60 };

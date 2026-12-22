@@ -130,18 +130,15 @@ void igCartoonShader::generateTexCoords(igCommonTraversal *traversal)
         }
     }
 }
-}
-}
 
 /* Collects a geometry of the shader being drawn and its matrix. */
-int igCartoonShader_TraverseGeometry(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igGeometry *geometry) {
+IG_TRAVERSAL_RETURN igCartoonTraverseGeometry(igTraversal *trav, igObject *object) {
+    igCommonTraversal *traversal = (igCommonTraversal *)trav;
+    igGeometry *geometry = (igGeometry *)object;
     Gap::Attrs::igModelViewMatrixAttr *mvm = (Gap::Attrs::igModelViewMatrixAttr *)traversal->_attrStack->getTop(Gap::Attrs::igModelViewMatrixAttr::getClassMeta());
     g_cartoonShader->appendGeometry(geometry, mvm);
-    return 0;
+    return IG_TRAVERSAL_CONTINUE;
 }
-
-namespace Gap {
-namespace Sg {
 
 /* Draws the children with the shade and outline textures, looked up by the generated texture coordinates: in one
  * pass where two texture stages fit it, else in two. */
@@ -175,12 +172,12 @@ void igCartoonShader::shade(igCommonTraversal *traversal)
     for (i = 0; i < count; i++) {
         igMetaObject *geometryMeta = (igMetaObject *)igMetaObject_GetTreeNode(meta, i);
         saved[i] = functions->get(igTraversal::getNodeHandle(geometryMeta));
-        igTraversal::_setFunction(functions, geometryMeta, (igTraversalFunction *)igCartoonShader_TraverseGeometry);
+        igTraversal::_setFunction(functions, geometryMeta, igCartoonTraverseGeometry);
     }
     g_cartoonShader = this;
     _mats->setCount(0);
     _geoms->setCount(0);
-    igTraversal_TraverseChildren(traversal, this);
+    igTraverseGroup(traversal, this);
     for (i = 0; i < count; i++) {
         igTraversal::_setFunction(functions, (igMetaObject *)igMetaObject_GetTreeNode(meta, i), saved[i]);
     }
@@ -204,7 +201,7 @@ void igCartoonShader::shade(igCommonTraversal *traversal)
         manager->fastPushOverride(_oTex);
         manager->fastPushOverride(g_cartoonOutlineStageAttr);
         manager->fastPushOverride(_tcs1);
-        igTraversal_TraverseChildren(traversal, this);
+        igTraverseGroup(traversal, this);
         manager->fastPopOverride(_tcs1);
         manager->fastPopOverride(g_cartoonOutlineStageAttr);
         manager->fastPopOverride(_oTex);
@@ -222,14 +219,14 @@ void igCartoonShader::shade(igCommonTraversal *traversal)
         manager->fastPushOverride(g_cartoonShadeStageAttr);
         manager->fastPushOverride(_sTex);
         manager->fastPushOverride(_tcs0);
-        igTraversal_TraverseChildren(traversal, this);
+        igTraverseGroup(traversal, this);
         manager->fastPopOverride(_tcs0);
         manager->fastPopOverride(_sTex);
         manager->fastPushOverride(_oTex);
         manager->fastPushOverride(_tcs1);
         manager->fastPushOverride(g_cartoonOutlinePassAttr0);
         manager->fastPushOverride(g_cartoonOutlinePassAttr1);
-        igTraversal_TraverseChildren(traversal, this);
+        igTraverseGroup(traversal, this);
         manager->fastPopOverride(g_cartoonOutlinePassAttr1);
         manager->fastPopOverride(g_cartoonOutlinePassAttr0);
         manager->fastPopOverride(_tcs1);

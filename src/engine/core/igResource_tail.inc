@@ -232,7 +232,7 @@ static inline igObjectDirEntryView *AsObjectDirEntry(void *p) {
 /* Replaces every object of the class named `fromName` in the directory by a new instance of the
  * class named `toName`, copying the fields the two classes share by name and kind beyond igObject's;
  * a converted object that is an igInfo is also added to the directory's info list. */
-void igDirectory_ConvertObjectsOfType(igDirectory *directory, const char *fromName, const char *toName) {
+void igDirectory_ConvertObjectsOfType(Gap::Core::igDirectory *directory, const char *fromName, const char *toName) {
     igMetaObject *fromMeta;
     igMetaObject *toMeta;
     int count;
@@ -246,14 +246,14 @@ void igDirectory_ConvertObjectsOfType(igDirectory *directory, const char *fromNa
         if (fromMeta != 0) {
             count = directory->_count;
             for (i = 0; i < count; i++) {
-                entry = AsObjectDirEntry(((Gap::Core::igDirectory *)directory)->get(i));
+                entry = AsObjectDirEntry(directory->get(i));
                 if (entry != 0 && ((Gap::Core::igObject *)entry->_ref)->isOfType(fromMeta) != 0) {
                     if (toMeta == 0) return;
-                    igSmartPointer<igObject> source((igObject *)entry->_ref, kRetainReference);
-                    igSmartPointer<igObject> target((igObject *)igMetaObject_CreateInstanceDefault(toMeta), kRetainReference);
+                    igSmartPointer<Gap::Core::igObject> source((Gap::Core::igObject *)entry->_ref, kRetainReference);
+                    igSmartPointer<Gap::Core::igObject> target((Gap::Core::igObject *)igMetaObject_CreateInstanceDefault(toMeta), kRetainReference);
                     {
                         /* drop the reference the creation returned */
-                        igObject *created = target.p;
+                        Gap::Core::igObject *created = target.p;
                         created->release();
                     }
                     fieldCount = igMetaObject_GetFieldCount(fromMeta);
@@ -266,12 +266,12 @@ void igDirectory_ConvertObjectsOfType(igDirectory *directory, const char *fromNa
                              * folds into the branch, and only the explicit xor keeps it (understanding-shapes.md,
                              * "A negated flag ... normalises first") */
                             if (compatible ^ true) continue;
-                            ((Gap::Core::igMetaField *)((int)from))->copyShallow((Gap::Core::igObject *)((int)((char *)target.p + to->_offset - from->_offset)), (Gap::Core::igObject *)((int)source.p));
+                            ((Gap::Core::igMetaField *)((int)from))->copyShallow((Gap::Core::igObject *)((char *)target.p + to->_offset - from->_offset), source.p);
                         }
                     }
-                    igDirectory_ReplaceReference((Gap::Core::igDirectory *)directory, igSmartPointer<igVirtualObject>(source), igSmartPointer<igVirtualObject>(target));
-                    if (((Gap::Core::igObject *)target.p)->isOfType((igMetaObject *)Gap::Core::igInfo::getClassMeta()) != 0) {
-                        ((Gap::Core::igDirectory *)directory)->appendInfo((Gap::Core::igInfo *)target.p);
+                    directory->replaceObjectInstance(source, target);
+                    if (target.p->isOfType(Gap::Core::igInfo::getClassMeta()) != 0) {
+                        directory->appendInfo((Gap::Core::igInfo *)target.p);
                     }
                 }
             }
@@ -279,14 +279,14 @@ void igDirectory_ConvertObjectsOfType(igDirectory *directory, const char *fromNa
     }
 }
 
-void igResource_WrapRootInSceneInfo(int directory) {
+void igResource_WrapRootInSceneInfo(Gap::Core::igDirectory *directory) {
     int nodeMeta, infoMeta;
     void *root;
     igObject *info;
     if (directory != 0) {
         nodeMeta = igObjectSystem_FindMetaByNameDefault((const char *)"igNode");
         if (nodeMeta != 0) {
-            root = ((void *)((Gap::Core::igDirectory *)directory)->findObjectRefByEntryName((char const *)("root")));
+            root = directory->findObjectRefByEntryName("root");
             if (root != 0 && ((Gap::Core::igObject *)root)->isOfType((igMetaObject *)nodeMeta) != 0) {
                 infoMeta = igObjectSystem_FindMetaByNameDefault((const char *)"igSceneInfo");
                 if (infoMeta != 0) {
@@ -307,7 +307,7 @@ void igResource_WrapRootInSceneInfo(int directory) {
                     sceneGraphList = AsObjectList(*(void **)((char *)info + sceneGraphListField->_offset));
                     if (sceneGraphList != 0) ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)sceneGraphList))->appendUnique((Gap::Core::igObject *)root);
                     ((Gap::Core::igObjectRefMetaField *)camerasField)->set((Gap::Core::igObject *)info, (Gap::Core::igObject *)0);
-                    ((Gap::Core::igDirectory *)directory)->appendInfo((Gap::Core::igInfo *)info);
+                    directory->appendInfo((Gap::Core::igInfo *)info);
                     {
                         igObject *u = info;
                         igObject::release(u);
@@ -324,12 +324,12 @@ namespace Core {
 /* With _autoCompatibility, brings directory `name` up to date: converts its igSceneWrapper objects
  * to igSceneInfo, wraps a bare root in one and marks the directory compatible. */
 void igResource::makeCompatible(char const *name) {
-    ::igDirectory *directory;
+    igDirectory *directory;
     if (_autoCompatibility != 0) {
-        directory = (::igDirectory *)getDirectory((const char *)name).p;
+        directory = getDirectory(name).p;
         if (directory != 0) {
-            igDirectory_ConvertObjectsOfType(directory, (const char *)"igSceneWrapper", (const char *)"igSceneInfo");
-            igResource_WrapRootInSceneInfo((int)directory);
+            igDirectory_ConvertObjectsOfType(directory, "igSceneWrapper", "igSceneInfo");
+            igResource_WrapRootInSceneInfo(directory);
             directory->_compatibleState = 1;
         }
     }

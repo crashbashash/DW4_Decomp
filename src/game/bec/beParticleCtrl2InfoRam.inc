@@ -51,7 +51,7 @@ CallbackArray *beParticleCtrl2InfoRam::arkRegisterInternal()
 
 void beParticleCtrl2InfoRam::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_transform", "_particleTimer", "_work" };
     static igMetaField **enumStorage[] = { &k_transform, &k_particleTimer, &k_work };
     static int offsets[] = { 44, 48, 52 };

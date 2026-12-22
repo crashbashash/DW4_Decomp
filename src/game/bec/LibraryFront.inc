@@ -114,11 +114,11 @@ void BecLibrary_RegisterClasses(void) {
     Gap::Bec::beModelCtrlMoveObjectList::arkRegister();
     Gap::Bec::beModelCtrlInfoHitBody::arkRegister();
     Gap::Bec::beModelCtrlInfoAI::arkRegister();
-    beModelCtrlInfoRideOn_EnsureRegistered();
-    beModelCtrlInfoRideOn2_EnsureRegistered();
-    beModelCtrlInfoRideOn3_EnsureRegistered();
-    beModelCtrlInfoRideOn4_EnsureRegistered();
-    beModelCtrlInfoWork_EnsureRegistered();
+    Gap::Bec::beModelCtrlInfoRideOn::arkRegister();
+    Gap::Bec::beModelCtrlInfoRideOn2::arkRegister();
+    Gap::Bec::beModelCtrlInfoRideOn3::arkRegister();
+    Gap::Bec::beModelCtrlInfoRideOn4::arkRegister();
+    Gap::Bec::beModelCtrlInfoWork::arkRegister();
     Gap::Bec::beModelCtrlData::arkRegister();
     Gap::Bec::beModelCtrlDataList::arkRegister();
     Gap::Bec::beModelCtrlLUACALL::arkRegister();
@@ -148,7 +148,7 @@ void BecLibrary_RegisterClasses(void) {
     Gap::Bec::beModelCtrlInfoRamData::arkRegister();
     Gap::Bec::beModelCtrlInfo::arkRegister();
     Gap::Bec::beModelCtrlInfoList::arkRegister();
-    beModelCtrl_EnsureRegistered();
+    Gap::Bec::beModelCtrl::arkRegister();
     Gap::Bec::beMeterCtrlNode::arkRegister();
     Gap::Bec::beMeterCtrlOneData::arkRegister();
     Gap::Bec::beMeterCtrlInfo::arkRegister();
@@ -269,7 +269,7 @@ void BecLibrary_RegisterClasses(void) {
     Gap::Bec::beCameraCtrl::arkRegister();
     Gap::Bec::beBkColorInfo::arkRegister();
     Gap::Bec::beBkColor::arkRegister();
-    beBaseInfoRamTimer_EnsureRegistered();
+    Gap::Bec::beBaseInfoRamTimer::arkRegister();
     Gap::Bec::beBaseInfoRam::arkRegister();
     Gap::Bec::beBaseInfoRamList::arkRegister();
     Gap::Bec::beBaseInfoManager::arkRegister();

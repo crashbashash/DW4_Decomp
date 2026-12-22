@@ -36,7 +36,6 @@
 #include "dw4/game/beTimer.h"
 #include "dw4/game/beWaterPlain.h"
 #include "dw4/game/beWeapon.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
 #include "dw4/game/beMemoryPool.h"

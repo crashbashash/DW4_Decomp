@@ -1,54 +1,49 @@
-igMetaObject *g_beNDMWStatusMainSlot_metaObject;
+namespace Gap {
+namespace Bec {
 
-beNDMWStatusMainSlot *beNDMWStatusMainSlot_Create(int allocator) {
-    beNDMWStatusMainSlot_EnsureRegistered();
-    return (beNDMWStatusMainSlot *)igMetaObject_CreateInstance(g_beNDMWStatusMainSlot_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWStatusMainSlot::_Meta;
 
-void *beNDMWStatusMainSlot_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWStatusMainSlot_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWStatusMainSlot_EnsureRegistered();
-    }
-    return g_beNDMWStatusMainSlot_metaObject;
-}
-
-int beNDMWStatusMainSlot_GetVTable(void) {
-    beNDMWStatusMainSlot obj;
-    int vtable;
-
-    beNDMWStatusCtrlBaseEquip_Construct((beNDMWStatusCtrlBaseEquip *)&obj);
-    *(int **)&obj._vtable = &g_beNDMWStatusMainSlot_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWStatusMainSlot_vtable[0];
-    beNDMWStatusCtrlBaseEquip_Destroy((beNDMWStatusCtrlBaseEquip *)&obj, 0);
-    return vtable;
-}
-
-void beNDMWStatusMainSlot_EnsureRegistered(void)
+beNDMWStatusMainSlot *beNDMWStatusMainSlot::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWStatusMainSlot_Register);
+    arkRegister();
+    return (beNDMWStatusMainSlot *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWStatusMainSlot_Register(void) {
+igMetaObject *beNDMWStatusMainSlot::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWStatusMainSlot::retrieveVTablePointer()
+{
+    beNDMWStatusMainSlot temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWStatusMainSlot::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWStatusMainSlot::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWStatusMainSlot_metaObject,
-        beNDMWStatusCtrlBaseEquip_Register,
-        beNDMWStatusCtrlBaseEquip_GetPublishedMetaObject,
-        beNDMWStatusMainSlot_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beNDMWStatusCtrlBaseEquip::arkRegisterInternal,
+        Gap::Bec::beNDMWStatusCtrlBaseEquip::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWStatusMainSlot",
-        0x7c, /* instance size */
-        beNDMWStatusMainSlot_GetVTable,
+        sizeof(beNDMWStatusMainSlot),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beNDMWStatusMainSlot_GetMetaObjectFunction(void)
-{
-    beNDMWStatusMainSlot_GetMetaObject();
+}
 }
 

@@ -1,107 +1,72 @@
-igMetaObject *g_beNDMWStatusCtrlSendBit_metaObject;
-igMetaField *g_beNDMWStatusCtrlSendBit_editBitMetaField;
-igMetaField *g_beNDMWStatusCtrlSendBit_editMaxMetaField;
-igMetaField *g_beNDMWStatusCtrlSendBit_playerNoListMetaField;
-igMetaField *g_beNDMWStatusCtrlSendBit_receiptMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWStatusCtrlSendBit *beNDMWStatusCtrlSendBit_Create(int allocator) {
-    beNDMWStatusCtrlSendBit_EnsureRegistered();
-    return (beNDMWStatusCtrlSendBit *)igMetaObject_CreateInstance(g_beNDMWStatusCtrlSendBit_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWStatusCtrlSendBit::_Meta;
+igMetaField *beNDMWStatusCtrlSendBit::k_editBit;
+igMetaField *beNDMWStatusCtrlSendBit::k_editMax;
+igMetaField *beNDMWStatusCtrlSendBit::k_playerNoList;
+igMetaField *beNDMWStatusCtrlSendBit::k_receipt;
 
-void *beNDMWStatusCtrlSendBit_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWStatusCtrlSendBit_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWStatusCtrlSendBit_EnsureRegistered();
-    }
-    return g_beNDMWStatusCtrlSendBit_metaObject;
-}
-
-int beNDMWStatusCtrlSendBit_GetVTable(void) {
-    beNDMWStatusCtrlSendBit obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    *(int **)&obj._vtable = &g_beNDMWStatusCtrlSendBit_vtable[0];
-    obj._playerNoList = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWStatusCtrlSendBit_vtable[0];
-    igSmartPointer_igIntList_Destruct((igSmartPointer<igObject> *)&obj._playerNoList, -1);
-    beNDMWWindowCtrl_Destroy((beNDMWWindowCtrl *)&obj, (long long)0);
-    return vtable;
-}
-
-void beNDMWStatusCtrlSendBit_EnsureRegistered(void)
+beNDMWStatusCtrlSendBit *beNDMWStatusCtrlSendBit::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWStatusCtrlSendBit_Register);
+    arkRegister();
+    return (beNDMWStatusCtrlSendBit *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beNDMWStatusCtrlSendBit_callbackList[] = { Gap::Core::igIntList::arkRegister, 0 };
+igMetaObject *beNDMWStatusCtrlSendBit::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWStatusCtrlSendBit_Register(void) {
+void *beNDMWStatusCtrlSendBit::retrieveVTablePointer()
+{
+    beNDMWStatusCtrlSendBit temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWStatusCtrlSendBit::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWStatusCtrlSendBit::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igIntList::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWStatusCtrlSendBit_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
         Gap::Bec::beNDMWWindowCtrl::getClassMeta,
-        beNDMWStatusCtrlSendBit_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWStatusCtrlSendBit",
-        0x64, /* instance size */
-        beNDMWStatusCtrlSendBit_GetVTable,
-        beNDMWStatusCtrlSendBit_InitFields,
-        0, /* extra callback item */
-        g_beNDMWStatusCtrlSendBit_callbackList /* callback list */
+        sizeof(beNDMWStatusCtrlSendBit),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWStatusCtrlSendBit_GetMetaObjectFunction(void)
+void beNDMWStatusCtrlSendBit::arkRegisterInitialize()
 {
-    beNDMWStatusCtrlSendBit_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_editBit", "_editMax", "_playerNoList", "_receipt" };
+    static igMetaField **enumStorage[] = { &k_editBit, &k_editMax, &k_playerNoList, &k_receipt };
+    static int offsets[] = { 84, 88, 92, 96 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWStatusCtrlSendBit_ctorTable[] = {
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWStatusCtrlSendBit_fieldTable[] = {
-    "_editBit",
-    "_editMax",
-    "_playerNoList",
-    "_receipt",
-};
-static igMetaField **g_beNDMWStatusCtrlSendBit_fieldHandles[] = {
-    &g_beNDMWStatusCtrlSendBit_editBitMetaField,
-    &g_beNDMWStatusCtrlSendBit_editMaxMetaField,
-    &g_beNDMWStatusCtrlSendBit_playerNoListMetaField,
-    &g_beNDMWStatusCtrlSendBit_receiptMetaField,
-};
-static int g_beNDMWStatusCtrlSendBit_fieldOffsets[] = {
-    84,
-    88,
-    92,
-    96,
-};
-
-void beNDMWStatusCtrlSendBit_InitFields(void) {
-    int base;
-    void *playerNoList;
-    igMetaObject *meta;
-
-    meta = g_beNDMWStatusCtrlSendBit_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWStatusCtrlSendBit_ctorTable, 4);
-    playerNoList = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)playerNoList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beNDMWStatusCtrlSendBit_fieldTable, g_beNDMWStatusCtrlSendBit_fieldHandles, g_beNDMWStatusCtrlSendBit_fieldOffsets, base);
+}
 }
 

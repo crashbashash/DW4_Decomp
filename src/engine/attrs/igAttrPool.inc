@@ -1,11 +1,3 @@
-/* Inserts object into the sorted list at its place and returns that index. */
-template <class T> static inline int insertObjectSorted(void *list, T *object) {
-    RetainedWord<T> word(object);
-    int index = igObjectList_BinaryInsert((igObjectList *)list, (igObject *const *)&word);
-    List_InsertWords((igDataList *)list, index, 1, &word);
-    return index;
-}
-
 namespace Gap {
 namespace Attrs {
 
@@ -31,7 +23,8 @@ igSmartPointer<igAttr> igAttrPool::getSharedAttr(igSmartPointer<igAttr> attribut
     igSmartPointer<igAttrList> list(0, kRetainReference);
     if (index == -1) {
         list = igAttrList::_instantiateRefFromPool(getMemoryPool());
-        int at = insertObjectSorted((void *)(::igMetaObjectList *)_metaList.p, meta);
+        Gap::Core::igObjectList *metas = (Gap::Core::igObjectList *)(::igMetaObjectList *)_metaList.p;
+        int at = metas->sortedAdd((Gap::Core::igObject *)meta);
         insertHeld((void *)(::igAttrListList *)_attributeList, at, HeldWord((::igObject *)(void *)list.get()));
     } else {
         list = (igAttrList *)(void *)((igAttrListList *)(::igAttrListList *)_attributeList)->get(index);
@@ -43,7 +36,7 @@ igSmartPointer<igAttr> igAttrPool::getSharedAttr(igSmartPointer<igAttr> attribut
             return item;
         }
     }
-    igObjectPointer cloned = igObject_Clone((igObjectDispatchView *)attribute.get(), 0);
+    igSmartPointer<igObject> cloned = attribute->createCopyRef(0);
     igSmartPointer<igAttr> shared = cloned;
     ((igObjectList *)list.get())->append((igObject *)shared.get());
     return shared;

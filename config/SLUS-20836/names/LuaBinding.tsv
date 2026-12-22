@@ -38,7 +38,6 @@
 0x00240360	Hashed_MetaFieldEntry_Iterator_IsValid	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
 0x00240370	Hashed_MetaFieldEntry_Iterator_Next	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
 0x00240390	Hashed_MetaFieldEntry_Iterator_Destruct	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
-0x00240420	igMetaField_GetFieldName	engine	high	kit igMetaField::getFieldName, left out of line here
 0x00240430	Hashed_MetaFieldEntry_Iterator_Get	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
 0x00240440	Hashed_MetaFieldEntry_Iterator_Construct	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
 0x002404b0	Lua_HashVoidString	engine	medium	file function of the binding; named by what it does

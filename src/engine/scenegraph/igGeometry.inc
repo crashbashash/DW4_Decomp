@@ -24,7 +24,7 @@ static inline void setRenderListState(igGeometrySetAttr *geoSet, int flags)
 
 void igGeometry::userRegister() {
     if (k_geoSet == 0) {
-        igSmartPointer<Gap::Core::igObjectRefMetaField> field((Gap::Core::igObjectRefMetaField *)igObjectRefMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
+        igSmartPointer<Gap::Core::igObjectRefMetaField> field((Gap::Core::igObjectRefMetaField *)Gap::Core::igObjectRefMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
         k_geoSet = field;
         {
             igStringRef name("_geoSet");

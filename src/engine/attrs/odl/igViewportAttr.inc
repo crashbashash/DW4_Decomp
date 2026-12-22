@@ -57,7 +57,7 @@ CallbackArray *igViewportAttr::arkRegisterInternal()
 
 void igViewportAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create, igIntMetaField_Create, igIntMetaField_Create, igIntMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
     static const char *names[] = { "_x", "_y", "_w", "_h", "_scissorExt", "_nearZ", "_farZ" };
     static igMetaField **enumStorage[] = { &k_x, &k_y, &k_w, &k_h, &k_scissorExt, &k_nearZ, &k_farZ };
     static int offsets[] = { 12, 16, 20, 24, 28, 32, 36 };

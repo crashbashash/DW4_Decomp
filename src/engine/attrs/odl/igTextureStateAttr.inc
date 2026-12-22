@@ -56,7 +56,7 @@ CallbackArray *igTextureStateAttr::arkRegisterInternal()
 
 void igTextureStateAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_enabled", "_unitID" };
     static igMetaField **enumStorage[] = { &k_enabled, &k_unitID };
     static int offsets[] = { 12, 16 };

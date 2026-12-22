@@ -8,7 +8,6 @@
 #include "dw4/game/beSelectCtrlInfo.h"
 #include "dw4/game/beSelectCtrlInfoWork.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igNamedObject.h"
@@ -17,8 +16,6 @@
 #include <string.h>
 #include "dw4/support/emptyString.h"
 #include "dw4/core/igBoolList.h"
-#pragma push
-#pragma readonly_strings on
 
 /* SELECTCTRL: a cursor over a row of choices drawn by a MODELCTRL model. The update opens the model,
  * moves the cursor with the stick or D-pad, plays the decide or cancel sequence and closes it again;
@@ -57,18 +54,18 @@ enum PadBits {
 #define RELEASE(type, object) { type *released = (type *)(object); if (released != 0) { released->_refCount = (int)released->_refCount - 1; if ((released->_refCount & 0x7FFFFF) == 0) igObject_Destroy(released); } }
 #define PICK_ALLOCATOR(allocator, owner) { allocator = (int)((Gap::Core::igObject *)(owner))->getMemoryPool(); allocator = (g_useOwnerAllocator != 0) ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1); }
 #define INFO_NAME (info->_name ? info->_name : (int)emptyString)
-#define SELECT_MODEL() { int ramNo = ram->_ramNo; beMessenger_SelectReceivers((::beMessenger *)_messenger, "MODELCTRL", (const char *)INFO_NAME, ramNo); }
-#define SEND_MODEL(sequence) { int ramNo = ram->_ramNo; beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", (const char *)INFO_NAME, ramNo, (const char *)sequence); }
-#define SEND_SAVED_SEQUENCE() { int sequence = work->_svSeqName; int ramNo = ram->_ramNo; beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", (const char *)INFO_NAME, ramNo, (const char *)sequence); }
+#define SELECT_MODEL() { int ramNo = ram->_ramNo; ((Gap::Bec::beMessenger *)_messenger)->selectReceivers("MODELCTRL", (const char *)INFO_NAME, ramNo); }
+#define SEND_MODEL(sequence) { int ramNo = ram->_ramNo; ((Gap::Bec::beMessenger *)_messenger)->sendNamed("MODELCTRL", (const char *)INFO_NAME, ramNo, (const char *)sequence); }
+#define SEND_SAVED_SEQUENCE() { int sequence = work->_svSeqName; int ramNo = ram->_ramNo; ((Gap::Bec::beMessenger *)_messenger)->sendNamed("MODELCTRL", (const char *)INFO_NAME, ramNo, (const char *)sequence); }
 /* Asks the model whether it still plays the named sequence; the reply is the first bool. */
 #define ASK_PLAYING(sequence) \
     SELECT_MODEL() \
-    beMessenger_AppendString((::beMessenger *)_messenger, (const char *)sequence); \
-    beMessenger_DispatchSelected((::beMessenger *)_messenger, "ISSEQNAME");
+    ((Gap::Bec::beMessenger *)_messenger)->appendString((const char *)sequence); \
+    ((Gap::Bec::beMessenger *)_messenger)->dispatchSelected("ISSEQNAME");
 #define PLAY_CURSOR_NG() \
-    beMessenger_SelectGroup((::beMessenger *)_messenger, "SOUND"); \
-    beMessenger_AppendString((::beMessenger *)_messenger, "CURSOR_NG"); \
-    beMessenger_DispatchSelected((::beMessenger *)_messenger, "PLAY");
+    ((Gap::Bec::beMessenger *)_messenger)->selectGroup("SOUND"); \
+    ((Gap::Bec::beMessenger *)_messenger)->appendString("CURSOR_NG"); \
+    ((Gap::Bec::beMessenger *)_messenger)->dispatchSelected("PLAY");
 #define ENSURE_STRING_POOL() if (g_stringPool == 0) { \
         value = (int)StringPool_Allocate(0x10); \
         if (value != 0) value = (int)StringPool_Construct((StringPool *)value); \
@@ -96,7 +93,7 @@ enum PadBits {
 /* Replaces the work's decide list with one bool per choice, read from the message. */
 #define READ_DECIDE_LIST(work, count, i, flag, list, slot) { \
         PICK_ALLOCATOR(allocator, this) \
-        BoolListRef decide((::igObject *)igBoolList_Create(allocator)); \
+        BoolListRef decide((::igObject *)Gap::Core::igBoolList::_instantiateFromPool((igMemoryPoolView *)allocator)); \
         held = decide.p; \
         if (held != 0) held->_refCount = (int)held->_refCount + 1; \
         RELEASE(::igObject, (work)->_decideList) \
@@ -104,7 +101,7 @@ enum PadBits {
         i = 0; \
         if (0 < count) { \
             do { \
-                flag = beMessenger_GetBool((::beMessenger *)_messenger, i); \
+                flag = ((Gap::Bec::beMessenger *)_messenger)->getBool(i); \
                 list = (::igBoolList *)decide.p; \
                 slot = list->_count; \
                 if (slot < list->_capacity) { \
@@ -161,7 +158,7 @@ igMetaObject *beSelectCtrl::getInfoMeta()
 
 void beSelectCtrl::onAddRam(beBaseInfoRam *infoArg)
 {
-    beMessenger_RegisterReceiverFromInfo((::beMessenger *)_messenger, (::beBaseInfoRam *)infoArg, "SELECTCTRL");
+    _messenger->registerReceiverFromInfo((beBaseInfoRam *)infoArg, "SELECTCTRL");
 }
 }
 }
@@ -212,7 +209,7 @@ void beSelectCtrl::updateRam(beBaseInfoRam *ramArg) {
     }
     data = (::beSelectCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((igStringMetaField *)igNamedObject::k_name, "ONE");
     work = (::beSelectCtrlInfoWork *)data->_work;
-    pad = bePadManager_GetPadForPlayer((::bePadManager *)_padManager, ram->_ramNo);
+    pad = (::bePadData *)_padManager->getPadForPlayer(ram->_ramNo);
     state = ram->_st0;
     pressed = pad->_trigger;
     stick = pad->_lStk;
@@ -225,14 +222,14 @@ void beSelectCtrl::updateRam(beBaseInfoRam *ramArg) {
             offset[0] = work->_offsetPos[0];
             offset[1] = work->_offsetPos[1];
             offset[2] = work->_offsetPos[2];
-            beMessenger_AppendVec3((::beMessenger *)_messenger, offset);
-            beMessenger_AppendString((::beMessenger *)_messenger, "SQ_OPEN");
-            beMessenger_DispatchSelected((::beMessenger *)_messenger, "GENERATE");
+            _messenger->appendVec3(*(igVec3f *)offset);
+            _messenger->appendString("SQ_OPEN");
+            _messenger->dispatchSelected("GENERATE");
             NEXT_STEP(ram)
             return;
         case 1:
             ASK_PLAYING("SQ_OPEN")
-            if (beMessenger_GetBool((::beMessenger *)_messenger, 0) != 1) {
+            if (_messenger->getBool(0) != 1) {
                 sprintf(slideText, "SQ_LINESL%02d", data->_selectNo);
                 SEND_MODEL(slideText)
                 NEXT_STATE(ram)
@@ -279,7 +276,7 @@ void beSelectCtrl::updateRam(beBaseInfoRam *ramArg) {
                     break;
                 default:
                     ASK_PLAYING(work->_svSeqName)
-                    if (!beMessenger_GetBool((::beMessenger *)_messenger, 0)) ram->_st3 = 0;
+                    if (!_messenger->getBool(0)) ram->_st3 = 0;
                 }
             }
             if (pressed & PAD_CIRCLE) {
@@ -312,7 +309,7 @@ void beSelectCtrl::updateRam(beBaseInfoRam *ramArg) {
             break;
         case 1:
             ASK_PLAYING(work->_svSeqName)
-            if (!beMessenger_GetBool((::beMessenger *)_messenger, 0)) {
+            if (!_messenger->getBool(0)) {
                 NEXT_STATE(ram)
                 return;
             }
@@ -346,7 +343,7 @@ void beSelectCtrl::updateRam(beBaseInfoRam *ramArg) {
             return;
         case 1:
             ASK_PLAYING(work->_svSeqName)
-            if (!beMessenger_GetBool((::beMessenger *)_messenger, 0)) {
+            if (!_messenger->getBool(0)) {
                 NEXT_STATE(ram)
                 return;
             }
@@ -361,7 +358,7 @@ void beSelectCtrl::updateRam(beBaseInfoRam *ramArg) {
             return;
         case 1:
             ASK_PLAYING("SQ_FO2TOP")
-            if (!beMessenger_GetBool((::beMessenger *)_messenger, 0)) {
+            if (!_messenger->getBool(0)) {
                 ENTER_STATE(ram, STATE_SELECT)
                 return;
             }
@@ -399,7 +396,7 @@ int beSelectCtrl::onMessageText(beBaseInfoRam *ramArg, char const *messageArg) {
     }
     data = (::beSelectCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((igStringMetaField *)igNamedObject::k_name, "ONE");
     work = (::beSelectCtrlInfoWork *)data->_work;
-    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beSelectCtrl_GetMessageEnum(), (const char *)message)) {
+    switch (_messenger->resolveEnumValue((igMetaEnum *)(beSelectCtrl_GetMessageEnum()), (const char *)message)) {
     case MESSAGE_GENERATE:
         ram->_isRun = 1;
         ENTER_STATE(ram, STATE_OPEN)
@@ -413,16 +410,16 @@ int beSelectCtrl::onMessageText(beBaseInfoRam *ramArg, char const *messageArg) {
             created = newWork.p;
         }
         data->_selectNo = 0;
-        if (beMessenger_GetIntCount((::beMessenger *)_messenger) != 0) {
-            created->_selectMax = beMessenger_GetInt((::beMessenger *)_messenger, 0);
-            if (beMessenger_GetIntCount((::beMessenger *)_messenger) == 2) {
-                data->_selectNo = beMessenger_GetInt((::beMessenger *)_messenger, 1);
+        if (_messenger->getIntCount() != 0) {
+            created->_selectMax = _messenger->getInt(0);
+            if (_messenger->getIntCount() == 2) {
+                data->_selectNo = _messenger->getInt(1);
             }
         } else {
             created->_selectMax = data->_maxSelect;
         }
-        if (beMessenger_GetVec3Count((::beMessenger *)_messenger) != 0) {
-            igVec3f offset = beMessenger_GetVec3((::beMessenger *)_messenger, 0);
+        if (_messenger->getVec3Count() != 0) {
+            igVec3f offset = _messenger->getVec3(0);
             created->_offsetPos[0] = offset[0];
             created->_offsetPos[1] = offset[1];
             created->_offsetPos[2] = offset[2];
@@ -431,12 +428,12 @@ int beSelectCtrl::onMessageText(beBaseInfoRam *ramArg, char const *messageArg) {
             created->_offsetPos[1] = g_vec3Zero[1];
             created->_offsetPos[2] = g_vec3Zero[2];
         }
-        if (beMessenger_GetStringCount((::beMessenger *)_messenger) != 0) {
-            if (strcmp(beMessenger_GetString((::beMessenger *)_messenger, 0), "NOCANCEL") == 0) {
+        if (_messenger->getStringCount() != 0) {
+            if (strcmp(_messenger->getString(0), "NOCANCEL") == 0) {
                 created->_isCancel = 0;
             }
         }
-        count = beMessenger_GetBoolCount((::beMessenger *)_messenger);
+        count = _messenger->getBoolCount();
         if (count != 0 && count == created->_selectMax) {
             READ_DECIDE_LIST(created, count, i, flag, list, slot)
         }
@@ -444,45 +441,45 @@ int beSelectCtrl::onMessageText(beBaseInfoRam *ramArg, char const *messageArg) {
     case MESSAGE_ISSELECTNOW:
         if (ram->_isRun != 0) {
             if (ram->_st0 == STATE_CLOSE || ram->_st0 == STATE_END) {
-                beMessenger_AppendBool((::beMessenger *)_messenger, 0);
+                _messenger->appendBool(0);
             } else {
-                beMessenger_AppendBool((::beMessenger *)_messenger, 1);
+                _messenger->appendBool(1);
             }
         } else {
-            beMessenger_AppendBool((::beMessenger *)_messenger, 0);
+            _messenger->appendBool(0);
         }
         return 1;
     case MESSAGE_ISEND:
         if (ram->_isRun != 0) {
-            beMessenger_AppendBool((::beMessenger *)_messenger, 0);
+            _messenger->appendBool(0);
         } else {
-            beMessenger_AppendBool((::beMessenger *)_messenger, 1);
+            _messenger->appendBool(1);
         }
         return 1;
     case MESSAGE_GETSELECT:
-        beMessenger_AppendInt((::beMessenger *)_messenger, data->_selectNo);
+        _messenger->appendInt(data->_selectNo);
         return 1;
     case MESSAGE_ISFO2TOP:
         if (ram->_st0 == STATE_SELECT && ram->_st1 == 0) {
-            beMessenger_AppendBool((::beMessenger *)_messenger, 0);
+            _messenger->appendBool(0);
         } else {
-            beMessenger_AppendBool((::beMessenger *)_messenger, 1);
+            _messenger->appendBool(1);
         }
         return 1;
     case MESSAGE_FO2TOP:
         if (ram->_st0 == STATE_SELECT && ram->_st1 == 0) {
             data->_selectNo = 0;
-            if (beMessenger_GetIntCount((::beMessenger *)_messenger) > 0) {
-                work->_selectMax = beMessenger_GetInt((::beMessenger *)_messenger, 0);
-                count = beMessenger_GetBoolCount((::beMessenger *)_messenger);
+            if (_messenger->getIntCount() > 0) {
+                work->_selectMax = _messenger->getInt(0);
+                count = _messenger->getBoolCount();
                 if (count != 0 && count == work->_selectMax) {
                     READ_DECIDE_LIST(work, count, j, flag2, list2, slot2)
                 }
             }
             ENTER_STATE(ram, STATE_FO2TOP)
-            beMessenger_AppendBool((::beMessenger *)_messenger, 1);
+            _messenger->appendBool(1);
         } else {
-            beMessenger_AppendBool((::beMessenger *)_messenger, 0);
+            _messenger->appendBool(0);
         }
         return 1;
     case MESSAGE_REMOVE:
@@ -494,5 +491,3 @@ int beSelectCtrl::onMessageText(beBaseInfoRam *ramArg, char const *messageArg) {
 }
 }
 }
-
-#pragma pop

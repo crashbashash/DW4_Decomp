@@ -55,7 +55,7 @@ CallbackArray *beMatCtrlSearch::arkRegisterInternal()
 
 void beMatCtrlSearch::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_minX", "_maxX", "_matNO", "_parent", "_memberList" };
     static igMetaField **enumStorage[] = { &k_minX, &k_maxX, &k_matNO, &k_parent, &k_memberList };
     static int offsets[] = { 8, 12, 16, 20, 24 };

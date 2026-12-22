@@ -49,7 +49,7 @@ CallbackArray *beLightCtrlInfo::arkRegisterInternal()
 
 void beLightCtrlInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_lightSetList" };
     static igMetaField **enumStorage[] = { &k_lightSetList };
     static int offsets[] = { 28 };

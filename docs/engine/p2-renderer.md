@@ -85,8 +85,9 @@ interrupt context it also clears `p2StoreImagePending` and the packet's flag.
 
 ### The linked-in microcode is what runs
 
-The VU1 programs lie in the executable as one image, `p2VuMicrocode`, from `0x467180` to `0x481c00`; its programs, the
-VU1 data memory they work on and the program list are in [`vu1-microcode.md`](vu1-microcode.md). `p2InitVuPrograms` passes
+The VU1 programs lie in the executable as one image, `p2VuMicrocode`, from `0x467180` to `0x481c00`; the program list
+is in [`vu1-microcode.md`](vu1-microcode.md), what the programs compute and the VU1 data memory they work on in
+[`vu1-programs.md`](vu1-programs.md). `p2InitVuPrograms` passes
 its address to the symbol lookup, so each entry of `p2VuPrograms` holds the address of its program's code there.
 `p2LoadVuProgram` sends that code from where it stands, in pieces of up to 256 pairs, to the next free address of VU1's
 micro memory. Programs marked resident are loaded while the list is read. The 16 KiB of micro memory hold a part of the

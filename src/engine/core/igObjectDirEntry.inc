@@ -64,7 +64,7 @@ igMetaObject *igObject::_Meta;
 
 void igObjectDirEntry::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igStringMetaField_Create, igIntMetaField_Create, igIntMetaField_Create, igIntMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_typeMeta", "_typeMetaName", "_majorVersion", "_minorVersion", "_typeMetaIndex", "_memoryPoolHandle" };
     static igMetaField **enumStorage[] = { &k_typeMeta, &k_typeMetaName, &k_majorVersion, &k_minorVersion, &k_typeMetaIndex, &k_memoryPoolHandle };
     static int offsets[] = { 28, 32, 36, 40, 48, 44 };
@@ -94,7 +94,7 @@ void igObjectDirEntry::arkRegisterInitialize()
     {
         __internalNonRefCountedObjectList *metaFields = (__internalNonRefCountedObjectList *)metaObject->_metaFields;
         int metaIndex = metaFields->find((igObject *)igMetaObject_FindFieldByName(metaObject, "_ref"));
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igObjectRefMetaField_Create(Memory_GetAllocatorBySelector((int)kIGMemoryPoolHandleMetaData));
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)Gap::Core::igObjectRefMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector((int)kIGMemoryPoolHandleMetaData));
         metaField->setBasicProperties("_ref", &k_ref, 24, metaObject);
         metaField->_metaObject = (int)Gap::Core::igObject::getClassMeta();
         metaField->setDefault(0);

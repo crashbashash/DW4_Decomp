@@ -55,7 +55,7 @@ CallbackArray *igNode::arkRegisterInternal()
 
 void igNode::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igIntMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_bound", "_parentList", "_flags", "_handle" };
     static igMetaField **enumStorage[] = { &k_bound, &k_parentList, &k_flags, &k_handle };
     static int offsets[] = { 12, 16, 20, 24 };
@@ -87,9 +87,9 @@ void igNode::arkRegisterInitialize()
 }
 }
 
-/* Retail's out-of-line getClassMeta, named by address only from the game's ParticleTimer registration: it stays the
- * C function it was (as igInfo's getMeta copy), since no unit that takes the inline's address emits it here. */
-igMetaObject *igGeometry_GetPublishedMetaObject(void) {
+/* Retail's out-of-line copy of the inline getClassMeta, here for the game's ParticleTimer, which names its parent's; the
+ * compiler emits none in this library. */
+extern "C" igMetaObject *igGeometry_GetPublishedMetaObject(void) {
     return Gap::Sg::igGeometry::getClassMeta();
 }
 

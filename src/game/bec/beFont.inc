@@ -51,7 +51,7 @@ void beFont::arkRegister()
 
 CallbackArray *beFont::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igAttrSet::arkRegister, Gap::Bec::beFontImageList::arkRegister, Gap::Bec::beFontGeomAttrPairList::arkRegister, Gap::Core::igIntList::arkRegister, Gap::Core::igFloatList::arkRegister, igStringObj_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igAttrSet::arkRegister, Gap::Bec::beFontImageList::arkRegister, Gap::Bec::beFontGeomAttrPairList::arkRegister, Gap::Core::igIntList::arkRegister, Gap::Core::igFloatList::arkRegister, Gap::Core::igStringObj::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -71,7 +71,7 @@ CallbackArray *beFont::arkRegisterInternal()
 
 void beFont::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igStringMetaField_Create, igStringMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_root", "_fonts", "_fontIdx", "_gaPairList", "_lineFeedList", "_alignList", "_convertData", "_condition00", "_condition01", "_history" };
     static igMetaField **enumStorage[] = { &k_root, &k_fonts, &k_fontIdx, &k_gaPairList, &k_lineFeedList, &k_alignList, &k_convertData, &k_condition00, &k_condition01, &k_history };
     static int offsets[] = { 32, 36, 40, 44, 48, 52, 56, 60, 64, 68 };
@@ -105,7 +105,7 @@ void beFont::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_metaObject = (int)igStringObj_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igStringObj::getClassTypeLazy();
         metaField->_construct = 1;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

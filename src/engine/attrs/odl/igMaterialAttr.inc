@@ -47,7 +47,7 @@ CallbackArray *igMaterialAttr::arkRegisterInternal()
 
 void igMaterialAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_shininess", "_diffuse", "_ambient", "_emission", "_specular", "_flags" };
     static igMetaField **enumStorage[] = { &k_shininess, &k_diffuse, &k_ambient, &k_emission, &k_specular, &k_flags };
     static int offsets[] = { 12, 16, 32, 48, 64, 80 };

@@ -56,7 +56,7 @@ CallbackArray *igRadioGroup::arkRegisterInternal()
 
 void igRadioGroup::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, igIntMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_model", "_selectedObserver", "_observerList", "_alwaysSelected", "_lastSelected", "_defaultSelected" };
     static igMetaField **enumStorage[] = { &k_model, &k_selectedObserver, &k_observerList, &k_alwaysSelected, &k_lastSelected, &k_defaultSelected };
     static int offsets[] = { 8, 12, 16, 20, 24, 28 };

@@ -21,7 +21,7 @@ void igViewerStatisticsManager::arkRegister()
 
 CallbackArray *igViewerStatisticsManager::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Viewer::igStatisticsItemList::arkRegister, Gap::Gfx::igVisualContext::arkRegister, Gap::Viewer::igViewerGuiFactory::arkRegister, Gap::Gui::igBoxComponent::arkRegister, igStringObj_EnsureRegistered, Gap::Core::igMetaObjectList::arkRegister, Gap::Core::igMetaFieldList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Viewer::igStatisticsItemList::arkRegister, Gap::Gfx::igVisualContext::arkRegister, Gap::Viewer::igViewerGuiFactory::arkRegister, Gap::Gui::igBoxComponent::arkRegister, Gap::Core::igStringObj::arkRegister, Gap::Core::igMetaObjectList::arkRegister, Gap::Core::igMetaFieldList::arkRegister, 0 };
 
     ViewerLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -41,7 +41,7 @@ CallbackArray *igViewerStatisticsManager::arkRegisterInternal()
 
 void igViewerStatisticsManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
     static const char *names[] = { "_items", "_visualContext", "_guiFactory", "_menu", "_boxComponent", "_string", "_recordStatisticMaximum", "_attrMetaObjects", "_extraSgStatistics", "_attrCount", "_displayListAttrCount", "_textureAttrCount", "_geometryAttrCount", "_geometrySetAttrCount", "_mvmAttrCount" };
     static igMetaField **enumStorage[] = { &k_items, &k_visualContext, &k_guiFactory, &k_menu, &k_boxComponent, &k_string, &k_recordStatisticMaximum, &k_attrMetaObjects, &k_extraSgStatistics, &k_attrCount, &k_displayListAttrCount, &k_textureAttrCount, &k_geometryAttrCount, &k_geometrySetAttrCount, &k_mvmAttrCount };
     static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64 };
@@ -72,7 +72,7 @@ void igViewerStatisticsManager::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->_metaObject = (int)igStringObj_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igStringObj::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {

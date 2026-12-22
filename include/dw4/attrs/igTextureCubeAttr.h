@@ -1,8 +1,6 @@
 #ifndef DW4_IGTEXTURECUBEATTR_H
 #define DW4_IGTEXTURECUBEATTR_H
 
-struct igMetaObject;
-
 /* The six faces of a cube texture, in the order of igTextureCubeAttr's _cubeImage array. */
 enum CubeFaceID {
     FACE_NEG_X,
@@ -17,15 +15,11 @@ enum CubeFaceID {
 extern "C" {
 #endif
 
-
 #ifdef __cplusplus
 }
 
 #include "dw4/support/reflected.h"
 
-static inline igImage *igTextureCubeAttr_GetCubeImage(igTextureCubeAttr *self, CubeFaceID face) {
-    return (igImage *)self->_cubeImage[face];
-}
 #endif
 
 #endif

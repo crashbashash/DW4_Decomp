@@ -3,19 +3,17 @@
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/game/beTargetObj.h"
 #include "dw4/game/beMessenger.h"
+#include "dw4/game/listAppend.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMathConstants.h"
 #include <math.h>
 #include <string.h>
-#pragma push
-#pragma readonly_strings on
 
 
 /* The scene's one target object, and the messenger it asks the actors through. */
 extern "C" {
-beTargetObj *g_targetObj;
-beMessenger *g_targetMessenger;
+Gap::Bec::beTargetObj *g_targetObj;
+Gap::Bec::beMessenger *g_targetMessenger;
 
 /* The last target query: where it was asked from, and what it found. */
 igVec3f g_targetOrigin;
@@ -29,111 +27,63 @@ int g_targetRamNo;
 #define TARGET_HEADING_UNSET -100.0f
 #define TWO_PI 6.2831855f
 
-extern "C" float beTargetObj_GetOriginHeading(beTargetObj *self);
 
 namespace Gap {
 namespace Bec {
 
-void beTargetObj::registerToInsight()
-{
-    ((Gap::Insight::igInsightCore *)_insight)->schedule((Gap::Insight::igInfoManager *)this);
+void beTargetObj::registerToInsight() {
+    _insight->schedule(this);
 }
 
-void beTargetObj::unRegisterFromInsight()
-{
-    ((Gap::Insight::igInsightCore *)_insight)->unschedule((Gap::Insight::igInfoManager *)this);
+void beTargetObj::unRegisterFromInsight() {
+    _insight->unschedule(this);
 }
 
-void beTargetObj::begin()
-{
-    g_targetObj = (::beTargetObj *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(_Meta);
-    g_targetMessenger = (::beMessenger *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::beMessenger::getClassMeta());
+void beTargetObj::begin() {
+    g_targetObj = (beTargetObj *)_insight->getManagerByType(_Meta);
+    g_targetMessenger = (beMessenger *)_insight->getManagerByType(beMessenger::getClassMeta());
 }
 
-void beTargetObj::end()
-{
+void beTargetObj::end() {
 }
 
-bool beTargetObj::appendInfo(igInfo *info)
-{
+bool beTargetObj::appendInfo(igInfo *info) {
     return 0;
 }
 
-void beTargetObj::removeAllInfos()
-{
-    ::igVec3fList *playerPositions;
-    ::igIntList *playerRamNos;
-    ::igVec3fList *enemyPositions;
-
-    ((::igVec3fList *)_playerPosList.p)->_count = 0;
-    playerPositions = (::igVec3fList *)_playerPosList.p;
-    if (!(0 < playerPositions->_count)) {
-        ((Gap::Core::igDataList *)playerPositions)->setCapacity(0, sizeof(igVec3f));
-    }
-    ((::igIntList *)_playerRamNoList.p)->_count = 0;
-    playerRamNos = (::igIntList *)_playerRamNoList.p;
-    if (!(0 < playerRamNos->_count)) {
-        ((Gap::Core::igDataList *)playerRamNos)->setCapacity(0, sizeof(int));
-    }
-    ((::igVec3fList *)_enemyPosList.p)->_count = 0;
-    enemyPositions = (::igVec3fList *)_enemyPosList.p;
-    if (!(0 < enemyPositions->_count)) {
-        ((Gap::Core::igDataList *)enemyPositions)->setCapacity(0, sizeof(igVec3f));
-    }
+void beTargetObj::removeAllInfos() {
+    _playerPosList->removeAll();
+    _playerPosList->setCapacity(0);
+    _playerRamNoList->removeAll();
+    _playerRamNoList->setCapacity(0);
+    _enemyPosList->removeAll();
+    _enemyPosList->setCapacity(0);
 }
 
-void beTargetObj::update()
-{
-    ((::igVec3fList *)_playerPosList.p)->_count = 0;
-    ((::igIntList *)_playerRamNoList.p)->_count = 0;
-    ((::igVec3fList *)_enemyPosList.p)->_count = 0;
-}
-}
+void beTargetObj::update() {
+    _playerPosList->removeAll();
+    _playerRamNoList->removeAll();
+    _enemyPosList->removeAll();
 }
 
 /* Sends `message` to the actor group and appends the translation of every matrix the actors answer
  * with to `positions`, and each actor's RAM number to `ramNos` when given. */
-extern "C" void beTargetObj_GatherPositions(beTargetObj *self, igVec3fList *positions, igIntList *ramNos,
-                                            char *group, char *message)
-{
-    const igIntList *ramNosView = ramNos;
-    float position[3];
-    float matrix[16];
-    int count, i, n, ramNo;
-    igVec3f *slot;
-
-    beMessenger_SendGroup(g_targetMessenger, group, message);
-    count = beMessenger_GetMatrixCount(g_targetMessenger);
-    for (i = 0; i < count; i++) {
-        beMessenger_GetMatrix(matrix, g_targetMessenger, i);
-        igMatrix44f_GetTranslation(matrix, position);
-        n = positions->_count;
-        if (n < positions->_capacity) {
-            positions->_count = n + 1;
-        } else {
-            ((Gap::Core::igDataList *)positions)->resizeAndSetCount(n + 1, sizeof(igVec3f));
-        }
-        slot = &((igVec3f *)positions->_data)[n];
-        slot->vec[0] = position[0];
-        slot->vec[1] = position[1];
-        slot->vec[2] = position[2];
+void beTargetObj::gatherPositions(igVec3fList *positions, igIntList *ramNos, char *group, char *message) {
+    g_targetMessenger->sendGroup(group, message);
+    int count = g_targetMessenger->getMatrixCount();
+    for (int i = 0; i < count; i++) {
+        igVec3f position;
+        igMatrix44f matrix = g_targetMessenger->getMatrix(i);
+        igMatrix44f_GetTranslation(matrix.m, position.vec);
+        appendTo(positions, position);
         if (ramNos != 0) {
-            ramNo = beMessenger_GetInt(g_targetMessenger, i);
-            n = ramNosView->_count;
-            if (n < ramNos->_capacity) {
-                ramNos->_count = ramNos->_count + 1;
-            } else {
-                ((Gap::Core::igDataList *)ramNos)->resizeAndSetCount(n + 1, sizeof(int));
-            }
-            ((int *)ramNos->_data)[n] = ramNo;
+            ramNos->append(g_targetMessenger->getInt(i));
         }
     }
 }
 
 /* The candidate closest to `from`. */
-extern "C" void beTargetObj_FindNearest(beTargetObj *self, igVec3fList *positions, igIntList *ramNos,
-                                        igVec3f *from, igVec3f *outPosition, float *outDistanceSq,
-                                        int *outRamNo)
+void beTargetObj::findNearest(igVec3fList *positions, igIntList *ramNos, igVec3f *from, igVec3f *outPosition, float *outDistanceSq, int *outRamNo)
 {
     int ramNo;
     int count;
@@ -143,7 +93,7 @@ extern "C" void beTargetObj_FindNearest(beTargetObj *self, igVec3fList *position
     ramNo = 0;
     count = positions->_count;
     for (i = 0; i < count; i++) {
-        igVec3f *p = &((igVec3f *)positions->_data)[i];
+        const igVec3f *p = &positions->getArray()[i];
         px = p->vec[0];
         py = p->vec[1];
         pz = p->vec[2];
@@ -156,7 +106,7 @@ extern "C" void beTargetObj_FindNearest(beTargetObj *self, igVec3fList *position
             bestX = px;
             bestY = py;
             bestZ = pz;
-            if (ramNos) ramNo = ((int *)ramNos->_data)[i];
+            if (ramNos) ramNo = ramNos->get(i);
         }
     }
     outPosition->vec[0] = bestX;
@@ -167,19 +117,17 @@ extern "C" void beTargetObj_FindNearest(beTargetObj *self, igVec3fList *position
 }
 
 /* The candidate whose bearing from `from` lies closest to the origin's heading. */
-extern "C" void beTargetObj_FindFacing(beTargetObj *self, igVec3fList *positions, igIntList *ramNos,
-                                       igVec3f *from, igVec3f *outPosition, float *outDistanceSq,
-                                       int *outRamNo)
+void beTargetObj::findFacing(igVec3fList *positions, igIntList *ramNos, igVec3f *from, igVec3f *outPosition, float *outDistanceSq, int *outRamNo)
 {
     int ramNo;
     int count;
     int i;
     float heading, best, px, py, pz, bestX, bestY, bestZ, turn, dx, dy, dz;
 
-    heading = beTargetObj_GetOriginHeading(self);
+    heading = getOriginHeading();
     count = positions->_count;
     for (i = 0; i < count; i++) {
-        igVec3f *p = &((igVec3f *)positions->_data)[i];
+        const igVec3f *p = &positions->getArray()[i];
         px = p->vec[0];
         py = p->vec[1];
         pz = p->vec[2];
@@ -191,7 +139,7 @@ extern "C" void beTargetObj_FindFacing(beTargetObj *self, igVec3fList *positions
             bestX = px;
             bestY = py;
             bestZ = pz;
-            ramNo = ((int *)ramNos->_data)[i];  /* the original has no null test: enemies come without a list */
+            ramNo = ramNos->get(i);  /* the original has no null test: enemies come without a list */
         }
     }
     outPosition->vec[0] = bestX;
@@ -205,21 +153,21 @@ extern "C" void beTargetObj_FindFacing(beTargetObj *self, igVec3fList *positions
 }
 
 /* The mean position of the players, gathering them first if none are held. */
-extern "C" int beTargetObj_GetPlayerCentre(float *out)
+int beTargetObj::getPlayerCentre(float *out)
 {
     int count, i;
 
-    if (((igVec3fList *)g_targetObj->_playerPosList)->_count == 0) {
-        beTargetObj_GatherPositions(g_targetObj, (igVec3fList *)g_targetObj->_playerPosList,
-                                    (igIntList *)g_targetObj->_playerRamNoList, "PLAYER", "GETMATRIX");
-        if (((igVec3fList *)g_targetObj->_playerPosList)->_count == 0) return 0;
+    if (g_targetObj->_playerPosList->_count == 0) {
+        g_targetObj->gatherPositions(g_targetObj->_playerPosList,
+                                    g_targetObj->_playerRamNoList, "PLAYER", "GETMATRIX");
+        if (g_targetObj->_playerPosList->_count == 0) return 0;
     }
     out[0] = g_vec3Zero[0];
     out[1] = g_vec3Zero[1];
     out[2] = g_vec3Zero[2];
-    count = ((igVec3fList *)g_targetObj->_playerPosList)->_count;
+    count = g_targetObj->_playerPosList->_count;
     for (i = 0; i < count; i++) {
-        igVec3f *p = &((igVec3f *)((igVec3fList *)g_targetObj->_playerPosList)->_data)[i];
+        const igVec3f *p = &g_targetObj->_playerPosList->getArray()[i];
         out[0] += p->vec[0];
         out[1] += p->vec[1];
         out[2] += p->vec[2];
@@ -247,15 +195,15 @@ extern "C" int beTargetObj_GetPlayerCentre(float *out)
     return 1;
 }
 
-extern "C" unsigned char beTargetObj_TargetPlayer(beTargetObj *self, float *from, int nearest)
+unsigned char beTargetObj::targetPlayer(float *from, int nearest)
 {
     float nearFrom[3];
     float facingFrom[3];
 
-    if (((igVec3fList *)self->_playerPosList)->_count == 0) {
-        beTargetObj_GatherPositions(self, (igVec3fList *)self->_playerPosList,
-                                    (igIntList *)self->_playerRamNoList, "PLAYER", "GETMATRIX");
-        if (((igVec3fList *)self->_playerPosList)->_count == 0) {
+    if (_playerPosList->_count == 0) {
+        gatherPositions(_playerPosList,
+                                    _playerRamNoList, "PLAYER", "GETMATRIX");
+        if (_playerPosList->_count == 0) {
             return 0;
         }
     }
@@ -263,27 +211,27 @@ extern "C" unsigned char beTargetObj_TargetPlayer(beTargetObj *self, float *from
         nearFrom[0] = from[0];
         nearFrom[1] = from[1];
         nearFrom[2] = from[2];
-        beTargetObj_FindNearest(self, (igVec3fList *)self->_playerPosList, (igIntList *)self->_playerRamNoList,
+        findNearest(_playerPosList, _playerRamNoList,
                                 (igVec3f *)nearFrom, &g_targetPosition, &g_targetDistanceSq, &g_targetRamNo);
     } else {
         facingFrom[0] = from[0];
         facingFrom[1] = from[1];
         facingFrom[2] = from[2];
-        beTargetObj_FindFacing(self, (igVec3fList *)self->_playerPosList, (igIntList *)self->_playerRamNoList,
+        findFacing(_playerPosList, _playerRamNoList,
                                (igVec3f *)facingFrom, &g_targetPosition, &g_targetDistanceSq, &g_targetRamNo);
     }
     return 1;
 }
 
-extern "C" unsigned char beTargetObj_TargetEnemy(beTargetObj *self, float *from, int nearest)
+unsigned char beTargetObj::targetEnemy(float *from, int nearest)
 {
     float nearFrom[4];
     float facingFrom[4];
 
-    if (((igVec3fList *)self->_enemyPosList)->_count == 0) {
-        beTargetObj_GatherPositions(self, (igVec3fList *)self->_enemyPosList, (igIntList *)0, "ENEMY",
+    if (_enemyPosList->_count == 0) {
+        gatherPositions(_enemyPosList, (igIntList *)0, "ENEMY",
                                     "GETMATRIX_ACTIVE");
-        if (((igVec3fList *)self->_enemyPosList)->_count == 0) {
+        if (_enemyPosList->_count == 0) {
             return 0;
         }
     }
@@ -291,13 +239,13 @@ extern "C" unsigned char beTargetObj_TargetEnemy(beTargetObj *self, float *from,
         nearFrom[0] = from[0];
         nearFrom[1] = from[1];
         nearFrom[2] = from[2];
-        beTargetObj_FindNearest(self, (igVec3fList *)self->_enemyPosList, (igIntList *)0, (igVec3f *)nearFrom,
+        findNearest(_enemyPosList, (igIntList *)0, (igVec3f *)nearFrom,
                                 &g_targetPosition, &g_targetDistanceSq, &g_targetRamNo);
     } else {
         facingFrom[0] = from[0];
         facingFrom[1] = from[1];
         facingFrom[2] = from[2];
-        beTargetObj_FindFacing(self, (igVec3fList *)self->_enemyPosList, (igIntList *)0, (igVec3f *)facingFrom,
+        findFacing(_enemyPosList, (igIntList *)0, (igVec3f *)facingFrom,
                                &g_targetPosition, &g_targetDistanceSq, &g_targetRamNo);
     }
     return 1;
@@ -305,7 +253,7 @@ extern "C" unsigned char beTargetObj_TargetEnemy(beTargetObj *self, float *from,
 
 /* Targets a member of `group` ("PLAYER" or "ENEMY") as seen from `matrix`: the nearest one when
  * `mode` is "NEAR", otherwise the one most nearly ahead. */
-extern "C" unsigned char beTargetObj_SelectTarget(float *matrix, const char *group, const char *mode)
+unsigned char beTargetObj::selectTarget(float *matrix, const char *group, const char *mode)
 {
     igVec3f origin;
     igVec3f playerFrom;
@@ -323,19 +271,19 @@ extern "C" unsigned char beTargetObj_SelectTarget(float *matrix, const char *gro
         playerFrom[0] = origin[0];
         playerFrom[1] = origin[1];
         playerFrom[2] = origin[2];
-        return beTargetObj_TargetPlayer(g_targetObj, (float *)&playerFrom, nearest);
+        return g_targetObj->targetPlayer((float *)&playerFrom, nearest);
     }
     if (strcmp(group, "ENEMY") == 0) {
         enemyFrom[0] = origin[0];
         enemyFrom[1] = origin[1];
         enemyFrom[2] = origin[2];
-        return beTargetObj_TargetEnemy(g_targetObj, (float *)&enemyFrom, nearest);
+        return g_targetObj->targetEnemy((float *)&enemyFrom, nearest);
     }
     return 0;
 }
 
 /* Makes `position` the target as seen from `matrix`, with no RAM number. */
-extern "C" unsigned char beTargetObj_SetTarget(float *matrix, float *position)
+unsigned char beTargetObj::setTarget(float *matrix, float *position)
 {
     float origin[3];
     float dx, dy, dz;
@@ -357,13 +305,13 @@ extern "C" unsigned char beTargetObj_SetTarget(float *matrix, float *position)
     return 1;
 }
 
-extern "C" igVec3f *beTargetObj_GetOrigin(void)
+igVec3f *beTargetObj::getOrigin()
 {
     return &g_targetOrigin;
 }
 
 /* The yaw of the origin matrix's forward axis, worked out on first use after each query. */
-extern "C" float beTargetObj_GetOriginHeading(beTargetObj *self)
+float beTargetObj::getOriginHeading()
 {
     float forward[4];
 
@@ -374,30 +322,25 @@ extern "C" float beTargetObj_GetOriginHeading(beTargetObj *self)
     return g_targetOriginHeading;
 }
 
-extern "C" igVec3f *beTargetObj_GetTargetPosition(void)
+igVec3f *beTargetObj::getTargetPosition()
 {
     return &g_targetPosition;
 }
 
-extern "C" float beTargetObj_GetTargetDistanceSq(void)
+float beTargetObj::getTargetDistanceSq()
 {
     return g_targetDistanceSq;
 }
 
 /* The target's bearing from the origin, plus `offset`. */
-extern "C" float beTargetObj_GetTargetBearing(float offset)
+float beTargetObj::getTargetBearing(float offset)
 {
     return offset + atan2f(g_targetPosition[0] - g_targetOrigin[0], g_targetPosition[2] - g_targetOrigin[2]);
 }
 
-extern "C" int beTargetObj_GetTargetRamNo(void)
+int beTargetObj::getTargetRamNo()
 {
     return g_targetRamNo;
 }
-
-extern "C" igMetaObject *beTargetObj_GetMeta(void)
-{
-    return Gap::Bec::beTargetObj::getClassMeta();
 }
-
-#pragma pop
+}

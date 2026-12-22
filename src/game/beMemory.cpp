@@ -1,7 +1,6 @@
 #include "dw4/game/beMemory.h"
 #include "dw4/support/reflected.h"
 
-extern "C" igMetaObject *beMemory_GetMeta(void);
 
 namespace Gap {
 namespace Bec {
@@ -41,9 +40,4 @@ void beMemory::update()
 {
 }
 }
-}
-
-igMetaObject *beMemory_GetMeta(void)
-{
-    return Gap::Bec::beMemory::getClassMeta();
 }

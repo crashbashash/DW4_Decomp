@@ -66,7 +66,7 @@ CallbackArray *beHitLandModel::arkRegisterInternal()
 
 void beHitLandModel::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool };
     static const char *names[] = { "_order", "_hitTraversal", "_probe", "_isHitWall", "_mat90" };
     static igMetaField **enumStorage[] = { &k_order, &k_hitTraversal, &k_probe, &k_isHitWall, &k_mat90 };
     static int offsets[] = { 32, 36, 40, 44, 48 };

@@ -150,35 +150,35 @@
   "total": 3472700
  },
  "data_bytes": {
-  "alignment": 203508,
-  "alignment_pct": 15.66,
-  "identified": 1295472,
-  "kind_mismatch": 327,
+  "alignment": 205104,
+  "alignment_pct": 15.78,
+  "identified": 1295596,
+  "kind_mismatch": 307,
   "kinds": {
-   "?": 4308,
-   "align": 203508,
+   "?": 4184,
+   "align": 205104,
    "code": 3472700,
    "exc": 0,
    "handle": 0,
    "jtbl": 0,
    "literal": 0,
-   "named": 3355,
-   "pad": 9395,
+   "named": 3323,
+   "pad": 7973,
    "ptr": 0,
-   "ref": 2652,
+   "ref": 2276,
    "region": 109312,
-   "source": 917359,
-   "str": 12499,
-   "table": 7332,
-   "vtable": 30060
+   "source": 924249,
+   "str": 11299,
+   "table": 7092,
+   "vtable": 24968
   },
-  "matched": 917359,
-  "matched_pct": 70.58,
-  "owned": 1120867,
-  "owned_pct": 86.24,
-  "pct": 99.67,
-  "start_only": 6007,
-  "start_only_pct": 0.46,
+  "matched": 924249,
+  "matched_pct": 71.11,
+  "owned": 1129353,
+  "owned_pct": 86.89,
+  "pct": 99.68,
+  "start_only": 5599,
+  "start_only_pct": 0.43,
   "total": 1299780
  },
  "debt": {
@@ -193,7 +193,7 @@
    },
    "boilerplate.functions": {
     "reason": null,
-    "value": 787
+    "value": 123
    },
    "code_only.bytes": {
     "reason": null,
@@ -277,11 +277,11 @@
    },
    "free_methods.bytes": {
     "reason": null,
-    "value": 844020
+    "value": 195308
    },
    "free_methods.functions": {
     "reason": null,
-    "value": 2551
+    "value": 590
    },
    "fun_dat_refs": {
     "reason": null,
@@ -309,7 +309,11 @@
    },
    "link.retail_data.bytes": {
     "reason": null,
-    "value": 169566
+    "value": 161178
+   },
+   "link.undefined_zeroed.bytes": {
+    "reason": null,
+    "value": 8612
    },
    "m2c_idiom.units": {
     "reason": null,
@@ -317,7 +321,7 @@
    },
    "matching_constructs": {
     "reason": null,
-    "value": 281
+    "value": 228
    },
    "members.offset_named": {
     "reason": null,
@@ -361,7 +365,7 @@
    },
    "reflected.untyped_refs": {
     "reason": null,
-    "value": 2883
+    "value": 2776
    },
    "strings.externs": {
     "reason": null,
@@ -397,25 +401,25 @@
    },
    "vfunc_slots.functions": {
     "reason": null,
-    "value": 15
+    "value": 14
    },
    "views.local": {
     "reason": null,
-    "value": 72
+    "value": 27
    },
    "virtual_views.slots": {
     "reason": null,
-    "value": 689
+    "value": 232
    },
    "virtual_views.types": {
     "reason": null,
-    "value": 30
+    "value": 15
    }
   },
   "counters": {
    "asm_body.bytes": 0,
    "asm_body.functions": 0,
-   "boilerplate.functions": 787,
+   "boilerplate.functions": 123,
    "code_only.bytes": 0,
    "code_only.differ.bytes": 0,
    "code_only.differ.functions": 0,
@@ -436,17 +440,18 @@
    "decl.varargs": 0,
    "foreign_profile.bytes": 0,
    "foreign_profile.functions": 0,
-   "free_methods.bytes": 844020,
-   "free_methods.functions": 2551,
+   "free_methods.bytes": 195308,
+   "free_methods.functions": 590,
    "fun_dat_refs": 0,
    "inline_asm.other": 0,
    "inventory.unsymbolised_bytes": 0,
    "inventory_gap.bytes": 0,
    "inventory_gap.functions": 0,
    "layout.tail_fragments": 116,
-   "link.retail_data.bytes": 169566,
+   "link.retail_data.bytes": 161178,
+   "link.undefined_zeroed.bytes": 8612,
    "m2c_idiom.units": 0,
-   "matching_constructs": 281,
+   "matching_constructs": 228,
    "members.offset_named": 32,
    "mismatch.bytes": 0,
    "mismatch.functions": 0,
@@ -457,7 +462,7 @@
    "profile_split.bytes": 0,
    "profile_split.units": 0,
    "raw_casts.reflected": 0,
-   "reflected.untyped_refs": 2883,
+   "reflected.untyped_refs": 2776,
    "strings.externs": 35,
    "struct.a": 0,
    "struct.b": 0,
@@ -466,10 +471,10 @@
    "unapproved.functions": 0,
    "unmatched.bytes": 0,
    "unmatched.functions": 0,
-   "vfunc_slots.functions": 15,
-   "views.local": 72,
-   "virtual_views.slots": 689,
-   "virtual_views.types": 30
+   "vfunc_slots.functions": 14,
+   "views.local": 27,
+   "virtual_views.slots": 232,
+   "virtual_views.types": 15
   }
  },
  "functions": {
@@ -477,8 +482,8 @@
   "fully_verified": 20411,
   "matched": 20411,
   "named": 20564,
-  "named_semantic": 16714,
-  "named_semantic_matched": 16549,
+  "named_semantic": 16715,
+  "named_semantic_matched": 16550,
   "total": 20576
  },
  "kernel_patches": {
@@ -539,24 +544,25 @@
   }
  ],
  "link": {
-  "alignment_bytes": 180422,
-  "alignment_pct": 3.97,
+  "alignment_bytes": 182020,
+  "alignment_pct": 4.01,
   "asm_bytes": 0,
-  "data_bytes": 718496,
+  "data_bytes": 725286,
   "from_asm_body_bytes": 0,
   "from_asm_body_pct": 0.0,
   "from_asm_body_units": 0,
   "from_assembly_bytes": 8288,
   "from_assembly_units": 165,
-  "from_c_bytes": 4182908,
-  "from_c_pct": 92.11,
+  "from_c_bytes": 4189698,
+  "from_c_pct": 92.26,
   "from_c_units": 20411,
   "image_bytes": 4772480,
   "jtbl_asm_body_bytes": 0,
   "jtbl_bytes": 16824,
-  "linked_pct": 96.08,
-  "retail_data_bytes": 169566,
+  "linked_pct": 96.27,
+  "retail_data_bytes": 161178,
   "section_bytes": 4541184,
+  "undefined_zeroed_bytes": 8612,
   "vu1_microcode_bytes": 109280
  },
  "median_size": {
@@ -577,10 +583,10 @@
   "vtables": 478
  },
  "readable": {
-  "bytes": 3468028,
+  "bytes": 3464032,
   "failing": {
    "addresses": {
-    "bytes": 1496,
+    "bytes": 1460,
     "functions": 16
    },
    "declarations": {
@@ -588,23 +594,23 @@
     "functions": 0
    },
    "fields": {
-    "bytes": 1292,
-    "functions": 7
+    "bytes": 5400,
+    "functions": 8
    },
    "idioms": {
-    "bytes": 660,
-    "functions": 1
+    "bytes": 736,
+    "functions": 2
    },
    "name": {
-    "bytes": 792,
-    "functions": 27
+    "bytes": 680,
+    "functions": 26
    },
    "placed": {
     "bytes": 0,
     "functions": 0
    },
    "references": {
-    "bytes": 1016,
+    "bytes": 980,
     "functions": 4
    },
    "types": {
@@ -612,8 +618,8 @@
     "functions": 0
    },
    "virtuals": {
-    "bytes": 2392,
-    "functions": 7
+    "bytes": 2468,
+    "functions": 8
    }
   },
   "functions": 20536,
@@ -751,11 +757,11 @@
  ],
  "typed": {
   "error": null,
-  "offset_casts": 1493,
-  "pct": 52.86,
-  "recovered": 38777,
-  "synthetic": 1359,
-  "total": 73363,
+  "offset_casts": 1342,
+  "pct": 50.08,
+  "recovered": 38453,
+  "synthetic": 1282,
+  "total": 76787,
   "typeable": 0,
   "typeable_pct": 0.0
  }

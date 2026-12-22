@@ -73,6 +73,11 @@ extern Gap::Attrs::igAttr *g_bumpMapPass3Attr;
 extern Gap::Attrs::igAttr *g_bumpMapPass4Attr;
 extern Gap::Attrs::igAttr *g_bumpMapPass5Attr;
 
-extern "C" int igBumpMapShader_TraverseGeometry(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igGeometry *geometry);
+namespace Gap {
+namespace Sg {
+
+IG_TRAVERSAL_RETURN igBumpMapTraverseGeometry(igTraversal *traversal, igObject *object);
+}
+}
 
 #endif

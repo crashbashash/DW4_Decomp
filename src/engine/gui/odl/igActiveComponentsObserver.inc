@@ -51,7 +51,7 @@ CallbackArray *igActiveComponentsObserver::arkRegisterInternal()
 
 void igActiveComponentsObserver::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_oldComponentUnderMouse", "_oldFocusedComponent", "_oldPushedComponent" };
     static igMetaField **enumStorage[] = { &k_oldComponentUnderMouse, &k_oldFocusedComponent, &k_oldPushedComponent };
     static int offsets[] = { 12, 16, 20 };

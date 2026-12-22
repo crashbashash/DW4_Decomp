@@ -65,7 +65,7 @@ CallbackArray *igGeometryAttr1_5::arkRegisterInternal()
 
 void igGeometryAttr1_5::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_stripLengths" };
     static igMetaField **enumStorage[] = { &k_stripLengths };
     static int offsets[] = { 48 };

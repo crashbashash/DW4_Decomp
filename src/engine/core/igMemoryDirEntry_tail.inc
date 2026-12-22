@@ -97,7 +97,7 @@ void igMemoryDirEntry::writeMemorySpecial(igIGBFile *file) {
 }
 
 /* igMemoryDirEntry slot 39: tally this memory block into the igIGBFile that is sizing its buffers.
- * Called once per directory entry by the file's sizing pass (igIGBFile_ComputeBufferSizes, which zeroes the four
+ * Called once per directory entry by the file's sizing pass (igIGBFile::writeComputeBufferSizes, which zeroes the four
  * counters first): the block count goes up by one and the memory buffer size by the block's
  * _memSize rounded up to a multiple of four, the same rounding the pool layout uses. */
 

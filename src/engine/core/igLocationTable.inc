@@ -1,134 +1,91 @@
-igMetaObject *g_igLocationTable_metaObject;
-igMetaField *g_igLocationTable_capacityMetaField;
-igMetaField *g_igLocationTable_hashCapacityMetaField;
-igMetaField *g_igLocationTable_locationsMetaField;
-igMetaField *g_igLocationTable_hashIndexMetaField;
-igMetaField *g_igLocationTable_symbolNamesMetaField;
-igMetaField *g_igLocationTable_sourceFileNamesMetaField;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igLocationTable_GetOrCreateMetaObject(void) {
-    if (g_igLocationTable_metaObject == 0) {
-        g_igLocationTable_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igLocationTable_metaObject;
-}
+igMetaObject *igLocationTable::_Meta;
+igMetaField *igLocationTable::k_capacity;
+igMetaField *igLocationTable::k_hashCapacity;
+igMetaField *igLocationTable::k_locations;
+igMetaField *igLocationTable::k_hashIndex;
+igMetaField *igLocationTable::k_symbolNames;
+igMetaField *igLocationTable::k_sourceFileNames;
 
-igMetaObject *igLocationTable_GetMetaObject(void)
+igMetaObject *igLocationTable::getClassTypeLazy()
 {
-    igMetaObject *g = g_igLocationTable_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igLocationTable_EnsureRegistered();
-    return g_igLocationTable_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igLocationTable_GetVTable(void) {
-    igLocationTable o;
-    int *p18;
-    int *p17;
-    int *p16;
-    int r;
-    igObject_InitHeader((igObject *)&o);
-    o._vtable = (int)&g_igLocationTable_vtable[0];
-    p16 = &o._locations;
-    *p16 = 0;
-    p17 = &o._hashIndex;
-    *p17 = 0;
-    p18 = &o._symbolNames;
-    *p18 = 0;
-    o._sourceFileNames = 0;
-    r = *(int *)((char *)&o + g_objectSystem->vtableProbeOffset);
-    o._vtable = (int)&g_igLocationTable_vtable[0];
-    igSmartPointer_igStringTable_Destruct((igSmartPointer<igObject> *)&o._sourceFileNames, -1);
-    igSmartPointer_igStringTable_Destruct((igSmartPointer<igObject> *)p18, -1);
-    igSmartPointer_igIntListNoClean_Destruct((void **)p17, -1);
-    igSmartPointer_igUnsignedIntListNoClean_Destruct((igSmartPointer<igObject> *)p16, -1);
-    return r;
-}
-
-void igLocationTable_EnsureRegistered(void)
+igMetaObject *igLocationTable::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igLocationTable_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igLocationTable_callbackList[] = { Gap::Core::igUnsignedIntListNoClean::arkRegister, Gap::Core::igIntListNoClean::arkRegister, igStringTable_EnsureRegistered, 0 };
+void *igLocationTable::retrieveVTablePointer()
+{
+    igLocationTable temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igLocationTable_Register(void) {
+void igLocationTable::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igLocationTable::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igUnsignedIntListNoClean::arkRegister, Gap::Core::igIntListNoClean::arkRegister, Gap::Core::igStringTable::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igLocationTable_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igLocationTable_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igLocationTable",
-        0x20,
-        igLocationTable_GetVTable,
-        igLocationTable_InitFields,
+        sizeof(igLocationTable),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
-        g_igLocationTable_callbackList
+        regFunctions
     );
 }
 
-void igLocationTable_GetMetaObjectFunction(void) {
-    igLocationTable_GetMetaObject();
+void igLocationTable::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_capacity", "_hashCapacity", "_locations", "_hashIndex", "_symbolNames", "_sourceFileNames" };
+    static igMetaField **enumStorage[] = { &k_capacity, &k_hashCapacity, &k_locations, &k_hashIndex, &k_symbolNames, &k_sourceFileNames };
+    static int offsets[] = { 8, 12, 16, 20, 24, 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 6);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Core::igUnsignedIntListNoClean::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Core::igIntListNoClean::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->_metaObject = (int)Gap::Core::igStringTable::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->_metaObject = (int)Gap::Core::igStringTable::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igLocationTable_ctorTable[] = {
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-};
-static const char *g_igLocationTable_fieldTable[] = {
-    "_capacity",
-    "_hashCapacity",
-    "_locations",
-    "_hashIndex",
-    "_symbolNames",
-    "_sourceFileNames",
-};
-static igMetaField **g_igLocationTable_fieldDescriptors[] = {
-    &g_igLocationTable_capacityMetaField,
-    &g_igLocationTable_hashCapacityMetaField,
-    &g_igLocationTable_locationsMetaField,
-    &g_igLocationTable_hashIndexMetaField,
-    &g_igLocationTable_symbolNamesMetaField,
-    &g_igLocationTable_sourceFileNamesMetaField,
-};
-static int g_igLocationTable_fieldOffsets[] = {
-    8,
-    12,
-    16,
-    20,
-    24,
-    28,
-};
-
-void igLocationTable_InitFields(void) {
-    int base;
-    void *locationsField;
-    void *hashIndexField;
-    void *symbolNamesField;
-    void *sourceFileNamesField;
-    void *meta;
-
-    meta = (void *)g_igLocationTable_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igLocationTable_ctorTable, 6);
-    locationsField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 2)));
-    ((igObjectRefMetaField *)locationsField)->_metaObject = (int)Gap::Core::igUnsignedIntListNoClean::getClassTypeLazy();
-    ((igRefMetaField *)locationsField)->_construct = 1;
-    hashIndexField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 3)));
-    ((igObjectRefMetaField *)hashIndexField)->_metaObject = (int)Gap::Core::igIntListNoClean::getClassTypeLazy();
-    ((igRefMetaField *)hashIndexField)->_construct = 1;
-    symbolNamesField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 4)));
-    ((igObjectRefMetaField *)symbolNamesField)->_metaObject = (int)igStringTable_GetOrCreateMetaObject();
-    ((igRefMetaField *)symbolNamesField)->_construct = 1;
-    sourceFileNamesField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 5)));
-    ((igObjectRefMetaField *)sourceFileNamesField)->_metaObject = (int)igStringTable_GetOrCreateMetaObject();
-    ((igRefMetaField *)sourceFileNamesField)->_construct = 1;
-    igMetaObject_NameFields((igMetaObject *)meta, g_igLocationTable_fieldTable, g_igLocationTable_fieldDescriptors, g_igLocationTable_fieldOffsets, base);
+}
 }
 

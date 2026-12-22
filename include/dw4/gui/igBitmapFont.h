@@ -1,8 +1,6 @@
 #ifndef DW4_IGBITMAPFONT_H
 #define DW4_IGBITMAPFONT_H
 
-struct igMetaObject;
-
 #ifdef __cplusplus
 #include "dw4/maths/igVec2f.h"
 
@@ -19,8 +17,6 @@ public:
 
 extern "C" {
 #endif
-
-
 
 #ifdef __cplusplus
 }

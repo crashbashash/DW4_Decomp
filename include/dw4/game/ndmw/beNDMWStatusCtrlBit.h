@@ -4,9 +4,5 @@
 struct beNDMWStatusCtrlBit;
 struct igMetaObject;
 
-extern "C" {
-extern igMetaObject *g_beNDMWStatusCtrlBit_metaObject;
-beNDMWStatusCtrlBit *beNDMWStatusCtrlBit_Create(int allocator);
-}
 
 #endif

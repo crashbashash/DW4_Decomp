@@ -1,6 +1,4 @@
 #include "dw4/support/reflected.h"
-#include "dw4/attrs/igTextureBindAttr.h"
-#include "dw4/attrs/igTextureList.h"
 #include "dw4/audio/igAdx.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/core/igBoolMetaField.h"
@@ -13,9 +11,7 @@
 #include "dw4/core/igMetaEnum.h"
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igNamedObject.h"
-#include "dw4/core/igNamedObjectList.h"
 #include "dw4/core/igObject.h"
-#include "dw4/core/igObjectList.h"
 #include "dw4/core/igObjectRefMetaField.h"
 #include "dw4/core/igObjectSystem.h"
 #include "dw4/core/igRawRefMetaField.h"
@@ -25,16 +21,9 @@
 #include "dw4/core/igStructMetaField.h"
 #include "dw4/core/igUnsignedLongMetaField.h"
 #include "dw4/gfx/GfxMetaEnums.h"
-#include "dw4/gfx/igImage.h"
-#include "dw4/gfx/igVisualContext.h"
-#include "dw4/gui/igRenderer.h"
 #include "dw4/insight/igInfoManager.h"
 #include "dw4/movie/igMovieRenderer.h"
-#include "dw4/scenegraph/igSceneInfo.h"
 #include "dw4/support/ClassRegistration.h"
-
-#pragma push
-#pragma readonly_strings on
 
 extern "C" void AdxMovieLibrary_MarkRegistered(void);
 
@@ -210,7 +199,7 @@ CallbackArray *igAdxAfsFile::arkRegisterInternal()
 
 void igAdxAfsFile::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igShortMetaField_Create, igShortMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool };
     static const char *names[] = { "_ptNumber", "_fileNumber" };
     static igMetaField **enumStorage[] = { &k_ptNumber, &k_fileNumber };
     static int offsets[] = { 16, 18 };
@@ -304,7 +293,7 @@ CallbackArray *igFileName::arkRegisterInternal()
 
 void igFileName::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_pathList" };
     static igMetaField **enumStorage[] = { &k_pathList };
     static int offsets[] = { 12 };
@@ -379,7 +368,7 @@ CallbackArray *igAdxFile::arkRegisterInternal()
 
 void igAdxFile::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedLongMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedLongMetaField::_instantiateFromPool };
     static const char *names[] = { "_bIsOpen", "_pBuffer", "_pBufferPtr", "_pTmpBuffer", "_bUseAsync", "_bUseAlchemyAsync", "_bUseBuffer", "_bBufferFilled", "_iBufferSize", "_iBufferPos", "_iSeekPosition", "_iFileSize", "_iSectorSize", "_lSleepTime" };
     static igMetaField **enumStorage[] = { &k_bIsOpen, &k_pBuffer, &k_pBufferPtr, &k_pTmpBuffer, &k_bUseAsync, &k_bUseAlchemyAsync, &k_bUseBuffer, &k_bBufferFilled, &k_iBufferSize, &k_iBufferPos, &k_iSeekPosition, &k_iFileSize, &k_iSectorSize, &k_lSleepTime };
     static int offsets[] = { 44, 48, 52, 56, 60, 61, 62, 63, 64, 68, 72, 76, 80, 88 };
@@ -488,7 +477,7 @@ CallbackArray *igAdxAudio::arkRegisterInternal()
 
 void igAdxAudio::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igRawRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_pWorkArea", "_iWorkSize", "_iMaxHandles", "_iMaxChannels", "_iType", "_iMaxStreams", "_iMaxFrequency", "_bIsInitialized", "_filename" };
     static igMetaField **enumStorage[] = { &k_pWorkArea, &k_iWorkSize, &k_iMaxHandles, &k_iMaxChannels, &k_iType, &k_iMaxStreams, &k_iMaxFrequency, &k_bIsInitialized, &k_filename };
     static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36, 40 };
@@ -665,7 +654,7 @@ CallbackArray *igCriMovieCodec::arkRegisterInternal()
 
 void igCriMovieCodec::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_initialized", "_visualContext", "_audioContext" };
     static igMetaField **enumStorage[] = { &k_initialized, &k_visualContext, &k_audioContext };
     static int offsets[] = { 12, 16, 20 };
@@ -741,7 +730,7 @@ CallbackArray *igCriMovieData::arkRegisterInternal()
 
 void igCriMovieData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool, igRawRefMetaField_Create, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool, igRawRefMetaField_Create, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool };
     static const char *names[] = { "_mwply", "_cprmbuf", "_adxt", "_adxwork", "_macroFunction" };
     static igMetaField **enumStorage[] = { &k_mwply, &k_cprmbuf, &k_adxt, &k_adxwork, &k_macroFunction };
     static int offsets[] = { 8, 12, 16, 20, 24 };
@@ -999,7 +988,7 @@ CallbackArray *igMovieInfo::arkRegisterInternal()
 
 void igMovieInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, igEnumMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igEnumMetaField_Create, igEnumMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igStringMetaField_Create, igObjectRefMetaField_Create, igEnumMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igEnumMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_path", "_type", "_loop", "_width", "_height", "_audioChannel", "_audioVolume", "_videoTextures", "_minificationFilter", "_magnificationFilter", "_tileWidth", "_tileHeight", "_codecType", "_codec", "_state", "_sceneInfo", "_runtimeImage", "_runtimeTextures", "_imageFormat", "_userdata", "_bitrate" };
     static igMetaField **enumStorage[] = { &k_path, &k_type, &k_loop, &k_width, &k_height, &k_audioChannel, &k_audioVolume, &k_videoTextures, &k_minificationFilter, &k_magnificationFilter, &k_tileWidth, &k_tileHeight, &k_codecType, &k_codec, &k_state, &k_sceneInfo, &k_runtimeImage, &k_runtimeTextures, &k_imageFormat, &k_userdata, &k_bitrate };
     static int offsets[] = { 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100 };
@@ -1154,7 +1143,7 @@ CallbackArray *igMovieRenderer::arkRegisterInternal()
 
 void igMovieRenderer::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_movieManager" };
     static igMetaField **enumStorage[] = { &k_movieManager };
     static int offsets[] = { 12 };
@@ -1234,7 +1223,7 @@ CallbackArray *igMovieManager::arkRegisterInternal()
 
 void igMovieManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igBoolMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_movieList", "_audioDisabled", "_audio", "_codecList", "_movieRenderer", "_rendererList" };
     static igMetaField **enumStorage[] = { &k_movieList, &k_audioDisabled, &k_audio, &k_codecList, &k_movieRenderer, &k_rendererList };
     static int offsets[] = { 16, 20, 24, 28, 32, 36 };
@@ -1316,7 +1305,7 @@ CallbackArray *igMoviePlugin::arkRegisterInternal()
 
 void igMoviePlugin::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_movieManager" };
     static igMetaField **enumStorage[] = { &k_movieManager };
     static int offsets[] = { 8 };
@@ -1331,5 +1320,3 @@ void igMoviePlugin::arkRegisterInitialize()
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
 }
-
-#pragma pop

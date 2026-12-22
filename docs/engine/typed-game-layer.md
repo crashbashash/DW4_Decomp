@@ -64,7 +64,7 @@ Evidence is the class's `_InitFields` metaobject getter (handle resolved through
 | `beBaseInfoRam._dataList` | `beBaseInfoDataList` | beBaseInfoRam_InitFields field 8 getter beBaseInfoDataList_GetOrCreateMetaObject reads class handle 0x589e00; beBaseInfoDataList_Create allocates that class |
 | `beBaseInfoRam._parentInfo` | `beBaseInfo` | beBaseInfoRam_InitFields field 1 getter beBaseInfo_GetOrCreateMetaObject reads handle 0x589de8 |
 | `beBaseInfoRam._parentManager` | `beBaseInfoManager` | InitFields field 2 getter beBaseInfoManager_GetOrCreateMetaObject reads handle 0x589db8 |
-| `beCri._hdSEs` | `igObjectList` (hypothesis) | (retained list: ObjectList_AppendRetained/RemoveFirstRetained); elements beCriHandle (hypothesis) |
+| `beCri._hdSEs` | `igObjectList` (hypothesis) | (retained list: igObjectList_Append/RemoveFirstRetained); elements beCriHandle (hypothesis) |
 | `beCriHandle._audio` | `beCriAudio` (hypothesis) | (hypothesis, name only; not applied) |
 | `beDBManager._messenger` | `beMessenger` | same call (beDBManager_OnAddRam) |
 | `beDataObjBoolList._data` | `igBoolList` | field metaobject getter igBoolList_GetOrCreateMetaObject loads handle 0x5868a8 |
@@ -102,7 +102,7 @@ Evidence is the class's `_InitFields` metaobject getter (handle resolved through
 | `beMovie._messenger` | `beMessenger` | beMessenger_RegisterReceiver callee |
 | `beNDMWGameRam._commonDataList` | `beDataObjList` | (beDataObjList_GetOrCreateMetaObject); _playerDataListList -> beDataObjListList (beDataObjListList_GetOrCreateMetaObject); _dBShinka.._dBEneatk -> beDataBase (beDataBase_GetOrCreateMetaObject) |
 | `beNDMWGameRam._dBShinka` | `beDataBase` | first argument of beDataBase_GetRecordString in beNDMWGameRam_SelectSpecies, object obtained via beMessenger_GetObject |
-| `beNDMWGameRam._infoList` | `beBaseInfoList` | beBaseInfoManager._infoList, list class by name; used with ObjectList_AppendRetained |
+| `beNDMWGameRam._infoList` | `beBaseInfoList` | beBaseInfoManager._infoList, list class by name; used with igObjectList_Append |
 | `beNDMWGameRam._messenger` | `beMessenger` | passed as the first argument of beMessenger_RegisterReceiverFromInfo (config/SLUS-20836/names) |
 | `beNDMWGameRam._playerDataListList` | `igIntList` | of player data handles: indexed by player in beNDMWGameRam_SelectSpecies and beNDMWGameRam_StoreSpecies (SaveBase.c) |
 | `beNDMWGameRam._system` | `beSystem` | beBaseInfoManager_InitFields sets the _system field metaobject via beSystem_GetOrCreateMetaObject which loads handle 0x587d08 (beSystem) |
@@ -154,7 +154,7 @@ Evidence is the class's `_InitFields` metaobject getter (handle resolved through
 | `beNDMWStatusCtrlD0._kindList` | `igIntList` | beNDMWStatusCtrlD0_InitFields _metaObject = igIntList_GetOrCreateMetaObject |
 | `beNDMWStatusCtrlFlag._impItems` | `igIntList` | beNDMWStatusCtrlFlag_InitFields _metaObject = igIntList_GetOrCreateMetaObject |
 | `beNDMWStatusMainSlot._messenger` | `beMessenger` | beMessenger_* callees in vfunc_26 |
-| `beNDMWStatusMainSlot._subWindow` | `beNDMWWindowList` | (child windows, retained list): docs/engine/window-tree-and-shop-root.md; used with ObjectList_AppendRetained of a beNDMWStatusCtrlD0 |
+| `beNDMWStatusMainSlot._subWindow` | `beNDMWWindowList` | (child windows, retained list): docs/engine/window-tree-and-shop-root.md; used with igObjectList_Append of a beNDMWStatusCtrlD0 |
 | `beNDMWTitle2._messenger` | `beMessenger` | passed to beMessenger_ResolveEnumValue |
 | `beNDMWWindow._insight` | `igInsightCore` | beNDMWWindow_InitFields field 0 getter igInsightCore_GetOrCreateMetaObject (handle 0x56db60) |
 | `beNDMWWindow._messenger` | `beMessenger` | beNDMWWindow_InitFields field 1 getter beMessenger_GetOrCreateMetaObject (handle 0x588f38) |
@@ -162,7 +162,7 @@ Evidence is the class's `_InitFields` metaobject getter (handle resolved through
 | `beNDMWWindow._modelCloseRamNoList` | `igIntList` | InitFields field 16 igIntList_GetOrCreateMetaObject |
 | `beNDMWWindow._modelCloseSeqNameList` | `igStringRefList` | InitFields field 17 getter igStringRefList_GetOrCreateMetaObject |
 | `beNDMWWindow._mother` | `beNDMWWindow` | metaObject beNDMWWindow_GetOrCreateMetaObject (handle beNDMWWindow) |
-| `beNDMWWindow._padManager` | `bePadManager` | handle 0x588518 passed to igInsightCore_FindManager in beNDMWWindow_BindContext |
+| `beNDMWWindow._padManager` | `bePadManager` | handle 0x588518 passed to igInsightCore_FindManager in beNDMWWindow::bindContext |
 | `beNDMWWindow._subWindow` | `beNDMWWindowList` | beNDMWWindow_InitFields field 11 metaObject beNDMWWindowList_GetOrCreateMetaObject returns handle 0x58a9a8 (beNDMWWindowList) |
 | `beNDMWWindow._textCloseNameList` | `igStringRefList` | beNDMWWindow_InitFields field 14 getter igStringRefList_GetOrCreateMetaObject |
 | `beNDMWWindow._textCloseTypeList` | `igStringRefList` | beNDMWWindow_InitFields field 13 metaobject getter igStringRefList_GetOrCreateMetaObject reads class handle 0x5858d8 (igStringRefList) |
@@ -181,7 +181,7 @@ Evidence is the class's `_InitFields` metaobject getter (handle resolved through
 | `beSeInfoData._actionList` | `beSeDataList` | (rows beSeData): docs/engine/sound-format.md 'walks every matching beSeData action' |
 | `beSelectCtrl._messenger` | `beMessenger` | beMessenger_* callees; docs/engine/selectctrl.md (RegisterReceiverFromInfo with _messenger) |
 | `beSelectCtrlInfoRamData._work` | `beSelectCtrlInfoWork` | docs/engine/selectctrl.md state-object table |
-| `beShadow01._svInfoList` | `igDataList` (hypothesis) | derived list (List_Reserve; hypothesis for exact class) |
+| `beShadow01._svInfoList` | `igDataList` (hypothesis) | derived list (igDataList_SetCapacity; hypothesis for exact class) |
 | `beShadow01Info._projShadowShader` | `igProjectiveShadowShader` | eight offsets/widths match uniquely in beShadow01 vfunc_25 |
 | `beSound._cri` | `beCri` | beSound_InitFields field 0 metaobject getter beCri_GetOrCreateMetaObject reads handle 0x589ad8 (beCri) |
 | `beSound._playSEs` | `bePlaySEList` | beSound_InitFields field 2 getter bePlaySEList_GetOrCreateMetaObject reads handle 0x587ec8 |
@@ -211,19 +211,19 @@ Evidence is the class's `_InitFields` metaobject getter (handle resolved through
 * DEVICEFOLDER igObjectList elements -> beNDMWItemBase (subclasses beNDMWItemWeapon/BlueArmor/YellowArmor/AbilityChip): creators beNDMWItemWeapon_Create, beNDMWItemBlueArmor_Create, beNDMWItemYellowArmor_Create and beNDMWItemAbilityChip_Create and initialisers beNDMWItemWeapon_Set, beNDMWItemBlueArmor_Set, beNDMWItemYellowArmor_Set and beNDMWItemAbilityChip_Set
 * DISKFOLDER igObjectList elements -> beNDMWItemDisk: beNDMWGameRam_ResetPlayer creates and initialises them with beNDMWItemDisk_Set(beNDMWItemDisk *)
 * beActionStarter._messenger, beLightCtrl._messenger, beNDMWMdlMapBase._messenger, beSeCtl._messenger -> beMessenger: first argument of beMessenger_RegisterReceiver/FromInfo in their vfunc_29/37
-* beBaseInfoRam._dataList (context +40) -> container of RamData records searched by name (e.g. beSelectCtrlInfoRamData): hypothesis, from selectctrl.md and the shared igProperty_FindByName(DAT_00585be0) key
-* window object built by beNDMWStatusCtrlD0_Create in beNDMWStatusSubSlot vfunc_29 is a beNDMWWindow subclass: callees beNDMWWindow_BindContext/RunMessageScript; fields _textCloseTypeList/_textCloseNameList at +60/+64
+* beBaseInfoRam._dataList (context +40) -> container of RamData records searched by name (e.g. beSelectCtrlInfoRamData): hypothesis, from selectctrl.md and the shared igObjectList_SearchByString(DAT_00585be0) key
+* window object built by beNDMWStatusCtrlD0::_instantiateFromPool in beNDMWStatusSubSlot vfunc_29 is a beNDMWWindow subclass: callees beNDMWWindow::bindContext/RunMessageScript; fields _textCloseTypeList/_textCloseNameList at +60/+64
 * beNDMWStatusPowerSocket._messenger / beActionStarter._messenger / beCameraCtrl._messenger / beMeterCtrl._messenger / beSwitchCtrl._messenger / beNDMWMdlPlayer2._messenger / beNumberCtrl._messenger -> beMessenger: passed 
 * beNDMWWindow._textCloseTypeList/_textCloseNameList/_modelCloseInfoNameList/_modelCloseSeqNameList -> igStringRefList: metaObject igStringRefList_GetOrCreateMetaObject (handle 0x5858d8)
 * beMatCtrl._wkMatOnList/_wkMatOldOnList -> igIntList; _lua (+36) -> beLua (beLua_GetOrCreateMetaObject): beMatCtrl_InitFields
 * beNDMWStatusPowerSocket._mother, beNDMWStatusMainSlot._mother, beNDMWWindow._mother -> beNDMWWindow: docs/engine/window-tree-and-shop-root.md (retained parent window)
 * beNDMWWindow._modelCloseInfoNameList / _modelCloseSeqNameList -> igStringList-style string lists; _modelCloseRamNoList -> int list (igDataList layout used): PresentModel appends a string/int/string; element class not cla
 * ParticleArray._pointSpriteInterface / _internalVertexArray: target classes unidentified (not claimed)
-* beNDMWMdlPlayer2/beBaseInfoRam._dataList -> unidentified property-list object (igProperty_FindByName target): not claimed
-* beNDMWMdlItem property folder list (Fold.f12) -> igObjectList: ObjectList_AppendRetained callee, docs/engine/object-lists.md
+* beNDMWMdlPlayer2/beBaseInfoRam._dataList -> unidentified property-list object (igObjectList_SearchByString target): not claimed
+* beNDMWMdlItem property folder list (Fold.f12) -> igObjectList: igObjectList_Append callee, docs/engine/object-lists.md
 * beCri._hdBGM, beCri._hdENV -> beCriHandle (hypothesis: appended to the same handle list)
 * beMovie list items (arg1 info list) -> beMovieInfoData: class-handle cast DAT_00588760
-* beNDMWPanelWazaInfoWork._textSetList, ._textColorList -> igDataList-derived lists (List_Reserve/List_Resize/StringList_Resize callees); subclasses unidentified
+* beNDMWPanelWazaInfoWork._textSetList, ._textColorList -> igDataList-derived lists (igDataList_SetCapacity/igDataList_ResizeAndSetCount/igStringRefList_SetCount callees); subclasses unidentified
 * beNDMWAfsSetup._infoList, beCri._infoList, beStaticInfoCtl._staticInfoList, beMatCtrl._wkMatOnList -> igDataList-layout lists (layout only; subclasses unidentified)
 * beMessengerArgData._boolList igBoolList 0x5868a8 -> : beMessengerArgData_InitFields sets the field's _metaObject from the getter reading class handle  (reflection class )
 * beMessengerArgData._intList igIntList 0x586880 -> : beMessengerArgData_InitFields sets the field's _metaObject from the getter reading class handle  (reflection class )
@@ -234,7 +234,7 @@ Evidence is the class's `_InitFields` metaobject getter (handle resolved through
 * beMessengerArgData._objectList igObjectList 0x585b60 -> : beMessengerArgData_InitFields sets the field's _metaObject from the getter reading class handle  (reflection class )
 * beMessengerArgData._stringList igStringRefList 0x5858d8 -> : beMessengerArgData_InitFields sets the field's _metaObject from the getter reading class handle  (reflection class )
 * beMessenger._groupList/_delayStack/_pushPopStack -> igObjectList subclasses (count/data shape in beMessenger_ResetMemory); specific list classes unrecorded
-* beTargetObj._playerPosList/_enemyPosList -> igVec3fList, _playerRamNoList -> igIntList: List_Reserve element sizes 12/4/12; hypothesis
+* beTargetObj._playerPosList/_enemyPosList -> igVec3fList, _playerRamNoList -> igIntList: igDataList_SetCapacity element sizes 12/4/12; hypothesis
 * beNDMWPanelObjectStat._listFolder/_listColor -> igDataList-shaped lists; class unrecorded
 * beBkColor/beMessenger/etc ._messenger -> beMessenger: the value is passed as first argument of every beMessenger_* function
 * beHitLandModel._order/_hitTraversal/_probe -> released and cleared in vfunc_32; _hitTraversal presumably beHitLandModelTraversal (class not proven, no entry)
@@ -256,7 +256,7 @@ All of these are unproven.
   keys would be mistyped.
 * **Handler `arg1`.** The `arg1` of handler vfuncs is `beBaseInfoRam` or a subclass. The best evidence is `beSelectCtrl::vfunc_33`
   (eight offsets and widths: 8, 12, 20, 24, 28, 32, 36, 40) and `beNDMWTitle2::vfunc_34` (+24..+36 and +40), plus the shared
-  `igProperty_FindByName(arg1+40, DAT_00585be0)` lookup, the `vfunc_31` `(this, ram)` convention and
+  `igObjectList_SearchByString(arg1+40, DAT_00585be0)` lookup, the `vfunc_31` `(this, ram)` convention and
   `beMessenger_RegisterReceiverFromInfo` (+8 `_ramNo`, +12 `_parentInfo`, parent +8 `_name`). Many other sites rest on one or two
   offsets and the shared signature, and concrete model-info subclasses have no reflected struct. Unrelated classes share these
   offsets and RTTI does not confirm it. Not applied in `beNDMWPanelWaza::vfunc_29` or `beNDMWMdlPlayer2::vfunc_36` (two offsets).

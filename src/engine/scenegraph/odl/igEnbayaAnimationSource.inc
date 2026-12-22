@@ -73,7 +73,7 @@ CallbackArray *igEnbayaAnimationSource::arkRegisterInternal()
 
 void igEnbayaAnimationSource::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create, (FieldFactory)Gap::Core::igUnsignedCharArrayMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedCharMetaField::_instantiateFromPool, igEnumMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedCharArrayMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedCharMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
     static const char *names[] = { "_enbayaAnimationStream", "_interpolationMethod", "_drivenChannels", "_playMode", "_lastUpdateTimef", "_lastUpdateTime" };
     static igMetaField **enumStorage[] = { &k_enbayaAnimationStream, &k_interpolationMethod, &k_drivenChannels, &k_playMode, &k_lastUpdateTimef, &k_lastUpdateTime };
     static int offsets[] = { 32, 8, 11, 12, 16, 24 };

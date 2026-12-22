@@ -1,0 +1,71 @@
+0x002d38f0	igCallStackTable_Activate	engine	high	the kit's igCallStackTable::activate (igCore/igCallStackTable.h): sets the lists to the capacities asked for and builds the hash index
+0x002d3950	igCallStackTable_Deactivate	engine	high	the kit's igCallStackTable::deactivate (igCore/igCallStackTable.h): empties the lists and frees their storage
+0x002d3a20	igCallStackTable_Reset	engine	high	the kit's igCallStackTable::reset (igCore/igCallStackTable.h): empties it, keeping its storage
+0x002d3a50	igCallStackTable_GetCount	engine	high	the kit's igCallStackTable::getCount (igCore/igCallStackTable.h): the number of entries
+0x002d3aa0	igCallStackTable_SetCount	engine	high	the kit's igCallStackTable::setCount (igCore/igCallStackTable.h): keeps the first count entries
+0x002d3b80	igCallStackTable_Get	engine	high	the kit's igCallStackTable::get (igCore/igCallStackTable.h): the entry at an index or offset
+0x002d3be0	igCallStackTable_Append	engine	high	the kit's igCallStackTable::append (igCore/igCallStackTable.h): adds without asking whether it is held, returns where
+0x002d3cd0	igCallStackTable_AppendUnique	engine	high	the kit's igCallStackTable::appendUnique (igCore/igCallStackTable.h): find, then append when it is missing
+0x002d3d30	igCallStackTable_Find	engine	high	the kit's igCallStackTable::find (igCore/igCallStackTable.h): where the entry is, or -1
+0x002d3f60	igCallStackTable_Hash	engine	high	the kit's igCallStackTable::hash (igCore/igCallStackTable.h): the bucket of the key
+0x002d3fe0	igCallStackTable_AddHashCallStack	engine	high	the kit's igCallStackTable::addHashCallStack (igCore/igCallStackTable.h): enters a call stack offset in the hash index, false when it grew
+0x002d40f0	igCallStackTable_Rehash	engine	high	the kit's igCallStackTable::rehash (igCore/igCallStackTable.h): resizes the hash index and enters everything again
+0x002d42e0	igCallStackTracer_TraceCallStack	engine	high	the kit's igCallStackTracer::traceCallStack (igCore/igCallStackTracer.h): fills the inherited list and returns its array
+0x002d4350	igCallStackTracer_SupportsSymbols	engine	high	the kit's igCallStackTracer::supportsSymbols (igCore/igCallStackTracer.h): whether symbols are at hand
+0x002d43a0	igCallStackTracer_ConvertAddressToString	engine	high	the kit's igCallStackTracer::ConvertAddressToString (igCore/igCallStackTracer.h): ConvertAddressToComponents, then FormatLocationString
+0x002d4470	igCallStackTracer_ConvertAddressToComponents	engine	high	the kit's igCallStackTracer::ConvertAddressToComponents (igCore/igCallStackTracer.h): symbol, offset, file and line of an address, the address in hexadecimal when unknown
+0x002d45d0	igCallStackTracer_FormatLocationString	engine	high	the kit's igCallStackTracer::FormatLocationString (igCore/igCallStackTracer.h): writes the location by a format of tokens a f l o p s, "s+o'0x%x'" by default
+0x002d4b90	igCallStackTracer_PreExitSetup	engine	high	the kit's igCallStackTracer::preExitSetup (igCore/igCallStackTracer.h): empty in this class, called by the event tracker before exit
+0x002d4ba0	igCallStackTracer_InExitSetup	engine	high	the kit's igCallStackTracer::inExitSetup (igCore/igCallStackTracer.h): empty in this class, called by the event tracker at exit
+0x002dc9b0	igErrorHandler_UserRegister	engine	high	the kit's igErrorHandler::userRegister (igCore/igErrorHandler.h): makes the handler
+0x002dc9c0	igErrorHandler_UserUnregister	engine	high	the kit's igErrorHandler::userUnregister (igCore/igErrorHandler.h): releases the handler and marks it unregistered
+0x002dca20	igErrorHandler_GetErrorHandler	engine	high	the kit's igErrorHandler::getErrorHandler (igCore/igErrorHandler.h): returns _Handler, made on first use
+0x002eb090	igLocationTable_SetCapacity	engine	high	the kit's igLocationTable::setCapacity (igCore/igLocationTable.h): called with 0x4000 on the event tracker's location table right before setHashCapacity and activate; stands before setHashCapacity
+0x002eb0b0	igLocationTable_Activate	engine	high	the kit's igLocationTable::activate (igCore/igLocationTable.h): sets the lists to the capacities asked for and builds the hash index
+0x002eb150	igLocationTable_Deactivate	engine	high	the kit's igLocationTable::deactivate (igCore/igLocationTable.h): empties the lists and frees their storage
+0x002eb210	igLocationTable_IsActive	engine	high	the kit's igLocationTable::isActive (igCore/igLocationTable.h): whether a capacity is set
+0x002eb250	igLocationTable_SetCount	engine	high	the kit's igLocationTable::setCount (igCore/igLocationTable.h): keeps the first count entries
+0x002eb2b0	igLocationTable_Get	engine	high	the kit's igLocationTable::get (igCore/igLocationTable.h): the entry at an index or offset
+0x002eb3d0	igLocationTable_Find	engine	high	the kit's igLocationTable::find (igCore/igLocationTable.h): where the entry is, or -1
+0x002eb490	igLocationTable_FindLocation	engine	high	the kit's igLocationTable::find(address, symbolName, ...): the location's components for an address
+0x002eb630	igLocationTable_AppendUnique	engine	high	the kit's igLocationTable::appendUnique (igCore/igLocationTable.h): find, then append when it is missing
+0x002eb6d0	igLocationTable_Append	engine	high	the kit's igLocationTable::append (igCore/igLocationTable.h): adds without asking whether it is held, returns where
+0x002eb870	igLocationTable_AddHashLocation	engine	high	the kit's igLocationTable::addHashLocation (igCore/igLocationTable.h): enters a location index in the hash index, false when it grew
+0x002ee530	igMemoryDictionary_Activate	engine	high	the kit's igMemoryDictionary::activate (igCore/igMemoryDictionary.h): sets the lists to the capacities asked for and builds the hash index
+0x002ee5c0	igMemoryDictionary_Deactivate	engine	high	the kit's igMemoryDictionary::deactivate (igCore/igMemoryDictionary.h): empties the lists and frees their storage
+0x002ee630	igMemoryDictionary_IsActive	engine	high	the kit's igMemoryDictionary::isActive (igCore/igMemoryDictionary.h): whether a capacity is set
+0x002ee640	igMemoryDictionary_Reset	engine	high	the kit's igMemoryDictionary::reset (igCore/igMemoryDictionary.h): empties it, keeping its storage
+0x002ee6d0	igMemoryDictionary_Find	engine	high	the kit's igMemoryDictionary::find (igCore/igMemoryDictionary.h): where the entry is, or -1
+0x002ee800	igMemoryDictionary_Add	engine	high	the kit's igMemoryDictionary::add (igCore/igMemoryDictionary.h): stores a block address with its pool index
+0x002eeab0	igMemoryDictionary_Hash	engine	high	the kit's igMemoryDictionary::hash (igCore/igMemoryDictionary.h): the bucket of the key
+0x002eeae0	igMemoryDictionary_Rehash	engine	high	the kit's igMemoryDictionary::rehash (igCore/igMemoryDictionary.h): resizes the hash index and enters everything again
+0x0030cf40	igStringTable_Activate	engine	high	the kit's igStringTable::activate (igCore/igStringTable.h): sets the lists to the capacities asked for and builds the hash index
+0x0030cfa0	igStringTable_Deactivate	engine	high	the kit's igStringTable::deactivate (igCore/igStringTable.h): empties the lists and frees their storage
+0x0030d050	igStringTable_Reset	engine	high	the kit's igStringTable::reset (igCore/igStringTable.h): empties it, keeping its storage
+0x0030d0d0	igStringTable_SetCount	engine	high	the kit's igStringTable::setCount (igCore/igStringTable.h): keeps the first count entries
+0x0030d1d0	igStringTable_Get	engine	high	the kit's igStringTable::get (igCore/igStringTable.h): the entry at an index or offset
+0x0030d230	igStringTable_Append	engine	high	the kit's igStringTable::append (igCore/igStringTable.h): adds without asking whether it is held, returns where
+0x0030d300	igStringTable_AppendUnique	engine	high	the kit's igStringTable::appendUnique (igCore/igStringTable.h): find, then append when it is missing
+0x0030d4a0	igStringTable_Next	engine	high	the kit's igStringTable::next (igCore/igStringTable.h): the offset after the given string, -1 at the end
+0x0030d580	igStringTable_AddHashString	engine	high	the kit's igStringTable::addHashString (igCore/igStringTable.h): enters a string offset in the hash index, false when it grew
+0x0030d690	igStringTable_Rehash	engine	high	the kit's igStringTable::rehash (igCore/igStringTable.h): resizes the hash index and enters everything again
+0x0030daa0	igSymbolTable_Activate	engine	high	the kit's igSymbolTable::activate (igCore/igSymbolTable.h): sets the lists to the capacities asked for and builds the hash index
+0x0030db40	igSymbolTable_GetCount	engine	high	the kit's igSymbolTable::getCount (igCore/igSymbolTable.h): the number of entries
+0x0030db60	igSymbolTable_SetCount	engine	high	the kit's igSymbolTable::setCount (igCore/igSymbolTable.h): keeps the first count entries
+0x0030dbc0	igSymbolTable_Get	engine	high	the kit's igSymbolTable::get (igCore/igSymbolTable.h): the entry at an index or offset
+0x0030dcf0	igSymbolTable_Find	engine	high	the kit's igSymbolTable::find (igCore/igSymbolTable.h): where the entry is, or -1
+0x0030de90	igSymbolTable_FindSymbol	engine	high	the kit's igSymbolTable::find(address, symbolName, ...): the symbol's components for an address
+0x0030df60	igSymbolTable_AppendUnique	engine	high	the kit's igSymbolTable::appendUnique (igCore/igSymbolTable.h): find, then append when it is missing
+0x0030e000	igSymbolTable_Append	engine	high	the kit's igSymbolTable::append (igCore/igSymbolTable.h): adds without asking whether it is held, returns where
+0x0030e140	igSymbolTable_Hash	engine	high	the kit's igSymbolTable::hash (igCore/igSymbolTable.h): the bucket of the key
+0x0030e190	igSymbolTable_AddHashSymbol	engine	high	the kit's igSymbolTable::addHashSymbol (igCore/igSymbolTable.h): enters a symbol index in the hash index, false when it grew
+0x0030e2a0	igSymbolTable_Rehash	engine	high	the kit's igSymbolTable::rehash (igCore/igSymbolTable.h): resizes the hash index and enters everything again
+0x00320ee0	igElfFile_FindSectionHeader	engine	high	the kit's igElfFile::findSectionHeader (igCore/igElfFile.h): index of the nth section of a type
+0x00321d30	igElfFile_DumpHeader	engine	high	the kit's igElfFile::dumpHeader (igCore/igElfFile.h): prints the ELF header
+0x00321fc0	igElfFile_DumpSectionHeaders	engine	high	the kit's igElfFile::dumpSectionHeaders (igCore/igElfFile.h): prints every section header
+0x00322040	igElfFile_DumpSectionHeader	engine	high	the kit's igElfFile::dumpSectionHeader (igCore/igElfFile.h): prints one section header
+0x003221c0	igElfFile_DumpSymbols	engine	high	the kit's igElfFile::dumpSymbols (igCore/igElfFile.h): prints every symbol
+0x00322240	igElfFile_DumpSymbol	engine	high	the kit's igElfFile::dumpSymbol (igCore/igElfFile.h): prints one symbol
+0x0032aed0	igPsx2CallStackTracer_TraceCallStack	engine	high	the kit's igCallStackTracer::traceCallStack (igCore/igCallStackTracer.h): fills the inherited list and returns its array
+0x0032af40	igPsx2CallStackTracer_SupportsSymbols	engine	high	the kit's igCallStackTracer::supportsSymbols (igCore/igCallStackTracer.h): whether symbols are at hand
+0x0032af50	igPsx2CallStackTracer_TraceEmptyCallStack	engine	medium	slot 31, the class's own, called by nothing: appends the ending zero and returns the array, so the call stack has no levels

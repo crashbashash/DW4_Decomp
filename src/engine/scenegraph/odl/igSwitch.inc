@@ -57,7 +57,7 @@ CallbackArray *igSwitch::arkRegisterInternal()
 
 void igSwitch::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_childMask" };
     static igMetaField **enumStorage[] = { &k_childMask };
     static int offsets[] = { 32 };

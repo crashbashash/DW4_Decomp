@@ -1,152 +1,112 @@
-int igPageMemoryPool_Clone(int source, int copyMode) {
-    int clone;
+namespace Gap {
+namespace Core {
 
+igObject *igPageMemoryPool::cloneViaMetadata(int copyMode)
+{
     if (g_objectSystem->active != 0) {
-        igPageMemoryPool_EnsureRegistered();
-        return igObject_CloneViaMetadata((void **)source, copyMode);
+        arkRegister();
+        return igObject::cloneViaMetadata(copyMode);
     }
-    clone = ((int)igObject_OperatorNew(0x110, 0, ((int)Memory_GetDefaultAllocator())));
-    if (clone != 0) {
-        clone = ((int)igPageMemoryPool_CopyConstruct((igPageMemoryPool *)clone, source));
-    }
-    return clone;
+    return new (0, (igMemoryPool *)Memory_GetDefaultAllocator()) igPageMemoryPool(*this);
+}
+}
 }
 
-igMetaObject *g_igPageMemoryPool_metaObject;
-igMetaField *g_igPageMemoryPool_maxSizeMetaField;
-igMetaField *g_igPageMemoryPool_eventTrackerMetaField;
-igMetaField *g_igPageMemoryPool_isActiveMetaField;
-igMetaField *g_igPageMemoryPool_allocationLockMetaField;
-igMetaField *g_igPageMemoryPool_poolIndexMetaField;
-igMetaField *g_igPageMemoryPool_messageLevelMetaField;
-igMetaField *g_igPageMemoryPool_poolOptionFlagsMetaField;
-int g_arenaMemoryPoolFlagsMetaEnum;
-int g_messageLevelMetaEnum;
-int g_heapIntegrityCheckLevelMetaEnum;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igPageMemoryPool_GetMetaObject(void)
+igMetaObject *igPageMemoryPool::_Meta;
+igMetaField *igPageMemoryPool::k_maxSize;
+igMetaField *igPageMemoryPool::k_eventTracker;
+igMetaField *igPageMemoryPool::k_isActive;
+igMetaField *igPageMemoryPool::k_allocationLock;
+igMetaField *igPageMemoryPool::k_poolIndex;
+igMetaField *igPageMemoryPool::k_messageLevel;
+igMetaField *igPageMemoryPool::k_poolOptionFlags;
+igMetaEnum *igArenaMemoryPool::ArenaMemoryPoolFlags_Meta;
+igMetaEnum *igArenaMemoryPool::MessageLevel_Meta;
+igMetaEnum *igArenaMemoryPool::HeapIntegrityCheckLevel_Meta;
+
+igMetaObject *igPageMemoryPool::getClassTypeSafe()
 {
-    unsigned char ready;
-    if (g_igPageMemoryPool_metaObject != 0) {
-        ready = (g_igPageMemoryPool_metaObject->_validity & 4) != 0;
-        if (ready != 0) goto done;
-    }
-    igPageMemoryPool_EnsureRegistered();
-done:
-    return g_igPageMemoryPool_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igPageMemoryPool_GetVTable(void) {
-    igPageMemoryPool pool;
-    int result;
-    igObject *q0;
-    igObject *q1;
-    igPageMemoryPool_Initialize(&pool);
-    result = *(int *)((char *)&pool + g_objectSystem->vtableProbeOffset);
-    pool._vtable = (int)&g_igPageMemoryPool_vtable[0];
-    q0 = (igObject *)&pool._eventTracker;
-    if (q0 != 0) {
-        q0 = *(igObject **)q0;
-        igObject::release(q0);
-    }
-    q1 = (igObject *)&pool._allocationLock;
-    if (q1 != 0) {
-        q1 = *(igObject **)q1;
-        igObject::release(q1);
-    }
-
-    return result;
-}
-
-void igPageMemoryPool_EnsureRegistered(void)
+void *igPageMemoryPool::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igPageMemoryPool_Register);
+    igPageMemoryPool temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_igPageMemoryPool_callbackList[] = { igEventTracker_EnsureRegistered, Gap::Core::igSemaphore::arkRegister, 0 };
+void igPageMemoryPool::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *igPageMemoryPool_Register(void) {
+CallbackArray *igPageMemoryPool::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { igEventTracker_EnsureRegistered, Gap::Core::igSemaphore::arkRegister, 0 };
+
     return igMetaObject_RegisterClass(
-        0,
-        &g_igPageMemoryPool_metaObject,
-        igMemoryPool_Register,
-        igMemoryPool_GetPublishedMetaObject,
-        igPageMemoryPool_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Core::igMemoryPool::arkRegisterInternal,
+        Gap::Core::igMemoryPool::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPageMemoryPool",
-        0x110,
-        igPageMemoryPool_GetVTable,
-        igPageMemoryPool_InitFields,
+        sizeof(igPageMemoryPool),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
-        g_igPageMemoryPool_callbackList
+        regFunctions
     );
 }
 
-void igPageMemoryPool_GetMetaObjectFunction(void) {
-    igPageMemoryPool_GetMetaObject();
+int igPageMemoryPool::_defaultPoolOptionFlags = 6;
+
+int igPageMemoryPool::_defaultMessageLevel = 1;
+
+void igPageMemoryPool::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igUnsignedLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_maxSize", "_eventTracker", "_isActive", "_allocationLock", "_poolIndex", "_messageLevel", "_poolOptionFlags" };
+    static igMetaField **enumStorage[] = { &k_maxSize, &k_eventTracker, &k_isActive, &k_allocationLock, &k_poolIndex, &k_messageLevel, &k_poolOptionFlags };
+    static int offsets[] = { 120, 128, 112, 116, 132, 136, 140 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 7);
+    {
+        igUnsignedLongMetaField *metaField = (igUnsignedLongMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(0xFFFFFFFFFFFFFFFFULL);
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)igEventTracker_GetOrCreateMetaObject();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Core::igSemaphore::getClassTypeLazy();
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->setDefault(-1);
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->setDefault((int)_defaultMessageLevel);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Core::igPageMemoryPool::getMessageLevelMetaEnum;
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        metaField->setDefault((int)_defaultPoolOptionFlags);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    *(void (**)())&_Meta->_writeProxy = (void (*)())Gap::Core::igMemoryPool::getClassMetaSafe;
 }
-
-static FieldFactory g_igPageMemoryPool_ctorTable[] = {
-    (FieldFactory)igUnsignedLongMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igEnumMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-};
-static const char *g_igPageMemoryPool_fieldTable[] = {
-    "_maxSize",
-    "_eventTracker",
-    "_isActive",
-    "_allocationLock",
-    "_poolIndex",
-    "_messageLevel",
-    "_poolOptionFlags",
-};
-static igMetaField **g_igPageMemoryPool_fieldDescriptors[] = {
-    &g_igPageMemoryPool_maxSizeMetaField,
-    &g_igPageMemoryPool_eventTrackerMetaField,
-    &g_igPageMemoryPool_isActiveMetaField,
-    &g_igPageMemoryPool_allocationLockMetaField,
-    &g_igPageMemoryPool_poolIndexMetaField,
-    &g_igPageMemoryPool_messageLevelMetaField,
-    &g_igPageMemoryPool_poolOptionFlagsMetaField,
-};
-static int g_igPageMemoryPool_fieldOffsets[] = {
-    120,
-    128,
-    112,
-    116,
-    132,
-    136,
-    140,
-};
-
-int g_igPageMemoryPool_defaultPoolOptionFlags = 6;
-
-int g_igPageMemoryPool_defaultMessageLevel = 1;
-
-void igPageMemoryPool_InitFields(void) {
-    igMetaObject *meta = g_igPageMemoryPool_metaObject;
-    int base = igMetaObject_GetFieldCount(meta);
-    int defaultMessageLevel;
-    igObjectRefMetaField *eventTracker;
-    igObjectRefMetaField *allocationLock;
-    igEnumMetaField *messageLevel;
-    igMetaObject_CreateFields(meta, g_igPageMemoryPool_ctorTable, 7);
-    ((Gap::Core::igUnsignedLongMetaField *)(igMetaObject_GetFieldAt(meta, base)))->setDefault(0xFFFFFFFFFFFFFFFFULL);
-    eventTracker = (igObjectRefMetaField *)igMetaObject_GetFieldAt(meta, base + 1);
-    eventTracker->_metaObject = (int)igEventTracker_GetOrCreateMetaObject();
-    allocationLock = (igObjectRefMetaField *)igMetaObject_GetFieldAt(meta, base + 3);
-    allocationLock->_metaObject = (int)Gap::Core::igSemaphore::getClassTypeLazy();
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 4)))->setDefault(-1);
-    messageLevel = (igEnumMetaField *)igMetaObject_GetFieldAt(meta, base + 5);
-    defaultMessageLevel = g_igPageMemoryPool_defaultMessageLevel;
-    ((Gap::Core::igEnumMetaField *)messageLevel)->setDefault(defaultMessageLevel);
-    messageLevel->_getMetaEnumFunction = (int)igPageMemoryPool_GetMessageLevelMetaEnum;
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 6)))->setDefault(g_igPageMemoryPool_defaultPoolOptionFlags);
-    igMetaObject_NameFields(meta, g_igPageMemoryPool_fieldTable, g_igPageMemoryPool_fieldDescriptors, g_igPageMemoryPool_fieldOffsets, base);
-    g_igPageMemoryPool_metaObject->_writeProxy = (int)igMemoryPool_GetMetaObjectFunction;
+}
 }
 
 static const char *g_arenaMemoryPoolFlagsNames[] = {
@@ -159,11 +119,16 @@ static int g_arenaMemoryPoolFlagsValues[] = {
     0x100, 0x200,
 };
 
-int igArenaMemoryPool_GetArenaMemoryPoolFlagsMetaEnum(void) {
-    if (g_arenaMemoryPoolFlagsMetaEnum == 0) {
-        g_arenaMemoryPoolFlagsMetaEnum = ((int)Gap::Core::igMetaEnum::createMetaEnum((char *)"ArenaMemoryPoolFlags", g_arenaMemoryPoolFlagsNames, g_arenaMemoryPoolFlagsValues, 0xA));
+namespace Gap {
+namespace Core {
+
+igMetaEnum *igArenaMemoryPool::getArenaMemoryPoolFlagsMetaEnum() {
+    if (ArenaMemoryPoolFlags_Meta == 0) {
+        ArenaMemoryPoolFlags_Meta = igMetaEnum::createMetaEnum("ArenaMemoryPoolFlags", g_arenaMemoryPoolFlagsNames, g_arenaMemoryPoolFlagsValues, 0xA);
     }
-    return g_arenaMemoryPoolFlagsMetaEnum;
+    return ArenaMemoryPoolFlags_Meta;
+}
+}
 }
 
 static const char *g_messageLevelNames[] = {
@@ -173,11 +138,16 @@ static int g_messageLevelValues[] = {
     0, 1, 2, 3,
 };
 
-int igArenaMemoryPool_GetMessageLevelMetaEnum(void) {
-    if (g_messageLevelMetaEnum == 0) {
-        g_messageLevelMetaEnum = ((int)Gap::Core::igMetaEnum::createMetaEnum((char *)"MessageLevel", g_messageLevelNames, g_messageLevelValues, 4));
+namespace Gap {
+namespace Core {
+
+igMetaEnum *igArenaMemoryPool::getMessageLevelMetaEnum() {
+    if (MessageLevel_Meta == 0) {
+        MessageLevel_Meta = igMetaEnum::createMetaEnum("MessageLevel", g_messageLevelNames, g_messageLevelValues, 4);
     }
-    return g_messageLevelMetaEnum;
+    return MessageLevel_Meta;
+}
+}
 }
 
 static const char *g_heapIntegrityCheckLevelNames[] = {
@@ -187,10 +157,15 @@ static int g_heapIntegrityCheckLevelValues[] = {
     0, 1, 2, 3,
 };
 
-int igArenaMemoryPool_GetHeapIntegrityCheckLevelMetaEnum(void) {
-    if (g_heapIntegrityCheckLevelMetaEnum == 0) {
-        g_heapIntegrityCheckLevelMetaEnum = ((int)Gap::Core::igMetaEnum::createMetaEnum((char *)"HeapIntegrityCheckLevel", g_heapIntegrityCheckLevelNames, g_heapIntegrityCheckLevelValues, 4));
+namespace Gap {
+namespace Core {
+
+igMetaEnum *igArenaMemoryPool::getHeapIntegrityCheckLevelMetaEnum() {
+    if (HeapIntegrityCheckLevel_Meta == 0) {
+        HeapIntegrityCheckLevel_Meta = igMetaEnum::createMetaEnum("HeapIntegrityCheckLevel", g_heapIntegrityCheckLevelNames, g_heapIntegrityCheckLevelValues, 4);
     }
-    return g_heapIntegrityCheckLevelMetaEnum;
+    return HeapIntegrityCheckLevel_Meta;
+}
+}
 }
 

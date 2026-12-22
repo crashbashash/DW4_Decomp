@@ -57,7 +57,7 @@ CallbackArray *igGuiComponent::arkRegisterInternal()
 
 void igGuiComponent::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_controller", "_model", "_aspect", "_parent", "_guiSystem", "_node", "_linked" };
     static igMetaField **enumStorage[] = { &k_controller, &k_model, &k_aspect, &k_parent, &k_guiSystem, &k_node, &k_linked };
     static int offsets[] = { 12, 16, 20, 24, 8, 28, 32 };

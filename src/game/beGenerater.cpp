@@ -15,15 +15,12 @@
 #include "dw4/game/beMessenger.h"
 #include "dw4/game/beTargetObj.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
 #include "dw4/support/softfloat.h"
 #include <string.h>
 #include "dw4/support/emptyString.h"
-#pragma push
-#pragma readonly_strings on
 
 extern "C" int GENERATER[4];
 extern "C" char *g_itemDropCategories[];
@@ -69,7 +66,7 @@ void beGenerater::onAddRam(beBaseInfoRam *ramArg) {
     ::beGeneraterInfoRam *ram = (::beGeneraterInfoRam *)ramArg;
     int *name = (int *)((::beGeneraterInfo *)ram->_parentInfo)->_name;
     int ramNo = ram->_ramNo;
-    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, (const char *)&GENERATER[0], (const char *)(name ? name : (int *)emptyString), ramNo);
+    _messenger->registerReceiver((beBaseInfoRam *)ram, (const char *)&GENERATER[0], (const char *)(name ? name : (int *)emptyString), ramNo);
 }
 }
 }
@@ -88,13 +85,13 @@ int beGenerater_SpawnEnemies(beGenerater *self, beBaseInfoRam *ram, int count)
     int point = work->_genePoint;
     int pointCount = ((igObjectList *)data->_genePosList)->_count;
     do {
-        beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", (const char *)work->_geneEnemyName, -1, "FIND_SPACE");
-        if (beMessenger_GetObjectCount((beMessenger *)self->_messenger) == 0) {
+        ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("MODELCTRL", (const char *)work->_geneEnemyName, -1, "FIND_SPACE");
+        if (((Gap::Bec::beMessenger *)self->_messenger)->getObjectCount() == 0) {
             break;
         }
-        beBaseInfoRam *enemyRam = (beBaseInfoRam *)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
+        beBaseInfoRam *enemyRam = (beBaseInfoRam *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0);
         ((Gap::Core::igObjectList *)work->_enemyRamList)->append((Gap::Core::igObject *)enemyRam);
-        beMessenger_SelectReceivers((beMessenger *)self->_messenger, "MODELCTRL", (const char *)work->_geneEnemyName, enemyRam->_ramNo);
+        ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("MODELCTRL", (const char *)work->_geneEnemyName, enemyRam->_ramNo);
         igVec3f position;
         if (data->_genePosIsGlobal) {
             position = *((Vec3fList *)data->_genePosList)->at(point);
@@ -113,12 +110,12 @@ int beGenerater_SpawnEnemies(beGenerater *self, beBaseInfoRam *ram, int count)
         }
         float degrees = 57.29578f * ((FloatList *)data->_geneRotYRadianList)->at(point);
         const char *sequence = data->_geneEnemySeq == 0 ? "SQ_ENTR" : (const char *)data->_geneEnemySeq;
-        beMessenger_AppendVec3((beMessenger *)self->_messenger, position);
-        beMessenger_AppendVec3((beMessenger *)self->_messenger, igVec3f(0.0f, degrees, 0.0f));
-        beMessenger_AppendString((beMessenger *)self->_messenger, sequence);
-        beMessenger_AppendInt((beMessenger *)self->_messenger, work->_geneEnemyRecNo);
-        beMessenger_AppendInt((beMessenger *)self->_messenger, work->_geneEnemyMHp);
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GENERATE");
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(igVec3f(position));
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(igVec3f(0.0f, degrees, 0.0f));
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendString(sequence);
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(work->_geneEnemyRecNo);
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(work->_geneEnemyMHp);
+        ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("GENERATE");
         point++;
         spawned++;
         if (point == pointCount) {
@@ -141,13 +138,12 @@ void beGenerater_DropItemsForDead(beGenerater *self, beBaseInfoRam *ram, bool la
         if (((EnemyRamListRef &)work->_enemyRamList)->get(index)->_isRun == 0) {
             beBaseInfoRam *enemyRam = ((EnemyRamListRef &)work->_enemyRamList)->get(index);
             beGeneraterData *data = dataOf(geneRam);
-            beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", (const char *)work->_geneEnemyName, enemyRam->_ramNo, "GETMATRIX_ALL");
-            float matrix[16];
-            beMessenger_GetMatrix(matrix, (beMessenger *)self->_messenger, 0);
+            ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("MODELCTRL", (const char *)work->_geneEnemyName, enemyRam->_ramNo, "GETMATRIX_ALL");
+            igMatrix44f matrix = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrix(0);
             igVec3f position;
-            igMatrix44f_GetTranslation(matrix, (float *)&position);
-            beMessenger_SendGroup((beMessenger *)self->_messenger, "GAMERAM", "GETCOMMON");
-            int difficulty = igProperty_GetRecord(beMessenger_GetObject((beMessenger *)self->_messenger, 0), "DIFFICULTY")->_data;
+            igMatrix44f_GetTranslation(matrix.m, (float *)&position);
+            ((Gap::Bec::beMessenger *)self->_messenger)->sendGroup("GAMERAM", "GETCOMMON");
+            int difficulty = igProperty_GetRecord((::igObject *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0), "DIFFICULTY")->_data;
             int playerIndex = work->_playerCount - 1;
             beGeneraterPlayerData *playerData = (beGeneraterPlayerData *)((int *)((igObjectList *)data->_playerDataList)->_data)[playerIndex];
             beGeneraterItemData *items;
@@ -167,8 +163,8 @@ void beGenerater_DropItemsForDead(beGenerater *self, beBaseInfoRam *ram, bool la
                         if ((int)roll <= 0) {
                             const char *category = drop->_name ? (const char *)drop->_name : (const char *)emptyString;
                             int itemId = drop->_id;
-                            beMessenger_SendNamed((beMessenger *)self->_messenger, "DATABASE", category, 0, "GETDATABASE");
-                            beDataBase *database = (beDataBase *)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("DATABASE", category, 0, "GETDATABASE");
+                            beDataBase *database = (beDataBase *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0);
                             for (k = 0;; k += 2) {
                                 const char *entry = g_itemDropCategories[k];
                                 if (entry == 0) {
@@ -176,11 +172,11 @@ void beGenerater_DropItemsForDead(beGenerater *self, beBaseInfoRam *ram, bool la
                                 }
                                 if (strcmp(entry, category) == 0) {
                                     const char *model = g_itemDropCategories[k + 1] ? g_itemDropCategories[k + 1] : beDataBase_GetRecordString(database, itemId, "MODEL");
-                                    beMessenger_SelectReceivers((beMessenger *)self->_messenger, "MODELCTRL", model, -2);
-                                    beMessenger_AppendVec3((beMessenger *)self->_messenger, position);
-                                    beMessenger_AppendInt((beMessenger *)self->_messenger, itemId);
-                                    beMessenger_AppendInt((beMessenger *)self->_messenger, k / 2);
-                                    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GENERATE");
+                                    ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("MODELCTRL", model, -2);
+                                    ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(igVec3f(position));
+                                    ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(itemId);
+                                    ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(k / 2);
+                                    ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("GENERATE");
                                     dropped = true;
                                     break;
                                 }
@@ -293,8 +289,8 @@ static inline int enemyRecNo(beGeneraterInfoRam *geneRam)
 /* Looks up enemy record `recNo` in the enemy database and copies its model and maximum HP into the work. */
 static inline void setGeneEnemy(beGenerater *self, igSmartPointer<beGeneraterInfoWork> &work, int recNo)
 {
-    beMessenger_SendNamed((beMessenger *)self->_messenger, "DATABASE", "enemy", 0, "GETDATABASE");
-    beDataBase *database = (beDataBase *)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
+    ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("DATABASE", "enemy", 0, "GETDATABASE");
+    beDataBase *database = (beDataBase *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0);
     work->_geneEnemyRecNo = recNo;
     setGeneEnemyName(work, beDataBase_GetRecordString(database, recNo, "MODEL"));
     int maxHp = beDataBase_GetRecordInt(database, recNo, "HPMAX");
@@ -333,8 +329,8 @@ void beGenerater::updateRam(beBaseInfoRam *ramArg)
         return;
     }
     if (geneRam->_work == 0) {
-        beMessenger_SendGroup((::beMessenger *)_messenger, "PLAYER", "GETMATRIX");
-        int playerCount = beMessenger_GetMatrixCount((::beMessenger *)_messenger);
+        _messenger->sendGroup("PLAYER", "GETMATRIX");
+        int playerCount = _messenger->getMatrixCount();
         if (playerCount == 0) {
             return;
         }
@@ -359,20 +355,20 @@ void beGenerater::updateRam(beBaseInfoRam *ramArg)
             break;
         case 't':
             /* matching construct: the timer queries return a byte, masked before the test as retail does */
-            if (beBaseInfoRam_HasTimer((::beBaseInfoRam *)geneRam, "BOOT_TIMER") == 0) {
-                beBaseInfoRam_StartTimer((::beBaseInfoRam *)geneRam, "BOOT_TIMER", framesToTime(data->_startData));
-            } else if (beBaseInfoRam_IsTimerExpired((::beBaseInfoRam *)geneRam, "BOOT_TIMER")) {
+            if (((beBaseInfoRam *)geneRam)->hasTimer("BOOT_TIMER") == 0) {
+                ((beBaseInfoRam *)geneRam)->startTimer("BOOT_TIMER", framesToTime(data->_startData));
+            } else if (((beBaseInfoRam *)geneRam)->isTimerExpired("BOOT_TIMER")) {
                 ready = true;
-                beBaseInfoRam_RemoveTimer((::beBaseInfoRam *)geneRam, "BOOT_TIMER");
+                ((beBaseInfoRam *)geneRam)->removeTimer("BOOT_TIMER");
             }
             break;
         case 'r': {
             float matrix[16];
             igMatrix44f_MakeIdentity(matrix);
             igMatrix44f_SetTranslation(matrix, data->_pos);
-            if (beTargetObj_SelectTarget(matrix, "PLAYER", "NEAR") != 0) {
+            if (Gap::Bec::beTargetObj::selectTarget(matrix, "PLAYER", "NEAR") != 0) {
                 float range = data->_startData;
-                if (beTargetObj_GetTargetDistanceSq() <= range) {
+                if (Gap::Bec::beTargetObj::getTargetDistanceSq() <= range) {
                     ready = true;
                 }
             }
@@ -397,7 +393,7 @@ void beGenerater::updateRam(beBaseInfoRam *ramArg)
         }
         switch (*(char *)data->_fillModeStr) {
         case 't':
-            beBaseInfoRam_StartTimer((::beBaseInfoRam *)geneRam, "GENE_TIMER", framesToTime(data->_fillData));
+            ((beBaseInfoRam *)geneRam)->startTimer("GENE_TIMER", framesToTime(data->_fillData));
             break;
         }
         break;
@@ -423,13 +419,13 @@ void beGenerater::updateRam(beBaseInfoRam *ramArg)
             }
             break;
         case 't':
-            if (beBaseInfoRam_IsTimerExpired((::beBaseInfoRam *)geneRam, "GENE_TIMER")) {
+            if (((beBaseInfoRam *)geneRam)->isTimerExpired("GENE_TIMER")) {
                 if (spawnRemaining(self, (::beBaseInfoRam *)ramArg, work, 1)) {
                     nextState(geneRam);
-                    beBaseInfoRam_RemoveTimer((::beBaseInfoRam *)geneRam, "GENE_TIMER");
+                    ((beBaseInfoRam *)geneRam)->removeTimer("GENE_TIMER");
                     return;
                 }
-                beBaseInfoRam_StartTimer((::beBaseInfoRam *)geneRam, "GENE_TIMER", framesToTime(data->_fillData));
+                ((beBaseInfoRam *)geneRam)->startTimer("GENE_TIMER", framesToTime(data->_fillData));
                 return;
             }
             break;
@@ -460,13 +456,13 @@ int beGenerater::onMessageText(beBaseInfoRam *ramArg, char const *messageArg)
     ::beGeneraterInfoRam *geneRam = (::beGeneraterInfoRam *)ram;
     ::beGeneraterInfoWork *work = (::beGeneraterInfoWork *)geneRam->_work;
     ::beGeneraterData *data = dataOf(geneRam);
-    if (beMessenger_GetStringCount((::beMessenger *)_messenger) != 0) {
+    if (_messenger->getStringCount() != 0) {
         const char *name = data->_name ? (const char *)data->_name : (const char *)emptyString;
-        if (strcmp(beMessenger_GetString((::beMessenger *)_messenger, 0), name) != 0) {
+        if (strcmp(_messenger->getString(0), name) != 0) {
             return 1;
         }
     }
-    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beGenerater_GetMsgActionEnum(), (const char *)message)) {
+    switch (_messenger->resolveEnumValue((igMetaEnum *)(beGenerater_GetMsgActionEnum()), (const char *)message)) {
     case MSG_STOP:
         if (work != 0) {
             work->_isFreeze = 1;
@@ -497,12 +493,12 @@ int beGenerater::onMessageText(beBaseInfoRam *ramArg, char const *messageArg)
             ::igObjectList *enemies = (::igObjectList *)work->_enemyRamList;
             int count = enemies->_count;
             for (int i = 0; i < count; i++) {
-                beMessenger_PushArgContext((::beMessenger *)_messenger);
+                _messenger->pushArgContext();
                 ::beBaseInfoRam *enemyRam = ((::beBaseInfoRam **)((::igObjectList *)work->_enemyRamList)->_data)[i];
                 int ramNo = enemyRam->_ramNo;
                 const char *parentName = (const char *)((::beGeneraterInfo *)enemyRam->_parentInfo)->_name;
-                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", parentName ? parentName : (const char *)emptyString, ramNo, "SQ_ERAS");
-                beMessenger_PopArgContext((::beMessenger *)_messenger);
+                _messenger->sendNamed("MODELCTRL", parentName ? parentName : (const char *)emptyString, ramNo, "SQ_ERAS");
+                _messenger->popArgContext();
             }
             releaseAll((::igObjectList *)work->_enemyRamList);
             setCapacity((::igObjectList *)work->_enemyRamList, 0);
@@ -538,7 +534,7 @@ int beGenerater::onMessageText(beBaseInfoRam *ramArg, char const *messageArg)
         break;
     }
     case MSG_PERFECTDROP:
-        if (beMessenger_GetInt((::beMessenger *)_messenger, 0) == 0) {
+        if (_messenger->getInt(0) == 0) {
             _isPerfectDrop = 0;
         } else {
             _isPerfectDrop = 1;
@@ -549,5 +545,3 @@ int beGenerater::onMessageText(beBaseInfoRam *ramArg, char const *messageArg)
 }
 }
 }
-
-#pragma pop

@@ -108,7 +108,8 @@ and mechanics are in [`../systems/`](../systems/README.md).
 | --- | --- |
 | [p2-renderer](p2-renderer.md) | the EE side of the renderer: uploads, transfers, state |
 | [p2-lighting](p2-lighting.md) | what the EE packs for the VU1 light programs |
-| [vu1-microcode](vu1-microcode.md) | the VU1 microcode: its programs and families, the memory they work on, and what three of them compute |
+| [vu1-microcode](vu1-microcode.md) | the VU1 microcode: its programs, their sizes and the features they stand for |
+| [vu1-programs](vu1-programs.md) | what the VU1 programs compute: the VU1 data memory, and the rules of the matrices, transforms, lighting, skinning, texture coordinates, fog, sprites, particles, clipping and packets |
 | [vertex-shading](vertex-shading.md) | the light model per vertex, measured from a GS dump |
 | [light-modes](light-modes.md) | hard and soft lighting, and shadows |
 | [camera](camera.md) | a stage's camera, the projection and the camera controller |

@@ -1,48 +1,20 @@
 const char *g_searchFilePathDefault = ".";
-void **g_searchFilePath;
+igStringRef *g_searchFilePath;
 
-void ***igAdxFile_GetSearchPathHolder(void) {
-    void **a;
-    void **al;
-    void **cell;
-    void **t;
-    int name;
-    int pool;
-    char *old;
-    void *nw;
-    int *hdr;
-    int c;
+/* The search path's holder, made with the default path on first use. */
+igStringRef *&igFile_GetSearchPathHolder() {
     if (g_searchFilePath == 0) {
-        al = (void **)Memory_GetCurrentAllocator();
-        if (g_useOwnerAllocator != 0) {
-            a = al;
-        } else {
-            a = (void **)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
+        igMemoryPoolView *current = (igMemoryPoolView *)Memory_GetCurrentAllocator();
+        igMemoryPoolView *pool = g_useOwnerAllocator ? current : (igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
+        igStringRef *created;
+        igStringRef *holder = created = (igStringRef *)pool->malloc(sizeof(igStringRef));
+        if (created != 0) {
+            created->p = 0;
         }
-        cell = t = (void **)((igMemoryPoolView *)a)->malloc(4);
-        if (t != 0) { *t = 0; }
-        g_searchFilePath = cell;
-        name = (int)g_searchFilePathDefault;
-        if (g_stringPool == 0) {
-            pool = ((int)StringPool_Allocate(16));
-            if (pool != 0) {
-                pool = ((int)StringPool_Construct((StringPool *)pool));
-            }
-            g_stringPool = (StringPool *)pool;
-        }
-        nw = ((void *)StringPool_Intern((StringPool *)g_stringPool, (const char *)name));
-        old = (char *)*cell;
-        if (old != 0) {
-            hdr = (int *)((char *)old - 8);
-            c = *(int *)((char *)old - 4) - 1;
-            *(int *)((char *)old - 4) = c;
-            if (c == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)(*hdr), (StringTokenHeader *)hdr);
-            }
-        }
-        *cell = nw;
+        g_searchFilePath = holder;
+        *holder = g_searchFilePathDefault;
     }
-    return &g_searchFilePath;
+    return g_searchFilePath;
 }
 
 namespace Gap {
@@ -90,53 +62,14 @@ bool igFile::containsRelativePath(const char *path) {
 }
 
 void igFile::setSearchPath(const char *path) {
-    int *oldHeader;
-    int *header;
-    int oldRefCount;
-    int refCount;
-    int pool;
-    void **oldSlot;
-    void **slot;
-    void *previous;
-    void *interned;
-    void *oldText;
-
     if (path == 0) {
-        oldSlot = (void **)(*igAdxFile_GetSearchPathHolder());
-        if (oldSlot != 0) {
-            if (oldSlot != 0) {
-                oldText = (void *)(*oldSlot);
-                if (oldText != 0) {
-                    oldHeader = (int *)((char *)oldText - 8);
-                    oldRefCount = *(int *)((char *)(oldText) - 4) - 1;
-                    *(int *)((char *)(oldText) - 4) = oldRefCount;
-                    if (oldRefCount == 0) {
-                        StringChunk_ReleaseHeader((StringChunk *)(*oldHeader), (StringTokenHeader *)oldHeader);
-                    }
-                }
-            }
-            Memory_FreeBuffer(oldSlot);
+        igStringRef *holder = igFile_GetSearchPathHolder();
+        if (holder != 0) {
+            holder->~igStringRef();
+            Memory_FreeBuffer(holder);
         }
     } else {
-        slot = (void **)(*igAdxFile_GetSearchPathHolder());
-        if (g_stringPool == 0) {
-            pool = ((int)StringPool_Allocate(0x10));
-            if (pool != 0) {
-                pool = ((int)StringPool_Construct((StringPool *)pool));
-            }
-            g_stringPool = (StringPool *)pool;
-        }
-        interned = (void *)(((void *)StringPool_Intern((StringPool *)g_stringPool, (const char *)path)));
-        previous = (void *)(*slot);
-        if (previous != 0) {
-            header = (int *)((char *)previous - 8);
-            refCount = *(int *)((char *)(previous) - 4) - 1;
-            *(int *)((char *)(previous) - 4) = refCount;
-            if (refCount == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)(*header), (StringTokenHeader *)header);
-            }
-        }
-        *slot = interned;
+        *igFile_GetSearchPathHolder() = path;
     }
 }
 
@@ -151,19 +84,16 @@ void igFile::setSearchPathFromRegistry() {
     igStringObj *text;
     const char *path;
     if (registry != 0) {
-        text = (igStringObj *)igStringObj_Create((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString));
+        text = (igStringObj *)Gap::Core::igStringObj::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString));
         ((Gap::Core::igRegistry *)registry)->getValue(2, (const char *)"searchFilePath", *(igStringObjRef *)&text, searchPathKey, 0);
-        path = (const char *)text->_buffer;
-        if (path == 0) {
-            path = g_stringObjEmptyText;
-        }
+        path = text->getBuffer();
         setSearchPath(path);
-        ::igObject::release(text);
+        igObject::release(text);
     }
 }
 
 const char *igFile::getSearchPath() {
-    return (const char *)**((int **)igAdxFile_GetSearchPathHolder());
+    return *igFile_GetSearchPathHolder();
 }
 
 bool igFile::getNextPath(const char **cursor, char *out, unsigned int outSize) {

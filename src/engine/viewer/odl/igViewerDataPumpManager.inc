@@ -51,7 +51,7 @@ CallbackArray *igViewerDataPumpManager::arkRegisterInternal()
 
 void igViewerDataPumpManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_dataPumpManager" };
     static igMetaField **enumStorage[] = { &k_dataPumpManager };
     static int offsets[] = { 16 };
@@ -62,7 +62,7 @@ void igViewerDataPumpManager::arkRegisterInitialize()
     {
         igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
         int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField = (igStringMetaField *)metaField->cloneViaMetadata(1);
         metaField->setDefault("Viewer data pump manager");
         metaField->_externalEnumStorage = (int)&k_name;
         igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);

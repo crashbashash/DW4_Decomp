@@ -69,7 +69,7 @@ CallbackArray *__internalNonRefCountedObjectList::arkRegisterInternal()
 
 void __internalNonRefCountedObjectList::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_data", "_count" };
     static igMetaField **enumStorage[] = { &k_data, &k_count };
     static int offsets[] = { 8, 12 };

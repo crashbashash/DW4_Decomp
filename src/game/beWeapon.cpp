@@ -9,20 +9,11 @@
 #include "dw4/game/beWeaponAttachDataList.h"
 #include "dw4/game/beWeaponInfo.h"
 #include "dw4/game/beWeaponSeqData.h"
-#include "dw4/scenegraph/igAppearance.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/scenegraph/igGroup.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
 
-#pragma push
-#pragma readonly_strings on
-
 #include "dw4/support/emptyString.h"
-extern "C" {
-
-
-}
 
 static inline const char *nameOf(int name) { return name != 0 ? (const char *)name : emptyString; }
 
@@ -90,7 +81,7 @@ void beWeapon::onAddRam(beBaseInfoRam *ramArg) {
             ((Gap::Core::igObjectList *)_attachDataList.p)->append((Gap::Core::igObject *)data.p);
         }
     }
-    beMessenger_RegisterReceiverFromInfo((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, "PLAYERARMS");
+    _messenger->registerReceiverFromInfo((beBaseInfoRam *)ram, "PLAYERARMS");
 }
 
 void beWeapon::updateRam(beBaseInfoRam *ram)
@@ -102,22 +93,22 @@ void beWeapon::updateRam(beBaseInfoRam *ram)
 int beWeapon::onMessageText(beBaseInfoRam *ramArg, const char *message) {
     ::beWeaponInfoRam *ram = (::beWeaponInfoRam *)ramArg;
     ::beWeaponInfo *info = (::beWeaponInfo *)ram->_parentInfo;
-    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beWeaponSeqData_GetMsgActionEnum(), message)) {
+    switch (_messenger->resolveEnumValue((igMetaEnum *)(beWeaponSeqData_GetMsgActionEnum()), message)) {
     case 0: {
         onMessageText((beBaseInfoRam *)ram, "REMOVE");
-        beMessenger_SendRam((::beMessenger *)_messenger, "PLAYER", ram->_ramNo, "GETINFONAME_RUN");
-        if (beMessenger_GetStringCount((::beMessenger *)_messenger) == 1) {
-            const char *infoName = beMessenger_GetString((::beMessenger *)_messenger, 0);
-            beMessenger_SendNamed((::beMessenger *)_messenger, "ACTION", infoName, ram->_ramNo, "GETAPPEARANCELIST");
-            ::igObjectList *appearances = (::igObjectList *)beMessenger_GetObject((::beMessenger *)_messenger, 0);
-            igSkeletonDispatchView *skeleton = (igSkeletonDispatchView *)beMessenger_GetObject((::beMessenger *)_messenger, 1);
+        _messenger->sendRam("PLAYER", ram->_ramNo, "GETINFONAME_RUN");
+        if (_messenger->getStringCount() == 1) {
+            const char *infoName = _messenger->getString(0);
+            _messenger->sendNamed("ACTION", infoName, ram->_ramNo, "GETAPPEARANCELIST");
+            ::igObjectList *appearances = (::igObjectList *)_messenger->getObject(0);
+            igSkeletonDispatchView *skeleton = (igSkeletonDispatchView *)_messenger->getObject(1);
             int seqCount = ((::beWeaponSeqDataList *)info->_seqDataList)->_count;
             for (int i = 0; i < seqCount; i++) {
                 ::beWeaponSeqData *seq = ((::beWeaponSeqData **)((::beWeaponSeqDataList *)info->_seqDataList)->_data)[i];
-                beMessenger_SelectReceivers((::beMessenger *)_messenger, "MODELCTRL", infoName, ram->_ramNo);
-                beMessenger_AppendString((::beMessenger *)_messenger, nameOf(seq->_name));
-                beMessenger_AppendString((::beMessenger *)_messenger, (const char *)seq->_label);
-                beMessenger_DispatchSelected((::beMessenger *)_messenger, "SETLABEL");
+                _messenger->selectReceivers("MODELCTRL", infoName, ram->_ramNo);
+                _messenger->appendString(nameOf(seq->_name));
+                _messenger->appendString((const char *)seq->_label);
+                _messenger->dispatchSelected("SETLABEL");
             }
             int nodeCount = ((::igObjectList *)info->_nodeList)->_count;
             for (int j = 0; j < nodeCount; j++) {
@@ -159,7 +150,7 @@ int beWeapon::onMessageText(beBaseInfoRam *ramArg, const char *message) {
         return 1;
     }
     case 2:
-        beMessenger_AppendString((::beMessenger *)_messenger, nameOf(info->_name));
+        _messenger->appendString(nameOf(info->_name));
         return 1;
     default:
         return 0;
@@ -167,5 +158,3 @@ int beWeapon::onMessageText(beBaseInfoRam *ramArg, const char *message) {
 }
 }
 }
-
-#pragma pop

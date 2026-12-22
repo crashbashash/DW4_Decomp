@@ -48,7 +48,7 @@ void igPrimLengthArray1_1::arkRegisterInitialize()
     {
         igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_lengthData");
         int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igMemoryRefMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField = (igMemoryRefMetaField *)metaField->cloneViaMetadata(1);
         metaField->_memType = (int)Gap::Core::igUnsignedIntMetaField::getMetaField();
         metaField->_memSize = 0;
         metaField->setDefault(0);

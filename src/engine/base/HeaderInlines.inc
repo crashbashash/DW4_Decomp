@@ -70,7 +70,7 @@ void igInterfaced::setupInterfaced(igInterfaced *interfaced)
         if (field && field->_metaObject != 0
             && igMetaObject_IsOfType((igMetaObject *)field->_metaObject, igInterface::getClassMeta())
             && igMetaObject_GetMetaField(interfaced->getMeta(), (::igMetaField *)field)) {
-            igInterfaced_CopyField((::igMetaField *)field, (const char *)this, (::igMetaField *)field, (char *)interfaced);
+            copyField(field, (const char *)this, field, (char *)interfaced);
         }
     }
 }
@@ -409,10 +409,6 @@ int igLogInterface::vprintf(const char *format, va_list args)
 }
 }
 
-igMetaObject *igInfo_GetMeta(void) {
-    return Gap::Core::igInfo::getClassMeta();
-}
-
 namespace Gap {
 namespace Opt {
 
@@ -423,7 +419,7 @@ void igMessageInterface::resetFields(int flags) {
 
 bool igOptBase::autoConfigure(int sectionHandle)
 {
-    return igOptBase_ConfigureFields(this, _registry, _optInterface, sectionHandle);
+    return configureFields(this, _registry, _optInterface, sectionHandle);
 }
 
 /* Whether the optimization can work on the graph under `root`: it handles neither segments nor nodes flagged
@@ -538,158 +534,173 @@ igMetaObject *igMetaObject_GetMeta(void) {
     return g_igMetaObject_metaObject;
 }
 
-igResult igInterfaced_CopyField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest) {
-    if (igInterfaced_CopyBoolField(sourceField, source, destField, dest, 0) != 0) {
+namespace Gap {
+namespace Opt {
+
+/* Copies the field `sourceField` of `source` into `destField` of `dest` when both are of the metafield class the
+ * last argument names. */
+template <class FieldType>
+bool copyFieldOfType(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, FieldType *) {
+    FieldType *from = FieldType::dynamicCast(sourceField);
+    FieldType *to = FieldType::dynamicCast(destField);
+
+    if (from != 0 && to != 0) {
+        to->set((igObject *)dest, from->get((igObject *)source));
+        return true;
+    }
+    return false;
+}
+
+/* Copies a field of any of the types a metafield class describes. */
+igResult copyField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igBoolMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyCharField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igCharMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyDoubleField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igDoubleMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyEnumField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igEnumMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyFloatField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igFloatMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyIntField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igIntMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyLongField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igLongMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyMemoryRefField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igMemoryRefMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyObjectRefField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igObjectRefMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyRawRefField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igRawRefMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyShortField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igShortMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyStringField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igStringMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyUnsignedCharField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igUnsignedCharMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyUnsignedIntField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igUnsignedIntMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyUnsignedLongField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igUnsignedLongMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyUnsignedShortField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igUnsignedShortMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyMatrix44dField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igMatrix44dMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyMatrix44fField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igMatrix44fMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyVec2dField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igVec2dMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyVec2fField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igVec2fMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyVec3dField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igVec3dMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyVec3fField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igVec3fMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyVec3ucField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igVec3ucMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyVec4dField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igVec4dMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyVec4fField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igVec4fMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (igInterfaced_CopyVec4ucField(sourceField, source, destField, dest, 0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igVec4ucMetaField *)0) != 0) {
         return g_resultSuccess;
     }
     return g_resultFailure;
 }
-
-static inline const char *stringObjText(const igStringObj &string) {
-    if (string._buffer == 0) {
-        return g_stringObjEmptyText;
-    }
-    return (const char *)string._buffer;
+}
 }
 
-bool igOptBase_ConfigureField(Gap::Core::igRegistry *registry, Gap::Opt::igInterfaced *log, igStringObj *key, int section, Gap::Core::igMetaField *field,
-                  Gap::Core::igObject *object) {
+namespace Gap {
+namespace Opt {
+
+bool configureField(igRegistry *registry, igInterfaced *log, igStringObj *key, int section, igMetaField *field, igObject *object) {
     if (field->isOfType(Gap::Core::igIntMetaField::getClassMeta())) {
         int value;
-        if (registry->getValue(section, stringObjText(*key), value, 0, 0)) {
+        if (registry->getValue(section, key->getBuffer(), value, 0, 0)) {
             *(int *)((char *)object + field->_offset) = value;
-            log->printf("(%s:%d) ", stringObjText(*key), value);
+            log->printf("(%s:%d) ", key->getBuffer(), value);
             return true;
         }
     }
     if (field->isOfType(Gap::Core::igEnumMetaField::getClassMeta())) {
         int value;
-        if (registry->getValue(section, stringObjText(*key), value, 0, 0)) {
+        if (registry->getValue(section, key->getBuffer(), value, 0, 0)) {
             *(int *)((char *)object + field->_offset) = value;
-            log->printf("(%s:%d) ", stringObjText(*key), value);
+            log->printf("(%s:%d) ", key->getBuffer(), value);
             return true;
         }
     }
     if (field->isOfType(Gap::Core::igUnsignedIntMetaField::getClassMeta())) {
         int value;
-        if (registry->getValue(section, stringObjText(*key), value, 0, 0)) {
+        if (registry->getValue(section, key->getBuffer(), value, 0, 0)) {
             if (value < 0) {
-                printf("(%s:%d skipped: not >0!) ", stringObjText(*key), value);
+                printf("(%s:%d skipped: not >0!) ", key->getBuffer(), value);
             }
             *(int *)((char *)object + field->_offset) = value;
-            log->printf("(%s:%d) ", stringObjText(*key), value);
+            log->printf("(%s:%d) ", key->getBuffer(), value);
             return true;
         }
     }
     if (field->isOfType(Gap::Core::igFloatMetaField::getClassMeta())) {
         float value;
-        if (registry->getValue(section, stringObjText(*key), value, 0.0f, 0)) {
+        if (registry->getValue(section, key->getBuffer(), value, 0.0f, 0)) {
             *(float *)((char *)object + field->_offset) = value;
-            log->printf("(%s:%f) ", stringObjText(*key), value);
+            log->printf("(%s:%f) ", key->getBuffer(), value);
             return true;
         }
     }
     if (field->isOfType(Gap::Core::igBoolMetaField::getClassMeta())) {
         bool value;
-        if (registry->getValue(section, stringObjText(*key), *(unsigned char *)&value, 0, 0)) {
+        if (registry->getValue(section, key->getBuffer(), *(unsigned char *)&value, 0, 0)) {
             *(bool *)((char *)object + field->_offset) = value;
-            log->printf("(%s:%s) ", stringObjText(*key), value ? "true" : "false");
+            log->printf("(%s:%s) ", key->getBuffer(), value ? "true" : "false");
             return true;
         }
     }
     if (field->isOfType(Gap::Core::igStringMetaField::getClassMeta())) {
-        igSmartPointer<igStringObj> value(instantiateStringObj());
-        if (registry->getValue(section, stringObjText(*key), value, "", 0)) {
-            ((Gap::Core::igStringMetaField *)field)->set(object, stringObjText(*value));
-            log->printf("(%s:%s) ", stringObjText(*key), stringObjText(*value));
+        igSmartPointer<Gap::Core::igStringObj> value(instantiateStringObj());
+        if (registry->getValue(section, key->getBuffer(), value, "", 0)) {
+            ((Gap::Core::igStringMetaField *)field)->set(object, value->getBuffer());
+            log->printf("(%s:%s) ", key->getBuffer(), value->getBuffer());
             return true;
         }
     }
     if (field->isOfType(Gap::Core::igObjectRefMetaField::getClassMeta())) {
         if ((igMetaObject *)((Gap::Core::igObjectRefMetaField *)field)->_metaObject == g_igMetaObject_metaObject) {
-            igSmartPointer<igStringObj> value(instantiateStringObj());
-            if (registry->getValue(section, stringObjText(*key), value, "", 0)) {
-                igMetaObject *meta = (igMetaObject *)igObjectSystem_FindMetaByNameDefault(stringObjText(*value));
+            igSmartPointer<Gap::Core::igStringObj> value(instantiateStringObj());
+            if (registry->getValue(section, key->getBuffer(), value, "", 0)) {
+                igMetaObject *meta = (igMetaObject *)igObjectSystem_FindMetaByNameDefault(value->getBuffer());
                 if (meta != 0) {
                     ((Gap::Core::igObjectRefMetaField *)field)->set(object, (Gap::Core::igObject *)meta);
-                    log->printf("(%s:%s) ", stringObjText(*key), stringObjText(*value));
+                    log->printf("(%s:%s) ", key->getBuffer(), value->getBuffer());
                 } else {
-                    log->printf("(%s:%s not found) ", stringObjText(*key), stringObjText(*value));
+                    log->printf("(%s:%s not found) ", key->getBuffer(), value->getBuffer());
                 }
                 return true;
             }
@@ -698,7 +709,7 @@ bool igOptBase_ConfigureField(Gap::Core::igRegistry *registry, Gap::Opt::igInter
     return false;
 }
 
-bool igOptBase_ConfigureFields(Gap::Core::igObject *object, Gap::Core::igRegistry *registry, Gap::Opt::igInterfaced *log, int section) {
+bool configureFields(igObject *object, igRegistry *registry, igInterfaced *log, int section) {
     igSmartPointer<igStringObj> key = instantiateStringObj();
     Gap::Core::__internalNonRefCountedObjectList *fields = (Gap::Core::__internalNonRefCountedObjectList *)object->getMeta()->_metaFields;
     bool found = false;
@@ -706,12 +717,12 @@ bool igOptBase_ConfigureFields(Gap::Core::igObject *object, Gap::Core::igRegistr
     for (unsigned int i = 0; i < count; i++) {
         Gap::Core::igMetaField *field = (Gap::Core::igMetaField *)fields->get(i);
         const char *name = field->_fieldName;
-        igStringObj_Set(key, name);
-        if (igOptBase_ConfigureField(registry, log, key, section, field, object)) {
+        key->set(name);
+        if (configureField(registry, log, key, section, field, object)) {
             found = true;
         } else if (*name == '_') {
-            igStringObj_Set(key, field->_fieldName + 1);
-            if (igOptBase_ConfigureField(registry, log, key, section, field, object)) {
+            key->set(field->_fieldName + 1);
+            if (configureField(registry, log, key, section, field, object)) {
                 found = true;
             }
         }
@@ -721,9 +732,6 @@ bool igOptBase_ConfigureFields(Gap::Core::igObject *object, Gap::Core::igRegistr
     }
     return true;
 }
-
-namespace Gap {
-namespace Opt {
 
 void igOptInterface::setOptStatus(int current, int total)
 {
@@ -762,288 +770,3 @@ void igListenerBase::dispatch(igMessageBase *message)
 }
 }
 
-bool igInterfaced_CopyVec4ucField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Math::igVec4ucMetaField *from = Gap::Math::igVec4ucMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Math::igVec4ucMetaField *to = Gap::Math::igVec4ucMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(igVec4uc *)(dest + to->_offset) = *(const igVec4uc *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyVec4fField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Math::igVec4fMetaField *from = Gap::Math::igVec4fMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Math::igVec4fMetaField *to = Gap::Math::igVec4fMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(igVec4f *)(dest + to->_offset) = *(const igVec4f *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyVec4dField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Math::igVec4dMetaField *from = Gap::Math::igVec4dMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Math::igVec4dMetaField *to = Gap::Math::igVec4dMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(igVec4d *)(dest + to->_offset) = *(const igVec4d *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyVec3ucField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Math::igVec3ucMetaField *from = Gap::Math::igVec3ucMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Math::igVec3ucMetaField *to = Gap::Math::igVec3ucMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(igVec3uc *)(dest + to->_offset) = *(const igVec3uc *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyVec3fField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Math::igVec3fMetaField *from = Gap::Math::igVec3fMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Math::igVec3fMetaField *to = Gap::Math::igVec3fMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(igVec3f *)(dest + to->_offset) = *(const igVec3f *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyVec3dField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Math::igVec3dMetaField *from = Gap::Math::igVec3dMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Math::igVec3dMetaField *to = Gap::Math::igVec3dMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(igVec3d *)(dest + to->_offset) = *(const igVec3d *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyVec2fField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Math::igVec2fMetaField *from = Gap::Math::igVec2fMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Math::igVec2fMetaField *to = Gap::Math::igVec2fMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(igVec2f *)(dest + to->_offset) = *(const igVec2f *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyVec2dField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Math::igVec2dMetaField *from = Gap::Math::igVec2dMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Math::igVec2dMetaField *to = Gap::Math::igVec2dMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(igVec2d *)(dest + to->_offset) = *(const igVec2d *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyMatrix44fField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Math::igMatrix44fMetaField *from = Gap::Math::igMatrix44fMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Math::igMatrix44fMetaField *to = Gap::Math::igMatrix44fMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(igMatrix44f *)(dest + to->_offset) = *(const igMatrix44f *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyMatrix44dField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Math::igMatrix44dMetaField *from = Gap::Math::igMatrix44dMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Math::igMatrix44dMetaField *to = Gap::Math::igMatrix44dMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(igMatrix44d *)(dest + to->_offset) = *(const igMatrix44d *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyUnsignedShortField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Core::igUnsignedShortMetaField *from = Gap::Core::igUnsignedShortMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Core::igUnsignedShortMetaField *to = Gap::Core::igUnsignedShortMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(unsigned short *)(dest + to->_offset) = *(const unsigned short *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyUnsignedLongField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Core::igUnsignedLongMetaField *from = Gap::Core::igUnsignedLongMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Core::igUnsignedLongMetaField *to = Gap::Core::igUnsignedLongMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(unsigned long long *)(dest + to->_offset) = *(const unsigned long long *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyUnsignedIntField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Core::igUnsignedIntMetaField *from = Gap::Core::igUnsignedIntMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Core::igUnsignedIntMetaField *to = Gap::Core::igUnsignedIntMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(unsigned int *)(dest + to->_offset) = *(const unsigned int *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyUnsignedCharField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Core::igUnsignedCharMetaField *from = Gap::Core::igUnsignedCharMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Core::igUnsignedCharMetaField *to = Gap::Core::igUnsignedCharMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(unsigned char *)(dest + to->_offset) = *(const unsigned char *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyStringField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Core::igStringMetaField *from = Gap::Core::igStringMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Core::igStringMetaField *to = Gap::Core::igStringMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        to->set((Gap::Core::igObject *)dest, *(const igStringRef *)(source + from->_offset));
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyShortField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Core::igShortMetaField *from = Gap::Core::igShortMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Core::igShortMetaField *to = Gap::Core::igShortMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(short *)(dest + to->_offset) = *(const short *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyRawRefField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Core::igRawRefMetaField *from = Gap::Core::igRawRefMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Core::igRawRefMetaField *to = Gap::Core::igRawRefMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(void **)(dest + to->_offset) = *(void *const *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyObjectRefField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Core::igObjectRefMetaField *from = Gap::Core::igObjectRefMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Core::igObjectRefMetaField *to = Gap::Core::igObjectRefMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        to->set((Gap::Core::igObject *)dest, *(Gap::Core::igObject **)(source + from->_offset));
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyMemoryRefField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Core::igMemoryRefMetaField *from = Gap::Core::igMemoryRefMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Core::igMemoryRefMetaField *to = Gap::Core::igMemoryRefMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(void **)(dest + to->_offset) = *(void *const *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyLongField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Core::igLongMetaField *from = Gap::Core::igLongMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Core::igLongMetaField *to = Gap::Core::igLongMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(long long *)(dest + to->_offset) = *(const long long *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyIntField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Core::igIntMetaField *from = Gap::Core::igIntMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Core::igIntMetaField *to = Gap::Core::igIntMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(int *)(dest + to->_offset) = *(const int *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyFloatField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Core::igFloatMetaField *from = Gap::Core::igFloatMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Core::igFloatMetaField *to = Gap::Core::igFloatMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(float *)(dest + to->_offset) = *(const float *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyEnumField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Core::igEnumMetaField *from = Gap::Core::igEnumMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Core::igEnumMetaField *to = Gap::Core::igEnumMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(int *)(dest + to->_offset) = *(const int *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyDoubleField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Core::igDoubleMetaField *from = Gap::Core::igDoubleMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Core::igDoubleMetaField *to = Gap::Core::igDoubleMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(double *)(dest + to->_offset) = *(const double *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyCharField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Core::igCharMetaField *from = Gap::Core::igCharMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Core::igCharMetaField *to = Gap::Core::igCharMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(char *)(dest + to->_offset) = *(const char *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}
-
-bool igInterfaced_CopyBoolField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, int) {
-    Gap::Core::igBoolMetaField *from = Gap::Core::igBoolMetaField::dynamicCast((Gap::Core::igObject *)sourceField);
-    Gap::Core::igBoolMetaField *to = Gap::Core::igBoolMetaField::dynamicCast((Gap::Core::igObject *)destField);
-
-    if (from != 0 && to != 0) {
-        *(bool *)(dest + to->_offset) = *(const bool *)(source + from->_offset);
-        return true;
-    }
-    return false;
-}

@@ -45,7 +45,7 @@ CallbackArray *beNDMWItemBase::arkRegisterInternal()
 
 void beNDMWItemBase::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_kindNo", "_recNo", "_isEquip" };
     static igMetaField **enumStorage[] = { &k_kindNo, &k_recNo, &k_isEquip };
     static int offsets[] = { 8, 12, 16 };

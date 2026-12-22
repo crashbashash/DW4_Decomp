@@ -3,16 +3,12 @@ namespace Core {
 
 igMetaObject *igUnsignedIntList::_Meta;
 igMetaField *igUnsignedIntList::k_data;
-}
-}
 
-void igUnsignedIntList_Create(int pool) {
-    Gap::Core::igUnsignedIntList::arkRegister();
-    igMetaObject_CreateInstance(Gap::Core::igUnsignedIntList::getClassMeta(), (igMemoryPoolView *)pool);
+igUnsignedIntList *igUnsignedIntList::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igUnsignedIntList *)igMetaObject_CreateInstance(_Meta, pool);
 }
-
-namespace Gap {
-namespace Core {
 
 igMetaObject *igUnsignedIntList::getClassTypeLazy()
 {

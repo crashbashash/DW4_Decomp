@@ -4,8 +4,6 @@
 0x00130f20	igTimeAttr_CreateInstance	engine
 0x001b1490	igAttrStackManager_MarkStackChanged	engine
 0x001dca40	igObjectPool_Grow	engine
-0x001e06c0	igTraversal_RegisterFunction	engine
-0x001e07a0	igTraversal_TraverseChildren	engine
 0x0034e5d0	beLoadingNode_ResolveMetaObject	game
 0x0034e870	beNodeAnim_ResolveMetaObject	game
 0x0039a930	beNodeAnim_TraversalFunction	game

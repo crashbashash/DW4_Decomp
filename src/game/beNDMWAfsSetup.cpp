@@ -2,7 +2,6 @@
 #include "dw4/game/beCri.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igObject.h"
 #include "dw4/support/emptyString.h"
 
@@ -25,7 +24,7 @@ void beNDMWAfsSetup::begin()
 
 /* Releases the beCri component's partitions. */
 void beNDMWAfsSetup::end() {
-    beCri_ReleasePartitions((::beCri *)_insight->getManagerByType(beCri::getClassMeta()));
+    ((Gap::Bec::beCri *)_insight->getManagerByType(beCri::getClassMeta()))->releasePartitions();
 }
 
 bool beNDMWAfsSetup::appendInfo(igInfo *info) {
@@ -36,12 +35,12 @@ bool beNDMWAfsSetup::appendInfo(igInfo *info) {
         _insight->schedule(this);
         beNDMWAfsSetupInfo *setup = (beNDMWAfsSetupInfo *)info;
         beNDMWAfsSetupDataList *files = setup->_dataList;
-        beCri_SetupPartitions(cri, files->getCount(), (int)setup->_insideFiles.p);
+        ((Gap::Bec::beCri *)cri)->setupPartitions(files->getCount(), (int)setup->_insideFiles.p);
         int i;
         for (i = 0; i < files->getCount(); i++) {
             beNDMWAfsSetupData *data = files->get(i);
             int count = data->_fileCount;
-            beCri_LoadPartition(cri, i, data->_name ? (const char *)data->_name : emptyString, count);
+            ((Gap::Bec::beCri *)cri)->loadPartition(i, data->_name ? (const char *)data->_name : emptyString, count);
         }
         beSystem *system = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
         system->_nextStage = text_stagis08_igb;

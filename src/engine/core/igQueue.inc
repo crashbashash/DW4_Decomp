@@ -51,7 +51,7 @@ CallbackArray *igQueue::arkRegisterInternal()
 
 void igQueue::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_serviceThreads" };
     static igMetaField **enumStorage[] = { &k_serviceThreads };
     static int offsets[] = { 8 };

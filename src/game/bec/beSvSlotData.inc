@@ -40,7 +40,7 @@ CallbackArray *beSvSlotData::arkRegisterInternal()
 
 void beSvSlotData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_isConnect", "_isFormat", "_freeSize", "_useSize", "_totalSize" };
     static igMetaField **enumStorage[] = { &k_isConnect, &k_isFormat, &k_freeSize, &k_useSize, &k_totalSize };
     static int offsets[] = { 8, 9, 12, 16, 20 };

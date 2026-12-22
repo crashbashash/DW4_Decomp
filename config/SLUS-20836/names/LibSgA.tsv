@@ -10,14 +10,11 @@
 0x001b11b0	igAttrStackManager_PopAttr2	engine	high	the member igAttrStackManager::popAttr its body is in this library
 0x001b1250	igAttrStackManager_PopAttr3	engine	high	the member igAttrStackManager::popAttr its body is in this library
 0x001b1aa0	igBillboard_ComputeTransform	engine	high	the member igBillboard::computeTransform its body is in this library
-0x001b1fa0	igGeometryAttr_GetBound	engine	medium	the corners of the box round the positions of an igGeometryAttr
-0x001b21d0	igGeometryAttr2_GetBound	engine	medium	the corners of the box round the positions of an igGeometryAttr2
 0x001b23e0	igBoundingBoxesMaker_ComputeBound	engine	medium	alchemy-kit_202309 igSg/igBoundingBoxesMaker.h computeBound(igGeometryAttr *, volume): extends the volume by the attribute
 0x001b24d0	igBoundingBoxesMaker_ComputeBound2	engine	medium	alchemy-kit_202309 igSg/igBoundingBoxesMaker.h computeBound(igGeometryAttr2 *, volume)
 0x001b2f30	igBoundingBoxesMaker_GetBoundingBox	engine	high	the member igBoundingBoxesMaker::getBoundingBox its body is in this library
 0x001b2fa0	igCommonTraversal_GetTimeAsLong	engine	high	alchemy-kit_202309 igSg/igCommonTraversal.h getTimeAsLong; the same work on the same members
 0x001b3030	igBumpMapShader_GenerateEmboss	engine	medium	shifts the bump texture coordinates along the lights
-0x001b3ad0	igBumpMapShader_TraverseGeometry	engine	medium	the geometry function collectGeometry installs: hands the geometry and matrix to the shader
 0x001b3c90	igBumpMapShader_DrawPasses	engine	medium	draws the five passes
 0x001b3ff0	igBumpMapShader_Shade	engine	medium	drawing entry, called by igCommonTraversal_TraverseBumpMapShader
 0x001b4090	igBumpMapShader_SetLightState	engine	high	alchemy-kit_202309 igSg/igBumpMapShader.h setLightState; the same work on the same members
@@ -26,7 +23,6 @@
 0x001b4130	igBumpMapShader_IsDrawable	engine	medium	tested by shade before anything is drawn
 0x001b4220	igBumpMapShader_UpdateLightStates	engine	medium	sets the light mask from the attribute stacks
 0x001b42c0	igBumpMapShader_CollectGeometry	engine	medium	traverses the children with the collecting function installed
-0x001b4bb0	igCartoonShader_TraverseGeometry	engine	medium	the geometry function shade installs: hands the geometry and matrix to the shader
 0x001b4c40	igCartoonShader_Shade	engine	medium	drawing entry, called by igCommonTraversal_TraverseCartoonShader; the kit calls such entries shade
 0x001b6cb0	igCommonTraversal_GetOutput	engine	high	the member igCommonTraversal::getOutput its body is in this library
 0x001b6cd0	igCommonTraversal_SetFrustum	engine	high	the member igCommonTraversal::setFrustum its body is in this library
@@ -37,24 +33,9 @@
 0x001b75b0	igCommonTraversal_PushTime	engine	high	the member igCommonTraversal::pushTime its body is in this library
 0x001b7630	igCommonTraversal_End	engine	high	the member igCommonTraversal::end its body is in this library
 0x001b7720	igCommonTraversal_PopTime	engine	high	the member igCommonTraversal::popTime its body is in this library
-0x001b7740	igCommonTraversal_CompareSegmentNames	engine	medium	compare function of the sorted segment override names
 0x001b7770	igCommonTraversal_PushSegmentOverride	engine	high	alchemy-kit_202309 igSg/igCommonTraversal.h pushSegmentOverride; the same work on the same members
 0x001b7920	igCommonTraversal_PopSegmentOverride	engine	high	alchemy-kit_202309 igSg/igCommonTraversal.h popSegmentOverride; the same work on the same members
 0x001b7af0	igCommonTraversal_GetSegmentOverride	engine	high	alchemy-kit_202309 igSg/igCommonTraversal.h getSegmentOverride; the same work on the same members
-0x001b7c70	igCommonTraversal_TraverseMorphInstance	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igMorphInstance's meta object
-0x001b7ce0	igCommonTraversal_TraverseMorphInstance2	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igMorphInstance2's meta object
-0x001b7d70	igCommonTraversal_TraverseMultiResolutionMeshInstance	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igMultiResolutionMeshInstance's meta object
-0x001b8c80	igCommonTraversal_TraverseInverseKinematicsHandle	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igInverseKinematicsHandle's meta object
-0x001b8cf0	igCommonTraversal_TraverseInverseKinematicsJoint	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igInverseKinematicsJoint's meta object
-0x001b8de0	igCommonTraversal_TraverseInverseKinematicsSolver	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igInverseKinematicsSolver's meta object
-0x001b99d0	igCommonTraversal_TraverseShader	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igShader's meta object
-0x001b9f00	igCommonTraversal_TraverseCompiledGraph	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igCompiledGraph's meta object
-0x001ba260	igCommonTraversal_TraverseMultiTextureShader	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igMultiTextureShader's meta object
-0x001ba850	igCommonTraversal_TraverseDOFShader	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igDOFShader's meta object
-0x001baa10	igCommonTraversal_TraverseTimeTransform	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igTimeTransform's meta object
-0x001bab30	igCommonTraversal_TraverseShader2	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igShader2's meta object
-0x001bac90	igSelfShadowShader_TraverseEnvironmentMapShader2	engine	medium	the entry for igEnvironmentMapShader2 in the receiver functions of the self-shadow shader (table 0x48dac0)
-0x001bb090	igCommonTraversal_TraverseTimeSwitch	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igTimeSwitch's meta object
 0x001bb1f0	igCompileTraversal_RegisterClass	engine	high	the member igCompileTraversal::registerClass its body is in this library
 0x001bb200	igCompileTraversal_UserRegister	engine	high	the member igCompileTraversal::userRegister its body is in this library
 0x001bb230	igCompileTraversal_UserUnregister	engine	high	the member igCompileTraversal::userUnregister its body is in this library
@@ -63,12 +44,6 @@
 0x001bba70	igCompileTraversal_End	engine	high	the member igCompileTraversal::end its body is in this library
 0x001bcd60	igVec3f_Index	engine	high	the member igVec3f::operator[] its body is in this library
 0x001bcd70	igVec3f_Index2	engine	high	the member igVec3f::operator[] its body is in this library
-0x001bcd90	igCompileTraversal_TraverseDOFShader	engine	high	registered for igDOFShader by igCompileTraversal::_registerClass
-0x001bcda0	igCompileTraversal_TraverseMultiTextureShader	engine	high	registered for igMultiTextureShader by igCompileTraversal::_registerClass
-0x001bcdb0	igCompileTraversal_TraverseCartoonShader	engine	high	registered for igCartoonShader by igCompileTraversal::_registerClass
-0x001bcdc0	igCompileTraversal_TraverseBumpMapShader	engine	high	registered for igBumpMapShader by igCompileTraversal::_registerClass
-0x001bcde0	igCompileTraversal_TraverseShader	engine	high	registered for igShader by igCompileTraversal::_registerClass
-0x001bd0e0	igCompileTraversal_TraverseCompiledGraph	engine	high	registered for igCompiledGraph by igCompileTraversal::_registerClass
 0x001bf020	igEnvironmentMapShader2_Update	engine	high	the member igEnvironmentMapShader2::update its body is in this library
 0x001c0390	igDOFShader_IsSupported	engine	medium	returns 0; its answer is kept and decides whether the blur is drawn
 0x001c03a0	igDOFShader_Shade	engine	medium	drawing entry, called by igCommonTraversal_TraverseDOFShader; the fields are the kit igDOFShader's
@@ -92,9 +67,6 @@
 0x001c4620	igFrustCullTraversal_Reset	engine	high	the member igFrustCullTraversal::reset its body is in this library
 0x001c4790	igFrustCullTraversal_End	engine	high	the member igFrustCullTraversal::end its body is in this library
 0x001c47a0	igFrustCullTraversal_ComputeCompositeMatrix	engine	high	the member igFrustCullTraversal::computeCompositeMatrix its body is in this library
-0x001c47f0	igFrustCullTraversal_ClassifyBoxAgainstMatrix	engine	medium	clips the corners of a box under a matrix and combines the clip flags; ClassifyBox is it with the arguments turned
-0x001c4ac0	igFrustCullTraversal_ClassifyBound	engine	medium	brings the composite matrix up to date from the attribute stacks and classifies the box with it
-0x001c4c20	igFrustCullTraversal_TraverseClassified	engine	medium	skips, or traverses with clipping off or on, a node by the class its bound has
 0x001c51d0	igGeometry_UserRegister	engine	high	the member igGeometry::userRegister its body is in this library
 0x001c5660	igGeometry_UpdateUsageFlags	engine	high	alchemy-kit_202309 igSg/igGeometry.h updateUsageFlags; the same work on the same members
 0x001c5730	igGraphPath_Configure	engine	high	the member igGraphPath::configure its body is in this library
@@ -136,7 +108,6 @@
 0x001d7910	igSelfShadowShader_InitTraversalFunctions	engine	medium	fills the caster and the receiver function lists
 0x001d7b10	igSelfShadowShader_SetShadowColor	engine	medium	stores the colour and gives its alpha to the attribute the shadow is drawn with
 0x001d7b70	igSelfShadowShader_Shade	engine	medium	drawing entry, called by igCommonTraversal_TraverseSelfShadowShader
-0x001d8270	igAttrStackManager_GetLightStackCount	engine	medium	stacks kept for the light classes, 0 for others; called by registerAttribute
 0x001d82c0	igShader_GetAttr	engine	high	alchemy-kit_202309 igSg/igShader.h getAttr; the same work on the same members
 0x001d82f0	igShader_GetMatrix	engine	high	alchemy-kit_202309 igSg/igShader.h getMatrix; the same work on the same members
 0x001d8310	igShader_GetModelViewMatrix	engine	high	alchemy-kit_202309 igSg/igShader.h getModelViewMatrix; the same work on the same members

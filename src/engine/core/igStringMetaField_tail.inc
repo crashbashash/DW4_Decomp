@@ -262,315 +262,275 @@ void igStringMetaField::__bootstrapDestruct()
 {
     igRefMetaField::__bootstrapDestruct();
 }
-}
-}
 
-void igStringObj_SetN(igStringObj *self, int text, int length) {
-    char *previous;
-
-    previous = (char *)self->_buffer;
-    if ((text == 0) || (length == 0)) {
-        self->_buffer = 0;
-        self->_length = 0;
+void igStringObj::set(const char *nstr, unsigned int count)
+{
+    char *previous = _buffer;
+    if (nstr == 0 || count == 0) {
+        _buffer = 0;
+        _length = 0;
     } else {
-        self->_buffer = (int)((Gap::Core::igObject *)self)->malloc(length + 1);
-        memcpy((char *)self->_buffer, (void *)text, length);
-        *(char *)(self->_buffer + length) = 0;
-        self->_length = length;
+        _buffer = (char *)malloc(count + 1);
+        memcpy(_buffer, nstr, count);
+        _buffer[count] = 0;
+        _length = count;
     }
     if (previous != 0) {
-        ((Gap::Core::igObject *)self)->free((void *)previous);
+        free(previous);
     }
 }
 
-void igStringObj_Set(igStringObj *self, const char *text) {
-    if (text != 0) {
-        igStringObj_SetN(self, (int)text, strlen(text));
+void igStringObj::set(const char *nstr)
+{
+    if (nstr != 0) {
+        set(nstr, strlen(nstr));
         return;
     }
-    igStringObj_Clear(self);
+    removeAll();
 }
 
-void igStringObj_Clear(igStringObj *self) {
-    int buffer;
-
-    buffer = self->_buffer;
-    if (buffer != 0) {
-        ((Gap::Core::igObject *)self)->free((void *)buffer);
+void igStringObj::removeAll()
+{
+    if (_buffer != 0) {
+        free(_buffer);
     }
-    self->_buffer = 0;
-    self->_length = 0;
+    _buffer = 0;
+    _length = 0;
 }
 
-void igStringObj_Insert(igStringObj *self, char *insert, unsigned int at, unsigned int n) {
-    unsigned int total;
-    char *buf;
-    if (n == 0 || insert == 0) { return; }
-    if (self->_length == 0) {
-        igStringObj_SetN(self, (int)insert, (int)n);
+void igStringObj::insertBefore(const char *nstr, unsigned int index, unsigned int strLength)
+{
+    if (strLength == 0 || nstr == 0) {
+        return;
+    }
+    if (_length == 0) {
+        set(nstr, strLength);
+        return;
+    }
+    unsigned int total = strLength + _length;
+    char *buffer = (char *)malloc(total + 1);
+    if (index >= _length) {
+        memcpy(buffer, _buffer, _length);
+        memcpy(buffer + _length, nstr, strLength);
+        buffer[total] = 0;
+    } else if (index == 0) {
+        memcpy(buffer, nstr, strLength);
+        memcpy(buffer + strLength, _buffer, _length + 1);
     } else {
-    total = n + self->_length;
-    buf = (char *)((Gap::Core::igObject *)self)->malloc(total + 1);
-    if (at >= self->_length) {
-        memcpy(buf, (char *)self->_buffer, self->_length);
-        memcpy(buf + self->_length, insert, n);
-        buf[total] = 0;
-    } else if (at == 0) {
-        memcpy(buf, insert, n);
-        memcpy(buf + n, (char *)self->_buffer, self->_length + 1);
-    } else {
-        memcpy(buf, (char *)self->_buffer, at);
-        memcpy(buf + at, insert, n);
-        memcpy(buf + (at + n), (char *)self->_buffer + at, (self->_length - at) + 1);
+        memcpy(buffer, _buffer, index);
+        memcpy(buffer + index, nstr, strLength);
+        memcpy(buffer + (index + strLength), _buffer + index, (_length - index) + 1);
     }
-    if (self->_buffer != 0) {
-        ((Gap::Core::igObject *)self)->free((void *)self->_buffer);
+    if (_buffer != 0) {
+        free(_buffer);
     }
-    self->_buffer = (int)buf;
-    self->_length = total;
+    _buffer = buffer;
+    _length = total;
+}
+
+void igStringObj::toLower()
+{
+    if (_buffer != 0) {
+        strlwr(_buffer);
     }
 }
 
-void igStringObj_ToLower(igStringObj *self) {
-    int buffer;
+int igStringObj::asInt(int &i)
+{
+    return sscanf(getBuffer(), " %i ", &i) == 1;
+}
 
-    buffer = self->_buffer;
-    if (buffer != 0) {
-        strlwr((char *)buffer);
+int igStringObj::asFloat(float &f)
+{
+    return sscanf(getBuffer(), " %f ", &f) == 1;
+}
+
+/* Reads the text by its first letter. */
+bool igStringObj::asBool(bool &b)
+{
+    bool isBool = false;
+    if (*getBuffer() == 't' || *getBuffer() == 'T') {
+        b = true;
+        isBool = true;
+    } else if (*getBuffer() == 'f' || *getBuffer() == 'F') {
+        b = false;
+        isBool = true;
     }
+    return isBool;
 }
 
-int igStringObj_ToInt(igStringObj *self, int *value) {
-    int text;
-
-    text = self->_buffer;
-    if (text == 0) {
-        text = (*(int *)&g_stringObjEmptyText);
-    }
-    return sscanf((const char *)text, " %i ", value) == 1;
+void igStringObj::formatInt(int i, const char *format)
+{
+    printf(format, i);
 }
 
-int igStringObj_ToFloat(igStringObj *self, float *value) {
-    int text;
-
-    text = self->_buffer;
-    if (text == 0) {
-        text = (*(int *)&g_stringObjEmptyText);
-    }
-    return sscanf((const char *)text, " %f ", value) == 1;
+void igStringObj::formatFloat(float f, const char *format)
+{
+    printf(format, f);
 }
 
-bool igStringObj_ParseBool(igStringObj *o, char *out) {
-    bool r = false;
-    if (*igStringObj_Text(o) == 't' || *igStringObj_Text(o) == 'T') {
-        *out = 1;
-        r = true;
-    } else if (*igStringObj_Text(o) == 'f' || *igStringObj_Text(o) == 'F') {
-        *out = 0;
-        r = true;
-    }
-    return r;
-}
-
-void igStringObj_SetInt(int self, int value, const char *format) {
-    igStringObj_Format((igStringObj *)self, format, value);
-}
-
-void igStringObj_SetFloat(int string, const char *format, float value) {
-    igStringObj_Format((igStringObj *)string, format, value);
-}
-
-void igStringObj_SetBool(int self, unsigned char value, unsigned char upperCase) {
-    int *upperText;
-    int *lowerText;
-
+void igStringObj::formatBool(unsigned char b, unsigned char upperCase)
+{
     if (upperCase) {
-        if (value) {
-            upperText = (int *)("TRUE");
-        } else {
-            upperText = (int *)("FALSE");
-        }
-        igStringObj_Set((igStringObj *)self, (const char *)upperText);
-        return;
-    }
-    if (value) {
-        lowerText = (int *)("true");
+        set(b ? "TRUE" : "FALSE");
     } else {
-        lowerText = (int *)("false");
+        set(b ? "true" : "false");
     }
-    igStringObj_Set((igStringObj *)self, (const char *)lowerText);
 }
 
-int igStringObj_Format(igStringObj *self, const char *format, ...) {
-    int usedRegisters = __builtin_args_info(2);
-    int offset;
-    if (usedRegisters >= 8) offset = 0; else offset = (8 - usedRegisters) * 8;
-    return igStringObj_VFormat((int)self, (int)format, (int)((char*)__builtin_next_arg(format) - offset));
+int igStringObj::printf(const char *format, ...)
+{
+    va_list args;
+    va_start(args, format);
+    return vprintf(format, args);
 }
 
-int igStringObj_VFormat(int self, int format, int args) {
-    int buffer[512];
-    int length;
-
-    length = vsprintf((char *)buffer, (const char *)format, (va_list)args);
-    if (length > 0x7FF) {
+/* -1 when the text does not fit the buffer it is written to first. */
+int igStringObj::vprintf(const char *format, va_list args)
+{
+    char buffer[2048];
+    int length = vsprintf(buffer, format, args);
+    if (length > 2047) {
         length = -1;
     } else {
-        igStringObj_SetN((igStringObj *)self, (int)buffer, length);
+        set(buffer, length);
     }
     return length;
+}
+}
 }
 
 static inline char *pick(char *a, char *d) { if (a == 0) { return d; } return a; }
 
-void igStringObj_KeepExtension(igStringObj *o) {
-    int i;
-    char *e;
-    char *t;
-    char *base;
-    base = (char *)o->_buffer;
-    if (base != 0) {
-        i = o->_length - 1;
-        e = g_stringObjEmptyText;
-        for (; i != 0; i--) {
-            if (pick(base, e)[i] == '.') {
-                /* read _buffer as a char * word: an int-typed read would be merged with base's load,
-                 * and retail loads it again here */
-                t = *(char **)&o->_buffer; igStringObj_Set(o, (t == 0 ? e : t) + i);
-                return;
-            }
-            if (pick(base, e)[i] == '/' || pick(base, e)[i] == '\\') break;
+namespace Gap {
+namespace Core {
+
+/* Keeps the text from its last dot on, or empties it when a directory separator comes first. */
+void igStringObj::keepFileExtension()
+{
+    if (_buffer == 0) {
+        return;
+    }
+    for (int i = _length - 1; i != 0; i--) {
+        if (getBuffer()[i] == '.') {
+            set(getBuffer() + i);
+            return;
         }
-        igStringObj_Set(o, e);
+        if (getBuffer()[i] == '/' || getBuffer()[i] == '\\') {
+            break;
+        }
+    }
+    set(EMPTY_STRING);
+}
+
+void igStringObj::keepPathFromFileName()
+{
+    if (_buffer == 0) {
+        return;
+    }
+    char *start = _buffer;
+    char *end = start + _length;
+    while (end--, start < end) {
+        if (*end == '\\' || *end == '/') {
+            *end = 0;
+            set(_buffer);
+            break;
+        }
+    }
+    if (end == _buffer) {
+        set(EMPTY_STRING);
     }
 }
 
-void igStringObj_RemovePathFilename(igStringObj *p) {
-    char *base = (char *)p->_buffer;
-    char *q;
-    if (base != 0) {
-        q = base + p->_length;
-        while (q--, base < q) {
-            if (*q == 0x5C || *q == 0x2F) {
-                *q = 0;
-                igStringObj_Set(p, (char *)p->_buffer);
-                break;
-            }
-        }
-        if (q == (char *)p->_buffer) {
-            igStringObj_Set(p, g_stringObjEmptyText);
+void igStringObj::removePathFromFileName()
+{
+    if (_buffer == 0) {
+        return;
+    }
+    char *end;
+    char *start = _buffer;
+    end = start + _length;
+    while (--end, start < end) {
+        if (*end == '\\' || *end == '/') {
+            set(end + 1);
+            return;
         }
     }
 }
 
-void igStringObj_StripDirectory(igStringObj *self) {
-    char *p;
-    unsigned int start;
-    start = self->_buffer;
-    if (start != 0) {
-        p = (char *)(start + self->_length);
-        while (--p, start < (unsigned int)p) {
-            char c = *p;
-            if (c == 0x5C || c == 0x2F) {
-                igStringObj_Set(self, p + 1);
-                return;
-            }
-        }
-    }
-}
-
-int igStringObj_HasFileExtension(igStringObj *self, char *extension) {
-    int offset;
-    int extensionLength;
-    int needsDot;
-    char *text;
-    unsigned int length;
-
-    text = (char *)self->_buffer;
-    length = self->_length;
-    if (text == 0) {
-        text = g_stringObjEmptyText;
-    }
-    extensionLength = strlen(extension);
-    needsDot = 1;
-    if (*extension == 0x2E) {
-        needsDot = 0;
-    }
-    if (length < (unsigned int) (extensionLength + needsDot)) {
-        return 0;
-    }
-    offset = length - extensionLength;
-    if (*(text + (offset - needsDot)) != 0x2E) {
-        return 0;
-    }
-    extensionLength = strcasecmp(text + offset, extension);
-    return extensionLength == 0;
-}
-
-int igStringObj_HasFileExtensionText(char *text, char *extension) {
-    unsigned int length = ((unsigned int)strlen(text));
-    unsigned int extensionLength = ((unsigned int)strlen(extension));
+/* Whether the text ends in a dot and `extension`, whatever the case; `extension` may include the dot. */
+int igStringObj::checkFileExtension(const char *extension)
+{
+    unsigned int length = getLength();
+    const char *string = getBuffer();
+    unsigned int extensionLength = strlen(extension);
     int needsDot = 1;
-    int offset;
-    if (*extension == 0x2E) {
+    if (*extension == '.') {
         needsDot = 0;
     }
     if (length < extensionLength + needsDot) {
-        return 0;
+        return false;
     }
-    offset = length - extensionLength;
-    if (text[offset - needsDot] != 0x2E) {
-        return 0;
+    int offset = length - extensionLength;
+    if (string[offset - needsDot] != '.') {
+        return false;
     }
-    {
-        int result = strcasecmp(text + offset, extension);
-        return result == 0;
-    }
+    int order = strcasecmp(string + offset, extension);
+    return order == 0;
 }
 
-int igStringObj_Erase(igStringObj *self, unsigned int pos, unsigned int len) {
+int igStringObj::checkFileExtension(const char *string, const char *extension)
+{
+    unsigned int length = strlen(string);
+    unsigned int extensionLength = strlen(extension);
+    int needsDot = 1;
+    if (*extension == '.') {
+        needsDot = 0;
+    }
+    if (length < extensionLength + needsDot) {
+        return false;
+    }
+    int offset = length - extensionLength;
+    if (string[offset - needsDot] != '.') {
+        return false;
+    }
+    int order = strcasecmp(string + offset, extension);
+    return order == 0;
+}
+
+/* Drops the `length` characters from `first` on. */
+bool igStringObj::removeSub(unsigned int first, unsigned int length)
+{
     unsigned int end;
-    igStringObj *tmp;
-    igStringObj *held;
-
-    if (pos > self->_length - 1 || (end = pos + len) > self->_length) {
-        return 0;
+    if (first > _length - 1 || (end = first + length) > _length) {
+        return false;
     }
-    *(igStringObj **)&tmp = (igStringObj *)(igStringObj_Create(((int)((Gap::Core::igObject *)self)->getMemoryPool())));
-    igStringObj_Set(tmp, (char *)self->_buffer + end);
-    igStringObj_Insert((igStringObj *)tmp, (char *)self->_buffer, 0, pos);
-    igStringObj_Set(self, igStringObj_Text(tmp));
-    held = tmp;
-    igObject::release(held);
-    return 1;
+    igSmartPointer<igStringObj> joined = _instantiateRefFromPool(getMemoryPool());
+    joined->set(_buffer + end);
+    joined->insertBefore(_buffer, 0, first);
+    set(joined->getBuffer());
+    return true;
 }
 
-void igStringObj_Split(igStringObj *src, long long delim, igTDataList<char *> *list) {
-    int n = list->_count;
-    for (int i = 0; i < n; i++) {
-        void **slot = (void **)((char *)list->_data + i * 4);
-        if (g_stringPool == 0) {
-            int v = ((int)StringPool_Allocate(0x10));
-            if (v != 0) v = ((int)StringPool_Construct((StringPool *)v));
-            g_stringPool = (StringPool *)v;
-        }
-        void *ni = ((void *)StringPool_Intern((StringPool *)g_stringPool, (const char *)0));
-        releaseString((const char *)*slot);
-        *slot = ni;
+/* The parts of the text between the separators, empty ones included. */
+void igStringObj::tokenize(char separator, igStringRefList *result)
+{
+    result->removeAll();
+    if (_buffer == 0) {
+        return;
     }
-    list->_count = 0;
-    if (src->_buffer != 0) {
-        char *buf = ((Gap::Core::igObject *)src)->strdup((const char *)src->_buffer);
-        for (unsigned i = 0; i < src->_length; i++) {
-            if ((char)delim == buf[i]) buf[i] = 0;
+    char *text = strdup(_buffer);
+    for (unsigned int i = 0; i < _length; i++) {
+        if (separator == text[i]) {
+            text[i] = 0;
         }
-        char *p = buf;
-        while (p < buf + src->_length) {
-            ((Gap::Core::igStringRefList *)list)->append(p);
-            p += strlen(p) + 1;
-        }
-        Memory_FreeBuffer(buf);
     }
+    for (char *token = text; token < text + _length; token += strlen(token) + 1) {
+        result->append(token);
+    }
+    Memory_FreeBuffer(text);
+}
+}
 }
 
 int igStrcasecmp(const char *s1, const char *s2)
@@ -578,52 +538,52 @@ int igStrcasecmp(const char *s1, const char *s2)
     return strcasecmp(s1, s2);
 }
 
+namespace Gap {
+namespace Core {
+
 /* Strips leading and trailing white space (ctype _S) from the string. */
-void igStringObj_Trim(igStringObj *self) {
-    int n;
-    char *copy;
-    char *p;
-    if (self->_buffer != 0) {
-        copy = ((Gap::Core::igObject *)self)->strdup((const char *)self->_buffer);
-        n = strlen(copy) - 1;
-        while (n >= 0 && (_ctype_[copy[n] + 1] & 8)) {
-            copy[n] = 0;
-            n -= 1;
-        }
-        p = copy;
-        while (*p != 0 && (_ctype_[*p + 1] & 8)) {
-            p += 1;
-        }
-        igStringObj_Set(self, p);
-        Memory_FreeBuffer(copy);
+/* Drops the leading and trailing white space. */
+void igStringObj::trimSpace()
+{
+    if (_buffer == 0) {
+        return;
     }
+    char *text = strdup(_buffer);
+    for (int i = strlen(text) - 1; i >= 0 && isspace(text[i]); i--) {
+        text[i] = 0;
+    }
+    char *start = text;
+    while (*start != 0 && isspace(*start)) {
+        start++;
+    }
+    set(start);
+    Memory_FreeBuffer(text);
 }
 
-int igStringObjList_BinarySearch(igStringObjList *self, int key, int (*cmp)(char *, int)) {
-    int lo;
-    int hi;
-    int mid;
-    int c;
-
-    lo = 0;
-    hi = self->_count - 1;
-    while (lo < hi) {
-        mid = (lo + hi) >> 1;
-        c = cmp(igStringObj_Text(((igStringObj **)self->_data)[mid]), key);
-        if (c < 0) {
-            lo = mid + 1;
-        } else if (c > 0) {
-            hi = mid - 1;
+/* The index of the string that compares equal to `value`, in a list sorted by the same comparison; -1 when none does. */
+int igStringObjList::sortedFindByValue(const char *value, int (*stringCompare)(const char *, const char *)) const
+{
+    int left = 0;
+    int right = _count - 1;
+    while (left < right) {
+        int middle = (left + right) >> 1;
+        int order = stringCompare(get(middle)->getBuffer(), value);
+        if (order < 0) {
+            left = middle + 1;
+        } else if (order > 0) {
+            right = middle - 1;
         } else {
-            return mid;
+            return middle;
         }
     }
-    if (self->_count == 0) {
+    if (_count == 0) {
         return -1;
     }
-    if (cmp(igStringObj_Text(((igStringObj **)self->_data)[lo]), key) == 0) {
-        return lo;
+    if (stringCompare(get(left)->getBuffer(), value) == 0) {
+        return left;
     }
     return -1;
+}
+}
 }
 

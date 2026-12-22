@@ -45,7 +45,7 @@ CallbackArray *beOptInfo::arkRegisterInternal()
 
 void beOptInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, igStringMetaField_Create, igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_buildNo", "_isAsm", "_libOpt", "_libAsm" };
     static igMetaField **enumStorage[] = { &k_buildNo, &k_isAsm, &k_libOpt, &k_libAsm };
     static int offsets[] = { 20, 24, 28, 32 };

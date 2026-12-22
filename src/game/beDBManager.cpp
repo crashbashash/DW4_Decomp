@@ -5,7 +5,6 @@
 #include "dw4/game/beDBManagerInfo.h"
 #include "dw4/game/beMessenger.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/support/emptyString.h"
 
@@ -116,12 +115,12 @@ unsigned long long beDataBase_GetRecordBool(beDataBase *self, int record, const 
     return *(unsigned char *)(((igDataList *)self->_boolData)->_data + index);
 }
 
-/* string cell for (record, key): the characters of the stored igStringObj, or an empty string when
+/* string cell for (record, key): the characters of the stored Gap::Core::igStringObj, or an empty string when
  * the cell is null. */
 char *beDataBase_GetRecordString(beDataBase *self, int record, const char *key) {
     int index = (int)beDataBase_FindRecordValueIndex(self, record, key,
                                                      (ColumnList *)self->_stringOffsetList);
-    char *text = (char *)((igStringObj *)*(int *)(((igDataList *)self->_stringData)->_data + index * 4))->_buffer;
+    char *text = (char *)((Gap::Core::igStringObj *)*(int *)(((igDataList *)self->_stringData)->_data + index * 4))->_buffer;
     return text ? text : emptyString;
 }
 
@@ -166,7 +165,7 @@ igMetaObject *beDBManager::getInfoMeta()
 
 void beDBManager::onAddRam(beBaseInfoRam *ram)
 {
-    beMessenger_RegisterReceiverFromInfo((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, DATABASE_9);
+    _messenger->registerReceiverFromInfo((beBaseInfoRam *)ram, DATABASE_9);
 }
 
 void beDBManager::updateRam(beBaseInfoRam *p1Arg)
@@ -178,9 +177,9 @@ int beDBManager::onMessageText(beBaseInfoRam *ramArg, const char *message) {
     ::beBaseInfoRam *ram = (::beBaseInfoRam *)ramArg;
     ::beDBManagerInfo *info = (::beDBManagerInfo *)ram->_parentInfo;
     int result;
-    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beDBManager_GetMsgActionEnum(), message)) {
+    switch (_messenger->resolveEnumValue((igMetaEnum *)(beDBManager_GetMsgActionEnum()), message)) {
     case 0:
-        beMessenger_AppendObject((::beMessenger *)_messenger, (::igObject *)info->_dataBase);
+        _messenger->appendObject((igObject *)info->_dataBase);
         result = 1;
         break;
     default:

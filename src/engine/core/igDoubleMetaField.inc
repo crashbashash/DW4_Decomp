@@ -3,16 +3,12 @@ namespace Core {
 
 igMetaObject *igDoubleMetaField::_Meta;
 igDoubleMetaField *igDoubleMetaField::_MetaField;
-}
-}
 
-igMetaField *igDoubleMetaField_Create(igMemoryPoolView *pool) {
-    Gap::Core::igDoubleMetaField::arkRegister();
-    return (igMetaField *)igMetaObject_CreateInstance(Gap::Core::igDoubleMetaField::getClassMeta(), pool);
+igDoubleMetaField *igDoubleMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igDoubleMetaField *)igMetaObject_CreateInstance(_Meta, pool);
 }
-
-namespace Gap {
-namespace Core {
 
 igMetaObject *igDoubleMetaField::getClassTypeSafe()
 {

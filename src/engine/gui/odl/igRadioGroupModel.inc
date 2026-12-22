@@ -49,7 +49,7 @@ CallbackArray *igRadioGroupModel::arkRegisterInternal()
 
 void igRadioGroupModel::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_selected" };
     static igMetaField **enumStorage[] = { &k_selected };
     static int offsets[] = { 12 };

@@ -114,7 +114,7 @@ void igVisualContext::constructFields(int flag)
     }
 
     _timer = igTimer::_instantiateFromPool((igMemoryPoolView *)getInternalMemoryPool());
-    ((igTimerDispatchView *)_timer.p)->Restart();
+    _timer->resetAndStart();
 
     pool = getListMemoryPool();
     Gap::Core::igObject::release(_customStates.p);
@@ -477,51 +477,47 @@ void igVisualContext::drawNonIndexed(IG_GFX_DRAW primType, int numPrimitives, in
         setIndexArray(indexArray);
     }
 }
-}
-}
 
-igVisualContext *igVisualContext_FindFirst(void) {
-    Gap::Gfx::igVisualContext *found;
+/* The first context of the program's, which is the only one the game makes. */
+igVisualContext *igVisualContext::findFirst() {
+    igVisualContext *found;
     int i;
 
     found = 0;
     if (g_visualContexts != 0) {
         for (i = 0; i < g_visualContexts->_count; i++) {
-            if (g_visualContexts->_data[i]->isOfType(Gap::Gfx::igVisualContext::getClassMeta()) != 0) {
+            if (g_visualContexts->_data[i]->isOfType(igVisualContext::getClassMeta()) != 0) {
                 found = g_visualContexts->_data[i];
                 break;
             }
         }
     }
-    return (igVisualContext *)found;
+    return found;
 }
-
-namespace Gap {
-namespace Gfx {
 
 void igVisualContext::loadDefaultDriverDatabase()
 {
-    int count;
-    ::igRegistry *registry = g_objectSystem->configRegistry;
+    int count; /* matching construct: append written out, the count declared first — its register */
+    igRegistry *registry = (igRegistry *)g_objectSystem->configRegistry;
     igDriverDatabase *driverDatabase = g_objectSystem->driverDatabase;
-    igSmartPointer<igIntList> list((igIntList *)Gap::Core::igContextList::_instantiateFromPool((igMemoryPoolView *)getInternalMemoryPool()));
+    igSmartPointer<igContextList> list(igContextList::_instantiateFromPool((igMemoryPoolView *)getInternalMemoryPool()));
     bool found = false;
 
     ((Gap::Core::igRegistry *)registry)->getValue(4, "ignoreDriverDatabase", *(unsigned char *)&found, 0, 1);
     if (found) return;
-    igIntList *l = list;
-    count = l->_count;
-    if (count < l->_capacity) {
-        l->_count = l->getCount() + 1;
+    igContextList *contexts = list;
+    count = contexts->_count;
+    if (count < contexts->_capacity) {
+        contexts->_count = contexts->getCount() + 1;
     } else {
-        ((Gap::Core::igDataList *)l)->resizeAndSetCount(count + 1, 4);
+        contexts->resizeAndSetCount(count + 1, sizeof(igContext *));
     }
-    ((int *)l->_data)[count] = (int)this;
-    igDriverDatabase_GatherProperties(driverDatabase, (igTDataList<Gap::Gfx::igVisualContext *> *)(igIntList *)list);
-    if (igRegistry_IsLoadingEnabled() != 0) {
-        if (igDriverDatabase_Load(driverDatabase, (const char *)"", (const char *)"") != 0) igDriverDatabase_ApplyToRegistry(driverDatabase, (int)registry, 4, 0);
+    ((igContext **)contexts->_data)[count] = this;
+    driverDatabase->detectAllProperties(list);
+    if (Gap::igAutoLoadRegistry()) {
+        if (driverDatabase->load()) driverDatabase->applySettings(registry, 4, false);
     }
-    igDriverDatabase_ApplyInternalSettings(driverDatabase, (int)registry, 4, 0);
+    driverDatabase->applyInternalSettings(registry, 4, false);
 }
 
 void igVisualContext::setVertexPipelineMode(int mode)

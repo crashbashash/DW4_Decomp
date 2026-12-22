@@ -58,7 +58,7 @@ CallbackArray *beLayerCtl::arkRegisterInternal()
 
 void beLayerCtl::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_isOrdered", "_layerSwt" };
     static igMetaField **enumStorage[] = { &k_isOrdered, &k_layerSwt };
     static int offsets[] = { 32, 36 };

@@ -64,13 +64,13 @@ type-check the current descriptor and print non-null object-reference cells thro
 the quotient as signed32; a zero stride takes the EE zero-divisor quotient.
 Debug output and per-object print implementations remain callbacks.
 
-The routine named `igMemoryRefMetaField_ReleaseElements` (`2fb0b0`, slot168)
+The routine named `igMemoryRefMetaField_Traverse` (`2fb0b0`, slot168)
 **does not decrement references**. It type-checks for object-reference metadata,
 captures the buffer and capacity/4 count, then invokes each non-null object's
 slot72. It reloads that cell afterward and calls the generic object visitor with
 the supplied callback/context.
 
-`igObject_VisitFields` (`300b00`) first invokes `callback(object, null, context)`.
+`igObject_TraverseFields` (`300b00`) first invokes `callback(object, null, context)`.
 Exactly1 suppresses traversal. Otherwise it calls object slot72, gets metadata via
 slot88, captures its field-list/count and starts after the actual igObject base
 header-field count. Each row reloads the field-list data pointer. The callback

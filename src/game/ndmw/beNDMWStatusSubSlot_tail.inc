@@ -1,33 +1,30 @@
-igMetaObject *g_beNDMWStatusSubSlot_metaObject;
+namespace Gap {
+namespace Bec {
 
-void beNDMWStatusSubSlot_EnsureRegistered(void)
+igMetaObject *beNDMWStatusSubSlot::_Meta;
+
+void beNDMWStatusSubSlot::arkRegister()
 {
-    igMetaObject_RunStaticInit(beNDMWStatusSubSlot_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWStatusSubSlot_Register(void) {
+CallbackArray *beNDMWStatusSubSlot::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWStatusSubSlot_metaObject,
-        beNDMWStatusCtrlBaseEquip_Register,
-        beNDMWStatusCtrlBaseEquip_GetPublishedMetaObject,
-        beNDMWStatusSubSlot_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beNDMWStatusCtrlBaseEquip::arkRegisterInternal,
+        Gap::Bec::beNDMWStatusCtrlBaseEquip::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWStatusSubSlot",
-        0x7c, /* instance size */
-        beNDMWStatusSubSlot_GetVTable,
+        sizeof(beNDMWStatusSubSlot),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beNDMWStatusSubSlot_GetMetaObjectFunction(void)
-{
-    beNDMWStatusSubSlot_GetMetaObject();
 }
-
-igMetaObject *beNDMWStatusCtrlBaseEquip_GetPublishedMetaObject(void) {
-    return g_beNDMWStatusCtrlBaseEquip_metaObject;
 }
 

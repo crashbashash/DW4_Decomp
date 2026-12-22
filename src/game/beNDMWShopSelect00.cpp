@@ -1,6 +1,6 @@
 #include "dw4/support/reflected.h"
 #include "dw4/game/ndmw/beNDMWShopCtrlEditBit.h"
-#include "dw4/game/ndmw/beNDMWWindow.h"
+#include "dw4/game/ndmw/beNDMWWindowSelect.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/game/beDataBase.h"
@@ -17,9 +17,6 @@
 #include <stdio.h>
 #include <string.h>
 #include "dw4/game/beDBManager.h"
-#include "dw4/support/list-services.h"
-
-
 
 extern "C" char STWINFONT13_3[];
 extern "C" char STWINFONT14_3[];
@@ -80,28 +77,6 @@ extern "C" char percent_04d[];
 extern "C" char percent_05d[];
 extern "C" char percent_06d[];
 extern "C" char percent_07d[];
-
-/* The seven XDATA stats: property key, cost-display cap and value font, in display order. */
-typedef struct StatNameTable { const char *names[7]; } StatNameTable;
-typedef struct StatCapTable { int caps[7]; } StatCapTable;
-extern "C" const StatNameTable g_shopStatPropertyNames;
-extern "C" const StatCapTable g_shopStatCaps;
-extern "C" const StatNameTable g_shopStatValueFonts;
-/* STWINFONT29 fonts naming the decision rows of ShopSelectB0. */
-typedef struct DecideFontPair { const char *fonts[2]; } DecideFontPair;
-extern "C" const DecideFontPair g_shopDecideFlagFonts;
-
-
-extern "C" void beNDMWShopSelect00_Setup(beNDMWShopSelect00 *self);
-extern "C" void beNDMWShopSelect01_Setup(beNDMWShopSelect01 *self);
-extern "C" void beNDMWShopSelect02_Setup(beNDMWShopSelect02 *self);
-extern "C" void beNDMWShopSelect03_Setup(beNDMWShopSelect03 *self);
-extern "C" void beNDMWShopSelect11_Setup(beNDMWShopSelect11 *self);
-extern "C" void beNDMWShopSelect11_RefreshStatCosts(beNDMWShopSelect11 *self);
-extern "C" void beNDMWShopSelect34_Setup(beNDMWShopSelect34 *self);
-extern "C" void beNDMWShopSelect52_Setup(beNDMWShopSelect52 *self);
-extern "C" void beNDMWShopSelectA0_Setup(beNDMWShopSelectA0 *self);
-extern "C" void beNDMWShopSelectB0_Setup(beNDMWShopSelectB0 *self);
 extern "C" char TALKFONT04[];
 extern "C" char text_font01[];
 extern "C" char text_font02[];
@@ -115,228 +90,204 @@ extern "C" char text_shinka[];
 extern "C" char GETDATABASE_12[];
 extern "C" char DIGIMONNO_7[];
 extern "C" char NAME_7[];
+
+namespace Gap {
+namespace Bec {
+
+/* The seven XDATA stats: property key, cost-display cap and value font, in display order. */
+typedef struct StatNameTable { const char *names[7]; } StatNameTable;
+typedef struct StatCapTable { int caps[7]; } StatCapTable;
+extern "C" const StatNameTable g_shopStatPropertyNames;
+extern "C" const StatCapTable g_shopStatCaps;
+extern "C" const StatNameTable g_shopStatValueFonts;
+/* STWINFONT29 fonts naming the decision rows of ShopSelectB0. */
+typedef struct DecideFontPair { const char *fonts[2]; } DecideFontPair;
+extern "C" const DecideFontPair g_shopDecideFlagFonts;
+
 /* Font slots of the four party rows of ShopSelect02. */
 typedef struct PlayerFontTable { const char *fonts[4]; } __attribute__((aligned(16))) PlayerFontTable;
 extern "C" const PlayerFontTable g_shopPlayerNameFonts;
-extern "C" int beNDMWShopSelectB0_GetMeta(void);
-extern "C" int beNDMWShopSelectA0_GetMeta(void);
-extern "C" int beNDMWShopSelect52_GetMeta(void);
-extern "C" int beNDMWShopSelect34_GetMeta(void);
-extern "C" int beNDMWShopSelect11_GetMeta(void);
-extern "C" int beNDMWShopSelect03_GetMeta(void);
-extern "C" int beNDMWShopSelect02_GetMeta(void);
-extern "C" int beNDMWShopSelect01_GetMeta(void);
-extern "C" int beNDMWShopSelect00_GetMeta(void);
 
-/* The pooled-string singleton, created on first use. */
-static inline void *StringPool_Get(void) {
-    if (g_stringPool == 0) {
-        void *pool = StringPool_Allocate(0x10);
-        if (pool != 0) pool = StringPool_Construct((StringPool *)pool);
-        g_stringPool = (StringPool *)pool;
-    }
-    return g_stringPool;
-}
-
-/* Drops one share of a pooled string token (reference count at token[-1], chunk header at token[-2]). */
-static inline void StringToken_Release(char *token) {
-    if (token != 0) {
-        int *header = (int *)token - 2;
-        int refs = ((int *)token)[-1] - 1;
-        ((int *)token)[-1] = refs;
-        if (refs == 0) StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-    }
-}
-
-/* Interns `name` as the window's SELECTCTRL receiver name, dropping the previous one. */
-#define SET_INFO_NAME(self, name) { \
-    char *fresh = StringPool_Intern((StringPool *)StringPool_Get(), (name)); \
-    StringToken_Release((char *)(self)->_infoName); \
-    (self)->_infoName = (int)fresh; }
-
-void beNDMWShopSelect00_Setup(beNDMWShopSelect00 *self) {
-    if (self->_entCode > 0) {
-        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
-        const igStringRef &panelName = *(const igStringRef *)&self->_panelName;
-        if (panelName == 0) {
-            ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font000_4);
+void beNDMWShopSelect00::setup() {
+    if (_entCode > 0) {
+        _textCloseTypeList->append(STWINFONT29_4);
+        if (_panelName == 0) {
+            _textCloseNameList->append(font000_4);
         } else {
-            ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(panelName);
+            _textCloseNameList->append(_panelName);
         }
-        beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, self->_entCode);
+        runMessageScript(txt_shop_lua_3, _entCode);
     }
-    SET_INFO_NAME(self, i_stmessky)
-    self->_selectMax = 1;
-    self->_offsetPos[0] = 0;
-    self->_offsetPos[1] = 0;
-    self->_offsetPos[2] = 0;
-    self->_startPoint = 0;
-    self->_isNoCancel = 0;
+    _infoName = i_stmessky;
+    _selectMax = 1;
+    _offsetPos[0] = 0;
+    _offsetPos[1] = 0;
+    _offsetPos[2] = 0;
+    _startPoint = 0;
+    _isNoCancel = 0;
 }
 
-void beNDMWShopSelect01_Setup(beNDMWShopSelect01 *self) {
-    switch (self->_entCode) {
+void beNDMWShopSelect01::setup() {
+    switch (_entCode) {
     case 0x48B: case 0x48E: case 0x493: case 0x4E7: case 0x4EA: case 0x4F8: case 0x54B:
     case 0x614: case 0x678: case 0x6DC: case 0x740: case 0x61A: case 0x5AD: case 0x7AA:
-        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
-        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font000_4);
-        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
-        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font001_4);
-        beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, self->_entCode);
-        self->_selectMax = 2;
+        _textCloseTypeList->append(STWINFONT29_4);
+        _textCloseNameList->append(font000_4);
+        _textCloseTypeList->append(STWINFONT29_4);
+        _textCloseNameList->append(font001_4);
+        runMessageScript(txt_shop_lua_3, _entCode);
+        _selectMax = 2;
         break;
     case 0x47E: case 0x546: case 0x60E: case 0x672: case 0x6D6: case 0x73A: case 0x79E:
-        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
-        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font000_4);
-        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
-        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font001_4);
-        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
-        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font002_3);
-        beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, self->_entCode);
-        self->_selectMax = 3;
+        _textCloseTypeList->append(STWINFONT29_4);
+        _textCloseNameList->append(font000_4);
+        _textCloseTypeList->append(STWINFONT29_4);
+        _textCloseNameList->append(font001_4);
+        _textCloseTypeList->append(STWINFONT29_4);
+        _textCloseNameList->append(font002_3);
+        runMessageScript(txt_shop_lua_3, _entCode);
+        _selectMax = 3;
         break;
     }
-    SET_INFO_NAME(self, i_stmesscr_2)
-    self->_offsetPos[0] = 0;
-    self->_offsetPos[1] = 0;
-    self->_offsetPos[2] = 0;
-    self->_isNoCancel = 0;
+    _infoName = i_stmesscr_2;
+    _offsetPos[0] = 0;
+    _offsetPos[1] = 0;
+    _offsetPos[2] = 0;
+    _isNoCancel = 0;
 }
 
-void beNDMWShopSelect02_Setup(beNDMWShopSelect02 *self) {
-    switch (self->_entCode) {
+void beNDMWShopSelect02::setup() {
+    switch (_entCode) {
     case -1: {
         PlayerFontTable fonts = g_shopPlayerNameFonts;
-        igIntList *players = (igIntList *)self->_playerNoList;
-        for (int i = 0; i < players->_count; i++) {
-            int playerNo = ((int *)players->_data)[i];
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, GAMERAM_10);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, playerNo);
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, GETPLAYER_7);
-            int player = (int)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
-            igProperty_GetRecordByte((igObject *)player, ISUSE_10);
-            igObjectList *names = (igObjectList *)igProperty_GetRecordFolder((igObject *)player, PLAYERNAME_5)->_data;
+        for (int i = 0; i < _playerNoList->_count; i++) {
+            int playerNo = _playerNoList->get(i);
+            _messenger->selectGroup(GAMERAM_10);
+            _messenger->appendInt(playerNo);
+            _messenger->dispatchSelected(GETPLAYER_7);
+            ::igObject *player = (::igObject *)_messenger->getObject(0);
+            igProperty_GetRecordByte(player, ISUSE_10);
+            igObjectList *names = (igObjectList *)igProperty_GetRecordFolder(player, PLAYERNAME_5)->_data;
             if (names->_count > 0) {
-                igSmartPointer<igObject> name(*(igObject **)names->_data, kRetainReference);
-                beNDMWWindow_QueueObjectText((beNDMWWindow *)self, TALKFONT01_2, fonts.fonts[i], igSmartPointer<igObject>(name), LEFT_5);
+                igSmartPointer<igObject> name(names->get(0), kRetainReference);
+                queueObjectText(TALKFONT01_2, fonts.fonts[i], name, LEFT_5);
             }
-            beMessenger_SendNamed((beMessenger *)self->_messenger, DATABASE_13, text_shinka, 0, GETDATABASE_12);
-            beNDMWWindow_QueueText((beNDMWWindow *)self, TALKFONT04, fonts.fonts[i],
-                beDataBase_GetRecordString((beDataBase *)beMessenger_GetObject((beMessenger *)self->_messenger, 0), igProperty_GetRecord((igObject *)player, DIGIMONNO_7)->_data, NAME_7),
-                LEFT_5);
-            players = (igIntList *)self->_playerNoList;
+            _messenger->sendNamed(DATABASE_13, text_shinka, 0, GETDATABASE_12);
+            ::beDataBase *digimon = (::beDataBase *)_messenger->getObject(0);
+            queueText(TALKFONT04, fonts.fonts[i],
+                beDataBase_GetRecordString(digimon, igProperty_GetRecord(player, DIGIMONNO_7)->_data, NAME_7), LEFT_5);
         }
-        self->_selectMax = ((igIntList *)self->_playerNoList)->_count;
+        _selectMax = _playerNoList->getCount();
         break;
     }
     case 1262: case 1268: case 2003: case 2005: case 2008:
-        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
-        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font01);
-        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
-        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font02);
-        beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, self->_entCode);
-        self->_selectMax = 2;
+        _textCloseTypeList->append(TALKFONT01_2);
+        _textCloseNameList->append(text_font01);
+        _textCloseTypeList->append(TALKFONT01_2);
+        _textCloseNameList->append(text_font02);
+        runMessageScript(txt_shop_lua_3, _entCode);
+        _selectMax = 2;
         break;
     case 2: case 3: case 4:
-        self->_selectMax = 4;
-        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
-        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font01);
-        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
-        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font02);
-        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
-        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font03);
-        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
-        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font04);
-        beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, 2030);
+        _selectMax = 4;
+        _textCloseTypeList->append(TALKFONT01_2);
+        _textCloseNameList->append(text_font01);
+        _textCloseTypeList->append(TALKFONT01_2);
+        _textCloseNameList->append(text_font02);
+        _textCloseTypeList->append(TALKFONT01_2);
+        _textCloseNameList->append(text_font03);
+        _textCloseTypeList->append(TALKFONT01_2);
+        _textCloseNameList->append(text_font04);
+        runMessageScript(txt_shop_lua_3, 2030);
         break;
     case 1:
-        self->_selectMax = 3;
-        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
-        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font01);
-        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
-        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font02);
-        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
-        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font03);
-        beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, 2034);
+        _selectMax = 3;
+        _textCloseTypeList->append(TALKFONT01_2);
+        _textCloseNameList->append(text_font01);
+        _textCloseTypeList->append(TALKFONT01_2);
+        _textCloseNameList->append(text_font02);
+        _textCloseTypeList->append(TALKFONT01_2);
+        _textCloseNameList->append(text_font03);
+        runMessageScript(txt_shop_lua_3, 2034);
         break;
     }
-    SET_INFO_NAME(self, text_i_messcr)
-    self->_offsetPos[0] = 0;
-    self->_offsetPos[1] = 0;
-    self->_offsetPos[2] = 0;
-    self->_startPoint = 0;
-    if (self->_entCode == 2003) {
-        self->_isNoCancel = 1;
+    _infoName = text_i_messcr;
+    _offsetPos[0] = 0;
+    _offsetPos[1] = 0;
+    _offsetPos[2] = 0;
+    _startPoint = 0;
+    if (_entCode == 2003) {
+        _isNoCancel = 1;
         return;
     }
-    self->_isNoCancel = 0;
+    _isNoCancel = 0;
 }
 
-void beNDMWShopSelect03_Setup(beNDMWShopSelect03 *self) {
-    if (self->_entCode > 0) {
-        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
-        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font00);
-        beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, self->_entCode);
+void beNDMWShopSelect03::setup() {
+    if (_entCode > 0) {
+        _textCloseTypeList->append(TALKFONT01_2);
+        _textCloseNameList->append(font00);
+        runMessageScript(txt_shop_lua_3, _entCode);
     }
-    SET_INFO_NAME(self, i_messky)
-    self->_selectMax = 1;
-    self->_offsetPos[0] = 0;
-    self->_offsetPos[1] = 0;
-    self->_offsetPos[2] = 0;
-    self->_startPoint = 0;
-    self->_isNoCancel = 0;
+    _infoName = i_messky;
+    _selectMax = 1;
+    _offsetPos[0] = 0;
+    _offsetPos[1] = 0;
+    _offsetPos[2] = 0;
+    _startPoint = 0;
+    _isNoCancel = 0;
 }
 
-void beNDMWShopSelect11_Setup(beNDMWShopSelect11 *self) {
-    beNDMWWindow_PresentModelAtOrigin((beNDMWWindow *)self, j_shwin_2, 0, SQ_XDATASTATUSOPEN, SQ_CLOSE_8);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font100_4);
-    beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, 0x481);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT13_3);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font000_4);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT35_2);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font001_4);
-    beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, 0x44D);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT14_3);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font000_4);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT14_3);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font001_4);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT14_3);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font002_3);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT14_3);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font003_3);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT14_3);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font004_2);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT14_3);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font005_2);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT14_3);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font006_2);
-    beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, 0x44F);
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT19, font000_4, space_3, RIGHT_4);
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT19, font001_4, space_3, RIGHT_4);
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT19, font002_3, space_3, RIGHT_4);
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT19, font003_3, space_3, RIGHT_4);
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT19, font004_2, space_3, RIGHT_4);
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT19, font005_2, space_3, RIGHT_4);
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT19, font006_2, space_3, RIGHT_4);
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT29_4, font000_4, space_3, LEFT_5);
-    beMessenger_SelectGroup((beMessenger *)self->_messenger, GAMERAM_10);
-    beMessenger_AppendInt((beMessenger *)self->_messenger, self->_playerNo);
-    beMessenger_AppendBool((beMessenger *)self->_messenger, 0);
-    beMessenger_DispatchSelected((beMessenger *)self->_messenger, RECALCPLAYER_6);
-    beNDMWShopSelect11_RefreshStatCosts(self);
-    beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, self->_entCode + 0x482);
-    SET_INFO_NAME(self, i_stcursor01_2)
-    self->_selectMax = 7;
-    self->_offsetPos[0] = -121.0f;
-    self->_offsetPos[1] = 128.0f;
-    self->_offsetPos[2] = 0.0f;
-    self->_startPoint = self->_entCode;
-    self->_isNoCancel = 0;
+void beNDMWShopSelect11::setup() {
+    presentModelAtOrigin(j_shwin_2, 0, SQ_XDATASTATUSOPEN, SQ_CLOSE_8);
+    _textCloseTypeList->append(STWINFONT29_4);
+    _textCloseNameList->append(font100_4);
+    runMessageScript(txt_shop_lua_3, 0x481);
+    _textCloseTypeList->append(STWINFONT13_3);
+    _textCloseNameList->append(font000_4);
+    _textCloseTypeList->append(STWINFONT35_2);
+    _textCloseNameList->append(font001_4);
+    runMessageScript(txt_shop_lua_3, 0x44D);
+    _textCloseTypeList->append(STWINFONT14_3);
+    _textCloseNameList->append(font000_4);
+    _textCloseTypeList->append(STWINFONT14_3);
+    _textCloseNameList->append(font001_4);
+    _textCloseTypeList->append(STWINFONT14_3);
+    _textCloseNameList->append(font002_3);
+    _textCloseTypeList->append(STWINFONT14_3);
+    _textCloseNameList->append(font003_3);
+    _textCloseTypeList->append(STWINFONT14_3);
+    _textCloseNameList->append(font004_2);
+    _textCloseTypeList->append(STWINFONT14_3);
+    _textCloseNameList->append(font005_2);
+    _textCloseTypeList->append(STWINFONT14_3);
+    _textCloseNameList->append(font006_2);
+    runMessageScript(txt_shop_lua_3, 0x44F);
+    queueText(STWINFONT19, font000_4, space_3, RIGHT_4);
+    queueText(STWINFONT19, font001_4, space_3, RIGHT_4);
+    queueText(STWINFONT19, font002_3, space_3, RIGHT_4);
+    queueText(STWINFONT19, font003_3, space_3, RIGHT_4);
+    queueText(STWINFONT19, font004_2, space_3, RIGHT_4);
+    queueText(STWINFONT19, font005_2, space_3, RIGHT_4);
+    queueText(STWINFONT19, font006_2, space_3, RIGHT_4);
+    queueText(STWINFONT29_4, font000_4, space_3, LEFT_5);
+    _messenger->selectGroup(GAMERAM_10);
+    _messenger->appendInt(_playerNo);
+    _messenger->appendBool(0);
+    _messenger->dispatchSelected(RECALCPLAYER_6);
+    refreshStatCosts();
+    runMessageScript(txt_shop_lua_3, _entCode + 0x482);
+    _infoName = i_stcursor01_2;
+    _selectMax = 7;
+    _offsetPos[0] = -121.0f;
+    _offsetPos[1] = 128.0f;
+    _offsetPos[2] = 0.0f;
+    _startPoint = _entCode;
+    _isNoCancel = 0;
 }
 
 /* Shows the raise cost of each of the player's seven stats, or ---- once the stat reached its cap. */
-void beNDMWShopSelect11_RefreshStatCosts(beNDMWShopSelect11 *self) {
+void beNDMWShopSelect11::refreshStatCosts() {
     float color[3];
     char text[16];
     StatNameTable properties;
@@ -349,10 +300,10 @@ void beNDMWShopSelect11_RefreshStatCosts(beNDMWShopSelect11 *self) {
     int *cap;
     const char **font;
 
-    beMessenger_SelectGroup((beMessenger *)self->_messenger, GAMERAM_10);
-    beMessenger_AppendInt((beMessenger *)self->_messenger, self->_playerNo);
-    beMessenger_DispatchSelected((beMessenger *)self->_messenger, GETPLAYER_7);
-    player = (int)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
+    _messenger->selectGroup(GAMERAM_10);
+    _messenger->appendInt(_playerNo);
+    _messenger->dispatchSelected(GETPLAYER_7);
+    player = (int)_messenger->getObject(0);
     properties = g_shopStatPropertyNames;
     caps = g_shopStatCaps;
     fonts = g_shopStatValueFonts;
@@ -361,7 +312,7 @@ void beNDMWShopSelect11_RefreshStatCosts(beNDMWShopSelect11 *self) {
     font = fonts.names;
     i = 0;
     do {
-        value = igProperty_GetRecord((igObject *)player, *property)->_data;
+        value = igProperty_GetRecord((::igObject *)player, *property)->_data;
         {
             int rest = (value - 45) % 5;
             int cost = (value - 45 - rest) / 5 + (rest ? 1 : 0);
@@ -371,90 +322,90 @@ void beNDMWShopSelect11_RefreshStatCosts(beNDMWShopSelect11 *self) {
             else
                 sprintf(text, percent_d_6, cost);
         }
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_6);
-        beMessenger_AppendString((beMessenger *)self->_messenger, STWINFONT19);
-        beMessenger_AppendString((beMessenger *)self->_messenger, *font);
-        beMessenger_AppendString((beMessenger *)self->_messenger, text);
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, TEXTSET_4);
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_6);
-        beMessenger_AppendString((beMessenger *)self->_messenger, STWINFONT14_3);
-        beMessenger_AppendString((beMessenger *)self->_messenger, *font);
+        _messenger->selectGroup(TEXTCTL_6);
+        _messenger->appendString(STWINFONT19);
+        _messenger->appendString(*font);
+        _messenger->appendString(text);
+        _messenger->dispatchSelected(TEXTSET_4);
+        _messenger->selectGroup(TEXTCTL_6);
+        _messenger->appendString(STWINFONT14_3);
+        _messenger->appendString(*font);
         if (value >= *cap) {
             color[0] = 0.9f;
             color[1] = 0.4f;
             color[2] = 0.2f;
-            beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)color);
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, COLOR_2);
+            _messenger->appendVec3(*(igVec3f *)color);
+            _messenger->dispatchSelected(COLOR_2);
         } else {
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, DEFAULTCOLOR_4);
+            _messenger->dispatchSelected(DEFAULTCOLOR_4);
         }
         i++; property++; cap++; font++;
     } while (i < 7);
 }
 
-void beNDMWShopSelect34_Setup(beNDMWShopSelect34 *self) {
+void beNDMWShopSelect34::setup() {
     char slot[16];
     int i;
     i = 0;
     do {
-        switch (self->_entCode) {
+        switch (_entCode) {
         case 3:
             sprintf(slot, font_03d_3, i);
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_6);
-            beMessenger_AppendString((beMessenger *)self->_messenger, STWINFONT28_2);
-            beMessenger_AppendString((beMessenger *)self->_messenger, slot);
-            beMessenger_AppendString((beMessenger *)self->_messenger, CENTER_3);
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, ALIGN_4);
+            _messenger->selectGroup(TEXTCTL_6);
+            _messenger->appendString(STWINFONT28_2);
+            _messenger->appendString(slot);
+            _messenger->appendString(CENTER_3);
+            _messenger->dispatchSelected(ALIGN_4);
             break;
         default:
             sprintf(slot, font_03d_3, i);
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_6);
-            beMessenger_AppendString((beMessenger *)self->_messenger, STWINFONT25_2);
-            beMessenger_AppendString((beMessenger *)self->_messenger, slot);
-            beMessenger_AppendString((beMessenger *)self->_messenger, CENTER_3);
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, ALIGN_4);
+            _messenger->selectGroup(TEXTCTL_6);
+            _messenger->appendString(STWINFONT25_2);
+            _messenger->appendString(slot);
+            _messenger->appendString(CENTER_3);
+            _messenger->dispatchSelected(ALIGN_4);
             sprintf(slot, font01_d_2, i);
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_6);
-            beMessenger_AppendString((beMessenger *)self->_messenger, STWINFONT25_2);
-            beMessenger_AppendString((beMessenger *)self->_messenger, slot);
-            beMessenger_AppendString((beMessenger *)self->_messenger, CENTER_3);
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, ALIGN_4);
+            _messenger->selectGroup(TEXTCTL_6);
+            _messenger->appendString(STWINFONT25_2);
+            _messenger->appendString(slot);
+            _messenger->appendString(CENTER_3);
+            _messenger->dispatchSelected(ALIGN_4);
             sprintf(slot, font02_d_2, i);
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_6);
-            beMessenger_AppendString((beMessenger *)self->_messenger, STWINFONT25_2);
-            beMessenger_AppendString((beMessenger *)self->_messenger, slot);
-            beMessenger_AppendString((beMessenger *)self->_messenger, CENTER_3);
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, ALIGN_4);
+            _messenger->selectGroup(TEXTCTL_6);
+            _messenger->appendString(STWINFONT25_2);
+            _messenger->appendString(slot);
+            _messenger->appendString(CENTER_3);
+            _messenger->dispatchSelected(ALIGN_4);
             break;
         }
         i++;
     } while (i < 7);
-    SET_INFO_NAME(self, i_stcursor03_3)
-    self->_selectMax = 7;
-    self->_startPoint = 6;
-    self->_isNoCancel = 0;
-    switch (self->_entCode) {
+    _infoName = i_stcursor03_3;
+    _selectMax = 7;
+    _startPoint = 6;
+    _isNoCancel = 0;
+    switch (_entCode) {
     case 2:
     case 0:
-        self->_offsetPos[0] = -20.0f;
-        self->_offsetPos[1] = 138.0f;
-        self->_offsetPos[2] = 0;
+        _offsetPos[0] = -20.0f;
+        _offsetPos[1] = 138.0f;
+        _offsetPos[2] = 0;
         break;
     case 1:
-        self->_offsetPos[0] = -20.0f;
-        self->_offsetPos[1] = -1.0f;
-        self->_offsetPos[2] = 0;
+        _offsetPos[0] = -20.0f;
+        _offsetPos[1] = -1.0f;
+        _offsetPos[2] = 0;
         break;
     case 3:
-        self->_offsetPos[0] = 147.0f;
-        self->_offsetPos[1] = -2.0f;
-        self->_offsetPos[2] = 0;
+        _offsetPos[0] = 147.0f;
+        _offsetPos[1] = -2.0f;
+        _offsetPos[2] = 0;
         break;
     }
 }
 
 /* Hides the seven STWINFONT25 digit slots, then shows `value` right-aligned in them. */
-void beNDMWShopCtrlEditBit_ShowValueDigits(beNDMWShopCtrlEditBit *self, int mode, int value) {
+void beNDMWShopSelect34::showValueDigits(int mode, int value) {
     char slot[16];
     char digits[12];
     char digit[2];
@@ -474,11 +425,11 @@ void beNDMWShopCtrlEditBit_ShowValueDigits(beNDMWShopCtrlEditBit *self, int mode
     i = 0;
     do {
         sprintf(slot, slotFormat, i);
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_6);
-        beMessenger_AppendString((beMessenger *)self->_messenger, STWINFONT25_2);
-        beMessenger_AppendString((beMessenger *)self->_messenger, slot);
-        beMessenger_AppendString((beMessenger *)self->_messenger, DISPOFF_3);
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, SWITCH_5);
+        _messenger->selectGroup(TEXTCTL_6);
+        _messenger->appendString(STWINFONT25_2);
+        _messenger->appendString(slot);
+        _messenger->appendString(DISPOFF_3);
+        _messenger->dispatchSelected(SWITCH_5);
         i += 1;
     } while (i < 7);
     sprintf(digits, percent_d_6, value);
@@ -489,16 +440,16 @@ void beNDMWShopCtrlEditBit_ShowValueDigits(beNDMWShopCtrlEditBit *self, int mode
         do {
             sprintf(slot, slotFormat, pos);
             digit[0] = digits[(length - 1) - pos];
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_6);
-            beMessenger_AppendString((beMessenger *)self->_messenger, STWINFONT25_2);
-            beMessenger_AppendString((beMessenger *)self->_messenger, slot);
-            beMessenger_AppendString((beMessenger *)self->_messenger, digit);
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, TEXTSET_4);
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_6);
-            beMessenger_AppendString((beMessenger *)self->_messenger, STWINFONT25_2);
-            beMessenger_AppendString((beMessenger *)self->_messenger, slot);
-            beMessenger_AppendString((beMessenger *)self->_messenger, DISPON_4);
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, SWITCH_5);
+            _messenger->selectGroup(TEXTCTL_6);
+            _messenger->appendString(STWINFONT25_2);
+            _messenger->appendString(slot);
+            _messenger->appendString(digit);
+            _messenger->dispatchSelected(TEXTSET_4);
+            _messenger->selectGroup(TEXTCTL_6);
+            _messenger->appendString(STWINFONT25_2);
+            _messenger->appendString(slot);
+            _messenger->appendString(DISPON_4);
+            _messenger->dispatchSelected(SWITCH_5);
             pos -= 1;
         } while (pos > -1);
     }
@@ -506,14 +457,14 @@ void beNDMWShopCtrlEditBit_ShowValueDigits(beNDMWShopCtrlEditBit *self, int mode
 
 /* Hides the seven digit slots named by `slotFormat`, then shows `value` zero-padded to
  * `digits` places (1..7; 0 or more leaves them hidden). */
-void beNDMWWindow_ShowPaddedDigits(beNDMWWindow *self, int value, unsigned int digits, const char *slotFormat) {
+void beNDMWShopSelect34::showPaddedDigits(int value, unsigned int digits, const char *slotFormat) {
     char slot[16];
     char text[12];
     char digit[2];
     char *type;
     int i, length;
 
-    if (self->_entCode == 3) {
+    if (_entCode == 3) {
         type = STWINFONT28_2;
     } else {
         type = STWINFONT25_2;
@@ -521,11 +472,11 @@ void beNDMWWindow_ShowPaddedDigits(beNDMWWindow *self, int value, unsigned int d
     i = 0;
     do {
         sprintf(slot, slotFormat, i);
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_6);
-        beMessenger_AppendString((beMessenger *)self->_messenger, type);
-        beMessenger_AppendString((beMessenger *)self->_messenger, slot);
-        beMessenger_AppendString((beMessenger *)self->_messenger, DISPOFF_3);
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, SWITCH_5);
+        _messenger->selectGroup(TEXTCTL_6);
+        _messenger->appendString(type);
+        _messenger->appendString(slot);
+        _messenger->appendString(DISPOFF_3);
+        _messenger->dispatchSelected(SWITCH_5);
         i++;
     } while (i < 7);
     switch (digits) {
@@ -546,121 +497,71 @@ void beNDMWWindow_ShowPaddedDigits(beNDMWWindow *self, int value, unsigned int d
         do {
             sprintf(slot, slotFormat, i);
             digit[0] = text[(length - 1) - i];
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_6);
-            beMessenger_AppendString((beMessenger *)self->_messenger, type);
-            beMessenger_AppendString((beMessenger *)self->_messenger, slot);
-            beMessenger_AppendString((beMessenger *)self->_messenger, digit);
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, TEXTSET_4);
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_6);
-            beMessenger_AppendString((beMessenger *)self->_messenger, type);
-            beMessenger_AppendString((beMessenger *)self->_messenger, slot);
-            beMessenger_AppendString((beMessenger *)self->_messenger, DISPON_4);
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, SWITCH_5);
+            _messenger->selectGroup(TEXTCTL_6);
+            _messenger->appendString(type);
+            _messenger->appendString(slot);
+            _messenger->appendString(digit);
+            _messenger->dispatchSelected(TEXTSET_4);
+            _messenger->selectGroup(TEXTCTL_6);
+            _messenger->appendString(type);
+            _messenger->appendString(slot);
+            _messenger->appendString(DISPON_4);
+            _messenger->dispatchSelected(SWITCH_5);
             i--;
         } while (i > -1);
     }
 }
 
-void beNDMWShopSelect52_Setup(beNDMWShopSelect52 *self) {
-    SET_INFO_NAME(self, i_stcursor05)
-    self->_selectMax = self->_entCode;
-    self->_startPoint = self->_entCode - 1;
-    self->_isNoCancel = 0;
+void beNDMWShopSelect52::setup() {
+    _infoName = i_stcursor05;
+    _selectMax = _entCode;
+    _startPoint = _entCode - 1;
+    _isNoCancel = 0;
 }
 
-void beNDMWShopSelectA0_Setup(beNDMWShopSelectA0 *self) {
-    beNDMWWindow_PresentModelAtOrigin((beNDMWWindow *)self, j_shcardwin_2, 0, SQ_OPEN_7, SQ_CLOSE_8);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT34);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font000_4);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT34);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font001_4);
-    beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, 0x7D1);
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT33_2, font000_4, space_3, CENTER_3);
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT33_2, font001_4, space_3, CENTER_3);
-    SET_INFO_NAME(self, j_shcardcursor)
-    self->_selectMax = 9;
-    self->_offsetPos[0] = 0;
-    self->_offsetPos[1] = 0;
-    self->_offsetPos[2] = 0;
-    self->_startPoint = 0;
-    self->_isNoCancel = 0;
+void beNDMWShopSelectA0::setup() {
+    presentModelAtOrigin(j_shcardwin_2, 0, SQ_OPEN_7, SQ_CLOSE_8);
+    _textCloseTypeList->append(STWINFONT34);
+    _textCloseNameList->append(font000_4);
+    _textCloseTypeList->append(STWINFONT34);
+    _textCloseNameList->append(font001_4);
+    runMessageScript(txt_shop_lua_3, 0x7D1);
+    queueText(STWINFONT33_2, font000_4, space_3, CENTER_3);
+    queueText(STWINFONT33_2, font001_4, space_3, CENTER_3);
+    _infoName = j_shcardcursor;
+    _selectMax = 9;
+    _offsetPos[0] = 0;
+    _offsetPos[1] = 0;
+    _offsetPos[2] = 0;
+    _startPoint = 0;
+    _isNoCancel = 0;
 }
 
-/* The selector's decision flags: one byte per row, nonzero when the row can be chosen. */
-static inline igDataList *beNDMWShopSelectB0_DecideFlags(const beNDMWShopSelectB0 *self) { return (igDataList *)self->_decideList; }
-
-void beNDMWShopSelectB0_Setup(beNDMWShopSelectB0 *self) {
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font100_4);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font000_4);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font001_4);
-    beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, 0x625);
-    if (self->_decideList != 0) {
-        int i;
-        const char **font;
+void beNDMWShopSelectB0::setup() {
+    _textCloseTypeList->append(STWINFONT29_4);
+    _textCloseNameList->append(font100_4);
+    _textCloseTypeList->append(STWINFONT29_4);
+    _textCloseNameList->append(font000_4);
+    _textCloseTypeList->append(STWINFONT29_4);
+    _textCloseNameList->append(font001_4);
+    runMessageScript(txt_shop_lua_3, 0x625);
+    if (getDecideList() != 0) {
         DecideFontPair rowFonts = g_shopDecideFlagFonts;
-        font = rowFonts.fonts;
-        i = 0;
-        if (0 < beNDMWShopSelectB0_DecideFlags(self)->_count) {
-            do {
-                const char *color;
-                if (((unsigned char *)(((igDataList *)self->_decideList)->_data + i))[0] != 0 /* matching construct: int _data + i keeps retail addu operand order */) {
-                    color = DEFAULTCOLOR_4;
-                } else {
-                    color = CANCELCOLOR_3;
-                }
-                beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_6);
-                beMessenger_AppendString((beMessenger *)self->_messenger, STWINFONT29_4);
-                beMessenger_AppendString((beMessenger *)self->_messenger, *font);
-                beMessenger_DispatchSelected((beMessenger *)self->_messenger, color);
-                i++;
-                font++;
-            } while (i < ((igDataList *)self->_decideList)->_count);
+        for (int i = 0; i < getDecideList()->_count; i++) {
+            const char *color = getDecideList()->get(i) ? DEFAULTCOLOR_4 : CANCELCOLOR_3;
+            _messenger->selectGroup(TEXTCTL_6);
+            _messenger->appendString(STWINFONT29_4);
+            _messenger->appendString(rowFonts.fonts[i]);
+            _messenger->dispatchSelected(color);
         }
     }
-    SET_INFO_NAME(self, i_stmesscr_2)
-    self->_selectMax = 2;
-    self->_offsetPos[0] = 0;
-    self->_offsetPos[1] = 0;
-    self->_offsetPos[2] = 0;
-    self->_startPoint = 0;
-    self->_isNoCancel = 0;
+    _infoName = i_stmesscr_2;
+    _selectMax = 2;
+    _offsetPos[0] = 0;
+    _offsetPos[1] = 0;
+    _offsetPos[2] = 0;
+    _startPoint = 0;
+    _isNoCancel = 0;
 }
-
-int beNDMWShopSelectB0_GetMeta(void) {
-    return (int)g_beNDMWShopSelectB0_metaObject;
 }
-
-int beNDMWShopSelectA0_GetMeta(void) {
-    return (int)g_beNDMWShopSelectA0_metaObject;
-}
-
-int beNDMWShopSelect52_GetMeta(void) {
-    return (int)g_beNDMWShopSelect52_metaObject;
-}
-
-int beNDMWShopSelect34_GetMeta(void) {
-    return (int)g_beNDMWShopSelect34_metaObject;
-}
-
-int beNDMWShopSelect11_GetMeta(void) {
-    return (int)g_beNDMWShopSelect11_metaObject;
-}
-
-int beNDMWShopSelect03_GetMeta(void) {
-    return (int)g_beNDMWShopSelect03_metaObject;
-}
-
-int beNDMWShopSelect02_GetMeta(void) {
-    return (int)g_beNDMWShopSelect02_metaObject;
-}
-
-int beNDMWShopSelect01_GetMeta(void) {
-    return (int)g_beNDMWShopSelect01_metaObject;
-}
-
-int beNDMWShopSelect00_GetMeta(void) {
-    return (int)g_beNDMWShopSelect00_metaObject;
 }

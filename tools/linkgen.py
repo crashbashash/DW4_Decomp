@@ -32,7 +32,9 @@ layout unit: it is compiled from its unit-objects row's `source` and its data pl
 the same way, as `u_<key>_data.o`. The literal pool is one more object, made from the entries
 the units' float and double literals are read at, and the alignment between two neighbours
 placed from source is left to the linker's fill (`leave_alignment`): what stays in the raw
-objects is the retail data no unit defines, which the run prints.
+objects is the retail data no unit defines, which the run prints. The units' zeroed data is allocated
+in a `.bss` behind the section, at its retail addresses and with retail's end; it has no bytes, so
+linkcheck compares where it lies.
 
 Usage:
   linkgen.py --all          # regenerate everything into build/link/ (slow: ~28k files)
@@ -53,6 +55,7 @@ import buildcache
 import datamap
 import exceptions as exception_records
 import forkpool
+import linkcheck
 import srctree
 import units as unitfiles
 import unitobjects
@@ -468,15 +471,17 @@ def main(argv=None):
         return csrc_path, tmp, group, profile
 
     section_end = units[-1][0] + units[-1][1]
+    zeroed_end = linkcheck.zeroed_end(a.elf, section_end)       # the .bss tail the loader zeroes behind the image
 
     def data_pins(va, group, records_):
-        """[[address, size, section, alignment]] of the data `records_` proved equal to retail inside the linked
-        section, reported by the unit's owner only (its other members share the same data)."""
+        """[[address, size, section, alignment]] of the data `records_` proved equal to retail, initialised data
+        inside the linked section and zeroed data in the tail behind it, reported by the unit's owner only (its other members share the same data)."""
         if not group or va != group.owner:
             return []
         return sorted([address, size, section, align]
                       for section, (address, size, _label, nobits, align) in records_.data_placements.items()
-                      if not nobits and address + size <= section_end)
+                      if (section_end <= address and address + size <= zeroed_end if nobits
+                          else address + size <= section_end))
 
     def pool_entries(va, group, records_):
         """{pool address: hex bytes} of the literals the unit reads, reported by its owner only."""
@@ -695,7 +700,7 @@ def main(argv=None):
     by_address = {u[0]: u for u in units}
     chosen, claimed_end, previous = {}, 0, None
     placed = [(va, va + by_address[va][1], info["align"]) for va, info in built.items() if "align" in info]
-    data_stats = {"sections": 0, "bytes": 0, "shared": 0, "overlap": 0}
+    data_stats = {"sections": 0, "bytes": 0, "shared": 0, "overlap": 0, "zeroed": 0, "zeroed bytes": 0}
     for address, size, va, section, align in claims:
         if address < claimed_end:
             data_stats["shared" if (address, size) == previous else "overlap"] += 1
@@ -703,8 +708,9 @@ def main(argv=None):
         chosen.setdefault(va, {})[section] = (address, size)
         placed.append((address, address + size, align))
         claimed_end, previous = address + size, (address, size)
-        data_stats["sections"] += 1
-        data_stats["bytes"] += size
+        zeroed = address >= section_end
+        data_stats["zeroed" if zeroed else "sections"] += 1
+        data_stats["zeroed bytes" if zeroed else "bytes"] += size
 
     def build_data(va):
         """The data object of the unit owned at `va`: the sections of `chosen[va]`, nothing else."""
@@ -778,7 +784,7 @@ def main(argv=None):
             exception_stats["bytes"] += size
     for va, info in data_objects.items():
         slots += [(address, size, info["obj"], ".dw4_data_%08x" % address)
-                  for address, size in chosen[va].values()]
+                  for address, size in chosen[va].values() if address < section_end]
     # the float and double pool: the retail linker made it from the objects' .lit4 and .lit8, one entry per
     # reference that found none, so the entries the units' references read are the pool
     pool = {}
@@ -833,9 +839,14 @@ def main(argv=None):
             fragments.append((cursor, unit_end - cursor))
         pieces[unit_va] = fragments
     own_tables = os.path.abspath(a.symbols) == os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt")
-    retail, aligned = leave_alignment(
-        raw, pieces, placed, lambda lo, hi: not any(img[lo - VADDR_BASE + FILE_BASE:hi - VADDR_BASE + FILE_BASE]),
-        datamap.recorded_starts() if own_tables else (), section_end)
+    starts = datamap.recorded_starts() if own_tables else ()
+    if own_tables:
+        placed += datamap.SECTION_STARTS
+
+    def zero(lo, hi):
+        return lo >= section_end or not any(img[lo - VADDR_BASE + FILE_BASE:hi - VADDR_BASE + FILE_BASE])
+    retail, aligned = leave_alignment(raw, pieces, placed, zero, starts, section_end)
+    zeroed_aligned = sum(hi - lo for lo, hi in datamap.alignment_spans(placed, zero, starts) if lo >= section_end)
 
     def build_rest(item):
         va, sz, kind, name, extra = item
@@ -978,7 +989,17 @@ def main(argv=None):
         undefined.update(info["undef"])
     script += ["    . = 0x%x;" % (section_end - a.section_start),
                "    _section_end = .;",
-               "  }",
+               "  }"]
+    if zeroed_end > section_end:
+        # the zeroed data has no bytes: each unit's sections are allocated at their retail addresses, and the
+        # section ends where retail's memory does, over the data no unit defines yet
+        script.append("  .bss 0x%08x : SUBALIGN(1) {" % section_end)
+        for address, what in sorted((address, "%s(.dw4_data_%08x)" % (info["obj"], address))
+                                    for va, info in data_objects.items()
+                                    for address, _size in chosen[va].values() if address >= section_end):
+            script += ["    . = 0x%x;" % (address - section_end), "    " + what]
+        script += ["    . = 0x%x;" % (zeroed_end - section_end), "  }"]
+    script += [
                "  /DISCARD/ : { *(.comment) *(.reginfo) *(.mwcats) *(.debug) *(.lit4) *(.lit8) }"]
     # gp must be defined: __start does `move gp, a0`, i.e. the loader passes it in,
     # and the value is in the ELF's .reginfo. Without it every R_MIPS_GPREL16
@@ -1034,6 +1055,11 @@ def main(argv=None):
     print("linkgen: data from retail   %6d objects  %8d bytes that no unit defines; %d bytes of alignment between "
           "what the units place are the link's own"
           % (len(retail), sum(size for _address, size in retail), aligned))
+    if zeroed_end > section_end:
+        print("linkgen: zeroed data from C %6d sections %8d bytes of the 0x%x..0x%x .bss, %d bytes of alignment between "
+              "them; no unit defines the other %d"
+              % (data_stats["zeroed"], data_stats["zeroed bytes"], section_end, zeroed_end, zeroed_aligned,
+                 zeroed_end - section_end - data_stats["zeroed bytes"] - zeroed_aligned))
     print("linkgen: literal pool %d bytes made from the units' float and double literals" % len(pool))
     print("linkgen: data from C        %6d sections %8d bytes placed at their retail addresses from %d units "
           "(%d copies of a shared datum left to its first unit, %d overlapping claims refused)"

@@ -48,7 +48,7 @@ CallbackArray *igFont::arkRegisterInternal()
 
 void igFont::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_height", "_baseLine", "_attrList", "_vertexFlags" };
     static igMetaField **enumStorage[] = { &k_height, &k_baseLine, &k_attrList, &k_vertexFlags };
     static int offsets[] = { 12, 16, 20, 24 };

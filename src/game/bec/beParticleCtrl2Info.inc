@@ -47,7 +47,7 @@ CallbackArray *beParticleCtrl2Info::arkRegisterInternal()
 
 void beParticleCtrl2Info::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
     static const char *names[] = { "_mainSwitch", "_subSwitch", "_endTimeFloat", "_endTimeLong" };
     static igMetaField **enumStorage[] = { &k_mainSwitch, &k_subSwitch, &k_endTimeFloat, &k_endTimeLong };
     static int offsets[] = { 28, 32, 36, 40 };

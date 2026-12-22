@@ -49,7 +49,7 @@ CallbackArray *igExternalIndexedEntry::arkRegisterInternal()
 
 void igExternalIndexedEntry::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create, igIntMetaField_Create, igObjectRefMetaField_Create, igIntMetaField_Create, igObjectRefMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_directoryIndex", "_entryIndex", "_entryType", "_entryTypeIndex", "_objectType", "_objectTypeIndex" };
     static igMetaField **enumStorage[] = { &k_directoryIndex, &k_entryIndex, &k_entryType, &k_entryTypeIndex, &k_objectType, &k_objectTypeIndex };
     static int offsets[] = { 28, 32, 36, 40, 44, 48 };

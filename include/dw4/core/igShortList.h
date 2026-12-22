@@ -16,7 +16,6 @@ extern struct igMetaObject *g_igShortList_metaObject;
 
 #ifdef __cplusplus
 template <class T> class igTDataList;
-extern "C" igTDataList<short> *igShortList_Create(igMemoryPoolView *pool);
 #endif
 
 #endif

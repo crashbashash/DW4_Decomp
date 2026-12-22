@@ -17,7 +17,7 @@ using reflected receiver fields and explicitly documented header/virtual-slot AB
 views. The metadata count and
 index getters, in [igMetaObject_tail.inc](../../src/engine/core/igMetaObject_tail.inc), are 36 bytes.
 The four generic cleanup/persistence bodies, `2ffc10`, `2ffcb0`, `2ffd40` and
-`igObject_WritePersistentFields` (`2ffe10`, 384 bytes), are in the object class's run of the Core library unit.
+`igObject_WriteToMemory` (`2ffe10`, 384 bytes), are in the object class's run of the Core library unit.
 
 ## Generic cleanup and field-table traversal
 
@@ -25,7 +25,7 @@ The four generic cleanup/persistence bodies, `2ffc10`, `2ffcb0`, `2ffd40` and
 obtaining current metadata through slot 88. It captures the type's field count
 and the base-field count from global `587198`, then visits non-base fields in
 increasing index order through field virtual slot 128 (destruct value).
-`igObject_ClearFieldValues` (`2ffcb0`) performs a separate traversal through slot
+`igObject_Decommission` (`2ffcb0`) performs a separate traversal through slot
 136 (clear/reset storage), without the leading object hook.
 
 Both passes capture counts but re-read the pointer buffer before each callback.
@@ -80,13 +80,13 @@ combination is known to occur in retail class descriptors.
 
 ## Persistence size and write behavior
 
-`igObject_GetSerializedSize` (`2ffd40`) obtains metadata, follows its `_writeProxy`
+`igObject_GetIoSize` (`2ffd40`) obtains metadata, follows its `_writeProxy`
 (+64) when present, and returns zero if the resulting `_persistent` byte (+25)
 is zero. Otherwise it starts at eight bytes and sums field slot 196 results for
 non-base fields, retaining original word arithmetic. The field callbacks decide
 their own contribution; this layer does not add a persistence filter to size.
 
-`igObject_WritePersistentFields` (`2ffe10`) first checks the original metadata's
+`igObject_WriteToMemory` (`2ffe10`) first checks the original metadata's
 persistent byte, then calls object slot 56 and follows its write proxy. It does
 not repeat that original guard after the hook/proxy. It writes an optional
 context-resolved type identifier and the separately computed serialized size as

@@ -1,39 +1,39 @@
-void igPsx2VisualContext_ResetLight(p2Light *light) {
-    light->slot = 0;
-    light->position[0] = 0.0f;
-    light->position[1] = 0.0f;
-    light->position[2] = 0.0f;
-    light->position[3] = 1.0f;
-    light->localDirection[0] = 0.0f;
-    light->localDirection[1] = 0.0f;
-    light->localDirection[2] = 1.0f;
-    light->diffuse[0] = 1.0f;
-    light->diffuse[1] = 1.0f;
-    light->diffuse[2] = 1.0f;
-    light->diffuse[3] = 1.0f;
-    light->ambient[0] = 0.600000024f;
-    light->ambient[1] = 0.600000024f;
-    light->ambient[2] = 0.600000024f;
-    light->ambient[3] = 1.0f;
-    light->specular[0] = 0.0f;
-    light->specular[1] = 0.0f;
-    light->specular[2] = 0.0f;
-    light->specular[3] = 1.0f;
-    light->cutoffAngle = 180.0f;
-    light->attenuation[0] = 1.0f;
-    light->attenuation[1] = 0.0f;
-    light->attenuation[2] = 0.0f;
-    light->falloff = 0.0f;
-    light->enabled = 0;
-    light->lightType = IG_GFX_LIGHT_TYPE_DIRECTIONAL;
-    light->type = P2_LIGHT_DIRECTIONAL;
-    light->direction[0] = 0.0f;
-    light->direction[1] = 0.0f;
-    light->direction[2] = 0.0f;
-    light->eyePosition[0] = 0.0f;
-    light->eyePosition[1] = 0.0f;
-    light->eyePosition[2] = 0.0f;
-    light->flags = P2_LIGHT_CHANGED;
+void p2Light::reset() {
+    slot = 0;
+    position[0] = 0.0f;
+    position[1] = 0.0f;
+    position[2] = 0.0f;
+    position[3] = 1.0f;
+    localDirection[0] = 0.0f;
+    localDirection[1] = 0.0f;
+    localDirection[2] = 1.0f;
+    diffuse[0] = 1.0f;
+    diffuse[1] = 1.0f;
+    diffuse[2] = 1.0f;
+    diffuse[3] = 1.0f;
+    ambient[0] = 0.600000024f;
+    ambient[1] = 0.600000024f;
+    ambient[2] = 0.600000024f;
+    ambient[3] = 1.0f;
+    specular[0] = 0.0f;
+    specular[1] = 0.0f;
+    specular[2] = 0.0f;
+    specular[3] = 1.0f;
+    cutoffAngle = 180.0f;
+    attenuation[0] = 1.0f;
+    attenuation[1] = 0.0f;
+    attenuation[2] = 0.0f;
+    falloff = 0.0f;
+    enabled = 0;
+    lightType = IG_GFX_LIGHT_TYPE_DIRECTIONAL;
+    type = P2_LIGHT_DIRECTIONAL;
+    direction[0] = 0.0f;
+    direction[1] = 0.0f;
+    direction[2] = 0.0f;
+    eyePosition[0] = 0.0f;
+    eyePosition[1] = 0.0f;
+    eyePosition[2] = 0.0f;
+    flags = P2_LIGHT_CHANGED;
 }
 
 namespace Gap {
@@ -48,9 +48,9 @@ void igPsx2VisualContext::initializeLighting() {
     pool = new ((igMemoryPoolView *)this->getListMemoryPool()) igPsx2LightPool(lightCount, "IG_GFX_VC_LIGHT_ARRAY_SIZE");
     _pLightList = (int)pool;
     p2Material *material = (p2Material *)Memory_AllocateAlignedWithAllocator(sizeof(p2Material), 0x10, (igMemoryPoolView *)this->getInternalMemoryPool());
-    if (material != 0) igPsx2VisualContext_ResetMaterial(material);
+    if (material != 0) material->reset();
     _currentMaterial = (int)material;
-    igPsx2VisualContext_ResetMaterial((p2Material *)_currentMaterial);
+    ((p2Material *)_currentMaterial)->reset();
     g_maxLights = getCapability(IG_GFX_CAPABILITY_MAX_LIGHTS);
     g_activeLights = (int *)((igMemoryPoolView *)this->getInternalMemoryPool())->malloc(g_maxLights * 4);
     for (i = 0; i < g_maxLights; i++) {
@@ -123,7 +123,7 @@ int igPsx2VisualContext::createLight(IG_GFX_LIGHT_TYPE type) {
     pool = (igPsx2LightPool *)_pLightList;
     handle = pool->getFreeElement();
     light = lightAt(this, handle);
-    igPsx2VisualContext_ResetLight(light);
+    light->reset();
     light->lightType = type;
     switch (type) {
     case IG_GFX_LIGHT_TYPE_DIRECTIONAL:

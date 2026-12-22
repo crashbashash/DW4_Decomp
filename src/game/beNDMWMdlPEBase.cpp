@@ -1,70 +1,21 @@
 #include "dw4/support/reflected.h"
-#include "dw4/game/ndmw/beNDMWMdlPEBase.h"
-#include "dw4/game/ndmw/beNDMWMdlPEBaseInfoWork.h"
-#include "dw4/game/ndmw/beNDMWShinkaCtrl.h"
-#include "dw4/core/igSmartPointer.h"
-#include "dw4/game/beBaseInfoManagerDispatchView.h"
-#include "dw4/core/igTDataList.h"
-#include "dw4/maths/igVec3f.h"
-#include "dw4/core/igobject_release.h"
-#include "dw4/game/ndmw/NdmwSharedStrings.h"
-#include "dw4/core/StringPool.h"
-#include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/game/beBaseInfoRam.h"
-#include "dw4/game/beDataBase.h"
+#include "dw4/core/igMetaEnum.h"
+#include "dw4/game/beDBManager.h"
 #include "dw4/game/beMessenger.h"
-#include "dw4/game/ndmw/beNDMWGameRam.h"
+#include "dw4/game/beBaseInfoDataList.h"
+#include "dw4/game/ndmw/beNDMWMdlPEBaseInfoWork.h"
 #include "dw4/game/ndmw/beNDMWMdlPlayerInfoWork.h"
-#include "dw4/game/ndmw/beNDMWShinkaObject.h"
-#include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/core/igMemoryPoolContext.h"
-#include "dw4/core/igNamedObject.h"
-#include "dw4/core/igObject.h"
-#include "dw4/core/igResult.h"
 #include <string.h>
-#include "dw4/game/beDBManager.h"
-#include "dw4/core/igBoolList.h"
-#include "dw4/core/igMetaEnum.h"
-
-
-extern "C" void beNDMWShinkaCtrl_BuildFormList(beNDMWShinkaCtrl *self);
-extern "C" void beNDMWShinkaObject_Load(beNDMWShinkaObject *self, beNDMWGameRam *gameRam, int playerNo, int form);
-extern "C" int beNDMWMdlPEBase_ShowStatusIcon(beNDMWMdlPEBase *self, beBaseInfoRam *ram, const char *iconName, int iconRamNo, int slot, bool restart);
-extern "C" void beNDMWMdlPEBase_OnUpdateRam(beNDMWMdlPEBase *self, beBaseInfoRam *ram);
-extern "C" void beNDMWMdlPEBase_LoadDownData(beNDMWMdlPEBase *self, beBaseInfoRam *ram, beNDMWMdlPEBaseInfoWork *work);
-extern "C" void beNDMWMdlPEBase_LoadUpData(beNDMWMdlPEBase *self, beBaseInfoRam *ram, beNDMWMdlPEBaseInfoWork *work);
-extern "C" void beNDMWMdlPEBase_RecalcPlayer(beNDMWMdlPEBase *self, beBaseInfoRam *ram, beNDMWMdlPEBaseInfoWork *work);
-extern "C" int beNDMWMdlPEBase_OnPreMessage(beNDMWMdlPEBase *self, beBaseInfoRam *ram, int message);
-extern "C" void beNDMWMdlPEBaseInfoWork__Destroy(beNDMWMdlPEBaseInfoWork *self);
-extern "C" int beNDMWMdlPEBaseInfoWork__GetMeta(void);
-extern "C" int beNDMWMdlPEBase__GetMeta(void);
 
 /* Per status icon: its model, and the open and loop sequences by display slot. */
-#pragma push
-#pragma readonly_strings on
-
 extern "C" {
 const char *g_statusIconModelNames[12] = { "i_stdownic01", "i_stdownic02", "i_stdownic03", "i_stdownic04", "i_stdownic05", "i_stdownic09", "i_stdownic10", "i_stdownic06", "i_stdownic07", "i_stdownic08", "i_rareicon", "i_stdownic00" };
 const char *g_statusIconOpenSequences[6] = { "SQ_OPEN01", "SQ_OPEN02", "SQ_OPEN03", "SQ_OPEN04", "SQ_OPEN05", "SQ_OPEN06" };
 const char *g_statusIconLoopSequences[6] = { "SQ_LOOP01", "SQ_LOOP02", "SQ_LOOP03", "SQ_LOOP04", "SQ_LOOP05", "SQ_LOOP06" };
 }
 
-extern "C" char DATABASE_12[];
-extern "C" char shinka_6[];
-extern "C" char GETDATABASE_11[];
-extern "C" char GAMERAM_17[];
-extern "C" char GETPLAYER_13[];
-extern "C" char GAMERAM_18[];
-extern "C" char GETPLAYER_14[];
-
-/* The sixteen species a player can digivolve into, in the order of the BASE_* arrays. */
-enum { FORM_DORUMON = 3, FORM_COUNT = 16 };
-/* Weapon-type skill levels stored per form in BASE_SKILL: blunt, slash, stab, bash, shot, crush,
- * blast, heal, force. */
-enum { SKILL_COUNT = 9 };
 /* The StatusName enum: one timer, first-tick flag and icon per status. STATUS_ANY is the icon shown
  * while any of the first eight runs. */
 enum {
@@ -85,333 +36,145 @@ enum { POISON_TICK_FRAMES = 120, POISON_TICK_TIME = 2000000000 };
 enum { METAL_STEP = 4, METAL_DELAY_SCALE = 120 };
 
 /* Timers run in nanoseconds; durations arrive in frames at 60 per second. */
-static inline long long FramesToTime(int frames) { return (long long)frames * 1000000000 / 60; }
+static inline long long framesToTime(int frames) { return (long long)frames * 1000000000 / 60; }
 
+namespace Gap {
+namespace Bec {
 
-/* Stores a new reference to `object` in an object-reference field, releasing the one it held. */
-static inline void AssignReference(int &field, igObject *object) {
-    igObject *old;
-    if (object != 0) object->_refCount = object->_refCount + 1;
-    old = (igObject *)field;
-    igObject::release(old);
-    field = (int)object;
-}
-
-static inline int OwnAllocator(void *object) {
-    int allocator = (int)((Gap::Core::igObject *)object)->getMemoryPool();
-    return g_useOwnerAllocator != 0 ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-}
-
-/* Creates the ram's data list when it has none. */
-static inline void EnsureDataList(beBaseInfoRam *ram) {
-    if (ram->_dataList == 0) {
-        int allocator = (int)((Gap::Core::igObject *)ram)->getMemoryPool();
-        igSmartPointer<beBaseInfoDataList> created(beBaseInfoDataList_Create(g_useOwnerAllocator != 0 ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1)));
-        AssignReference(ram->_dataList, created.p);
-    }
-}
-
-/* The int list of a player's data-list record `name`. */
-static inline igIntList *PlayerIntList(beNDMWGameRam *gameRam, int playerNo, const char *name) {
-    beDataObjIntList *record = (beDataObjIntList *)igProperty_GetRecordIntList((igObject *)((int *)((igIntList *)gameRam->_playerDataListList)->_data)[playerNo], name);
-    return (igIntList *)record->_data;
-}
-
-/* Element access to the work's int and bool lists, which it holds as object-reference fields. */
-static inline int &IntAt(int list, int index) { return ((int *)((igIntList *)list)->_data)[index]; }
-static inline unsigned char &BoolAt(int list, int index) { return ((unsigned char *)((igBoolList *)list)->_data)[index]; }
-static inline void IntList_Set(igIntList *list, int index, const int &value) {
-    if (list->_count != 0 && index >= 0 && index < list->_count) ((int *)list->_data)[index] = value;
-}
-static inline void BoolList_Set(igBoolList *list, int index, const bool &value) {
-    if (list->_count != 0 && index >= 0 && index < list->_count) ((unsigned char *)list->_data)[index] = value;
-}
-static inline void IntList_Fill(igIntList *list, const int &value) {
-    int count = list->_count;
-    int *data = (int *)list->_data;
-    int i;
-    for (i = 0; i < count; i++) data[i] = value;
-}
-/* IntList_Fill on the list an object-reference field holds, reading the field at each use. */
-static inline void IntList_FillField(const int &list, const int &value) {
-    int count = ((igIntList *)list)->_count;
-    int *data = (int *)((igIntList *)list)->_data;
-    int i;
-    for (i = 0; i < count; i++) data[i] = value;
-}
-static inline void BoolList_Fill(igBoolList *list, const bool &value) {
-    int count = list->_count;
-    unsigned char *data = (unsigned char *)list->_data;
-    int i;
-    for (i = 0; i < count; i++) data[i] = value;
-}
-/* Sets the count of the data list a field holds, growing its storage first. */
-static inline void List_SetCount(const int &list, int count, int elementSize) {
-    if (((igDataList *)list)->_count < count + 1) ((Gap::Core::igDataList *)list)->setCapacity(count, elementSize);
-    if (((igDataList *)list)->_capacity >= count) ((igDataList *)list)->_count = count;
-    else ((Gap::Core::igDataList *)list)->resizeAndSetCount(count, elementSize);
-}
-
-/* Owning stack reference to each new int list of a work while it is sized and filled; releases the
- * last one on scope exit. */
-class IntListRef {
-public:
-    igIntList *p;
-    IntListRef(igIntList *list) : p(list) {}
-    void release() { igIntList *held = p; igObject::release(held); }
-    ~IntListRef() { igIntList *held = p; igObject::release(held); }
-};
-/* Same role for the work's bool list. */
-class BoolListRef {
-public:
-    igBoolList *p;
-    BoolListRef(igBoolList *list) : p(list) {}
-    void release() { igBoolList *held = p; igObject::release(held); }
-    ~BoolListRef() { igBoolList *held = p; igObject::release(held); }
-};
-
-void beNDMWShinkaCtrl_Setup(beNDMWShinkaCtrl *self, int insight, int playerNo) {
-    self->_playerNo = playerNo;
-    self->_messenger = (int)((Gap::Insight::igInsightCore *)insight)->getManagerByType(Gap::Bec::beMessenger::getClassMeta());
-    self->_gameRam = (int)((Gap::Insight::igInsightCore *)insight)->getManagerByType(g_beNDMWGameRam_metaObject);
-    beMessenger_SendNamed((beMessenger *)self->_messenger, DATABASE_12, shinka_6, 0, GETDATABASE_11);
-    AssignReference(self->_dBShinka, (igObject *)beMessenger_GetObject((beMessenger *)self->_messenger, 0));
-    beMessenger_SelectGroup((beMessenger *)self->_messenger, GAMERAM_17);
-    beMessenger_AppendInt((beMessenger *)self->_messenger, playerNo);
-    beMessenger_DispatchSelected((beMessenger *)self->_messenger, GETPLAYER_13);
-    AssignReference(self->_playerParameter, (igObject *)beMessenger_GetObject((beMessenger *)self->_messenger, 0));
-    beNDMWShinkaCtrl_BuildFormList(self);
-}
-
-void beNDMWShinkaCtrl_BuildFormList(beNDMWShinkaCtrl *self) {
-    igObject *object;
-    igObjectList *list;
-    igObject *retained;
-    igTDataList<unsigned char> *isUse;
-    igObjectList *forms;
-    int count;
-    int i;
-    int cleared;
-    int j;
-    int form;
-
-    forms = (igObjectList *)self->_list;
-    count = forms->_count;
-    for (i = 0; i < count; i++) {
-        object = ((igObject **)forms->_data)[i];
-        igObject::release(object);
-    }
-    cleared = forms->_count;
-    for (j = 0; j < cleared; j++) {
-        ((igObject **)forms->_data)[j] = 0;
-    }
-    forms->_count = 0;
-    isUse = (igTDataList<unsigned char> *)igProperty_GetRecordArray((igObject *)self->_playerParameter, "BASE_ISUSE")->_data;
-    igProperty_GetRecordIntList((igObject *)self->_playerParameter, "BASE_LEVEL");
-    for (form = 0; form < FORM_COUNT; form++) {
-        if (isUse->_data[form] != 0) {
-            igSmartPointer<beNDMWShinkaObject> entry((beNDMWShinkaObject *)Gap::Bec::beNDMWShinkaObject::_instantiateFromPool((igMemoryPoolView *)OwnAllocator(self)));
-            igObject *inserted[1];
-            beNDMWShinkaObject_Load(entry.p, (beNDMWGameRam *)self->_gameRam, self->_playerNo, form);
-            if (form == FORM_DORUMON) {
-                list = (igObjectList *)self->_list;
-                retained = (igObject *)inserted; /* matching construct: hand spelling — one-element array, the retained word is re-read through its address */
-                inserted[0] = entry.p;
-                retained = *(igObject **)retained;
-                igObject::ref(retained);
-                List_InsertWords((igDataList *)list, 0, 1, inserted);
-            } else {
-                ((Gap::Core::igObjectList *)self->_list)->append((Gap::Core::igObject *)entry.p);
-            }
-        }
-    }
-}
-
-void beNDMWShinkaObject_Load(beNDMWShinkaObject *self, beNDMWGameRam *gameRam, int playerNo, int form) {
-    const char *name;
-    int pool;
-    int token;
-    int old;
-    int *header;
-    int references;
-    igIntList *skills;
-    self->_id = form;
-    if (gameRam->_dBShinka == 0) {
-        beMessenger_SendNamed((beMessenger *)gameRam->_messenger, DATABASE_3, shinka_2, 0, GETDATABASE_3);
-        AssignReference(gameRam->_dBShinka, (igObject *)beMessenger_GetObject((beMessenger *)gameRam->_messenger, 0));
-    }
-    name = beDataBase_GetRecordString((beDataBase *)gameRam->_dBShinka, form, "NAME");
-    if (g_stringPool == 0) {
-        pool = (int)StringPool_Allocate(16);
-        if (pool != 0)
-            pool = (int)StringPool_Construct((StringPool *)pool);
-        g_stringPool = (StringPool *)pool;
-    }
-    token = (int)StringPool_Intern(g_stringPool, name);
-    old = self->_name;
-    if (old != 0) {
-        header = (int *)(old - 8);
-        references = *(int *)(old - 4) - 1;
-        *(int *)(old - 4) = references;
-        if (references == 0)
-            StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-    }
-    self->_name = token;
-    self->_level = ((int *)PlayerIntList(gameRam, playerNo, "BASE_LEVEL")->_data)[form];
-    self->_hpMax = beNDMWGameRam_CalcMaxPoints(gameRam, playerNo, form, 1);
-    self->_mpMax = beNDMWGameRam_CalcMaxPoints(gameRam, playerNo, form, 0);
-    self->_tsuyosa = beNDMWGameRam_CalcAttribute(gameRam, playerNo, form, 0);
-    self->_mamori = beNDMWGameRam_CalcAttribute(gameRam, playerNo, form, 1);
-    self->_kashikosa = beNDMWGameRam_CalcAttribute(gameRam, playerNo, form, 2);
-    self->_seishin = beNDMWGameRam_CalcAttribute(gameRam, playerNo, form, 3);
-    self->_subayasa = beNDMWGameRam_CalcAttribute(gameRam, playerNo, form, 4);
-    skills = PlayerIntList(gameRam, playerNo, "BASE_SKILL");
-    self->_blunt = *(int *)(skills->_data + (form * SKILL_COUNT + 0) * 4);
-    self->_slash = *(int *)(skills->_data + (form * SKILL_COUNT + 1) * 4);
-    self->_stab = *(int *)(skills->_data + (form * SKILL_COUNT + 2) * 4);
-    self->_bash = *(int *)(skills->_data + (form * SKILL_COUNT + 3) * 4);
-    self->_shot = *(int *)(skills->_data + (form * SKILL_COUNT + 4) * 4);
-    self->_crush = *(int *)(skills->_data + (form * SKILL_COUNT + 5) * 4);
-    self->_blast = *(int *)(skills->_data + (form * SKILL_COUNT + 6) * 4);
-    self->_heal = *(int *)(skills->_data + (form * SKILL_COUNT + 7) * 4);
-    self->_force = *(int *)(skills->_data + (form * SKILL_COUNT + 8) * 4);
-}
-
-int beNDMWMdlPEBase_ShowStatusIcon(beNDMWMdlPEBase *self, beBaseInfoRam *ram, const char *iconName, int iconRamNo, int slot, bool restart) {
-    beModelCtrlInfoRamData *data;
+/* Shows a status icon over the model: a free one opens on its display slot, one shown already moves along, starting its
+ * loop anew with `restart`. The icon's ram number, -1 when none is free. */
+int beNDMWMdlPEBase::showStatusIcon(beBaseInfoRam *ram, const char *iconName, int iconRamNo, int slot, bool restart)
+{
     beBaseInfoRam *icon;
     igVec3f position, openPosition, movePosition, moveOffset;
-    EnsureDataList(ram);
-    data = (beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "ONE");
-    igMatrix44f_GetTranslation(((igTransform *)data->_node)->_m, (float *)&position);
+    igMatrix44f_GetTranslation(((beModelCtrlInfoRamData *)ram->getData("ONE"))->_node->_m.m, position.vec);
     if (iconRamNo == -1) {
-        beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", iconName, -1, "FIND_SPACE");
-        if (beMessenger_GetObjectCount((beMessenger *)self->_messenger) == 0) goto fail;
-        icon = (beBaseInfoRam *)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
-        beMessenger_SelectReceivers((beMessenger *)self->_messenger, "MODELCTRL", iconName, icon->_ramNo);
-        beMessenger_AppendString((beMessenger *)self->_messenger, g_statusIconOpenSequences[slot]);
+        _messenger->sendNamed("MODELCTRL", iconName, -1, "FIND_SPACE");
+        if (_messenger->getObjectCount() == 0) goto fail;
+        icon = (beBaseInfoRam *)_messenger->getObject(0);
+        _messenger->selectReceivers("MODELCTRL", iconName, icon->_ramNo);
+        _messenger->appendString(g_statusIconOpenSequences[slot]);
         openPosition = position;
-        beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)&openPosition);
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GENERATE");
+        _messenger->appendVec3(openPosition);
+        _messenger->dispatchSelected("GENERATE");
         return icon->_ramNo;
     }
     if (restart) {
-        beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", iconName, iconRamNo, g_statusIconLoopSequences[slot]);
+        _messenger->sendNamed("MODELCTRL", iconName, iconRamNo, g_statusIconLoopSequences[slot]);
     }
-    beMessenger_SelectReceivers((beMessenger *)self->_messenger, "MODELCTRL", iconName, iconRamNo);
+    _messenger->selectReceivers("MODELCTRL", iconName, iconRamNo);
     movePosition = position;
-    beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)&movePosition);
+    _messenger->appendVec3(movePosition);
     moveOffset = g_vec3Zero;
-    beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)&moveOffset);
-    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "MOVETRANS");
+    _messenger->appendVec3(moveOffset);
+    _messenger->dispatchSelected("MOVETRANS");
     return iconRamNo;
 fail:
     return -1;
 }
 
-void beNDMWMdlPEBase_OnUpdateRam(beNDMWMdlPEBase *self, beBaseInfoRam *ram) {
+/* Runs the statuses down: each has its timer, and the icons of those running stand in a row. */
+void beNDMWMdlPEBase::onUpdateRam(beBaseInfoRam *ram)
+{
     beNDMWMdlPEBaseInfoWork *work;
     int damageSeq;
-    EnsureDataList(ram);
-    work = (beNDMWMdlPEBaseInfoWork *)((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "ONE"))->_work;
+    work = (beNDMWMdlPEBaseInfoWork *)((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work.p;
     if (work->_timerList != 0) {
-        if (((beDataObjInt *)work->_hp)->_data == 0) {
+        if (work->_hp->_data == 0) {
             int i;
             for (i = 0; i < STATUS_ICON_COUNT; i++) {
-                int iconRamNo = IntAt(work->_dispRamNoList, i);
-                if (iconRamNo != -1) beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", g_statusIconModelNames[i], iconRamNo, "SQ_ERAS");
+                int iconRamNo = work->_dispRamNoList->get(i);
+                if (iconRamNo != -1) _messenger->sendNamed("MODELCTRL", g_statusIconModelNames[i], iconRamNo, "SQ_ERAS");
             }
-            IntList_Fill((igIntList *)work->_timerList, 0);
-            IntList_Fill((igIntList *)work->_dispRamNoList, -1);
+            work->_timerList->setAll(0);
+            work->_dispRamNoList->setAll(-1);
             return;
         }
-        if (work->_messenger == 0) work->_messenger = self->_messenger;
-        if (work->_isOnCtrl != 0 && IntAt(work->_timerList, STATUS_POISON) != 0) {
-            if (BoolAt(work->_isFirstList, STATUS_POISON) != 0) {
-                beBaseInfoRam_StartTimer(ram, "POISON", POISON_TICK_TIME);
+        if (work->_messenger == 0) work->_messenger = _messenger;
+        if (work->_isOnCtrl && work->_timerList->get(STATUS_POISON) != 0) {
+            if (work->_isFirstList->get(STATUS_POISON)) {
+                ram->startTimer("POISON", POISON_TICK_TIME);
                 {
-                    int ticks = IntAt(work->_timerList, STATUS_POISON) - 1;
-                    IntList_Set((igIntList *)work->_timerList, STATUS_POISON, ticks);
+                    int ticks = work->_timerList->get(STATUS_POISON) - 1;
+                    work->_timerList->set(STATUS_POISON, ticks);
                 }
-                BoolList_Set((igBoolList *)work->_isFirstList, STATUS_POISON, false);
+                work->_isFirstList->set(STATUS_POISON, false);
             }
-            if (beBaseInfoRam_IsTimerExpired(ram, "POISON")) {
-                beDataObjInt *hp = (beDataObjInt *)work->_hp;
+            if (ram->isTimerExpired("POISON")) {
+                beDataObjInt *hp = work->_hp;
                 int left = hp->_data - work->_poisonDamage;
                 hp->_data = left >= 0 ? left : 0;
-                if (work->_isPlayer != 0) {
-                    beMessenger_SelectReceivers((beMessenger *)self->_messenger, "METERCTRL", "hpmt", ram->_ramNo);
-                    beMessenger_AppendFloat((beMessenger *)self->_messenger, 100.0f * (float)((beDataObjInt *)work->_hp)->_data / (float)((beDataObjInt *)work->_mHp)->_data);
-                    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SETPERCENT");
-                    beMessenger_SelectReceivers((beMessenger *)self->_messenger, "NUMBERCTRL", "hpnm", ram->_ramNo);
-                    beMessenger_AppendInt((beMessenger *)self->_messenger, ((beDataObjInt *)work->_hp)->_data);
-                    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SETVALUE");
+                if (work->_isPlayer) {
+                    _messenger->selectReceivers("METERCTRL", "hpmt", ram->_ramNo);
+                    _messenger->appendFloat(100.0f * (float)work->_hp->_data / (float)work->_mHp->_data);
+                    _messenger->dispatchSelected("SETPERCENT");
+                    _messenger->selectReceivers("NUMBERCTRL", "hpnm", ram->_ramNo);
+                    _messenger->appendInt(work->_hp->_data);
+                    _messenger->dispatchSelected("SETVALUE");
                 }
-                hp = (beDataObjInt *)work->_hp;
+                hp = work->_hp;
                 if (hp->_data <= 0) {
-                    if (work->_isPlayer != 0) {
-                        ((beBaseInfoManagerDispatchView *)self)->OnMessageText(ram, "SQ_DEAD");
-                        beBaseInfoRam_RemoveTimer(ram, "POISON");
-                        IntList_Set((igIntList *)work->_timerList, STATUS_POISON, 0);
+                    if (work->_isPlayer) {
+                        onMessageText(ram, "SQ_DEAD");
+                        ram->removeTimer("POISON");
+                        work->_timerList->set(STATUS_POISON, 0);
                     } else {
                         hp->_data = 1;
-                        beBaseInfoRam_RemoveTimer(ram, "POISON");
-                        IntList_Set((igIntList *)work->_timerList, STATUS_POISON, 0);
+                        ram->removeTimer("POISON");
+                        work->_timerList->set(STATUS_POISON, 0);
                     }
                 } else {
-                    {
-                    int ticks = IntAt(work->_timerList, STATUS_POISON) - 1;
-                    IntList_Set((igIntList *)work->_timerList, STATUS_POISON, ticks);
-                }
-                    if (IntAt(work->_timerList, STATUS_POISON) <= 0) {
-                        beBaseInfoRam_RemoveTimer(ram, "POISON");
-                        IntList_Set((igIntList *)work->_timerList, STATUS_POISON, 0);
+                    int ticks = work->_timerList->get(STATUS_POISON) - 1;
+                    work->_timerList->set(STATUS_POISON, ticks);
+                    if (work->_timerList->get(STATUS_POISON) <= 0) {
+                        ram->removeTimer("POISON");
+                        work->_timerList->set(STATUS_POISON, 0);
                     } else {
-                        beBaseInfoRam_StartTimer(ram, "POISON", POISON_TICK_TIME);
+                        ram->startTimer("POISON", POISON_TICK_TIME);
                     }
                 }
             }
         }
-        if (work->_isOnCtrl != 0 && IntAt(work->_timerList, STATUS_SLEEP) != 0) {
-            if (BoolAt(work->_isFirstList, STATUS_SLEEP) != 0) {
-                beBaseInfoRam_StartTimer(ram, "SLEEP", FramesToTime(IntAt(work->_timerList, STATUS_SLEEP)));
-                if (strcmp((const char *)work->_seqCodeName, "SQ_SLEP") != 0) ((beBaseInfoManagerDispatchView *)self)->OnMessageText(ram, "SQ_SLEP");
-                BoolList_Set((igBoolList *)work->_isFirstList, STATUS_SLEEP, false);
+        if (work->_isOnCtrl && work->_timerList->get(STATUS_SLEEP) != 0) {
+            if (work->_isFirstList->get(STATUS_SLEEP)) {
+                ram->startTimer("SLEEP", framesToTime(work->_timerList->get(STATUS_SLEEP)));
+                if (strcmp(work->_seqCodeName, "SQ_SLEP") != 0) onMessageText(ram, "SQ_SLEP");
+                work->_isFirstList->set(STATUS_SLEEP, false);
             }
-            if (beBaseInfoRam_IsTimerExpired(ram, "SLEEP")) {
-                ((beBaseInfoManagerDispatchView *)self)->OnMessageText(ram, "SQ_WAIT");
-                beBaseInfoRam_RemoveTimer(ram, "SLEEP");
-                IntList_Set((igIntList *)work->_timerList, STATUS_SLEEP, 0);
-            }
-        }
-        if (work->_isOnCtrl != 0 && IntAt(work->_timerList, STATUS_STUN) != 0 && strcmp((const char *)work->_seqCodeName, "SQ_STUN") == 0) {
-            if (BoolAt(work->_isFirstList, STATUS_STUN) != 0) {
-                beBaseInfoRam_StartTimer(ram, "STUN", FramesToTime(IntAt(work->_timerList, STATUS_STUN)));
-                BoolList_Set((igBoolList *)work->_isFirstList, STATUS_STUN, false);
-            }
-            if (beBaseInfoRam_IsTimerExpired(ram, "STUN")) {
-                IntList_Set((igIntList *)work->_timerList, STATUS_STUN, 0);
-                beBaseInfoRam_RemoveTimer(ram, "STUN");
-                ((beBaseInfoManagerDispatchView *)self)->OnMessageText(ram, "SQ_WAIT");
+            if (ram->isTimerExpired("SLEEP")) {
+                onMessageText(ram, "SQ_WAIT");
+                ram->removeTimer("SLEEP");
+                work->_timerList->set(STATUS_SLEEP, 0);
             }
         }
-        if (work->_isOnCtrl != 0 && IntAt(work->_timerList, STATUS_BIND) != 0) {
-            if (BoolAt(work->_isFirstList, STATUS_BIND) != 0) {
-                beBaseInfoRam_StartTimer(ram, "BIND", FramesToTime(IntAt(work->_timerList, STATUS_BIND)));
-                BoolList_Set((igBoolList *)work->_isFirstList, STATUS_BIND, false);
+        if (work->_isOnCtrl && work->_timerList->get(STATUS_STUN) != 0 && strcmp(work->_seqCodeName, "SQ_STUN") == 0) {
+            if (work->_isFirstList->get(STATUS_STUN)) {
+                ram->startTimer("STUN", framesToTime(work->_timerList->get(STATUS_STUN)));
+                work->_isFirstList->set(STATUS_STUN, false);
             }
-            if (beBaseInfoRam_IsTimerExpired(ram, "BIND")) {
-                beBaseInfoRam_RemoveTimer(ram, "BIND");
-                IntList_Set((igIntList *)work->_timerList, STATUS_BIND, 0);
-                ((beBaseInfoManagerDispatchView *)self)->OnMessageText(ram, "SQ_WAIT");
+            if (ram->isTimerExpired("STUN")) {
+                work->_timerList->set(STATUS_STUN, 0);
+                ram->removeTimer("STUN");
+                onMessageText(ram, "SQ_WAIT");
+            }
+        }
+        if (work->_isOnCtrl && work->_timerList->get(STATUS_BIND) != 0) {
+            if (work->_isFirstList->get(STATUS_BIND)) {
+                ram->startTimer("BIND", framesToTime(work->_timerList->get(STATUS_BIND)));
+                work->_isFirstList->set(STATUS_BIND, false);
+            }
+            if (ram->isTimerExpired("BIND")) {
+                ram->removeTimer("BIND");
+                work->_timerList->set(STATUS_BIND, 0);
+                onMessageText(ram, "SQ_WAIT");
             } else {
-                if (!(((Gap::Core::igMetaEnum *)(DamageSeq_GetMetaEnum()))->getEnumValue((const char *)work->_seqCodeName, damageSeq) == g_resultSuccess)) {
-                    igObjectList *moves = (igObjectList *)work->_moveObjectList;
+                if (!(((igMetaEnum *)DamageSeq_GetMetaEnum())->getEnumValue(work->_seqCodeName, damageSeq) == g_resultSuccess)) {
+                    beModelCtrlMoveObjectList *moves = work->_moveObjectList;
                     int count = moves->_count;
                     int i;
                     for (i = 0; i < count; i++) {
                         if (i != 1) {
-                            beModelCtrlMoveObject *move = ((beModelCtrlMoveObject **)moves->_data)[i];
+                            beModelCtrlMoveObject *move = moves->get(i);
                             move->_isRun = 0;
                             move->_speed = 0;
                         }
@@ -419,96 +182,96 @@ void beNDMWMdlPEBase_OnUpdateRam(beNDMWMdlPEBase *self, beBaseInfoRam *ram) {
                 }
             }
         }
-        if (work->_isOnCtrl != 0 && IntAt(work->_timerList, STATUS_ATTACKDOWN) != 0) {
-            if (BoolAt(work->_isFirstList, STATUS_ATTACKDOWN) != 0) {
-                beBaseInfoRam_StartTimer(ram, "ATKDOWN", FramesToTime(IntAt(work->_timerList, STATUS_ATTACKDOWN)));
-                BoolList_Set((igBoolList *)work->_isFirstList, STATUS_ATTACKDOWN, false);
+        if (work->_isOnCtrl && work->_timerList->get(STATUS_ATTACKDOWN) != 0) {
+            if (work->_isFirstList->get(STATUS_ATTACKDOWN)) {
+                ram->startTimer("ATKDOWN", framesToTime(work->_timerList->get(STATUS_ATTACKDOWN)));
+                work->_isFirstList->set(STATUS_ATTACKDOWN, false);
             }
-            if (beBaseInfoRam_IsTimerExpired(ram, "ATKDOWN")) {
-                beBaseInfoRam_RemoveTimer(ram, "ATKDOWN");
-                IntList_Set((igIntList *)work->_timerList, STATUS_ATTACKDOWN, 0);
-                IntList_Set((igIntList *)work->_downDataList, DOWN_ATTACK + 0, 0);
-                IntList_Set((igIntList *)work->_downDataList, DOWN_ATTACK + 1, 0);
-                IntList_Set((igIntList *)work->_downDataList, DOWN_ATTACK + 2, 0);
-                IntList_Set((igIntList *)work->_downDataList, DOWN_ATTACK + 3, 0);
-                beNDMWMdlPEBase_RecalcPlayer(self, ram, work);
-            }
-        }
-        if (work->_isOnCtrl != 0 && IntAt(work->_timerList, STATUS_POWERDOWN) != 0) {
-            if (BoolAt(work->_isFirstList, STATUS_POWERDOWN) != 0) {
-                beBaseInfoRam_StartTimer(ram, "POWDOWN", FramesToTime(IntAt(work->_timerList, STATUS_POWERDOWN)));
-                BoolList_Set((igBoolList *)work->_isFirstList, STATUS_POWERDOWN, false);
-            }
-            if (beBaseInfoRam_IsTimerExpired(ram, "POWDOWN")) {
-                beBaseInfoRam_RemoveTimer(ram, "POWDOWN");
-                IntList_Set((igIntList *)work->_timerList, STATUS_POWERDOWN, 0);
-                IntList_Set((igIntList *)work->_downDataList, DOWN_POWER + 0, 0);
-                IntList_Set((igIntList *)work->_downDataList, DOWN_POWER + 1, 0);
-                beNDMWMdlPEBase_RecalcPlayer(self, ram, work);
+            if (ram->isTimerExpired("ATKDOWN")) {
+                ram->removeTimer("ATKDOWN");
+                work->_timerList->set(STATUS_ATTACKDOWN, 0);
+                work->_downDataList->set(DOWN_ATTACK + 0, 0);
+                work->_downDataList->set(DOWN_ATTACK + 1, 0);
+                work->_downDataList->set(DOWN_ATTACK + 2, 0);
+                work->_downDataList->set(DOWN_ATTACK + 3, 0);
+                recalcPlayer(ram, work);
             }
         }
-        if (work->_isOnCtrl != 0 && IntAt(work->_timerList, STATUS_SPEEDUP) != 0) {
-            if (BoolAt(work->_isFirstList, STATUS_SPEEDUP) != 0) {
-                beBaseInfoRam_StartTimer(ram, "SPEEDUP", FramesToTime(IntAt(work->_timerList, STATUS_SPEEDUP)));
-                BoolList_Set((igBoolList *)work->_isFirstList, STATUS_SPEEDUP, false);
+        if (work->_isOnCtrl && work->_timerList->get(STATUS_POWERDOWN) != 0) {
+            if (work->_isFirstList->get(STATUS_POWERDOWN)) {
+                ram->startTimer("POWDOWN", framesToTime(work->_timerList->get(STATUS_POWERDOWN)));
+                work->_isFirstList->set(STATUS_POWERDOWN, false);
             }
-            if (beBaseInfoRam_IsTimerExpired(ram, "SPEEDUP")) {
-                beBaseInfoRam_RemoveTimer(ram, "SPEEDUP");
-                IntList_Set((igIntList *)work->_timerList, STATUS_SPEEDUP, 0);
-                IntList_Set((igIntList *)work->_upDataList, UP_SPEED + 0, 0);
-                IntList_Set((igIntList *)work->_upDataList, UP_SPEED + 1, 0);
-                IntList_Set((igIntList *)work->_upDataList, UP_SPEED + 2, 0);
-                IntList_Set((igIntList *)work->_upDataList, UP_SPEED + 3, 0);
-                beNDMWMdlPEBase_RecalcPlayer(self, ram, work);
+            if (ram->isTimerExpired("POWDOWN")) {
+                ram->removeTimer("POWDOWN");
+                work->_timerList->set(STATUS_POWERDOWN, 0);
+                work->_downDataList->set(DOWN_POWER + 0, 0);
+                work->_downDataList->set(DOWN_POWER + 1, 0);
+                recalcPlayer(ram, work);
             }
         }
-        if (work->_isOnCtrl != 0 && IntAt(work->_timerList, STATUS_POWERUP) != 0) {
-            if (BoolAt(work->_isFirstList, STATUS_POWERUP) != 0) {
-                beBaseInfoRam_StartTimer(ram, "POWERUP", FramesToTime(IntAt(work->_timerList, STATUS_POWERUP)));
-                BoolList_Set((igBoolList *)work->_isFirstList, STATUS_POWERUP, false);
+        if (work->_isOnCtrl && work->_timerList->get(STATUS_SPEEDUP) != 0) {
+            if (work->_isFirstList->get(STATUS_SPEEDUP)) {
+                ram->startTimer("SPEEDUP", framesToTime(work->_timerList->get(STATUS_SPEEDUP)));
+                work->_isFirstList->set(STATUS_SPEEDUP, false);
             }
-            if (beBaseInfoRam_IsTimerExpired(ram, "POWERUP")) {
-                beBaseInfoRam_RemoveTimer(ram, "POWERUP");
-                IntList_Set((igIntList *)work->_timerList, STATUS_POWERUP, 0);
-                IntList_Set((igIntList *)work->_upDataList, UP_POWER + 0, 0);
-                IntList_Set((igIntList *)work->_upDataList, UP_POWER + 1, 0);
-                IntList_Set((igIntList *)work->_upDataList, UP_POWER + 2, 0);
-                beNDMWMdlPEBase_RecalcPlayer(self, ram, work);
-            }
-        }
-        if (work->_isOnCtrl != 0 && IntAt(work->_timerList, STATUS_REFRACT) != 0) {
-            if (BoolAt(work->_isFirstList, STATUS_REFRACT) != 0) {
-                beBaseInfoRam_StartTimer(ram, "REFRACT", FramesToTime(IntAt(work->_timerList, STATUS_REFRACT)));
-                BoolList_Set((igBoolList *)work->_isFirstList, STATUS_REFRACT, false);
-            }
-            if (beBaseInfoRam_IsTimerExpired(ram, "REFRACT")) {
-                beBaseInfoRam_RemoveTimer(ram, "REFRACT");
-                IntList_Set((igIntList *)work->_timerList, STATUS_REFRACT, 0);
-                IntList_Set((igIntList *)work->_upDataList, UP_REFRACT + 0, 0);
-                IntList_Set((igIntList *)work->_upDataList, UP_REFRACT + 1, 0);
-                IntList_Set((igIntList *)work->_upDataList, UP_REFRACT + 2, 0);
-                IntList_Set((igIntList *)work->_upDataList, UP_REFRACT + 3, 0);
-                beNDMWMdlPEBase_RecalcPlayer(self, ram, work);
+            if (ram->isTimerExpired("SPEEDUP")) {
+                ram->removeTimer("SPEEDUP");
+                work->_timerList->set(STATUS_SPEEDUP, 0);
+                work->_upDataList->set(UP_SPEED + 0, 0);
+                work->_upDataList->set(UP_SPEED + 1, 0);
+                work->_upDataList->set(UP_SPEED + 2, 0);
+                work->_upDataList->set(UP_SPEED + 3, 0);
+                recalcPlayer(ram, work);
             }
         }
-        if (work->_isOnCtrl != 0 && IntAt(work->_timerList, STATUS_METAL) != 0) {
-            if (BoolAt(work->_isFirstList, STATUS_METAL) != 0) {
-                IntList_Set((igIntList *)work->_downDataList, DOWN_METAL, 0);
-                beBaseInfoRam_StartTimer(ram, "METAL", 0);
-                BoolList_Set((igBoolList *)work->_isFirstList, STATUS_METAL, false);
+        if (work->_isOnCtrl && work->_timerList->get(STATUS_POWERUP) != 0) {
+            if (work->_isFirstList->get(STATUS_POWERUP)) {
+                ram->startTimer("POWERUP", framesToTime(work->_timerList->get(STATUS_POWERUP)));
+                work->_isFirstList->set(STATUS_POWERUP, false);
             }
-            if (beBaseInfoRam_IsTimerExpired(ram, "METAL")) {
+            if (ram->isTimerExpired("POWERUP")) {
+                ram->removeTimer("POWERUP");
+                work->_timerList->set(STATUS_POWERUP, 0);
+                work->_upDataList->set(UP_POWER + 0, 0);
+                work->_upDataList->set(UP_POWER + 1, 0);
+                work->_upDataList->set(UP_POWER + 2, 0);
+                recalcPlayer(ram, work);
+            }
+        }
+        if (work->_isOnCtrl && work->_timerList->get(STATUS_REFRACT) != 0) {
+            if (work->_isFirstList->get(STATUS_REFRACT)) {
+                ram->startTimer("REFRACT", framesToTime(work->_timerList->get(STATUS_REFRACT)));
+                work->_isFirstList->set(STATUS_REFRACT, false);
+            }
+            if (ram->isTimerExpired("REFRACT")) {
+                ram->removeTimer("REFRACT");
+                work->_timerList->set(STATUS_REFRACT, 0);
+                work->_upDataList->set(UP_REFRACT + 0, 0);
+                work->_upDataList->set(UP_REFRACT + 1, 0);
+                work->_upDataList->set(UP_REFRACT + 2, 0);
+                work->_upDataList->set(UP_REFRACT + 3, 0);
+                recalcPlayer(ram, work);
+            }
+        }
+        if (work->_isOnCtrl && work->_timerList->get(STATUS_METAL) != 0) {
+            if (work->_isFirstList->get(STATUS_METAL)) {
+                work->_downDataList->set(DOWN_METAL, 0);
+                ram->startTimer("METAL", 0);
+                work->_isFirstList->set(STATUS_METAL, false);
+            }
+            if (ram->isTimerExpired("METAL")) {
                 int delay;
                 {
-                    int metal = IntAt(work->_downDataList, DOWN_METAL) + METAL_STEP;
-                    IntList_Set((igIntList *)work->_downDataList, DOWN_METAL, metal);
+                    int metal = work->_downDataList->get(DOWN_METAL) + METAL_STEP;
+                    work->_downDataList->set(DOWN_METAL, metal);
                 }
-                beMessenger_SelectGroup((beMessenger *)self->_messenger, GAMERAM_18);
-                beMessenger_AppendInt((beMessenger *)self->_messenger, ram->_ramNo);
-                beMessenger_DispatchSelected((beMessenger *)self->_messenger, GETPLAYER_14);
-                delay = ((beDataObjInt *)igProperty_GetRecord((igObject *)(int)beMessenger_GetObject((beMessenger *)self->_messenger, 0), "ATTACKDELAY"))->_data * METAL_DELAY_SCALE;
-                beBaseInfoRam_StartTimer(ram, "METAL", FramesToTime(delay));
-                beNDMWMdlPEBase_RecalcPlayer(self, ram, work);
+                _messenger->selectGroup("GAMERAM");
+                _messenger->appendInt(ram->_ramNo);
+                _messenger->dispatchSelected("GETPLAYER");
+                delay = igProperty_GetRecord((::igObject *)_messenger->getObject(0), "ATTACKDELAY")->_data * METAL_DELAY_SCALE;
+                ram->startTimer("METAL", framesToTime(delay));
+                recalcPlayer(ram, work);
             }
         }
         {
@@ -517,28 +280,28 @@ void beNDMWMdlPEBase_OnUpdateRam(beNDMWMdlPEBase *self, beBaseInfoRam *ram) {
             int i = 0;
             do {
                 int iconRamNo;
-                if (i == STATUS_ANY) IntList_Set((igIntList *)work->_timerList, i, anyShown);
-                if (IntAt(work->_timerList, i) != 0) {
+                if (i == STATUS_ANY) work->_timerList->set(i, anyShown);
+                if (work->_timerList->get(i) != 0) {
                     if (i <= STATUS_METAL) {
                         bool moved = false;
-                        if (slot != IntAt(work->_dispPosNoList, i)) {
-                            IntList_Set((igIntList *)work->_dispPosNoList, i, slot);
+                        if (slot != work->_dispPosNoList->get(i)) {
+                            work->_dispPosNoList->set(i, slot);
                             moved = true;
                         }
-                        iconRamNo = beNDMWMdlPEBase_ShowStatusIcon(self, ram, g_statusIconModelNames[i], IntAt(work->_dispRamNoList, i), slot, moved);
+                        iconRamNo = showStatusIcon(ram, g_statusIconModelNames[i], work->_dispRamNoList->get(i), slot, moved);
                         slot++;
                     } else if (i != STATUS_RARE) {
-                        iconRamNo = beNDMWMdlPEBase_ShowStatusIcon(self, ram, g_statusIconModelNames[i], IntAt(work->_dispRamNoList, i), 0, 0);
+                        iconRamNo = showStatusIcon(ram, g_statusIconModelNames[i], work->_dispRamNoList->get(i), 0, 0);
                     } else {
-                        iconRamNo = beNDMWMdlPEBase_ShowStatusIcon(self, ram, g_statusIconModelNames[i], IntAt(work->_dispRamNoList, i), IntAt(work->_timerList, STATUS_RARE) - 1, 0);
+                        iconRamNo = showStatusIcon(ram, g_statusIconModelNames[i], work->_dispRamNoList->get(i), work->_timerList->get(STATUS_RARE) - 1, 0);
                     }
-                    IntList_Set((igIntList *)work->_dispRamNoList, i, iconRamNo);
+                    work->_dispRamNoList->set(i, iconRamNo);
                     if (i <= STATUS_METAL) anyShown = true;
                 } else {
-                    int iconRamNo = IntAt(work->_dispRamNoList, i);
+                    int iconRamNo = work->_dispRamNoList->get(i);
                     if (iconRamNo != -1) {
-                        beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", g_statusIconModelNames[i], iconRamNo, "SQ_ERAS");
-                        IntList_Set((igIntList *)work->_dispRamNoList, i, -1);
+                        _messenger->sendNamed("MODELCTRL", g_statusIconModelNames[i], iconRamNo, "SQ_ERAS");
+                        work->_dispRamNoList->set(i, -1);
                     }
                 }
                 i++;
@@ -547,410 +310,382 @@ void beNDMWMdlPEBase_OnUpdateRam(beNDMWMdlPEBase *self, beBaseInfoRam *ram) {
     }
 }
 
-void beNDMWMdlPEBase_OnSequenceChange(beNDMWMdlPEBase *self, beBaseInfoRam *ram) {
+/* Ends the sleep or the stun a new sequence breaks, and every icon when the model is dead. */
+void beNDMWMdlPEBase::checkStatusSequence(beBaseInfoRam *ram)
+{
     beNDMWMdlPEBaseInfoWork *work;
-    EnsureDataList(ram);
-    work = (beNDMWMdlPEBaseInfoWork *)((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "ONE"))->_work;
+    work = (beNDMWMdlPEBaseInfoWork *)((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work.p;
     if (work->_dispRamNoList != 0) {
-        if (((igIntList *)work->_dispRamNoList)->_count != 0 && ((beDataObjInt *)work->_hp)->_data == 0) {
+        if (work->_dispRamNoList->_count != 0 && work->_hp->_data == 0) {
             int i;
             for (i = 0; i < STATUS_ICON_COUNT; i++) {
-                int iconRamNo = IntAt(work->_dispRamNoList, i);
-                if (iconRamNo != -1) beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", g_statusIconModelNames[i], iconRamNo, "SQ_ERAS");
+                int iconRamNo = work->_dispRamNoList->get(i);
+                if (iconRamNo != -1) _messenger->sendNamed("MODELCTRL", g_statusIconModelNames[i], iconRamNo, "SQ_ERAS");
             }
-            IntList_FillField(work->_timerList, 0);
-            IntList_FillField(work->_dispRamNoList, -1);
+            work->_timerList->setAll(0);
+            work->_dispRamNoList->setAll(-1);
             return;
         }
-        if (((igIntList *)work->_timerList)->_count != 0) {
-            if (IntAt(work->_timerList, STATUS_SLEEP) != 0 && strcmp((const char *)work->_seqCodeName, "SQ_SLEP") != 0) {
-                beBaseInfoRam_RemoveTimer(ram, "SLEEP");
-                BoolList_Set((igBoolList *)work->_isFirstList, STATUS_SLEEP, false);
-                IntList_Set((igIntList *)work->_timerList, STATUS_SLEEP, 0);
+        if (work->_timerList->_count != 0) {
+            if (work->_timerList->get(STATUS_SLEEP) != 0 && strcmp(work->_seqCodeName, "SQ_SLEP") != 0) {
+                ram->removeTimer("SLEEP");
+                work->_isFirstList->set(STATUS_SLEEP, false);
+                work->_timerList->set(STATUS_SLEEP, 0);
             }
-            if (IntAt(work->_timerList, STATUS_STUN) != 0) {
-                if (strcmp((const char *)work->_seqCodeName, "SQ_WAIT") == 0) {
-                    ((beBaseInfoManagerDispatchView *)self)->OnMessageText(ram, "SQ_STUN");
+            if (work->_timerList->get(STATUS_STUN) != 0) {
+                if (strcmp(work->_seqCodeName, "SQ_WAIT") == 0) {
+                    onMessageText(ram, "SQ_STUN");
                     return;
                 }
-                if (strcmp((const char *)work->_seqCodeName, "SQ_STUN") != 0) {
-                    beBaseInfoRam_RemoveTimer(ram, "STUN");
-                    BoolList_Set((igBoolList *)work->_isFirstList, STATUS_STUN, false);
-                    IntList_Set((igIntList *)work->_timerList, STATUS_STUN, 0);
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", g_statusIconModelNames[STATUS_STUN], IntAt(work->_dispRamNoList, STATUS_STUN), "SQ_ERAS");
+                if (strcmp(work->_seqCodeName, "SQ_STUN") != 0) {
+                    ram->removeTimer("STUN");
+                    work->_isFirstList->set(STATUS_STUN, false);
+                    work->_timerList->set(STATUS_STUN, 0);
+                    _messenger->sendNamed("MODELCTRL", g_statusIconModelNames[STATUS_STUN], work->_dispRamNoList->get(STATUS_STUN), "SQ_ERAS");
                 }
             }
         }
     }
 }
 
-void beNDMWMdlPEBase_LoadDownData(beNDMWMdlPEBase *self, beBaseInfoRam *ram, beNDMWMdlPEBaseInfoWork *work) {
-    if (work->_isPlayer != 0) {
-        beMessenger_PushArgContext((beMessenger *)self->_messenger);
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, GAMERAM_18);
-        beMessenger_AppendInt((beMessenger *)self->_messenger, ram->_ramNo);
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, GETPLAYER_14);
-        AssignReference(work->_downDataList, (igObject *)((beDataObjIntList *)igProperty_GetRecordIntList(beMessenger_GetObject((beMessenger *)self->_messenger, 0), "DOWNDATA"))->_data);
-        beMessenger_PopArgContext((beMessenger *)self->_messenger);
+/* The values the statuses take away: the player's own record, or an enemy's zeroes. */
+void beNDMWMdlPEBase::loadDownData(beBaseInfoRam *ram, beNDMWMdlPEBaseInfoWork *work)
+{
+    if (work->_isPlayer) {
+        _messenger->pushArgContext();
+        _messenger->selectGroup("GAMERAM");
+        _messenger->appendInt(ram->_ramNo);
+        _messenger->dispatchSelected("GETPLAYER");
+        work->_downDataList = (igIntList *)igProperty_GetRecordIntList((::igObject *)_messenger->getObject(0), "DOWNDATA")->_data;
+        _messenger->popArgContext();
         return;
     }
-    {
-        int ownAllocator;
-        ownAllocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        /* An enemy starts from zeroes, owned by the stack reference until the work holds its own. */
-        IntListRef created((igIntList *)igIntList_Create(g_useOwnerAllocator != 0 ? ownAllocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1)));
-        if (created.p->_count < DOWN_DATA_COUNT + 1) ((Gap::Core::igDataList *)created.p)->setCapacity(DOWN_DATA_COUNT, sizeof(int));
-        if (created.p->_capacity >= DOWN_DATA_COUNT) created.p->_count = DOWN_DATA_COUNT;
-        else ((Gap::Core::igDataList *)created.p)->resizeAndSetCount(DOWN_DATA_COUNT, sizeof(int));
-        IntList_Fill(created.p, 0);
-        AssignReference(work->_downDataList, created.p);
-    }
+    /* an enemy starts from zeroes */
+    igSmartPointer<igIntList> created(igIntList::_instantiateFromPool(userPool(this)));
+    created->setCapacity(DOWN_DATA_COUNT);
+    created->setCount(DOWN_DATA_COUNT);
+    created->setAll(0);
+    work->_downDataList = created.p;
 }
 
-void beNDMWMdlPEBase_LoadUpData(beNDMWMdlPEBase *self, beBaseInfoRam *ram, beNDMWMdlPEBaseInfoWork *work) {
-    if (work->_isPlayer != 0) {
-        beMessenger_PushArgContext((beMessenger *)self->_messenger);
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, GAMERAM_18);
-        beMessenger_AppendInt((beMessenger *)self->_messenger, ram->_ramNo);
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, GETPLAYER_14);
-        AssignReference(work->_upDataList, (igObject *)((beDataObjIntList *)igProperty_GetRecordIntList(beMessenger_GetObject((beMessenger *)self->_messenger, 0), "UPDATA"))->_data);
-        beMessenger_PopArgContext((beMessenger *)self->_messenger);
+/* The values the statuses add. */
+void beNDMWMdlPEBase::loadUpData(beBaseInfoRam *ram, beNDMWMdlPEBaseInfoWork *work)
+{
+    if (work->_isPlayer) {
+        _messenger->pushArgContext();
+        _messenger->selectGroup("GAMERAM");
+        _messenger->appendInt(ram->_ramNo);
+        _messenger->dispatchSelected("GETPLAYER");
+        work->_upDataList = (igIntList *)igProperty_GetRecordIntList((::igObject *)_messenger->getObject(0), "UPDATA")->_data;
+        _messenger->popArgContext();
         return;
     }
-    {
-        int ownAllocator;
-        ownAllocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        /* An enemy starts from zeroes, owned by the stack reference until the work holds its own. */
-        IntListRef created((igIntList *)igIntList_Create(g_useOwnerAllocator != 0 ? ownAllocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1)));
-        if (created.p->_count < UP_DATA_COUNT + 1) ((Gap::Core::igDataList *)created.p)->setCapacity(UP_DATA_COUNT, sizeof(int));
-        if (created.p->_capacity >= UP_DATA_COUNT) created.p->_count = UP_DATA_COUNT;
-        else ((Gap::Core::igDataList *)created.p)->resizeAndSetCount(UP_DATA_COUNT, sizeof(int));
-        IntList_Fill(created.p, 0);
-        AssignReference(work->_upDataList, created.p);
+    /* an enemy starts from zeroes */
+    igSmartPointer<igIntList> created(igIntList::_instantiateFromPool(userPool(this)));
+    created->setCapacity(UP_DATA_COUNT);
+    created->setCount(UP_DATA_COUNT);
+    created->setAll(0);
+    work->_upDataList = created.p;
+}
+
+/* Has the player's values worked out again. */
+void beNDMWMdlPEBase::recalcPlayer(beBaseInfoRam *ram, beNDMWMdlPEBaseInfoWork *work)
+{
+    if (work->_isPlayer) {
+        _messenger->pushArgContext();
+        _messenger->selectGroup("GAMERAM");
+        _messenger->appendInt(ram->_ramNo);
+        _messenger->dispatchSelected("RECALCPLAYER");
+        _messenger->selectGroup("GAMERAM");
+        _messenger->appendInt(ram->_ramNo);
+        _messenger->appendInt(0);
+        _messenger->dispatchSelected("ADDHP");
+        _messenger->popArgContext();
     }
 }
 
-void beNDMWMdlPEBase_RecalcPlayer(beNDMWMdlPEBase *self, beBaseInfoRam *ram, beNDMWMdlPEBaseInfoWork *work) {
-    if (work->_isPlayer != 0) {
-        beMessenger_PushArgContext((beMessenger *)self->_messenger);
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, GAMERAM_18);
-        beMessenger_AppendInt((beMessenger *)self->_messenger, ram->_ramNo);
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "RECALCPLAYER");
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, GAMERAM_18);
-        beMessenger_AppendInt((beMessenger *)self->_messenger, ram->_ramNo);
-        beMessenger_AppendInt((beMessenger *)self->_messenger, 0);
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "ADDHP");
-        beMessenger_PopArgContext((beMessenger *)self->_messenger);
-    }
-}
-
-int beNDMWMdlPEBase_OnPreMessage(beNDMWMdlPEBase *self, beBaseInfoRam *ram, int message) {
+/* The status messages (MsgAction). */
+bool beNDMWMdlPEBase::onPreMessage(beBaseInfoRam *ram, const char *message)
+{
     beNDMWMdlPEBaseInfoWork *work;
     int action;
-    EnsureDataList(ram);
-    work = (beNDMWMdlPEBaseInfoWork *)((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "ONE"))->_work;
-    action = beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, MsgAction_GetMetaEnum(), (const char *)message);
+    work = (beNDMWMdlPEBaseInfoWork *)((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work.p;
+    action = _messenger->resolveEnumValue((igMetaEnum *)MsgAction_GetMetaEnum(), message);
     switch (action) {
     default:
         if (work != 0 && work->_dispRamNoList == 0) {
-            IntListRef intList(0);
-            BoolListRef boolList(0);
-            int allocator;
-            allocator = OwnAllocator(self);
-            intList.release();
-            intList.p = (igIntList *)igIntList_Create(allocator);
-            AssignReference(work->_dispRamNoList, intList.p);
-            List_SetCount(work->_dispRamNoList, STATUS_ICON_COUNT, sizeof(int));
-            IntList_FillField(work->_dispRamNoList, -1);
-            allocator = OwnAllocator(self);
-            intList.release();
-            intList.p = (igIntList *)igIntList_Create(allocator);
-            AssignReference(work->_dispPosNoList, intList.p);
-            List_SetCount(work->_dispPosNoList, STATUS_ICON_COUNT, sizeof(int));
-            IntList_FillField(work->_dispPosNoList, -1);
-            allocator = OwnAllocator(self);
-            intList.release();
-            intList.p = (igIntList *)igIntList_Create(allocator);
-            AssignReference(work->_timerList, intList.p);
-            List_SetCount(work->_timerList, STATUS_ICON_COUNT, sizeof(int));
-            IntList_FillField(work->_timerList, 0);
-            allocator = OwnAllocator(self);
-            boolList.release();
-            boolList.p = (igBoolList *)igBoolList_Create(allocator);
-            AssignReference(work->_isFirstList, boolList.p);
-            List_SetCount(work->_isFirstList, STATUS_ANY, sizeof(bool));
-            BoolList_Fill((igBoolList *)work->_isFirstList, false);
+            igSmartPointer<igIntList> intList;
+            igSmartPointer<igBoolList> boolList;
+            intList = igIntList::_instantiateRefFromPool(userPool(this));
+            work->_dispRamNoList = intList.p;
+            work->_dispRamNoList->setCapacity(STATUS_ICON_COUNT);
+            work->_dispRamNoList->setCount(STATUS_ICON_COUNT);
+            work->_dispRamNoList->setAll(-1);
+            intList = igIntList::_instantiateRefFromPool(userPool(this));
+            work->_dispPosNoList = intList.p;
+            work->_dispPosNoList->setCapacity(STATUS_ICON_COUNT);
+            work->_dispPosNoList->setCount(STATUS_ICON_COUNT);
+            work->_dispPosNoList->setAll(-1);
+            intList = igIntList::_instantiateRefFromPool(userPool(this));
+            work->_timerList = intList.p;
+            work->_timerList->setCapacity(STATUS_ICON_COUNT);
+            work->_timerList->setCount(STATUS_ICON_COUNT);
+            work->_timerList->setAll(0);
+            boolList = igBoolList::_instantiateRefFromPool(userPool(this));
+            work->_isFirstList = boolList.p;
+            work->_isFirstList->setCapacity(STATUS_ANY);
+            work->_isFirstList->setCount(STATUS_ANY);
+            work->_isFirstList->setAll(false);
         }
         break;
     case MSG_CHECKSTATUS:
     case MSG_CLEARSTATUS:
         break;
     case -1:
-        return 0;
+        return false;
     }
     switch (action) {
     case MSG_GETPEBASEWORK:
         if (work != 0) {
-            beMessenger_ClearObjects((beMessenger *)self->_messenger);
-            beMessenger_AppendObject((beMessenger *)self->_messenger, ram);
-            beMessenger_AppendObject((beMessenger *)self->_messenger, work);
+            _messenger->clearObjects();
+            _messenger->appendObject(ram);
+            _messenger->appendObject(work);
         }
-        return 1;
+        return true;
     case MSG_SETPOISON:
         if (work != 0) {
-            int ticks = beMessenger_GetInt((beMessenger *)self->_messenger, 0) / POISON_TICK_FRAMES + 1;
-            IntList_Set((igIntList *)work->_timerList, STATUS_POISON, ticks);
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_POISON, true);
-            work->_poisonDamage = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            if (beMessenger_GetIntCount((beMessenger *)self->_messenger) == 3) work->_poisonEndurance = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
+            int ticks = _messenger->getInt(0) / POISON_TICK_FRAMES + 1;
+            work->_timerList->set(STATUS_POISON, ticks);
+            work->_isFirstList->set(STATUS_POISON, true);
+            work->_poisonDamage = _messenger->getInt(1);
+            if (_messenger->getIntCount() == 3) work->_poisonEndurance = _messenger->getInt(2);
         }
-        return 1;
+        return true;
     case MSG_SETSLEEP:
         if (work != 0) {
-            int frames = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            IntList_Set((igIntList *)work->_timerList, STATUS_SLEEP, frames);
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_SLEEP, true);
+            int frames = _messenger->getInt(0);
+            work->_timerList->set(STATUS_SLEEP, frames);
+            work->_isFirstList->set(STATUS_SLEEP, true);
         }
-        return 1;
+        return true;
     case MSG_SETSTUN:
         if (work != 0) {
-            int frames = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            IntList_Set((igIntList *)work->_timerList, STATUS_STUN, frames);
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_STUN, true);
+            int frames = _messenger->getInt(0);
+            work->_timerList->set(STATUS_STUN, frames);
+            work->_isFirstList->set(STATUS_STUN, true);
         }
-        return 1;
+        return true;
     case MSG_SETBIND:
         if (work != 0) {
-            int frames = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            IntList_Set((igIntList *)work->_timerList, STATUS_BIND, frames);
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_BIND, true);
+            int frames = _messenger->getInt(0);
+            work->_timerList->set(STATUS_BIND, frames);
+            work->_isFirstList->set(STATUS_BIND, true);
         }
-        return 1;
+        return true;
     case MSG_SETATTACKDOWN:
         if (work != 0) {
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_ATTACKDOWN, true);
+            work->_isFirstList->set(STATUS_ATTACKDOWN, true);
             {
-                int frames = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-                IntList_Set((igIntList *)work->_timerList, STATUS_ATTACKDOWN, frames);
+                int frames = _messenger->getInt(0);
+                work->_timerList->set(STATUS_ATTACKDOWN, frames);
             }
-            int value0 = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            int value1 = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
-            int value2 = beMessenger_GetInt((beMessenger *)self->_messenger, 3);
-            int value3 = beMessenger_GetInt((beMessenger *)self->_messenger, 4);
-            if (work->_downDataList == 0) beNDMWMdlPEBase_LoadDownData(self, ram, work);
-            IntList_Set((igIntList *)work->_downDataList, DOWN_ATTACK + 0, value0);
-            IntList_Set((igIntList *)work->_downDataList, DOWN_ATTACK + 1, value1);
-            IntList_Set((igIntList *)work->_downDataList, DOWN_ATTACK + 2, value2);
-            IntList_Set((igIntList *)work->_downDataList, DOWN_ATTACK + 3, value3);
-            beNDMWMdlPEBase_RecalcPlayer(self, ram, work);
+            int value0 = _messenger->getInt(1);
+            int value1 = _messenger->getInt(2);
+            int value2 = _messenger->getInt(3);
+            int value3 = _messenger->getInt(4);
+            if (work->_downDataList == 0) loadDownData(ram, work);
+            work->_downDataList->set(DOWN_ATTACK + 0, value0);
+            work->_downDataList->set(DOWN_ATTACK + 1, value1);
+            work->_downDataList->set(DOWN_ATTACK + 2, value2);
+            work->_downDataList->set(DOWN_ATTACK + 3, value3);
+            recalcPlayer(ram, work);
         }
-        return 1;
+        return true;
     case MSG_SETPOWERDOWN:
         if (work != 0) {
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_POWERDOWN, true);
+            work->_isFirstList->set(STATUS_POWERDOWN, true);
             {
-                int frames = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-                IntList_Set((igIntList *)work->_timerList, STATUS_POWERDOWN, frames);
+                int frames = _messenger->getInt(0);
+                work->_timerList->set(STATUS_POWERDOWN, frames);
             }
-            int value0 = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            int value1 = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
-            if (work->_downDataList == 0) beNDMWMdlPEBase_LoadDownData(self, ram, work);
-            IntList_Set((igIntList *)work->_downDataList, DOWN_POWER + 0, value0);
-            IntList_Set((igIntList *)work->_downDataList, DOWN_POWER + 1, value1);
-            beNDMWMdlPEBase_RecalcPlayer(self, ram, work);
+            int value0 = _messenger->getInt(1);
+            int value1 = _messenger->getInt(2);
+            if (work->_downDataList == 0) loadDownData(ram, work);
+            work->_downDataList->set(DOWN_POWER + 0, value0);
+            work->_downDataList->set(DOWN_POWER + 1, value1);
+            recalcPlayer(ram, work);
         }
-        return 1;
+        return true;
     case MSG_SETSPEEDUP:
         if (work != 0) {
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_SPEEDUP, true);
+            work->_isFirstList->set(STATUS_SPEEDUP, true);
             {
-                int frames = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-                IntList_Set((igIntList *)work->_timerList, STATUS_SPEEDUP, frames);
+                int frames = _messenger->getInt(0);
+                work->_timerList->set(STATUS_SPEEDUP, frames);
             }
-            int value0 = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            int value1 = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
-            int value2 = beMessenger_GetInt((beMessenger *)self->_messenger, 3);
-            int value3 = beMessenger_GetInt((beMessenger *)self->_messenger, 4);
-            if (work->_upDataList == 0) beNDMWMdlPEBase_LoadUpData(self, ram, work);
-            IntList_Set((igIntList *)work->_upDataList, UP_SPEED + 0, value0);
-            IntList_Set((igIntList *)work->_upDataList, UP_SPEED + 1, value1);
-            IntList_Set((igIntList *)work->_upDataList, UP_SPEED + 2, value2);
-            IntList_Set((igIntList *)work->_upDataList, UP_SPEED + 3, value3);
-            beNDMWMdlPEBase_RecalcPlayer(self, ram, work);
+            int value0 = _messenger->getInt(1);
+            int value1 = _messenger->getInt(2);
+            int value2 = _messenger->getInt(3);
+            int value3 = _messenger->getInt(4);
+            if (work->_upDataList == 0) loadUpData(ram, work);
+            work->_upDataList->set(UP_SPEED + 0, value0);
+            work->_upDataList->set(UP_SPEED + 1, value1);
+            work->_upDataList->set(UP_SPEED + 2, value2);
+            work->_upDataList->set(UP_SPEED + 3, value3);
+            recalcPlayer(ram, work);
         }
-        return 1;
+        return true;
     case MSG_SETPOWERUP:
         if (work != 0) {
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_POWERUP, true);
+            work->_isFirstList->set(STATUS_POWERUP, true);
             {
-                int frames = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-                IntList_Set((igIntList *)work->_timerList, STATUS_POWERUP, frames);
+                int frames = _messenger->getInt(0);
+                work->_timerList->set(STATUS_POWERUP, frames);
             }
-            int value0 = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            int value1 = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
-            int value2 = beMessenger_GetInt((beMessenger *)self->_messenger, 3);
-            if (work->_upDataList == 0) beNDMWMdlPEBase_LoadUpData(self, ram, work);
-            IntList_Set((igIntList *)work->_upDataList, UP_POWER + 0, value0);
-            IntList_Set((igIntList *)work->_upDataList, UP_POWER + 1, value1);
-            IntList_Set((igIntList *)work->_upDataList, UP_POWER + 2, value2);
-            beNDMWMdlPEBase_RecalcPlayer(self, ram, work);
+            int value0 = _messenger->getInt(1);
+            int value1 = _messenger->getInt(2);
+            int value2 = _messenger->getInt(3);
+            if (work->_upDataList == 0) loadUpData(ram, work);
+            work->_upDataList->set(UP_POWER + 0, value0);
+            work->_upDataList->set(UP_POWER + 1, value1);
+            work->_upDataList->set(UP_POWER + 2, value2);
+            recalcPlayer(ram, work);
         }
-        return 1;
+        return true;
     case MSG_SETREFRACT:
         if (work != 0) {
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_REFRACT, true);
+            work->_isFirstList->set(STATUS_REFRACT, true);
             {
-                int frames = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-                IntList_Set((igIntList *)work->_timerList, STATUS_REFRACT, frames);
+                int frames = _messenger->getInt(0);
+                work->_timerList->set(STATUS_REFRACT, frames);
             }
-            int value0 = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            int value1 = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
-            int value2 = beMessenger_GetInt((beMessenger *)self->_messenger, 3);
-            int value3 = beMessenger_GetInt((beMessenger *)self->_messenger, 4);
-            if (work->_upDataList == 0) beNDMWMdlPEBase_LoadUpData(self, ram, work);
-            IntList_Set((igIntList *)work->_upDataList, UP_REFRACT + 0, value0);
-            IntList_Set((igIntList *)work->_upDataList, UP_REFRACT + 1, value1);
-            IntList_Set((igIntList *)work->_upDataList, UP_REFRACT + 2, value2);
-            IntList_Set((igIntList *)work->_upDataList, UP_REFRACT + 3, value3);
-            beNDMWMdlPEBase_RecalcPlayer(self, ram, work);
+            int value0 = _messenger->getInt(1);
+            int value1 = _messenger->getInt(2);
+            int value2 = _messenger->getInt(3);
+            int value3 = _messenger->getInt(4);
+            if (work->_upDataList == 0) loadUpData(ram, work);
+            work->_upDataList->set(UP_REFRACT + 0, value0);
+            work->_upDataList->set(UP_REFRACT + 1, value1);
+            work->_upDataList->set(UP_REFRACT + 2, value2);
+            work->_upDataList->set(UP_REFRACT + 3, value3);
+            recalcPlayer(ram, work);
         }
-        return 1;
+        return true;
     case MSG_SETMETAL:
         if (work != 0) {
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_METAL, true);
-            IntList_Set((igIntList *)work->_timerList, STATUS_METAL, 1);
-            if (work->_downDataList == 0) beNDMWMdlPEBase_LoadDownData(self, ram, work);
+            work->_isFirstList->set(STATUS_METAL, true);
+            work->_timerList->set(STATUS_METAL, 1);
+            if (work->_downDataList == 0) loadDownData(ram, work);
         }
-        return 1;
+        return true;
     case MSG_CLEARMETAL:
         if (work != 0) {
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_METAL, false);
-            IntList_Set((igIntList *)work->_timerList, STATUS_METAL, 0);
+            work->_isFirstList->set(STATUS_METAL, false);
+            work->_timerList->set(STATUS_METAL, 0);
             if (work->_downDataList != 0) {
-                IntList_Set((igIntList *)work->_downDataList, DOWN_METAL, 0);
+                work->_downDataList->set(DOWN_METAL, 0);
             }
         }
-        return 1;
+        return true;
     case MSG_SETRAREICON:
         if (work != 0) {
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_RARE, true);
+            work->_isFirstList->set(STATUS_RARE, true);
             {
-                int frames = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-                IntList_Set((igIntList *)work->_timerList, STATUS_RARE, frames);
+                int frames = _messenger->getInt(0);
+                work->_timerList->set(STATUS_RARE, frames);
             }
         }
-        return 1;
+        return true;
     case MSG_CHECKSTATUS: {
         int status;
         bool running = false;
         if (work != 0 && work->_dispRamNoList != 0 && work->_timerList != 0) {
-            const char *name = (const char *)beMessenger_GetString((beMessenger *)self->_messenger, 0);
-            if (((Gap::Core::igMetaEnum *)(StatusName_GetMetaEnum()))->getEnumValue(name, status) == g_resultSuccess && IntAt(work->_timerList, status) != 0) running = true;
+            const char *name = _messenger->getString(0);
+            if (((igMetaEnum *)StatusName_GetMetaEnum())->getEnumValue(name, status) == g_resultSuccess && work->_timerList->get(status) != 0) running = true;
         }
-        beMessenger_AppendBool((beMessenger *)self->_messenger, running);
-        return 1;
+        _messenger->appendBool(running);
+        return true;
     }
     case MSG_ALLCLEARSTATUS:
         if (work != 0 && work->_dispRamNoList != 0) {
-            beBaseInfoRam_RemoveTimer(ram, "POISON");
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_POISON, false);
-            IntList_Set((igIntList *)work->_timerList, STATUS_POISON, 0);
-            beBaseInfoRam_RemoveTimer(ram, "ATKDOWN");
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_ATTACKDOWN, false);
-            IntList_Set((igIntList *)work->_timerList, STATUS_ATTACKDOWN, 0);
-            beBaseInfoRam_RemoveTimer(ram, "POWDOWN");
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_POWERDOWN, false);
-            IntList_Set((igIntList *)work->_timerList, STATUS_POWERDOWN, 0);
-            beBaseInfoRam_RemoveTimer(ram, "SPEEDUP");
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_SPEEDUP, false);
-            IntList_Set((igIntList *)work->_timerList, STATUS_SPEEDUP, 0);
-            beBaseInfoRam_RemoveTimer(ram, "POWERUP");
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_POWERUP, false);
-            IntList_Set((igIntList *)work->_timerList, STATUS_POWERUP, 0);
-            beBaseInfoRam_RemoveTimer(ram, "REFRACT");
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_REFRACT, false);
-            IntList_Set((igIntList *)work->_timerList, STATUS_REFRACT, 0);
-            if (work->_upDataList != 0) { IntList_Fill((igIntList *)work->_upDataList, 0); }
-            if (work->_downDataList != 0) { IntList_Fill((igIntList *)work->_downDataList, 0); }
-            if (work->_upDataList != 0 || work->_downDataList != 0) beNDMWMdlPEBase_RecalcPlayer(self, ram, work);
+            ram->removeTimer("POISON");
+            work->_isFirstList->set(STATUS_POISON, false);
+            work->_timerList->set(STATUS_POISON, 0);
+            ram->removeTimer("ATKDOWN");
+            work->_isFirstList->set(STATUS_ATTACKDOWN, false);
+            work->_timerList->set(STATUS_ATTACKDOWN, 0);
+            ram->removeTimer("POWDOWN");
+            work->_isFirstList->set(STATUS_POWERDOWN, false);
+            work->_timerList->set(STATUS_POWERDOWN, 0);
+            ram->removeTimer("SPEEDUP");
+            work->_isFirstList->set(STATUS_SPEEDUP, false);
+            work->_timerList->set(STATUS_SPEEDUP, 0);
+            ram->removeTimer("POWERUP");
+            work->_isFirstList->set(STATUS_POWERUP, false);
+            work->_timerList->set(STATUS_POWERUP, 0);
+            ram->removeTimer("REFRACT");
+            work->_isFirstList->set(STATUS_REFRACT, false);
+            work->_timerList->set(STATUS_REFRACT, 0);
+            if (work->_upDataList != 0) { work->_upDataList->setAll(0); }
+            if (work->_downDataList != 0) { work->_downDataList->setAll(0); }
+            if (work->_upDataList != 0 || work->_downDataList != 0) recalcPlayer(ram, work);
         }
         /* ALLCLEARSTATUS goes on to clear what CLEARSTATUS clears */
     case MSG_CLEARSTATUS:
         if (work != 0 && work->_dispRamNoList != 0) {
-            beBaseInfoRam_RemoveTimer(ram, "SLEEP");
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_SLEEP, false);
-            IntList_Set((igIntList *)work->_timerList, STATUS_SLEEP, 0);
-            beBaseInfoRam_RemoveTimer(ram, "STUN");
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_STUN, false);
-            IntList_Set((igIntList *)work->_timerList, STATUS_STUN, 0);
-            beBaseInfoRam_RemoveTimer(ram, "BIND");
-            BoolList_Set((igBoolList *)work->_isFirstList, STATUS_BIND, false);
-            IntList_Set((igIntList *)work->_timerList, STATUS_BIND, 0);
-            ((beBaseInfoManagerDispatchView *)self)->OnMessageText(ram, "SQ_WAIT");
+            ram->removeTimer("SLEEP");
+            work->_isFirstList->set(STATUS_SLEEP, false);
+            work->_timerList->set(STATUS_SLEEP, 0);
+            ram->removeTimer("STUN");
+            work->_isFirstList->set(STATUS_STUN, false);
+            work->_timerList->set(STATUS_STUN, 0);
+            ram->removeTimer("BIND");
+            work->_isFirstList->set(STATUS_BIND, false);
+            work->_timerList->set(STATUS_BIND, 0);
+            onMessageText(ram, "SQ_WAIT");
         }
-        return 1;
+        return true;
     default:
-        return 0;
+        return false;
     }
 }
 
-void beNDMWMdlPEBaseInfoWork__Destroy(beNDMWMdlPEBaseInfoWork *self) {
-    igIntList *up;
-    igIntList *down;
-    int i;
-    igObject *list;
-
-    if (self->_messenger != 0 && self->_dispRamNoList != 0) {
-        if (self->_isPlayer != 0) {
-            up = (igIntList *)self->_upDataList;
-            if (up != 0) IntList_Fill(up, 0);
-            down = (igIntList *)self->_downDataList;
-            if (down != 0) IntList_Fill(down, 0);
+/* Ends the player's raised and lowered values and takes the status icons off. */
+void beNDMWMdlPEBaseInfoWork::userDestruct()
+{
+    if (_messenger != 0 && _dispRamNoList != 0) {
+        if (_isPlayer) {
+            igIntList *up = _upDataList;
+            if (up != 0) up->setAll(0);
+            igIntList *down = _downDataList;
+            if (down != 0) down->setAll(0);
         }
-        for (i = 0; i < STATUS_ICON_COUNT; i++) {
-            int iconRamNo = IntAt(self->_dispRamNoList, i);
+        for (int i = 0; i < STATUS_ICON_COUNT; i++) {
+            int iconRamNo = _dispRamNoList->get(i);
             if (iconRamNo != -1) {
-                beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", g_statusIconModelNames[i], iconRamNo, "SQ_ERAS");
+                _messenger->sendNamed("MODELCTRL", g_statusIconModelNames[i], iconRamNo, "SQ_ERAS");
             }
         }
-        list = (igObject *)self->_dispRamNoList;
-        IG_OBJECT_RELEASE(list);
-        self->_dispRamNoList = 0;
-        list = (igObject *)self->_dispPosNoList;
-        IG_OBJECT_RELEASE(list);
-        self->_dispPosNoList = 0;
-        list = (igObject *)self->_timerList;
-        IG_OBJECT_RELEASE(list);
-        self->_timerList = 0;
-        list = (igObject *)self->_isFirstList;
-        IG_OBJECT_RELEASE(list);
-        self->_isFirstList = 0;
+        _dispRamNoList = 0;
+        _dispPosNoList = 0;
+        _timerList = 0;
+        _isFirstList = 0;
     }
-    Gap__Core__igObject__userDestruct(self);
+    igObject::userDestruct();
 }
 
-int beNDMWMdlPEBaseInfoWork_IsPoisoned(beNDMWMdlPEBaseInfoWork *self)
+bool beNDMWMdlPEBaseInfoWork::isPoisoned()
 {
-    if (self->_timerList == 0 || IntAt(self->_timerList, STATUS_POISON) == 0) {
-        return 0;
+    if (_timerList == 0 || _timerList->get(STATUS_POISON) == 0) {
+        return false;
     }
-    return 1;
+    return true;
 }
 
-void beNDMWMdlPEBaseInfoWork_CurePoison(beNDMWMdlPEBaseInfoWork *self, beBaseInfoRam *ram)
+void beNDMWMdlPEBaseInfoWork::curePoison(beBaseInfoRam *ram)
 {
-    beBaseInfoRam_RemoveTimer(ram, "POISON");
-    IntList_Set((igIntList *)self->_timerList, STATUS_POISON, 0);
+    ram->removeTimer("POISON");
+    _timerList->set(STATUS_POISON, 0);
 }
-
-int beNDMWMdlPEBaseInfoWork__GetMeta(void)
-{
-    return (int)g_beNDMWMdlPEBaseInfoWork_metaObject;
 }
-
-int beNDMWMdlPEBase__GetMeta(void)
-{
-    return (int)g_beNDMWMdlPEBase_metaObject;
 }
-
-#pragma pop

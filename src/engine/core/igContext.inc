@@ -40,7 +40,7 @@ CallbackArray *igContext::arkRegisterInternal()
 
 void igContext::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igIntMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_pExtList", "_iNumExts", "_pExtInstances" };
     static igMetaField **enumStorage[] = { &k_pExtList, &k_iNumExts, &k_pExtInstances };
     static int offsets[] = { 8, 12, 16 };

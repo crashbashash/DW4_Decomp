@@ -38,7 +38,7 @@ CallbackArray *igInfoManager::arkRegisterInternal()
 
 void igInfoManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_insight" };
     static igMetaField **enumStorage[] = { &k_insight };
     static int offsets[] = { 12 };

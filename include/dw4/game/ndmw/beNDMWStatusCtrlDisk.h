@@ -4,9 +4,5 @@
 struct beNDMWStatusCtrlDisk;
 struct igMetaObject;
 
-extern "C" {
-extern igMetaObject *g_beNDMWStatusCtrlDisk_metaObject;
-beNDMWStatusCtrlDisk *beNDMWStatusCtrlDisk_Create(int allocator);
-}
 
 #endif

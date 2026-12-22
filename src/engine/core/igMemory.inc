@@ -43,7 +43,7 @@ void *Memory_ReallocateBuffer(void *buffer, unsigned int size)
     if (buffer == 0) {
         return Memory_AllocateDefaultBuffer(size);
     }
-    owner = ((igMemoryPoolView *)Memory_FindOwningAllocator((int)buffer));
+    owner = Gap::Core::igMemoryPool::getContainingMemoryPool(buffer);
     if (owner != 0) {
         return owner->realloc(buffer, size);
     }
@@ -57,7 +57,7 @@ void *Memory_ReallocateAligned(void *buffer, unsigned int size, unsigned short a
     if (buffer == 0) {
         return Memory_AllocateAligned(size, alignment);
     }
-    owner = ((igMemoryPoolView *)Memory_FindOwningAllocator((int)buffer));
+    owner = Gap::Core::igMemoryPool::getContainingMemoryPool(buffer);
     if (owner != 0) {
         return owner->reallocAligned(buffer, size, alignment);
     }
@@ -79,7 +79,7 @@ void Memory_FreeBuffer(void *buffer)
     igMemoryPoolView *allocator;
 
     if (buffer != 0) {
-        allocator = ((igMemoryPoolView *)Memory_FindOwningAllocator((int)buffer));
+        allocator = Gap::Core::igMemoryPool::getContainingMemoryPool(buffer);
         if (allocator != 0) {
             allocator->free(buffer);
         }
@@ -98,13 +98,13 @@ void Memory_FreeBufferWithAllocator(void *block, igMemoryPoolView *pool)
 
 unsigned int Memory_GetBufferSize(void *buffer)
 {
-    igMemoryPoolView *owner = ((igMemoryPoolView *)Memory_FindOwningAllocator((int)buffer));
+    igMemoryPoolView *owner = Gap::Core::igMemoryPool::getContainingMemoryPool(buffer);
     return owner->getMemorySize(buffer);
 }
 
 igMemoryPoolView *Memory_FindBufferOwner(void *buffer)
 {
-    return ((igMemoryPoolView *)Memory_FindOwningAllocator((int)buffer));
+    return Gap::Core::igMemoryPool::getContainingMemoryPool(buffer);
 }
 
 void *Memory_DuplicateBuffer(void *source)
@@ -120,7 +120,7 @@ void *Memory_DuplicateBuffer(void *source)
 
 int Memory_Reallocate(void *block, igMemoryPoolView *pool)
 {
-    return pool->strdup(block);
+    return (int)pool->strdup((const char *)block);
 }
 
 void Memory_FreeBufferAliasB(void *buffer)

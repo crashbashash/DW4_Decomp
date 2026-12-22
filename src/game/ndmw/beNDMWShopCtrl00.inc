@@ -1,58 +1,53 @@
-igMetaObject *g_beNDMWShopCtrl00_metaObject;
+namespace Gap {
+namespace Bec {
+
+igMetaObject *beNDMWShopCtrl00::_Meta;
 
 /* Factory used by the SUBWND lifecycle; registers on demand, then creates the instance from the
  * (possibly just published) metadata. */
-beNDMWShopCtrl00 *beNDMWShopCtrl00_Create(int allocator) {
-    beNDMWShopCtrl00_EnsureRegistered();
-    return (beNDMWShopCtrl00 *)igMetaObject_CreateInstance(g_beNDMWShopCtrl00_metaObject, (igMemoryPoolView *)allocator);
+beNDMWShopCtrl00 *beNDMWShopCtrl00::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (beNDMWShopCtrl00 *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
 /* Lazy accessor. A null handle, or one whose _validity word lacks bit 4, runs the registrar; the
  * handle is re-read afterwards because the callback may publish a different object. */
-igMetaObject *beNDMWShopCtrl00_ResolveMetaObject(){
-    igMetaObject *meta=g_beNDMWShopCtrl00_metaObject;
-    if(!meta||((meta->_validity&4)!=0)==false){
-        beNDMWShopCtrl00_EnsureRegistered();
-    }
-    return g_beNDMWShopCtrl00_metaObject;
+igMetaObject *beNDMWShopCtrl00::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int beNDMWShopCtrl00_GetVTable(void) {
-    beNDMWWindowCtrl o;
-    int r;
-    igObject_InitHeader(&o);
-    o._subWindow = 0;
-    o._mother = 0;
-    o._textCloseTypeList = 0;
-    o._textCloseNameList = 0;
-    o._modelCloseInfoNameList = 0;
-    o._modelCloseRamNoList = 0;
-    o._modelCloseSeqNameList = 0;
-    o._vtable = (int)&g_beNDMWShopCtrl00_vtable[0];
-    r = *(int *)((char *)&o + g_objectSystem->vtableProbeOffset);
-    o._vtable = (int)&g_beNDMWShopCtrl00_vtable[0];
-    beNDMWWindowCtrl_Destroy(&o, (long long)0);
-    return r;
+void *beNDMWShopCtrl00::retrieveVTablePointer()
+{
+    beNDMWShopCtrl00 temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-void beNDMWShopCtrl00_EnsureRegistered(){igMetaObject_RunStaticInit(beNDMWShopCtrl00_Register);}
+void beNDMWShopCtrl00::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *beNDMWShopCtrl00_Register(void) {
+CallbackArray *beNDMWShopCtrl00::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWShopCtrl00_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
         Gap::Bec::beNDMWWindowCtrl::getClassMeta,
-        (igMetaObjectCallback)beNDMWShopCtrl00_GetMetaObject,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWShopCtrl00",
-        0x54, /* instance size */
-        beNDMWShopCtrl00_GetVTable,
+        sizeof(beNDMWShopCtrl00),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-igMetaObject *beNDMWShopCtrl00_GetMetaObject(){return beNDMWShopCtrl00_ResolveMetaObject();}
+}
+}
 

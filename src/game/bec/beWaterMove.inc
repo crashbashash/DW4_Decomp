@@ -55,7 +55,7 @@ CallbackArray *beWaterMove::arkRegisterInternal()
 
 void beWaterMove::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_baseTime", "_elapseTime", "_maxTime", "_targetData", "_dataList" };
     static igMetaField **enumStorage[] = { &k_baseTime, &k_elapseTime, &k_maxTime, &k_targetData, &k_dataList };
     static int offsets[] = { 8, 16, 24, 32, 36 };

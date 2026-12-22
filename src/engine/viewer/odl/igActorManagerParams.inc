@@ -50,7 +50,7 @@ CallbackArray *igActorManagerParams::arkRegisterInternal()
 
 void igActorManagerParams::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_skelOnly", "_skelAndSkin" };
     static igMetaField **enumStorage[] = { &k_skelOnly, &k_skelAndSkin };
     static int offsets[] = { 12, 13 };

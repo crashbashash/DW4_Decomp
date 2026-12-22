@@ -45,7 +45,7 @@ CallbackArray *igSerialScheduler::arkRegisterInternal()
 
 void igSerialScheduler::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_managerList", "_cachedManagerList" };
     static igMetaField **enumStorage[] = { &k_managerList, &k_cachedManagerList };
     static int offsets[] = { 8, 12 };

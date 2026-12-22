@@ -5,18 +5,11 @@
 #include "dw4/game/beLayerCtl.h"
 #include "dw4/game/beLayerInfo.h"
 #include "dw4/game/beMessenger.h"
-#include "dw4/scenegraph/igGroup.h"
-#include "dw4/insight/igInsightCore.h"
-#include "dw4/scenegraph/igLightStateSet.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
-#include "dw4/scenegraph/igSwitch.h"
-#include "dw4/viewer/igViewerSceneInfoManager.h"
 #include <string.h>
 #include "dw4/support/emptyString.h"
-#pragma push
-#pragma readonly_strings on
 
 /* beLayerCtl sorts the scene root's children into named layers. ORDER builds an igSwitch,
  * "LayerSwt", under the root's light state set (or its "LAYERPARENT" child), gives it one igGroup
@@ -69,7 +62,7 @@ void beLayerCtl::prepare() {
 
 void beLayerCtl::onAddRam(beBaseInfoRam *receiverArg)
 {
-    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)receiverArg, "LAYERCTL", 0, -1);
+    _messenger->registerReceiver((beBaseInfoRam *)receiverArg, "LAYERCTL", 0, -1);
 }
 
 igMetaObject *beLayerCtl::getInfoMeta()
@@ -86,7 +79,7 @@ int beLayerCtl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
     ::beLayerInfoRam *ram = (::beLayerInfoRam *)ramArg;
     ::beMessengerWork *work = (::beMessengerWork *)workArg;
     ::beLayerInfo *info = (::beLayerInfo *)ram->_parentInfo;
-    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beLayerCtl_GetMessageEnum(), (const char *)work->_message)) {
+    switch (_messenger->resolveEnumValue((igMetaEnum *)(beLayerCtl_GetMessageEnum()), (const char *)work->_message)) {
     case MESSAGE_ORDER: {
         igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)_insight->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta());
         ::igGroup *root = (::igGroup *)viewer->_parameters->_scene.get();
@@ -154,15 +147,15 @@ int beLayerCtl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
                 ((Gap::Sg::igGroup *)root)->removeChild((Gap::Sg::igNode *)node);
             }
         }
-        beMessenger_AppendBool((::beMessenger *)_messenger, 1);
+        _messenger->appendBool(1);
         break;
     }
     case MESSAGE_SWITCH: {
-        if (beMessenger_GetStringCount((::beMessenger *)_messenger) < 2) return 0;
-        char *layerName = (char *)(beMessenger_GetString((::beMessenger *)_messenger, 0));
-        char *control = (char *)(beMessenger_GetString((::beMessenger *)_messenger, 1));
+        if (_messenger->getStringCount() < 2) return 0;
+        char *layerName = (char *)(_messenger->getString(0));
+        char *control = (char *)(_messenger->getString(1));
         if (strcmp(layerName, "ALL") == 0) {
-            switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beLayerCtl_GetSwtCtlEnum(), control)) {
+            switch (_messenger->resolveEnumValue((igMetaEnum *)(beLayerCtl_GetSwtCtlEnum()), control)) {
             case SWTCTL_CLR: ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->deactivateAllChildren(); break;
             case SWTCTL_SET: ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->activateAllChildren(); break;
             case SWTCTL_FLIP: break;
@@ -171,7 +164,7 @@ int beLayerCtl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
             int i;
             for (i = 0; i < CHILD_COUNT(LAYERS(self)); i++) {
                 if (strcmp(NAME_OF(NODE_AT(LAYERS(self), i)), layerName) == 0) {
-                    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beLayerCtl_GetSwtCtlEnum(), control)) {
+                    switch (_messenger->resolveEnumValue((igMetaEnum *)(beLayerCtl_GetSwtCtlEnum()), control)) {
                     case SWTCTL_CLR: ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->deactivateChild(i); break;
                     case SWTCTL_SET: ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->activateChild(i); break;
                     case SWTCTL_FLIP: {
@@ -187,8 +180,8 @@ int beLayerCtl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
         break;
     }
     case MESSAGE_REMOVE: {
-        if (beMessenger_GetStringCount((::beMessenger *)_messenger) <= 0) return 0;
-        char *layerName = (char *)(beMessenger_GetString((::beMessenger *)_messenger, 0));
+        if (_messenger->getStringCount() <= 0) return 0;
+        char *layerName = (char *)(_messenger->getString(0));
         int i;
         for (i = 0; i < CHILD_COUNT(LAYERS(self)); i++) {
             if (strcmp(NAME_OF(NODE_AT(LAYERS(self), i)), layerName) == 0) {
@@ -201,21 +194,21 @@ int beLayerCtl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
     case MESSAGE_GETNAMELIST: {
         int i;
         for (i = 0; i < CHILD_COUNT(LAYERS(self)); i++)
-            beMessenger_AppendString((::beMessenger *)_messenger, NAME_OF(NODE_AT(LAYERS(self), i)));
+            _messenger->appendString(NAME_OF(NODE_AT(LAYERS(self), i)));
         break;
     }
     case MESSAGE_GETLAYERNODE: {
-        if (beMessenger_GetStringCount((::beMessenger *)_messenger) <= 0) return 0;
-        char *layerName = (char *)(beMessenger_GetString((::beMessenger *)_messenger, 0));
+        if (_messenger->getStringCount() <= 0) return 0;
+        char *layerName = (char *)(_messenger->getString(0));
         int found = -1;
         int i;
         for (i = 0; i < CHILD_COUNT(LAYERS(self)); i++) {
             if (strcmp(NAME_OF(NODE_AT(LAYERS(self), i)), layerName) == 0) { found = i; break; }
         }
         if (found != -1) {
-            beMessenger_ClearObjects((::beMessenger *)_messenger);
-            beMessenger_AppendObject((::beMessenger *)_messenger, (::igObject *)(NODE_AT(LAYERS(self), found)));
-            beMessenger_AppendBool((::beMessenger *)_messenger, 1);
+            _messenger->clearObjects();
+            _messenger->appendObject((igObject *)(NODE_AT(LAYERS(self), found)));
+            _messenger->appendBool(1);
         }
         break;
     }
@@ -227,5 +220,3 @@ int beLayerCtl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
 }
 }
 }
-
-#pragma pop

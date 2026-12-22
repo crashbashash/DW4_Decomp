@@ -59,7 +59,7 @@ CallbackArray *beNDMWLoadIntf2TextOrder::arkRegisterInternal()
 
 void beNDMWLoadIntf2TextOrder::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_messenger", "_lua" };
     static igMetaField **enumStorage[] = { &k_messenger, &k_lua };
     static int offsets[] = { 16, 20 };

@@ -82,9 +82,6 @@
 0x0022b910	defaultApplyAnimationDatabase	engine	high	kit igOpt/igOptDefaultInfoHandlers.h, called by applyInfo with these arguments
 0x0022bac0	defaultApplySceneInfo	engine	high	kit igOpt/igOptDefaultInfoHandlers.h, called by applyInfo with these arguments
 0x0022bbc0	igOptInterface_InitDefaults	engine	high	member igOptInterface::initDefaults of the converted class (retail registration or vtable slot)
-0x0022bc10	igInterfaced_CopyField	engine	medium	tries each metafield type copier in turn on one field of two interfaced objects; setupInterfaced calls it
-0x0022c150	igOptBase_ConfigureField	engine	medium	reads one field of an object from the registry by the field metafield type and logs it
-0x0022c7f0	igOptBase_ConfigureFields	engine	medium	calls the field reader for every field of the object, retrying without the leading underscore
 0x0022c9b0	igOptInterface_SetOptStatus	engine	high	member igOptInterface::setOptStatus of the converted class (retail registration or vtable slot)
 0x0022c9c0	igOptInterface_GetOptStatus	engine	high	member igOptInterface::getOptStatus of the converted class (retail registration or vtable slot)
 0x0022c9d0	igOptInterface_SetOptCancelState	engine	high	member igOptInterface::setOptCancelState of the converted class (retail registration or vtable slot)
@@ -93,32 +90,5 @@
 0x0022ca10	igOptBase_GetMeta	engine	high	igOptBase vtable slot 20
 0x0022ca90	igListenerBase_Dispatch	engine	high	member igListenerBase::dispatch of the converted class (retail registration or vtable slot)
 0x0022cb80	igStringRefList_BinaryInsert	engine	high	kit igTDataList<igStringRef>::binaryInsert, called by igStringRefList::sortedAdd
-0x0022cdb0	igInterfaced_CopyVec4ucField	engine	medium	copies the value when both fields are of the metafield class: igVec4ucMetaField
-0x0022ce90	igInterfaced_CopyVec4fField	engine	medium	copies the value when both fields are of the metafield class: igVec4fMetaField
-0x0022cf70	igInterfaced_CopyVec4dField	engine	medium	copies the value when both fields are of the metafield class: a 32-byte value: four doubles
-0x0022d050	igInterfaced_CopyVec3ucField	engine	medium	copies the value when both fields are of the metafield class: a 3-byte value
-0x0022d120	igInterfaced_CopyVec3fField	engine	medium	copies the value when both fields are of the metafield class: igVec3fMetaField
-0x0022d1f0	igInterfaced_CopyVec3dField	engine	medium	copies the value when both fields are of the metafield class: a 24-byte value: three doubles
-0x0022d2c0	igInterfaced_CopyVec2fField	engine	medium	copies the value when both fields are of the metafield class: igVec2fMetaField
-0x0022d390	igInterfaced_CopyVec2dField	engine	medium	copies the value when both fields are of the metafield class: a 16-byte value: two doubles
-0x0022d460	igInterfaced_CopyMatrix44fField	engine	medium	copies the value when both fields are of the metafield class: igMatrix44fMetaField
-0x0022d520	igInterfaced_CopyMatrix44dField	engine	medium	copies the value when both fields are of the metafield class: copies with the double matrix copy
-0x0022d5e0	igInterfaced_CopyUnsignedShortField	engine	medium	copies the value when both fields are of the metafield class: igUnsignedShortMetaField
-0x0022d6a0	igInterfaced_CopyUnsignedLongField	engine	medium	copies the value when both fields are of the metafield class: igUnsignedLongMetaField
-0x0022d760	igInterfaced_CopyUnsignedIntField	engine	medium	copies the value when both fields are of the metafield class: igUnsignedIntMetaField
-0x0022d820	igInterfaced_CopyUnsignedCharField	engine	medium	copies the value when both fields are of the metafield class: igUnsignedCharMetaField
-0x0022d8e0	igInterfaced_CopyStringField	engine	medium	copies the value when both fields are of the metafield class: igStringMetaField
-0x0022d9e0	igInterfaced_CopyShortField	engine	medium	copies the value when both fields are of the metafield class: igShortMetaField
-0x0022daa0	igInterfaced_CopyRawRefField	engine	medium	copies the value when both fields are of the metafield class: igRawRefMetaField
-0x0022db60	igInterfaced_CopyObjectRefField	engine	medium	copies the value when both fields are of the metafield class: igObjectRefMetaField
-0x0022dc20	igInterfaced_CopyMemoryRefField	engine	medium	copies the value when both fields are of the metafield class: igMemoryRefMetaField
-0x0022dce0	igInterfaced_CopyLongField	engine	medium	copies the value when both fields are of the metafield class: igLongMetaField
-0x0022dda0	igInterfaced_CopyIntField	engine	medium	copies the value when both fields are of the metafield class: igIntMetaField
-0x0022de60	igInterfaced_CopyFloatField	engine	medium	copies the value when both fields are of the metafield class: igFloatMetaField
-0x0022df20	igInterfaced_CopyEnumField	engine	medium	copies the value when both fields are of the metafield class: igEnumMetaField
-0x0022dfe0	igInterfaced_CopyDoubleField	engine	medium	copies the value when both fields are of the metafield class: igDoubleMetaField
-0x0022e0a0	igInterfaced_CopyCharField	engine	medium	copies the value when both fields are of the metafield class: igCharMetaField
-0x0022e160	igInterfaced_CopyBoolField	engine	medium	copies the value when both fields are of the metafield class: igBoolMetaField
-0x00238d70	igSearchSceneGraph_GetApplicationFindTypeMetaEnum	engine	high	creates and returns the metaenum "IG_APPLICATION_FIND_TYPE" that igSearchSceneGraph's _nextOfTypeCode field names
 0x00239280	igSmartPointer_igLightSet_Destruct	engine	high	destructor of igSmartPointer<igLightSet>: igViewerRenderer_GetVTable destroys the field _headlightSet with it
 0x002fdef0	igMetaObject_GetMetaField	engine	high	kit igMetaObject::getMetaField(igMetaField *which), which stands just before getIndexedMetaField and getMetaField(name) there as here

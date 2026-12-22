@@ -48,7 +48,7 @@ CallbackArray *igGeometryElement::arkRegisterInternal()
 
 void igGeometryElement::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_geometry", "_defaultSize", "_color", "_sharableAttrs" };
     static igMetaField **enumStorage[] = { &k_geometry, &k_defaultSize, &k_color, &k_sharableAttrs };
     static int offsets[] = { 8, 12, 24, 40 };

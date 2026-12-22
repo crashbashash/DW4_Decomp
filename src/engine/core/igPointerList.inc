@@ -3,16 +3,12 @@ namespace Core {
 
 igMetaObject *igPointerList::_Meta;
 igMetaField *igPointerList::k_data;
-}
-}
 
-void * igPointerList_Create(int allocator) {
-    Gap::Core::igPointerList::arkRegister();
-    return (void *)(igMetaObject_CreateInstance(Gap::Core::igPointerList::getClassMeta(), (igMemoryPoolView *)allocator));
+igPointerList *igPointerList::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igPointerList *)igMetaObject_CreateInstance(_Meta, pool);
 }
-
-namespace Gap {
-namespace Core {
 
 igMetaObject *igPointerList::getClassTypeLazy()
 {

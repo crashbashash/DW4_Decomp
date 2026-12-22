@@ -92,7 +92,7 @@ void igAttrStackManager::registerAttribute(igMetaObject *meta) {
             _attrStackIndexTableSize = id + 4;
             _attrStackIndexTable = (int *)realloc(_attrStackIndexTable, _attrStackIndexTableSize * 4);
         }
-        units = igAttrStackManager_GetLightStackCount(meta);
+        units = getLightStackCount(meta);
         if (units <= 0) {
             igSmartPointer<igAttr> def = _defaultManager->getSharedDefaultAttr(meta, 0);
             units = def->getUnitCount(_capabilityManager);

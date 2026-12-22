@@ -175,7 +175,7 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
     _file->release();
     igClut *clut = 0;
     bool opaque = true;
-    if (!_file->fopen(textOf(fileName), "rb")) {
+    if (!_file->fopen(fileName->getBuffer(), "rb")) {
         return cleanup(false);
     }
     _file->fread(header, 1, 18);

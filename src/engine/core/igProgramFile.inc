@@ -45,7 +45,7 @@ CallbackArray *igProgramFile::arkRegisterInternal()
 
 void igProgramFile::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_fileName", "_file" };
     static igMetaField **enumStorage[] = { &k_fileName, &k_file };
     static int offsets[] = { 8, 12 };
@@ -65,7 +65,7 @@ void igProgramFile::arkRegisterInitialize()
         metaField->_persistent = 0;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    _Meta->_abstractProxy = (int)igElfFile_GetMetaObjectFunction;
+    _Meta->_abstractProxy = (int)Gap::Core::igElfFile::getClassMetaSafe;
 }
 }
 }

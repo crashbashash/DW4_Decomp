@@ -55,7 +55,7 @@ CallbackArray *beSaveMemoryObj::arkRegisterInternal()
 
 void beSaveMemoryObj::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_mem" };
     static igMetaField **enumStorage[] = { &k_mem };
     static int offsets[] = { 8 };

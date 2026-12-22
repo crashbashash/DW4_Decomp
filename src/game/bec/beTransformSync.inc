@@ -44,7 +44,7 @@ CallbackArray *beTransformSync::arkRegisterInternal()
 
 void beTransformSync::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_syncTransformList" };
     static igMetaField **enumStorage[] = { &k_syncTransformList };
     static int offsets[] = { 108 };

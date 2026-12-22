@@ -55,7 +55,7 @@ CallbackArray *igMousePosObserver::arkRegisterInternal()
 
 void igMousePosObserver::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, igBoolMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool };
     static const char *names[] = { "_guiSystem", "_intersectTraversal", "_ray", "_impactLength", "_hit", "_hitPath", "_inverseProjectionMatrix" };
     static igMetaField **enumStorage[] = { &k_guiSystem, &k_intersectTraversal, &k_ray, &k_impactLength, &k_hit, &k_hitPath, &k_inverseProjectionMatrix };
     static int offsets[] = { 12, 16, 20, 24, 28, 32, 36 };

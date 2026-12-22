@@ -44,7 +44,7 @@ CallbackArray *beSaveIntfComMdlData::arkRegisterInternal()
 
 void beSaveIntfComMdlData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igStringMetaField_Create, igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_ramNo", "_openSQ", "_infoName" };
     static igMetaField **enumStorage[] = { &k_ramNo, &k_openSQ, &k_infoName };
     static int offsets[] = { 8, 12, 16 };

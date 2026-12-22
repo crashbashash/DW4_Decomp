@@ -166,20 +166,20 @@ igMetaObject *beSaveUtil::getInfoMeta()
 
 void beSaveUtil::onAddRam(beBaseInfoRam *ramArg)
 {
-    beMessenger_RegisterReceiverFromInfo((::beMessenger *)_messenger, (::beBaseInfoRam *)ramArg, SAVEUTILITY_2);
+    _messenger->registerReceiverFromInfo((beBaseInfoRam *)ramArg, SAVEUTILITY_2);
 }
 
 #define TAKE_SLOT_ARGUMENT(info) \
     info->_deliver->_targetConnect = -1; \
-    for (i = 0; i < beMessenger_GetIntCount((::beMessenger *)_messenger); i++) { \
-        int v = beMessenger_GetInt((::beMessenger *)_messenger, i); \
+    for (i = 0; i < _messenger->getIntCount(); i++) { \
+        int v = _messenger->getInt(i); \
         switch (i) { case 0: info->_deliver->_targetConnect = v; break; } \
     }
 
 int beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *messageArg) {
     beSaveUtilInfoRam *info = (beSaveUtilInfoRam *)ramArg;
     int i;
-    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beSaveUtil_GetMessageEnum(), messageArg->_message)) {
+    switch (_messenger->resolveEnumValue((igMetaEnum *)beSaveUtil_GetMessageEnum(), messageArg->_message)) {
     case 3: {
         igSmartPointer<beSvFileFindApi> request(beSvFileFindApi::_instantiateFromPool(userPool(this)));
         TAKE_SLOT_ARGUMENT(info)
@@ -201,8 +201,8 @@ int beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *messageArg) {
     case 2: {
         igSmartPointer<beSvFileMakeApi> request(beSvFileMakeApi::_instantiateFromPool(userPool(this)));
         TAKE_SLOT_ARGUMENT(info)
-        if (beMessenger_GetObjectCount((::beMessenger *)_messenger) != 0) {
-            ::igObject *gameData = beMessenger_GetObject((::beMessenger *)_messenger, 0);
+        if (_messenger->getObjectCount() != 0) {
+            igObject *gameData = _messenger->getObject(0);
             info->_deliver->_gameData = (beSaveDataDeliver *)gameData;
         }
         startApi(info, request.get());
@@ -217,8 +217,8 @@ int beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *messageArg) {
     case 7: {
         igSmartPointer<beSvWriteMediaApi> request(beSvWriteMediaApi::_instantiateFromPool(userPool(this)));
         TAKE_SLOT_ARGUMENT(info)
-        if (beMessenger_GetObjectCount((::beMessenger *)_messenger) != 0) {
-            ::igObject *gameData = beMessenger_GetObject((::beMessenger *)_messenger, 0);
+        if (_messenger->getObjectCount() != 0) {
+            igObject *gameData = _messenger->getObject(0);
             info->_deliver->_gameData = (beSaveDataDeliver *)gameData;
         }
         startApi(info, request.get());
@@ -227,16 +227,16 @@ int beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *messageArg) {
     case 6: {
         igSmartPointer<beSvReadMediaApi> request(beSvReadMediaApi::_instantiateFromPool(userPool(this)));
         TAKE_SLOT_ARGUMENT(info)
-        if (beMessenger_GetObjectCount((::beMessenger *)_messenger) != 0) {
-            ::igObject *gameData = beMessenger_GetObject((::beMessenger *)_messenger, 0);
+        if (_messenger->getObjectCount() != 0) {
+            igObject *gameData = _messenger->getObject(0);
             info->_deliver->_gameData = (beSaveDataDeliver *)gameData;
         }
         startApi(info, request.get());
         break;
     }
     case 9:
-        if (beMessenger_GetObjectCount((::beMessenger *)_messenger) == 0) {
-            beMessenger_AppendObject((::beMessenger *)_messenger, (::igObject *)info->_deliver.p);
+        if (_messenger->getObjectCount() == 0) {
+            _messenger->appendObject(info->_deliver);
         }
         break;
     case 0:
@@ -245,12 +245,12 @@ int beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *messageArg) {
         info->_st1 = 0; info->_st3 = 0; info->_st2 = 0;
         {
             beSvDeliver *deliver = info->_deliver;
-            if (beMessenger_GetIntCount((::beMessenger *)_messenger) != 0) {
-                deliver->_saveVer = beMessenger_GetInt((::beMessenger *)_messenger, 0);
+            if (_messenger->getIntCount() != 0) {
+                deliver->_saveVer = _messenger->getInt(0);
             }
         }
-        if (beMessenger_GetBoolCount((::beMessenger *)_messenger) == 0) {
-            beMessenger_AppendBool((::beMessenger *)_messenger, 1);
+        if (_messenger->getBoolCount() == 0) {
+            _messenger->appendBool(1);
         }
         break;
     case 1:
@@ -260,47 +260,47 @@ int beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *messageArg) {
         info->_st3 = 0; info->_st2 = 0;
         break;
     case 11:
-        if (beMessenger_GetBoolCount((::beMessenger *)_messenger) == 0) {
+        if (_messenger->getBoolCount() == 0) {
             if (info->_deliver->_isEndOperat == 1) {
-                beMessenger_AppendBool((::beMessenger *)_messenger, 0);
+                _messenger->appendBool(0);
             } else {
-                beMessenger_AppendBool((::beMessenger *)_messenger, 1);
+                _messenger->appendBool(1);
             }
         }
         break;
     case 12:
-        if (beMessenger_GetIntCount((::beMessenger *)_messenger) == 0) {
-            beMessenger_AppendInt((::beMessenger *)_messenger, info->_deliver->_result);
+        if (_messenger->getIntCount() == 0) {
+            _messenger->appendInt(info->_deliver->_result);
         }
         break;
     case 13:
-        if (beMessenger_GetBoolCount((::beMessenger *)_messenger) == 0) {
+        if (_messenger->getBoolCount() == 0) {
             if (info->_isRdy == 1) {
-                beMessenger_AppendBool((::beMessenger *)_messenger, 1);
+                _messenger->appendBool(1);
             } else {
-                beMessenger_AppendBool((::beMessenger *)_messenger, 0);
+                _messenger->appendBool(0);
             }
         }
         break;
     case 14:
-        if (beMessenger_GetBoolCount((::beMessenger *)_messenger) == 0) {
-            beMessenger_AppendInt((::beMessenger *)_messenger, info->_deliver->_memCapa);
-            beMessenger_AppendInt((::beMessenger *)_messenger, info->_deliver->_fileCapa);
+        if (_messenger->getBoolCount() == 0) {
+            _messenger->appendInt(info->_deliver->_memCapa);
+            _messenger->appendInt(info->_deliver->_fileCapa);
             if (info->_deliver->_isMemCapaOK == 1) {
-                beMessenger_AppendBool((::beMessenger *)_messenger, 1);
+                _messenger->appendBool(1);
             } else {
-                beMessenger_AppendBool((::beMessenger *)_messenger, 0);
+                _messenger->appendBool(0);
             }
             if (info->_deliver->_isfileCapaOK == 1) {
-                beMessenger_AppendBool((::beMessenger *)_messenger, 1);
+                _messenger->appendBool(1);
             } else {
-                beMessenger_AppendBool((::beMessenger *)_messenger, 0);
+                _messenger->appendBool(0);
             }
         }
         break;
     case 15:
-        if (beMessenger_GetIntCount((::beMessenger *)_messenger) == 0) {
-            beMessenger_AppendInt((::beMessenger *)_messenger, info->_deliver->_result);
+        if (_messenger->getIntCount() == 0) {
+            _messenger->appendInt(info->_deliver->_result);
         }
         break;
     case 17:

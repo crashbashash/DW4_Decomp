@@ -52,7 +52,7 @@ CallbackArray *beSoundData::arkRegisterInternal()
 
 void beSoundData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igShortMetaField_Create, igShortMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igShortMetaField_Create, igShortMetaField_Create, igShortMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool };
     static const char *names[] = { "_type", "_fnameIdx", "_memoryIdx", "_channel", "_volume", "_priority" };
     static igMetaField **enumStorage[] = { &k_type, &k_fnameIdx, &k_memoryIdx, &k_channel, &k_volume, &k_priority };
     static int offsets[] = { 16, 18, 20, 24, 26, 28 };

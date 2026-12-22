@@ -44,7 +44,7 @@ CallbackArray *igCompoundList::arkRegisterInternal()
 
 void igCompoundList::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igMemoryRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_count", "_capacity", "_data" };
     static igMetaField **enumStorage[] = { &k_count, &k_capacity, &k_data };
     static int offsets[] = { 8, 12, 16 };

@@ -6,12 +6,9 @@
 #include "dw4/game/bePadData.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
-#include "dw4/viewer/igViewerSceneInfoManager.h"
 
-extern "C" igMetaObject *bePadManager_GetMeta(void);
 
 namespace Gap {
 namespace Bec {
@@ -125,21 +122,16 @@ void bePadManager::update() {
         }
     }
 }
-}
-}
 
-/* _padList is a bePadDataList whose backing array (_data) holds the pad record pointers */
-bePadData *bePadManager_GetPadForPlayer(bePadManager *self, int player) {
-    if (self->_isPadDisable != 0) {
-        return *(bePadData **)(((bePadDataList *)self->_padList)->_data + 16);
+/* The fifth record stands for a pad nobody holds. */
+bePadData *bePadManager::getPadForPlayer(int player) {
+    if (_isPadDisable != 0) {
+        return _padList->get(4);
     }
     if (player < 4) {
-        return *(bePadData **)(((bePadDataList *)self->_padList)->_data + (player * 4));
+        return _padList->get(player);
     }
-    return *(bePadData **)(((bePadDataList *)self->_padList)->_data + 16);
+    return _padList->get(4);
 }
-
-igMetaObject *bePadManager_GetMeta(void)
-{
-    return Gap::Bec::bePadManager::getClassMeta();
+}
 }

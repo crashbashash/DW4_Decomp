@@ -12,24 +12,16 @@ bool igConvertString_Vec4f(const char *text, float *vector, const char *format) 
     return igConvertStringToArray(text, vector, 4, 4, 1) != 0;
 }
 
-static inline const char *stringObjText(const igStringObj &string) {
-    const char *text = (const char *)string._buffer;
-    if (text == 0) {
-        text = g_stringObjEmptyText;
-    }
-    return text;
-}
-
 igStringRef igConvertToString_Vec3f(const float *vector, const char *format) {
-    igSmartPointer<igStringObj> text = instantiateStringObj();
-    igStringObj_Format(text, format, vector[0], vector[1], vector[2]);
-    return stringObjText(*text);
+    igSmartPointer<Gap::Core::igStringObj> text = instantiateStringObj();
+    text->printf(format, vector[0], vector[1], vector[2]);
+    return text->getBuffer();
 }
 
 igStringRef igConvertToString_Vec4f(const float *vector, const char *format) {
-    igSmartPointer<igStringObj> text = instantiateStringObj();
-    igStringObj_Format(text, format, vector[0], vector[1], vector[2], vector[3]);
-    return stringObjText(*text);
+    igSmartPointer<Gap::Core::igStringObj> text = instantiateStringObj();
+    text->printf(format, vector[0], vector[1], vector[2], vector[3]);
+    return text->getBuffer();
 }
 
 bool igGetRegistryValue_Int(igRegistry *registry, int section, const char *key, int *out, int defaultValue, unsigned char create)
@@ -42,7 +34,7 @@ bool igGetRegistryValue_Float(igRegistry *registry, int section, const char *key
     return ((Gap::Core::igRegistry *)registry)->getValue(section, key, *out, defaultValue, create);
 }
 
-bool igGetRegistryValue_StringObj(igRegistry *registry, int section, const char *key, igStringObj **out, const char *defaultValue, unsigned char create)
+bool igGetRegistryValue_StringObj(igRegistry *registry, int section, const char *key, Gap::Core::igStringObj **out, const char *defaultValue, unsigned char create)
 {
     return ((Gap::Core::igRegistry *)registry)->getValue(section, key, *(igStringObjRef *)out, defaultValue, create);
 }

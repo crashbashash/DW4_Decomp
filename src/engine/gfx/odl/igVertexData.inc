@@ -83,7 +83,7 @@ CallbackArray *igVertexData::arkRegisterInternal()
 
 void igVertexData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igEnumMetaField_Create, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_data", "_componentType", "_componentIndex", "_componentSize", "_userID", "_componentFraction" };
     static igMetaField **enumStorage[] = { &k_data, &k_componentType, &k_componentIndex, &k_componentSize, &k_userID, &k_componentFraction };
     static int offsets[] = { 12, 16, 20, 24, 28, 32 };

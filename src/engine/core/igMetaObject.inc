@@ -137,31 +137,31 @@ void igMetaObject_GetMetaObjectFunction(void) {
 }
 
 static FieldFactory g_igMetaObject_ctorTable[] = {
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-    (FieldFactory)igStringMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igRawRefMetaField_Create,
-    (FieldFactory)igRawRefMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igRawRefMetaField_Create,
-    (FieldFactory)igRawRefMetaField_Create,
-    (FieldFactory)igRawRefMetaField_Create,
-    (FieldFactory)igUnsignedShortMetaField_Create,
-    (FieldFactory)igRawRefMetaField_Create,
-    (FieldFactory)igStringMetaField_Create,
+    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igUnsignedShortMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool,
 };
 static const char *g_igMetaObject_fieldTable[] = {
     "_id",
@@ -319,12 +319,14 @@ namespace Gap {
 namespace Core {
 
 igMetaObject *igMetaFieldInfo::_Meta;
-}
-}
-int g_igMetaField_resetTypeMetaEnum;
 
-void *igMetaFieldInfo_Create(int pool) {
-    Gap::Core::igMetaFieldInfo::arkRegister();
-    return (void *)igMetaObject_CreateInstance(Gap::Core::igMetaFieldInfo::getClassMeta(), (igMemoryPoolView *)pool);
+igMetaEnum *igMetaField::ResetType_Meta;
+
+igMetaFieldInfo *igMetaFieldInfo::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igMetaFieldInfo *)igMetaObject_CreateInstance(_Meta, pool);
+}
+}
 }
 

@@ -13,14 +13,10 @@
 #include "dw4/game/bePadManager.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include "dw4/game/beDBManager.h"
-
-#pragma push
-#pragma readonly_strings on
 
 namespace Gap {
 namespace Bec {
@@ -66,7 +62,7 @@ void beNDMWSaveCtrl::updateRam(beBaseInfoRam *ram) {
     igObject *gameCommon;
 
     if (ram->_dataList == 0) {
-        beMessenger_SendNamed((::beMessenger *)_messenger, "SAVECTRL", 0, -1, "GENERATE");
+        _messenger->sendNamed("SAVECTRL", 0, -1, "GENERATE");
         return;
     }
     ensureDataList(ram);
@@ -97,24 +93,24 @@ void beNDMWSaveCtrl::updateRam(beBaseInfoRam *ram) {
     case 2:
         switch (st1(ctrl)) {
         case 0:
-            beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "j_chrselback", 0, "GENERATE");
-            beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "j_chrselback", 0, "SQ_OPEN");
+            _messenger->sendNamed("MODELCTRL", "j_chrselback", 0, "GENERATE");
+            _messenger->sendNamed("MODELCTRL", "j_chrselback", 0, "SQ_OPEN");
             ctrl->_st1 = ctrl->_st1 + 1;
             ctrl->_st3 = 0;
             ctrl->_st2 = 0;
             break;
         case 1:
-            beMessenger_SelectReceivers((::beMessenger *)_messenger, "MODELCTRL", "j_chrselback", 0);
-            beMessenger_AppendString((::beMessenger *)_messenger, "SQ_OPEN");
-            beMessenger_DispatchSelected((::beMessenger *)_messenger, "ISSEQNAME");
-            if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == 0) {
+            _messenger->selectReceivers("MODELCTRL", "j_chrselback", 0);
+            _messenger->appendString("SQ_OPEN");
+            _messenger->dispatchSelected("ISSEQNAME");
+            if (_messenger->getBool(0) == 0) {
                 ctrl->_st1 = ctrl->_st1 + 1;
                 ctrl->_st3 = 0;
                 ctrl->_st2 = 0;
             }
             break;
         case 2:
-            beMessenger_SendNamed((::beMessenger *)_messenger, "SAVEINTF_ALL", 0, -1, "GENERATE");
+            _messenger->sendNamed("SAVEINTF_ALL", 0, -1, "GENERATE");
             ctrl->_st1 = ctrl->_st1 + 1;
             ctrl->_st3 = 0;
             ctrl->_st2 = 0;
@@ -165,24 +161,24 @@ void beNDMWSaveCtrl::updateRam(beBaseInfoRam *ram) {
                 }
                 break;
             case 2:
-                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_fadewn01", 0, "GENERATE");
-                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_fadewn01", 0, "SQ_BLOUT30");
-                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "j_chrselback", 0, "SQ_CLOSE");
+                _messenger->sendNamed("MODELCTRL", "i_fadewn01", 0, "GENERATE");
+                _messenger->sendNamed("MODELCTRL", "i_fadewn01", 0, "SQ_BLOUT30");
+                _messenger->sendNamed("MODELCTRL", "j_chrselback", 0, "SQ_CLOSE");
                 ctrl->_st2 = ctrl->_st2 + 1;
                 ctrl->_st3 = 0;
                 break;
             case 3:
-                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "j_chrselback", 0, "ISRUN");
-                if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == 0) {
+                _messenger->sendNamed("MODELCTRL", "j_chrselback", 0, "ISRUN");
+                if (_messenger->getBool(0) == 0) {
                     ctrl->_st2 = ctrl->_st2 + 1;
                     ctrl->_st3 = 0;
                 }
                 break;
             case 4:
                 /* The players who did not join lose their stage chip; the rest are counted into NINZU. */
-                beMessenger_SendNamed((::beMessenger *)_messenger, "SAVEINTF_ALL", 0, -1, "SETSELECT_DATA");
-                beMessenger_SendGroup((::beMessenger *)_messenger, "GAMERAM", "GETCOMMON");
-                gameCommon = (igObject *)beMessenger_GetObject((::beMessenger *)_messenger, 0);
+                _messenger->sendNamed("SAVEINTF_ALL", 0, -1, "SETSELECT_DATA");
+                _messenger->sendGroup("GAMERAM", "GETCOMMON");
+                gameCommon = (igObject *)_messenger->getObject(0);
                 playerCount = 0;
                 for (k = 0; k < 4; k++) {
                     if (common->_flagWork->get(k)->_isRdy == 1) {
@@ -222,16 +218,16 @@ void beNDMWSaveCtrl::updateRam(beBaseInfoRam *ram) {
             count_test:
                 if (m < 4) goto count_body;
                 if (readyCount <= 0) {
-                    beMessenger_SelectGroup((::beMessenger *)_messenger, "STAGECTL");
-                    beMessenger_AppendString((::beMessenger *)_messenger, "stagis10");
-                    beMessenger_DispatchSelected((::beMessenger *)_messenger, "NEXTSTAGE");
+                    _messenger->selectGroup("STAGECTL");
+                    _messenger->appendString("stagis10");
+                    _messenger->dispatchSelected("NEXTSTAGE");
                 } else {
-                    beMessenger_SelectReceivers((::beMessenger *)_messenger, "PLAYERPOINT", 0, -1);
-                    beMessenger_AppendInt((::beMessenger *)_messenger, 2);
-                    beMessenger_DispatchSelected((::beMessenger *)_messenger, "SETGENERATEPOS");
-                    beMessenger_SelectGroup((::beMessenger *)_messenger, "STAGECTL");
-                    beMessenger_AppendString((::beMessenger *)_messenger, "stagML12");
-                    beMessenger_DispatchSelected((::beMessenger *)_messenger, "NEXTSTAGE");
+                    _messenger->selectReceivers("PLAYERPOINT", 0, -1);
+                    _messenger->appendInt(2);
+                    _messenger->dispatchSelected("SETGENERATEPOS");
+                    _messenger->selectGroup("STAGECTL");
+                    _messenger->appendString("stagML12");
+                    _messenger->dispatchSelected("NEXTSTAGE");
                 }
                 ctrl->_st0++;
                 ctrl->_st3 = 0;
@@ -256,13 +252,13 @@ igMetaObject *beNDMWSaveCtrl::getInfoMeta()
 /* Registers the save controller with its messenger as the SAVECTRL receiver. */
 void beNDMWSaveCtrl::onAddRam(beBaseInfoRam *info)
 {
-    beMessenger_RegisterReceiverFromInfo((::beMessenger *)_messenger, (::beBaseInfoRam *)info, "SAVECTRL");
+    _messenger->registerReceiverFromInfo((beBaseInfoRam *)info, "SAVECTRL");
 }
 
 /* Handles a message to the save controller: 0 builds the controller list (the ctrl data at state 1 and
  * the common interface with four players' data and work records), 3 hands the common interface back. */
 int beNDMWSaveCtrl::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
-    int message = beMessenger_ResolveEnumValue((::beMessenger *)_messenger, SaveCtrlMessage_GetMetaEnum(), (const char *)work->_message);
+    int message = _messenger->resolveEnumValue((igMetaEnum *)(SaveCtrlMessage_GetMetaEnum()), (const char *)work->_message);
     if (message == 0) {
         if (ram->_dataList == 0) {
             igSmartPointer<beBaseInfoDataList> list(beBaseInfoDataList::_instantiateFromPool(poolFor(this)));
@@ -308,9 +304,9 @@ int beNDMWSaveCtrl::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
     case 2:
         return 1;
     case 3:
-        if (beMessenger_GetObjectCount((::beMessenger *)_messenger) == 0) {
+        if (_messenger->getObjectCount() == 0) {
             ensureDataList(ram);
-            beMessenger_AppendObject((::beMessenger *)_messenger, (::igObject *)ram->_dataList->search((igStringMetaField *)igNamedObject::k_name, "COMMONINTF"));
+            _messenger->appendObject((igObject *)ram->_dataList->search((igStringMetaField *)igNamedObject::k_name, "COMMONINTF"));
         }
         return 1;
     default:
@@ -319,5 +315,3 @@ int beNDMWSaveCtrl::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
 }
 }
 }
-
-#pragma pop

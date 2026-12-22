@@ -70,7 +70,7 @@ void beLuaState_GetMetaObjectFunction(void)
 }
 
 static FieldFactory g_beLuaState_ctorTable[] = {
-    igRawRefMetaField_Create,
+    (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool,
 };
 static const char *g_beLuaState_fieldTable[] = {
     "_lp",

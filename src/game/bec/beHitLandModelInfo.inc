@@ -47,7 +47,7 @@ CallbackArray *beHitLandModelInfo::arkRegisterInternal()
 
 void beHitLandModelInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_switchgraph", "_checkSwitch", "_nameList", "_kind" };
     static igMetaField **enumStorage[] = { &k_switchgraph, &k_checkSwitch, &k_nameList, &k_kind };
     static int offsets[] = { 32, 36, 28, 40 };

@@ -89,7 +89,7 @@ CallbackArray *igCopyRenderDestinationAttr::arkRegisterInternal()
 
 void igCopyRenderDestinationAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igEnumMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igIntMetaField_Create, igIntMetaField_Create, igIntMetaField_Create, igIntMetaField_Create, igIntMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_copyType", "_pRDAttr", "_pImage", "_pTextureAttr", "_sourceX", "_sourceY", "_destinationX", "_destinationY", "_sizeW", "_sizeH" };
     static igMetaField **enumStorage[] = { &k_copyType, &k_pRDAttr, &k_pImage, &k_pTextureAttr, &k_sourceX, &k_sourceY, &k_destinationX, &k_destinationY, &k_sizeW, &k_sizeH };
     static int offsets[] = { 12, 16, 20, 24, 28, 32, 36, 40, 44, 48 };

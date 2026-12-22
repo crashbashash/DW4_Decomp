@@ -45,7 +45,7 @@ CallbackArray *igAnimationSystem::arkRegisterInternal()
 
 void igAnimationSystem::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_animHierarchy" };
     static igMetaField **enumStorage[] = { &k_animHierarchy };
     static int offsets[] = { 12 };

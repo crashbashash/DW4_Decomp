@@ -7,18 +7,18 @@ functions are at `3f5410..3f6348` in [beNDMWWindow.cpp](../../src/game/beNDMWWin
 
 ## Text requests
 
-`beNDMWWindow_QueueText` (3f5410) addresses one text element of the window's
+`beNDMWWindow::queueText` (3f5410) addresses one text element of the window's
 TEXTCTL receivers by text type and text name, and sends three messages to it through
 the window messenger: ALIGN with the alignment string, TEXTSET with the text, and
 SWITCH with the literal SET. It then interns the type and the name and appends them
 to `_textCloseTypeList`60 and `_textCloseNameList`64, so that
-`beNDMWWindow_ClearQueuedText` can later clear every element the window showed.
+`beNDMWWindow::clearQueuedText` can later clear every element the window showed.
 
-`beNDMWWindow_QueueNumberText` (3f5660) formats an integer with `%d` into a
-16-byte local buffer and forwards it to `beNDMWWindow_QueueText`; the shop
+`beNDMWWindow::queueNumberText` (3f5660) formats an integer with `%d` into a
+16-byte local buffer and forwards it to `beNDMWWindow::queueText`; the shop
 controller uses it for record counts.
 
-`beNDMWWindow_QueueObjectText` (3f56d0) is the same three-message sequence, but
+`beNDMWWindow::queueObjectText` (3f56d0) is the same three-message sequence, but
 TEXTSET carries an object reference (appended with `beMessenger_AppendObject`)
 instead of a string. The list controller passes the first device of a player's
 record folder. It records the type and name in the same close lists.
@@ -109,28 +109,28 @@ Byte 96 is vtable slot 22, which the source calls `Setup`. The rest of
 `src/game/beNDMWWindowTitle.cpp` is the slot-22 setup of the five status titles:
 
 - `beNDMWStatusTitle00`: the `i_stback` back plate and the `i_bgclear` background clear.
-- `beNDMWStatusTitle01`: `beNDMWStatusTitle01_ShowDigimonFace` plays and empties the window's queued
+- `beNDMWStatusTitle01`: `beNDMWStatusTitle01::showDigimonFace` plays and empties the window's queued
   model closes, sends SUBWND UPDATE and GAMERAM GETPLAYER for the window's player, reads that
   player's DIGIMONNO and presents `i_stdigiface` at (-410, 240) opening on that Digimon's
   `SQ_<digimon>OPEN` sequence (0 agumon, 1 vmon, 2 girumon, 3 dorumon, then weregaru, hekabut,
   wargrey, angelr, beelzeb, alpha, bwargrey, impdrafm, impdrapm, metalgaru, dukecrim, susanoo for
   4..15; any other value falls back to agumon).
-  `beNDMWStatusTitle01_ShowStatusLayout` adds the `i_stbase` plate and switches every STWINFONT06
+  `beNDMWStatusTitle01::showStatusLayout` adds the `i_stbase` plate and switches every STWINFONT06
   font of `g_statusLayoutFontNames` and STWINFONT04 font001 to DISPON;
-  `beNDMWStatusTitle01_ShowShopLayout` adds `j_shbase` and switches the same fonts
+  `beNDMWStatusTitle01::showShopLayout` adds `j_shbase` and switches the same fonts
   (`g_shopLayoutFontNames`) to DISPOFF.
 - `beNDMWStatusTitle02`: the `i_messwn` message plate.
 - `beNDMWStatusTitle03`: the `i_staccount` plate; queues STWINFONT34 font000..font002 for closing
   and runs `txt_status.lua` call 0, which fills them with the button guide: in every USA stage text
   pack the `mswkPRG0000`..`mswkPRG0002` strings the script indexes are "≡∇ Select", "≪ Confirm" and
-  "≫ Cancel" (glyph codes for the pad icons). `beNDMWStatusTitle03_SetCancelPromptEnabled` colours
+  "≫ Cancel" (glyph codes for the pad icons). `beNDMWStatusTitle03::setCancelPromptEnabled` colours
   the Cancel prompt (font002) DEFAULTCOLOR or CANCELCOLOR (greyed).
 - `beNDMWStatusTitle04`: the `i_sttitle` title plate; queues STWINFONT12 font000 and runs
   `txt_status.lua` with the window's `_entCode` as the call number.
 
 Open questions:
 
-- The two close-list clears in `beNDMWStatusTitle01_ShowDigimonFace` open-code the string-pool
+- The two close-list clears in `beNDMWStatusTitle01::showDigimonFace` open-code the string-pool
   creation: the inline helper the rest of the unit uses swaps s0/s1 there. The original is probably
   an inline list-clear or assignment operator not yet recovered.
 - The Digimon behind each DIGIMONNO is read from its sequence name only.

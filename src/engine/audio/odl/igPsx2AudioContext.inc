@@ -53,7 +53,7 @@ CallbackArray *igPsx2AudioContext::arkRegisterInternal()
 
 void igPsx2AudioContext::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igUnsignedIntMetaField_Create, igRawRefMetaField_Create, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create, igMemoryRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_connection", "_streamingThread", "_window", "_sdInitValue", "_callBackForSetSourceDataASync", "_maxWavCount", "_maxVagCount", "_batchMemory", "_batchOffset", "_lastRequestID" };
     static igMetaField **enumStorage[] = { &k_connection, &k_streamingThread, &k_window, &k_sdInitValue, &k_callBackForSetSourceDataASync, &k_maxWavCount, &k_maxVagCount, &k_batchMemory, &k_batchOffset, &k_lastRequestID };
     static int offsets[] = { 12, 16, 20, 24, 28, 32, 36, 40, 44, 48 };

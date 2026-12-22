@@ -80,7 +80,7 @@ void igItemDataBaseField::initDefaults()
 
 void igItemDataBaseField::arkRegisterCompoundFields(igMetaFieldList *fieldList) {
     {
-        igObjectRefMetaField *field = (igObjectRefMetaField *)igObjectRefMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igObjectRefMetaField *field = (igObjectRefMetaField *)Gap::Core::igObjectRefMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("_interfacedMeta");
             ((Gap::Core::igMetaField *)field)->setFieldName((void **)&name.p);
@@ -92,7 +92,7 @@ void igItemDataBaseField::arkRegisterCompoundFields(igMetaFieldList *fieldList) 
         ((::igObject *)field)->release();
     }
     {
-        igObjectRefMetaField *field = (igObjectRefMetaField *)igObjectRefMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igObjectRefMetaField *field = (igObjectRefMetaField *)Gap::Core::igObjectRefMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("_itemList");
             ((Gap::Core::igMetaField *)field)->setFieldName((void **)&name.p);
@@ -105,7 +105,7 @@ void igItemDataBaseField::arkRegisterCompoundFields(igMetaFieldList *fieldList) 
         ((::igObject *)field)->release();
     }
     {
-        igObjectRefMetaField *field = (igObjectRefMetaField *)igObjectRefMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igObjectRefMetaField *field = (igObjectRefMetaField *)Gap::Core::igObjectRefMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("_itemName");
             ((Gap::Core::igMetaField *)field)->setFieldName((void **)&name.p);

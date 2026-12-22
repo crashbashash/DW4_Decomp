@@ -44,7 +44,7 @@ CallbackArray *igPsx2Semaphore::arkRegisterInternal()
 
 void igPsx2Semaphore::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_semaID", "_initCount", "_maxCount" };
     static igMetaField **enumStorage[] = { &k_semaID, &k_initCount, &k_maxCount };
     static int offsets[] = { 12, 16, 20 };

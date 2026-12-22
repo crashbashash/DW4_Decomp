@@ -99,7 +99,7 @@ void igTrackedElementMetaField::initDefaults()
 void igTrackedElementMetaField::arkRegisterCompoundFields(igMetaFieldList *fieldList)
 {
     {
-        igMetaField *field = (igMetaField *)igEnumMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igMetaField *field = (igMetaField *)Gap::Core::igEnumMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("which");
             field->setFieldName((void **)&name.p);

@@ -4,17 +4,19 @@ namespace Core {
 igMetaObject *igEnumArrayMetaField::_Meta;
 igEnumArrayMetaField *igEnumArrayMetaField::_MetaField;
 igMetaField *igEnumArrayMetaField::k_num;
-}
-}
-int g_sectionOverrideModeMetaEnum;
 
-igMetaField *igEnumArrayMetaField_Create(igMemoryPoolView *pool) {
-    Gap::Core::igEnumArrayMetaField::arkRegister();
-    return (igMetaField *)igMetaObject_CreateInstance(Gap::Core::igEnumArrayMetaField::getClassMeta(), pool);
+igMetaEnum *igDriverDatabase::SECTION_OVERRIDE_MODE_Meta;
+}
 }
 
 namespace Gap {
 namespace Core {
+
+igEnumArrayMetaField *igEnumArrayMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igEnumArrayMetaField *)igMetaObject_CreateInstance(_Meta, pool);
+}
 
 igMetaObject *igEnumArrayMetaField::getClassTypeSafe()
 {
@@ -56,7 +58,7 @@ CallbackArray *igEnumArrayMetaField::arkRegisterInternal()
 
 void igEnumArrayMetaField::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_num" };
     static igMetaField **enumStorage[] = { &k_num };
     static int offsets[] = { 56 };

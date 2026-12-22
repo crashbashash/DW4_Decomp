@@ -74,7 +74,7 @@ CallbackArray *igController::arkRegisterInternal()
 
 void igController::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_buttonMap", "_isMapped" };
     static igMetaField **enumStorage[] = { &k_buttonMap, &k_isMapped };
     static int offsets[] = { 8, 12 };

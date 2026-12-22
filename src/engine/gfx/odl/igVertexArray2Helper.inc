@@ -50,7 +50,7 @@ CallbackArray *igVertexArray2Helper::arkRegisterInternal()
 
 void igVertexArray2Helper::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_vertexArray" };
     static igMetaField **enumStorage[] = { &k_vertexArray };
     static int offsets[] = { 12 };

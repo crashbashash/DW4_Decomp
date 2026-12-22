@@ -1,164 +1,113 @@
-void igElfFile_GetMetaObjectFunction(void) {
-    igElfFile_GetMetaObject();
-}
+namespace Gap {
+namespace Core {
 
-igMetaObject *g_igElfFile_metaObject;
-igMetaField *g_igElfFile_headerMetaField;
-igMetaField *g_igElfFile_sectionHeaderStringTableSizeMetaField;
-igMetaField *g_igElfFile_sectionHeaderStringTableMetaField;
-igMetaField *g_igElfFile_sectionHeaderCountMetaField;
-igMetaField *g_igElfFile_sectionHeadersMetaField;
-igMetaField *g_igElfFile_symbolStringTableSizeMetaField;
-igMetaField *g_igElfFile_symbolStringTableMetaField;
-igMetaField *g_igElfFile_symbolCountMetaField;
-igMetaField *g_igElfFile_symbolsMetaField;
+igMetaObject *igElfFile::_Meta;
+igMetaField *igElfFile::k_header;
+igMetaField *igElfFile::k_sectionHeaderStringTableSize;
+igMetaField *igElfFile::k_sectionHeaderStringTable;
+igMetaField *igElfFile::k_sectionHeaderCount;
+igMetaField *igElfFile::k_sectionHeaders;
+igMetaField *igElfFile::k_symbolStringTableSize;
+igMetaField *igElfFile::k_symbolStringTable;
+igMetaField *igElfFile::k_symbolCount;
+igMetaField *igElfFile::k_symbols;
 
-void * igElfFile_Create(int pool) {
-    igElfFile_EnsureRegistered();
-    return (void *)(igMetaObject_CreateInstance(g_igElfFile_metaObject, (igMemoryPoolView *)pool));
-}
-
-igMetaObject *igElfFile_GetMetaObject(void)
+igElfFile *igElfFile::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igElfFile_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igElfFile_EnsureRegistered();
-    return g_igElfFile_metaObject;
+    arkRegister();
+    return (igElfFile *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igElfFile_GetVTable(void) {
-    igElfFile elf;
-    int r;
-    int *tv1, *ta1;
-    int tc1;
-    char *q1;
-    igObject *q2;
-    igObject_InitHeader((igObject *)&elf);
-    elf._vtable = (int)&g_igProgramFile_vtable[0];
-    q1 = (char *)&elf._fileName;
-    *(int *)q1 = 0;
-    q2 = (igObject *)&elf._file;
-    *(int *)q2 = 0;
-    elf._vtable = (int)&g_igElfFile_vtable[0];
-    r = *(int *)((char *)&elf + g_objectSystem->vtableProbeOffset);
-    elf._vtable = (int)&g_igProgramFile_vtable[0];
-    if (q2 != 0) {
-        q2 = *(igObject **)q2;
-        igObject::release(q2);
-    }
-    if (q1 != 0) {
-        tv1 = *(int **)q1;
-        if (tv1 != 0) {
-            ta1 = tv1 - 2;
-            tc1 = tv1[-1] - 1;
-            tv1[-1] = tc1;
-            if (tc1 == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)(*ta1), (StringTokenHeader *)ta1);
-            }
-        }
-    }
-    return r;
-}
-
-void igElfFile_EnsureRegistered(void)
+igMetaObject *igElfFile::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igElfFile_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igElfFile_Register(void) {
+void *igElfFile::retrieveVTablePointer()
+{
+    igElfFile temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igElfFile::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igElfFile::arkRegisterInternal()
+{
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igElfFile_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igProgramFile::arkRegisterInternal,
-        (igMetaObjectGetFunction)Gap::Core::igProgramFile::getClassMeta,
-        igElfFile_GetMetaObjectFunction,
+        Gap::Core::igProgramFile::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igElfFile",
-        0x64,
-        igElfFile_GetVTable,
-        igElfFile_InitFields,
+        sizeof(igElfFile),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
         0
     );
 }
 
-static FieldFactory g_igElfFile_ctorTable[] = {
-    (FieldFactory)igStructMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igStructMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igStructMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igStructMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igStructMetaField_Create,
-};
-static const char *g_igElfFile_fieldTable[] = {
-    "_header",
-    "_sectionHeaderStringTableSize",
-    "_sectionHeaderStringTable",
-    "_sectionHeaderCount",
-    "_sectionHeaders",
-    "_symbolStringTableSize",
-    "_symbolStringTable",
-    "_symbolCount",
-    "_symbols",
-};
-static igMetaField **g_igElfFile_fieldDescriptors[] = {
-    &g_igElfFile_headerMetaField,
-    &g_igElfFile_sectionHeaderStringTableSizeMetaField,
-    &g_igElfFile_sectionHeaderStringTableMetaField,
-    &g_igElfFile_sectionHeaderCountMetaField,
-    &g_igElfFile_sectionHeadersMetaField,
-    &g_igElfFile_symbolStringTableSizeMetaField,
-    &g_igElfFile_symbolStringTableMetaField,
-    &g_igElfFile_symbolCountMetaField,
-    &g_igElfFile_symbolsMetaField,
-};
-static int g_igElfFile_fieldOffsets[] = {
-    16,
-    68,
-    72,
-    76,
-    80,
-    84,
-    88,
-    92,
-    96,
-};
+void igElfFile::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool };
+    static const char *names[] = { "_header", "_sectionHeaderStringTableSize", "_sectionHeaderStringTable", "_sectionHeaderCount", "_sectionHeaders", "_symbolStringTableSize", "_symbolStringTable", "_symbolCount", "_symbols" };
+    static igMetaField **enumStorage[] = { &k_header, &k_sectionHeaderStringTableSize, &k_sectionHeaderStringTable, &k_sectionHeaderCount, &k_sectionHeaders, &k_symbolStringTableSize, &k_symbolStringTable, &k_symbolCount, &k_symbols };
+    static int offsets[] = { 16, 68, 72, 76, 80, 84, 88, 92, 96 };
+    _Meta->_persistent = 0;
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
 
-void igElfFile_InitFields(void) {
-    void *headerField;
-    void *sectionHeaderStringTableField;
-    void *sectionHeadersField;
-    void *symbolStringTableField;
-    void *symbolsField;
-    int first;
-    void *meta;
-
-    ((igMetaObject *)g_igElfFile_metaObject)->_persistent = 0;
-    meta = (void *)(g_igElfFile_metaObject);
-    first = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igElfFile_ctorTable, 9);
-    headerField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, first)));
-    ((igMetaField *)headerField)->_size = 0x34;
-    ((igMetaField *)headerField)->_persistent = 0;
-    ((igMetaField *)((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, first + 1)))->_persistent = 0;
-    sectionHeaderStringTableField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, first + 2)));
-    ((igMetaField *)sectionHeaderStringTableField)->_size = 4;
-    ((igMetaField *)sectionHeaderStringTableField)->_persistent = 0;
-    ((igMetaField *)((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, first + 3)))->_persistent = 0;
-    sectionHeadersField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, first + 4)));
-    ((igMetaField *)sectionHeadersField)->_size = 4;
-    ((igMetaField *)sectionHeadersField)->_persistent = 0;
-    ((igMetaField *)((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, first + 5)))->_persistent = 0;
-    symbolStringTableField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, first + 6)));
-    ((igMetaField *)symbolStringTableField)->_size = 4;
-    ((igMetaField *)symbolStringTableField)->_persistent = 0;
-    ((igMetaField *)((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, first + 7)))->_persistent = 0;
-    symbolsField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, first + 8)));
-    ((igMetaField *)symbolsField)->_size = 4;
-    ((igMetaField *)symbolsField)->_persistent = 0;
-    igMetaObject_NameFields((igMetaObject *)meta, g_igElfFile_fieldTable, g_igElfFile_fieldDescriptors, g_igElfFile_fieldOffsets, first);
+    igMetaObject_CreateFields(metaObject, instFuncs, 9);
+    {
+        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_size = 0x34;
+        metaField->_persistent = 0;
+    }
+    {
+        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_persistent = 0;
+    }
+    {
+        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_size = 0x4;
+        metaField->_persistent = 0;
+    }
+    {
+        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_persistent = 0;
+    }
+    {
+        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->_size = 0x4;
+        metaField->_persistent = 0;
+    }
+    {
+        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->_persistent = 0;
+    }
+    {
+        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        metaField->_size = 0x4;
+        metaField->_persistent = 0;
+    }
+    {
+        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
+        metaField->_persistent = 0;
+    }
+    {
+        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
+        metaField->_size = 0x4;
+        metaField->_persistent = 0;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+}
+}
 }
 

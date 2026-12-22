@@ -54,7 +54,7 @@ CallbackArray *beModelCtrlSCEffect::arkRegisterInternal()
 
 void beModelCtrlSCEffect::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igStringMetaField_Create, igStringMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, igBoolMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_geneRamNo", "_modelName", "_seqName", "_offset", "_rotation", "_isSeqDead", "_isPositionLock" };
     static igMetaField **enumStorage[] = { &k_geneRamNo, &k_modelName, &k_seqName, &k_offset, &k_rotation, &k_isSeqDead, &k_isPositionLock };
     static int offsets[] = { 20, 24, 28, 32, 44, 56, 57 };

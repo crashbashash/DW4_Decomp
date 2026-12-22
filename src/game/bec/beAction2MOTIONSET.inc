@@ -44,7 +44,7 @@ CallbackArray *beAction2MOTIONSET::arkRegisterInternal()
 
 void beAction2MOTIONSET::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_hokanMode", "_hokanTime", "_loopMode" };
     static igMetaField **enumStorage[] = { &k_hokanMode, &k_hokanTime, &k_loopMode };
     static int offsets[] = { 12, 16, 20 };

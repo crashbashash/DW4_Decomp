@@ -47,23 +47,23 @@ the mode. The modes are the retail `SubWnd` enumeration (`SubWnd_GetMetaEnum`):
 
 | Mode | Service | Root window |
 | --- | --- | --- |
-| 0 | STATUS | `beNDMWStatusCtrl00_Create` |
-| 1, 3–9 | XDATA, BANK, CNOS, DISK, WPU, APU, CHIP, JUNK | `beNDMWShopCtrl00_Create` |
-| 2 | LABO | `beNDMWShopCtrlDigilabo_Create` |
-| 10 | CARD | `beNDMWShopCtrlA0_Create` |
+| 0 | STATUS | `beNDMWStatusCtrl00::_instantiateFromPool` |
+| 1, 3–9 | XDATA, BANK, CNOS, DISK, WPU, APU, CHIP, JUNK | `beNDMWShopCtrl00::_instantiateFromPool` |
+| 2 | LABO | `beNDMWShopCtrlDigilabo::_instantiateFromPool` |
+| 10 | CARD | `beNDMWShopCtrlA0::_instantiateFromPool` |
 
 STATUS first switches the WN01 and WN00 layers off through **LAYERCTL / DISPOFF / SWITCH**. The
 allocator is the object's own one when `g_useOwnerAllocator` is set, otherwise the default
 selector's.
 
 The new window is held in an `igSmartPointer`; a previous one in the holder is released before it
-is replaced. `beNDMWWindow_BindContext` receives the window, 0, `_insight`, `_whoGenerate` and 0,
+is replaced. `beNDMWWindow::bindContext` receives the window, 0, `_insight`, `_whoGenerate` and 0,
 and the window's `_entCode` takes `_subWndNo`. The manager then retains the new window, releases
 the old root and publishes the new one in `_windowPro`, in that order. Every mode other than
 STATUS stops the BGM and ambient sound (**SOUND / BGMSTOP**, **ENVSTOP**) and plays **RM_NSHOP**.
 Advancing the state increments `_st0` and clears `_st3`, `_st2` and `_st1`.
 
-The window is updated through `beNDMWWindow_UpdateTree` in the same call it was created, and on
+The window is updated through `beNDMWWindow::updateTree` in the same call it was created, and on
 every later call in state 1, until its `_isRun` clears. Any later state goes straight to
 completion. Nothing checks the factory result or the mode for validity.
 

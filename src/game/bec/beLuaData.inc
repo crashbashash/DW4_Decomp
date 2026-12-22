@@ -44,7 +44,7 @@ CallbackArray *beLuaData::arkRegisterInternal()
 
 void beLuaData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_dataObject" };
     static igMetaField **enumStorage[] = { &k_dataObject };
     static int offsets[] = { 12 };

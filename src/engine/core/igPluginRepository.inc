@@ -66,7 +66,7 @@ CallbackArray *igPluginRepository::arkRegisterInternal()
 
 void igPluginRepository::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, igEnumMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_location", "_locationType" };
     static igMetaField **enumStorage[] = { &k_location, &k_locationType };
     static int offsets[] = { 12, 16 };

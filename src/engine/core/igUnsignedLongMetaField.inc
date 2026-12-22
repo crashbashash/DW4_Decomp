@@ -3,28 +3,21 @@ namespace Core {
 
 igMetaObject *igUnsignedLongMetaField::_Meta;
 igUnsignedLongMetaField *igUnsignedLongMetaField::_MetaField;
-}
-}
 
-igMetaField *igUnsignedLongMetaField_Create(igMemoryPoolView *pool) {
-    void **field;
+igUnsignedLongMetaField *igUnsignedLongMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    igUnsignedLongMetaField *field;
 
     if (g_objectSystem->active != 0) {
-        Gap::Core::igUnsignedLongMetaField::arkRegister();
-        field = (void **)(((void **)igMetaObject_CreateInstance((igMetaObject *)Gap::Core::igUnsignedLongMetaField::getClassMeta(), pool)));
+        arkRegister();
+        field = (igUnsignedLongMetaField *)igMetaObject_CreateInstance(_Meta, pool);
     } else {
-        field = (void **)(((void **)Gap::Core::igObject::operator new(0x34, 0, pool)));
-        if (field != 0) {
-            field = (void **)(((void **)igUnsignedLongMetaField_Construct((int **)field, 1)));
-        }
-        ((igObjectDispatchView *)(field))->InitDefaults();
-        ((igObjectDispatchView *)(field))->userConstruct((int)(0));
+        field = new (0, pool) igUnsignedLongMetaField(true);
+        field->initDefaults();
+        field->userConstruct(0);
     }
-    return (igMetaField *)field;
+    return field;
 }
-
-namespace Gap {
-namespace Core {
 
 igObject *igUnsignedLongMetaField::cloneViaMetadata(int copyMode)
 {

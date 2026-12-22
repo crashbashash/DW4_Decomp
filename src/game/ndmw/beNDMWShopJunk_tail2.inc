@@ -1,34 +1,22 @@
-static FieldFactory g_beNDMWShopJunk_ctorTable[] = {
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWShopJunk_fieldTable[] = {
-    "_junkMenu",
-    "_totalGift",
-    "_junkItemList",
-};
-static igMetaField **g_beNDMWShopJunk_fieldHandles[] = {
-    &g_beNDMWShopJunk_junkMenuMetaField,
-    &g_beNDMWShopJunk_totalGiftMetaField,
-    &g_beNDMWShopJunk_junkItemListMetaField,
-};
-static int g_beNDMWShopJunk_fieldOffsets[] = {
-    84,
-    88,
-    92,
-};
+namespace Gap {
+namespace Bec {
 
-void beNDMWShopJunk_InitFields(void) {
-    int base;
-    void *junkItemList;
-    igMetaObject *meta;
+void beNDMWShopJunk::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_junkMenu", "_totalGift", "_junkItemList" };
+    static igMetaField **enumStorage[] = { &k_junkMenu, &k_totalGift, &k_junkItemList };
+    static int offsets[] = { 84, 88, 92 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
 
-    meta = g_beNDMWShopJunk_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWShopJunk_ctorTable, 3);
-    junkItemList = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)junkItemList)->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beNDMWShopJunk_fieldTable, g_beNDMWShopJunk_fieldHandles, g_beNDMWShopJunk_fieldOffsets, base);
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+}
+}
 }
 

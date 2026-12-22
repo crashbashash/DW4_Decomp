@@ -47,7 +47,7 @@ CallbackArray *igPsx2UserUCodeExt::arkRegisterInternal()
 
 void igPsx2UserUCodeExt::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_context", "_currentDListHandle", "_pDLists", "_bCompiling" };
     static igMetaField **enumStorage[] = { &k_context, &k_currentDListHandle, &k_pDLists, &k_bCompiling };
     static int offsets[] = { 20, 24, 28, 32 };

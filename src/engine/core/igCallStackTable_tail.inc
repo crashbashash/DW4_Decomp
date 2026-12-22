@@ -1,327 +1,250 @@
-void igCallStackTable_SetHashCapacity(igCallStackTableView *table, int hashCapacity)
+namespace Gap {
+namespace Core {
+
+void igCallStackTable::setHashCapacity(int capacity)
 {
-    table->_hashCapacity = hashCapacity;
+    _hashCapacity = capacity;
 }
 
-void igCallStackTable_ApplyCapacity(igCallStackTableView *table) {
-    int capacity;
-    igTDataList<unsigned int> *callStacks;
-
-    capacity = table->_capacity;
-    callStacks = table->_callStacks;
-    if (capacity >= callStacks->_count) {
-        ((Gap::Core::igDataList *)callStacks)->setCapacity(capacity, 4);
-    }
-    table->RebuildHashIndex(table->_hashCapacity);
+void igCallStackTable::activate()
+{
+    _callStacks->setCapacity(_capacity);
+    rehash(_hashCapacity);
 }
 
-void igCallStackTable_Clear(igCallStackTableView *table) {
-    igTDataList<unsigned int> *callStacks;
-    igTDataList<unsigned int> *callStacks2;
-    igTDataList<int> *hashIndex;
-    igTDataList<int> *hashIndex2;
-    igTDataList<int> *hashIndex3;
-    callStacks = table->_callStacks;
-    if (!(0 > callStacks->_capacity)) {
-        callStacks->_count = 0;
-    } else {
-        ((Gap::Core::igDataList *)callStacks)->resizeAndSetCount(0, 4);
-    }
-    callStacks2 = table->_callStacks;
-    if (!(0 < callStacks2->_count)) {
-        ((Gap::Core::igDataList *)callStacks2)->setCapacity(0, 4);
-    }
-    hashIndex = table->_hashIndex;
-    if (!(0 > hashIndex->_capacity)) {
-        hashIndex->_count = 0;
-    } else {
-        ((Gap::Core::igDataList *)hashIndex)->resizeAndSetCount(0, 4);
-    }
-    hashIndex2 = table->_hashIndex;
-    if (hashIndex2 != 0) {
-    if (!(0 > hashIndex2->_capacity)) {
-        hashIndex2->_count = 0;
-    } else {
-        ((Gap::Core::igDataList *)hashIndex2)->resizeAndSetCount(0, 4);
-    }
-    hashIndex3 = table->_hashIndex;
-    if (!(0 < hashIndex3->_count)) {
-        ((Gap::Core::igDataList *)hashIndex3)->setCapacity(0, 4);
-    }
+void igCallStackTable::deactivate()
+{
+    _callStacks->setCount(0);
+    _callStacks->setCapacity(0);
+    _hashIndex->setCount(0);
+    if (_hashIndex != 0) {
+        _hashIndex->setCount(0);
+        _hashIndex->setCapacity(0);
     }
 }
 
-void igCallStackTable_RemoveAllCallStacks(igCallStackTableView *table) {
-    igResult discarded;
-
-    discarded = table->TruncateCallStacks(0);
+void igCallStackTable::reset()
+{
+    setCount(0);
 }
 
-int igCallStackTable_GetCallStackCount(igCallStackTableView *table) {
-    igTDataList<unsigned int> *callStacks;
-    unsigned int *p;
-    int n;
-    int i;
-    int cnt;
-
-    callStacks = table->_callStacks;
-    cnt = 0;
-    p = callStacks->_data;
-    n = callStacks->_count;
-    for (i = 0; i < n; i++) {
-        if (*p == 0) {
-            cnt++;
+int igCallStackTable::getCount() const
+{
+    int count = 0;
+    igCallStack address = _callStacks->getArray();
+    int size = _callStacks->getCount();
+    for (int i = 0; i < size; i++) {
+        if (*address == 0) {
+            count++;
         }
-        p++;
+        address++;
     }
-    return cnt;
+    return count;
 }
 
-void igCallStackTable_TruncateCallStacks(igResult *result, igCallStackTableView *table, int count) {
-    igTDataList<unsigned int> *l;
+/* Keeps the first `count` call stacks. */
+igResult igCallStackTable::setCount(int count)
+{
+    igCallStack address = _callStacks->getArray();
+    int size = _callStacks->getCount();
     int i;
-    int cnt;
-    unsigned int *data;
-    int n;
-    int t;
-    l = table->_callStacks;
-    data = l->_data;
-    n = l->_count;
-    cnt = 0;
+    int found = 0;
     if (count == 0) {
-        if (0 <= l->_capacity) { l->_count = 0; } else { ((Gap::Core::igDataList *)l)->resizeAndSetCount(0, 4); }
-        result->v = g_resultSuccess.v;
-        return;
+        _callStacks->setCount(0);
+        return g_resultSuccess;
     }
-    for (i = 0; i < n; i++) {
-        if (data[0] == 0) {
-            cnt = cnt + 1;
-            if (cnt == count) {
-                t = i + 1;
-                if (t >= 0) {
-                    if (t <= l->_capacity) { l->_count = t; } else { ((Gap::Core::igDataList *)l)->resizeAndSetCount(t, 4); }
-                }
-                result->v = g_resultSuccess.v;
-                return;
+    for (i = 0; i < size; i++) {
+        if (*address == 0) {
+            found++;
+            if (found == count) {
+                _callStacks->setCount(i + 1);
+                return g_resultSuccess;
             }
         }
     }
-    result->v = g_resultFailure.v;
+    return g_resultFailure;
 }
 
-unsigned int *igCallStackTable_GetCallStack(igCallStackTableView *table, int offset) {
-unsigned int *r; if (offset < 0 || offset >= table->_callStacks->_count || table->_callStacks->_data == 0) { r = 0; } else { r = table->_callStacks->_data + offset; if (offset > 0 && r[-1] != 0) r = 0; } return r;
+/* The call stack at `offset`, null when none starts there. */
+igCallStack igCallStackTable::get(int offset) const
+{
+    if (offset < 0 || offset >= _callStacks->getCount() || _callStacks->getArray() == 0) {
+        return 0;
+    }
+    igCallStack callStack = _callStacks->getArray() + offset;
+    if (offset > 0 && callStack[-1] != 0) {
+        return 0;
+    }
+    return callStack;
+}
+}
 }
 
-/* Grows the packed call stacks to twice their capacity once n words no longer fit. */
-static inline void reserveCallStackWords(const igTDataList<unsigned int> *words, int n) {
-    int grown = words->_capacity * 2;
-    if (words->_capacity < n) {
-        if (!(grown < words->_count)) {
-            ((Gap::Core::igDataList *)words)->setCapacity(grown, 4);
-        }
+static inline int getCallStackLength(Gap::Core::igCallStack callStack)
+{
+    int length = 0;
+    while (*callStack++ != 0) {
+        length++;
     }
+    return length;
 }
-/* Number of return addresses before the terminating zero. */
-static inline int callStackDepth(const int *stack) {
-    int depth = 0;
-    while (*stack++ != 0) {
-        depth++;
+
+namespace Gap {
+namespace Core {
+
+/* The offset the call stack is stored at. */
+int igCallStackTable::append(igCallStack callStack)
+{
+    int length = getCallStackLength(callStack) + 1;
+    int offset = _callStacks->getCount();
+    if (length + offset > _callStacks->getCapacity()) {
+        _callStacks->setCapacity(_callStacks->getCapacity() * 2);
     }
-    return depth;
-}
-/* Appends a zero-terminated call stack to the word list and returns its word offset. */
-extern "C" int Gap__Core__igCallStackTable__addCallStack(igCallStackTableView *self, int *stack) {
-    int length;
-    int offset;
-    length = callStackDepth(stack) + 1;
-    reserveCallStackWords(self->_callStacks, length + (offset = self->_callStacks->_count));
-    List_AppendWords((igDataList *)self->_callStacks, length, stack);
-    if (self->_hashIndex != 0 && self->_hashIndex->_count != 0) {
-        self->InsertHashEntry(self->_callStacks->_data + offset, offset);
+    _callStacks->append(length, callStack);
+    if (_hashIndex != 0 && _hashIndex->getCount() != 0) {
+        addHashCallStack(_callStacks->getArray() + offset, offset);
     }
     return offset;
 }
 
-/* Returns the word offset of the call stack, which it adds when the table does not hold it yet. */
-int igCallStackTable_InsertCallStack(igCallStackTableView *table, int *stack) {
-    int offset = table->FindCallStack((unsigned int *)stack);
+int igCallStackTable::appendUnique(igCallStack callStack)
+{
+    int offset = find(callStack);
     if (offset != -1) {
         return offset;
     }
-    return table->AddCallStack(stack);
+    return append(callStack);
+}
+}
 }
 
-static inline int callStackDepth(const unsigned int *stack) {
-    int depth = 0;
-    while (*stack++ != 0) {
-        depth++;
+/* 0 when the call stacks are alike, 1 when the first has the lower address where they part, -1 when it has the higher. */
+static inline int compareCallStacks(Gap::Core::igCallStack callStack1, Gap::Core::igCallStack callStack2)
+{
+    while (*callStack1 && *callStack2 && *callStack1 == *callStack2) {
+        callStack1++;
+        callStack2++;
     }
-    return depth;
-}
-/* strcmp over zero-terminated return-address arrays. */
-static inline int compareCallStacks(const unsigned int *a, const unsigned int *b) {
-    while (*a && *b && *a == *b) {
-        a++;
-        b++;
-    }
-    if (*a < *b) {
+    if (*callStack1 < *callStack2) {
         return 1;
     }
-    if (*b < *a) {
+    if (*callStack1 > *callStack2) {
         return -1;
     }
     return 0;
 }
-/* Returns the word offset of an identical stored call stack, or -1. */
-extern "C" int Gap__Core__igCallStackTable__findCallStack(igCallStackTableView *self, unsigned int *stack) {
-    igTDataList<int> *index;
-    int slot;
-    int offset;
-    int n;
-    int tries;
-    unsigned int *s;
-    unsigned int *end;
 
-    index = self->_hashIndex;
-    if (index != 0 && index->_count != 0) {
-        slot = self->HashCallStack(stack);
-        tries = 0;
-        n = self->_hashIndex->_count;
+namespace Gap {
+namespace Core {
+
+/* The offset of the call stack, -1 when the table does not hold it. */
+int igCallStackTable::find(igCallStack callStack) const
+{
+    if (_hashIndex != 0 && _hashIndex->getCount() != 0) {
+        int index = hash(callStack);
+        int offset;
+        int size = _hashIndex->getCount();
+        int tries = 0;
         for (;;) {
-            offset = self->_hashIndex->_data[slot];
+            offset = _hashIndex->get(index);
             if (offset == -1) {
                 return -1;
             }
-            if (compareCallStacks(self->_callStacks->_data + offset, stack) == 0) {
+            if (compareCallStacks(_callStacks->getArray() + offset, callStack) == 0) {
                 return offset;
             }
-            slot += 1;
-            if (slot >= n) {
-                slot = 0;
+            index++;
+            if (index >= size) {
+                index = 0;
             }
-            tries += 1;
-            if (tries >= n) {
+            tries++;
+            if (tries >= size) {
                 return -1;
             }
         }
     }
-    s = self->_callStacks->_data;
-    end = self->_callStacks->_data + self->_callStacks->_count;
-    while (s < end) {
-        if (compareCallStacks(stack, s) == 0) {
-            return s - self->_callStacks->_data;
+    igCallStack entry = _callStacks->getArray();
+    igCallStack end = entry + _callStacks->getCount();
+    while (entry < end) {
+        if (compareCallStacks(callStack, entry) == 0) {
+            return entry - _callStacks->getArray();
         }
-        s += callStackDepth(s) + 1;
+        entry += getCallStackLength(entry) + 1;
     }
     return -1;
 }
 
-unsigned int igCallStackTable_HashCallStack(igCallStackTableView *self, unsigned int *stack) {
-    igTDataList<int> *t = self->_hashIndex;
+/* The sum of the addresses, by the number of buckets. */
+int igCallStackTable::hash(igCallStack callStack) const
+{
     unsigned int sum = 0;
-    unsigned int n;
-    unsigned int v;
-    unsigned int r;
-    if (t != 0) { n = t->_count; } else { n = 0; }
-    if (stack != 0 && t != 0) {
-        r = 0;
-        if (n != 0) {
-            v = *stack;
-            while (v != 0) { sum += v; stack++; v = *stack; }
-            r = sum % n;
-        }
+    unsigned int size;
+    if (_hashIndex != 0) {
+        size = _hashIndex->getCount();
     } else {
-        r = 0;
+        size = 0;
     }
-    return r;
+    if (callStack != 0 && _hashIndex != 0 && size != 0) {
+        while (*callStack != 0) {
+            sum += *callStack;
+            callStack++;
+        }
+        return sum % size;
+    }
+    return 0;
 }
 
-int igCallStackTable_InsertHashEntry(igCallStackTableView *self, unsigned int *stack, int offset) {
+bool igCallStackTable::addHashCallStack(igCallStack callStack, int callStackOffset)
+{
     int tries = 0;
-    int n = self->_hashIndex->_count;
-    int half = n / 2;
-    int h;
-    igTDataList<int> *index;
-    if (n != 0) {
-        h = self->HashCallStack(stack);
-        index = self->_hashIndex;
-        do {
-            if (index->_data[h] == -1) {
-                igIntList_SetChecked((igIntList *)index, h, offset);
-                goto ok;
+    int size = _hashIndex->getCount();
+    int maxTries = size / 2;
+    if (size != 0) {
+        int index = hash(callStack);
+        igIntListNoClean *hashIndex = _hashIndex;
+        for (;;) {
+            if (hashIndex->get(index) == -1) {
+                hashIndex->set(index, callStackOffset);
+                break;
             }
-            h++;
-            if (h >= n) {
-                h = 0;
+            index++;
+            if (index >= size) {
+                index = 0;
             }
             tries++;
-        } while (tries < half);
-        self->RebuildHashIndex(n * 2);
-        return 0;
+            if (tries >= maxTries) {
+                rehash(size * 2);
+                return false;
+            }
+        }
     }
-ok:
-    return 1;
+    return true;
 }
 
-int g_igCallStackTable_emptyHashSlot[] = { -1 };
-
-void igCallStackTable_RebuildHashIndex(igCallStackTableView *self, int hashCapacity)
+/* Gives the hash index `size` buckets and enters every call stack; a size of 0 drops the index. */
+void igCallStackTable::rehash(int size)
 {
-    igObject *r;
-    int cnt;
-    igTDataList<int> *l;
-    unsigned *cursor;
-    unsigned *data;
-    int length;
-    igTDataList<int> *hashIndex;
-    unsigned *stacks;
-    int i;
-    unsigned *stacksEnd;
-    unsigned *stack;
-    int allocator;
-
-    igCallStackTable_SetHashCapacity(self, hashCapacity);
-    if (hashCapacity != 0) {
-        if (self->_hashIndex == 0) {
-            allocator = ((int)((Gap::Core::igObject *)self)->getMemoryPool());
-            r = (igObject *)self->_hashIndex;
-            if (r != 0) {
-                ((igRefCountWord *)&r->_refCount)->word = ((igRefCountWord *)&r->_refCount)->word - 1;
-                if (((igRefCountWord *)&r->_refCount)->bits.count == 0) igObject_Destroy(r);
+    setHashCapacity(size);
+    if (size != 0) {
+        if (_hashIndex == 0) {
+            _hashIndex = igIntListNoClean::_instantiateRefFromPool(getMemoryPool());
+        }
+        _hashIndex->setCapacity(size);
+        _hashIndex->setCount(size);
+        _hashIndex->setAll(-1);
+        igCallStack start = _callStacks->getArray();
+        igCallStack end = start + _callStacks->getCount();
+        igCallStack callStack = start;
+        while (callStack < end) {
+            if (!addHashCallStack(callStack, callStack - start)) {
+                return;
             }
-            self->_hashIndex = (igTDataList<int> *)igIntListNoClean_Create(allocator);
+            callStack += getCallStackLength(callStack) + 1;
         }
-        l = self->_hashIndex;
-        if (hashCapacity >= l->_count) ((Gap::Core::igDataList *)l)->setCapacity(hashCapacity, 4);
-        l = self->_hashIndex;
-        if (hashCapacity >= 0) {
-            if (hashCapacity <= l->_capacity) l->_count = hashCapacity;
-            else ((Gap::Core::igDataList *)l)->resizeAndSetCount(hashCapacity, 4);
-        }
-        hashIndex = self->_hashIndex;
-        cnt = hashIndex->_count;
-        data = (unsigned *)hashIndex->_data;
-        for (i = 0; i < cnt; i++) data[i] = *(unsigned *)g_igCallStackTable_emptyHashSlot;
-        stacks = self->_callStacks->_data;
-        stack = stacks;
-        stacksEnd = stacks + self->_callStacks->_count;
-        while (stack < stacksEnd) {
-            if (!self->InsertHashEntry(stack, stack - stacks)) return;
-            cursor = stack;
-            length = 0;
-            while (*cursor++ != 0) length++;
-            stack += length + 1;
-        }
-    } else {
-        r = (igObject *)self->_hashIndex;
-        if (r != 0) {
-            if (r != 0) {
-                ((igRefCountWord *)&r->_refCount)->word = ((igRefCountWord *)&r->_refCount)->word - 1;
-                if (((igRefCountWord *)&r->_refCount)->bits.count == 0) igObject_Destroy(r);
-            }
-            self->_hashIndex = 0;
-        }
+    } else if (_hashIndex != 0) {
+        _hashIndex = 0;
     }
+}
+}
 }
 

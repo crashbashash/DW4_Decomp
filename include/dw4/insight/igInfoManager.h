@@ -2,8 +2,6 @@
 #define DW4_IGINFOMANAGER_H
 
 struct igInfoManager;
-struct igMetaObject;
-struct CallbackArray;
 
 #ifdef __cplusplus
 extern "C" {

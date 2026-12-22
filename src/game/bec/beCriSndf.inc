@@ -57,7 +57,7 @@ CallbackArray *beCriSndf::arkRegisterInternal()
 
 void beCriSndf::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_req", "_seq", "_isPlaying" };
     static igMetaField **enumStorage[] = { &k_req, &k_seq, &k_isPlaying };
     static int offsets[] = { 8, 16, 24 };

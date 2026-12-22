@@ -34,7 +34,7 @@ CallbackArray *igRefMetaField::arkRegisterInternal()
 
 void igRefMetaField::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_construct", "_destruct" };
     static igMetaField **enumStorage[] = { &k_construct, &k_destruct };
     static int offsets[] = { 52, 53 };

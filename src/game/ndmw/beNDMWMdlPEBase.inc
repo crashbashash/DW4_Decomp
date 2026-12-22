@@ -1,37 +1,37 @@
-igMetaObject *g_beNDMWMdlPEBase_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beNDMWMdlPEBase_ResolveMetaObject(void) {
-    igMetaObject *g = g_beNDMWMdlPEBase_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWMdlPEBase_EnsureRegistered();
-    }
-    return g_beNDMWMdlPEBase_metaObject;
-}
+igMetaObject *beNDMWMdlPEBase::_Meta;
 
-void beNDMWMdlPEBase_EnsureRegistered(void)
+igMetaObject *beNDMWMdlPEBase::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beNDMWMdlPEBase_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beNDMWMdlPEBase_Register(void) {
+void beNDMWMdlPEBase::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWMdlPEBase::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_beNDMWMdlPEBase_metaObject,
-        beModelCtrl_Register,
-        beModelCtrl_GetPublishedMetaObject,
-        beNDMWMdlPEBase_GetMetaObject,
+        true,
+        &_Meta,
+        Gap::Bec::beModelCtrl::arkRegisterInternal,
+        Gap::Bec::beModelCtrl::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWMdlPEBase",
-        0x2c, /* instance size */
+        sizeof(beNDMWMdlPEBase),
         0,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beNDMWMdlPEBase_GetMetaObject(void)
-{
-    beNDMWMdlPEBase_ResolveMetaObject();
+}
 }
 

@@ -29,7 +29,7 @@ void igIndexArray::arkRegister()
 
 CallbackArray *igIndexArray::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igMemoryPool_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igMemoryPool::arkRegister, 0 };
 
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -49,7 +49,7 @@ CallbackArray *igIndexArray::arkRegisterInternal()
 
 void igIndexArray::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create, igUnsignedIntMetaField_Create, igEnumMetaField_Create, igUnsignedIntMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_indexData", "_numIndices", "_dataSize", "_usageFlags", "_memPool" };
     static igMetaField **enumStorage[] = { &k_indexData, &k_numIndices, &k_dataSize, &k_usageFlags, &k_memPool };
     static int offsets[] = { 12, 16, 20, 24, 8 };
@@ -71,7 +71,7 @@ void igIndexArray::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)igMemoryPool_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igMemoryPool::getClassTypeLazy();
         metaField->_resetMethod = 3;
         metaField->_persistent = 0;
         metaField->_deepCopyMethod = 1;

@@ -171,6 +171,16 @@ class Tracer(unittest.TestCase):
         self.assertTrue(odl.is_global(call["args"][1], 0x58c208))      # set in the delay slot
         self.assertEqual(call["stack"][0], ("k", 0x44c7f0))
 
+    def test_a_negative_constant_zero_extended_to_64_bits(self):
+        events = odl.trace(mips([
+            "002ce4b4: li v0,-1",
+            "002ce4b8: jal 0x30ec10",
+            "002ce4bc: pcpyld a1,zero,v0",
+            "002ce4c0: jr ra",
+            "002ce4c4: nop",
+        ]), FakeImage())
+        self.assertEqual(events[0]["args"][1], ("ull", 0xffffffff))
+
     def test_a_constant_built_with_a_64_bit_shift(self):
         events = odl.trace(mips([
             "00100000: li v0,0xee6b",
@@ -334,7 +344,7 @@ class RetailRoles(unittest.TestCase):
             "metaObject->_metaFields;\n"
             "        int metaIndex = metaFields->find("
             "(igObject *)igMetaObject_FindFieldByName(metaObject, \"_resetMethod\"));\n"
-            "        igEnumMetaField *metaField = (igEnumMetaField *)igEnumMetaField_Create(", text)
+            "        igEnumMetaField *metaField = (igEnumMetaField *)Gap::Core::igEnumMetaField::_instantiateFromPool(", text)
         self.assertIn("        metaField->setBasicProperties(\"_resetMethod\", &k_resetMethod, 36, metaObject);\n",
                       text)
         self.assertIn("        metaField->_externalEnumStorage = (int)&k_resetMethod;\n"

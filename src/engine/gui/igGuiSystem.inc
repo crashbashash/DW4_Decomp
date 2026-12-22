@@ -1,11 +1,11 @@
 namespace Gap {
 namespace Gui {
 
-int igMousePosObserver::hitFunction(igTraversal *traversal, igNode *node, igHit *hit)
+Gap::Sg::IG_TRAVERSAL_RETURN igMousePosObserver::hitFunction(igTraversal *traversal, igNode *node, igHit *hit)
 {
     if (g_activeMousePosObserver)
         g_activeMousePosObserver->hit(hit);
-    return 0;
+    return Gap::Sg::IG_TRAVERSAL_CONTINUE;
 }
 
 void igGuiSystemModel::resetFields(int persistent)

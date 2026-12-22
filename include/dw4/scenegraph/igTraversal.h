@@ -1,32 +1,34 @@
 #ifndef DW4_IGTRAVERSAL_H
 #define DW4_IGTRAVERSAL_H
 
-struct igMetaObject;
-struct igNode;
-struct igTraversal;
-struct igObject;
-struct igTraversalFunctionList;
-
-/* What a traversal calls for an object of one class: an igTraversalFunctionList holds one per class. */
-typedef int igTraversalFunction(struct igTraversal *traversal, struct igObject *object);
-typedef igTraversalFunction *igTraversalFunctionPtr;
-
-/* What a traversal calls to select a node: 0 traverses it, 1 ignores it, 2 passes through to its children (the
- * kit's IG_SELECT_NODE_TRAVERSE, IG_SELECT_NODE_IGNORE, IG_SELECT_NODE_PASS_THROUGH). */
-typedef int igTravNodeSelectFunction(struct igTraversal *traversal, struct igNode *node);
+#include "dw4/scenegraph/igSg.h"
 
 #ifdef __cplusplus
 namespace Gap {
+namespace Core {
+class igObject;
+}
 namespace Sg {
+using Gap::Core::igObject;
 class igTraversal;
 class igNode;
+
+/* The functions of a plain traversal for a node and for a group (alchemy-kit_202309 igSg/igTraversal.h). */
+IG_TRAVERSAL_RETURN igTraverseNode(igTraversal *traversal, igObject *object);
+IG_TRAVERSAL_RETURN igTraverseGroup(igTraversal *traversal, igObject *object);
 }
 }
+/* What a traversal calls for an object of one class: an igTraversalFunctionList holds one per class. */
+typedef Gap::Sg::IG_TRAVERSAL_RETURN igTraversalFunction(Gap::Sg::igTraversal *traversal, Gap::Core::igObject *object);
+typedef igTraversalFunction *igTraversalFunctionPtr;
+
+/* What a traversal calls to select a node. */
+typedef Gap::Sg::IG_TRAVERSAL_SELECT_NODE_RETURN igTravNodeSelectFunction(Gap::Sg::igTraversal *traversal, Gap::Sg::igNode *node);
+
 struct igHit;
 /* What an intersection traversal calls for each hit; a result other than 0 ends the test. */
-typedef int igHitFunction(Gap::Sg::igTraversal *traversal, Gap::Sg::igNode *node, igHit *hit);
+typedef Gap::Sg::IG_TRAVERSAL_RETURN igHitFunction(Gap::Sg::igTraversal *traversal, Gap::Sg::igNode *node, igHit *hit);
 
-extern "C" int igTraversal_TraverseChildren(Gap::Sg::igTraversal *traversal, Gap::Sg::igNode *node);
 #endif
 
 #endif

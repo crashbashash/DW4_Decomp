@@ -66,7 +66,7 @@ CallbackArray *beMessengerArgData::arkRegisterInternal()
 
 void beMessengerArgData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igStringMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_isRunCheck", "_debugString", "_boolList", "_intList", "_floatList", "_longList", "_vec3fList", "_matrix44fList", "_objectList", "_stringList" };
     static igMetaField **enumStorage[] = { &k_isRunCheck, &k_debugString, &k_boolList, &k_intList, &k_floatList, &k_longList, &k_vec3fList, &k_matrix44fList, &k_objectList, &k_stringList };
     static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36, 40, 44 };

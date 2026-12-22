@@ -56,7 +56,7 @@ CallbackArray *igFieldSynchronizer::arkRegisterInternal()
 
 void igFieldSynchronizer::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_views" };
     static igMetaField **enumStorage[] = { &k_views };
     static int offsets[] = { 8 };

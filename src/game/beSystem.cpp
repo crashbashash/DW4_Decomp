@@ -2,7 +2,6 @@
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/core/StringPool.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
 #include "dw4/support/softfloat.h"
@@ -226,13 +225,13 @@ void beSystem::update()
         self->_isFirstTime = 0;
     }
 }
-}
-}
 
 /* Active and past its first frame: the gate every manager checks before updating. */
-unsigned char beSystem_IsRunning(beSystem *self)
+unsigned char beSystem::isRunning()
 {
-    return (self->_isActive & !self->_isFirstTime) != 0;
+    return (_isActive & !_isFirstTime) != 0;
+}
+}
 }
 
 igMetaObject *beSystem_GetMetaObject_Virtual(void)

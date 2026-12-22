@@ -50,7 +50,7 @@ CallbackArray *igFieldChangeView::arkRegisterInternal()
 
 void igFieldChangeView::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_synchronizer", "_field" };
     static igMetaField **enumStorage[] = { &k_synchronizer, &k_field };
     static int offsets[] = { 12, 16 };

@@ -18,7 +18,6 @@
 #include "dw4/game/beMessenger.h"
 #include "dw4/game/ndmw/beNDMWGameRam.h"
 #include "dw4/game/ndmw/beNDMWMdlPEBaseInfoWork.h"
-#include "dw4/insight/igInsightCore.h"
 #include <string.h>
 
 
@@ -87,16 +86,13 @@ extern "C" Gap::Bec::beDataBase *beNDMWItemBase_RequestDataBase(beNDMWItemBase *
 extern "C" void beNDMWItemRevisionBase_RollRevision(beNDMWItemRevisionBase *self, beNDMWStatus *status, unsigned int level);
 extern "C" void beNDMWItemRevisionPocketBase_RollPocket(beNDMWItemRevisionPocketBase *self, beNDMWStatus *status, int level);
 
-#pragma push
-#pragma readonly_strings on
-
 /* Send "DATABASE <name>" / "GETDATABASE" to the status messenger and return the database object it
  * answers with. */
 Gap::Bec::beDataBase *beNDMWItemBase_RequestDataBase(beNDMWItemBase *self, beNDMWStatus *status,
                                            const char *name) {
     beMessenger *messenger = (beMessenger *)status->_messenger;
-    beMessenger_SendNamed((::beMessenger *)messenger, "DATABASE", name, 0, "GETDATABASE");
-    return (Gap::Bec::beDataBase *)(beDataBase *)beMessenger_GetObject((::beMessenger *)messenger, 0);
+    ((Gap::Bec::beMessenger *)messenger)->sendNamed("DATABASE", name, 0, "GETDATABASE");
+    return (Gap::Bec::beDataBase *)(beDataBase *)((Gap::Bec::beMessenger *)messenger)->getObject(0);
 }
 
 int beNDMWItemBase_GetRecordInt(beNDMWItemBase *self, beNDMWStatus *status, const char *key) {
@@ -459,25 +455,25 @@ int beNDMWItemDisk::use(beNDMWGameRam *gameRam, int playerNo) {
     switch (recNo) {
     case 6: {
         beMessenger *messenger = (beMessenger *)gameRam->_messenger;
-        beMessenger_SendNamed((::beMessenger *)messenger, "PLAYER", 0, playerNo, "GETPEBASEWORK");
-        void *model = beMessenger_GetObject((::beMessenger *)messenger, 0);
-        beNDMWMdlPEBaseInfoWork *work = (beNDMWMdlPEBaseInfoWork *)beMessenger_GetObject((::beMessenger *)messenger, 1);
-        if (beNDMWMdlPEBaseInfoWork_IsPoisoned(work) != 0) {
+        ((beMessenger *)messenger)->sendNamed("PLAYER", 0, playerNo, "GETPEBASEWORK");
+        void *model = ((beMessenger *)messenger)->getObject(0);
+        beNDMWMdlPEBaseInfoWork *work = (beNDMWMdlPEBaseInfoWork *)((beMessenger *)messenger)->getObject(1);
+        if (((Gap::Bec::beNDMWMdlPEBaseInfoWork *)work)->isPoisoned()) {
             int endurance = work->_poisonEndurance;
             if ((8 - endurance) >= (int)(systemRandom(gameRam->_system)->genrand() % 10U)) {
-                beNDMWMdlPEBaseInfoWork_CurePoison(work, (::beBaseInfoRam *)model);
+                ((Gap::Bec::beNDMWMdlPEBaseInfoWork *)work)->curePoison((Gap::Bec::beBaseInfoRam *)model);
             }
         }
         return 0;
     }
     case 7: {
         beMessenger *messenger = (beMessenger *)gameRam->_messenger;
-        beMessenger_SelectGroup((::beMessenger *)messenger, "GAMERAM");
-        beMessenger_AppendString((::beMessenger *)messenger, "P2PKOUKAMAGIC");
-        beMessenger_AppendInt((::beMessenger *)messenger, playerNo);
-        beMessenger_AppendInt((::beMessenger *)messenger, playerNo);
-        beMessenger_AppendInt((::beMessenger *)messenger, -50);
-        beMessenger_DispatchSelected((::beMessenger *)messenger, "FIGHTCALC");
+        ((beMessenger *)messenger)->selectGroup("GAMERAM");
+        ((beMessenger *)messenger)->appendString("P2PKOUKAMAGIC");
+        ((beMessenger *)messenger)->appendInt(playerNo);
+        ((beMessenger *)messenger)->appendInt(playerNo);
+        ((beMessenger *)messenger)->appendInt(-50);
+        ((beMessenger *)messenger)->dispatchSelected("FIGHTCALC");
         return 0;
     }
     case 8: {
@@ -529,20 +525,20 @@ int beNDMWItemInstant::use(beNDMWGameRam *gameRam, int playerNo) {
     int count;
 
     messenger = (beMessenger *)gameRam->_messenger;
-    beMessenger_SelectGroup((::beMessenger *)messenger, "GAMERAM");
-    beMessenger_AppendInt((::beMessenger *)messenger, playerNo);
-    beMessenger_DispatchSelected((::beMessenger *)messenger, "GETPLAYER");
-    player = (int)beMessenger_GetObject((::beMessenger *)messenger, 0);
+    ((beMessenger *)messenger)->selectGroup("GAMERAM");
+    ((beMessenger *)messenger)->appendInt(playerNo);
+    ((beMessenger *)messenger)->dispatchSelected("GETPLAYER");
+    player = (int)((beMessenger *)messenger)->getObject(0);
     up = beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)this, (::beNDMWStatus *)gameRam, "UP");
     recNo = _recNo;
     switch (recNo) {
     case 0: {
-        beMessenger_SendGroup((::beMessenger *)messenger, "GAMERAM", "GETPLAYER1");
-        leader = (int)beMessenger_GetObject((::beMessenger *)messenger, 0);
+        ((beMessenger *)messenger)->sendGroup("GAMERAM", "GETPLAYER1");
+        leader = (int)((beMessenger *)messenger)->getObject(0);
         level = igProperty_GetRecord((::igObject *)leader, "LEVEL")->_data;
         rate = igProperty_GetRecord((::igObject *)leader, "BITRITSU")->_data;
-        beMessenger_SendGroup((::beMessenger *)messenger, "GAMERAM", "GETCOMMON");
-        common = (int)beMessenger_GetObject((::beMessenger *)messenger, 0);
+        ((beMessenger *)messenger)->sendGroup("GAMERAM", "GETCOMMON");
+        common = (int)((beMessenger *)messenger)->getObject(0);
         bits = igProperty_GetRecord((::igObject *)player, "BIT")->_data;
         igProperty_GetRecord((::igObject *)common, "DIFFICULTY");
         if (level < 19) { low = 10; high = 55; }
@@ -595,9 +591,9 @@ int beNDMWItemInstant::use(beNDMWGameRam *gameRam, int playerNo) {
         if (counters->_count != 0 && counter >= 0 && counter < counters->_count) {
             ((int *)counters->_data)[counter] = count;
         }
-        beMessenger_SelectGroup((::beMessenger *)messenger, "GAMERAM");
-        beMessenger_AppendInt((::beMessenger *)messenger, playerNo);
-        beMessenger_DispatchSelected((::beMessenger *)messenger, "RECALCPLAYER");
+        ((beMessenger *)messenger)->selectGroup("GAMERAM");
+        ((beMessenger *)messenger)->appendInt(playerNo);
+        ((beMessenger *)messenger)->dispatchSelected("RECALCPLAYER");
         return 1;
     }
     }
@@ -630,5 +626,3 @@ void beNDMWItemWaza_Set(beNDMWItemWaza *self, int recNo, int baseNo) {
     self->_kindNo = ITEM_KIND_WAZA;
     self->_isEquip = 0;
 }
-
-#pragma pop

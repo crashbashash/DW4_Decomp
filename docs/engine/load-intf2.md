@@ -100,7 +100,7 @@ Links the controllers follow:
 
 The message handler builds the family under the receiving record's data list
 (`beBaseInfoRam._dataList`; the interface's player number is its `_ramNo`),
-addressing each child by name through `igProperty_FindByName`, the same lookup
+addressing each child by name through `igObjectList_SearchByString`, the same lookup
 `beNDMWLoadCtrl2` uses:
 
 | Name | Child |

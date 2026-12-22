@@ -68,7 +68,7 @@ CallbackArray *beDemoManager::arkRegisterInternal()
 
 void beDemoManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_messenger", "_lua", "_buildData", "_activeDataList", "_turningOK", "_disableRemoveAll", "_calledRemoveAll" };
     static igMetaField **enumStorage[] = { &k_messenger, &k_lua, &k_buildData, &k_activeDataList, &k_turningOK, &k_disableRemoveAll, &k_calledRemoveAll };
     static int offsets[] = { 16, 20, 24, 28, 32, 33, 34 };

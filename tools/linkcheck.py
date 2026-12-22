@@ -10,7 +10,9 @@ them into one section, and require the 4,541,184 bytes to match `game.elf` exact
 
 After the BYTE-IDENTICAL verdict a second line bounds the orphans: bytes the link
 placed outside .text must all be `.exceptix`/`.exception` and total no more than
-the orphan debt `make check` recorded in data/check-categories.tsv.
+the orphan debt `make check` recorded in data/check-categories.tsv. A third bounds the zeroed data
+the units define: the linked `.bss` must run from the end of the file image to the end of
+retail's memory and hold no byte, so the loader zeroes the same addresses.
 
 Exit status: 0 identical and orphans within the recorded debt, 1 otherwise, 2 error.
 """
@@ -73,6 +75,38 @@ def orphan_sections(elf):
     """
     return [(name, size) for name, sh_type, flags, _addr, _off, size in elf_sections(elf)
             if sh_type == 1 and flags & 2 and name != ".text"]
+
+
+def zeroed_end(elf, section_end):
+    """Where the zeroed tail behind the file image ends in retail's memory: the end of the PT_LOAD segment whose file
+    bytes reach `section_end`, or `section_end` when it has none (a fixture without program headers)."""
+    with open(elf, "rb") as fh:
+        data = fh.read()
+    if len(data) < 0x34 or data[:4] != b"\x7fELF":
+        return section_end
+    phoff, = struct.unpack_from("<I", data, 0x1C)
+    phentsize, phnum = struct.unpack_from("<HH", data, 0x2A)
+    for i in range(phnum if phoff else 0):
+        kind, _off, vaddr, _paddr, filesz, memsz = struct.unpack_from("<IIIIII", data, phoff + i * phentsize)
+        if kind == 1 and vaddr < section_end <= vaddr + memsz and vaddr + filesz >= section_end:
+            return vaddr + memsz
+    return section_end
+
+
+def zeroed_gate(linked, retail, section_end):
+    """Print the zeroed-data line; 0 when the linked `.bss` starts where the file image ends, ends where retail's
+    memory does, and holds no byte: the loader fills it with zeros, as it does retail's."""
+    end = zeroed_end(retail, section_end)
+    if end == section_end:
+        return 0
+    found = [(kind, addr, size) for name, kind, _flags, addr, _off, size in elf_sections(linked) if name == ".bss"]
+    if found == [(8, section_end, end - section_end)]:        # SHT_NOBITS
+        print("linkcheck: zeroed data: .bss 0x%x..0x%x as retail, no byte in the file  OK" % (section_end, end))
+        return 0
+    print("linkcheck: zeroed data: expected one empty .bss at 0x%x..0x%x, the link has %s  REFUSED"
+          % (section_end, end, ", ".join("type %d 0x%x..0x%x" % (kind, addr, addr + size)
+                                         for kind, addr, size in found) or "none"))
+    return 1
 
 
 ORPHAN_SECTIONS = (".exceptix", ".exception")
@@ -157,8 +191,10 @@ def main(argv=None):
     if not bad:
         print("linkcheck: BYTE-IDENTICAL — the relinked section matches retail exactly")
         # Second gate: what the link put OUTSIDE the compared section. Only exception
-        # metadata `make check` recorded as unplaceable may be there, and no more of it.
-        return orphan_gate(linked)
+        # metadata `make check` recorded as unplaceable may be there, and no more of it. Third: the zeroed data
+        # behind the image, which has no bytes to compare, covers exactly retail's addresses.
+        zeroed = zeroed_gate(linked, retail_elf, a.section_start + a.section_size)
+        return orphan_gate(linked) or zeroed
     print(f"linkcheck: {len(bad)} differing bytes ({100.0*len(bad)/len(ours):.2f}%)")
     for i in bad[:8]:
         print(f"   VA 0x{a.section_start+i:06x}: ours {ours[i:i+4].hex()}  retail {retail[i:i+4].hex()}")

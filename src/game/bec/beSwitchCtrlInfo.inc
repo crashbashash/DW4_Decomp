@@ -44,7 +44,7 @@ CallbackArray *beSwitchCtrlInfo::arkRegisterInternal()
 
 void beSwitchCtrlInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_switchNode" };
     static igMetaField **enumStorage[] = { &k_switchNode };
     static int offsets[] = { 28 };

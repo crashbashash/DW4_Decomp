@@ -59,7 +59,7 @@ CallbackArray *igNormalsRenderer::arkRegisterInternal()
 
 void igNormalsRenderer::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_parameters", "_attrList", "_defaultAttrList", "_modelViewAttr", "_colorAttr", "_normals", "_invalidStoredNormals", "_path", "_draw" };
     static igMetaField **enumStorage[] = { &k_parameters, &k_attrList, &k_defaultAttrList, &k_modelViewAttr, &k_colorAttr, &k_normals, &k_invalidStoredNormals, &k_path, &k_draw };
     static int offsets[] = { 12, 16, 20, 24, 28, 32, 36, 40, 44 };

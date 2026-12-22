@@ -43,7 +43,7 @@ CallbackArray *beSeData::arkRegisterInternal()
 
 void beSeData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, igShortMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool };
     static const char *names[] = { "_sound", "_delay" };
     static igMetaField **enumStorage[] = { &k_sound, &k_delay };
     static int offsets[] = { 12, 16 };

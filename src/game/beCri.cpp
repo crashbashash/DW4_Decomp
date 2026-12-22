@@ -19,7 +19,6 @@
 #include "dw4/game/beSystem.h"
 #include "dw4/audio/igAdx.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/core/igMemoryPoolContext.h"
@@ -35,11 +34,8 @@
 #include <string.h>
 #include "dw4/core/igFile.h"
 #include "dw4/core/igResource.h"
-#pragma push
-#pragma readonly_strings on
 
 #include "dw4/support/emptyString.h"
-#include "dw4/support/list-services.h"
 #include "dw4/cri/cri_sndf.h"
 extern "C" {
 int g_savedIgFileAbstractProxy;
@@ -53,52 +49,6 @@ int beCopyModelCtrl2_Traverse(beCopyModelCtrl2 *node, igCommonTraversal *travers
 int beCopyTransform_TraverseCallback(igCommonTraversal *traversal, beCopyTransform *node);
 int beCopyTransform_Traverse(beCopyTransform *node, igCommonTraversal *traversal);
 int beCri_AdxFileProxy(void);
-int beCri_AcquireVoice(beCri *self, unsigned char kind, short priority);
-void beCri_StopHandle(beCri *self, beCriHandle *handle);
-void beCri_CreateEffectVoices(beCri *self);
-void beCri_ReleaseEffectVoices(beCri *self);
-int beCri_TransferSfp(beCri *self, beCriSfpData *bank);
-igMetaObject *beCri_GetMeta(void);
-}
-
-/* A name field read as text: a null name reads as "". */
-static inline char *NameOf(char *text) { return text != 0 ? text : emptyString; }
-static inline char *NameOf(int name) { return NameOf((char *)name); }
-static inline igObjectList *Handles(beCri *self) { return (igObjectList *)self->_hdSEs; }
-static inline beCriHandle *HandleAt(igObjectList *list, int i) { return ((beCriHandle **)list->_data)[i]; }
-static inline beCriHandle *Bgm(beCri *self) { return (beCriHandle *)self->_hdBGM; }
-static inline beCriHandle *Env(beCri *self) { return (beCriHandle *)self->_hdENV; }
-static inline igObjectList *Banks(beCri *self) { return (igObjectList *)self->_lsBinObjs; }
-static inline beCriSfpData *BankAt(igObjectList *list, int i) { return ((beCriSfpData **)list->_data)[i]; }
-
-/* The allocator the controller's handles come from: its own, or the NDMW allocator. */
-static inline int HandleAllocator(beCri *self) {
-    int allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-    return g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
-}
-
-/* Releases every object of a retained list and leaves it empty. */
-static inline void ReleaseAll(igObjectList *list) {
-    int count = list->_count;
-    int i;
-    for (i = 0; i < count; i++) {
-        igObject *object = ((igObject **)list->_data)[i];
-        igObject::release(object);
-    }
-    int remaining = list->_count;
-    int j;
-    for (j = 0; j < remaining; j++) {
-        ((igObject **)list->_data)[j] = 0;
-    }
-    list->_count = 0;
-}
-
-/* Gives an emptied list its first block again. */
-static inline void ReserveIfEmpty(igObjectList *list) {
-    bool hasEntries = list->_count > 0;
-    if (hasEntries == false) {
-        ((Gap::Core::igDataList *)list)->setCapacity(0, 4);
-    }
 }
 
 int beCopyModelCtrl2_TraverseCallback(igCommonTraversal *traversal, beCopyModelCtrl2 *node) {
@@ -160,7 +110,7 @@ int beCopyModelCtrl2_Traverse(beCopyModelCtrl2 *node, igCommonTraversal *travers
     stack = ((igAttrStack **)((igObjectList *)attrs->_attrStacks)->_data)[timeIndex];
     ((igTDataList<Gap::Attrs::igTimeAttr *> *)stack)->append(timeAttr);
     igAttrStackManager_MarkStackChanged(attrs, stack, timeIndex);
-    result = igTraversal_TraverseChildren((Gap::Sg::igTraversal *)traversal, (Gap::Sg::igNode *)node);
+    result = Gap::Sg::igTraverseGroup((Gap::Sg::igTraversal *)traversal, (Gap::Sg::igNode *)node);
     ((Gap::Sg::igAttrStackManager *)attrs)->fastPopAttr(*timeUnitID + ((int *)attrs->_attrStackIndexTable)[*timeAttrIndex]);
     /* matching construct: the second pop stays open-coded; with the kit's fastPopAttr for both pops the
      * second one's instructions are scheduled differently. */
@@ -222,7 +172,7 @@ int beCopyTransform_Traverse(beCopyTransform *node, igCommonTraversal *traversal
     stack = ((igAttrStack **)stack->_data)[index];
     ((igTDataList<Gap::Attrs::igModelViewMatrixAttr *> *)stack)->append(matrixAttr);
     igAttrStackManager_MarkStackChanged(attrs, stack, index);
-    result = igTraversal_TraverseChildren((Gap::Sg::igTraversal *)traversal, (Gap::Sg::igNode *)node);
+    result = Gap::Sg::igTraverseGroup((Gap::Sg::igTraversal *)traversal, (Gap::Sg::igNode *)node);
     ((Gap::Sg::igAttrStackManager *)attrs)->fastPopAttr(*unitID + ((int *)attrs->_attrStackIndexTable)[*attrIndex]);
     if (result == 2) {
         return 2;
@@ -238,28 +188,33 @@ void beCopyTransform_RegisterTraversal(void) {
 namespace Gap {
 namespace Bec {
 
+/* The memory pool for an object `owner` creates: its own, or the one behind `handle`. */
+static inline igMemoryPoolView *poolFor(igObject *owner, const igMemoryPoolHandle &handle) {
+    igMemoryPoolView *pool = owner->getMemoryPool();
+    return g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(handle);
+}
+
 /* Attach: registers with the insight, reads the IOP module path from the BECRUNTIME ini section (else
  * the CRI default for the library version), starts the ADX library on DVD media, and routes igFile
  * through igAdxFile. */
 void beCri::registerToInsight() {
     int section;
     ::igRegistry *registry;
-    ((Gap::Insight::igInsightCore *)_insight)->schedule((Gap::Insight::igInfoManager *)this);
+    _insight->schedule(this);
     registry = g_objectSystem->configRegistry;
     if (registry == 0) return;
     section = ((Gap::Core::igRegistry *)registry)->findSection("BECRUNTIME", 0);
     if (section == -1) return;
     int allocator = (int)((Gap::Core::igObject *)this)->getMemoryPool();
     allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-    igSmartPointer<igStringObj> path((igStringObj *)igStringObj_Create(allocator));
+    igSmartPointer<Gap::Core::igStringObj> path((Gap::Core::igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)allocator));
     if (!((Gap::Core::igRegistry *)registry)->getValue(section, "AdxModulePath", path, "", 0)) {
         if (strcmp("9.31s281", "9.18") == 0)
-            igStringObj_Set((igStringObj *)path, "C:/cri/ps2/iop/modules");
+            path->set("C:/cri/ps2/iop/modules");
         else
-            igStringObj_Set((igStringObj *)path, "C:/usr/local/cri/mwlib/iop/drv");
+            path->set("C:/usr/local/cri/mwlib/iop/drv");
     }
-    char *text = (char *)path->_buffer;
-    Gap::igAdx::setModulePath(text == 0 ? g_stringObjEmptyText : text);
+    Gap::igAdx::setModulePath(path->getBuffer());
     g_adxUseFileInfoCache = 1;
     Gap::igAdx::setHostRootPath(0);
     g_adxMediaMode = 2;
@@ -282,34 +237,22 @@ namespace Bec {
 /* Detach: restores igFile's proxy and leaves the insight. */
 void beCri::unRegisterFromInsight() {
     Gap::Core::igFile::getClassMeta()->_abstractProxy = g_savedIgFileAbstractProxy;
-    ((Gap::Insight::igInsightCore *)_insight)->unschedule((Gap::Insight::igInfoManager *)this);
+    _insight->unschedule(this);
 }
 
 /* Start: finds the beSystem, creates the BGM and ambience stream handles (two-channel ADX) and the
  * effect handles, and clears the sound-bank port tables. */
 void beCri::begin() {
-    ::beCri *self = (::beCri *)this;
-    int allocator;
-    void *ambienceAllocator;
-    ::beCriHandle *old;
-    int i;
-
-    self->_system = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beSystem::getClassMeta());
-    allocator = HandleAllocator(self);
-    old = Bgm(self);
-    ::igObject::release(old);
-    self->_hdBGM = (int)Gap::Bec::beCriHandle::_instantiateFromPool((::igMemoryPoolView *)allocator);
-    beCriAudio_Setup((::beCriAudio *)Bgm(self)->_audio, 2);
-    ((Gap::Core::igNamedObject *)self->_hdBGM)->setName(0);
-    ambienceAllocator = (void *)HandleAllocator(self);
-    old = Env(self);
-    ::igObject::release(old);
-    self->_hdENV = (int)Gap::Bec::beCriHandle::_instantiateFromPool((::igMemoryPoolView *)ambienceAllocator);
-    beCriAudio_Setup((::beCriAudio *)Env(self)->_audio, 2);
-    ((Gap::Core::igNamedObject *)self->_hdENV)->setName(0);
-    beCri_CreateEffectVoices(self);
-    self->_pauseOnetime = 0;
-    for (i = 0; i < 32; i++) {
+    _system = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
+    _hdBGM = beCriHandle::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
+    beCriAudio_Setup(_hdBGM->_audio, 2);
+    _hdBGM->setName(0);
+    _hdENV = beCriHandle::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
+    beCriAudio_Setup(_hdENV->_audio, 2);
+    _hdENV->setName(0);
+    createEffectVoices();
+    _pauseOnetime = 0;
+    for (int i = 0; i < 32; i++) {
         g_sfpPortSizes.tblSize[i] = 0;
         g_sfpPortSizes.pcmSize[i] = 0;
         g_sfpTransferState[i] = 0;
@@ -318,20 +261,16 @@ void beCri::begin() {
 
 /* Stop: stops every handle and releases the voices. */
 void beCri::end() {
-    beCri_StopGroup((::beCri *)this, 5);
-    beCriAudio_Release((beCriAudio *)Bgm((::beCri *)this)->_audio);
-    beCriAudio_Release((beCriAudio *)Env((::beCri *)this)->_audio);
-    beCri_ReleaseEffectVoices((::beCri *)this);
+    stopGroup(5);
+    beCriAudio_Release(_hdBGM->_audio);
+    beCriAudio_Release(_hdENV->_audio);
+    releaseEffectVoices();
 }
 
 /* Takes a beCriFxInfo into the effect list. */
-bool beCri::appendInfo(igInfo *infoArg) {
-    igObjectDispatchView *info = (igObjectDispatchView *)infoArg;
-    igMetaObject *meta;
-
-    meta = Gap::Bec::beCriFxInfo::getClassMeta();
-    if (meta == info->GetMeta()) {
-        ((Gap::Core::igObjectList *)_infoList)->append((Gap::Core::igObject *)info);
+bool beCri::appendInfo(igInfo *info) {
+    if (beCriFxInfo::getClassMeta() == info->getMeta()) {
+        _infoList->append(info);
         return 1;
     }
     return 0;
@@ -339,10 +278,10 @@ bool beCri::appendInfo(igInfo *infoArg) {
 
 /* Reset: turns the effect off, empties the effect list and frees the sound banks. */
 void beCri::removeAllInfos() {
-    beCri_SetFx((::beCri *)this, "NONE");
-    ReleaseAll((::igObjectList *)_infoList.p);
-    ReserveIfEmpty((::igObjectList *)_infoList.p);
-    beCri_FreeSfpData((::beCri *)this, 0);
+    setFx("NONE");
+    _infoList->removeAll();
+    _infoList->setCapacity(0);
+    freeSfpData(0);
 }
 
 /* Update, once a frame: while beSystem reports a disc error every playing handle is suspended, and
@@ -350,64 +289,63 @@ void beCri::removeAllInfos() {
  * stopped, or whose fade to silence has passed audibility, is stopped. The BGM and ambience handles
  * join the effect list for the walk. */
 void beCri::update() {
-    ::beCri *self = (::beCri *)this;
     int i;
     int j;
     int k;
     int level;
-    ::beCriHandle *handle;
-    ::beCriAudio *audio;
-    ::beCriHandle *t;
-    ::beCriVolume *volume;
+    beCriHandle *handle;
+    beCriAudio *audio;
+    beCriHandle *t;
+    beCriVolume *volume;
     Gap::igAdx::execServer(1);
-    if (self->_execDvdErr > 0) {
-        if (((::beSystem *)self->_system)->_execDvdErr == 0) {
-            ((Gap::Core::igObjectList *)(Handles(self)))->append((Gap::Core::igObject *)self->_hdBGM);
-            ((Gap::Core::igObjectList *)(Handles(self)))->append((Gap::Core::igObject *)self->_hdENV);
-            for (i = 0; i < Handles(self)->_count; i++) {
-                t = HandleAt(Handles(self), i);
-                if (t->_playID != 0) beCriAudio_Resume((::beCriAudio *)t->_audio);
+    if (_execDvdErr > 0) {
+        if (_system->_execDvdErr == 0) {
+            _hdSEs->append(_hdBGM);
+            _hdSEs->append(_hdENV);
+            for (i = 0; i < _hdSEs->_count; i++) {
+                t = _hdSEs->get(i);
+                if (t->_playID != 0) beCriAudio_Resume(t->_audio);
             }
-            ((Gap::Core::igObjectList *)((igTDataList< ::igObject *> *)Handles(self)))->removeByValue((Gap::Core::igObject *)self->_hdBGM, 0);
-            ((Gap::Core::igObjectList *)((igTDataList< ::igObject *> *)Handles(self)))->removeByValue((Gap::Core::igObject *)self->_hdENV, 0);
-            self->_execDvdErr = 0;
+            _hdSEs->removeByValue(_hdBGM, 0);
+            _hdSEs->removeByValue(_hdENV, 0);
+            _execDvdErr = 0;
         }
     } else {
-        if (((::beSystem *)self->_system)->_execDvdErr > 0) {
-            ((Gap::Core::igObjectList *)(Handles(self)))->append((Gap::Core::igObject *)self->_hdBGM);
-            ((Gap::Core::igObjectList *)(Handles(self)))->append((Gap::Core::igObject *)self->_hdENV);
-            for (j = 0; j < Handles(self)->_count; j++) {
-                t = HandleAt(Handles(self), j);
-                if (t->_playID != 0) beCriAudio_Suspend((::beCriAudio *)t->_audio);
+        if (_system->_execDvdErr > 0) {
+            _hdSEs->append(_hdBGM);
+            _hdSEs->append(_hdENV);
+            for (j = 0; j < _hdSEs->_count; j++) {
+                t = _hdSEs->get(j);
+                if (t->_playID != 0) beCriAudio_Suspend(t->_audio);
             }
-            ((Gap::Core::igObjectList *)((igTDataList< ::igObject *> *)Handles(self)))->removeByValue((Gap::Core::igObject *)self->_hdBGM, 0);
-            ((Gap::Core::igObjectList *)((igTDataList< ::igObject *> *)Handles(self)))->removeByValue((Gap::Core::igObject *)self->_hdENV, 0);
-            self->_execDvdErr = 1;
+            _hdSEs->removeByValue(_hdBGM, 0);
+            _hdSEs->removeByValue(_hdENV, 0);
+            _execDvdErr = 1;
             return;
         }
-        ((Gap::Core::igObjectList *)(Handles(self)))->append((Gap::Core::igObject *)self->_hdBGM);
-        ((Gap::Core::igObjectList *)(Handles(self)))->append((Gap::Core::igObject *)self->_hdENV);
-        for (k = 0; k < Handles(self)->_count; k++) {
-            handle = ((::beCriHandle **)Handles(self)->_data)[k];
+        _hdSEs->append(_hdBGM);
+        _hdSEs->append(_hdENV);
+        for (k = 0; k < _hdSEs->_count; k++) {
+            handle = _hdSEs->get(k);
             if (handle->_playID == 0) continue;
-            audio = (::beCriAudio *)handle->_audio;
-            volume = (::beCriVolume *)handle->_volume;
+            audio = handle->_audio;
+            volume = handle->_volume;
             switch (beCriAudio_GetStatus(audio)) {
             case 1:
                 if (beCriAudio_IsPaused(audio) == 0) {
                     switch (volume->_isExec) {
                     case 3: /* a fade runs */
                         if (audio->_audioType == 3) {
-                            level = beCriVolume_StepSndfLevel(volume, self->_baseVolume);
+                            level = beCriVolume_StepSndfLevel((::beCriVolume *)volume, _baseVolume);
                         } else {
-                            level = beCriVolume_StepAdxLevel(volume, self->_baseVolume);
+                            level = beCriVolume_StepAdxLevel((::beCriVolume *)volume, _baseVolume);
                         }
                         beCriAudio_SetVolume(audio, level);
                         if (volume->_end == 0.0f) {
                             if (audio->_audioType == 3) {
-                                if (level < 13) beCri_StopHandle(self, handle);
+                                if (level < 13) stopHandle(handle);
                             } else if (level < -209) {
-                                beCri_StopHandle(self, handle);
+                                stopHandle(handle);
                             }
                         }
                         break;
@@ -416,21 +354,19 @@ void beCri::update() {
                 break;
             case -1:
             case 0:
-                beCri_StopHandle(self, handle);
+                stopHandle(handle);
                 break;
             }
         }
-        ((Gap::Core::igObjectList *)((igTDataList< ::igObject *> *)Handles(self)))->removeByValue((Gap::Core::igObject *)self->_hdBGM, 0);
-        ((Gap::Core::igObjectList *)((igTDataList< ::igObject *> *)Handles(self)))->removeByValue((Gap::Core::igObject *)self->_hdENV, 0);
+        _hdSEs->removeByValue(_hdBGM, 0);
+        _hdSEs->removeByValue(_hdENV, 0);
     }
-}
-}
 }
 
 /* The effect handle a play of `kind` (1 an ADX voice, 0 a sound-bank voice) and `priority` takes: the
  * first idle capable handle, else the oldest capable handle whose priority is not above the request's,
  * which is stopped. */
-int beCri_AcquireVoice(beCri *self, unsigned char kind, short priority) {
+int beCri::acquireVoice(unsigned char kind, short priority) {
     beCriHandle *handle; /* matching construct: declaration-order search — the handle and its audio declared before the lists */
     beCriAudio *audio;
     beCriHandleList *handles;
@@ -441,21 +377,21 @@ int beCri_AcquireVoice(beCri *self, unsigned char kind, short priority) {
     short bestPriority;
     int best;
     int i;
-    handles = (beCriHandleList *)self->_hdSEs;
+    handles = _hdSEs;
     for (i = 0, list = handles; i < list->_count; i++) {
-        handle = ((beCriHandle **)list->_data)[i];
-        audio = (beCriAudio *)handle->_audio;
+        handle = list->get(i);
+        audio = handle->_audio;
         if (!(kind == 1 && audio->_adxt == 0) && !(kind == 0 && audio->_sndf == 0)) {
             if (handle->_playID == 0) return i;
         }
         /* matching construct: hand search — the list re-read from self each iteration keeps the element address unreduced */
-        list = (beCriHandleList *)self->_hdSEs;
+        list = _hdSEs;
     }
-    bestID = self->_request;
+    bestID = _request;
     bestPriority = 0x7fff;
     for (i = 0, list = handles; i < list->_count; i++) {
-        candidate = ((beCriHandle **)list->_data)[i];
-        candidateAudio = (beCriAudio *)candidate->_audio;
+        candidate = list->get(i);
+        candidateAudio = candidate->_audio;
         if (!(kind == 1 && candidateAudio->_adxt == 0) && !(kind == 0 && candidateAudio->_sndf == 0)) {
             if (candidate->_priority <= priority && candidate->_playID < bestID && candidate->_priority <= bestPriority) {
                 bestID = candidate->_playID;
@@ -463,21 +399,21 @@ int beCri_AcquireVoice(beCri *self, unsigned char kind, short priority) {
                 best = i;
             }
         }
-        list = (beCriHandleList *)self->_hdSEs; /* matching construct: hand search — re-read as in the first scan */
+        list = _hdSEs; /* matching construct: hand search — re-read as in the first scan */
     }
     /* the original never sets best to -1: with no handle to take, both lines use an unset value */
-    if (best != -1) beCri_StopHandle(self, ((beCriHandle **)handles->_data)[best]);
+    if (best != -1) stopHandle(handles->get(best));
     return best;
 }
 
 /* Plays a music (type 1) or ambience (type 2) cue on its stream handle. While the handle's voice still
  * plays, a 10-frame fade-out is armed instead and 0 returned, so beSound retries. Returns the play id,
  * 0 when nothing started. */
-long long beCri_PlayStream(beCri *self, igObjectList *names, beSoundData *cue) {
+long long beCri::playStream(igObjectList *names, beSoundData *cue) {
     beCriHandle *handle;
     beCriAudio *audio;
     beCriVolume *volume;
-    char *name;
+    const char *name;
     long long playID;
     if (cue->_memoryIdx != -1) return 0;
     handle = 0; audio = 0; volume = 0;
@@ -486,32 +422,32 @@ long long beCri_PlayStream(beCri *self, igObjectList *names, beSoundData *cue) {
     case 3:
         return 0;
     case 1:
-        handle = Bgm(self);
-        audio = (beCriAudio *)handle->_audio;
-        volume = (beCriVolume *)handle->_volume;
+        handle = _hdBGM;
+        audio = handle->_audio;
+        volume = handle->_volume;
         break;
     case 2:
-        handle = Env(self);
-        audio = (beCriAudio *)handle->_audio;
-        volume = (beCriVolume *)handle->_volume;
+        handle = _hdENV;
+        audio = handle->_audio;
+        volume = handle->_volume;
         break;
     }
     if (beCriAudio_GetStatus(audio) == 1) {
-        if (volume->_isExec == 0) beCriVolume_StartFade(volume, self->_baseVolume, 1.0f, 0.0f, 10.0f);
+        if (volume->_isExec == 0) beCriVolume_StartFade((::beCriVolume *)volume, _baseVolume, 1.0f, 0.0f, 10.0f);
         return 0;
     }
     volume->_max = cue->_volume;
-    name = NameOf(((igNamedObject **)names->_data)[cue->_fnameIdx]->_name);
+    name = ((igNamedObject *)names->get(cue->_fnameIdx))->getName();
     beCriAudio_Pause(audio, 1);
-    beCriAudio_SetVolume(audio, volume->_max + self->_baseVolume);
+    beCriAudio_SetVolume(audio, volume->_max + _baseVolume);
     if (beCriAudio_PlayFile(audio, name) & 0xff) {
-        if (self->_pauseOnetime != 0) self->_pauseOnetime = 0; else beCriAudio_Pause(audio, 0);
-        playID = self->_request + 1;
-        self->_request = playID;
+        if (_pauseOnetime != 0) _pauseOnetime = 0; else beCriAudio_Pause(audio, 0);
+        playID = _request + 1;
+        _request = playID;
         handle->_playID = playID;
         handle->_type = cue->_type;
-        name = NameOf(cue->_name);
-        ((Gap::Core::igNamedObject *)handle)->setName(name);
+        name = cue->getName();
+        handle->setName(name);
         return playID;
     }
     return 0;
@@ -521,7 +457,7 @@ long long beCri_PlayStream(beCri *self, igObjectList *names, beSoundData *cue) {
  * bank is found by name and plays from memory (ADX banks, data type 0) or through the sound IOP module
  * (sound banks, data type 1, once transferred). Returns the play id, 0 when nothing started, -1 without
  * effect handles. */
-long long beCri_PlayEffect(beCri *self, igObjectList *names, beSoundData *cue) {
+long long beCri::playEffect(igObjectList *names, beSoundData *cue) {
     beCriSfpData *memoryBank;
     beCriAudio *memoryAudio;
     unsigned char ok;
@@ -534,10 +470,10 @@ long long beCri_PlayEffect(beCri *self, igObjectList *names, beSoundData *cue) {
     beCriVolume *memoryVolume;
     beCriAudio *sfpAudio;
     int index;
-    char *name;
+    const char *name;
     char *wanted;
     beCriSfpData *bank;
-    if (Handles(self)->_count <= 0) return -1;
+    if (_hdSEs->_count <= 0) return -1;
     switch (cue->_type) {
     case 1: return 0;
     case 2: return 0;
@@ -546,72 +482,70 @@ long long beCri_PlayEffect(beCri *self, igObjectList *names, beSoundData *cue) {
     ok = 0;
     handle = 0;
     if (cue->_memoryIdx == -1) {
-        index = beCri_AcquireVoice(self, 1, cue->_priority);
-        if (index < 0 || index >= Handles(self)->_count) return 0;
-        handle = HandleAt(Handles(self), index);
-        fileAudio = (beCriAudio *)handle->_audio;
-        fileVolume = (beCriVolume *)handle->_volume;
+        index = acquireVoice(1, cue->_priority);
+        if (index < 0 || index >= _hdSEs->_count) return 0;
+        handle = _hdSEs->get(index);
+        fileAudio = handle->_audio;
+        fileVolume = handle->_volume;
         fileVolume->_max = cue->_volume;
-        name = NameOf(((igNamedObject **)names->_data)[cue->_fnameIdx]->_name);
+        name = ((igNamedObject *)names->get(cue->_fnameIdx))->getName();
         fileAudio->_audioType = 1;
         beCriAudio_Pause(fileAudio, 1);
-        beCriAudio_SetVolume(fileAudio, fileVolume->_max + self->_baseVolume);
+        beCriAudio_SetVolume(fileAudio, fileVolume->_max + _baseVolume);
         ok = beCriAudio_PlayFile(fileAudio, name);
         if (ok) {
-            if (self->_pauseOnetime) self->_pauseOnetime = 0; else beCriAudio_Pause(fileAudio, 0);
+            if (_pauseOnetime) _pauseOnetime = 0; else beCriAudio_Pause(fileAudio, 0);
         }
     } else {
-        if (Banks(self)->_count <= 0) return 0;
-        name = NameOf(((igNamedObject **)names->_data)[cue->_fnameIdx]->_name);
-        igSmartPointer<igStringObj> bankName((igStringObj *)((beSystem *)self->_system)->_globalStrObj, kRetainReference);
-        igStringObj_Set(bankName.p, name);
-        igStringObj_StripDirectory(bankName.p);
-        igStringObj_ToLower(bankName.p);
+        if (_lsBinObjs->_count <= 0) return 0;
+        name = ((igNamedObject *)names->get(cue->_fnameIdx))->getName();
+        igSmartPointer<Gap::Core::igStringObj> bankName((Gap::Core::igStringObj *)_system->_globalStrObj, kRetainReference);
+        bankName->set(name);
+        bankName->removePathFromFileName();
+        bankName->toLower();
         found = -1;
-        for (i = 0; i < Banks(self)->_count; i++) {
-            bank = BankAt(Banks(self), i);
-            name = NameOf(bank->_name);
-            wanted = (char *)bankName.p->_buffer;
-            wanted = (wanted == 0) ? g_stringObjEmptyText : wanted;
-            if (strcmp(wanted, name) == 0) { found = i; break; }
+        for (i = 0; i < _lsBinObjs->_count; i++) {
+            bank = (beCriSfpData *)_lsBinObjs->get(i);
+            name = bank->getName();
+            if (strcmp(bankName->getBuffer(), name) == 0) { found = i; break; }
         }
         if (found == -1) {
             return 0;
         }
-        switch (self->_dataType) {
+        switch (_dataType) {
         case 0:
-            memoryBank = ((beCriSfpData **)Banks(self)->_data)[found];
+            memoryBank = (beCriSfpData *)_lsBinObjs->get(found);
             if (memoryBank->_dataBuffer != 0) {
-                index = beCri_AcquireVoice(self, 1, cue->_priority);
-                if (index < 0 || index >= Handles(self)->_count) {
+                index = acquireVoice(1, cue->_priority);
+                if (index < 0 || index >= _hdSEs->_count) {
                     return 0;
                 }
-                handle = HandleAt(Handles(self), index);
-                memoryAudio = (beCriAudio *)handle->_audio;
-                memoryVolume = (beCriVolume *)handle->_volume;
+                handle = _hdSEs->get(index);
+                memoryAudio = handle->_audio;
+                memoryVolume = handle->_volume;
                 memoryVolume->_max = cue->_volume;
                 memoryAudio->_audioType = 2;
                 beCriAudio_Pause(memoryAudio, 1);
-                beCriAudio_SetVolume(memoryAudio, memoryVolume->_max + self->_baseVolume);
+                beCriAudio_SetVolume(memoryAudio, memoryVolume->_max + _baseVolume);
                 ok = beCriAudio_PlayMemory(memoryAudio, (void *)memoryBank->_dataBuffer, cue->_memoryIdx);
-                if (self->_pauseOnetime) self->_pauseOnetime = 0;
+                if (_pauseOnetime) _pauseOnetime = 0;
                 beCriAudio_Pause(memoryAudio, 0);
             } else {
                 return 0;
             }
             break;
         case 1:
-            if (((beCriSfpData **)Banks(self)->_data)[found]->_isTransfer != 0) {
-                index = beCri_AcquireVoice(self, 0, cue->_priority);
-                if (index < 0 || index >= Handles(self)->_count) {
+            if (((beCriSfpData *)_lsBinObjs->get(found))->_isTransfer != 0) {
+                index = acquireVoice(0, cue->_priority);
+                if (index < 0 || index >= _hdSEs->_count) {
                     return 0;
                 }
-                handle = HandleAt(Handles(self), index);
-                sfpAudio = (beCriAudio *)handle->_audio;
-                ((beCriVolume *)handle->_volume)->_max = cue->_volume;
+                handle = _hdSEs->get(index);
+                sfpAudio = handle->_audio;
+                handle->_volume->_max = cue->_volume;
                 ok = beCriAudio_PlaySfp(sfpAudio, index, cue->_memoryIdx);
                 if (ok) beCriAudio_SetVolume(sfpAudio, 127);
-                if (self->_pauseOnetime) self->_pauseOnetime = 0;
+                if (_pauseOnetime) _pauseOnetime = 0;
             } else {
                 return 0;
             }
@@ -621,12 +555,12 @@ long long beCri_PlayEffect(beCri *self, igObjectList *names, beSoundData *cue) {
         }
     }
     if (ok) {
-        playID = self->_request + 1;
-        self->_request = playID;
+        playID = _request + 1;
+        _request = playID;
         handle->_playID = playID;
         handle->_type = cue->_type;
-        name = NameOf(cue->_name);
-        ((Gap::Core::igNamedObject *)handle)->setName(name);
+        name = cue->getName();
+        handle->setName(name);
         handle->_priority = cue->_priority;
         return playID;
     }
@@ -634,12 +568,12 @@ long long beCri_PlayEffect(beCri *self, igObjectList *names, beSoundData *cue) {
 }
 
 /* Stops a handle's voice, silences it and clears the handle. */
-void beCri_StopHandle(beCri *self, beCriHandle *handle) {
+void beCri::stopHandle(beCriHandle *handle) {
     beCriAudio *audio;
     beCriVolume *volume;
 
-    audio = (beCriAudio *)handle->_audio;
-    volume = (beCriVolume *)handle->_volume;
+    audio = handle->_audio;
+    volume = handle->_volume;
     handle->_playID = 0;
     handle->_type = 0;
     volume->_isExec = 0;
@@ -653,77 +587,77 @@ void beCri_StopHandle(beCri *self, beCriHandle *handle) {
         beCriAudio_SetVolume(audio, -999);
     }
     beCriAudio_Stop(audio);
-    ((Gap::Core::igNamedObject *)handle)->setName(0);
+    handle->setName(0);
 }
 
 /* Stops the handle playing `playID`. */
-void beCri_StopByID(beCri *self, long long playID) {
+void beCri::stopByID(long long playID) {
     int i;
     beCriHandle *handle;
 
-    handle = Bgm(self);
+    handle = _hdBGM;
     if (playID == handle->_playID) {
-        beCri_StopHandle(self, handle);
+        stopHandle(handle);
         return;
     }
-    handle = Env(self);
+    handle = _hdENV;
     if (playID == handle->_playID) {
-        beCri_StopHandle(self, handle);
+        stopHandle(handle);
         return;
     }
-    for (i = 0; i < Handles(self)->_count; i++) {
-        handle = HandleAt(Handles(self), i);
+    for (i = 0; i < _hdSEs->_count; i++) {
+        handle = _hdSEs->get(i);
         if (playID == handle->_playID) {
-            beCri_StopHandle(self, handle);
+            stopHandle(handle);
         }
     }
 }
 
 /* Stops a group of handles: 1 the BGM, 2 the ambience, 3 and 4 the effects, 5 (and any other) all. */
-void beCri_StopGroup(beCri *self, int group) {
+void beCri::stopGroup(int group) {
     int i;
     int j;
 
     switch (group) {
     case 1:
-        beCri_StopHandle(self, Bgm(self));
+        stopHandle(_hdBGM);
         break;
     case 2:
-        beCri_StopHandle(self, Env(self));
+        stopHandle(_hdENV);
         break;
     case 3:
     case 4:
-        for (i = 0; i < Handles(self)->_count; i++) {
-            beCri_StopHandle(self, HandleAt(Handles(self), i));
+        for (i = 0; i < _hdSEs->_count; i++) {
+            stopHandle(_hdSEs->get(i));
         }
         break;
     case 5:
     default:
-        beCri_StopHandle(self, Bgm(self));
-        beCri_StopHandle(self, Env(self));
-        for (j = 0; j < Handles(self)->_count; j++) {
-            beCri_StopHandle(self, HandleAt(Handles(self), j));
+        stopHandle(_hdBGM);
+        stopHandle(_hdENV);
+        for (j = 0; j < _hdSEs->_count; j++) {
+            stopHandle(_hdSEs->get(j));
         }
         break;
     }
 }
 
 /* Unpauses the BGM or ambience handle named `name`, else every effect handle of that name. */
-void beCri_UnpauseByName(beCri *self, const char *name) {
+void beCri::unpauseByName(const char *name) {
     int i;
     beCriHandle *handle;
 
-    if (strcmp(NameOf(Bgm(self)->_name), name) == 0) {
-        beCriAudio_Pause((beCriAudio *)Bgm(self)->_audio, 0);
+    if (strcmp(_hdBGM->getName(), name) == 0) {
+        beCriAudio_Pause(_hdBGM->_audio, 0);
     } else {
-        if (strcmp(NameOf(Env(self)->_name), name) == 0) {
-            beCriAudio_Pause((beCriAudio *)Env(self)->_audio, 0);
+        if (strcmp(_hdENV->getName(), name) == 0) {
+            beCriAudio_Pause(_hdENV->_audio, 0);
         } else {
-            for (i = 0; i < Handles(self)->_count; i++) {
-                handle = HandleAt(Handles(self), i);
-                if (NameOf(handle->_name) != 0 && strlen(NameOf(handle->_name)) != 0
-                    && strcmp(NameOf(handle->_name), name) == 0) {
-                    beCriAudio_Pause((beCriAudio *)handle->_audio, 0);
+            for (i = 0; i < _hdSEs->_count; i++) {
+                handle = _hdSEs->get(i);
+                if (handle->getName() != 0 && strlen(handle->getName()) != 0
+                    && strcmp(handle->getName(), name) == 0) {
+                    beCriAudio_Pause(handle->_audio, 0);
                 }
             }
         }
@@ -731,106 +665,99 @@ void beCri_UnpauseByName(beCri *self, const char *name) {
 }
 
 /* Arms a fade on the BGM or ambience handle named `name`, else on every effect handle of that name. */
-void beCri_FadeByName(beCri *self, char *name, float from, float to, float frames) {
+void beCri::fadeByName(char *name, float from, float to, float frames) {
     int i;
     beCriHandle *handle;
-    if (NameOf(Bgm(self)->_name) != 0 && strcmp(NameOf(Bgm(self)->_name), name) == 0) {
-        beCriVolume_StartFade((beCriVolume *)Bgm(self)->_volume, self->_baseVolume, from, to, frames);
-    } else if (NameOf(Env(self)->_name) != 0 && strcmp(NameOf(Env(self)->_name), name) == 0) {
-        beCriVolume_StartFade((beCriVolume *)Env(self)->_volume, self->_baseVolume, from, to, frames);
+    if (_hdBGM->getName() != 0 && strcmp(_hdBGM->getName(), name) == 0) {
+        beCriVolume_StartFade((::beCriVolume *)_hdBGM->_volume.p, _baseVolume, from, to, frames);
+    } else if (_hdENV->getName() != 0 && strcmp(_hdENV->getName(), name) == 0) {
+        beCriVolume_StartFade((::beCriVolume *)_hdENV->_volume.p, _baseVolume, from, to, frames);
     } else {
-        for (i = 0; i < Handles(self)->_count; i++) {
-            handle = HandleAt(Handles(self), i);
-            if (NameOf(handle->_name) != 0 && strlen(NameOf(handle->_name)) != 0
-                && strcmp(name, NameOf(handle->_name)) == 0) {
-                beCriVolume_StartFade((beCriVolume *)handle->_volume, self->_baseVolume, from, to, frames);
+        for (i = 0; i < _hdSEs->_count; i++) {
+            handle = _hdSEs->get(i);
+            if (handle->getName() != 0 && strlen(handle->getName()) != 0
+                && strcmp(name, handle->getName()) == 0) {
+                beCriVolume_StartFade((::beCriVolume *)handle->_volume.p, _baseVolume, from, to, frames);
             }
         }
     }
 }
 
 /* Arms a fade on the handle playing `playID`. */
-void beCri_FadeByID(beCri *self, long long playID, float from, float to, float frames) {
+void beCri::fadeByID(long long playID, float from, float to, float frames) {
     beCriHandle *handle;
     int i;
-    handle = Bgm(self);
+    handle = _hdBGM;
     if (playID == handle->_playID) {
-        beCriVolume_StartFade((beCriVolume *)handle->_volume, self->_baseVolume, from, to, frames);
+        beCriVolume_StartFade((::beCriVolume *)handle->_volume.p, _baseVolume, from, to, frames);
         return;
     }
-    handle = Env(self);
+    handle = _hdENV;
     if (playID == handle->_playID) {
-        beCriVolume_StartFade((beCriVolume *)handle->_volume, self->_baseVolume, from, to, frames);
+        beCriVolume_StartFade((::beCriVolume *)handle->_volume.p, _baseVolume, from, to, frames);
         return;
     }
-    for (i = 0; i < Handles(self)->_count; i++) {
-        handle = HandleAt(Handles(self), i);
+    for (i = 0; i < _hdSEs->_count; i++) {
+        handle = _hdSEs->get(i);
         if (playID == handle->_playID) {
-            beCriVolume_StartFade((beCriVolume *)handle->_volume, self->_baseVolume, from, to, frames);
+            beCriVolume_StartFade((::beCriVolume *)handle->_volume.p, _baseVolume, from, to, frames);
         }
     }
 }
 
 /* beNDMWAfsSetup's partitions: their count and the inside-file list, then each partition's archive. */
-void beCri_SetupPartitions(beCri *self, int count, int insideFiles) {
+void beCri::setupPartitions(int count, int insideFiles) {
     Gap::igAdx::setPartitionCount(count);
     Gap::igAdx::setInsideFiles((Gap::igAdxAfsFileList *)insideFiles);
 }
 
-void beCri_LoadPartition(beCri *self, int partition, const char *path, int fileCount) {
+void beCri::loadPartition(int partition, const char *path, int fileCount) {
     if ((partition < 0) || (partition >= g_adxPartitionCount)) {
         return;
     }
     Gap::igAdx::loadPartition(partition, path, 0, fileCount);
 }
 
-void beCri_ReleasePartitions(beCri *self)
+void beCri::releasePartitions()
 {
     Gap::igAdx::addPartitionName(-1, 0);
 }
-
 /* Appends an effect handle whose voice has `channels` (-1: a sound-bank voice). */
-static inline void AppendVoice(beCri *self, int channels) {
-    igSmartPointer<beCriHandle> handle((beCriHandle *)Gap::Bec::beCriHandle::_instantiateFromPool((igMemoryPoolView *)HandleAllocator(self)));
-    beCriAudio_Setup((beCriAudio *)handle->_audio, channels);
-    ((Gap::Core::igNamedObject *)handle.p)->setName(0);
-    ((Gap::Core::igObjectList *)self->_hdSEs)->append((Gap::Core::igObject *)handle.get());
+static inline void appendVoice(beCri *cri, int channels) {
+    igSmartPointer<beCriHandle> handle(beCriHandle::_instantiateFromPool(poolFor(cri, kIGMemoryPoolHandleUser0)));
+    beCriAudio_Setup(handle->_audio, channels);
+    handle->setName(0);
+    cri->_hdSEs->append(handle);
 }
 
 /* The effect handles: 4 single-channel ADX voices, then 48 sound-bank voices. */
-void beCri_CreateEffectVoices(beCri *self) {
+void beCri::createEffectVoices() {
     int i;
-    if (Handles(self)->_count > 0) beCri_ReleaseEffectVoices(self);
+    if (_hdSEs->_count > 0) releaseEffectVoices();
     for (i = 0; i < 4; i++) {
-        AppendVoice(self, 1);
+        appendVoice(this, 1);
     }
     for (i = 0; i < 48; i++) {
-        AppendVoice(self, -1);
+        appendVoice(this, -1);
     }
 }
 
 /* Stops the effect handles, releases their voices and empties the list. */
-void beCri_ReleaseEffectVoices(beCri *self) {
-    igObjectList *list;
-    beCriHandle *first;
-    beCri_StopGroup(self, 3);
-    while (Handles(self)->_count > 0) {
-        beCriAudio_Release((beCriAudio *)HandleAt(Handles(self), 0)->_audio);
-        list = Handles(self);
-        first = HandleAt(list, 0);
-        igObject::release(first);
-        List_RemoveWordAt((igDataList *)list, 0);
-        ((int *)list->_data)[list->_count] = 0; /* the slot the removal vacated */
+void beCri::releaseEffectVoices() {
+    stopGroup(3);
+    while (_hdSEs->_count > 0) {
+        beCriAudio_Release(_hdSEs->get(0)->_audio);
+        _hdSEs->remove(0);
     }
 }
 
 /* ONFREEZE and OFFREEZE: playing type 4 effect voices go silent (0) or back to full level (1). */
-void beCri_SetFreezeAudible(beCri *self, int audible) {
+void beCri::setFreezeAudible(int audible) {
     int i;
-    for (i = 0; i < Handles(self)->_count; i++) {
-        beCriHandle *handle = HandleAt(Handles(self), i);
+    for (i = 0; i < _hdSEs->_count; i++) {
+        beCriHandle *handle = _hdSEs->get(i);
         if (handle->_playID != 0 && handle->_type == 4) {
-            beCriAudio *audio = (beCriAudio *)handle->_audio;
+            beCriAudio *audio = handle->_audio;
             if (beCriAudio_GetStatus(audio) == 1) {
                 if (audible != 0) {
                     beCriAudio_SetVolume(audio, audio->_audioType == 3 ? 127 : 0);
@@ -844,7 +771,7 @@ void beCri_SetFreezeAudible(beCri *self, int audible) {
 
 /* Starts the transfer of a sound bank to its port: frees what the port held, records the bank's
  * sizes and sends the data. 0 when the module refuses. */
-int beCri_TransferSfp(beCri *self, beCriSfpData *bank) {
+int beCri::transferSfp(beCriSfpData *bank) {
     int port;
     if (bank->_isTransfer != 0) {
         return 1;
@@ -867,18 +794,18 @@ int beCri_TransferSfp(beCri *self, beCriSfpData *bank) {
 
 /* MAKEBINLIST: gives each sound bank not yet transferred its port and starts the first transfer; the
  * rest wait (state 1) for beCri_IsTransferDone to chain them, a transferred bank is state 2. */
-bool beCri_StartSfpTransfers(beCri *self) {
+bool beCri::startSfpTransfers() {
     bool ok = true;
-    igObjectList *banks = Banks(self);
-    if (self->_dataType == 1) {
+    igObjectList *banks = _lsBinObjs;
+    if (_dataType == 1) {
         bool first = true;
         int i;
         for (i = 0; i < banks->_count; i++) {
-            beCriSfpData *bank = BankAt(banks, i);
+            beCriSfpData *bank = (beCriSfpData *)banks->get(i);
             if (bank->_isTransfer == 0) {
                 bank->_portNo = i;
                 if (first) {
-                    if (beCri_TransferSfp(self, bank) == 0) ok = false;
+                    if (transferSfp(bank) == 0) ok = false;
                     first = false;
                 } else {
                     g_sfpTransferState[i] = 1;
@@ -893,103 +820,76 @@ bool beCri_StartSfpTransfers(beCri *self) {
 
 /* FREESFPDATA: frees the ports of the transferred sound banks, the first bank's only when
  * `includeFirst`, and empties the bank list. */
-int beCri_FreeSfpData(beCri *self, int includeFirst) {
+int beCri::freeSfpData(int includeFirst) {
     int i;
-    int lowest;
-    beCriSfpData *bank;
-    int offset;
-    igMetaObject *acx;
-    igMetaObject *sfp;
-    lowest = -(includeFirst & 0xFF);
-    i = Banks(self)->_count - 1;
-    if (lowest < i) {
-        offset = i * 4;
-        do {
-            acx = Gap::Bec::beCriAcxData::getClassMeta();
-            bank = *(beCriSfpData **)((char *)Banks(self)->_data + offset);
-            if (acx != ((igObjectDispatchView *)bank)->GetMeta()) {
-                sfp = Gap::Bec::beCriSfpData::getClassMeta();
-                if (sfp == ((igObjectDispatchView *)bank)->GetMeta() && bank->_isTransfer != 0) {
-                    int port = bank->_portNo;
-                    if (g_sfpPortSizes.tblSize[port] != 0 || g_sfpPortSizes.pcmSize[port] != 0) {
-                        SNDF_FreePort(port);
-                        g_sfpPortSizes.tblSize[port] = 0;
-                        g_sfpPortSizes.pcmSize[port] = 0;
-                        g_sfpTransferState[port] = 0;
-                    }
+    int lowest = -(includeFirst & 0xFF);
+    for (i = _lsBinObjs->_count - 1; i > lowest; i--) {
+        igMetaObject *acx = beCriAcxData::getClassMeta();
+        beCriSfpData *bank = (beCriSfpData *)_lsBinObjs->get(i);
+        if (acx != bank->getMeta()) {
+            igMetaObject *sfp = beCriSfpData::getClassMeta();
+            if (sfp == bank->getMeta() && bank->_isTransfer != 0) {
+                int port = bank->_portNo;
+                if (g_sfpPortSizes.tblSize[port] != 0 || g_sfpPortSizes.pcmSize[port] != 0) {
+                    SNDF_FreePort(port);
+                    g_sfpPortSizes.tblSize[port] = 0;
+                    g_sfpPortSizes.pcmSize[port] = 0;
+                    g_sfpTransferState[port] = 0;
                 }
             }
-            i -= 1;
-            offset -= 4;
-        } while (lowest < i);
+        }
     }
-    ReleaseAll(Banks(self));
-    ReserveIfEmpty(Banks(self));
+    _lsBinObjs->removeAll();
+    _lsBinObjs->setCapacity(0);
     return 1;
 }
 
 /* ISDONETRANS: polls the ports whose transfer runs; a finished bank frees its data and starts the
  * next bank's transfer. false while any transfer runs or failed. */
-bool beCri_IsTransferDone(beCri *self) {
-    int status;
-    beCriSfpData *next;
-    bool ok;
-    int i;
-    int *state;
-    int offset;
-    beCriSfpData *bank;
-
-    ok = true;
-    i = 0;
-    if (0 < Banks(self)->_count) {
-        offset = 0;
-        state = &g_sfpTransferState[0];
-        do {
-            if (*state != 0 && *state != 2) {
-                *state = SNDF_GetTransferStatus(i);
-                status = *state;
-                switch (status) {
-                case 1:
-                    return false;
-                case 2:
-                    bank = *(beCriSfpData **)((char *)Banks(self)->_data + offset);
-                    Memory_FreeBuffer((void *)bank->_dataBuffer);
-                    bank->_dataBuffer = 0;
-                    bank->_isTransfer = 1;
-                    if (i < Banks(self)->_count - 1) {
-                        next = *(beCriSfpData **)((char *)Banks(self)->_data + offset + 4);
-                        if (next->_isTransfer == 0) {
-                            beCri_TransferSfp(self, next);
-                        }
+bool beCri::isTransferDone() {
+    bool ok = true;
+    for (int i = 0; i < _lsBinObjs->_count; i++) {
+        if (g_sfpTransferState[i] != 0 && g_sfpTransferState[i] != 2) {
+            g_sfpTransferState[i] = SNDF_GetTransferStatus(i);
+            switch (g_sfpTransferState[i]) {
+            case 1:
+                return false;
+            case 2: {
+                beCriSfpData *bank = (beCriSfpData *)_lsBinObjs->get(i);
+                Memory_FreeBuffer((void *)bank->_dataBuffer);
+                bank->_dataBuffer = 0;
+                bank->_isTransfer = 1;
+                if (i < _lsBinObjs->_count - 1) {
+                    beCriSfpData *next = (beCriSfpData *)_lsBinObjs->getArray()[i + 1];
+                    if (next->_isTransfer == 0) {
+                        transferSfp(next);
                     }
-                    break;
-                case 3:
-                    ok = false;
-                    break;
-                default:
-                    ok = false;
-                    break;
                 }
+                break;
             }
-            i += 1;
-            state += 1;
-            offset += 4;
-        } while (i < Banks(self)->_count);
+            case 3:
+                ok = false;
+                break;
+            default:
+                ok = false;
+                break;
+            }
+        }
     }
     return ok;
 }
 
 /* FXCTL: when `name` (NONE when null) names the first beCriFxInfo, its reverb level goes to the sound
  * IOP module, else the full level 127. */
-void beCri_SetFx(beCri *self, const char *name) {
-    igObjectList *infos = (igObjectList *)self->_infoList;
+void beCri::setFx(const char *name) {
+    igInfoList *infos = _infoList;
     beCriFxInfo *info;
     if (infos->_count > 0) {
-        info = ((beCriFxInfo **)infos->_data)[0];
+        info = (beCriFxInfo *)infos->get(0);
         if (name == 0) {
             name = "NONE";
         }
-        if (strcmp(name, NameOf(info->_name)) == 0) {
+        if (strcmp(name, info->getName()) == 0) {
             SNDF_SetMasterParam(0xA4000000, info->_reverb);
             return;
         }
@@ -1001,7 +901,7 @@ void beCri_SetFx(beCri *self, const char *name) {
 
 /* ISREADY: 1 unless the handle named `name` plays an ADX voice not yet in state 3 (playing); ALL tests
  * every playing ADX file voice. */
-unsigned char beCri_IsReady(beCri *self, const char *name) {
+unsigned char beCri::isReady(const char *name) {
     unsigned char allReady;
     int i;
     unsigned char ready;
@@ -1010,30 +910,30 @@ unsigned char beCri_IsReady(beCri *self, const char *name) {
     beCriHandle *each;
     if (strcmp(name, "ALL") == 0) {
         allReady = 1;
-        ((Gap::Core::igObjectList *)self->_hdSEs)->append((Gap::Core::igObject *)self->_hdBGM);
-        ((Gap::Core::igObjectList *)self->_hdSEs)->append((Gap::Core::igObject *)self->_hdENV);
-        for (i = 0; i < Handles(self)->_count; i++) {
-            each = HandleAt(Handles(self), i);
-            if (each->_playID != 0 && ((beCriAudio *)each->_audio)->_audioType == 1 && ((Gap::igAdxAudio *)(((beCriAudio *)each->_audio)->_adxt))->getStatus() != 3) {
+        _hdSEs->append(_hdBGM);
+        _hdSEs->append(_hdENV);
+        for (i = 0; i < _hdSEs->_count; i++) {
+            each = _hdSEs->get(i);
+            if (each->_playID != 0 && each->_audio->_audioType == 1 && ((Gap::igAdxAudio *)(each->_audio->_adxt))->getStatus() != 3) {
                 allReady = 0;
                 break;
             }
         }
-        ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)self->_hdSEs))->removeByValue((Gap::Core::igObject *)self->_hdBGM, 0);
-        ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)self->_hdSEs))->removeByValue((Gap::Core::igObject *)self->_hdENV, 0);
+        _hdSEs->removeByValue(_hdBGM, 0);
+        _hdSEs->removeByValue(_hdENV, 0);
         return allReady;
     }
     ready = 1;
-    if (NameOf(Bgm(self)->_name) != 0 && strcmp(NameOf(Bgm(self)->_name), name) == 0) {
-        if (((Gap::igAdxAudio *)(((beCriAudio *)Bgm(self)->_audio)->_adxt))->getStatus() != 3) ready = 0;
-    } else if (NameOf(Env(self)->_name) != 0 && strcmp(NameOf(Env(self)->_name), name) == 0) {
-        if (((Gap::igAdxAudio *)(((beCriAudio *)Env(self)->_audio)->_adxt))->getStatus() != 3) ready = 0;
+    if (_hdBGM->getName() != 0 && strcmp(_hdBGM->getName(), name) == 0) {
+        if (((Gap::igAdxAudio *)(_hdBGM->_audio->_adxt))->getStatus() != 3) ready = 0;
+    } else if (_hdENV->getName() != 0 && strcmp(_hdENV->getName(), name) == 0) {
+        if (((Gap::igAdxAudio *)(_hdENV->_audio->_adxt))->getStatus() != 3) ready = 0;
     } else {
-        for (j = 0; j < Handles(self)->_count; j++) {
-            handle = HandleAt(Handles(self), j);
-            if (NameOf(handle->_name) != 0 && strlen(NameOf(handle->_name)) != 0
-                && strcmp(name, NameOf(handle->_name)) == 0 && handle->_playID != 0
-                && ((Gap::igAdxAudio *)(((beCriAudio *)handle->_audio)->_adxt))->getStatus() != 3) {
+        for (j = 0; j < _hdSEs->_count; j++) {
+            handle = _hdSEs->get(j);
+            if (handle->getName() != 0 && strlen(handle->getName()) != 0
+                && strcmp(name, handle->getName()) == 0 && handle->_playID != 0
+                && ((Gap::igAdxAudio *)(handle->_audio->_adxt))->getStatus() != 3) {
                 ready = 0;
                 break;
             }
@@ -1043,12 +943,14 @@ unsigned char beCri_IsReady(beCri *self, const char *name) {
 }
 
 /* SNDFVOLUME: the sound-bank master level, set once (1..127, else 127). */
-void beCri_SetSndfVolume(beCri *self, int volume) {
-    if (self->_sndfVolume == 0) {
+void beCri::setSndfVolume(int volume) {
+    if (_sndfVolume == 0) {
         if (volume <= 0 || volume > 127) volume = 127;
-        self->_sndfVolume = volume;
+        _sndfVolume = volume;
         SNDF_SendControl(0, 0xA0010000, volume);
     }
+}
+}
 }
 
 static inline int AsMemoryRefField(int field) {
@@ -1069,9 +971,6 @@ void beCriSfpData_SetupBufferAlignment(void) {
     ((Gap::Core::igMemoryRefMetaField *)field)->setAlignmentType("sndfBuffer");
 }
 
-igMetaObject *beCri_GetMeta(void)
-{
+extern "C" igMetaObject *beCri_GetMeta(void) {
     return Gap::Bec::beCri::getClassMeta();
 }
-
-#pragma pop

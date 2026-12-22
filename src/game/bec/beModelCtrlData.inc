@@ -51,7 +51,7 @@ CallbackArray *beModelCtrlData::arkRegisterInternal()
 
 void beModelCtrlData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_comList" };
     static igMetaField **enumStorage[] = { &k_comList };
     static int offsets[] = { 12 };

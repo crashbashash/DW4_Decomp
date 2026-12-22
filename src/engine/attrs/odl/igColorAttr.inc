@@ -56,7 +56,7 @@ CallbackArray *igColorAttr::arkRegisterInternal()
 
 void igColorAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_color", "_colorPacked" };
     static igMetaField **enumStorage[] = { &k_color, &k_colorPacked };
     static int offsets[] = { 12, 28 };

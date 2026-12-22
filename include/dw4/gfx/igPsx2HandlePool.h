@@ -2,7 +2,7 @@
 #define DW4_IGPSX2HANDLEPOOL_H
 
 #include "dw4/core/igMemory.h"
-#include "dw4/core/igMemoryPoolView.h"
+#include "dw4/support/reflected.h"
 #include "dw4/core/igStringRef.h"
 
 /* The 20-byte record behind each of igPsx2VisualContext's element pools: a handle pool of T elements. It hands out

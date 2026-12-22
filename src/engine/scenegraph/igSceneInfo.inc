@@ -7,38 +7,38 @@ void igSceneInfo::setSceneGraph(igNode *sceneGraphParam)
 }
 
 /* Name lookup: the info's own name resolves to its scene graph; any other name falls through to
- * igObject_GetFieldValueByName, which finds the reflected field of that name
+ * igInfo::resolve, which finds the reflected field of that name
  * (igMetaObject_FindFieldByName) and returns its value in this object. */
 void *igSceneInfo::resolve(const char *key)
 {
     if (strcmp(key, (const char *)_name.p) == 0) {
         return _sceneGraph;
     }
-    return igObject_GetFieldValueByName((::igInfo *)this, key);
-}
-}
+    return igInfo::resolve(key);
 }
 
 /* Appends the path of every camera under `node` to the scene's camera list. */
-void igSceneInfo_AppendCameraPaths(Gap::Sg::igSceneInfo *info, Gap::Sg::igNode *node, Gap::Sg::igGraphPath *path) {
+void igSceneInfo::appendCameraPaths(igNode *node, igGraphPath *path) {
     unsigned int count;
     unsigned int i;
     if (node != 0) {
-        if (node->isOfType(Gap::Sg::igGroup::getClassMeta())) {
-            count = ((Gap::Sg::igGroup *)node)->getChildCount();
+        if (node->isOfType(igGroup::getClassMeta())) {
+            count = ((igGroup *)node)->getChildCount();
             for (i = 0; i < count; i++) {
-                Gap::Sg::igNode *child = ((Gap::Sg::igGroup *)node)->getChild(i);
+                igNode *child = ((igGroup *)node)->getChild(i);
                 path->pushNode(i);
-                igSceneInfo_AppendCameraPaths(info, child, path);
+                appendCameraPaths(child, path);
                 path->popNode();
             }
         }
-        if (node->isOfType(Gap::Sg::igCamera::getClassMeta())) {
-            igSmartPointer<Gap::Sg::igGraphPath> cameraPath = Gap::Sg::igGraphPath::_instantiateRefFromPool(info->getMemoryPool());
+        if (node->isOfType(igCamera::getClassMeta())) {
+            igSmartPointer<igGraphPath> cameraPath = igGraphPath::_instantiateRefFromPool(getMemoryPool());
             cameraPath->configure(path);
-            info->_cameras->append(cameraPath);
+            _cameras->append(cameraPath);
         }
     }
+}
+}
 }
 
 namespace Gap {
@@ -50,7 +50,7 @@ void igSceneInfo::updateCameraList()
     _cameras->release();
     igSmartPointer<igGraphPath> path = igGraphPath::_instantiateRefFromPool(getMemoryPool());
     path->configure(_sceneGraph);
-    igSceneInfo_AppendCameraPaths(this, _sceneGraph, path);
+    appendCameraPaths(_sceneGraph, path);
 }
 
 void igSceneInfo::updateAnimationTime()

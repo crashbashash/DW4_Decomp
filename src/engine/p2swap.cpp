@@ -18,8 +18,6 @@
 #include "dw4/p2/p2gs.h"
 #include "dw4/p2/p2packet.h"
 
-#pragma push
-#pragma readonly_strings on
 #include "dw4/p2/p2pool.h"
 #include "dw4/p2/p2semaphore.h"
 #include "dw4/p2/p2swap.h"
@@ -659,4 +657,3 @@ void p2FlushVif1Packet(void) {
         p2SubmitDmaPacket(P2_DMA_VIF1);
     }
 }
-#pragma pop

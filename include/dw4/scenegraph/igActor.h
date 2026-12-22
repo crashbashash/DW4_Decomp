@@ -2,17 +2,15 @@
 #define DW4_IGACTOR_H
 
 struct igActor;
-struct igAnimationCombiner;
-struct igMetaObject;
-struct igMetaField;
 
 #ifdef __cplusplus
-extern "C" {
-#endif
-
-void igActor_SetAnimationSystem(struct igActor *actor, struct igAnimationCombiner *combiner);
-
-#ifdef __cplusplus
+namespace Gap {
+namespace Sg {
+class igActor;
+class igAnimationSystem;
+}
+/* The scene search library's: gives the actor another animation system. */
+void setAnimationSystem(Sg::igActor *actor, Sg::igAnimationSystem *animationSystem);
 }
 #endif
 

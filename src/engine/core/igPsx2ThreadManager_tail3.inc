@@ -7,9 +7,7 @@ igThread *igPsx2ThreadManager::getCallingThread() const
     igThread *thread;
     int threadId = GetThreadId();
     savedPriority = ChangeThreadPriority(threadId, 1);
-    thread = (igThread *)igObjectList_FindByIntField((::igTDataList<int> *)_threadList,
-                                                               (::igMetaField *)igPsx2Thread::k_threadID,
-                                                               GetThreadId());
+    thread = (igThread *)((igObjectList *)_threadList)->search((igIntMetaField *)igPsx2Thread::k_threadID, GetThreadId());
     ChangeThreadPriority(threadId, savedPriority);
     return thread;
 }

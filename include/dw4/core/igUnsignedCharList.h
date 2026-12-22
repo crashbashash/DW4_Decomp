@@ -7,7 +7,6 @@ struct igUnsignedCharList;
 extern "C" {
 #endif
 extern struct igMetaObject *g_igUnsignedCharList_metaObject;
-struct igUnsignedCharList *igUnsignedCharList_Create(int allocator);
 #ifdef __cplusplus
 }
 #endif

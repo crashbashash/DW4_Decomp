@@ -1,6 +1,5 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/attrs/igParticleAttr.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igStringRef.h"
 #include "dw4/insight/igCommandLine.h"

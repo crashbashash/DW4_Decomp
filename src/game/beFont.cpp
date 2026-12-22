@@ -11,21 +11,14 @@
 #include "dw4/game/beFontImage.h"
 #include "dw4/game/beFontInfo.h"
 #include "dw4/game/beMessenger.h"
-#include "dw4/attrs/igColorAttr.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/attrs/igGeometryAttr.h"
-#include "dw4/scenegraph/igGroup.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
-#include "dw4/scenegraph/igPlanarShadowShader.h"
 #include "dw4/core/igStringObj.h"
-#include "dw4/scenegraph/igSwitch.h"
 #include "dw4/gfx/igVertexArray.h"
 #include <string.h>
-#pragma push
-#pragma readonly_strings on
 
 /* beFont's load state (beBaseInfoRam::_st0). */
 enum beFontState {
@@ -95,7 +88,6 @@ struct FloatListView { char header[8]; int count; int capacity; float *data; int
 union FloatBits { float f; struct { unsigned char b0, b1, b2; unsigned char high : 7; unsigned char sign : 1; } bits; };
 
 #include "dw4/support/emptyString.h"
-#include "dw4/support/list-services.h"
 #include "dw4/maths/igVec4f.h"
 extern "C" {
 int beFont_FindFontIndex(beFont *self, int name);
@@ -303,7 +295,7 @@ void beFont::end() {
  * text argument and -1 as the last argument. */
 void beFont::onAddRam(beBaseInfoRam *receiverArg)
 {
-    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)receiverArg, "TEXTCTL", 0, -1);
+    _messenger->registerReceiver((beBaseInfoRam *)receiverArg, "TEXTCTL", 0, -1);
 }
 }
 }
@@ -317,7 +309,7 @@ void beFont::prepare() {
         _gaPairList->removeAll();
         _gaPairList->setCapacity(0);
     }
-    igStringObj_Clear((igStringObj *)_convertData);
+    _convertData->removeAll();
 }
 
 igMetaObject *beFont::getInfoMeta()
@@ -360,18 +352,18 @@ int beFont::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
 
     if (((::beFontImageList *)self->_fonts)->_count <= 0) { result = 1; goto end; }
     info = (::beFontInfo *)ram->_parentInfo;
-    message = beMessenger_ResolveEnumValue((::beMessenger *)self->_messenger, beFont_GetMessageEnum(), (const char *)work->_message);
+    message = ((beMessenger *)self->_messenger)->resolveEnumValue((igMetaEnum *)(beFont_GetMessageEnum()), (const char *)work->_message);
     state = ram->_st0;
     switch (state) {
     case kFontStateInitialize:
         switch (message) { case kFontMessageInitialize:
         {
         if (((::beFontImageList *)self->_fonts)->_count <= 0) { abandonLoad(ram); result = 1; goto end; }
-        beMessenger_SelectGroup((::beMessenger *)self->_messenger, "LAYERCTL");
-        beMessenger_AppendString((::beMessenger *)self->_messenger, "FONT");
-        beMessenger_DispatchSelected((::beMessenger *)self->_messenger, "GETLAYERNODE");
-        if (beMessenger_GetBoolCount((::beMessenger *)self->_messenger) <= 0) { abandonLoad(ram); result = 1; goto end; }
-        group = (::igNodeView *)beMessenger_GetObject((::beMessenger *)self->_messenger, 0);
+        ((beMessenger *)self->_messenger)->selectGroup("LAYERCTL");
+        ((beMessenger *)self->_messenger)->appendString("FONT");
+        ((beMessenger *)self->_messenger)->dispatchSelected("GETLAYERNODE");
+        if (((beMessenger *)self->_messenger)->getBoolCount() <= 0) { abandonLoad(ram); result = 1; goto end; }
+        group = (::igNodeView *)((beMessenger *)self->_messenger)->getObject(0);
         if (Gap::Sg::igGroup::getClassMeta() != group->GetMeta()) { abandonLoad(ram); result = 1; goto end; }
         list = group->_childList;
         childCount = 0;
@@ -404,7 +396,7 @@ int beFont::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
                     SET_POOLED_STRING(newPair.p, _panel, panel->_name)
                     allocator = ((Gap::Core::igObject *)self)->getMemoryPool();
                     if (g_useOwnerAllocator != 0) creator = allocator; else creator = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-                    igSmartPointer< ::igGeometryAttr> geometry(igGeometryAttr_Create((int)creator));
+                    igSmartPointer<Gap::Attrs::igGeometryAttr> geometry(Gap::Attrs::igGeometryAttr::_instantiateFromPool((igMemoryPoolView *)creator));
                     ((Gap::Core::igObjectList *)newPair.p->_geomAttrs)->append((Gap::Core::igObject *)geometry.p);
                     ((Gap::Core::igObjectList *)self->_gaPairList)->append((Gap::Core::igObject *)newPair.p);
                 }
@@ -430,27 +422,27 @@ int beFont::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
     case kFontStateReady:
         switch (message) {
         case kFontMessageTextSet: {
-            int dataName = (int)(beMessenger_GetString((::beMessenger *)self->_messenger, 0));
-            int setName = (int)(beMessenger_GetString((::beMessenger *)self->_messenger, 1));
+            int dataName = (int)(((beMessenger *)self->_messenger)->getString(0));
+            int setName = (int)(((beMessenger *)self->_messenger)->getString(1));
             igSmartPointer< ::igObject> text((::igObject *)0, kRetainReference);
-            igSmartPointer< ::igStringObj> scratch((::igStringObj *)((::beSystem *)self->_system)->_globalStrObj, kRetainReference);
-            if (beMessenger_GetStringCount((::beMessenger *)self->_messenger) > 2) {
-                if (beMessenger_GetString((::beMessenger *)self->_messenger, 2) != 0) { ::igStringObj *target = scratch.p; igStringObj_Set(target, beMessenger_GetString((::beMessenger *)self->_messenger, 2)); }
-                else igStringObj_Set(scratch.p, "\202\251\202\347\202\301\202\333");
+            igSmartPointer<Gap::Core::igStringObj> scratch((Gap::Core::igStringObj *)((::beSystem *)self->_system)->_globalStrObj, kRetainReference);
+            if (((beMessenger *)self->_messenger)->getStringCount() > 2) {
+                if (((beMessenger *)self->_messenger)->getString(2) != 0) { Gap::Core::igStringObj *target = scratch.p; target->set(((beMessenger *)self->_messenger)->getString(2)); }
+                else scratch->set("\202\251\202\347\202\301\202\333");
                 text = scratch;
-            } else if (beMessenger_GetIntCount((::beMessenger *)self->_messenger) > 0) {
-                int k = beMessenger_GetInt((::beMessenger *)self->_messenger, 0);
+            } else if (((beMessenger *)self->_messenger)->getIntCount() > 0) {
+                int k = ((beMessenger *)self->_messenger)->getInt(0);
                 ::igObjectList *unicodeList = (::igObjectList *)info->_unicodeList;
                 if (unicodeList != 0 && k < unicodeList->_count) {
                     text = ((::igObject **)unicodeList->_data)[k];
                 }
-            } else if (beMessenger_GetObjectCount((::beMessenger *)self->_messenger) > 0) {
-                ::igNodeView *object = (::igNodeView *)beMessenger_GetObject((::beMessenger *)self->_messenger, 0);
+            } else if (((beMessenger *)self->_messenger)->getObjectCount() > 0) {
+                ::igNodeView *object = (::igNodeView *)((beMessenger *)self->_messenger)->getObject(0);
                 object->GetMeta();
                 if (Gap::Bec::beUnicodeObj::getClassMeta() == object->GetMeta()) {
                     text = (::igObject *)object;
                 } else {
-                    igStringObj_Set(scratch.p, "\202\251\202\347\202\301\202\333");
+                    scratch->set("\202\251\202\347\202\301\202\333");
                     text = scratch;
                 }
             }
@@ -466,10 +458,10 @@ int beFont::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
             return 1;
         }
         case kFontMessageAlign: {
-            int dataName = (int)(beMessenger_GetString((::beMessenger *)self->_messenger, 0));
-            int setName = (int)(beMessenger_GetString((::beMessenger *)self->_messenger, 1));
-            int align = (int)(beMessenger_GetString((::beMessenger *)self->_messenger, 2));
-            align = beMessenger_ResolveEnumValue((::beMessenger *)self->_messenger, beFont_GetAlignEnum(), (const char *)align);
+            int dataName = (int)(((beMessenger *)self->_messenger)->getString(0));
+            int setName = (int)(((beMessenger *)self->_messenger)->getString(1));
+            int align = (int)(((beMessenger *)self->_messenger)->getString(2));
+            align = ((beMessenger *)self->_messenger)->resolveEnumValue((igMetaEnum *)(beFont_GetAlignEnum()), (const char *)align);
             index = beFont_FindFirstLayoutEntry(self, ram, dataName, setName);
             if (index != -1) {
                 do {
@@ -480,15 +472,15 @@ int beFont::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
             { result = 1; goto end; }
         }
         case kFontMessageSwitch: {
-            int dataName = (int)(beMessenger_GetString((::beMessenger *)self->_messenger, 0));
-            int setName = (int)(beMessenger_GetString((::beMessenger *)self->_messenger, 1));
+            int dataName = (int)(((beMessenger *)self->_messenger)->getString(0));
+            int setName = (int)(((beMessenger *)self->_messenger)->getString(1));
             ::igObjectList *dataList;
             ::igNodeView *layerSwitch;
             ::igBitMask *categoryMask;
             int k;
-            if (beMessenger_GetStringCount((::beMessenger *)self->_messenger) > 2) {
-                bitCount = (unsigned int)(beMessenger_GetString((::beMessenger *)self->_messenger, 2));
-                switch (beMessenger_ResolveEnumValue((::beMessenger *)self->_messenger, beFont_GetSwitchEnum(), (const char *)bitCount)) {
+            if (((beMessenger *)self->_messenger)->getStringCount() > 2) {
+                bitCount = (unsigned int)(((beMessenger *)self->_messenger)->getString(2));
+                switch (((beMessenger *)self->_messenger)->resolveEnumValue((igMetaEnum *)(beFont_GetSwitchEnum()), (const char *)bitCount)) {
                 case 1:
                     visible = 1;
                     break;
@@ -496,8 +488,8 @@ int beFont::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
                     visible = 0;
                     break;
                 }
-            } else if (beMessenger_GetIntCount((::beMessenger *)self->_messenger) > 0) {
-                visible = beMessenger_GetInt((::beMessenger *)self->_messenger, 0);
+            } else if (((beMessenger *)self->_messenger)->getIntCount() > 0) {
+                visible = ((beMessenger *)self->_messenger)->getInt(0);
             }
             /* the original leaves visible unset when the message carries no switch value */
             dataList = (::igObjectList *)info->_dataList;
@@ -543,9 +535,9 @@ int beFont::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
             { result = 1; goto end; }
         }
         case kFontMessageSetPosition: {
-            int dataName = (int)(beMessenger_GetString((::beMessenger *)self->_messenger, 0));
-            int setName = (int)(beMessenger_GetString((::beMessenger *)self->_messenger, 1));
-            igVec3f position = beMessenger_GetVec3((::beMessenger *)self->_messenger, 0);
+            int dataName = (int)(((beMessenger *)self->_messenger)->getString(0));
+            int setName = (int)(((beMessenger *)self->_messenger)->getString(1));
+            igVec3f position = ((beMessenger *)self->_messenger)->getVec3(0);
             index = beFont_FindFirstLayoutEntry(self, ram, dataName, setName);
             if (index != -1) {
                 do {
@@ -559,8 +551,8 @@ int beFont::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
         case kFontMessageColor:
         case kFontMessageDefaultColor:
         case kFontMessageCancelColor: {
-            int dataName = (int)(beMessenger_GetString((::beMessenger *)self->_messenger, 0));
-            int setName = (int)(beMessenger_GetString((::beMessenger *)self->_messenger, 1));
+            int dataName = (int)(((beMessenger *)self->_messenger)->getString(0));
+            int setName = (int)(((beMessenger *)self->_messenger)->getString(1));
             float red;
             float green;
             float blue;
@@ -569,7 +561,7 @@ int beFont::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
             } else if (message == kFontMessageCancelColor) {
                 blue = green = red = 0.5f;
             } else {
-                igVec3f requested = beMessenger_GetVec3((::beMessenger *)self->_messenger, 0);
+                igVec3f requested = ((beMessenger *)self->_messenger)->getVec3(0);
                 red = requested[0];
                 green = requested[1];
                 blue = requested[2];
@@ -601,11 +593,11 @@ int beFont::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
             { result = 1; goto end; }
         }
         case kFontMessageReplaceUnknown: {
-            if (beMessenger_GetObjectCount((::beMessenger *)self->_messenger) <= 0) { result = 1; goto end; }
-            if (beMessenger_GetIntCount((::beMessenger *)self->_messenger) <= 0) { result = 1; goto end; }
+            if (((beMessenger *)self->_messenger)->getObjectCount() <= 0) { result = 1; goto end; }
+            if (((beMessenger *)self->_messenger)->getIntCount() <= 0) { result = 1; goto end; }
             {
-                ::beUnicodeObj *text = (::beUnicodeObj *)beMessenger_GetObject((::beMessenger *)self->_messenger, 0);
-                int replacement = beMessenger_GetInt((::beMessenger *)self->_messenger, 0);
+                ::beUnicodeObj *text = (::beUnicodeObj *)((beMessenger *)self->_messenger)->getObject(0);
+                int replacement = ((beMessenger *)self->_messenger)->getInt(0);
                 ::beFontImageDispatchView *font = ((::beFontImageDispatchView **)((::beFontImageList *)self->_fonts)->_data)[0];
                 unsigned short *p = (unsigned short *)text->_buffer;
                 unsigned int length = Memory_GetBufferSize(p) >> 1;
@@ -681,11 +673,11 @@ igSmartPointer<beUnicodeObj> beFont_ConvertToUnicode(beFont *self, const char *t
                     entry++;
                 } while (entry->unicode != 0xffff);
             }
-            igStringObj_Clear((igStringObj *)self->_convertData);
+            ((Gap::Core::igStringObj *)self->_convertData)->removeAll();
             lead = *p;
-            igStringObj_Insert((igStringObj *)self->_convertData, &lead, ((igStringObj *)self->_convertData)->_length, 1);
+            ((Gap::Core::igStringObj *)self->_convertData)->append(lead);
             trail = *second;
-            igStringObj_Insert((igStringObj *)self->_convertData, &trail, ((igStringObj *)self->_convertData)->_length, 1);
+            ((Gap::Core::igStringObj *)self->_convertData)->append(trail);
             i += 2;
         } else {
             unsigned char ch = c;
@@ -697,9 +689,9 @@ igSmartPointer<beUnicodeObj> beFont_ConvertToUnicode(beFont *self, const char *t
                     entry++;
                 } while (entry->unicode != 0xffff);
             }
-            igStringObj_Clear((igStringObj *)self->_convertData);
+            ((Gap::Core::igStringObj *)self->_convertData)->removeAll();
             single = *p;
-            igStringObj_Insert((igStringObj *)self->_convertData, &single, ((igStringObj *)self->_convertData)->_length, 1);
+            ((Gap::Core::igStringObj *)self->_convertData)->append(single);
             i++;
         }
     }
@@ -769,7 +761,7 @@ int beFont_FindFontIndex(beFont *self, int name) {
     return 0;
 }
 
-/* Builds the text geometry of layout entry `index` from an igStringObj (Shift-JIS) or a
+/* Builds the text geometry of layout entry `index` from an Gap::Core::igStringObj (Shift-JIS) or a
  * beUnicodeObj, then swaps it into the entry's attribute set. */
 void beFont_SetText(beFont *self, beBaseInfoRam *ram, igNodeView *text, int index) {
     beFontInfoData *entry = ((beFontInfoData **)((igObjectList *)((beFontInfo *)ram->_parentInfo)->_dataList)->_data)[index];
@@ -779,10 +771,7 @@ void beFont_SetText(beFont *self, beBaseInfoRam *ram, igNodeView *text, int inde
     igMetaObject *meta;
     meta = text->GetMeta();
     if (strcmp((const char *)meta->_name, "igStringObj") == 0) {
-        const char *buffer = (const char *)((igStringObj *)text)->_buffer;
-        const char *sjis;
-        if (buffer == 0) sjis = g_stringObjEmptyText; else sjis = buffer;
-        igSmartPointer<beUnicodeObj> converted(beFont_ConvertToUnicode(self, sjis));
+        igSmartPointer<beUnicodeObj> converted(beFont_ConvertToUnicode(self, ((Gap::Core::igStringObj *)text)->getBuffer()));
         unicode = converted;
     } else if (strcmp((const char *)meta->_name, "beUnicodeObj") == 0) {
         unicode = (beUnicodeObj *)text;
@@ -1128,5 +1117,3 @@ void beUnicodeObj_AllocateBuffer(beUnicodeObj *self, int length) {
     }
     memset((void *)self->_buffer, 0, Memory_GetBufferSize((void *)self->_buffer));
 }
-
-#pragma pop

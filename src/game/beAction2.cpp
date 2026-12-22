@@ -16,23 +16,16 @@
 #include "dw4/game/beMessenger.h"
 #include "dw4/game/beModelCtrlNode2.h"
 #include "dw4/scenegraph/igActor.h"
-#include "dw4/attrs/igBlendStateAttr.h"
-#include "dw4/attrs/igColorAttr.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/scenegraph/igEnbayaAnimationSource.h"
-#include "dw4/scenegraph/igEnbayaTransformSource.h"
-#include "dw4/attrs/igLightingStateAttr.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
-#include "dw4/attrs/igTextureStateAttr.h"
 #include "dw4/scenegraph/igTransformSource.h"
 #include "dw4/support/softfloat.h"
 #include <string.h>
-#pragma push
-#pragma readonly_strings on
 
 /* The override attributes FLASHSET and FADESET put on a node (igColorAttr, igBlendStateAttr,
  * igTextureStateAttr, igLightingStateAttr) all take their value through slot 30. */
@@ -116,7 +109,6 @@ static inline void SetMaskBit(igBitMask *mask, unsigned int n) {
 }
 
 #include "dw4/support/emptyString.h"
-#include "dw4/support/list-services.h"
 #include "dw4/maths/igVec4f.h"
 extern "C" {
 void beAction2FLASHSET_Update(beAction2 *manager, beAction2InfoRam *ram);
@@ -150,7 +142,7 @@ igMetaObject *beAction2::getInfoMeta()
 /* Registers the ram as the receiver of ACTION messages and clears its running flag. */
 void beAction2::onAddRam(beBaseInfoRam *ramArg) {
     ::beAction2InfoRam *ram = (::beAction2InfoRam *)ramArg;
-    beMessenger_RegisterReceiverFromInfo((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, "ACTION");
+    _messenger->registerReceiverFromInfo((beBaseInfoRam *)ram, "ACTION");
     ram->_isRun = 0;
     g_enbayaPlayOnceEndOffset = -1.0f / 30.0f;
 }
@@ -167,7 +159,7 @@ void beAction2FLASHSET_Update(beAction2 *manager, beAction2InfoRam *ram) {
     case 0:
         break;
     case 1:
-        if (beBaseInfoRam_IsTimerExpired((beBaseInfoRam *)ram, "FLASH")) {
+        if (((Gap::Bec::beBaseInfoRam *)ram)->isTimerExpired("FLASH")) {
             list = ((beModelCtrlNode2 *)ram->_node)->_overrideAttrList;
             if (work->_blendStateAttr == 0) {
                 ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)list))->removeByValue((Gap::Core::igObject *)work->_colorAttr, 0);
@@ -183,7 +175,7 @@ void beAction2FLASHSET_Update(beAction2 *manager, beAction2InfoRam *ram) {
             attr = (igObject *)work->_textureStateAttr;
             IG_OBJECT_RELEASE(attr);
             work->_textureStateAttr = 0;
-            beBaseInfoRam_RemoveTimer((beBaseInfoRam *)ram, "FLASH");
+            ((Gap::Bec::beBaseInfoRam *)ram)->removeTimer("FLASH");
             work->_flashSt0 = 0;
         }
     }
@@ -242,7 +234,7 @@ unsigned char beAction2FLASHSET_Start(beAction2 *manager, beAction2InfoRam *ram,
     ((OverrideAttr *)work->_textureStateAttr)->SetValue(0);
     ((OverrideAttr *)work->_lightingStateAttr)->SetValue(0);
     work->_flashSt0 = 1;
-    beBaseInfoRam_StartTimer((beBaseInfoRam *)ram, "FLASH", 66666668);
+    ((Gap::Bec::beBaseInfoRam *)ram)->startTimer("FLASH", 66666668);
     return 1;
 }
 
@@ -261,7 +253,7 @@ void beAction2WAITCHECK_Update(beAction2 *manager, beAction2InfoRam *ram) {
     info = (beAction2Info *)ram->_parentInfo;
     switch (work->_waitSt0) {
     case 1:
-        if (beBaseInfoRam_IsTimerExpired((beBaseInfoRam *)ram, "WAIT")) {
+        if (((Gap::Bec::beBaseInfoRam *)ram)->isTimerExpired("WAIT")) {
             work->_waitSt0 = 0;
             beAction2_StartComponents(manager, ram);
         }
@@ -316,7 +308,7 @@ unsigned char beAction2WAITCHECK_Start(beAction2 *manager, beAction2InfoRam *ram
         frames = g_randomWaitMinimum + (float)r / 100.0f;
     }
     case 'F':
-        beBaseInfoRam_StartTimer((beBaseInfoRam *)ram, "WAIT", __fixsfdi(1e9f * frames / 60.0f));
+        ((Gap::Bec::beBaseInfoRam *)ram)->startTimer("WAIT", __fixsfdi(1e9f * frames / 60.0f));
         work->_waitSt0 = 1;
         break;
     case 'M':
@@ -346,7 +338,7 @@ void beAction2FADESET_Update(beAction2 *manager, beAction2InfoRam *ram) {
         igVec4f color;
         int list;
         igObject *attr;
-        frames = beBaseInfoRam_GetTimerFrameDelta((beBaseInfoRam *)ram, "FADE");
+        frames = ((Gap::Bec::beBaseInfoRam *)ram)->getTimerFrameDelta("FADE");
         if (frames != 0.0f) {
             color.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, ((igColorAttr *)work->_colorAttr)->_colorPacked);
             color[3] = work->_fadeValue + frames * work->_fadeAddValue;
@@ -368,7 +360,7 @@ void beAction2FADESET_Update(beAction2 *manager, beAction2InfoRam *ram) {
                 attr = (igObject *)work->_blendStateAttr;
                 IG_OBJECT_RELEASE(attr);
                 work->_blendStateAttr = 0;
-                beBaseInfoRam_RemoveTimer((beBaseInfoRam *)ram, "FADE");
+                ((Gap::Bec::beBaseInfoRam *)ram)->removeTimer("FADE");
                 work->_fadeSt0 = 3;
             }
         }
@@ -378,7 +370,7 @@ void beAction2FADESET_Update(beAction2 *manager, beAction2InfoRam *ram) {
         float frames;
         igVec4f color;
         float next;
-        frames = beBaseInfoRam_GetTimerFrameDelta((beBaseInfoRam *)ram, "FADE");
+        frames = ((Gap::Bec::beBaseInfoRam *)ram)->getTimerFrameDelta("FADE");
         if (frames != 0.0f) {
             color.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, ((igColorAttr *)work->_colorAttr)->_colorPacked);
             next = work->_fadeValue - frames * work->_fadeAddValue;
@@ -387,7 +379,7 @@ void beAction2FADESET_Update(beAction2 *manager, beAction2InfoRam *ram) {
             ((OverrideAttr *)work->_colorAttr)->SetValue(&color);
             work->_fadeValue = color[3];
             if (color[3] <= 0.0f) {
-                beBaseInfoRam_RemoveTimer((beBaseInfoRam *)ram, "FADE");
+                ((Gap::Bec::beBaseInfoRam *)ram)->removeTimer("FADE");
                 work->_fadeSt0 = 3;
             }
         }
@@ -473,7 +465,7 @@ unsigned char beAction2FADESET_Start(beAction2 *manager, beAction2InfoRam *ram, 
             work->_fadeAddValue = component->_fadeValue / component->_fadeTime;
             work->_fadeSt0 = 2;
         }
-        beBaseInfoRam_StartTimer((beBaseInfoRam *)ram, "FADE", 0);
+        ((Gap::Bec::beBaseInfoRam *)ram)->startTimer("FADE", 0);
     }
     return 1;
 }
@@ -773,30 +765,30 @@ int beAction2::onMessageText(beBaseInfoRam *ramArg, const char *messageArg)
     ::igObject::ref(workRef.p);
     info = (::beAction2Info *)ram->_parentInfo;
     ramNo = ram->_ramNo;
-    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beAction2_GetMessageEnum(), (const char *)name)) {
+    switch (_messenger->resolveEnumValue((igMetaEnum *)(beAction2_GetMessageEnum()), (const char *)name)) {
     case 1: /* ISRUN */
-        beMessenger_AppendBool((::beMessenger *)_messenger, ram->_isRun);
+        _messenger->appendBool(ram->_isRun);
         break;
     case 0: { /* ISCOMEND */
         ::beAction2InfoWork *work = workRef.p;
         ::beAction2Data *data = (::beAction2Data *)work->_comData;
         int index = work->_comIndex;
         if (work->_waitSt0 == 0 && index == ((::igObjectList *)data->_comList)->_count) {
-            beMessenger_AppendBool((::beMessenger *)_messenger, 1);
+            _messenger->appendBool(1);
         } else {
-            beMessenger_AppendBool((::beMessenger *)_messenger, 0);
+            _messenger->appendBool(0);
         }
         break;
     }
     case 3: /* GETAPPEARANCELIST */
         if (ram->_isRun != 0) {
-            beMessenger_AppendObject((::beMessenger *)_messenger, (::igObject *)ram->_appearanceList);
-            beMessenger_AppendObject((::beMessenger *)_messenger, (::igObject *)(((int *)((::igObjectList *)((::igAnimationDatabase *)info->_animationDatabase)->_skeletonList)->_data)[0]));
+            _messenger->appendObject((igObject *)ram->_appearanceList);
+            _messenger->appendObject((igObject *)(((int *)((::igObjectList *)((::igAnimationDatabase *)info->_animationDatabase)->_skeletonList)->_data)[0]));
         }
         break;
     case 4: /* GETBONEMATRIX */
         if (ram->_isRun != 0) {
-            int boneName = (int)(beMessenger_GetString((::beMessenger *)_messenger, 0));
+            int boneName = (int)(_messenger->getString(0));
             ::igActor *actor = (::igActor *)((int *)((::igObjectList *)ram->_actorList)->_data)[0];
             int bone = ((igSkeletonDispatchView *)((::igAnimationCombiner *)actor->_animationSystem)->_animHierarchy)->FindBoneIndex((const char *)boneName);
             int matrix;
@@ -805,7 +797,7 @@ int beAction2::onMessageText(beBaseInfoRam *ramArg, const char *messageArg)
             } else {
                 matrix = ((igAnimationSystemDispatchView *)actor->_animationSystem)->GetBoneMatrix(bone);
             }
-            beMessenger_AppendMatrix((::beMessenger *)_messenger, (void *)matrix);
+            _messenger->appendMatrix(*(igMatrix44f *)matrix);
         }
         break;
     case 2: { /* GETNAMELIST */
@@ -816,7 +808,7 @@ int beAction2::onMessageText(beBaseInfoRam *ramArg, const char *messageArg)
             void *dataName = (void *)((::beAction2Data *)((int *)list->_data)[i])->_name;
             void *text;
             if (dataName != 0) text = dataName; else text = &emptyString[0];
-            beMessenger_AppendString((::beMessenger *)_messenger, (const char *)text);
+            _messenger->appendString((const char *)text);
         }
         break;
     }
@@ -826,7 +818,7 @@ int beAction2::onMessageText(beBaseInfoRam *ramArg, const char *messageArg)
             float ticks;
             int clockTicks;
             float scale = 0.0f;
-            beBaseInfoRam_SetAllTimerScales((::beBaseInfoRam *)ram, scale);
+            ((beBaseInfoRam *)ram)->setAllTimerScales(scale);
             clockTicks = (int)(_insight->_worldTime >> 0x12);
             node = (::beModelCtrlNode2 *)ram->_node;
             ticks = (float)(unsigned int)clockTicks;
@@ -847,7 +839,7 @@ int beAction2::onMessageText(beBaseInfoRam *ramArg, const char *messageArg)
             float ticks;
             int clockTicks;
             float scale = 1.0f;
-            beBaseInfoRam_SetAllTimerScales((::beBaseInfoRam *)ram, scale);
+            ((beBaseInfoRam *)ram)->setAllTimerScales(scale);
             clockTicks = (int)(_insight->_worldTime >> 0x12);
             node = (::beModelCtrlNode2 *)ram->_node;
             ticks = (float)(unsigned int)clockTicks;
@@ -886,7 +878,7 @@ int beAction2::onMessageText(beBaseInfoRam *ramArg, const char *messageArg)
             ClearMaskBit(mask, ramNo);
             { ::igObject *held = (::igObject *)ram->_work; IG_OBJECT_RELEASE(held); }
             ram->_work = 0;
-            beBaseInfoRam_RemoveAllTimers((::beBaseInfoRam *)ram);
+            ((beBaseInfoRam *)ram)->removeAllTimers();
             ram->_isRun = 0;
             if (info->_animationDatabase != 0) {
                 ::igObjectList *combiners = (::igObjectList *)((::igAnimationDatabase *)info->_animationDatabase)->_combinerList;
@@ -949,7 +941,7 @@ int beAction2::onMessageText(beBaseInfoRam *ramArg, const char *messageArg)
                         ::igActor *actor = (::igActor *)((int *)((::igObjectList *)ram->_actorList)->_data)[k];
                         int hasCache = actor->_boneMatrixCacheArray != 0;
                         if (hasCache) break;
-                        igActor_SetAnimationSystem(actor, combiner);
+                        Gap::setAnimationSystem((Gap::Sg::igActor *)actor, (Gap::Sg::igAnimationSystem *)combiner);
                     }
                     ((Gap::Sg::igAnimationCombiner *)combiner)->add((Gap::Sg::igAnimation *)(((int *)((::igObjectList *)((::igAnimationDatabase *)info->_animationDatabase)->_animationList)->_data)[0]), 0, 4, 0);
                 }
@@ -970,7 +962,7 @@ int beAction2::onMessageText(beBaseInfoRam *ramArg, const char *messageArg)
                 int ramNumber = ram->_ramNo;
                 void *infoName;
                 if (info->_name != 0) infoName = (void *)info->_name; else infoName = &emptyString[0];
-                beMessenger_SendNamed((::beMessenger *)_messenger, "ACTION_BROADCAST", (const char *)infoName, ramNumber, (const char *)name);
+                _messenger->sendNamed("ACTION_BROADCAST", (const char *)infoName, ramNumber, (const char *)name);
             }
         }
         break;
@@ -998,5 +990,3 @@ int beBaseInfoManager::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
 }
 }
 }
-
-#pragma pop

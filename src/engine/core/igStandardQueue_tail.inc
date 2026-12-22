@@ -50,7 +50,7 @@ CallbackArray *igStandardQueue::arkRegisterInternal()
 
 void igStandardQueue::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create, igMemoryRefMetaField_Create, igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_insertLock", "_removeLock", "_queueSema", "_capacity", "_insertElement", "_removeElement", "_data", "_maxCapacity" };
     static igMetaField **enumStorage[] = { &k_insertLock, &k_removeLock, &k_queueSema, &k_capacity, &k_insertElement, &k_removeElement, &k_data, &k_maxCapacity };
     static int offsets[] = { 12, 16, 20, 24, 28, 32, 36, 40 };

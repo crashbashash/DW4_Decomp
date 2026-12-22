@@ -24,6 +24,6 @@ void *igInfoManager_Destroy(igInfoManager *manager, short flags) {
 }
 
 /* Retail's out-of-line copy of igInfoManager::getClassMeta; no unit that builds it takes its address here. */
-igMetaObject *igInfoManager_GetPublishedMetaObject(void) {
+extern "C" igMetaObject *igInfoManager_GetPublishedMetaObject(void) {
     return Gap::Insight::igInfoManager::getClassMeta();
 }

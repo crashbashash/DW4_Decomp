@@ -57,7 +57,7 @@ CallbackArray *igTextureCoordSourceAttr::arkRegisterInternal()
 
 void igTextureCoordSourceAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igEnumMetaField_Create, igIntMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_mode", "_texCoordIndex", "_unitID" };
     static igMetaField **enumStorage[] = { &k_mode, &k_texCoordIndex, &k_unitID };
     static int offsets[] = { 12, 16, 20 };

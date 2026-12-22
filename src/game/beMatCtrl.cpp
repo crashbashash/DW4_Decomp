@@ -14,14 +14,10 @@
 #include "dw4/game/beMatCtrlInfoWork.h"
 #include "dw4/game/beMessenger.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
-#include "dw4/scenegraph/igSwitch.h"
 #include <stdio.h>
-#pragma push
-#pragma readonly_strings on
 
 /* beMessenger_ResolveEnumValue values of the handler's command names. */
 enum MatCtrlMessage {
@@ -166,7 +162,7 @@ igMetaObject *beMatCtrl::getInfoMeta() {
 
 void beMatCtrl::onAddRam(beBaseInfoRam *ramArg) {
     ::beMatCtrlInfoRam *ram = (::beMatCtrlInfoRam *)ramArg;
-    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, MATCTRL, 0, -1);
+    _messenger->registerReceiver((beBaseInfoRam *)ram, MATCTRL, 0, -1);
 }
 }
 }
@@ -285,13 +281,13 @@ void beMatCtrl::updateRam(beBaseInfoRam *ramArg) {
             }
             int materialCount = ((::beMatCtrlDataList *)info->_dataList_)->_count;
             {
-                igSmartPointer< ::igIntList> masks(igIntList_Create((int)OwnerAllocator((::beMatCtrl *)this)));
+                igSmartPointer< ::igIntList> masks((::igIntList *)Gap::Core::igIntList::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator((::beMatCtrl *)this)));
                 SetListCount(masks.p, materialCount, sizeof(int));
                 FillList(masks.p, 0);
                 ((Gap::Core::igObjectList *)work->_matOnPlLists)->append((Gap::Core::igObject *)masks.p);
             }
             {
-                igSmartPointer< ::igIntList> masks(igIntList_Create((int)OwnerAllocator((::beMatCtrl *)this)));
+                igSmartPointer< ::igIntList> masks((::igIntList *)Gap::Core::igIntList::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator((::beMatCtrl *)this)));
                 SetListCount(masks.p, materialCount, sizeof(int));
                 FillList(masks.p, 0);
                 ((Gap::Core::igObjectList *)work->_matOnPlLists)->append((Gap::Core::igObject *)masks.p);
@@ -306,27 +302,26 @@ void beMatCtrl::updateRam(beBaseInfoRam *ramArg) {
         float point[3];
         char chunk[32];
         char trace[TRACE_ROWS][PLAYER_MAX][16];
-        float matrix[16];
         igSmartPointer< ::igIntList> current(MaskListAt(work, 0), kRetainReference);
         igSmartPointer< ::igIntList> previous(MaskListAt(work, 1), kRetainReference);
         FillList(current.p, 0);
-        beMessenger_SendGroup((::beMessenger *)_messenger, "PLAYER", "GETMATRIX");
-        int resultCount = beMessenger_GetMatrixCount((::beMessenger *)_messenger);
+        _messenger->sendGroup("PLAYER", "GETMATRIX");
+        int resultCount = _messenger->getMatrixCount();
         for (int player = 0; player < PLAYER_MAX; player++) {
             unsigned char *exists = &_wkPlExist[player];
             *exists = 0;
             for (int i = 0; i < resultCount; i++) {
-                if (player == beMessenger_GetInt((::beMessenger *)_messenger, i)) {
+                if (player == _messenger->getInt(i)) {
                     *exists = 1;
                     break;
                 }
             }
         }
         for (int i = 0; i < resultCount; i++) {
-            int player = beMessenger_GetInt((::beMessenger *)_messenger, i);
+            int player = _messenger->getInt(i);
             if (_wkPlExist[player] != 0) {
-                beMessenger_GetMatrix(matrix, (::beMessenger *)_messenger, i);
-                igMatrix44f_GetTranslation(matrix, point);
+                igMatrix44f matrix = _messenger->getMatrix(i);
+                igMatrix44f_GetTranslation(matrix.m, point);
                 beMatCtrl_MarkContacts((::beMatCtrl *)this, current.p, (::beMatCtrlSearchList *)info->_search, player, point, (::beMatCtrlDataList *)info->_dataList_);
             }
         }
@@ -387,7 +382,7 @@ int beMatCtrl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *messageArg) {
     ::beMatCtrlInfoRam *ram = (::beMatCtrlInfoRam *)ramArg;
     ::beMessengerWork *message = (::beMessengerWork *)messageArg;
     ::beMatCtrlInfo *info = (::beMatCtrlInfo *)ram->_parentInfo;
-    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beMatCtrl_GetMessageEnum(), (const char *)message->_message)) {
+    switch (_messenger->resolveEnumValue((igMetaEnum *)(beMatCtrl_GetMessageEnum()), (const char *)message->_message)) {
     case MESSAGE_SHOWMAT:
         ((Gap::Sg::igSwitch *)info->_switchgraph)->activateAllChildren();
         break;
@@ -413,5 +408,3 @@ int beMatCtrl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *messageArg) {
 }
 }
 }
-
-#pragma pop

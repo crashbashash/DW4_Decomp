@@ -9,14 +9,6 @@ struct igVec3f;
 extern "C" {
 #endif
 
-struct igVec3f *beTargetObj_GetOrigin(void);
-int beTargetObj_GetPlayerCentre(float *out);
-float beTargetObj_GetTargetBearing(float offset);
-float beTargetObj_GetTargetDistanceSq(void);
-struct igVec3f *beTargetObj_GetTargetPosition(void);
-int beTargetObj_GetTargetRamNo(void);
-unsigned char beTargetObj_SelectTarget(float *matrix, const char *group, const char *mode);
-unsigned char beTargetObj_SetTarget(float *matrix, float *position);
 
 
 #ifdef __cplusplus

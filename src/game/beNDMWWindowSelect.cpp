@@ -1,6 +1,5 @@
 #include "dw4/support/reflected.h"
 #include "dw4/game/ndmw/beNDMWWindowSelect.h"
-#include "dw4/game/ndmw/beNDMWWindowSetupDispatchView.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/game/beMessenger.h"
 #include "dw4/game/ndmw/beNDMWStatusSelect00.h"
@@ -8,7 +7,6 @@
 #include "dw4/game/ndmw/beNDMWStatusSelectE0.h"
 #include "dw4/game/ndmw/beNDMWStatusSelectE1.h"
 #include "dw4/game/ndmw/beNDMWWindow.h"
-#include "dw4/support/list-services.h"
 
 extern "C" char SELECTCTRL[];
 extern "C" char NOCANCEL[];
@@ -35,230 +33,153 @@ extern "C" char i_stcursor01[];
 extern "C" char i_stcursor02[];
 extern "C" char i_stmesscr[];
 
-/* The pooled-string singleton, created on first use. */
-static inline StringPool *StringPool_Get(void) {
-    if (g_stringPool == 0) {
-        StringPool *pool = (StringPool *)StringPool_Allocate(0x10);
-        if (pool != 0) pool = StringPool_Construct(pool);
-        g_stringPool = pool;
-    }
-    return g_stringPool;
-}
-
-/* Drops one share of a pooled string token (reference count at token[-1], chunk header at token[-2]). */
-static inline void StringToken_Release(char *token) {
-    if (token != 0) {
-        int *header = (int *)token - 2;
-        int refs = ((int *)token)[-1] - 1;
-        ((int *)token)[-1] = refs;
-        if (refs == 0) StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-    }
-}
-
-extern "C" void beNDMWStatusSelect00_Setup(beNDMWStatusSelect00 *self);
-extern "C" void beNDMWStatusSelect01_Setup(beNDMWStatusSelect01 *self);
-extern "C" void beNDMWStatusSelectE0_Setup(beNDMWStatusSelectE0 *self);
-extern "C" void beNDMWStatusSelectE1_Setup(beNDMWStatusSelectE1 *self);
-extern "C" int beNDMWStatusSelectE1_GetMeta(void);
-extern "C" int beNDMWStatusSelectE0_GetMeta(void);
-extern "C" int beNDMWStatusSelect01_GetMeta(void);
-extern "C" int beNDMWStatusSelect00_GetMeta(void);
-
-#pragma push
-#pragma readonly_strings on
-
 namespace Gap {
 namespace Bec {
 
 void beNDMWWindowSelect::update() {
-    /* matching construct: typed view of the dummy-virtual receiver; data is reached only through s. */
-    ::beNDMWWindowSelect *s = (::beNDMWWindowSelect *)this;
-    float offset[3];
-    int i;
-    ::igDataList *decide;
-    switch (s->_st0) {
+    switch (_st0) {
     case 0:
-        ((beNDMWWindowSetupDispatchView *)this)->Setup();
-        beMessenger_SelectReceivers((::beMessenger *)s->_messenger, SELECTCTRL, (const char *)s->_infoName, s->_playerNo);
-        beMessenger_AppendInt((::beMessenger *)s->_messenger, s->_selectMax);
-        beMessenger_AppendInt((::beMessenger *)s->_messenger, s->_startPoint);
-        offset[0] = s->_offsetPos[0];
-        offset[1] = s->_offsetPos[1];
-        offset[2] = s->_offsetPos[2];
-        beMessenger_AppendVec3((::beMessenger *)s->_messenger, offset);
-        if (s->_isNoCancel != 0) {
-            beMessenger_AppendString((::beMessenger *)s->_messenger, NOCANCEL);
+        setup();
+        _messenger->selectReceivers(SELECTCTRL, _infoName, _playerNo);
+        _messenger->appendInt(_selectMax);
+        _messenger->appendInt(_startPoint);
+        _messenger->appendVec3(igVec3f(_offsetPos));
+        if (_isNoCancel) {
+            _messenger->appendString(NOCANCEL);
         }
-        decide = *(::igDataList **)&s->_decideList; /* matching construct: reading the field as a pointer lvalue keeps the loop's per-pass reloads */
-        if (decide != 0) {
-            i = 0;
-            if (0 < decide->_count) {
-                do {
-                    beMessenger_AppendBool((::beMessenger *)s->_messenger, ((unsigned char *)(((::igDataList *)s->_decideList)->_data + i))[0] /* matching construct: int _data + i keeps retail addu operand order */);
-                    i++;
-                } while (i < ((::igDataList *)s->_decideList)->_count);
+        if (getDecideList()) {
+            for (int i = 0; i < getDecideList()->_count; i++) {
+                _messenger->appendBool(getDecideList()->get(i));
             }
         }
-        beMessenger_DispatchSelected((::beMessenger *)s->_messenger, GENERATE_4);
-        s->_st0 = s->_st0 + 1;
-        s->_st3 = 0;
-        s->_st2 = 0;
-        s->_st1 = 0;
+        _messenger->dispatchSelected(GENERATE_4);
+        _st0++;
+        _st3 = 0;
+        _st2 = 0;
+        _st1 = 0;
     case 1:
-        beMessenger_SendNamed((::beMessenger *)s->_messenger, SELECTCTRL, (const char *)s->_infoName, s->_playerNo, GETSELECT);
-        ((::beNDMWWindow *)s->_mother)->_retCode = beMessenger_GetInt((::beMessenger *)s->_messenger, 0);
-        beMessenger_SendNamed((::beMessenger *)s->_messenger, SELECTCTRL, (const char *)s->_infoName, s->_playerNo, ISEND);
-        if (beMessenger_GetBool((::beMessenger *)s->_messenger, 0) == 0) {
+        _messenger->sendNamed(SELECTCTRL, _infoName, _playerNo, GETSELECT);
+        {
+            int selected = _messenger->getInt(0);
+            _mother->_retCode = selected;
+        }
+        _messenger->sendNamed(SELECTCTRL, _infoName, _playerNo, ISEND);
+        if (_messenger->getBool(0) == 0) {
             break;
         }
-        s->_st0 = s->_st0 + 1;
-        s->_st3 = 0;
-        s->_st2 = 0;
-        s->_st1 = 0;
+        _st0++;
+        _st3 = 0;
+        _st2 = 0;
+        _st1 = 0;
     case 2:
-        beNDMWWindow_PlayQueuedModelClose((::beNDMWWindow *)s);
-        beNDMWWindow_ClearQueuedText((::beNDMWWindow *)s);
-        s->_st0 = s->_st0 + 1;
-        s->_st3 = 0;
-        s->_st2 = 0;
-        s->_st1 = 0;
+        playQueuedModelClose();
+        clearQueuedText();
+        _st0++;
+        _st3 = 0;
+        _st2 = 0;
+        _st1 = 0;
     case 3:
-        if (beNDMWWindow_PollCloseComplete((::beNDMWWindow *)s) != 0) {
-            s->_isRun = 0;
+        if (pollCloseComplete()) {
+            _isRun = 0;
         }
         break;
     case 4:
-        if (beNDMWWindowSelect_CanRequestFO2TOP(s)) {
-            beMessenger_SelectReceivers((::beMessenger *)s->_messenger, SELECTCTRL, (const char *)s->_infoName, s->_playerNo);
-            beMessenger_AppendInt((::beMessenger *)s->_messenger, s->_selectMax);
-            decide = *(::igDataList **)&s->_decideList; /* matching construct: reading the field as a pointer lvalue keeps the loop's per-pass reloads */
-            if (decide != 0) {
-                i = 0;
-                if (0 < decide->_count) {
-                    do {
-                        beMessenger_AppendBool((::beMessenger *)s->_messenger, ((unsigned char *)(((::igDataList *)s->_decideList)->_data + i))[0] /* matching construct: int _data + i keeps retail addu operand order */);
-                        i++;
-                    } while (i < ((::igDataList *)s->_decideList)->_count);
+        if (canRequestFO2TOP()) {
+            _messenger->selectReceivers(SELECTCTRL, _infoName, _playerNo);
+            _messenger->appendInt(_selectMax);
+            if (getDecideList()) {
+                for (int i = 0; i < _decideList->_count; i++) {
+                    _messenger->appendBool((*(igBoolList **)&_decideList)->get(i));
                 }
             }
-            beMessenger_DispatchSelected((::beMessenger *)s->_messenger, FO2TOP);
-            beMessenger_SendNamed((::beMessenger *)s->_messenger, SELECTCTRL, (const char *)s->_infoName, s->_playerNo, GETSELECT);
-            ((::beNDMWWindow *)s->_mother)->_retCode = beMessenger_GetInt((::beMessenger *)s->_messenger, 0);
+            _messenger->dispatchSelected(FO2TOP);
+            _messenger->sendNamed(SELECTCTRL, _infoName, _playerNo, GETSELECT);
+            {
+            int selected = _messenger->getInt(0);
+            _mother->_retCode = selected;
         }
-        s->_st0 = 1;
-        s->_st3 = 0;
-        s->_st2 = 0;
-        s->_st1 = 0;
+        }
+        _st0 = 1;
+        _st3 = 0;
+        _st2 = 0;
+        _st1 = 0;
         break;
     }
 }
-}
+
+bool beNDMWWindowSelect::canRequestFO2TOP() {
+    _messenger->sendNamed(SELECTCTRL, (const char *)_infoName, _playerNo, ISFO2TOP);
+    return !_messenger->getBool(0);
 }
 
-bool beNDMWWindowSelect_CanRequestFO2TOP(beNDMWWindowSelect *self){
-    beMessenger_SendNamed((beMessenger *)self->_messenger,SELECTCTRL,(const char *)self->_infoName,self->_playerNo,ISFO2TOP);
-    return !beMessenger_GetBool((beMessenger *)self->_messenger,0);
+void beNDMWStatusSelect00::setup() {
+    presentModelAtOrigin(i_stmenu01, 0, SQ_3LINEUPOPEN, SQ_CLOSE_4);
+    _textCloseTypeList->append(STWINFONT08);
+    _textCloseNameList->append(font000);
+    _textCloseTypeList->append(STWINFONT08);
+    _textCloseNameList->append(font001);
+    _textCloseTypeList->append(STWINFONT08);
+    _textCloseNameList->append(font002);
+    runMessageScript(txt_status_lua, 0xF);
+    _infoName = i_stcursor02;
+    _selectMax = 3;
+    _offsetPos[0] = -83.0f;
+    _offsetPos[1] = 209.0f;
+    _offsetPos[2] = 0.0f;
+    _isNoCancel = 0;
 }
 
-void beNDMWStatusSelect00_Setup(beNDMWStatusSelect00 *self) {
-    char *cursor;
-    beNDMWWindow_PresentModelAtOrigin((beNDMWWindow *)self, i_stmenu01, 0, SQ_3LINEUPOPEN, SQ_CLOSE_4);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT08);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font000);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT08);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font001);
-    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT08);
-    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font002);
-    beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_status_lua, 0xF);
-    cursor = StringPool_Intern(StringPool_Get(), i_stcursor02);
-    StringToken_Release((char *)self->_infoName);
-    self->_infoName = (int)cursor;
-    self->_selectMax = 3;
-    self->_offsetPos[0] = -83.0f;
-    self->_offsetPos[1] = 209.0f;
-    self->_offsetPos[2] = 0.0f;
-    self->_isNoCancel = 0;
-}
-
-void beNDMWStatusSelect01_Setup(beNDMWStatusSelect01 *self) {
-    char *cursor;
+void beNDMWStatusSelect01::setup() {
     {
     /* the model sequence to open with: empty unless the entry code selects one */
     igStringRef sequence;
-    switch (self->_entCode) {
+    switch (_entCode) {
     case 0x1F:
     case 0x5B:
         sequence = SQ_3LINEDOWNOPEN;
-        self->_selectMax = 3;
+        _selectMax = 3;
         break;
     case 0x3D:
         sequence = SQ_4LINEOPEN;
-        self->_selectMax = 4;
+        _selectMax = 4;
         break;
     }
-    beNDMWWindow_PresentModelAtOrigin((beNDMWWindow *)self, i_stmenu01, 0, sequence.p, SQ_CLOSE_4);
+    presentModelAtOrigin(i_stmenu01, 0, sequence.p, SQ_CLOSE_4);
     }
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT29_2, font100, " ", "LEFT");
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT09, font000, " ", "LEFT");
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT09, font001, " ", "LEFT");
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT09, font002, " ", "LEFT");
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT09, font003, " ", "LEFT");
-    if (self->_entCode > 0) {
-        beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_status_lua, self->_entCode);
+    queueText(STWINFONT29_2, font100, " ", "LEFT");
+    queueText(STWINFONT09, font000, " ", "LEFT");
+    queueText(STWINFONT09, font001, " ", "LEFT");
+    queueText(STWINFONT09, font002, " ", "LEFT");
+    queueText(STWINFONT09, font003, " ", "LEFT");
+    if (_entCode > 0) {
+        runMessageScript(txt_status_lua, _entCode);
     }
-    cursor = StringPool_Intern(StringPool_Get(), i_stcursor02);
-    StringToken_Release((char *)self->_infoName);
-    self->_infoName = (int)cursor;
-    self->_offsetPos[0] = -83.0f;
-    self->_offsetPos[1] = 172.0f;
-    self->_offsetPos[2] = 0.0f;
-    self->_isNoCancel = 0;
+    _infoName = i_stcursor02;
+    _offsetPos[0] = -83.0f;
+    _offsetPos[1] = 172.0f;
+    _offsetPos[2] = 0.0f;
+    _isNoCancel = 0;
 }
 
-void beNDMWStatusSelectE0_Setup(beNDMWStatusSelectE0 *self) {
-    char *cursor;
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT29_2, font100, " ", "LEFT");
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT29_2, font000, " ", "LEFT");
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT29_2, font001, " ", "LEFT");
-    beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT29_2, font002, " ", "LEFT");
-    if (self->_entCode > 0) {
-        beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_status_lua, self->_entCode);
+void beNDMWStatusSelectE0::setup() {
+    queueText(STWINFONT29_2, font100, " ", "LEFT");
+    queueText(STWINFONT29_2, font000, " ", "LEFT");
+    queueText(STWINFONT29_2, font001, " ", "LEFT");
+    queueText(STWINFONT29_2, font002, " ", "LEFT");
+    if (_entCode > 0) {
+        runMessageScript(txt_status_lua, _entCode);
     }
-    cursor = StringPool_Intern(StringPool_Get(), i_stmesscr);
-    StringToken_Release((char *)self->_infoName);
-    self->_infoName = (int)cursor;
-    self->_offsetPos[0] = 0;
-    self->_offsetPos[1] = 0;
-    self->_offsetPos[2] = 0;
-    self->_startPoint = 0;
-    self->_isNoCancel = 0;
+    _infoName = i_stmesscr;
+    _offsetPos[0] = 0;
+    _offsetPos[1] = 0;
+    _offsetPos[2] = 0;
+    _startPoint = 0;
+    _isNoCancel = 0;
 }
 
-void beNDMWStatusSelectE1_Setup(beNDMWStatusSelectE1 *self) {
-    char *cursor = StringPool_Intern(StringPool_Get(), i_stcursor01);
-    StringToken_Release((char *)self->_infoName);
-    self->_infoName = (int)cursor;
-    self->_isNoCancel = 0;
+void beNDMWStatusSelectE1::setup() {
+    _infoName = i_stcursor01;
+    _isNoCancel = 0;
 }
-
-int beNDMWStatusSelectE1_GetMeta(void)
-{
-    return (int)g_beNDMWStatusSelectE1_metaObject;
 }
-
-int beNDMWStatusSelectE0_GetMeta(void)
-{
-    return (int)g_beNDMWStatusSelectE0_metaObject;
 }
-
-int beNDMWStatusSelect01_GetMeta(void)
-{
-    return (int)g_beNDMWStatusSelect01_metaObject;
-}
-
-int beNDMWStatusSelect00_GetMeta(void)
-{
-    return (int)g_beNDMWStatusSelect00_metaObject;
-}
-
-#pragma pop

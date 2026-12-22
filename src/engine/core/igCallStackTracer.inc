@@ -1,56 +1,57 @@
-igMetaObject *g_igCallStackTracer_metaObject;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igCallStackTracer_GetOrCreateMetaObject(void) {
-    if (g_igCallStackTracer_metaObject == 0) {
-        g_igCallStackTracer_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igCallStackTracer_metaObject;
-}
+igMetaObject *igCallStackTracer::_Meta;
 
-igMetaObject *igCallStackTracer_GetMetaObject(void)
+igMetaObject *igCallStackTracer::getClassTypeLazy()
 {
-    igMetaObject *g = g_igCallStackTracer_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igCallStackTracer_EnsureRegistered();
-    return g_igCallStackTracer_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igCallStackTracer_GetVTable(void) {
-    int tmp[8];
-    int off;
-    igObject_InitHeader((igObject *)&tmp[0]);
-    tmp[0] = (int)&g_igCallStackTracer_vtable[0];
-    off = g_objectSystem->vtableProbeOffset;
-    return *(int *)((char *)tmp + off);
-}
-
-void igCallStackTracer_EnsureRegistered(void)
+igMetaObject *igCallStackTracer::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igCallStackTracer_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igCallStackTracer_Register(void) {
+void *igCallStackTracer::retrieveVTablePointer()
+{
+    igCallStackTracer temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igCallStackTracer::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igCallStackTracer::arkRegisterInternal()
+{
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igCallStackTracer_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igUnsignedIntListNoClean::arkRegisterInternal,
         Gap::Core::igUnsignedIntListNoClean::getClassMeta,
-        igCallStackTracer_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igCallStackTracer",
-        0x14,
-        igCallStackTracer_GetVTable,
-        igCallStackTracer_SetAbstractProxy,
+        sizeof(igCallStackTracer),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
         0
     );
 }
 
-void igCallStackTracer_GetMetaObjectFunction(void) {
-    igCallStackTracer_GetMetaObject();
-}
+void igCallStackTracer::arkRegisterInitialize()
+{
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
 
-void igCallStackTracer_SetAbstractProxy(void) {
-    *(int *)((char *)((void *)g_igCallStackTracer_metaObject) + 60) = (int)(&igPsx2CallStackTracer_GetMetaObjectFunction);
+    *(void (**)())&metaObject->_abstractProxy = (void (*)())Gap::Core::igPsx2CallStackTracer::getClassMetaSafe;
+}
+}
 }
 

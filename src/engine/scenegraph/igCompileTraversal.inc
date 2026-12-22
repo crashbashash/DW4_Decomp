@@ -44,67 +44,67 @@ void igCompileTraversal::_registerClass(igTraversalFunctionList *tpl, igMetaObje
 {
     igCommonTraversal::_registerClass(tpl, meta);
     if (igMetaObject_IsOfType(meta, igProjectiveShadowShader::getClassMeta())) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igCompileTraversal_TraverseProjectiveShadowShader);
+        _setFunction(tpl, meta, igCompileTraverseProjectiveShadowShader);
         return;
     }
     if (igMetaObject_IsOfType(meta, g_igDOFShader_metaObject)) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igCompileTraversal_TraverseDOFShader);
+        _setFunction(tpl, meta, igCompileTraverseDOFShader);
         return;
     }
     if (igMetaObject_IsOfType(meta, igEnvironmentMapShader2::getClassMeta())) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igCompileTraversal_TraverseEnvironmentMapShader2);
+        _setFunction(tpl, meta, igCompileTraverseEnvironmentMapShader2);
         return;
     }
     if (igMetaObject_IsOfType(meta, g_igMultiTextureShader_metaObject)) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igCompileTraversal_TraverseMultiTextureShader);
+        _setFunction(tpl, meta, igCompileTraverseMultiTextureShader);
         return;
     }
     if (igMetaObject_IsOfType(meta, g_igCartoonShader_metaObject)) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igCompileTraversal_TraverseCartoonShader);
+        _setFunction(tpl, meta, igCompileTraverseCartoonShader);
         return;
     }
     if (igMetaObject_IsOfType(meta, g_igBumpMapShader_metaObject)) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igCompileTraversal_TraverseBumpMapShader);
+        _setFunction(tpl, meta, igCompileTraverseBumpMapShader);
         return;
     }
     if (igMetaObject_IsOfType(meta, igPlanarShadowShader::getClassMeta())) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igCompileTraversal_TraversePlanarShadowShader);
+        _setFunction(tpl, meta, igCompileTraversePlanarShadowShader);
         return;
     }
     if (igMetaObject_IsOfType(meta, g_igShader_metaObject)) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igCompileTraversal_TraverseShader);
+        _setFunction(tpl, meta, igCompileTraverseShader);
         return;
     }
     if (igMetaObject_IsOfType(meta, igGeometry::getClassMeta())) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igCompileTraversal_TraverseGeometry);
+        _setFunction(tpl, meta, igCompileTraverseGeometry);
         return;
     }
     if (igMetaObject_IsOfType(meta, Gap::Sg::igJoint::getClassMeta())) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igCompileTraversal_TraverseJointTransform);
+        _setFunction(tpl, meta, igCompileTraverseJoint);
         return;
     }
     if (igMetaObject_IsOfType(meta, igTransform::getClassMeta())) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igCompileTraversal_TraverseTransform);
+        _setFunction(tpl, meta, igCompileTraverseTransform);
         return;
     }
     if (igMetaObject_IsOfType(meta, Gap::Sg::igCompiledGraph::getClassMeta())) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igCompileTraversal_TraverseCompiledGraph);
+        _setFunction(tpl, meta, igCompileTraverseCompiledGraph);
         return;
     }
     if (igMetaObject_IsOfType(meta, igModelViewMatrixBoneSelect::getClassMeta())) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igCompileTraversal_TraverseModelViewMatrixBoneSelect);
+        _setFunction(tpl, meta, igCompileTraverseModelViewMatrixBoneSelect);
         return;
     }
     if (igMetaObject_IsOfType(meta, igBlendMatrixSelect::getClassMeta())) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igCompileTraversal_TraverseBlendMatrixSelect);
+        _setFunction(tpl, meta, igCompileTraverseBlendMatrixSelect);
         return;
     }
     if (igMetaObject_IsOfType(meta, igActor::getClassMeta())) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igCompileTraversal_TraverseActor);
+        _setFunction(tpl, meta, igCompileTraverseActor);
         return;
     }
     if (igMetaObject_IsOfType(meta, igSegment::getClassMeta())) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igCompileTraversal_TraverseSegment);
+        _setFunction(tpl, meta, igCompileTraverseSegment);
     }
 }
 
@@ -143,28 +143,28 @@ void igCompileTraversal::end(igNode *root)
     }
     igTraversal::end(root);
 }
-}
-}
 
-int igCompileTraversal_TraverseTransform(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igTransform *transform) {
-    return igTransform_CompileChildrenAndPopMatrix(igTransform_CompilePushMatrix(transform, traversal), transform, traversal);
+IG_TRAVERSAL_RETURN igCompileTraverseTransform(igTraversal *trav, igObject *object) {
+    igCompileTraversal *traversal = (igCompileTraversal *)trav;
+    igTransform *transform = (igTransform *)object;
+    return compileChildrenAndPopMatrix(compileTransformMatrix(transform, traversal), transform, traversal);
 }
 
 /* Compiles one transform: its matrix attribute (model-view for the plain target, vertex-blend for a blend
  * unit) is made, pushed on the attribute stack and kept on the transform; returns the compiled matrix. */
-igMatrix44f *igTransform_CompilePushMatrix(Gap::Sg::igTransform *self, Gap::Sg::igCompileTraversal *traversal) {
+igMatrix44f *compileTransformMatrix(igTransform *self, igCompileTraversal *traversal) {
     self->update(traversal->getTime());
     int target = self->_target;
-    Gap::Sg::igAttrStackManager *manager = traversal->_attrStack;
+    igAttrStackManager *manager = traversal->_attrStack;
     const igMatrix44f *base = 0;
     if (target == 0) {
-        igObject *top = topAttr(((AttrObjectStackList *)manager->_attrStacks.p)->_data[manager->getAttrHandle(Gap::Attrs::igModelViewMatrixAttr::getClassMeta())]);
+        ::igObject *top = topAttr(((AttrObjectStackList *)manager->_attrStacks.p)->_data[manager->getAttrHandle(Gap::Attrs::igModelViewMatrixAttr::getClassMeta())]);
         Gap::Attrs::igModelViewMatrixAttr *mvm = Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool(traversal->getMemoryPool());
-        Gap::Sg::igCompiledTransform *info = Gap::Sg::igCompiledTransform::_instantiateFromPool(traversal->getMemoryPool());
+        igCompiledTransform *info = igCompiledTransform::_instantiateFromPool(traversal->getMemoryPool());
         traversal->_transformList->append(self);
         const char *name = self->getName();
         if (name != 0) {
-            igStringObj_Set(info->_name, name);
+            info->_name->set(name);
         }
         info->_source = self->_transformInput;
         if (info->_source == 0) {
@@ -173,13 +173,13 @@ igMatrix44f *igTransform_CompilePushMatrix(Gap::Sg::igTransform *self, Gap::Sg::
         info->_parentIdx = traversal->_mvmList->find((Gap::Attrs::igModelViewMatrixAttr *)top, 0);
         info->_boneIndex = traversal->_currentBoneIndex;
         traversal->_currentBoneIndex = traversal->_currentBoneIndex + 1;
-        if (self->isOfType(Gap::Sg::igJoint::getClassMeta())) {
+        if (self->isOfType(igJoint::getClassMeta())) {
             if (traversal->_jointChainCount_ == 1) {
                 info->_isJointChainStart = true;
             }
-            info->_invJoint = (igMatrix44f *)((char *)self + Gap::Sg::igJoint::k_inverseOriginalTransform->_offset);
+            info->_invJoint = (igMatrix44f *)((char *)self + igJoint::k_inverseOriginalTransform->_offset);
             info->_moIdx = traversal->_moList->_count;
-            traversal->_moList->append(((Gap::Sg::igJoint *)self)->_blendingMatrix);
+            traversal->_moList->append(((igJoint *)self)->_blendingMatrix);
         }
         traversal->_mvmList->append(mvm);
         traversal->_xformInfoList->append(info);
@@ -190,11 +190,11 @@ igMatrix44f *igTransform_CompilePushMatrix(Gap::Sg::igTransform *self, Gap::Sg::
         return &mvm->_m;
     }
     int unit = target - 1;
-    igObject *top = topAttr(((AttrObjectStackList *)manager->_attrStacks.p)->_data[manager->getAttrHandle(Gap::Attrs::igVertexBlendMatrixAttr::getClassMeta(), unit)]);
+    ::igObject *top = topAttr(((AttrObjectStackList *)manager->_attrStacks.p)->_data[manager->getAttrHandle(Gap::Attrs::igVertexBlendMatrixAttr::getClassMeta(), unit)]);
     if (top != 0) {
         base = (const igMatrix44f *)((char *)top + g_igVertexBlendMatrixAttr_mField[0]->_offset);
     }
-    Gap::Attrs::igVertexBlendMatrixAttr *attr = (Gap::Attrs::igVertexBlendMatrixAttr *)takePooled((igObjectPool *)traversal->_blendMatrixPool.p, (void *)Gap::Attrs::igVertexBlendMatrixAttr::_instantiateFromPool);
+    Gap::Attrs::igVertexBlendMatrixAttr *attr = traversal->_blendMatrixPool->allocate();
     attr->setUnitID((short)unit);
     if (base != 0) {
         ((igMatrix44f *)((char *)attr + g_igVertexBlendMatrixAttr_mField[0]->_offset))->multiply(self->_m, *base);
@@ -206,31 +206,34 @@ igMatrix44f *igTransform_CompilePushMatrix(Gap::Sg::igTransform *self, Gap::Sg::
     return (igMatrix44f *)((char *)attr + g_igVertexBlendMatrixAttr_mField[0]->_offset);
 }
 
-int igTransform_CompileChildrenAndPopMatrix(igMatrix44f *matrix, Gap::Sg::igTransform *self, Gap::Sg::igCompileTraversal *traversal) {
-    int result;
-    Gap::Sg::igAttrStackManager *manager;
+IG_TRAVERSAL_RETURN compileChildrenAndPopMatrix(igMatrix44f *matrix, igTransform *self, igCompileTraversal *traversal) {
+    IG_TRAVERSAL_RETURN result;
+    igAttrStackManager *manager;
     manager = traversal->_attrStack.p;
     int target = self->_target;
-    result = igTraversal_TraverseChildren(traversal, self);
+    result = igTraverseGroup(traversal, self);
     if (target == 0) {
         manager->popAttr(Gap::Attrs::igModelViewMatrixAttr::getClassMeta());
     } else {
         manager->popAttr(Gap::Attrs::igVertexBlendMatrixAttr::getClassMeta(), target - 1);
     }
-    return result == 2 ? 2 : 0;
+    return result == IG_TRAVERSAL_STOP ? IG_TRAVERSAL_STOP : IG_TRAVERSAL_CONTINUE;
 }
 
 /* The first joint of a chain keeps the index of the matrix the chain hangs from. */
-int igCompileTraversal_TraverseJointTransform(Gap::Sg::igTraversal *base, Gap::Sg::igJoint *joint) {
-    int result;
-    Gap::Sg::igCompileTraversal *traversal = (Gap::Sg::igCompileTraversal *)base;
+IG_TRAVERSAL_RETURN igCompileTraverseJoint(igTraversal *base, igObject *object) {
+    igJoint *joint = (igJoint *)object;
+    IG_TRAVERSAL_RETURN result;
+    igCompileTraversal *traversal = (igCompileTraversal *)base;
     traversal->_jointChainCount_++;
     if (traversal->_jointChainCount_ == 1) {
         traversal->_jointBaseMvmIndex = traversal->_mvmList->find((Gap::Attrs::igModelViewMatrixAttr *)traversal->_attrStack->getTop(Gap::Attrs::igModelViewMatrixAttr::getClassMeta()), 0);
     }
-    result = igCompileTraversal_TraverseTransform((Gap::Sg::igCompileTraversal *)base, joint);
+    result = igCompileTraverseTransform((igCompileTraversal *)base, joint);
     traversal->_jointChainCount_--;
     return result;
+}
+}
 }
 
 /* Grows [min, max] to cover [boxMin, boxMax], one component at a time. */
@@ -243,11 +246,16 @@ static inline void extendBox(igVec3f &min, igVec3f &max, const igVec3f &boxMin, 
     if (boxMax[2] > max[2]) max[2] = boxMax[2];
 }
 
+namespace Gap {
+namespace Sg {
+
 /* Extends the compiled bound by the geometry and hands it to the sorter. A geometry whose vertices blend by a matrix
  * list, or by a bone palette, gets an identity model-view matrix of its own in the compiled lists. */
-int igCompileTraversal_TraverseGeometry(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igGeometry *geometry) {
+IG_TRAVERSAL_RETURN igCompileTraverseGeometry(igTraversal *trav, igObject *object) {
+    igCompileTraversal *traversal = (igCompileTraversal *)trav;
+    igGeometry *geometry = (igGeometry *)object;
     if (!geometry->_trigger) {
-        return 0;
+        return IG_TRAVERSAL_CONTINUE;
     }
     int count = geometry->_attributes->_count;
     igVec3f min;
@@ -263,11 +271,11 @@ int igCompileTraversal_TraverseGeometry(Gap::Sg::igCompileTraversal *traversal, 
         igVec3f attrMax;
         Gap::Attrs::igAttr *attr = attrs->get(i);
         if (attr->isOfType(Gap::Attrs::igGeometryAttr::getClassMeta())) {
-            igGeometryAttr_GetBound((Gap::Attrs::igGeometryAttr *)attr, &attrMin, &attrMax);
+            getGeometryBound((Gap::Attrs::igGeometryAttr *)attr, &attrMin, &attrMax);
             extendBox(min, max, attrMin, attrMax);
             found = true;
         } else if (igGeometryAttr2::getClassMeta() == attr->getMeta()) {
-            igGeometryAttr2_GetBound((igGeometryAttr2 *)attr, &attrMin, &attrMax);
+            getGeometryBound((igGeometryAttr2 *)attr, &attrMin, &attrMax);
             extendBox(min, max, attrMin, attrMax);
             found = true;
         }
@@ -287,8 +295,8 @@ int igCompileTraversal_TraverseGeometry(Gap::Sg::igCompileTraversal *traversal, 
             traversal->_bound->_max = currentMax;
         }
     }
-    if (geometry->_flags & Gap::Sg::igNode::IS_INVISIBLE) {
-        return 0;
+    if (geometry->_flags & igNode::IS_INVISIBLE) {
+        return IG_TRAVERSAL_CONTINUE;
     }
     {
         /* matching construct: the meta in a local before the stack test, and `hasList` before `restore` (s4 and s3); with
@@ -298,7 +306,7 @@ int igCompileTraversal_TraverseGeometry(Gap::Sg::igCompileTraversal *traversal, 
         Gap::Attrs::igAttr *restore = 0;
         bool pushed = false;
         if (hasList) {
-            igSmartPointer<Gap::Sg::igCompiledTransform> info = Gap::Sg::igCompiledTransform::_instantiateRefFromPool(traversal->getMemoryPool());
+            igSmartPointer<igCompiledTransform> info = igCompiledTransform::_instantiateRefFromPool(traversal->getMemoryPool());
             info->_source = 0;
             info->_parentIdx = -2;
             info->_boneIndex = -1;
@@ -310,11 +318,11 @@ int igCompileTraversal_TraverseGeometry(Gap::Sg::igCompileTraversal *traversal, 
             restore = traversal->_attrStack->getTop(listMeta);
             traversal->_attrStack->pushAttr(restore);
         } else if (((Gap::Attrs::igVertexBlendStateAttr *)traversal->_attrStack->getTopOrDefault(Gap::Attrs::igVertexBlendStateAttr::getClassMeta()))->_enabled) {
-            Gap::Sg::igNonRefCountedTransformList *palettes = traversal->_boneMatrixPaletteList;
-            Gap::Sg::igTransform *palette = palettes->_count > 0 ? palettes->get(palettes->_count - 1) : 0;
+            igNonRefCountedTransformList *palettes = traversal->_boneMatrixPaletteList;
+            igTransform *palette = palettes->_count > 0 ? palettes->get(palettes->_count - 1) : 0;
             if (palette != 0) {
                 igSmartPointer<Gap::Attrs::igModelViewMatrixAttr> mvm = Gap::Attrs::igModelViewMatrixAttr::_instantiateRefFromPool(traversal->getMemoryPool());
-                igSmartPointer<Gap::Sg::igCompiledTransform> info = Gap::Sg::igCompiledTransform::_instantiateRefFromPool(traversal->getMemoryPool());
+                igSmartPointer<igCompiledTransform> info = igCompiledTransform::_instantiateRefFromPool(traversal->getMemoryPool());
                 info->_source = 0;
                 info->_parentIdx = 0;
                 info->_boneIndex = -1;
@@ -334,72 +342,85 @@ int igCompileTraversal_TraverseGeometry(Gap::Sg::igCompileTraversal *traversal, 
             traversal->_attrStack->popAttr(Gap::Attrs::igModelViewMatrixAttr::getClassMeta());
         }
     }
-    return 0;
+    return IG_TRAVERSAL_CONTINUE;
 }
 
 /* A graph with a shader is not compiled: its functions stop the traversal. */
-int igCompileTraversal_TraverseProjectiveShadowShader(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igProjectiveShadowShader *shader) {
+IG_TRAVERSAL_RETURN igCompileTraverseProjectiveShadowShader(igTraversal *trav, igObject *object) {
+    igCompileTraversal *traversal = (igCompileTraversal *)trav;
     traversal->_containsShader = true;
-    return 2;
+    return IG_TRAVERSAL_STOP;
 }
 
-int igCompileTraversal_TraverseDOFShader(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igDOFShader *shader) {
+IG_TRAVERSAL_RETURN igCompileTraverseDOFShader(igTraversal *trav, igObject *object) {
+    igCompileTraversal *traversal = (igCompileTraversal *)trav;
     traversal->_containsShader = true;
-    return 2;
+    return IG_TRAVERSAL_STOP;
 }
 
-int igCompileTraversal_TraverseMultiTextureShader(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igMultiTextureShader *shader) {
+IG_TRAVERSAL_RETURN igCompileTraverseMultiTextureShader(igTraversal *trav, igObject *object) {
+    igCompileTraversal *traversal = (igCompileTraversal *)trav;
     traversal->_containsShader = true;
-    return 2;
+    return IG_TRAVERSAL_STOP;
 }
 
-int igCompileTraversal_TraverseCartoonShader(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igCartoonShader *shader) {
+IG_TRAVERSAL_RETURN igCompileTraverseCartoonShader(igTraversal *trav, igObject *object) {
+    igCompileTraversal *traversal = (igCompileTraversal *)trav;
     traversal->_containsShader = true;
-    return 2;
+    return IG_TRAVERSAL_STOP;
 }
 
-int igCompileTraversal_TraverseBumpMapShader(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igBumpMapShader *shader) {
+IG_TRAVERSAL_RETURN igCompileTraverseBumpMapShader(igTraversal *trav, igObject *object) {
+    igCompileTraversal *traversal = (igCompileTraversal *)trav;
     traversal->_containsShader = true;
-    return 2;
+    return IG_TRAVERSAL_STOP;
 }
 
-int igCompileTraversal_TraversePlanarShadowShader(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igPlanarShadowShader *shader) {
+IG_TRAVERSAL_RETURN igCompileTraversePlanarShadowShader(igTraversal *trav, igObject *object) {
+    igCompileTraversal *traversal = (igCompileTraversal *)trav;
     traversal->_containsShader = true;
-    return 2;
+    return IG_TRAVERSAL_STOP;
 }
 
-int igCompileTraversal_TraverseShader(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igShader *shader) {
+IG_TRAVERSAL_RETURN igCompileTraverseShader(igTraversal *trav, igObject *object) {
+    igCompileTraversal *traversal = (igCompileTraversal *)trav;
     traversal->_containsShader = true;
-    return 2;
+    return IG_TRAVERSAL_STOP;
 }
 
-int igCompileTraversal_TraverseEnvironmentMapShader2(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igEnvironmentMapShader2 *shader) {
+IG_TRAVERSAL_RETURN igCompileTraverseEnvironmentMapShader2(igTraversal *trav, igObject *object) {
+    igCompileTraversal *traversal = (igCompileTraversal *)trav;
+    igEnvironmentMapShader2 *shader = (igEnvironmentMapShader2 *)object;
     traversal->_environmentShader2List->append(shader);
     shader->shade(traversal);
-    return 0;
+    return IG_TRAVERSAL_CONTINUE;
 }
 
-int igCompileTraversal_TraverseModelViewMatrixBoneSelect(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igModelViewMatrixBoneSelect *select) {
+IG_TRAVERSAL_RETURN igCompileTraverseModelViewMatrixBoneSelect(igTraversal *trav, igObject *object) {
+    igCompileTraversal *traversal = (igCompileTraversal *)trav;
+    igModelViewMatrixBoneSelect *select = (igModelViewMatrixBoneSelect *)object;
     Gap::Attrs::igModelViewMatrixAttr *mvm;
-    Gap::Sg::igCompiledTransform *info;
-    Gap::Sg::igAttrStackManager *manager;
-    int result;
+    igCompiledTransform *info;
+    igAttrStackManager *manager;
+    IG_TRAVERSAL_RETURN result;
     manager = traversal->_attrStack;
     traversal->_isSkin = true;
     mvm = Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool(traversal->getMemoryPool());
-    info = Gap::Sg::igCompiledTransform::_instantiateFromPool(traversal->getMemoryPool());
+    info = igCompiledTransform::_instantiateFromPool(traversal->getMemoryPool());
     info->_parentIdx = select->_matrixIndex;
     traversal->_mvmList->append(mvm);
     traversal->_xformInfoList->append(info);
     mvm->release();
     info->release();
     manager->pushAttr(mvm);
-    result = igTraversal_TraverseChildren(traversal, select);
+    result = igTraverseGroup(traversal, select);
     manager->popAttr(mvm);
-    if (result == 2) {
-        return 2;
+    if (result == IG_TRAVERSAL_STOP) {
+        return IG_TRAVERSAL_STOP;
     }
-    return 0;
+    return IG_TRAVERSAL_CONTINUE;
+}
+}
 }
 
 static inline void setMatrixCount(Gap::Attrs::igBlendMatrixPaletteAttr *palette, unsigned int count) {
@@ -416,10 +437,15 @@ static inline void setMatrixCount(Gap::Attrs::igBlendMatrixPaletteAttr *palette,
     palette->_currentMatrixCount = count;
 }
 
+namespace Gap {
+namespace Sg {
+
 /* Keeps the indices of the matrices the geometry blends by in a palette of the compiled graph. */
-int igCompileTraversal_TraverseBlendMatrixSelect(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igBlendMatrixSelect *select) {
+IG_TRAVERSAL_RETURN igCompileTraverseBlendMatrixSelect(igTraversal *trav, igObject *object) {
+    igCompileTraversal *traversal = (igCompileTraversal *)trav;
+    igBlendMatrixSelect *select = (igBlendMatrixSelect *)object;
     Gap::Attrs::igBlendMatrixPaletteAttr *palette;
-    Gap::Sg::igAttrStackManager *manager;
+    igAttrStackManager *manager;
     manager = traversal->_attrStack;
     traversal->_isSkin = true;
     palette = Gap::Attrs::igBlendMatrixPaletteAttr::_instantiateFromPool(traversal->getMemoryPool());
@@ -432,28 +458,32 @@ int igCompileTraversal_TraverseBlendMatrixSelect(Gap::Sg::igCompileTraversal *tr
         i++;
     }
     manager->pushAttr(palette);
-    int result = igCommonTraversal_TraverseAttrSet(traversal, select);
+    IG_TRAVERSAL_RETURN result = igCommonTraverseAttributeSet(traversal, select);
     manager->popAttr(palette);
-    if (result == 2) {
-        return 2;
+    if (result == IG_TRAVERSAL_STOP) {
+        return IG_TRAVERSAL_STOP;
     }
-    return 0;
+    return IG_TRAVERSAL_CONTINUE;
 }
 
-int igCompileTraversal_TraverseCompiledGraph(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igCompiledGraph *graph) {
+IG_TRAVERSAL_RETURN igCompileTraverseCompiledGraph(igTraversal *trav, igObject *object) {
+    igCompileTraversal *traversal = (igCompileTraversal *)trav;
+    igCompiledGraph *graph = (igCompiledGraph *)object;
     if (graph->_attributes->_count > 0) {
         graph->reset();
     }
-    if (igTraversal_TraverseChildren(traversal, graph) == 2) {
-        return 2;
+    if (igTraverseGroup(traversal, graph) == IG_TRAVERSAL_STOP) {
+        return IG_TRAVERSAL_STOP;
     }
-    return 0;
+    return IG_TRAVERSAL_CONTINUE;
 }
 
-int igCompileTraversal_TraverseActor(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igActor *actor) {
-    return 0;
+IG_TRAVERSAL_RETURN igCompileTraverseActor(igTraversal *traversal, igObject *object) {
+    return IG_TRAVERSAL_CONTINUE;
 }
 
-int igCompileTraversal_TraverseSegment(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igSegment *segment) {
-    return 0;
+IG_TRAVERSAL_RETURN igCompileTraverseSegment(igTraversal *traversal, igObject *object) {
+    return IG_TRAVERSAL_CONTINUE;
+}
+}
 }

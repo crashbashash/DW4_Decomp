@@ -1,111 +1,77 @@
-igMetaObject *g_beNDMWStatusCtrlSkill_metaObject;
-igMetaField *g_beNDMWStatusCtrlSkill_skillMenuMetaField;
-igMetaField *g_beNDMWStatusCtrlSkill_shinkaCtrlMetaField;
-igMetaField *g_beNDMWStatusCtrlSkill_skillListMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWStatusCtrlSkill *beNDMWStatusCtrlSkill_Create(int allocator) {
-    beNDMWStatusCtrlSkill_EnsureRegistered();
-    return (beNDMWStatusCtrlSkill *)igMetaObject_CreateInstance(g_beNDMWStatusCtrlSkill_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWStatusCtrlSkill::_Meta;
+igMetaField *beNDMWStatusCtrlSkill::k_skillMenu;
+igMetaField *beNDMWStatusCtrlSkill::k_shinkaCtrl;
+igMetaField *beNDMWStatusCtrlSkill::k_skillList;
 
-void *beNDMWStatusCtrlSkill_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWStatusCtrlSkill_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWStatusCtrlSkill_EnsureRegistered();
-    }
-    return g_beNDMWStatusCtrlSkill_metaObject;
-}
-
-int beNDMWStatusCtrlSkill_GetVTable(void) {
-    beNDMWStatusCtrlSkill obj;
-    int vtable;
-    int *shinkaCtrlRef;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    *(int **)&obj._vtable = &g_beNDMWStatusCtrlSkill_vtable[0];
-    shinkaCtrlRef = &obj._shinkaCtrl;
-    *shinkaCtrlRef = 0;
-    obj._skillList = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWStatusCtrlSkill_vtable[0];
-    igSmartPointer_igIntList_Destruct((igSmartPointer<igObject> *)&obj._skillList, -1);
-    igSmartPointer_beNDMWShinkaCtrl_Destruct((igSmartPointer<igObject> *)shinkaCtrlRef, -1);
-    beNDMWListCtrl_Destroy((beNDMWListCtrl *)&obj, 0);
-    return vtable;
-}
-
-void beNDMWStatusCtrlSkill_EnsureRegistered(void)
+beNDMWStatusCtrlSkill *beNDMWStatusCtrlSkill::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWStatusCtrlSkill_Register);
+    arkRegister();
+    return (beNDMWStatusCtrlSkill *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beNDMWStatusCtrlSkill_callbackList[] = { Gap::Bec::beNDMWShinkaCtrl::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
+igMetaObject *beNDMWStatusCtrlSkill::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWStatusCtrlSkill_Register(void) {
+void *beNDMWStatusCtrlSkill::retrieveVTablePointer()
+{
+    beNDMWStatusCtrlSkill temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWStatusCtrlSkill::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWStatusCtrlSkill::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWShinkaCtrl::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWStatusCtrlSkill_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWListCtrl::arkRegisterInternal,
         Gap::Bec::beNDMWListCtrl::getClassMeta,
-        beNDMWStatusCtrlSkill_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWStatusCtrlSkill",
-        0x6c, /* instance size */
-        beNDMWStatusCtrlSkill_GetVTable,
-        beNDMWStatusCtrlSkill_InitFields,
-        0, /* extra callback item */
-        g_beNDMWStatusCtrlSkill_callbackList /* callback list */
+        sizeof(beNDMWStatusCtrlSkill),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWStatusCtrlSkill_GetMetaObjectFunction(void)
+void beNDMWStatusCtrlSkill::arkRegisterInitialize()
 {
-    beNDMWStatusCtrlSkill_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_skillMenu", "_shinkaCtrl", "_skillList" };
+    static igMetaField **enumStorage[] = { &k_skillMenu, &k_shinkaCtrl, &k_skillList };
+    static int offsets[] = { 96, 100, 104 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beNDMWShinkaCtrl::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWStatusCtrlSkill_ctorTable[] = {
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWStatusCtrlSkill_fieldTable[] = {
-    "_skillMenu",
-    "_shinkaCtrl",
-    "_skillList",
-};
-static igMetaField **g_beNDMWStatusCtrlSkill_fieldHandles[] = {
-    &g_beNDMWStatusCtrlSkill_skillMenuMetaField,
-    &g_beNDMWStatusCtrlSkill_shinkaCtrlMetaField,
-    &g_beNDMWStatusCtrlSkill_skillListMetaField,
-};
-static int g_beNDMWStatusCtrlSkill_fieldOffsets[] = {
-    96,
-    100,
-    104,
-};
-
-void beNDMWStatusCtrlSkill_InitFields(void) {
-    int base;
-    void *skillList;
-    void *shinkaCtrl;
-    igMetaObject *meta;
-
-    meta = g_beNDMWStatusCtrlSkill_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWStatusCtrlSkill_ctorTable, 3);
-    shinkaCtrl = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)shinkaCtrl)->_metaObject = (int)Gap::Bec::beNDMWShinkaCtrl::getClassTypeLazy();
-    ((igRefMetaField *)shinkaCtrl)->_construct = 1;
-    skillList = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)skillList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
-    ((igRefMetaField *)skillList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beNDMWStatusCtrlSkill_fieldTable, g_beNDMWStatusCtrlSkill_fieldHandles, g_beNDMWStatusCtrlSkill_fieldOffsets, base);
+}
 }
 

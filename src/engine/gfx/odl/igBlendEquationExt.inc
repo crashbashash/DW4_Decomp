@@ -43,7 +43,7 @@ CallbackArray *igBlendEquationExt::arkRegisterInternal()
 
 void igBlendEquationExt::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igEnumMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_equation" };
     static igMetaField **enumStorage[] = { &k_equation };
     static int offsets[] = { 20 };

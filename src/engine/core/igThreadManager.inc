@@ -49,7 +49,7 @@ CallbackArray *igThreadManager::arkRegisterInternal()
 
 void igThreadManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_threadList", "_sema" };
     static igMetaField **enumStorage[] = { &k_threadList, &k_sema };
     static int offsets[] = { 8, 12 };

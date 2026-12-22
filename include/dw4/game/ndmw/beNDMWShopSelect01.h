@@ -4,9 +4,5 @@
 struct beNDMWShopSelect01;
 struct igMetaObject;
 
-extern "C" {
-extern igMetaObject *g_beNDMWShopSelect01_metaObject;
-beNDMWShopSelect01 *beNDMWShopSelect01_Create(int allocator);
-}
 
 #endif

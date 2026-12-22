@@ -48,7 +48,7 @@ CallbackArray *igFolder::arkRegisterInternal()
 
 void igFolder::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_folderName" };
     static igMetaField **enumStorage[] = { &k_folderName };
     static int offsets[] = { 8 };

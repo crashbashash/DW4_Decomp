@@ -18,7 +18,6 @@ extern "C" void SceneSearchLibrary_MarkRegistered(void);
 #include "dw4/core/igObjectRefMetaField.h"
 #include "dw4/core/igStringMetaField.h"
 /* The metaenum of igSearchSceneGraph's _nextOfTypeCode, created on first use. */
-extern "C" int igSearchSceneGraph_GetApplicationFindTypeMetaEnum(void);
 
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igSmartPointer.h"

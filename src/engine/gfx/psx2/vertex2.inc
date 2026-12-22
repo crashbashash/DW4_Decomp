@@ -1,6 +1,8 @@
 namespace Gap {
 namespace Gfx {
 
+static void scaleAlpha(igSmartPointer<Gap::Core::igUnsignedIntList> colors, igSmartPointer<Gap::Core::igUnsignedIntList> converted, int alphaRange);
+
 bool igPsx2VertexArray2::configure(IG_GFX_DRAW primitive, igIndexArray *indexArray, igPrimLengthArray *primLengthArray, igVisualContext *vc)
 {
     if (_vertexStream == 0) {
@@ -106,7 +108,7 @@ bool igPsx2VertexStream::configure(igSmartPointer<Gap::Gfx::igVertexDataList> ve
         int colorCount = colors->_count;
         igSmartPointer<Gap::Core::igUnsignedIntList> scaled(Gap::Core::igUnsignedIntList::_instantiateFromPool(getMemoryPool()));
         scaled->setCount(colorCount);
-        igPsx2VertexStream_ScaleAlpha(igSmartPointer<Gap::Core::igUnsignedIntList>(colors, kRetainReference), scaled, 128);
+        scaleAlpha(igSmartPointer<Gap::Core::igUnsignedIntList>(colors, kRetainReference), scaled, 128);
         igSmartPointer<Gap::Gfx::igVertexData> replacement(Gap::Gfx::igVertexData::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
         ::setVertexDataList(replacement, scaled);
         replacement->_componentType = IG_VERTEX_COMPONENT_COLOR;
@@ -181,15 +183,15 @@ static inline unsigned int rescaleColorAlpha(unsigned int color, int alphaRange)
     return color;
 }
 
+namespace Gap {
+namespace Gfx {
+
 /* Stores each colour of `colors` into `converted` with its alpha rescaled to `alphaRange`. */
-void igPsx2VertexStream_ScaleAlpha(igSmartPointer<Gap::Core::igUnsignedIntList> colors, igSmartPointer<Gap::Core::igUnsignedIntList> converted, int alphaRange) {
+static void scaleAlpha(igSmartPointer<Gap::Core::igUnsignedIntList> colors, igSmartPointer<Gap::Core::igUnsignedIntList> converted, int alphaRange) {
     for (unsigned int i = 0; i < (unsigned int)colors->_count; i++) {
         converted->set(i, rescaleColorAlpha(colors->get(i), alphaRange));
     }
 }
-
-namespace Gap {
-namespace Gfx {
 
 void igPsx2VertexStream::getEditableComponent(igComponentEditInfo2 &componentInfo)
 {

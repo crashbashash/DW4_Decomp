@@ -6,7 +6,6 @@ struct igMetaEnum;
 
 extern "C" {
 igMetaEnum *PanelCloseSeqList_GetMetaEnum(void);
-beNDMWMdlPlayer2InfoWork *beNDMWMdlPlayer2InfoWork_Create(int allocator);
 }
 
 #endif

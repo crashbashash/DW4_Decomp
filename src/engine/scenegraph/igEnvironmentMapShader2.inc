@@ -131,7 +131,7 @@ void igEnvironmentMapShader2::shade(igCommonTraversal *ct)
     int count = _attrPushLists->_count;
     int i;
     if (count == 0) {
-        igTraversal_TraverseChildren(ct, this);
+        igTraverseGroup(ct, this);
         return;
     }
     if (_useRenderPackage) {
@@ -144,7 +144,7 @@ void igEnvironmentMapShader2::shade(igCommonTraversal *ct)
         for (j = 0; j < attrCount; j++) {
             manager->fastPushOverride(pushed->get(j));
         }
-        igTraversal_TraverseChildren(ct, this);
+        igTraverseGroup(ct, this);
         {
             igAttrList *popped = _attrPopLists->get(i);
             for (j = popped->_count - 1; j >= 0; j--) {

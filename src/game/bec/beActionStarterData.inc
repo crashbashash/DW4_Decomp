@@ -46,7 +46,7 @@ CallbackArray *beActionStarterData::arkRegisterInternal()
 
 void beActionStarterData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, igBoolMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_message", "_delay", "_offset", "_isSeqDead", "_isPositionLock" };
     static igMetaField **enumStorage[] = { &k_message, &k_delay, &k_offset, &k_isSeqDead, &k_isPositionLock };
     static int offsets[] = { 12, 16, 20, 32, 33 };

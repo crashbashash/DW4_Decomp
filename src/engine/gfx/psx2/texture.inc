@@ -75,7 +75,7 @@ void igPsx2VisualContext::initializeTextures() {
         _texEnable[i] = 0;
         i++;
     } while (i < 16);
-    _pTexLoadedList = (Gap::Core::igIntList *)igIntList_Create((int)this->getListMemoryPool());
+    _pTexLoadedList = (Gap::Core::igIntList *)Gap::Core::igIntList::_instantiateFromPool((igMemoryPoolView *)this->getListMemoryPool());
     _pTexLoadedList->release();
 }
 

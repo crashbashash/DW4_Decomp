@@ -37,9 +37,6 @@
 #include "dw4/p2/p2viewport.h"
 #include "dw4/sony/libgraph.h"
 
-#pragma push
-#pragma readonly_strings on
-
 #define P2_CAPABILITY_COUNT 28
 #define P2_COMPONENT_COUNT 5
 #define P2_DISPLAY_LIST_BLOCK_SIZE 0x8000
@@ -3189,4 +3186,3 @@ p2DisplayList *p2RebaseDisplayList(unsigned int data, p2DisplayList *list) {
     list->ownsData = 0;
     return list;
 }
-#pragma pop

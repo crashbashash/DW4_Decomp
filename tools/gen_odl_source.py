@@ -85,6 +85,8 @@ SERVICES = {
     "igObject_Destroy": "metaField->release",
 }
 
+# a class's factory, as a member or under the C name of a class not converted yet
+FACTORY = re.compile(r"(?:\w+::)*(\w+)(?:_Create|::_instantiateFromPool)$")
 # igObject's virtual slot igen's override clones the inherited field through (createCopy(kDeepCopy)).
 CLONE_SLOT = 19
 # the kit vectors a field adder passes as a stack temporary (`setDefault(igVec4f(0.0f, 0.0f, 0.0f, 1.0f))`):
@@ -277,6 +279,9 @@ def trace(insns, image):
             regs[ops[0]] = ("k", int(ops[1], 0) & 0xFFFFFFFF)
         elif mn == "move":
             regs[ops[0]] = get(ops[1])
+        elif mn == "pcpyld" and get(ops[1]) == ("k", 0) and get(ops[2])[0] == "k":
+            # a negative constant zero-extended to 64 bits: the sign-extended `li`, its upper doubleword cleared
+            regs[ops[0]] = ("ull", get(ops[2])[1])
         elif mn in ("addu", "daddu"):
             a, b = get(ops[1]), get(ops[2])
             if b == ("k", 0):
@@ -1026,11 +1031,11 @@ class Writer:
         while j + 1 < len(events) and events[j]["k"] == "call" and events[j + 1]["k"] == "call" \
                 and ("ret", j) in events[j + 1]["args"] \
                 and not self.lib.role_at.get(events[j]["target"]) \
-                and not re.match(r"\w+_Create$", self.function(events[j]["target"], ctx["cls"])):
+                and not FACTORY.match(self.function(events[j]["target"], ctx["cls"])):
             j += 1
         e = events[j]
         role = self.lib.role_at.get(e["target"]) if e["k"] == "call" else None
-        factory = re.match(r"(\w+)_Create$", self.function(e["target"], ctx["cls"])) \
+        factory = FACTORY.match(self.function(e["target"], ctx["cls"])) \
             if e["k"] == "call" and not role else None
         if (role and role[1] == "_instantiateFromPool") or factory:
             # the inherited field replaced by a new one of another type: created, given the inherited
@@ -1292,6 +1297,8 @@ class Writer:
             if "float" in ptype:
                 return float_literal(n)
             return str(signed)
+        if v[0] == "ull":
+            return "0x%XULL" % (0xFFFFFFFF00000000 | v[1] if v[1] & 0x80000000 else v[1])
         if v[0] == "k64":
             return "%dLL" % v[1]
         raise Unsupported("a value %r the generator has no template for" % (v,))

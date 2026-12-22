@@ -32,7 +32,7 @@ componentIndex)`, a *method of `igVertexArray2`* (it reads `va->_objList` at `+0
 
 1. `count = va->_objList->_count` (the `igObjectList`'s `+8`);
 2. for each element (array at `va->_objList + 0x10`): dynamic-cast the element to
-   `igVertexData` (class check `igObject_IsKindOf(elem, igVertexData_meta)`, handle
+   `igVertexData` (class check `igObject_IsOfType(elem, igVertexData_meta)`, handle
    `0x55fa58`);
 3. return the first element whose `_componentType == componentType && _componentIndex
    == componentIndex`; else `0`.
@@ -51,7 +51,7 @@ component count/stride:
 * `igVertexArray2Helper_GetVertexDataIndexCount(vd)`: called by slots 25 and `igPsx2VisualContext_BlendVertexStream`; same shape, fewer
   classes.
 
-`igVertexArray2Helper_FloatToFixedPoint` / `igVertexArray2Helper_FixedPointToFloat` are private helpers called only from slot 61.
+`floatToFixedPoint` / `fixedPointToFloat` are private helpers called only from slot 61.
 
 ## Slot map (22–61)
 

@@ -470,7 +470,6 @@ int sceCdInit(int init_mode)
     }
     sceSifInitRpc(0);
     init_thid = GetThreadId();
-    /* matching construct: order search (720 bind orders x 6 placements) — order of the six bind resets */
     _sf_bind = -1;
     _ncmd_bind = -1;
     _scmd_bind = -1;

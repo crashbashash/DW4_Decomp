@@ -144,9 +144,12 @@ struct BlurTexCoord {
     int dv;
 };
 
+namespace Gap {
+namespace Sg {
+
 /* Builds the shadow blur: one quad per tap, four rings of taps with their own alpha, each quad's texture coordinates
  * shifted by a jitter offset. Grows `border` to the largest offset in texels. */
-int igProjectiveShadowShader_BuildBlurQuads(Gap::Attrs::igGeometryAttr **out, int width, int height, int *border) {
+static int buildBlurQuads(Gap::Attrs::igGeometryAttr **out, int width, int height, int *border) {
     BlurRing rings[4];
     int total;
     unsigned int r;
@@ -176,7 +179,7 @@ int igProjectiveShadowShader_BuildBlurQuads(Gap::Attrs::igGeometryAttr **out, in
     for (unsigned int i = 0; i < 4; i++) {
         total += rings[i].samples;
     }
-    igSmartPointer<Gap::Attrs::igGeometryAttr> quads((Gap::Attrs::igGeometryAttr *)igGeometryAttr_Create((int)Memory_GetCurrentAllocator()));
+    igSmartPointer<Gap::Attrs::igGeometryAttr> quads(Gap::Attrs::igGeometryAttr::_instantiateFromPool(Memory_GetCurrentAllocator()));
     igVertexFormat format;
     format.setHasPositions(true);
     format.setHasVertexColors(true);
@@ -217,9 +220,6 @@ int igProjectiveShadowShader_BuildBlurQuads(Gap::Attrs::igGeometryAttr **out, in
     return 0;
 }
 
-namespace Gap {
-namespace Sg {
-
 void igProjectiveShadowShader::initAttrs()
 {
     int border = 1;
@@ -227,7 +227,7 @@ void igProjectiveShadowShader::initAttrs()
     igVec3f eye;
     igVec3f origin;
     igVec3f up;
-    igProjectiveShadowShader_BuildBlurQuads(&quads, _shadowTexW, _shadowTexH, &border);
+    buildBlurQuads(&quads, _shadowTexW, _shadowTexH, &border);
     _quadsGeom->_attributes->append(quads);
     _quadsGeom->setFlags(USE_RENDER_LIST, true);
     _pShadowTexRD->setSize(_shadowTexW, _shadowTexH);

@@ -43,7 +43,7 @@ CallbackArray *beNDMWWindowSelect::arkRegisterInternal()
 
 void beNDMWWindowSelect::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_infoName", "_selectMax", "_offsetPos", "_startPoint", "_isNoCancel", "_decideList" };
     static igMetaField **enumStorage[] = { &k_infoName, &k_selectMax, &k_offsetPos, &k_startPoint, &k_isNoCancel, &k_decideList };
     static int offsets[] = { 80, 84, 88, 100, 104, 108 };

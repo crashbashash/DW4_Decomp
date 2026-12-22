@@ -42,7 +42,7 @@ int igPsx2ParticleArray::update(unsigned int num, unsigned int offset, int *stat
     _particleNum = num;
     _particleOffset = offset;
     if (_context == 0) {
-        Gap::Gfx::igVisualContext *context = (Gap::Gfx::igVisualContext *)igVisualContext_FindFirst();
+        Gap::Gfx::igVisualContext *context = Gap::Gfx::igVisualContext::findFirst();
         if (context != 0) {
             configure(_particleFormat, _maxNum, context, _particleLifeStart, _particleLifeEnd);
             *status = 0;

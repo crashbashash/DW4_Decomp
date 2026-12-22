@@ -59,7 +59,7 @@ CallbackArray *igTgaLoader::arkRegisterInternal()
 
 void igTgaLoader::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igMemoryRefMetaField_Create, igMemoryRefMetaField_Create, igMemoryRefMetaField_Create, igIntMetaField_Create, igIntMetaField_Create, igIntMetaField_Create, igIntMetaField_Create, igIntMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_file", "_palette", "_tempMap", "_tempRow", "_bCount", "_bType", "_psize", "_nextChar", "_limitChar", "_sbpr" };
     static igMetaField **enumStorage[] = { &k_file, &k_palette, &k_tempMap, &k_tempRow, &k_bCount, &k_bType, &k_psize, &k_nextChar, &k_limitChar, &k_sbpr };
     static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36, 40, 44 };

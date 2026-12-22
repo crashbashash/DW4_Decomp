@@ -6,10 +6,8 @@
 #include "dw4/game/beShadow01Info.h"
 #include "dw4/game/beTargetObj.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/scenegraph/igGroup.h"
 #include "dw4/attrs/igLightAttr.h"
 #include "dw4/core/igObject.h"
-#include "dw4/scenegraph/igProjectiveShadowShader.h"
 
 struct ReleaseRef { static inline void go(igObject *object) {
     igObject::release(object);
@@ -109,7 +107,7 @@ void beShadow01::updateRam(beBaseInfoRam *ram) {
         break;
     }
     }
-    if (beTargetObj_GetPlayerCentre(centre.vec)) {
+    if (Gap::Bec::beTargetObj::getPlayerCentre(centre.vec)) {
         centre[1] += 200.0f;
         /* matching construct: fdiff — the saved-position reference is a variable of its own, so its address
          * (addiu a0,s2,36) is kept for the second and third compares. */

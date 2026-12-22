@@ -5,9 +5,6 @@
 #include "dw4/insight/igCommandLine.h"
 #include "dw4/maths/igMatrix44f.h"
 
-#pragma push
-#pragma readonly_strings on
-
 namespace Gap {
 namespace Viewer {
 
@@ -241,4 +238,3 @@ void igViewManager::resetFields(int persistent)
 }
 }
 }
-#pragma pop

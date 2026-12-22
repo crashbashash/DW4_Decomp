@@ -3,7 +3,7 @@
 `beNDMWGameRam` (messenger name `GAMERAM`) holds the run-time game state: one common data list
 shared by all players and one player data list per player (four). Each list is a list of named
 data objects (`beDataObjInt`, `beDataObjIntList`, …) built from a static layout, and other
-objects read and write them through the messenger and through `igProperty_FindByName` lookups by
+objects read and write them through the messenger and through `igObjectList_SearchByString` lookups by
 property name. The save file stores the `BASE_*` arrays of these lists ([save format](../systems/save-format.md)).
 
 ## Source

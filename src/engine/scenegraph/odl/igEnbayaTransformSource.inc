@@ -45,7 +45,7 @@ CallbackArray *igEnbayaTransformSource::arkRegisterInternal()
 
 void igEnbayaTransformSource::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_trackId", "_enbayaAnimationSource" };
     static igMetaField **enumStorage[] = { &k_trackId, &k_enbayaAnimationSource };
     static int offsets[] = { 8, 12 };

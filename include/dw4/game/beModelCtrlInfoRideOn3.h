@@ -8,9 +8,7 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beModelCtrlInfoRideOn3 *beModelCtrlInfoRideOn3_Create(int allocator);
 
-extern struct igMetaObject *g_beModelCtrlInfoRideOn3_metaObject;
 
 #ifdef __cplusplus
 }

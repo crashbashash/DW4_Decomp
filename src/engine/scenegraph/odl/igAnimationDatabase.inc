@@ -55,7 +55,7 @@ CallbackArray *igAnimationDatabase::arkRegisterInternal()
 
 void igAnimationDatabase::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_skeletonList", "_animationList", "_skinList", "_appearanceList", "_combinerList" };
     static igMetaField **enumStorage[] = { &k_skeletonList, &k_animationList, &k_skinList, &k_appearanceList, &k_combinerList };
     static int offsets[] = { 20, 24, 28, 32, 36 };

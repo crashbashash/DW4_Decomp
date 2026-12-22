@@ -55,7 +55,7 @@ void igEventTracker_SetEventTag(igEventTrackerView *tracker, int tag) {
         tracker->_eventTag[0] = 0;
     }
     if (tracker->_eventTag[0] != 0) {
-        tracker->_eventTagOffset = igStringTable_FindOrAddString(tracker->_groups, (int)tracker->_eventTag);
+        tracker->_eventTagOffset = tracker->_groups->appendUnique(tracker->_eventTag);
     } else {
         tracker->_eventTagOffset = -1;
     }
@@ -74,7 +74,7 @@ void igEventTracker_SetEventClassName(igEventTrackerView *tracker, int className
         tracker->_eventClassName[0] = 0;
     }
     if (tracker->_eventClassName[0] != 0) {
-        tracker->_eventClassNameOffset = igStringTable_FindOrAddString(tracker->_classNames, (int)tracker->_eventClassName);
+        tracker->_eventClassNameOffset = tracker->_classNames->appendUnique(tracker->_eventClassName);
     } else {
         tracker->_eventClassNameOffset = -1;
     }
@@ -83,28 +83,28 @@ void igEventTracker_SetEventClassName(igEventTrackerView *tracker, int className
 
 void igEventTracker_Initialize(igEventTrackerView *self) {
     int n;
-    igStringTable_SetCapacity(self->_groups, 0x100);
-    igStringTable_SetHashCapacity(self->_groups, 0x20);
-    igStringTable_Reserve((void *)self->_groups);
-    igStringTable_SetCapacity(self->_classNames, 0x1000);
-    igStringTable_SetHashCapacity(self->_classNames, 0x100);
-    igStringTable_Reserve((void *)self->_classNames);
-    igStringTable_SetCapacity(self->_sourceFileNames, 0x200);
-    igStringTable_SetHashCapacity(self->_sourceFileNames, 0x20);
-    igStringTable_Reserve((void *)self->_sourceFileNames);
-    igStringTable_SetCapacity(self->_annotations, 0x10000);
-    igStringTable_SetHashCapacity(self->_annotations, 0x1000);
-    igStringTable_Reserve((void *)self->_annotations);
-    igStringTable_SetCapacity(self->_sourceFileNames, 0x2000);
-    igStringTable_SetHashCapacity(self->_sourceFileNames, 0x100);
-    igStringTable_Reserve((void *)self->_sourceFileNames);
-    igCallStackTable_SetCapacity(self->_callStacks, 0x10000);
-    igCallStackTable_SetHashCapacity((igCallStackTableView *)self->_callStacks, 0x1000);
-    igCallStackTable_ApplyCapacity((igCallStackTableView *)self->_callStacks);
-    if (self->_callStackTracer->HasSymbols() != 0) {
-        StringPool_SetBlockSize((int)self->_locations, 0x4000);
-        igLocationTable_SetHashCapacity((int)self->_locations, 0x4000);
-        igLocationTable_Allocate(self->_locations);
+    self->_groups->setCapacity(0x100);
+    self->_groups->setHashCapacity(0x20);
+    self->_groups->activate();
+    self->_classNames->setCapacity(0x1000);
+    self->_classNames->setHashCapacity(0x100);
+    self->_classNames->activate();
+    self->_sourceFileNames->setCapacity(0x200);
+    self->_sourceFileNames->setHashCapacity(0x20);
+    self->_sourceFileNames->activate();
+    self->_annotations->setCapacity(0x10000);
+    self->_annotations->setHashCapacity(0x1000);
+    self->_annotations->activate();
+    self->_sourceFileNames->setCapacity(0x2000);
+    self->_sourceFileNames->setHashCapacity(0x100);
+    self->_sourceFileNames->activate();
+    self->_callStacks->setCapacity(0x10000);
+    self->_callStacks->setHashCapacity(0x1000);
+    self->_callStacks->activate();
+    if (self->_callStackTracer->supportsSymbols()) {
+        self->_locations->setCapacity(0x4000);
+        self->_locations->setHashCapacity(0x4000);
+        self->_locations->activate();
     }
     n = self->_capacity * 0x14;
     if (n >= self->_eventRecords->_count) {
@@ -120,14 +120,14 @@ void igEventTracker_Shutdown(igEventTrackerView *self) {
     int busy = (self->getFlags() & 2) != 0;
     if (!busy) {
         self->_flags = self->_flags | 2;
-        igStringTable_Clear((igStringTableView *)self->_groups);
-        igStringTable_Clear((igStringTableView *)self->_classNames);
-        igStringTable_Clear((igStringTableView *)self->_sourceFileNames);
-        igStringTable_Clear((igStringTableView *)self->_annotations);
-        igStringTable_Clear((igStringTableView *)self->_sourceFileNames);
-        igCallStackTable_Clear((igCallStackTableView *)self->_callStacks);
-        if (self->_callStackTracer->HasSymbols() != 0) {
-            igLocationTable_Clear(self->_locations);
+        self->_groups->deactivate();
+        self->_classNames->deactivate();
+        self->_sourceFileNames->deactivate();
+        self->_annotations->deactivate();
+        self->_sourceFileNames->deactivate();
+        self->_callStacks->deactivate();
+        if (self->_callStackTracer->supportsSymbols()) {
+            self->_locations->deactivate();
         }
         if (0 <= self->_eventRecords->_capacity) {
             self->_eventRecords->_count = 0;
@@ -145,12 +145,12 @@ void igEventTracker_Shutdown(igEventTrackerView *self) {
 void igEventTracker_Reset(igEventTrackerView *self) {
     igScopeLock guard(self->_lock);
     self->_count = 0;
-    igStringTable_RemoveAll(self->_groups);
-    igStringTable_RemoveAll(self->_classNames);
-    igStringTable_RemoveAll(self->_sourceFileNames);
-    igStringTable_RemoveAll(self->_annotations);
-    igStringTable_RemoveAll(self->_sourceFileNames);
-    igCallStackTable_RemoveAllCallStacks((igCallStackTableView *)self->_callStacks);
+    self->_groups->reset();
+    self->_classNames->reset();
+    self->_sourceFileNames->reset();
+    self->_annotations->reset();
+    self->_sourceFileNames->reset();
+    self->_callStacks->reset();
     igTDataList<signed char> *l = self->_eventRecords;
     if (0 <= l->_capacity) {
         l->_count = 0;
@@ -301,39 +301,39 @@ int igEventTracker_AddEvent(igEventTrackerView *self, EventRecord *record, int c
         encodeUnsigned(p, record->type);
         if (tracksField(*self, 0x2)) {
             if (record->group != 0 && *record->group != 0) {
-                group = igStringTable_FindOrAddString(self->_groups, (int)record->group);
+                group = self->_groups->appendUnique(record->group);
             }
         }
         if (tracksField(*self, 0x40)) {
             if (record->str != 0 && *record->str != 0) {
-                className = igStringTable_FindOrAddString(self->_classNames, (int)record->str);
+                className = self->_classNames->appendUnique(record->str);
             } else {
                 className = self->_eventClassNameOffset;
             }
         }
         if (tracksField(*self, 0x80)) {
             if (record->memberName != 0 && *record->memberName != 0) {
-                memberName = igStringTable_FindOrAddString(self->_memberNames, (int)record->memberName);
+                memberName = self->_memberNames->appendUnique(record->memberName);
             }
         }
         if (tracksField(*self, 0x4)) {
             if (record->annotation != 0 && *record->annotation != 0) {
-                annotation = igStringTable_FindOrAddString(self->_annotations, (int)record->annotation);
+                annotation = self->_annotations->appendUnique(record->annotation);
             }
         }
         if (tracksField(*self, 0x8)) {
             if (record->sourceFile != 0 && *(char *)record->sourceFile != 0) {
-                sourceFile = igStringTable_FindOrAddString(self->_sourceFileNames, record->sourceFile);
+                sourceFile = self->_sourceFileNames->appendUnique((const char *)record->sourceFile);
             }
         }
         if (tracksField(*self, 0x10)) {
             if (record->poolName != 0 && *record->poolName != 0) {
-                poolName = igStringTable_FindOrAddString(self->_groups, (int)record->poolName);
+                poolName = self->_groups->appendUnique(record->poolName);
             }
         }
         if (tracksField(*self, 0x20)) {
             if (callStackSkip != -1) {
-                callStack = ((igCallStackTableView *)self->_callStacks)->InsertCallStack(self->_callStackTracer->CaptureCallStack(g_eventTrackerMaxCallStackDepth, callStackSkip + 1));
+                callStack = self->_callStacks->appendUnique(self->_callStackTracer->traceCallStack(g_eventTrackerMaxCallStackDepth, callStackSkip + 1));
                 if (callStack != -1) {
                     flags |= 0x20;
                 }
@@ -357,7 +357,7 @@ int igEventTracker_AddEvent(igEventTrackerView *self, EventRecord *record, int c
                 int previous = self->FindIndex(record->address);
                 if (previous != -1) {
                     if (self->ReadEventType(previous, &previousType) == g_resultSuccess && previousType == 3) {
-                        annotation = igStringTable_FindOrAddString(self->_annotations, (int)"Double-deletion");
+                        annotation = self->_annotations->appendUnique("Double-deletion");
                         flags |= 0x4;
                     }
                 }
@@ -381,7 +381,7 @@ int igEventTracker_AddEvent(igEventTrackerView *self, EventRecord *record, int c
             if (record->markerType != 0) flags |= 0x200;
             if (record->markerValue != 0) flags |= 0x400;
             if (record->markerName != 0 && *record->markerName != 0) {
-                name = igStringTable_FindOrAddString(self->_annotations, (int)record->markerName);
+                name = self->_annotations->appendUnique(record->markerName);
                 if (name != -1) flags |= 0x800;
             }
             p++;
@@ -396,7 +396,7 @@ int igEventTracker_AddEvent(igEventTrackerView *self, EventRecord *record, int c
             if (record->notificationType != 0) flags |= 0x1000;
             if (record->notificationCode != 0) flags |= 0x2000;
             if (record->notificationText != 0 && *record->notificationText != 0) {
-                text = igStringTable_FindOrAddString(self->_annotations, (int)record->notificationText);
+                text = self->_annotations->appendUnique(record->notificationText);
                 if (text != -1) flags |= 0x4000;
             }
             p++;
@@ -446,7 +446,7 @@ int igEventTracker_AddEvent(igEventTrackerView *self, EventRecord *record, int c
                     case 3: {
                         char *string = igEventTracker_GetEventDataString(record, slot);
                         if (string != 0 && *string != 0) {
-                            int index = igStringTable_FindOrAddString(self->_annotations, (int)string);
+                            int index = self->_annotations->appendUnique(string);
                             if (index != -1) encodeSigned(p, index);
                         }
                         break;
@@ -556,23 +556,23 @@ igResult igEventTracker_ReadEvent(igEventTrackerView *self, int offset, EventRec
     }
     if (flags & 0x200) { decodeUnsigned(p, unsignedValue); record->markerType = unsignedValue; }
     if (flags & 0x400) { decodeSigned(p, value); record->markerValue = value; }
-    if (flags & 0x800) { decodeSigned(p, value); record->markerName = igStringTable_GetString((int *)self->_annotations, value); }
+    if (flags & 0x800) { decodeSigned(p, value); record->markerName = self->_annotations->get(value); }
     if (flags & 0x1000) { decodeUnsigned(p, unsignedValue); record->notificationType = unsignedValue; }
     if (flags & 0x2000) { decodeSigned(p, value); record->notificationCode = value; }
-    if (flags & 0x4000) { decodeSigned(p, value); record->notificationText = igStringTable_GetString((int *)self->_annotations, value); }
+    if (flags & 0x4000) { decodeSigned(p, value); record->notificationText = self->_annotations->get(value); }
     decodeSigned(p, value); record->index = value;
-    if (flags & 0x2) { decodeSigned(p, value); record->group = igStringTable_GetString((int *)self->_groups, value); }
-    if (flags & 0x40) { decodeSigned(p, value); record->str = igStringTable_GetString((int *)self->_classNames, value); }
-    if (flags & 0x80) { decodeSigned(p, value); record->memberName = igStringTable_GetString((int *)self->_memberNames, value); }
-    if (flags & 0x4) { decodeSigned(p, value); record->annotation = igStringTable_GetString((int *)self->_annotations, value); }
-    if (flags & 0x100) { decodeSigned(p, value); record->eventTag = igStringTable_GetString((int *)self->_groups, value); }
+    if (flags & 0x2) { decodeSigned(p, value); record->group = self->_groups->get(value); }
+    if (flags & 0x40) { decodeSigned(p, value); record->str = self->_classNames->get(value); }
+    if (flags & 0x80) { decodeSigned(p, value); record->memberName = self->_memberNames->get(value); }
+    if (flags & 0x4) { decodeSigned(p, value); record->annotation = self->_annotations->get(value); }
+    if (flags & 0x100) { decodeSigned(p, value); record->eventTag = self->_groups->get(value); }
     if (flags & 0x8) {
         decodeSigned(p, value);
-        record->sourceFile = (int)igStringTable_GetString((int *)self->_sourceFileNames, value);
+        record->sourceFile = (int)self->_sourceFileNames->get(value);
         decodeUnsigned(p, unsignedValue); record->line = unsignedValue;
     }
-    if (flags & 0x10) { decodeSigned(p, value); record->poolName = igStringTable_GetString((int *)self->_groups, value); }
-    if (flags & 0x20) { decodeSigned(p, value); record->callStack = (int *)((igCallStackTableView *)self->_callStacks)->GetCallStack(value); }
+    if (flags & 0x10) { decodeSigned(p, value); record->poolName = self->_groups->get(value); }
+    if (flags & 0x20) { decodeSigned(p, value); record->callStack = (int *)self->_callStacks->get(value); }
     if (flags & 0x8000) {
         decodeUnsigned(p, unsignedValue); record->slotStates = unsignedValue;
         do {
@@ -590,7 +590,7 @@ igResult igEventTracker_ReadEvent(igEventTrackerView *self, int offset, EventRec
                 break;
             case 3:
                 decodeSigned(p, value);
-                igEventTracker_SetEventDataString(record, slot, (int)igStringTable_GetString((int *)self->_annotations, value));
+                igEventTracker_SetEventDataString(record, slot, (int)self->_annotations->get(value));
                 break;
             }
             slot++;
@@ -956,7 +956,7 @@ void igEventTracker_IgnoreEventsInFunction(igEventTrackerView *self, char *wante
     int offset;
     int line;
     igEventTracker_InitEvent((int)&record);
-    if (self->_callStackTracer->HasSymbols() == 0) {
+    if (!self->_callStackTracer->supportsSymbols()) {
         igEventTracker_DestructEvent(&record, -1);
         return;
     }
@@ -1561,7 +1561,7 @@ int igEventTracker_GetEventFormat(void *tracker, int type) {
         idx = type * 4;
         nameOffset = ((igEventTrackerView *)(idx + (int)tracker))->_eventFormatOffsets[0]; /* matching construct: _eventFormatOffsets[type] spelled as the tracker shifted by `type` words, so the index is added before the base */
         if (nameOffset != -1) {
-            return ((int)igStringTable_GetString((int *)((igEventTrackerView *)tracker)->_names, nameOffset));
+            return ((int)((igEventTrackerView *)tracker)->_names->get(nameOffset));
         }
     }
     return 0;
@@ -1575,7 +1575,7 @@ int igEventTracker_GetEventTypeName(void *tracker, int type) {
         off = type * 4;
         nameOffset = ((igEventTrackerView *)(off + (int)tracker))->_eventTypeNameOffsets[0]; /* matching construct: as in igEventTracker_GetEventFormat */
         if (nameOffset != -1) {
-            return ((int)igStringTable_GetString((int *)((igEventTrackerView *)tracker)->_names, nameOffset));
+            return ((int)((igEventTrackerView *)tracker)->_names->get(nameOffset));
         }
     }
     return 0;
@@ -1586,7 +1586,7 @@ int igEventTracker_GetMarkerTypeName(igEventTrackerView *tracker, int type) {
     if (type >= 0 && type < 32) {
         t = tracker->_markerTypeNameOffsets[type];
         if (t != -1) {
-            return ((int)igStringTable_GetString((int *)tracker->_names, t));
+            return ((int)tracker->_names->get(t));
         }
     }
     return 0;
@@ -1598,23 +1598,23 @@ int igEventTracker_GetNotificationTypeName(igEventTrackerView *tracker, int type
     if (type >= 0 && type < 16) {
         offset = tracker->_notificationTypeNameOffsets[type];
         if (offset != -1) {
-            return ((int)igStringTable_GetString((int *)tracker->_names, offset));
+            return ((int)tracker->_names->get(offset));
         }
     }
     return 0;
 }
 
 int igEventTracker_GetNotificationCodeName(void *tracker, int code) {
-    int t; if (code >= 0 && code < 0x40) { t = ((igEventTrackerView *)((code << 2) + (int)tracker))->_notificationCodeNameOffsets[0]; /* matching construct: as in igEventTracker_GetEventFormat */ if (t != -1) return ((int)igStringTable_GetString((int *)((igEventTrackerView *)tracker)->_names, t)); } return 0;
+    int t; if (code >= 0 && code < 0x40) { t = ((igEventTrackerView *)((code << 2) + (int)tracker))->_notificationCodeNameOffsets[0]; /* matching construct: as in igEventTracker_GetEventFormat */ if (t != -1) return ((int)((igEventTrackerView *)tracker)->_names->get(t)); } return 0;
 }
 
-igResult igEventTracker_FormatAddress(igEventTrackerView *self, int addr, int format, long long output, long long outputSize) {
+igResult igEventTracker_FormatAddress(igEventTrackerView *self, int addr, const char *format, char *output, int outputSize) {
     char buf[256];
     char name[256];
     int offset;
     int line;
     igResult r = self->ResolveAddress(addr, buf, 255, &offset, name, 255, &line);
-    self->_callStackTracer->FormatLocation(addr, buf, offset, name, line, format, output, outputSize);
+    self->_callStackTracer->FormatLocationString(addr, buf, offset, name, line, format, output, outputSize);
     return r;
 }
 
@@ -1624,19 +1624,19 @@ int g_igEventTracker_addressCacheHits;
 
 igResult igEventTracker_ResolveAddress(igEventTrackerView *self, int addr, char *buf, int size, int *offset, char *name, int nameSize, int *line) {
     int s0;
-    if (igLocationTable_IsInitialized((void *)self->_locations) != 0) {
-        s0 = self->_locations->GetLocation(addr, buf, size, offset, name, nameSize, line).v;
+    if (self->_locations->isActive()) {
+        s0 = self->_locations->find(addr, buf, size, *offset, name, nameSize, *line).v;
         if (s0 == g_resultFailure.v) {
-            if (self->_callStackTracer->HasSymbols() != 0) {
-                s0 = self->_callStackTracer->LookupAddress(addr, buf, size, offset, name, nameSize, line).v;
-                self->_locations->AddLocation(addr, buf, *offset, name, *line);
+            if (self->_callStackTracer->supportsSymbols()) {
+                s0 = self->_callStackTracer->ConvertAddressToComponents(addr, buf, size, *offset, name, nameSize, *line).v;
+                self->_locations->append(addr, buf, *offset, name, *line);
                 g_igEventTracker_addressTracerLookups = g_igEventTracker_addressTracerLookups + 1;
                 goto join;
             }
         }
         g_igEventTracker_addressCacheHits += 1;
     } else {
-        s0 = self->_callStackTracer->LookupAddress(addr, buf, size, offset, name, nameSize, line).v;
+        s0 = self->_callStackTracer->ConvertAddressToComponents(addr, buf, size, *offset, name, nameSize, *line).v;
         g_igEventTracker_addressTracerLookups = g_igEventTracker_addressTracerLookups + 1;
     }
 join:
@@ -1730,14 +1730,14 @@ void igEventTracker_ResolveAllCallStackSymbols(igEventTrackerView *self) {
     char bufB[256];
     int count;
     int i;
-    unsigned int *row;
+    Gap::Core::igCallStack row;
     bool wasSet;
-    count = ((igCallStackTableView *)self->_callStacks)->GetCallStackCount();
+    count = self->_callStacks->getCount();
     a = 0;
     b = 0;
     wasSet = (self->getFlags() & 2) != 0;
     self->_flags |= 2;
-    row = ((igCallStackTableView *)self->_callStacks)->GetCallStack(0);
+    row = self->_callStacks->get(0);
     if (row != 0) {
         for (i = 0; i < count; i++) {
             while (*row != 0) {
@@ -1753,12 +1753,12 @@ void igEventTracker_ResolveAllCallStackSymbols(igEventTrackerView *self) {
 
 void igEventTracker_PreExit(igEventTrackerView *self)
 {
-    self->_callStackTracer->PreExit();
+    self->_callStackTracer->preExitSetup();
 }
 
 void igEventTracker_Exit(igEventTrackerView *self)
 {
-    self->_callStackTracer->Exit();
+    self->_callStackTracer->inExitSetup();
 }
 
 char *g_igEventTracker_eventTypeNames[32] = { "kEventTypeAny", "kMemoryAllocation", "kMemoryDetach", "kMemoryDeallocation", "kMemoryRead", "kMemoryWrite", "kObjectAllocation", "kObjectDetach", "kObjectDeallocation", "kObjectRead", "kObjectWrite", "kMemberRead", "kMemberWrite", "kMarker", "kNotification", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom" };
@@ -1778,25 +1778,25 @@ void Gap__Core__igEventTracker__resetFields(igEventTrackerView *self) {
         self->_notificationTypeFilterFlags = g_objectSystem->eventTrackerNotificationTypeFilter;
         self->_notificationCodeFilterFlags = g_objectSystem->eventTrackerNotificationCodeFilter;
     }
-    igStringTable_SetCapacity(self->_names, 0x1000);
-    igStringTable_SetHashCapacity(self->_names, 0x100);
-    igStringTable_Reserve((void *)self->_names);
+    self->_names->setCapacity(0x1000);
+    self->_names->setHashCapacity(0x100);
+    self->_names->activate();
     memset(self->_eventFormatOffsets, 0xFF, 0x80);
     memset(self->_eventTypeNameOffsets, 0xFF, 0x80);
     memset(self->_markerTypeNameOffsets, 0xFF, 0x80);
     memset(self->_notificationTypeNameOffsets, 0xFF, 0x40);
     memset(self->_notificationCodeNameOffsets, 0xFF, 0x100);
     for (i = 0; i < 32; i++) {
-        self->_eventTypeNameOffsets[i] = igStringTable_FindOrAddString(self->_names, (int)g_igEventTracker_eventTypeNames[i]);
+        self->_eventTypeNameOffsets[i] = self->_names->appendUnique(g_igEventTracker_eventTypeNames[i]);
     }
     for (i = 0; i < 32; i++) {
-        self->_markerTypeNameOffsets[i] = igStringTable_FindOrAddString(self->_names, (int)g_igEventTracker_markerTypeNames[i]);
+        self->_markerTypeNameOffsets[i] = self->_names->appendUnique(g_igEventTracker_markerTypeNames[i]);
     }
     for (i = 0; i < 16; i++) {
-        self->_notificationTypeNameOffsets[i] = igStringTable_FindOrAddString(self->_names, (int)g_igEventTracker_notificationTypeNames[i]);
+        self->_notificationTypeNameOffsets[i] = self->_names->appendUnique(g_igEventTracker_notificationTypeNames[i]);
     }
     for (i = 0; i < 64; i++) {
-        self->_notificationCodeNameOffsets[i] = igStringTable_FindOrAddString(self->_names, (int)g_igEventTracker_notificationCodeNames[i]);
+        self->_notificationCodeNameOffsets[i] = self->_names->appendUnique(g_igEventTracker_notificationCodeNames[i]);
     }
 }
 

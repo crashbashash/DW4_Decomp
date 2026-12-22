@@ -45,7 +45,7 @@ CallbackArray *beFileListInfo::arkRegisterInternal()
 
 void beFileListInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_section", "_fnames" };
     static igMetaField **enumStorage[] = { &k_section, &k_fnames };
     static int offsets[] = { 20, 24 };

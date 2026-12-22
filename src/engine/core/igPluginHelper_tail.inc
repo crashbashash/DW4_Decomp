@@ -14,11 +14,11 @@ void igPluginHelper::loadDefaultRepositories()
                 continue;
             }
             igSmartPointer<igStringRefList> locations = igStringRefList::_instantiateRefFromPool(getMemoryPool());
-            if (!registry->getValue(section, igStringObj_Text(name), locations, 0)) {
+            if (!registry->getValue(section, name->getBuffer(), locations, 0)) {
                 continue;
             }
             for (int j = 0; j < locations->getCount(); j++) {
-                appendRepository(igStringObj_Text(name), locations->get(j));
+                appendRepository(name->getBuffer(), locations->get(j));
             }
         }
     }

@@ -47,7 +47,7 @@ CallbackArray *beGeneraterPlayerData::arkRegisterInternal()
 
 void beGeneraterPlayerData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_geneCount", "_geneMaxCount", "_itemDataList", "_itemLastDataList" };
     static igMetaField **enumStorage[] = { &k_geneCount, &k_geneMaxCount, &k_itemDataList, &k_itemLastDataList };
     static int offsets[] = { 8, 12, 16, 20 };

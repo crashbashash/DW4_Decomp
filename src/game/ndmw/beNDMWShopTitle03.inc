@@ -1,121 +1,54 @@
-igMetaObject *g_beNDMWShopTitle03_metaObject;
+namespace Gap {
+namespace Bec {
 
-beNDMWShopTitle03 *beNDMWShopTitle03_Create(int allocator) {
-    beNDMWShopTitle03_EnsureRegistered();
-    return (beNDMWShopTitle03 *)igMetaObject_CreateInstance(g_beNDMWShopTitle03_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWShopTitle03::_Meta;
 
-void *beNDMWShopTitle03_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWShopTitle03_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWShopTitle03_EnsureRegistered();
-    }
-    return g_beNDMWShopTitle03_metaObject;
-}
-
-int beNDMWShopTitle03_GetVTable(void) {
-    beNDMWShopTitle03 obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    *(int **)&obj._vtable = &g_beNDMWShopTitle03_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWShopTitle03_vtable[0];
-    beNDMWWindowTitle_Destroy((beNDMWWindowTitle *)&obj, 0);
-    return vtable;
-}
-
-void *beNDMWWindow_Destroy(beNDMWWindowCtrl *self, short flags) {
-    if (self != 0) {
-        self->_vtable = (int)&g_beNDMWWindow_vtable[0];
-        if (&self->_modelCloseSeqNameList != 0) {
-            igObject::release((igObject *)self->_modelCloseSeqNameList);
-        }
-        if (&self->_modelCloseRamNoList != 0) {
-            igObject::release((igObject *)self->_modelCloseRamNoList);
-        }
-        if (&self->_modelCloseInfoNameList != 0) {
-            igObject::release((igObject *)self->_modelCloseInfoNameList);
-        }
-        if (&self->_textCloseNameList != 0) {
-            igObject::release((igObject *)self->_textCloseNameList);
-        }
-        if (&self->_textCloseTypeList != 0) {
-            igObject::release((igObject *)self->_textCloseTypeList);
-        }
-        if (&self->_mother != 0) {
-            igObject::release((igObject *)self->_mother);
-        }
-        if (&self->_subWindow != 0) {
-            igObject::release((igObject *)self->_subWindow);
-        }
-        if (flags > 0) {
-            Memory_FreeBufferAliasC(self);
-        }
-    }
-    return self;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beNDMWWindowList_Destruct(igSmartPointer<igObject> *self,int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-beNDMWWindowTitle *beNDMWWindowTitle_Destroy(beNDMWWindowTitle *self, short flags) {
-    if (self != 0) {
-        *(int **)&self->_vtable = &g_beNDMWWindowTitle_vtable[0];
-        if (self != 0) {
-            *(int **)&self->_vtable = &g_beNDMWWindow_vtable[0];
-            igSmartPointer_igStringRefList_Destruct((igSmartPointer<igObject> *)&self->_modelCloseSeqNameList, -1);
-            igSmartPointer_igIntList_Destruct((igSmartPointer<igObject> *)&self->_modelCloseRamNoList, -1);
-            igSmartPointer_igStringRefList_Destruct((igSmartPointer<igObject> *)&self->_modelCloseInfoNameList, -1);
-            igSmartPointer_igStringRefList_Destruct((igSmartPointer<igObject> *)&self->_textCloseNameList, -1);
-            igSmartPointer_igStringRefList_Destruct((igSmartPointer<igObject> *)&self->_textCloseTypeList, -1);
-            beNDMWWindow_igSmartPointer_beNDMWWindow_Destruct((igSmartPointer<igObject> *)&self->_mother, -1);
-            igSmartPointer_beNDMWWindowList_Destruct((igSmartPointer<igObject> *)&self->_subWindow, -1);
-        }
-        if (flags > 0) {
-            Memory_FreeBufferAliasC(self);
-        }
-    }
-    return self;
-}
-
-void beNDMWShopTitle03_EnsureRegistered(void)
+beNDMWShopTitle03 *beNDMWShopTitle03::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWShopTitle03_Register);
+    arkRegister();
+    return (beNDMWShopTitle03 *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWShopTitle03_Register(void) {
+igMetaObject *beNDMWShopTitle03::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWShopTitle03::retrieveVTablePointer()
+{
+    beNDMWShopTitle03 temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
+
+namespace Gap {
+namespace Bec {
+
+void beNDMWShopTitle03::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWShopTitle03::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWShopTitle03_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWWindowTitle::arkRegisterInternal,
         Gap::Bec::beNDMWWindowTitle::getClassMeta,
-        beNDMWShopTitle03_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWShopTitle03",
-        0x50, /* instance size */
-        beNDMWShopTitle03_GetVTable,
+        sizeof(beNDMWShopTitle03),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beNDMWShopTitle03_GetMetaObjectFunction(void)
-{
-    beNDMWShopTitle03_GetMetaObject();
+}
 }
 

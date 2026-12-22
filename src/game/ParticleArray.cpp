@@ -4,23 +4,16 @@
 #include "dw4/maths/igMath.h"
 #include "dw4/gfx/igComponentEditInfo.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/scenegraph/igCommonTraversalDispatchView.h"
 #include "dw4/scenegraph/igAttrStackManager.h"
 #include "dw4/scenegraph/igFrustCullTraversal.h"
-#include "dw4/scenegraph/igNode.h"
 #include "dw4/core/igObject.h"
 #include "dw4/scenegraph/igTObjectPool.h"
 #include "dw4/gfx/igParticleArray.h"
-#include "dw4/attrs/igTimeAttr.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/gfx/igVertexArray.h"
-#include "dw4/gfx/igVisualContext.h"
 #include <math.h>
 #include "dw4/maths/igVec4f.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
-
-#pragma push
-#pragma readonly_strings on
 
 namespace Gap {
 namespace Bec {
@@ -42,22 +35,22 @@ static inline bool isAnimated(IG_GFX_PARTICLE_COORD coord) {
 /* Finds the visual context, and the point-sprite extension when the format draws sprites. */
 static inline void createContext(ParticleArray *self) {
     if (self->_context == 0) {
-        self->_context = (igVisualContext *)igVisualContext_FindFirst();
+        self->_context = igVisualContext::findFirst();
         if (self->_configured && self->_particleFormat->_spriteType != 0 && self->_pointSpriteInterface == 0) {
             self->_pointSpriteInterface = (igPointSpriteExt *)self->_context->getExt("igPointSpriteExt");
         }
     }
 }
 
-int ParticleTimer::traversalFunction(igTraversal *traversal, igObject *node) {
+Gap::Sg::IG_TRAVERSAL_RETURN ParticleTimer::traversalFunction(igTraversal *traversal, igObject *node) {
     igCommonTraversal *common = igCommonTraversal::dynamicCast(traversal);
     ParticleTimer *timer = dynamicCast(node);
-    return (common != 0 && timer != 0) ? timer->traverse(common) : 0;
+    return (common != 0 && timer != 0) ? timer->traverse(common) : Gap::Sg::IG_TRAVERSAL_CONTINUE;
 }
 
 void ParticleTimer::userRegister() {
     igMetaObject *meta = getClassTypeSafe();
-    igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)traversalFunction);
+    igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, traversalFunction);
 }
 
 void ParticleTimer::resetFields(int flag)
@@ -65,7 +58,7 @@ void ParticleTimer::resetFields(int flag)
     igNode::resetFields(flag);
 }
 
-int ParticleTimer::traverse(igCommonTraversal *traversal)
+Gap::Sg::IG_TRAVERSAL_RETURN ParticleTimer::traverse(igCommonTraversal *traversal)
 {
     long long now = traversal->getTime();
     if (_time == -1) {
@@ -82,7 +75,7 @@ int ParticleTimer::traverse(igCommonTraversal *traversal)
     attr->_time = elapsed;
     traversal->pushTime(elapsed);
     manager->fastPushAttr(attr);
-    int result = igCommonTraversal_TraverseGeometry(traversal, this);
+    const Gap::Sg::IG_TRAVERSAL_RETURN result = Gap::Sg::igCommonTraverseGeometry(traversal, this);
     manager->fastPopAttr(attr);
     traversal->popTime();
     return result;
@@ -197,5 +190,3 @@ int ParticleArray::update(unsigned int num, unsigned int offset, int *status, fl
 }
 }
 }
-
-#pragma pop

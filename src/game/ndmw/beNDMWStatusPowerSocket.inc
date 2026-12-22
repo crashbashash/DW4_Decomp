@@ -1,54 +1,49 @@
-igMetaObject *g_beNDMWStatusPowerSocket_metaObject;
+namespace Gap {
+namespace Bec {
 
-beNDMWStatusPowerSocket *beNDMWStatusPowerSocket_Create(int allocator) {
-    beNDMWStatusPowerSocket_EnsureRegistered();
-    return (beNDMWStatusPowerSocket *)igMetaObject_CreateInstance(g_beNDMWStatusPowerSocket_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWStatusPowerSocket::_Meta;
 
-void *beNDMWStatusPowerSocket_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWStatusPowerSocket_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWStatusPowerSocket_EnsureRegistered();
-    }
-    return g_beNDMWStatusPowerSocket_metaObject;
-}
-
-int beNDMWStatusPowerSocket_GetVTable(void) {
-    beNDMWStatusPowerSocket obj;
-    int vtable;
-
-    beNDMWStatusCtrlBaseEquip_Construct((beNDMWStatusCtrlBaseEquip *)&obj);
-    *(int **)&obj._vtable = &g_beNDMWStatusPowerSocket_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWStatusPowerSocket_vtable[0];
-    beNDMWStatusCtrlBaseEquip_Destroy((beNDMWStatusCtrlBaseEquip *)&obj, 0);
-    return vtable;
-}
-
-void beNDMWStatusPowerSocket_EnsureRegistered(void)
+beNDMWStatusPowerSocket *beNDMWStatusPowerSocket::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWStatusPowerSocket_Register);
+    arkRegister();
+    return (beNDMWStatusPowerSocket *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWStatusPowerSocket_Register(void) {
+igMetaObject *beNDMWStatusPowerSocket::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWStatusPowerSocket::retrieveVTablePointer()
+{
+    beNDMWStatusPowerSocket temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWStatusPowerSocket::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWStatusPowerSocket::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWStatusPowerSocket_metaObject,
-        beNDMWStatusCtrlBaseEquip_Register,
-        beNDMWStatusCtrlBaseEquip_GetPublishedMetaObject,
-        beNDMWStatusPowerSocket_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beNDMWStatusCtrlBaseEquip::arkRegisterInternal,
+        Gap::Bec::beNDMWStatusCtrlBaseEquip::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWStatusPowerSocket",
-        0x7c, /* instance size */
-        beNDMWStatusPowerSocket_GetVTable,
+        sizeof(beNDMWStatusPowerSocket),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beNDMWStatusPowerSocket_GetMetaObjectFunction(void)
-{
-    beNDMWStatusPowerSocket_GetMetaObject();
+}
 }
 

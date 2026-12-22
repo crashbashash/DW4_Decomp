@@ -1,90 +1,64 @@
-igMetaObject *g_beNDMWShopCtrl10_metaObject;
-igMetaField *g_beNDMWShopCtrl10_xdataMenuMetaField;
-igMetaField *g_beNDMWShopCtrl10_parameterMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWShopCtrl10 *beNDMWShopCtrl10_Create(int allocator) {
-    beNDMWShopCtrl10_EnsureRegistered();
-    return (beNDMWShopCtrl10 *)igMetaObject_CreateInstance(g_beNDMWShopCtrl10_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWShopCtrl10::_Meta;
+igMetaField *beNDMWShopCtrl10::k_xdataMenu;
+igMetaField *beNDMWShopCtrl10::k_parameter;
 
-void *beNDMWShopCtrl10_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWShopCtrl10_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWShopCtrl10_EnsureRegistered();
-    }
-    return g_beNDMWShopCtrl10_metaObject;
-}
-
-int beNDMWShopCtrl10_GetVTable(void) {
-    beNDMWShopCtrl10 obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    *(int **)&obj._vtable = &g_beNDMWShopCtrl10_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWShopCtrl10_vtable[0];
-    beNDMWWindowCtrl_Destroy((beNDMWWindowCtrl *)&obj, (long long)0);
-    return vtable;
-}
-
-void beNDMWShopCtrl10_EnsureRegistered(void)
+beNDMWShopCtrl10 *beNDMWShopCtrl10::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWShopCtrl10_Register);
+    arkRegister();
+    return (beNDMWShopCtrl10 *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWShopCtrl10_Register(void) {
+igMetaObject *beNDMWShopCtrl10::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWShopCtrl10::retrieveVTablePointer()
+{
+    beNDMWShopCtrl10 temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWShopCtrl10::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWShopCtrl10::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWShopCtrl10_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
         Gap::Bec::beNDMWWindowCtrl::getClassMeta,
-        beNDMWShopCtrl10_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWShopCtrl10",
-        0x5c, /* instance size */
-        beNDMWShopCtrl10_GetVTable,
-        beNDMWShopCtrl10_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beNDMWShopCtrl10),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beNDMWShopCtrl10_GetMetaObjectFunction(void)
+void beNDMWShopCtrl10::arkRegisterInitialize()
 {
-    beNDMWShopCtrl10_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_xdataMenu", "_parameter" };
+    static igMetaField **enumStorage[] = { &k_xdataMenu, &k_parameter };
+    static int offsets[] = { 84, 88 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWShopCtrl10_ctorTable[] = {
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWShopCtrl10_fieldTable[] = {
-    "_xdataMenu",
-    "_parameter",
-};
-static igMetaField **g_beNDMWShopCtrl10_fieldHandles[] = {
-    &g_beNDMWShopCtrl10_xdataMenuMetaField,
-    &g_beNDMWShopCtrl10_parameterMetaField,
-};
-static int g_beNDMWShopCtrl10_fieldOffsets[] = {
-    84,
-    88,
-};
-
-void beNDMWShopCtrl10_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beNDMWShopCtrl10_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWShopCtrl10_ctorTable, 2);
-    igMetaObject_NameFields(meta, g_beNDMWShopCtrl10_fieldTable, g_beNDMWShopCtrl10_fieldHandles, g_beNDMWShopCtrl10_fieldOffsets, base);
+}
 }
 

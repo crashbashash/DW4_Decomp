@@ -1,47 +1,50 @@
-igMetaObject *g_igPsx2CallStackTracer_metaObject;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igPsx2CallStackTracer_GetMetaObject(void)
+igMetaObject *igPsx2CallStackTracer::_Meta;
+
+igMetaObject *igPsx2CallStackTracer::getClassTypeSafe()
 {
-    igMetaObject *g = g_igPsx2CallStackTracer_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igPsx2CallStackTracer_EnsureRegistered();
-    return g_igPsx2CallStackTracer_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igPsx2CallStackTracer_GetVTable(void) {
-    int obj[8];
-    igObject_InitHeader((igObject *)obj);
-    obj[0] = (int)&g_igPsx2CallStackTracer_vtable[0];
-    return *(int *)((char *)obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igPsx2CallStackTracer_EnsureRegistered(void)
+void *igPsx2CallStackTracer::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igPsx2CallStackTracer_Register);
+    igPsx2CallStackTracer temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *igPsx2CallStackTracer_Register(void) {
+void igPsx2CallStackTracer::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igPsx2CallStackTracer::arkRegisterInternal()
+{
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igPsx2CallStackTracer_metaObject,
-        igCallStackTracer_Register,
-        igCallStackTracer_GetPublishedMetaObject,
-        igPsx2CallStackTracer_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Core::igCallStackTracer::arkRegisterInternal,
+        Gap::Core::igCallStackTracer::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPsx2CallStackTracer",
-        0x14,
-        igPsx2CallStackTracer_GetVTable,
-        igPsx2CallStackTracer_SetWriteProxy,
+        sizeof(igPsx2CallStackTracer),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
         0
     );
 }
 
-igMetaObject *igCallStackTracer_GetPublishedMetaObject(void) {
-    return g_igCallStackTracer_metaObject;
-}
+void igPsx2CallStackTracer::arkRegisterInitialize()
+{
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
 
-void igPsx2CallStackTracer_SetWriteProxy(void) {
-    *(int *)((char *)(g_igPsx2CallStackTracer_metaObject) + 64) = (int)(&igCallStackTracer_GetMetaObjectFunction);
+    *(void (**)())&metaObject->_writeProxy = (void (*)())Gap::Core::igCallStackTracer::getClassMetaSafe;
+}
+}
 }
 

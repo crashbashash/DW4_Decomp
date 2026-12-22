@@ -53,7 +53,7 @@ CallbackArray *beMeterCtrlNode::arkRegisterInternal()
 
 void beMeterCtrlNode::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
     static const char *names[] = { "_isMeter", "_timeList", "_numberOffset" };
     static igMetaField **enumStorage[] = { &k_isMeter, &k_timeList, &k_numberOffset };
     static int offsets[] = { 32, 36, 40 };
@@ -73,6 +73,6 @@ void beMeterCtrlNode::arkRegisterInitialize()
 
 void beMeterCtrlNode_StaticInitCallback(void)
 {
-    beMeterCtrlNode_RegisterTraversalFunction();
+    Gap::Bec::beMeterCtrlNode::userRegister();
 }
 

@@ -141,8 +141,8 @@ bool igPsx2Image::platformLoad(const char *fileName)
     const char *extension = Gap::Gfx::igImageUtils::getExt(fileName);
 
     if (extension != 0 && (strcmp(extension, ".tga") == 0 || strcmp(extension, ".TGA") == 0)) {
-        igStringObjRef name((igStringObj *)igStringObj_Create((int)getMemoryPool()));
-        igStringObj_Set(name, fileName);
+        igStringObjRef name((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+        name->set(fileName);
         igSmartPointer<igTgaLoader> loader(igTgaLoader::_instantiateFromPool(getMemoryPool()));
         result = loader->load(name.p, this);
         setName(fileName);

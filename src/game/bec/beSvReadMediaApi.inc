@@ -59,7 +59,7 @@ CallbackArray *beSvReadMediaApi::arkRegisterInternal()
 
 void beSvReadMediaApi::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_outputGamedata", "_gameData", "_oneSvDataSize", "_lodeData", "_loadWorkList" };
     static igMetaField **enumStorage[] = { &k_outputGamedata, &k_gameData, &k_oneSvDataSize, &k_lodeData, &k_loadWorkList };
     static int offsets[] = { 68, 64, 72, 76, 80 };

@@ -2,8 +2,6 @@
 
 unsigned char g_MathsLibrary_registered;
 
-#pragma push
-#pragma readonly_strings on
 #include "src/engine/maths/odl/MathsLibrary.inc"
 #include "src/engine/maths/odl/igVolume.inc"
 #include "src/engine/maths/odl/igVolumeList.inc"
@@ -59,4 +57,3 @@ unsigned char g_MathsLibrary_registered;
 #include "src/engine/maths/igVec3f.inc"
 #include "src/engine/maths/igVec4f.inc"
 #include "src/engine/maths/igMathConstants.inc"
-#pragma pop

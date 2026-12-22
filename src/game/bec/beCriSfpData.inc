@@ -45,7 +45,7 @@ CallbackArray *beCriSfpData::arkRegisterInternal()
 
 void beCriSfpData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_portNo", "_tblSize", "_pcmSize", "_isTransfer" };
     static igMetaField **enumStorage[] = { &k_portNo, &k_tblSize, &k_pcmSize, &k_isTransfer };
     static int offsets[] = { 24, 28, 32, 36 };

@@ -44,7 +44,7 @@ CallbackArray *beSeInfoData::arkRegisterInternal()
 
 void beSeInfoData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_actionList" };
     static igMetaField **enumStorage[] = { &k_actionList };
     static int offsets[] = { 16 };

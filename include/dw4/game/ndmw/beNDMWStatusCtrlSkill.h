@@ -4,9 +4,5 @@
 struct beNDMWStatusCtrlSkill;
 struct igMetaObject;
 
-extern "C" {
-extern igMetaObject *g_beNDMWStatusCtrlSkill_metaObject;
-beNDMWStatusCtrlSkill *beNDMWStatusCtrlSkill_Create(int allocator);
-}
 
 #endif

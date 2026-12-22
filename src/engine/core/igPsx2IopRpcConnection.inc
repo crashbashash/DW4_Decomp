@@ -57,7 +57,7 @@ CallbackArray *igPsx2IopRpcConnection::arkRegisterInternal()
 
 void igPsx2IopRpcConnection::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igRawRefMetaField_Create, igRawRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_sifData", "_dataMemory", "_sema" };
     static igMetaField **enumStorage[] = { &k_sifData, &k_dataMemory, &k_sema };
     static int offsets[] = { 8, 12, 16 };

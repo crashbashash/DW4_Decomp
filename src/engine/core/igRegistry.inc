@@ -41,7 +41,7 @@ void igRegistry::arkRegister()
 
 CallbackArray *igRegistry::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igRegistryValueList::arkRegister, Gap::Core::igFile::arkRegister, igStringObjList_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igRegistryValueList::arkRegister, Gap::Core::igFile::arkRegister, Gap::Core::igStringObjList::arkRegister, 0 };
 
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -61,7 +61,7 @@ CallbackArray *igRegistry::arkRegisterInternal()
 
 void igRegistry::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_valueTable", "_registryFile", "_additionalSectionNames", "_showQueries", "_valueNameCaseSensitive" };
     static igMetaField **enumStorage[] = { &k_valueTable, &k_registryFile, &k_additionalSectionNames, &k_showQueries, &k_valueNameCaseSensitive };
     static int offsets[] = { 8, 12, 16, 20, 21 };
@@ -81,7 +81,7 @@ void igRegistry::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)igStringObjList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igStringObjList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {

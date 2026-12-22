@@ -36,7 +36,7 @@ CallbackArray *igLibrary::arkRegisterInternal()
 
 void igLibrary::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igRawRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_registerFunction" };
     static igMetaField **enumStorage[] = { &k_registerFunction };
     static int offsets[] = { 8 };

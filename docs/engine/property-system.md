@@ -62,7 +62,7 @@ equal.
 ## Getter/setter wrappers
 | Function | Behaviour |
 | --- | --- |
-| `0x3a9220(a0, key)` | `igProperty_FindByName(a0, *(0x00585be0), key)`: get record (u32) |
+| `0x3a9220(a0, key)` | `igObjectList_SearchByString(a0, *(0x00585be0), key)`: get record (u32) |
 | `0x3a9280` | get record, value read as byte (`lbu ...,12(v0)`) |
 | `0x3a92b0` | get record (byte-array copy form, used by save) |
 | `0x3a92e0`, `0x3a92a0`, `0x3a9250`, `0x3a92b0` | variants used in save/load |

@@ -64,8 +64,8 @@ void beWeaponAttachData_GetMetaObjectFunction(void)
 }
 
 static FieldFactory g_beWeaponAttachData_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
 };
 static const char *g_beWeaponAttachData_fieldTable[] = {
     "_boneSelectList",

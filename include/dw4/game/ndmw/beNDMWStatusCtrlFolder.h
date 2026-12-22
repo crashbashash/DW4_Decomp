@@ -4,9 +4,5 @@
 struct beNDMWStatusCtrlFolder;
 struct igMetaObject;
 
-extern "C" {
-extern igMetaObject *g_beNDMWStatusCtrlFolder_metaObject;
-beNDMWStatusCtrlFolder *beNDMWStatusCtrlFolder_Create(int allocator);
-}
 
 #endif

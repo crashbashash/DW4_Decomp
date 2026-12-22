@@ -53,7 +53,7 @@ CallbackArray *igTransformSequence1_5::arkRegisterInternal()
 
 void igTransformSequence1_5::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igUnsignedCharMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedCharArrayMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedCharMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedCharArrayMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_timeListLong", "_interpolationDataTranslation", "_interpolationDataRotation", "_interpolationDataScale", "_drivenChannels", "_interpolationMethod", "_keyframeTimeOffset", "_animationDuration", "_compressedDataObject" };
     static igMetaField **enumStorage[] = { &k_timeListLong, &k_interpolationDataTranslation, &k_interpolationDataRotation, &k_interpolationDataScale, &k_drivenChannels, &k_interpolationMethod, &k_keyframeTimeOffset, &k_animationDuration, &k_compressedDataObject };
     static int offsets[] = { 56, 60, 64, 68, 72, 73, 80, 88, 96 };
@@ -69,7 +69,7 @@ void igTransformSequence1_5::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_timeList");
         int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igObjectRefMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField = (igObjectRefMetaField *)metaField->cloneViaMetadata(1);
         metaField->setDefault(0);
         metaField->_construct = 0;
         metaField->_externalEnumStorage = (int)&k_timeList;

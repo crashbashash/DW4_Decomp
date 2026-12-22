@@ -53,7 +53,7 @@ CallbackArray *beModelCtrlSCHitBox::arkRegisterInternal()
 
 void beModelCtrlSCHitBox::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_kind", "_bulletMode", "_endFrame", "_offset", "_boxSize", "_isPositionLock" };
     static igMetaField **enumStorage[] = { &k_kind, &k_bulletMode, &k_endFrame, &k_offset, &k_boxSize, &k_isPositionLock };
     static int offsets[] = { 20, 24, 28, 32, 44, 56 };

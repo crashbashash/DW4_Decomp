@@ -65,7 +65,7 @@ void beNDMWPanelObjectStat_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWPanelObjectStat_Register);
 }
 
-static igMetaObjectCallback g_beNDMWPanelObjectStat_callbackList[] = { Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, beNDMWMdlPlayerInfoWork_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWPanelObjectStat_callbackList[] = { Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, Gap::Bec::beNDMWMdlPlayerInfoWork::arkRegister, 0 };
 
 CallbackArray *beNDMWPanelObjectStat_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -94,9 +94,9 @@ igMetaObject *beNDMWPanelObject_GetPublishedMetaObject(void) {
 }
 
 static FieldFactory g_beNDMWPanelObjectStat_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
 };
 static const char *g_beNDMWPanelObjectStat_fieldTable[] = {
     "_listFolder",
@@ -143,7 +143,7 @@ void beNDMWPanelObjectStat_InitFields(void) {
     listColor->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
     listColor->_construct = 1;
     playerWork = (igObjectRefMetaField *)(igMetaObject_GetFieldAt(meta, base + 2));
-    playerWork->_metaObject = (int)beNDMWMdlPlayerInfoWork_GetOrCreateMetaObject();
+    playerWork->_metaObject = (int)Gap::Bec::beNDMWMdlPlayerInfoWork::getClassTypeLazy();
     igMetaObject_NameFields((igMetaObject *)meta, g_beNDMWPanelObjectStat_fieldTable, g_beNDMWPanelObjectStat_fieldHandles, g_beNDMWPanelObjectStat_fieldOffsets, base);
 }
 

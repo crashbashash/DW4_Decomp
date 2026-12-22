@@ -1,13 +1,6 @@
 #ifndef DW4_IGVERTEXARRAY_H
 #define DW4_IGVERTEXARRAY_H
 
-struct igMetaObject;
-struct igVertexArray;
-class igVertexFormat;
-struct igVec2f;
-struct igVec3f;
-struct igVec4f;
-
 /* The arrays _vdata points to. A vertex array of an earlier version keeps its blend weights and indices there, one
  * array for each a vertex has. */
 enum VERTEX_STREAM {

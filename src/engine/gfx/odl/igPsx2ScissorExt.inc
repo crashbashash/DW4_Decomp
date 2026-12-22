@@ -56,7 +56,7 @@ CallbackArray *igPsx2ScissorExt::arkRegisterInternal()
 
 void igPsx2ScissorExt::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_context", "_scissorEnable", "_scissorOrgX", "_scissorOrgY", "_scissorWidth", "_scissorHeight" };
     static igMetaField **enumStorage[] = { &k_context, &k_scissorEnable, &k_scissorOrgX, &k_scissorOrgY, &k_scissorWidth, &k_scissorHeight };
     static int offsets[] = { 20, 24, 28, 32, 36, 40 };

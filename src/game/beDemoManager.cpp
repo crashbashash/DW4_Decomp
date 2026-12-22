@@ -9,332 +9,222 @@
 #include "dw4/game/beLua.h"
 #include "dw4/game/beMessenger.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
-
-extern "C" {
-igMetaObject *beDemoManager_GetMetaObject_Virtual(void);
-}
-
-/* The allocator an object's new members come from: its own, or the default one. */
-static inline int allocatorFor(void *object) {
-    int allocator = (int)(((Gap::Core::igObject *)object)->getMemoryPool());
-    return g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-}
-
-/* The game's string pool, created on first use. */
-static inline void *stringPool(void) {
-    if (g_stringPool == 0) {
-        void *pool = StringPool_Allocate(16);
-        if (pool != 0) pool = StringPool_Construct((StringPool *)pool);
-        g_stringPool = (StringPool *)pool;
-    }
-    return g_stringPool;
-}
-
-/* A pooled string keeps its chunk owner and reference count in the two words before its text. */
-static inline void releaseString(char *text) {
-    if (text != 0) {
-        int *header = (int *)(text - 8);
-        int count = header[1] - 1;
-        header[1] = count;
-        if (count == 0) StringChunk_ReleaseHeader((StringChunk *)header[0], (StringTokenHeader *)header);
-    }
-}
-
-/* Points a keep-message string field at the pooled copy of `text`, releasing the string it held. */
-static inline void setKeepMesString(beDemoKeepMes *mes, int beDemoKeepMes::*field, const char *text) {
-    char *token = StringPool_Intern((StringPool *)stringPool(), text);
-    releaseString((char *)(mes->*field));
-    mes->*field = (int)token;
-}
-
-/* Creates the build data the DM* calls append keep-messages to, if there is none yet. */
-static inline void ensureBuildData(beDemoManager *self) {
-    if (self->_buildData == 0) {
-        int allocator = allocatorFor(self);
-        igObject::release((igObject *)self->_buildData);
-        self->_buildData = (int)Gap::Bec::beDemoManagerWork::_instantiateFromPool((igMemoryPoolView *)allocator);
-        self->_turningOK = 0;
-    }
-}
-
-/* The build data, created on first use. */
-static inline beDemoManagerWork *buildData(beDemoManager *self) {
-    ensureBuildData(self);
-    return (beDemoManagerWork *)self->_buildData;
-}
-
-static inline beDemoManagerWork *activeWork(beDemoManager *self, int index) {
-    return ((beDemoManagerWork **)((beDemoManagerWorkList *)self->_activeDataList)->_data)[index];
-}
-
-static inline beDemoKeepMesList *keepMesList(beDemoManagerWork *work) {
-    return (beDemoKeepMesList *)work->_keepMesList;
-}
-
-/* Opens a switch: the message is sent at play time and its int reply picks the case. Switches do
- * not nest. */
-void beDemoManager_SwitchSD(beDemoManager *self, const char *group, const char *infoName, int ramNo, const char *message, const char *param) {
-    if (self->_turningOK == 0) {
-        self->_turningOK = 1;
-    } else {
-        return;
-    }
-    beDemoManager_AddKeepMes(self, DEMO_MES_SWITCH, group, infoName, ramNo, message, param, 0);
-}
-
-void beDemoManager_SwitchEnd(beDemoManager *self) {
-    beDemoManagerWork *work;
-    int allocator;
-    if (self->_buildData != 0) {
-        if (self->_turningOK == 1) {
-            self->_turningOK = 0;
-        } else {
-            return;
-        }
-        {
-            work = (beDemoManagerWork *)self->_buildData;
-            allocator = allocatorFor(self);
-            igSmartPointer<beDemoKeepMes> mes((beDemoKeepMes *)Gap::Bec::beDemoKeepMes::_instantiateFromPool((igMemoryPoolView *)allocator));
-            mes->_kind = DEMO_MES_SWITCH_END;
-            ((Gap::Core::igObjectList *)work->_keepMesList)->append((Gap::Core::igObject *)mes.p);
-        }
-    }
-}
-
-void beDemoManager_Case(beDemoManager *self, int ramNo) {
-    beDemoManagerWork *work;
-    int allocator;
-
-    work = (beDemoManagerWork *)self->_buildData;
-    if ((work != 0) && (self->_turningOK != 0)) {
-        allocator = allocatorFor(self);
-        igSmartPointer<beDemoKeepMes> mes((beDemoKeepMes *)Gap::Bec::beDemoKeepMes::_instantiateFromPool((igMemoryPoolView *)allocator));
-        mes->_kind = DEMO_MES_CASE;
-        mes->_ramNo = ramNo;
-        ((Gap::Core::igObjectList *)work->_keepMesList)->append((Gap::Core::igObject *)mes.p);
-    }
-}
-
-void beDemoManager_AddKeepMes(beDemoManager *self, int kind, const char *group, const char *infoName, int ramNo, const char *message, const char *param, long long sendTime) {
-    beDemoManagerWork *work = buildData(self);
-    int allocator = allocatorFor(self);
-    igSmartPointer<beDemoKeepMes> mes((beDemoKeepMes *)Gap::Bec::beDemoKeepMes::_instantiateFromPool((igMemoryPoolView *)allocator));
-    mes->_kind = kind;
-    mes->_sendTime = sendTime;
-    setKeepMesString(mes, &beDemoKeepMes::_groupName, group);
-    setKeepMesString(mes, &beDemoKeepMes::_infoName, infoName);
-    mes->_ramNo = ramNo;
-    setKeepMesString(mes, &beDemoKeepMes::_message, message);
-    setKeepMesString(mes, &beDemoKeepMes::_mesParam, param);
-    ((Gap::Core::igObjectList *)work->_keepMesList)->append((Gap::Core::igObject *)mes.p);
-}
-
-void beDemoManager_SetLua(beDemoManager *self, const char *chunk) {
-    beDemoManagerWork *work;
-    beDemoKeepMes *target;
-    char *token;
-    ensureBuildData(self);
-    work = (beDemoManagerWork *)self->_buildData;
-    igSmartPointer<beDemoKeepMes> mes((beDemoKeepMes *)Gap::Bec::beDemoKeepMes::_instantiateFromPool((igMemoryPoolView *)allocatorFor(self)));
-    mes->_kind = DEMO_MES_LUA;
-    target = mes.p;
-    token = StringPool_Intern((StringPool *)stringPool(), chunk);
-    releaseString((char *)target->_mesParam);
-    target->_mesParam = (int)token;
-    ((Gap::Core::igObjectList *)work->_keepMesList)->append((Gap::Core::igObject *)mes.p);
-}
-
-void beDemoManager_MsgBox(beDemoManager *self, const char *text, int ramNo) {
-    beDemoManagerWork *work = buildData(self);
-    igSmartPointer<beDemoKeepMes> mes((beDemoKeepMes *)Gap::Bec::beDemoKeepMes::_instantiateFromPool((igMemoryPoolView *)allocatorFor(self)));
-    mes->_kind = DEMO_MES_MSGBOX;
-    setKeepMesString(mes, &beDemoKeepMes::_mesParam, text);
-    mes->_ramNo = ramNo;
-    ((Gap::Core::igObjectList *)work->_keepMesList)->append((Gap::Core::igObject *)mes.p);
-}
-
-/* Hands the build data over to play, unless a switch is still open. */
-void beDemoManager_Run(beDemoManager *self) {
-    igObject *work = (igObject *)self->_buildData;
-    if ((work != 0) && (self->_turningOK != 1)) {
-        ((Gap::Core::igObjectList *)self->_activeDataList)->append((Gap::Core::igObject *)work);
-        igObject::release((igObject *)self->_buildData);
-        self->_buildData = 0;
-        self->_turningOK = 0;
-    }
-}
 
 namespace Gap {
 namespace Bec {
 
-void beDemoManager::registerToInsight()
-{
-    ((Gap::Insight::igInsightCore *)_insight)->schedule((Gap::Insight::igInfoManager *)this);
+/* The memory pool for an object `owner` creates: its own, or the default one. */
+static inline igMemoryPoolView *poolFor(igObject *owner) {
+    igMemoryPoolView *pool = owner->getMemoryPool();
+    return g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
 }
 
-void beDemoManager::unRegisterFromInsight()
-{
-    ((Gap::Insight::igInsightCore *)_insight)->unschedule((Gap::Insight::igInfoManager *)this);
+/* Points a keep-message string at the pooled copy of `text`. */
+static inline void setText(beDemoKeepMes *mes, igStringRef beDemoKeepMes::*field, const char *text) {
+    char *token = StringPool_Intern(InternedStrings::get(), text);
+    releaseString((mes->*field).p);
+    (mes->*field).p = token;
+}
+
+/* Creates the build data the DM* calls append keep-messages to, if there is none yet. */
+static inline void ensureBuildData(beDemoManager *manager) {
+    if (manager->_buildData == 0) {
+        manager->_buildData = beDemoManagerWork::_instantiateRefFromPool(poolFor(manager));
+        manager->_turningOK = 0;
+    }
+}
+
+/* The build data, created on first use. */
+static inline beDemoManagerWork *buildData(beDemoManager *manager) {
+    ensureBuildData(manager);
+    return manager->_buildData;
+}
+
+/* Opens a switch: the message is sent at play time and its int reply picks the case. Switches do
+ * not nest. */
+void beDemoManager::switchSD(const char *group, const char *infoName, int ramNo, const char *message, const char *param) {
+    if (_turningOK == 0) {
+        _turningOK = 1;
+    } else {
+        return;
+    }
+    addKeepMes(DEMO_MES_SWITCH, group, infoName, ramNo, message, param, 0);
+}
+
+void beDemoManager::switchEnd() {
+    if (_buildData != 0) {
+        if (_turningOK == 1) {
+            _turningOK = 0;
+        } else {
+            return;
+        }
+        beDemoManagerWork *work = _buildData;
+        igSmartPointer<beDemoKeepMes> mes(beDemoKeepMes::_instantiateFromPool(poolFor(this)));
+        mes->_kind = DEMO_MES_SWITCH_END;
+        work->_keepMesList->append(mes);
+    }
+}
+
+void beDemoManager::Case(int ramNo) {
+    beDemoManagerWork *work = _buildData;
+    if ((work != 0) && (_turningOK != 0)) {
+        igSmartPointer<beDemoKeepMes> mes(beDemoKeepMes::_instantiateFromPool(poolFor(this)));
+        mes->_kind = DEMO_MES_CASE;
+        mes->_ramNo = ramNo;
+        work->_keepMesList->append(mes);
+    }
+}
+
+void beDemoManager::addKeepMes(int kind, const char *group, const char *infoName, int ramNo, const char *message, const char *param, long long sendTime) {
+    beDemoManagerWork *work = buildData(this);
+    igSmartPointer<beDemoKeepMes> mes(beDemoKeepMes::_instantiateFromPool(poolFor(this)));
+    mes->_kind = kind;
+    mes->_sendTime = sendTime;
+    setText(mes, &beDemoKeepMes::_groupName, group);
+    setText(mes, &beDemoKeepMes::_infoName, infoName);
+    mes->_ramNo = ramNo;
+    setText(mes, &beDemoKeepMes::_message, message);
+    setText(mes, &beDemoKeepMes::_mesParam, param);
+    work->_keepMesList->append(mes);
+}
+
+void beDemoManager::setLua(const char *chunk) {
+    ensureBuildData(this);
+    beDemoManagerWork *work = _buildData.p;
+    igSmartPointer<beDemoKeepMes> mes(beDemoKeepMes::_instantiateFromPool(poolFor(this)));
+    mes->_kind = DEMO_MES_LUA;
+    setText(mes.p, &beDemoKeepMes::_mesParam, chunk);
+    work->_keepMesList->append(mes);
+}
+
+void beDemoManager::msgBox(const char *text, int ramNo) {
+    beDemoManagerWork *work = buildData(this);
+    igSmartPointer<beDemoKeepMes> mes(beDemoKeepMes::_instantiateFromPool(poolFor(this)));
+    mes->_kind = DEMO_MES_MSGBOX;
+    setText(mes, &beDemoKeepMes::_mesParam, text);
+    mes->_ramNo = ramNo;
+    work->_keepMesList->append(mes);
+}
+
+/* Hands the build data over to play, unless a switch is still open. */
+void beDemoManager::run() {
+    beDemoManagerWork *work = _buildData;
+    if ((work != 0) && (_turningOK != 1)) {
+        _activeDataList->append(work);
+        _buildData = 0;
+        _turningOK = 0;
+    }
+}
+
+void beDemoManager::registerToInsight() {
+    _insight->schedule(this);
+}
+
+void beDemoManager::unRegisterFromInsight() {
+    _insight->unschedule(this);
 }
 
 void beDemoManager::begin() {
-    _messenger = (Gap::Bec::beMessenger *)(((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::beMessenger::getClassMeta()));
-    _lua = (beLua *)(((Gap::Insight::igInsightCore *)_insight)->getManagerByType(g_beLua_metaObject));
+    _messenger = (beMessenger *)_insight->getManagerByType(beMessenger::getClassMeta());
+    _lua = (beLua *)_insight->getManagerByType(g_beLua_metaObject);
 }
 
-void beDemoManager::end()
-{
+void beDemoManager::end() {
 }
 
 bool beDemoManager::appendInfo(igInfo *info) {
     return 0;
 }
-}
-}
-
-/* Zeroes every slot of the list and empties it. */
-static inline void removeAll(igObjectList *list) {
-    int count = list->_count;
-    int i;
-    for (i = 0; i < count; i++) {
-        ((igObject **)list->_data)[i] = 0;
-    }
-    list->_count = 0;
-}
-
-/* Drops the list's share of every object it holds and empties it. */
-static inline void releaseAll(igObjectList *list) {
-    int count = list->_count;
-    int i;
-    for (i = 0; i < count; i++) {
-        igObject::release(((igObject **)list->_data)[i]);
-    }
-    removeAll(list);
-}
-
-/* Resizes the list's storage to `capacity` items, unless it holds more than that. */
-static inline void setCapacity(igObjectList *list, int capacity) {
-    if (capacity >= list->_count) {
-        ((Gap::Core::igDataList *)list)->setCapacity(capacity, 4);
-    }
-}
-
-namespace Gap {
-namespace Bec {
 
 /* Drops every playing and building demo. Called while an update plays, it waits for the update's end. */
 void beDemoManager::removeAllInfos() {
-    ::beDemoManager *self = (::beDemoManager *)this;
-    if (self->_disableRemoveAll == 1) {
-        self->_calledRemoveAll = 1;
+    if (_disableRemoveAll == 1) {
+        _calledRemoveAll = 1;
         return;
     }
-    releaseAll((::igObjectList *)self->_activeDataList);
-    setCapacity((::igObjectList *)self->_activeDataList, 0);
-    ::igObject::release((::igObject *)self->_buildData);
-    self->_buildData = 0;
-    self->_turningOK = 0;
-    self->_calledRemoveAll = 0;
+    _activeDataList->removeAll();
+    _activeDataList->setCapacity(0);
+    _buildData = 0;
+    _turningOK = 0;
+    _calledRemoveAll = 0;
 }
 
 /* Plays each active demo from where it stopped until a wait holds it, then drops the finished ones. */
 void beDemoManager::update() {
-    ::beDemoManager *self = (::beDemoManager *)this;
-    int count;
-    int i;
-    int index;
-    int end;
-    int label;
-    unsigned char held;
-    ::beDemoKeepMes *mes;
-    long long delay;
-    int k;
-    ::beDemoKeepMes *next;
-    int offset;
-    self->_disableRemoveAll = 1;
-    count = ((::beDemoManagerWorkList *)self->_activeDataList)->_count;
-    for (i = count - 1; i >= 0; i--) {
-        index = activeWork(self, i)->_advancec;
-        end = keepMesList(activeWork(self, i))->_count;
-        held = 0;
+    _disableRemoveAll = 1;
+    int count = _activeDataList->_count;
+    for (int i = count - 1; i >= 0; i--) {
+        int index = _activeDataList->get(i)->_advancec;
+        int end = _activeDataList->get(i)->_keepMesList->_count;
+        unsigned char held = 0;
         for (; index < end; index++) {
-            offset = index * 4;
-            mes = *(::beDemoKeepMes **)((char *)keepMesList(activeWork(self, i))->_data + offset);
+            beDemoKeepMes *mes = _activeDataList->get(i)->_keepMesList->get(index);
             switch (mes->_kind) {
             case DEMO_MES_SEND:
             case DEMO_MES_SEND_UNTIL_TRUE:
             case DEMO_MES_SEND_UNTIL_FALSE:
-            case DEMO_MES_SWITCH:
-                delay = mes->_sendTime;
+            case DEMO_MES_SWITCH: {
+                long long delay = mes->_sendTime;
                 if (delay <= 0) {
-                    beMessenger_SelectReceivers((::beMessenger *)self->_messenger, (const char *)mes->_groupName, (const char *)mes->_infoName, mes->_ramNo);
-                    if (mes->_mesParam != 0) Lua_sd_OptionalArg((const char *)mes->_mesParam);
-                    beMessenger_DispatchSelected((::beMessenger *)self->_messenger, (const char *)mes->_message);
+                    _messenger->selectReceivers(mes->_groupName, mes->_infoName, mes->_ramNo);
+                    if (mes->_mesParam.p != 0) Lua_sd_OptionalArg(mes->_mesParam);
+                    _messenger->dispatchSelected(mes->_message);
                 } else {
-                    beMessenger_PrepareDelayedSelection((::beMessenger *)self->_messenger, (const char *)mes->_groupName, (const char *)mes->_infoName, mes->_ramNo);
-                    if (mes->_mesParam != 0) Lua_sd_OptionalArg((const char *)mes->_mesParam);
-                    beMessenger_EnqueueSelected((::beMessenger *)self->_messenger, (const char *)mes->_message, delay);
+                    _messenger->prepareDelayedSelection(mes->_groupName, mes->_infoName, mes->_ramNo);
+                    if (mes->_mesParam.p != 0) Lua_sd_OptionalArg(mes->_mesParam);
+                    _messenger->enqueueSelected(mes->_message, delay);
                 }
                 switch (mes->_kind) {
                 case DEMO_MES_SEND_UNTIL_TRUE:
-                    if (beMessenger_GetBoolCount((::beMessenger *)self->_messenger) == 0) held = 1;
-                    else if (beMessenger_GetBool((::beMessenger *)self->_messenger, 0) != 1) held = 1;
+                    if (_messenger->getBoolCount() == 0) held = 1;
+                    else if (_messenger->getBool(0) != 1) held = 1;
                     break;
                 case DEMO_MES_SEND_UNTIL_FALSE:
-                    if (beMessenger_GetBoolCount((::beMessenger *)self->_messenger) == 0) held = 1;
-                    else if (beMessenger_GetBool((::beMessenger *)self->_messenger, 0) != 0) held = 1;
+                    if (_messenger->getBoolCount() == 0) held = 1;
+                    else if (_messenger->getBool(0) != 0) held = 1;
                     break;
                 case DEMO_MES_SWITCH:
-                    if (beMessenger_GetIntCount((::beMessenger *)self->_messenger) != 0) {
+                    if (_messenger->getIntCount() != 0) {
                         while (index < end) {
                             index++;
-                            offset += 4;
-                            ::beDemoKeepMes *branch = *(::beDemoKeepMes **)((char *)keepMesList(activeWork(self, i))->_data + offset);
+                            beDemoKeepMes *branch = _activeDataList->get(i)->_keepMesList->get(index);
                             if (index >= end) break;
                             if (branch->_kind == DEMO_MES_CASE) {
-                                label = branch->_ramNo;
-                                if (label == beMessenger_GetInt((::beMessenger *)self->_messenger, 0)) break;
+                                int label = branch->_ramNo;
+                                if (label == _messenger->getInt(0)) break;
                             } else if (branch->_kind == DEMO_MES_SWITCH_END) break;
                         }
                     }
                     break;
                 }
                 break;
+            }
             case DEMO_MES_CASE:
                 while (index < end) {
                     index++;
-                    next = ((::beDemoKeepMes **)keepMesList(activeWork(self, i))->_data)[index];
+                    beDemoKeepMes *next = _activeDataList->get(i)->_keepMesList->get(index);
                     if (index >= end) break;
                     if (next->_kind == DEMO_MES_SWITCH_END) break;
                 }
                 break;
             case DEMO_MES_LUA:
                 g_mdlEntity = 0;
-                beLua__RunNamedChunk((::beLua *)self->_lua, (const char *)mes->_mesParam, 0);
+                beLua__RunNamedChunk((::beLua *)_lua, mes->_mesParam, 0);
                 break;
             }
             if (held) break;
         }
-        activeWork(self, i)->_advancec = index;
+        _activeDataList->get(i)->_advancec = index;
     }
-    for (k = count - 1; k >= 0; k--) {
-        ::beDemoManagerWorkList *list = (::beDemoManagerWorkList *)self->_activeDataList;
-        ::beDemoManagerWork *work = ((::beDemoManagerWork **)list->_data)[k];
-        if (work->_advancec < keepMesList(work)->_count) continue;
-        ::igObject::release((::igObject *)work);
-        List_RemoveWordAt((::igDataList *)list, k);
-        ((int *)list->_data)[list->_count] = 0;
+    for (int i = count - 1; i >= 0; i--) {
+        beDemoManagerWork *work = _activeDataList->get(i);
+        if (work->_advancec < work->_keepMesList->_count) continue;
+        _activeDataList->remove(i);
     }
-    self->_disableRemoveAll = 0;
-    if (self->_calledRemoveAll != 0) ((::igInfoManagerDispatchView *)self)->RemoveAllInfo();
+    _disableRemoveAll = 0;
+    if (_calledRemoveAll != 0) removeAllInfos();
 }
 }
-}
-
-igMetaObject *beDemoManager_GetMetaObject_Virtual(void)
-{
-    return Gap::Bec::beDemoManager::getClassMeta();
 }

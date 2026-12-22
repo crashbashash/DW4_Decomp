@@ -192,7 +192,7 @@ not Ghidra occupied-body counts.
 
 The controller is `this = beNDMWLoadCtrl2` (`_insight` `+0x0c`, `_messenger`
 `+0x14`, `_cameraMode` `+0x24`, `_lightMode` `+0x28`) plus a second argument, the
-per-frame context, whose `+0x28` is a **named work registry**. `igProperty_FindByName`
+per-frame context, whose `+0x28` is a **named work registry**. `igObjectList_SearchByString`
 searches that registry by name: `"CTRL"` (`0x518130`) yields the
 `beNDMWLoadCtrl2CtrlData` state record and `"COMMONINTF"` (`0x518138`) the
 `beNDMWLoadCtrl2CommonIntf`, whose `+0x34` is the model-controller sub-object.

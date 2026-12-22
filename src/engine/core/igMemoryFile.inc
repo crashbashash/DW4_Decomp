@@ -61,7 +61,7 @@ igMetaField *igFile::k_completeFilename;
 
 void igMemoryFile::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igRawRefMetaField_Create, igIntMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_bIsOpen", "_buffer", "_iBufferSize", "_iSeekPosition" };
     static igMetaField **enumStorage[] = { &k_bIsOpen, &k_buffer, &k_iBufferSize, &k_iSeekPosition };
     static int offsets[] = { 44, 48, 52, 56 };

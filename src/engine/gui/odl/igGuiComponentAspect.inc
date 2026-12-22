@@ -47,7 +47,7 @@ CallbackArray *igGuiComponentAspect::arkRegisterInternal()
 
 void igGuiComponentAspect::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
     static const char *names[] = { "_node", "_minSize", "_maxSize" };
     static igMetaField **enumStorage[] = { &k_node, &k_minSize, &k_maxSize };
     static int offsets[] = { 12, 16, 28 };

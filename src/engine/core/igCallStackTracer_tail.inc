@@ -1,80 +1,78 @@
-int *igCallStackTracer_CaptureCallStack(int *stack) {
-    int count;
-    if (stack[3] > 0) {
-        stack[2] = 1;
-    } else {
-        ((Gap::Core::igDataList *)stack)->resizeAndSetCount(1, 4);
-    }
-    count = stack[2];
-    if (count != 0 && 0 < count) {
-        *(int *)stack[4] = g_callStackRootAddress[0];
-    }
-    return (int *)stack[4];
+namespace Gap {
+namespace Core {
+
+igCallStack igCallStackTracer::traceCallStack(unsigned int numLevels, unsigned int startLevel)
+{
+    setCount(1);
+    set(0, 0);
+    return getArray();
 }
 
-int igCallStackTracer_HasSymbols(void) {
-    igSymbolTableView *symbols;
-    symbols = (igSymbolTableView *)g_objectSystem->symbolTable;
-    if (symbols != 0) {
-        if (symbols->GetSymbolCount() != 0) {
-            return 1;
-        }
+bool igCallStackTracer::supportsSymbols()
+{
+    if (g_objectSystem->symbolTable != 0 && g_objectSystem->symbolTable->getCount() != 0) {
+        return true;
     }
-    return 0;
+    return false;
 }
 
-void igCallStackTracer_FormatAddress(igResult *result, igCallStackTracerView *self, int addr, int format, long long output, long long outputSize) {
-    char buf[256];
-    char name[256];
-    int offset;
-    int line;
-    igResult resolved = self->LookupAddress(addr, buf, 255, &offset, name, 255, &line);
-    igResult formatted = self->FormatLocation(addr, buf, offset, name, line, format, output, outputSize);
-    result->v = resolved.v;
+igResult igCallStackTracer::ConvertAddressToString(igCodeAddress address, const char *format, char *output, int maxLength)
+{
+    char symbolName[256];
+    char sourceFileName[256];
+    int symbolOffset;
+    int sourceLine;
+    igResult resolved = ConvertAddressToComponents(address, symbolName, 255, symbolOffset, sourceFileName, 255, sourceLine);
+    igResult formatted = FormatLocationString(address, symbolName, symbolOffset, sourceFileName, sourceLine, format, output, maxLength);
+    return resolved;
 }
 
-igResult igCallStackTracer_LookupAddress(void *self, int addr, char *buf, int size, int *offset, char *name, int nameSize, int *line) {
-    igSymbolTableView *symbols = (igSymbolTableView *)g_objectSystem->symbolTable;
-    if (symbols != 0 && symbols->GetSymbolCount() != 0) {
-        int base = 0;
-        int other = 0;
-        if (symbols->GetSymbolAtAddress(addr, buf, size, &base, &other, name, nameSize, line) == g_resultSuccess) {
-            *offset = addr - base;
+igResult igCallStackTracer::ConvertAddressToComponents(igCodeAddress address, char *symbolName, int symbolNameMaxLen,
+                                                         int &symbolOffset, char *sourceFileName,
+                                                         int sourceFileNameMaxLen, int &sourceLine)
+{
+    igSymbolTable *symbols = g_objectSystem->symbolTable;
+    if (symbols != 0 && symbols->getCount() != 0) {
+        igCodeAddress symbolAddress = 0;
+        int symbolSize = 0;
+        if (symbols->find(address, symbolName, symbolNameMaxLen, symbolAddress, symbolSize, sourceFileName,
+                          sourceFileNameMaxLen, sourceLine) == g_resultSuccess) {
+            symbolOffset = address - symbolAddress;
             return g_resultSuccess;
         }
     }
-    if (buf != 0) {
-        char tmp[20];
-        sprintf(tmp, ((char *)text_0x_08x), addr);
-        strncpy(buf, tmp, size);
+    if (symbolName != 0) {
+        char text[20];
+        sprintf(text, "0x%08x", address);
+        strncpy(symbolName, text, symbolNameMaxLen);
     }
-    *offset = 0;
-    if (name != 0) {
-        *name = 0;
+    symbolOffset = 0;
+    if (sourceFileName != 0) {
+        *sourceFileName = 0;
     }
-    *line = 0;
+    sourceLine = 0;
     return g_resultFailure;
 }
 
-const char *g_callStackFormat;
-extern "C" igResult igCallStackTracer_FormatLocation(igCallStackTracerView *self, int addr, char *function, int offset, char *path, int line,
-                                                           const char *format, char *output, int outputSize);
+const char *igCallStackTracer::_DefaultFormat;
 
 /* Formats one call-stack entry. Each format character is a field, optionally followed by a quoted
  * printf specification: a address, s function, o offset, l line, p source path, f source file name;
  * "..." is literal text and \n \r \t are escapes. */
-igResult igCallStackTracer_FormatLocation(igCallStackTracerView *self, int addr, char *function, int offset, char *path, int line,
-                                                const char *format, char *output, int outputSize) {
+igResult igCallStackTracer::FormatLocationString(igCodeAddress address, const char *symbolName, int symbolOffset,
+                                                  const char *sourceFileName, int sourceLine, const char *format,
+                                                  char *output, int maxLength)
+{
     igResult result = g_resultSuccess;
     char spec[256];
     char text[256];
     if (format == 0 || *format == 0) {
-        format = g_callStackFormat;
+        format = _DefaultFormat;
     }
     if (format == 0 || *format == 0) {
         format = "s+o'0x%x'";
     }
-    if (outputSize != 0) *output = 0;
+    if (maxLength != 0) *output = 0;
     while (*format != '\0') {
         char field = *format;
         int c;
@@ -104,12 +102,12 @@ igResult igCallStackTracer_FormatLocation(igCallStackTracerView *self, int addr,
         text[0] = 0;
         switch (field) {
         case 'a':
-            sprintf(text, spec[0] != 0 ? spec : "0x%08x", addr);
+            sprintf(text, spec[0] != 0 ? spec : "0x%08x", address);
             break;
         case 'f': {
-            char *backslash = strrchr(path, '\\');
-            char *slash = strrchr(path, '/');
-            char *name;
+            const char *backslash = strrchr(sourceFileName, '\\');
+            const char *slash = strrchr(sourceFileName, '/');
+            const char *name;
             if (backslash != 0 && slash != 0) {
                 name = slash < backslash ? backslash : slash;
             } else {
@@ -118,7 +116,7 @@ igResult igCallStackTracer_FormatLocation(igCallStackTracerView *self, int addr,
             if (name != 0) {
                 name++;
             } else {
-                name = path;
+                name = sourceFileName;
             }
             if (name != 0 && *name != 0) {
                 sprintf(text, spec[0] != 0 ? spec : "%s", name);
@@ -126,18 +124,18 @@ igResult igCallStackTracer_FormatLocation(igCallStackTracerView *self, int addr,
             break;
         }
         case 'l':
-            sprintf(text, spec[0] != 0 ? spec : "%d", line);
+            sprintf(text, spec[0] != 0 ? spec : "%d", sourceLine);
             break;
         case 'o':
-            sprintf(text, spec[0] != 0 ? spec : "%d", offset);
+            sprintf(text, spec[0] != 0 ? spec : "%d", symbolOffset);
             break;
         case 'p':
-            if (path != 0 && *path != 0) {
-                sprintf(text, spec[0] != 0 ? spec : "%s", path);
+            if (sourceFileName != 0 && *sourceFileName != 0) {
+                sprintf(text, spec[0] != 0 ? spec : "%s", sourceFileName);
             }
             break;
         case 's':
-            sprintf(text, spec[0] != 0 ? spec : "%s", function);
+            sprintf(text, spec[0] != 0 ? spec : "%s", symbolName);
             break;
         case '\\':
             switch (*format++) {
@@ -168,20 +166,21 @@ igResult igCallStackTracer_FormatLocation(igCallStackTracerView *self, int addr,
             sprintf(text, "%c", field);
             break;
         }
-        strncat(output, text, outputSize);
+        strncat(output, text, maxLength);
     }
-    if (outputSize > 1) {
-        output[outputSize - 1] = 0;
+    if (maxLength > 1) {
+        output[maxLength - 1] = 0;
     }
     return result;
 }
 
-
-void igCallStackTracer_PreExit(void) {
-
+void igCallStackTracer::preExitSetup()
+{
 }
 
-void igCallStackTracer_Exit(void) {
-
+void igCallStackTracer::inExitSetup()
+{
+}
+}
 }
 

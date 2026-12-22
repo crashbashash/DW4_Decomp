@@ -240,7 +240,7 @@ void igParticleArray::writeParticles(int checkLife, int written) {
 /* Finds the visual context, and the point-sprite interface when a configured array draws sprites. */
 static inline void createContext(Gap::Gfx::igParticleArray *self) {
     if (self->_context == 0) {
-        self->_context = (Gap::Gfx::igVisualContext *)igVisualContext_FindFirst();
+        self->_context = Gap::Gfx::igVisualContext::findFirst();
         if (self->_configured && self->_particleFormat->getSpriteType() != IG_GFX_SPRITE_TYPE_NONE && self->_pointSpriteInterface == 0) {
             self->_pointSpriteInterface = (Gap::Gfx::igPointSpriteExt *)self->_context->getExt("igPointSpriteExt");
         }
@@ -392,7 +392,7 @@ void igParticleArray::resetFields(int flag) {
 }
 
 void igParticleArray::userPostLoad() {
-    Gap::Gfx::igVisualContext *context = (Gap::Gfx::igVisualContext *)igVisualContext_FindFirst();
+    Gap::Gfx::igVisualContext *context = Gap::Gfx::igVisualContext::findFirst();
     if (context != 0) {
         configure(_particleFormat, _maxNum, context, _particleLifeStart, _particleLifeEnd);
     }

@@ -29,7 +29,7 @@ void igVertexArray1_1::arkRegister()
 
 CallbackArray *igVertexArray1_1::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igMemoryPool_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igMemoryPool::arkRegister, 0 };
 
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -49,7 +49,7 @@ CallbackArray *igVertexArray1_1::arkRegisterInternal()
 
 void igVertexArray1_1::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool, igMemoryRefMetaField_Create, igMemoryRefMetaField_Create, igUnsignedIntMetaField_Create, igMemoryRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_vertexFormat", "_blendWeights", "_blendIndices", "_blendIndex", "_pointSpriteSize", "_memPool" };
     static igMetaField **enumStorage[] = { &k_vertexFormat, &k_blendWeights, &k_blendIndices, &k_blendIndex, &k_pointSpriteSize, &k_memPool };
     static int offsets[] = { 28, 32, 36, 40, 44, 24 };
@@ -88,7 +88,7 @@ void igVertexArray1_1::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->_metaObject = (int)igMemoryPool_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igMemoryPool::getClassTypeLazy();
         metaField->_resetMethod = 3;
         metaField->_persistent = 0;
         metaField->_deepCopyMethod = 1;

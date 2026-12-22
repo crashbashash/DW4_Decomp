@@ -84,7 +84,7 @@ struct ContextText : public igObject {
     int _length;
     const char *text() const {
         const char *t = _text;
-        if (t == 0) t = (const char *)g_stringObjEmptyText;
+        if (t == 0) t = (const char *)Gap::Core::igStringObj::EMPTY_STRING;
         return t;
     }
 };
@@ -106,8 +106,8 @@ igResult igPsx2VisualContext::open() {
     int height;
 
     loadDefaultDriverDatabase();
-    igSmartPointer<ContextText> ucodeConfig((ContextText *)igStringObj_Create((int)getInternalMemoryPool()));
-    igSmartPointer<ContextText> ucodeSym((ContextText *)igStringObj_Create((int)getInternalMemoryPool()));
+    igSmartPointer<ContextText> ucodeConfig((ContextText *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getInternalMemoryPool()));
+    igSmartPointer<ContextText> ucodeSym((ContextText *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getInternalMemoryPool()));
     int size;
     int syncMode;
     record = renderDestination(this, _currentBuf);
@@ -366,7 +366,7 @@ int igPsx2VisualContext::createRenderList() {
     handle = ((igPsx2RenderListPool *)_pDLists)->getFreeElement();
     {
         igPsx2RenderList *list = new ((igMemoryPoolView *)getDriverDataMemoryPool()) igPsx2RenderList;
-        Gap::Core::igIntList *displayLists = (Gap::Core::igIntList *)igIntList_Create((int)getDriverDataMemoryPool());
+        Gap::Core::igIntList *displayLists = (Gap::Core::igIntList *)Gap::Core::igIntList::_instantiateFromPool((igMemoryPoolView *)getDriverDataMemoryPool());
         ((igPsx2RenderListPool *)_pDLists)->elements[handle] = list;
         list->displayLists = displayLists;
     }
@@ -459,11 +459,11 @@ void igPsx2VisualContext::endDisplayList() {
 }
 
 void igPsx2VisualContext::detectDriverDatabaseProperties(igDriverDatabase *database) {
-    igDriverDatabase_SetProperty((void *)database, 1, "psx2");
-    igDriverDatabase_SetProperty((void *)database, 2, "1.0");
-    igDriverDatabase_SetProperty((void *)database, 3, "sony");
-    igDriverDatabase_SetProperty((void *)database, 4, "psx2");
-    igDriverDatabase_SetProperty((void *)database, 5, "1.0");
+    database->setProperty(igDriverDatabase::PLATFORM, "psx2");
+    database->setProperty(igDriverDatabase::PLATFORM_VERSION, "1.0");
+    database->setProperty(igDriverDatabase::VENDOR, "sony");
+    database->setProperty(igDriverDatabase::CHIPSET, "psx2");
+    database->setProperty(igDriverDatabase::DRIVER, "1.0");
 }
 
 void igPsx2VisualContext::callDmaChain(void *packet, int size, int flush) {

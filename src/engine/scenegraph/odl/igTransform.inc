@@ -60,7 +60,7 @@ CallbackArray *igTransform::arkRegisterInternal()
 
 void igTransform::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_m", "_target", "_mvm", "_transformInput" };
     static igMetaField **enumStorage[] = { &k_m, &k_target, &k_mvm, &k_transformInput };
     static int offsets[] = { 32, 96, 100, 104 };

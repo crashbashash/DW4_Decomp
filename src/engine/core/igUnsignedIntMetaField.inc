@@ -3,28 +3,21 @@ namespace Core {
 
 igMetaObject *igUnsignedIntMetaField::_Meta;
 igUnsignedIntMetaField *igUnsignedIntMetaField::_MetaField;
-}
-}
 
-igMetaField *igUnsignedIntMetaField_Create(igMemoryPoolView *pool) {
-    void **field;
+igUnsignedIntMetaField *igUnsignedIntMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    igUnsignedIntMetaField *field;
 
     if (g_objectSystem->active != 0) {
-        Gap::Core::igUnsignedIntMetaField::arkRegister();
-        field = (void **)(((void **)igMetaObject_CreateInstance((igMetaObject *)((int)Gap::Core::igUnsignedIntMetaField::getClassMeta()), pool)));
+        arkRegister();
+        field = (igUnsignedIntMetaField *)igMetaObject_CreateInstance(_Meta, pool);
     } else {
-        field = (void **)(((void **)Gap::Core::igObject::operator new(0x34, 0, pool)));
-        if (field != 0) {
-            field = (void **)(((void **)igUnsignedIntMetaField_Construct((igMetaField *)field, 1)));
-        }
-        ((igObjectDispatchView *)(field))->InitDefaults();
-        ((igObjectDispatchView *)(field))->userConstruct((int)(0));
+        field = new (0, pool) igUnsignedIntMetaField(true);
+        field->initDefaults();
+        field->userConstruct(0);
     }
-    return (igMetaField *)field;
+    return field;
 }
-
-namespace Gap {
-namespace Core {
 
 igObject *igUnsignedIntMetaField::cloneViaMetadata(int copyMode)
 {

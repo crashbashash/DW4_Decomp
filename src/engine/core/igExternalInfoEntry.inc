@@ -50,7 +50,7 @@ CallbackArray *igExternalInfoEntry::arkRegisterInternal()
 
 void igExternalInfoEntry::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, igIntMetaField_Create, igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_key", "_directoryIndex", "_infoName" };
     static igMetaField **enumStorage[] = { &k_key, &k_directoryIndex, &k_infoName };
     static int offsets[] = { 28, 32, 36 };

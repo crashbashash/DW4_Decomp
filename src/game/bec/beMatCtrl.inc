@@ -65,7 +65,7 @@ CallbackArray *beMatCtrl::arkRegisterInternal()
 
 void beMatCtrl::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, (FieldFactory)Gap::Core::igBoolArrayMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolArrayMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_wkChkMat", "_wkChkPl", "_wkChgFlagNO", "_wkChgFlag", "_wkPlExist", "_wkMatOnList", "_wkMatOldOnList", "_isLuaCallDisp", "_lua" };
     static igMetaField **enumStorage[] = { &k_wkChkMat, &k_wkChkPl, &k_wkChgFlagNO, &k_wkChgFlag, &k_wkPlExist, &k_wkMatOnList, &k_wkMatOldOnList, &k_isLuaCallDisp, &k_lua };
     static int offsets[] = { 40, 44, 48, 52, 32, 56, 60, 64, 36 };

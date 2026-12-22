@@ -54,7 +54,7 @@ CallbackArray *igGuiSystemRenderer::arkRegisterInternal()
 
 void igGuiSystemRenderer::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_root", "_model", "_commonTraversal", "_displayListAttr" };
     static igMetaField **enumStorage[] = { &k_root, &k_model, &k_commonTraversal, &k_displayListAttr };
     static int offsets[] = { 12, 16, 20, 24 };

@@ -51,7 +51,7 @@ CallbackArray *igHotKeyEventReceiver::arkRegisterInternal()
 
 void igHotKeyEventReceiver::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_hotKeyList" };
     static igMetaField **enumStorage[] = { &k_hotKeyList };
     static int offsets[] = { 8 };

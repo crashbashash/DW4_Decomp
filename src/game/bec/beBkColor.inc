@@ -55,7 +55,7 @@ CallbackArray *beBkColor::arkRegisterInternal()
 
 void beBkColor::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_isClear" };
     static igMetaField **enumStorage[] = { &k_isClear };
     static int offsets[] = { 32 };

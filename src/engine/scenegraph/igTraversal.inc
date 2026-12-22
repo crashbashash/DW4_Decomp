@@ -10,10 +10,10 @@ void igTraversal::_registerClass(igTraversalFunctionList *tpl, igMetaObject *met
 {
     if (igMetaObject_IsOfType(meta, Gap::Sg::igNode::getClassTypeSafe()) != 0) {
         if (igMetaObject_IsOfType(meta, Gap::Sg::igGroup::getClassTypeSafe()) != 0) {
-            _setFunction(tpl, meta, (igTraversalFunction *)igTraversal_TraverseChildren);
+            _setFunction(tpl, meta, igTraverseGroup);
             return;
         }
-        _setFunction(tpl, meta, (igTraversalFunction *)igTraversal_TraverseLeaf);
+        _setFunction(tpl, meta, igTraverseNode);
     }
 }
 
@@ -43,27 +43,27 @@ void igTraversal::userUnregister()
     igObject::release(travProcs);
 }
 
-int igTraversal::dispatch(igObject *node)
+IG_TRAVERSAL_RETURN igTraversal::dispatch(igObject *node)
 {
     if (_nodeSelectProcEnabled) {
-        int selected = _nodeSelectProc((::igTraversal *)this, (::igNode *)node);
-        if (selected != 0) {
-            if (selected == 2) {
-                if (node->getMeta() != Gap::Sg::igNode::getClassMeta()) {
-                    int result;
-                    if (igTraversal_TraverseChildren(this, (igNode *)node) == 2) {
-                        result = 2;
+        IG_TRAVERSAL_SELECT_NODE_RETURN selected = _nodeSelectProc(this, (igNode *)node);
+        if (selected != IG_SELECT_NODE_TRAVERSE) {
+            if (selected == IG_SELECT_NODE_PASS_THROUGH) {
+                if (node->getMeta() != igNode::getClassMeta()) {
+                    IG_TRAVERSAL_RETURN result;
+                    if (igTraverseGroup(this, node) == IG_TRAVERSAL_STOP) {
+                        result = IG_TRAVERSAL_STOP;
                     } else {
-                        result = 0;
+                        result = IG_TRAVERSAL_CONTINUE;
                     }
                     return result;
                 }
             } else {
-                return 0;
+                return IG_TRAVERSAL_CONTINUE;
             }
         }
     }
-    return _travProcs->get(((::igNode *)node)->_handle)((::igTraversal *)this, (::igObject *)node);
+    return _travProcs->get(((igNode *)node)->_handle)(this, node);
 }
 
 void igTraversal::begin(igNode *root)
@@ -117,23 +117,24 @@ void igTraversal::_setFunction(igTraversalFunctionList *tpl, igMetaObject *meta,
         tpl->set(handle, func);
     }
 }
-}
+
+IG_TRAVERSAL_RETURN igTraverseNode(igTraversal *traversal, igObject *object) {
+    return IG_TRAVERSAL_CONTINUE;
 }
 
-int igTraversal_TraverseLeaf(void) {
-    return 0;
-}
-
-int igTraversal_TraverseChildren(Gap::Sg::igTraversal *traversal, Gap::Sg::igNode *node) {
-    Gap::Sg::igNodeList *children = ((Gap::Sg::igGroup *)node)->_childList;
+IG_TRAVERSAL_RETURN igTraverseGroup(igTraversal *traversal, igObject *object) {
+    igNode *node = (igNode *)object;
+    igNodeList *children = ((igGroup *)node)->_childList;
     if (children != 0) {
-        Gap::Sg::igNode *const *child = children->getArray();
-        Gap::Sg::igNode *const *end = child + children->_count;
+        igNode *const *child = children->getArray();
+        igNode *const *end = child + children->_count;
         for (; child < end; child++) {
-            int result = traversal->dispatch(*child);
-            if (result == 1) return 0;
-            if (result == 2) return 2;
+            IG_TRAVERSAL_RETURN result = traversal->dispatch(*child);
+            if (result == IG_TRAVERSAL_PRUNE) return IG_TRAVERSAL_CONTINUE;
+            if (result == IG_TRAVERSAL_STOP) return IG_TRAVERSAL_STOP;
         }
     }
-    return 0;
+    return IG_TRAVERSAL_CONTINUE;
+}
+}
 }

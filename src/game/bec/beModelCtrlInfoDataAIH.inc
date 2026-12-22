@@ -50,7 +50,7 @@ CallbackArray *beModelCtrlInfoDataAIH::arkRegisterInternal()
 
 void beModelCtrlInfoDataAIH::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_isXHoming", "_isYHoming", "_firstFrame", "_secondFrame", "_areaSquare", "_limitRotX", "_limitRotY", "_limitCount" };
     static igMetaField **enumStorage[] = { &k_isXHoming, &k_isYHoming, &k_firstFrame, &k_secondFrame, &k_areaSquare, &k_limitRotX, &k_limitRotY, &k_limitCount };
     static int offsets[] = { 16, 17, 20, 24, 28, 32, 36, 40 };

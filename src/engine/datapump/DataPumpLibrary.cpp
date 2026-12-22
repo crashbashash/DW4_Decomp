@@ -1,6 +1,4 @@
 #include "src/engine/datapump/DataPumpLibrary.h"
-#pragma push
-#pragma readonly_strings on
 #include "src/engine/datapump/odl/DataPumpLibrary.inc"
 #include "src/engine/datapump/odl/igLongStack.inc"
 #include "src/engine/datapump/odl/igRandomNumber.inc"
@@ -26,4 +24,3 @@
 #include "src/engine/datapump/igMersenneTwisterRandomNumber.inc"
 #include "src/engine/datapump/igUtils.inc"
 #include "src/engine/datapump/HeaderInlines.inc"
-#pragma pop

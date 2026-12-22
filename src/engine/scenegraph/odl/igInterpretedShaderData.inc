@@ -32,7 +32,7 @@ void igInterpretedShaderData::arkRegister()
 
 CallbackArray *igInterpretedShaderData::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igShaderFactory::arkRegister, igObjectStringMap_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igShaderFactory::arkRegister, Gap::Core::igObjectStringMap::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -52,7 +52,7 @@ CallbackArray *igInterpretedShaderData::arkRegisterInternal()
 
 void igInterpretedShaderData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_factory", "_objectMappings" };
     static igMetaField **enumStorage[] = { &k_factory, &k_objectMappings };
     static int offsets[] = { 24, 28 };
@@ -66,7 +66,7 @@ void igInterpretedShaderData::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)igObjectStringMap_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igObjectStringMap::getClassTypeLazy();
         metaField->_construct = 1;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

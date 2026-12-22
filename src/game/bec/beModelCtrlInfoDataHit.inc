@@ -48,7 +48,7 @@ CallbackArray *beModelCtrlInfoDataHit::arkRegisterInternal()
 
 void beModelCtrlInfoDataHit::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igBoolMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_isHitPlayerBullet", "_isHitEnemyBullet", "_hitBulletAABoxList", "_isHitPlayerTalk" };
     static igMetaField **enumStorage[] = { &k_isHitPlayerBullet, &k_isHitEnemyBullet, &k_hitBulletAABoxList, &k_isHitPlayerTalk };
     static int offsets[] = { 16, 17, 20, 24 };

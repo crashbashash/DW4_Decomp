@@ -49,7 +49,7 @@ CallbackArray *igMemoryFileEntry::arkRegisterInternal()
 
 void igMemoryFileEntry::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igRawRefMetaField_Create, igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_buffer", "_size" };
     static igMetaField **enumStorage[] = { &k_buffer, &k_size };
     static int offsets[] = { 12, 16 };

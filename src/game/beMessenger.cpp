@@ -1,6 +1,5 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/game/ndmw/listSet.h"
 #include "dw4/game/beMessenger.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/core/igStringRef.h"
@@ -8,8 +7,8 @@
 #include "dw4/game/beMessengerDelay.h"
 #include "dw4/game/beMessengerGroup.h"
 #include "dw4/game/beMessengerWork.h"
+#include "dw4/game/listAppend.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
@@ -18,472 +17,195 @@
 #include "dw4/maths/igMatrix44f.h"
 
 #include "dw4/support/emptyString.h"
-#include "dw4/support/list-services.h"
 #include "dw4/core/igMetaEnum.h"
-extern "C" {
-void beMessenger_InitializeMemory(beMessenger *);
-void beMessenger_ResetMemory(beMessenger *);
-void beMessengerArgData_Clear(beMessengerArgData *);
-void beMessengerDelay_Clear(beMessengerDelay *);
 
+extern "C" {
 extern int g_resolveEnumLastMetaEnum[4];
 extern int g_resolveEnumLastName[4];
 extern int g_resolveEnumLastValue[4];
 extern char SEARCH[], FIND_SPACE_3[];
-
-void beMessenger_SelectGroupRam(void *, const char *, int);
-igMetaObject *beMessenger_GetMeta(void);
 }
-
-static inline int countOf(const igIntList *l) { return l->_count; }
-static inline int countOf(const igFloatList *l) { return l->_count; }
-
-/* matching construct: the list/group fields are 4-byte arena handles in the reflected structs; the (void *) / (T *) casts give the typed views (no layout effect) */
-#define RETAIN_REF(q) { igObject *rr = (q); if (rr) ++rr->_refCount; }
-#define RELEASE_REF(q) { igObject *rr = (q); \
-    if (rr) { --rr->_refCount; if (!(rr->_refCount & 0x7fffff)) igObject_Destroy(rr); } }
-
-/* Reference-counted object prefix: the count is the low 23 bits at +4. */
-typedef igObject Obj;
-
-#define OBJ_RELEASE(o) if (o) { --(o)->_refCount; if (((o)->_refCount & 0x7fffff) == 0) igObject_Destroy(o); }
-/* Interned strings carry {owner, count} in the 8 bytes before the text. */
-#define STR_RELEASE(s) if (s) { int *h_ = (int *)((char *)(s) - 8); if (--h_[1] == 0) StringChunk_ReleaseHeader((StringChunk *)h_[0], (StringTokenHeader *)h_); }
-#define POOL() if (!g_stringPool) { StringPool *p_ = (StringPool *)StringPool_Allocate(16); if (p_) p_ = StringPool_Construct(p_); g_stringPool = p_; }
-
-typedef beMessengerWork Work;
-/* Stack reference to a work record: adopts or retains on construction, releases when it leaves scope. */
-struct WorkRef {
-    Obj *p;
-    Work *operator->() { return (Work *)p; }
-    WorkRef(Obj *o) : p(o) {}
-    WorkRef(Obj *o, RetainReference) { p = o; if (p) p->_refCount++; }
-    /* The assignment inside the condition is what reproduces retail's
-     * register choice around the inlined copies of this release. */
-    ~WorkRef() { Obj *o; if ((o = p) != 0) { o->release(); } }
-};
-
-typedef igObject RefObj;
-/* Owning stack reference to an argument object: adopts the object it is built with or takes a
- * retained one by assignment, and releases it on scope exit (reference count in the low 23 bits of
- * _refCount). */
-class ObjectRef {
-public:
-    RefObj *p;
-    RefObj *get() const { return p; }
-    ObjectRef(RefObj *o) : p(o) {}
-    ObjectRef &operator=(RefObj *incoming) {
-        RefObj *outgoing;
-        if (incoming) ++incoming->_refCount;
-        outgoing = p;
-        release(outgoing);
-        p = incoming;
-        return *this;
-    }
-    ~ObjectRef() { RefObj *o = p; release(o); }
-    static void release(RefObj *o) {
-        igObject::release(o);
-    }
-    static void assign(RefObj **dest, RefObj *incoming) {
-        RefObj *outgoing;
-        if (incoming) ++incoming->_refCount;
-        outgoing = *dest;
-        release(outgoing);
-        *dest = incoming;
-    }
-};
-
-#define ALLOC(var, owner) \
-    { var = (int)((Gap::Core::igObject *)(owner))->getMemoryPool(); var = g_useOwnerAllocator ? var : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1); }
-
-template <class Ref> static inline void storeAt(const int &list, int i, const Ref &slot) {
-    igObject *cur = slot.p;
-    igObjectList *l = (igObjectList *)list;
-    RETAIN_REF(cur)
-    RELEASE_REF(((igObject **)l->_data)[i])
-    int n = l->_count;
-    if (n != 0 && i >= 0 && i < n) ((igObject **)l->_data)[i] = cur;
-}
-#define GROUP(field, CNT, factory, allocArg, Ref, T) { \
-    igObjectList *list = (igObjectList *)self->field; \
-    if (list->_count < (CNT) + 1) ((Gap::Core::igDataList *)list)->setCapacity(CNT, 4); \
-    ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)self->field))->setCount(CNT); \
-    int i; \
-    for (i = 0; i < (CNT); i += 1) { \
-        int alloc; \
-        ALLOC(alloc, self) \
-        Ref slot((T *)factory(allocArg alloc)); \
-        storeAt(self->field, i, slot); \
-    } }
-
-void beMessenger_InitializeMemory(beMessenger *self)
-{
-    int alloc0;
-
-    ALLOC(alloc0, self)
-    {
-        ObjectRef argData((igObject *)Gap::Bec::beMessengerArgData::_instantiateFromPool((igMemoryPoolView *)alloc0));
-        igObject *cur0 = argData.p;
-        RETAIN_REF(cur0)
-        RELEASE_REF((igObject *)self->_argData)
-        self->_argData = (int)cur0;
-    }
-    GROUP(_workStack, 0x40, Gap::Bec::beMessengerWork::_instantiateFromPool, (igMemoryPoolView *), WorkRef, igObject)
-    GROUP(_delayStack, 0x20, Gap::Bec::beMessengerDelay::_instantiateFromPool, (igMemoryPoolView *), igSmartPointer<beMessengerDelay>, beMessengerDelay)
-    GROUP(_pushPopStack, 4, Gap::Bec::beMessengerArgData::_instantiateFromPool, (igMemoryPoolView *), ObjectRef, igObject)
-    self->_pushPopCount = 0;
-    self->_isMemoryAssign = 1;
-}
-
-#define CLEAR(src) { \
-    igObjectList *l = (igObjectList *)(src); \
-    int n = l->_count; \
-    int i; \
-    int m; \
-    int j; \
-    igObject *o; \
-    for (i = 0; i < n; i++) { \
-        o = ((igObject **)l->_data)[i]; \
-        if (o != 0) { \
-            o->_refCount = (int)o->_refCount - 1; \
-            if (((unsigned long long)((long long)(int)o->_refCount << 0x29) >> 0x29) == 0) igObject_Destroy(o); \
-        } \
-    } \
-    m = l->_count; \
-    for (j = 0; j < m; j++) { \
-        ((igObject **)l->_data)[j] = 0; \
-    } \
-    l->_count = 0; }
-void beMessenger_ResetMemory(beMessenger *self) {
-    igObject *t = (igObject *)self->_argData;
-    igObject::release(t);
-    self->_argData = 0;
-    CLEAR(self->_groupList)
-    if (((igObjectList *)self->_groupList)->_count < 5) ((Gap::Core::igDataList *)self->_groupList)->setCapacity(4, 4);
-    CLEAR(self->_workStack)
-    if (((igObjectList *)self->_workStack)->_count < 5) ((Gap::Core::igDataList *)self->_workStack)->setCapacity(4, 4);
-    CLEAR(self->_delayStack)
-    if (((igObjectList *)self->_delayStack)->_count < 5) ((Gap::Core::igDataList *)self->_delayStack)->setCapacity(4, 4);
-    CLEAR(self->_pushPopStack)
-    if (((igObjectList *)self->_pushPopStack)->_count < 5) ((Gap::Core::igDataList *)self->_pushPopStack)->setCapacity(4, 4);
-    self->_pushPopCount = 0;
-    self->_freezeTime = 0;
-    self->_isMemoryAssign = 0;
-}
-
-void beMessengerArgData_Clear(beMessengerArgData *self) {
-    igDataList *lo;
-    void *v;
-    int v0;
-    int *old;
-    int *hd;
-    int *s1;
-    igDataList *l;
-    igDataList *sl;
-    int n1;
-    int i1;
-    int n2;
-    int i2;
-
-    self->_isRunCheck = 0;
-    if (g_stringPool == 0) {
-        v = StringPool_Allocate(0x10);
-        if (v != 0) {
-            v = StringPool_Construct((StringPool *)v);
-        }
-        g_stringPool = (StringPool *)v;
-    }
-    s1 = (int *)StringPool_Intern(g_stringPool, 0);
-    old = (int *)self->_debugString;
-    if (old != 0) {
-        hd = old - 2;
-        v0 = old[-1] - 1;
-        old[-1] = v0;
-        if (v0 == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)*hd, (StringTokenHeader *)hd);
-        }
-    }
-    self->_debugString = (int)s1;
-    ((igBoolList *)self->_boolList)->_count = 0;
-    l = (igDataList *)self->_boolList;
-    /* matching construct: list shrink guard spelled as nested ifs ("&&" or "> 4" changes the compare) */
-    if (l->_capacity > 4) { if (l->_count < 5) ((Gap::Core::igDataList *)l)->setCapacity(4, 1); }
-    ((igIntList *)self->_intList)->_count = 0;
-    l = (igDataList *)self->_intList;
-    if (l->_capacity > 4) { if (l->_count < 5) ((Gap::Core::igDataList *)l)->setCapacity(4, 4); }
-    ((igFloatList *)self->_floatList)->_count = 0;
-    l = (igDataList *)self->_floatList;
-    if (l->_capacity > 4) { if (l->_count < 5) ((Gap::Core::igDataList *)l)->setCapacity(4, 4); }
-    ((igLongList *)self->_longList)->_count = 0;
-    l = (igDataList *)self->_longList;
-    if (l->_capacity > 4) { if (l->_count < 5) ((Gap::Core::igDataList *)l)->setCapacity(4, 8); }
-    ((igVec3fList *)self->_vec3fList)->_count = 0;
-    l = (igDataList *)self->_vec3fList;
-    if (l->_capacity > 4) { if (l->_count < 5) ((Gap::Core::igDataList *)l)->setCapacity(4, 12); }
-    ((igMatrix44fList *)self->_matrix44fList)->_count = 0;
-    l = (igDataList *)self->_matrix44fList;
-    if (l->_capacity > 4) { if (l->_count < 5) ((Gap::Core::igDataList *)l)->setCapacity(4, 64); }
-    sl = (igDataList *)self->_stringList;
-
-    /* matching construct: separate n/i counters per loop and block-local rr/m/j fix register allocation */
-    n1 = sl->_count;
-    for (i1 = 0; i1 < n1; i1++) {
-        int **slot = &((int **)sl->_data)[i1];
-        int *rr;
-        if (g_stringPool == 0) {
-            v = StringPool_Allocate(0x10);
-            if (v != 0) {
-                v = StringPool_Construct((StringPool *)v);
-            }
-            g_stringPool = (StringPool *)v;
-        }
-        rr = (int *)StringPool_Intern(g_stringPool, 0);
-        old = *slot;
-        if (old != 0) {
-            hd = old - 2;
-            v0 = old[-1] - 1;
-            old[-1] = v0;
-            if (v0 == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)*hd, (StringTokenHeader *)hd);
-            }
-        }
-        *slot = rr;
-    }
-
-    sl->_count = 0;
-    sl = (igDataList *)self->_stringList;
-    if (sl->_capacity > 4) { if (sl->_count < 5) ((Gap::Core::igDataList *)sl)->setCapacity(4, 4); }
-    lo = (igDataList *)self->_objectList;
-
-    n2 = lo->_count;
-    for (i2 = 0; i2 < n2; i2++) {
-        igObject *o = ((igObject **)lo->_data)[i2];
-        igObject::release(o);
-    }
-
-    {
-        int m = lo->_count;
-        int j;
-        for (j = 0; j < m; j++) {
-            ((igObject **)lo->_data)[j] = 0;
-        }
-    }
-    lo->_count = 0;
-    l = (igDataList *)self->_objectList;
-    if (l->_capacity > 4) { if (l->_count < 5) ((Gap::Core::igDataList *)l)->setCapacity(4, 4); }
-}
-
-void beMessengerDelay_Clear(beMessengerDelay *self) {
-    void *v;
-    int v0;
-    int *old;
-    int *hd;
-    int *s1;
-    self->_isUse = 0;
-    self->_sendTime = 0;
-    if (g_stringPool == 0) {
-        v = StringPool_Allocate(0x10);
-        if (v != 0) {
-            v = StringPool_Construct((StringPool *)v);
-        }
-        g_stringPool = (StringPool *)v;
-    }
-    s1 = (int *)StringPool_Intern(g_stringPool, 0);
-    old = (int *)self->_groupName;
-    if (old != 0) {
-        hd = old - 2;
-        v0 = old[-1] - 1;
-        old[-1] = v0;
-        if (v0 == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)*hd, (StringTokenHeader *)hd);
-        }
-    }
-    self->_groupName = (int)s1;
-    if (g_stringPool == 0) {
-        v = StringPool_Allocate(0x10);
-        if (v != 0) {
-            v = StringPool_Construct((StringPool *)v);
-        }
-        g_stringPool = (StringPool *)v;
-    }
-    s1 = (int *)StringPool_Intern(g_stringPool, 0);
-    old = (int *)self->_infoName;
-    if (old != 0) {
-        hd = old - 2;
-        v0 = old[-1] - 1;
-        old[-1] = v0;
-        if (v0 == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)*hd, (StringTokenHeader *)hd);
-        }
-    }
-    self->_infoName = (int)s1;
-    self->_ramNo = 0;
-    if (g_stringPool == 0) {
-        v = StringPool_Allocate(0x10);
-        if (v != 0) {
-            v = StringPool_Construct((StringPool *)v);
-        }
-        g_stringPool = (StringPool *)v;
-    }
-    s1 = (int *)StringPool_Intern(g_stringPool, 0);
-    old = (int *)self->_message;
-    if (old != 0) {
-        hd = old - 2;
-        v0 = old[-1] - 1;
-        old[-1] = v0;
-        if (v0 == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)*hd, (StringTokenHeader *)hd);
-        }
-    }
-    self->_message = (int)s1;
-    beMessengerArgData_Clear((beMessengerArgData *)self->_argData);
-}
-
-namespace Gap {
-namespace Bec {
-
-void beMessenger::registerToInsight()
-{
-    ((Gap::Insight::igInsightCore *)_insight)->schedule((Gap::Insight::igInfoManager *)this); /* matching construct: char * parameter on FUN_00236*, receiver passed as a byte pointer */
-}
-
-void beMessenger::unRegisterFromInsight()
-{
-    ((Gap::Insight::igInsightCore *)_insight)->unschedule((Gap::Insight::igInfoManager *)this); /* matching construct: char * parameter on FUN_00236*, receiver passed as a byte pointer */
-}
-
-void beMessenger::begin()
-{
-}
-
-void beMessenger::end()
-{
-}
-
-bool beMessenger::appendInfo(igInfo *info) {
-    if (_isMemoryAssign == 0) {
-        beMessenger_InitializeMemory((::beMessenger *)this);
-    }
-    return 0;
-}
-
-void beMessenger::removeAllInfos()
-{
-    beMessenger_ResetMemory((::beMessenger *)this);
-}
-}
-}
-
-/* The insight object's clock (+80, 64 bits). */
-struct Insight {
-    static long long Get(igInsightCore *i) { return i->_worldTime; }
-};
 
 /* igInsightCore::_worldTime nanoseconds of one 60 Hz frame. */
 #define FRAME_TIME 16666666ULL
 
-#define RELEASE_OBJ(o) { \
-    if (o) { \
-        --(o)->_refCount; \
-        if (((unsigned long long)(long long)(o)->_refCount & 0x7fffffULL) == 0) \
-            igObject_Destroy(o); \
-    } }
-
-struct RowOps {
-    static void SetArg(beMessengerDelay *r, igObject *in) {
-        igObject *old;
-        if (in) ++in->_refCount;
-        old = (igObject *)r->_argData;
-        RELEASE_OBJ(old)
-        r->_argData = (int)in;
-    }
-};
-
-/* Reference release and store through a pointer (the messenger's own argument slot). */
-struct DelayRef {
-    static void release(igObject *o) { RELEASE_OBJ(o) }
-    static void assign(igObject **dest, igObject *incoming) {
-        igObject *outgoing;
-        if (incoming) ++incoming->_refCount;
-        outgoing = *dest;
-        release(outgoing);
-        *dest = incoming;
-    }
-};
-
-static inline beMessengerDelay *DelayAt(beMessenger *self, int index)
-{
-    return ((beMessengerDelay **)((igObjectList *)self->_delayStack)->_data)[index];
-}
-
-static inline long long SendTimeOf(const beMessengerDelay *delay) { return delay->_sendTime; }
-
 namespace Gap {
 namespace Bec {
 
+/* A string field takes a pooled text the caller interned. matching construct: the token is the caller's variable, declared
+ * ahead of the record, which igStringRef's own assignment would allocate after it. */
+#define INTERN(text) StringPool_Intern(InternedStrings::get(), text)
+#define STORE_TEXT(record, field, token) { releaseString((record)->field.p); (record)->field.p = (token); }
+
+/* The memory pool for an object `owner` creates: its own, or the default one. */
+static inline igMemoryPoolView *poolFor(igObject *owner) {
+    igMemoryPoolView *pool = owner->getMemoryPool();
+    return g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
+}
+
+/* Gives back the memory of an emptied list beyond four elements. */
+template <class List> static inline void shrinkList(List *list) {
+    if (list->_capacity > 4) {
+        list->setCapacity(4);
+    }
+}
+
+void beMessenger::initializeMemory() {
+    {
+        igSmartPointer<beMessengerArgData> argData(beMessengerArgData::_instantiateFromPool(poolFor(this)));
+        _argData = argData;
+    }
+    _workStack->setCapacity(64);
+    _workStack->setCount(64);
+    for (int i = 0; i < 64; i++) {
+        igSmartPointer<beMessengerWork> object(beMessengerWork::_instantiateFromPool(poolFor(this)));
+        _workStack->set(i, object);
+    }
+    _delayStack->setCapacity(32);
+    _delayStack->setCount(32);
+    for (int i = 0; i < 32; i++) {
+        igSmartPointer<beMessengerDelay> object(beMessengerDelay::_instantiateFromPool(poolFor(this)));
+        _delayStack->set(i, object);
+    }
+    _pushPopStack->setCapacity(4);
+    _pushPopStack->setCount(4);
+    for (int i = 0; i < 4; i++) {
+        igSmartPointer<beMessengerArgData> object(beMessengerArgData::_instantiateFromPool(poolFor(this)));
+        _pushPopStack->set(i, object);
+    }
+    _pushPopCount = 0;
+    _isMemoryAssign = 1;
+}
+
+void beMessenger::resetMemory() {
+    _argData = 0;
+    _groupList->removeAll();
+    _groupList->setCapacity(4);
+    _workStack->removeAll();
+    _workStack->setCapacity(4);
+    _delayStack->removeAll();
+    _delayStack->setCapacity(4);
+    _pushPopStack->removeAll();
+    _pushPopStack->setCapacity(4);
+    _pushPopCount = 0;
+    _freezeTime = 0;
+    _isMemoryAssign = 0;
+}
+
+void beMessengerArgData::clear() {
+    _isRunCheck = 0;
+    _debugString = 0;
+    _boolList->removeAll();
+    shrinkList(_boolList.p);
+    _intList->removeAll();
+    shrinkList(_intList.p);
+    _floatList->removeAll();
+    shrinkList(_floatList.p);
+    _longList->removeAll();
+    shrinkList(_longList.p);
+    _vec3fList->removeAll();
+    shrinkList(_vec3fList.p);
+    _matrix44fList->removeAll();
+    shrinkList(_matrix44fList.p);
+    _stringList->removeAll();
+    shrinkList(_stringList.p);
+    _objectList->removeAll();
+    shrinkList(_objectList.p);
+}
+
+void beMessengerDelay::clear() {
+    _isUse = 0;
+    _sendTime = 0;
+    _groupName = 0;
+    _infoName = 0;
+    _ramNo = 0;
+    _message = 0;
+    _argData->clear();
+}
+
+void beMessenger::registerToInsight() {
+    _insight->schedule(this);
+}
+
+void beMessenger::unRegisterFromInsight() {
+    _insight->unschedule(this);
+}
+
+void beMessenger::begin() {
+}
+
+void beMessenger::end() {
+}
+
+bool beMessenger::appendInfo(igInfo *info) {
+    if (_isMemoryAssign == 0) {
+        initializeMemory();
+    }
+    return 0;
+}
+
+void beMessenger::removeAllInfos() {
+    resetMemory();
+}
+
+/* Hands a queued message its arguments. */
+static inline void delayArguments(beMessengerDelay *delay, beMessengerArgData *arguments) { delay->_argData = arguments; }
+static inline long long worldTimeOf(igInsightCore *insight) { return insight->_worldTime; }
+static inline long long sendTimeOf(const beMessengerDelay *delay) { return delay->_sendTime; }
+
 /* Sends the queued messages whose time has come, oldest first, and moves each sent row to the back of the
  * queue; while the clock is frozen it moves every queued time forward by the time spent frozen instead. */
-void beMessenger::update()
-{
-    ::beMessenger *self = (::beMessenger *)this;
-    if (self->_isMemoryAssign != 0) {
-        ::igObjectList *stack = (::igObjectList *)self->_delayStack;
-        int count = stack->_count;
+void beMessenger::update() {
+    if (_isMemoryAssign != 0) {
+        int count = _delayStack->_count;
         if (count != 0) {
-            if (self->_freezeTime == 0) {
-                long long now = ::Insight::Get((::igInsightCore *)self->_insight);
-                int i;
-                for (i = 0; i < count; i++) {
-                    igSmartPointer< ::beMessengerDelay> row(DelayAt(self, 0), kRetainReference);
+            if (_freezeTime == 0) {
+                long long now = worldTimeOf(_insight);
+                for (int i = 0; i < count; i++) {
+                    igSmartPointer<beMessengerDelay> row(_delayStack->get(0), kRetainReference);
                     if (!row->_isUse) break;
-                    if (now < SendTimeOf(row)) break;
-                    beMessenger_SelectReceivers(self, (char *)row->_groupName, (char *)row->_infoName, row->_ramNo);
+                    if (now < sendTimeOf(row)) break;
+                    selectReceivers(row->_groupName, row->_infoName, row->_ramNo);
                     {
-                        ObjectRef saved(0);
-                        saved = (::igObject *)self->_argData;
-                        DelayRef::assign((::igObject **)&self->_argData, (::igObject *)row->_argData);
-                        RowOps::SetArg(row.get(), saved.get());
+                        igSmartPointer<beMessengerArgData> saved(0);
+                        saved = _argData;
+                        _argData = row->_argData;
+                        delayArguments(row, saved);
                     }
-                    beMessenger_DispatchSelected(self, (const char *)row->_message);
-                    beMessengerDelay_Clear(row.p);
-                    stack = (::igObjectList *)self->_delayStack;
-                    DelayRef::release(((::igObject **)stack->_data)[0]);
-                    List_RemoveWordAt((::igDataList *)stack, 0);
-                    ((::igObject **)stack->_data)[stack->_count] = 0;
-                    ((Gap::Core::igObjectList *)self->_delayStack)->append((Gap::Core::igObject *)row.p);
+                    dispatchSelected(row->_message);
+                    row->clear();
+                    _delayStack->remove(0);
+                    _delayStack->append(row);
                 }
             } else {
-                long long now = ::Insight::Get((::igInsightCore *)self->_insight);
-                long long elapsed = now - self->_freezeTime;
-                int i;
-                for (i = 0; i < count; i++) {
-                    ::beMessengerDelay *delay = DelayAt(self, i);
+                long long now = worldTimeOf(_insight);
+                long long elapsed = now - _freezeTime;
+                for (int i = 0; i < count; i++) {
+                    beMessengerDelay *delay = _delayStack->get(i);
                     if (!delay->_isUse) break;
-                    delay->_sendTime = elapsed + SendTimeOf(delay);
+                    delay->_sendTime = elapsed + sendTimeOf(delay);
                 }
-                self->_freezeTime = now;
+                _freezeTime = now;
             }
-            beMessengerArgData_Clear((::beMessengerArgData *)self->_argData);
+            _argData->clear();
         }
     }
 }
-}
-}
 
-void beMessenger_SetFreezeTime(beMessenger *self, int frozen) {
+void beMessenger::setFreezeTime(int frozen) {
     if (frozen != 0) {
-        self->_freezeTime = (long long) ((igInsightCore *)self->_insight)->_worldTime;
+        _freezeTime = _insight->_worldTime;
         return;
     }
-    self->_freezeTime = 0;
+    _freezeTime = 0;
 }
 
-unsigned int beMessenger_ResolveEnumValue(beMessenger *self, igMetaEnum *metaEnum, const char *name) {
+unsigned int beMessenger::resolveEnumValue(igMetaEnum *metaEnum, const char *name) {
     int value;
     if ((g_resolveEnumLastMetaEnum[0] == (int)metaEnum) && (strcmp((const char *)&g_resolveEnumLastName[0], name) == 0)) {
         return g_resolveEnumLastValue[0];
     }
-    if (((Gap::Core::igMetaEnum *)metaEnum)->getEnumValue(name, value) == g_resultSuccess) {
+    if (metaEnum->getEnumValue(name, value) == g_resultSuccess) {
         g_resolveEnumLastMetaEnum[0] = (int)metaEnum;
         strcpy((char *)&g_resolveEnumLastName[0], name);
         g_resolveEnumLastValue[0] = value;
@@ -492,760 +214,402 @@ unsigned int beMessenger_ResolveEnumValue(beMessenger *self, igMetaEnum *metaEnu
     return -1;
 }
 
-void beMessenger_RegisterReceiver(beMessenger *self, beBaseInfoRam *recv, const char *name, const char *text, int value)
-{
-    int allocator;
-    igIntList *l;
-    int n;
-
-    igSmartPointer<beMessengerGroup> grp((beMessengerGroup *)((Gap::Core::igObjectList *)self->_groupList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, name));
-    RETAIN_REF(grp.p)
-    if (grp.p == 0) {
-        allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        RELEASE_REF(grp.p)
-        grp.p = (beMessengerGroup *)Gap::Bec::beMessengerGroup::_instantiateFromPool((igMemoryPoolView *)allocator);
-        ((Gap::Core::igNamedObject *)grp.p)->setName(name);
-        ((Gap::Core::igObjectList *)self->_groupList)->append((Gap::Core::igObject *)grp.p);
+void beMessenger::registerReceiver(beBaseInfoRam *ram, const char *group, const char *name, int id) {
+    igSmartPointer<beMessengerGroup> receivers(_groupList->search((igStringMetaField *)igNamedObject::k_name, group), kRetainReference);
+    if (receivers == 0) {
+        receivers = beMessengerGroup::_instantiateRefFromPool(poolFor(this));
+        receivers->setName(group);
+        _groupList->append(receivers);
     }
-    ((Gap::Core::igObjectList *)grp.p->_ramList)->append((Gap::Core::igObject *)recv);
-    {
-        ((Gap::Core::igStringRefList *)grp.p->_infoNameList)->append((char *)text);
-    }
-    l = (igIntList *)grp.p->_ramNoList;
-    n = l->_count;
-    if (n < l->_capacity) l->_count = countOf(l) + 1;
-    else ((Gap::Core::igDataList *)l)->resizeAndSetCount(n + 1, 4);
-    ((int *)l->_data)[n] = value;
+    receivers->_ramList->append(ram);
+    receivers->_infoNameList->append(name);
+    receivers->_ramNoList->append(id);
 }
 
-/* C++ keeps the call a real jal (C turns a trailing call into a tail jump); the ternary gives the
- * empty-then / branch-over shape. */
-void beMessenger_RegisterReceiverFromInfo(beMessenger *self, beBaseInfoRam *ram, const char *group) {
-    beBaseInfo *info = (beBaseInfo *)ram->_parentInfo;
-    int *recv = (int *)info->_name;
-    int t = ram->_ramNo;
-    recv = recv != 0 ? recv : (int *)emptyString;
-    beMessenger_RegisterReceiver(self, ram, group, (const char *)recv, t);
+void beMessenger::registerReceiverFromInfo(beBaseInfoRam *ram, const char *group) {
+    const char *name = ram->_parentInfo->_name;
+    int id = ram->_ramNo;
+    registerReceiver(ram, group, name != 0 ? name : emptyString, id);
 }
-
-/* The lists are igObjectList (_count +8, _capacity +12, _data +16); the data
- * handle is read as an array of object pointers. */
-typedef igObjectList List;
-static inline int countOf(const List *l) { return l->_count; }
-#define LDATA(l) ((Obj **)(l)->_data)
 
 /* A second reader of the info name; the first load is not reused for the null-handling comparison,
  * and this access path does not either. */
-struct WorkOps {
-static inline char *InfoName2(Work *w) { return (char *)((Work *)w)->_infoName; }
-static inline char *Intern(const char *text) {
-    POOL();
-    return StringPool_Intern(g_stringPool, text);
-}
-static inline void SetGroupName(Work *w, const char *c) { char *s; s = Intern(c); char *o = (char *)w->_groupName; STR_RELEASE(o); w->_groupName = (int)s; }
-static inline void SetInfoName(Work *w, const char *n) { char *s; s = Intern(n); char *o = (char *)w->_infoName; STR_RELEASE(o); w->_infoName = (int)s; }
-};
+static inline const char *infoNameOf(const beMessengerWork *work) { return work->_infoName; }
 
-typedef beMessengerGroup Group;
-
-/* Inserts n retained words from src into the list at index at; the list takes the references. */
-static inline void insertWords(igObjectList *l, int at, int n, RefObj **src) {
-    int i;
-    for (i = 0; i < n; i++) {
-        RefObj *v = src[i];
-        if (v) ++v->_refCount;
-    }
-    List_InsertWords((igDataList *)l, at, n, (void *)src);
-}
-
-/* Inserts one object into the list at index at; the list takes a reference to it. */
-static inline void insertAt(igObjectList *l, int at, RefObj *obj) { insertWords(l, at, 1, &obj); }
-
-#define IW ((Work *)item.p)
-
-void beMessenger_SelectReceivers(beMessenger *self, const char *category, const char *name, int id) {
-    /* Declaration order matters for retail's register assignment. */
+/* Moves the receivers a message addresses to the front of the work stack, looking them up when none of the
+ * stacked records names them. */
+void beMessenger::selectReceivers(const char *group, const char *name, int id) {
+    char *token;
     int k;
     unsigned char found;
-    int c;
-    Work *work;
-    Obj **src;
-    Group *g;
-    List *l;
+    int count;
+    beMessengerWork *work;
+    const int *ramNo;
+    beMessengerGroup *receivers;
+    igIntList *ramNos;
     int i, n;
     int m;
-    int lastIdx;
-    int last;
 
-    if (!self->_isMemoryAssign) beMessenger_InitializeMemory(self);
-    else beMessengerArgData_Clear((beMessengerArgData *)self->_argData);
+    if (!_isMemoryAssign) {
+        initializeMemory();
+    } else {
+        _argData->clear();
+    }
 
     found = 0;
-    n = ((List *)self->_workStack)->_count;
+    n = _workStack->_count;
     for (i = 0; i < n; i++) {
-        WorkRef item(LDATA((List *)self->_workStack)[i], kRetainReference);
-        if (!IW->_groupName) continue;
-        if (strcmp((char *)IW->_groupName, category)) continue;
-        if (IW->_infoName == 0 || name == 0) {
-            if (WorkOps::InfoName2(IW) != name) continue;
-        } else if (strcmp((char *)IW->_infoName, name)) continue;
-        IW->_ramNo = id;
+        igSmartPointer<beMessengerWork> item(_workStack->get(i), kRetainReference);
+        if (!item->_groupName.p) continue;
+        if (strcmp(item->_groupName, group)) continue;
+        if (item->_infoName.p == 0 || name == 0) {
+            if (infoNameOf(item) != name) continue;
+        } else if (strcmp(item->_infoName, name)) continue;
+        item->_ramNo = id;
         if (i) {
-            List *l = (List *)self->_workStack;
-            Obj *old = LDATA(l)[i];
-            OBJ_RELEASE(old);
-            List_RemoveWordAt((igDataList *)l, i);
-            LDATA(l)[l->_count] = 0;
-            insertAt((List *)self->_workStack, 0, item.p);
+            _workStack->remove(i);
+            _workStack->insert(0, item);
         }
         found = 1;
         break;
     }
     if (found == 0) {
-        lastIdx = ((List *)self->_workStack)->_count - 1;
-        WorkRef item(LDATA((List *)self->_workStack)[lastIdx], kRetainReference);
-        List *q;
-        WorkOps::SetGroupName(item.operator->(), category);
-        WorkOps::SetInfoName(item.operator->(), name);
-        IW->_ramNo = id;
-        ((List *)IW->_findRamNoList)->_count = 0;
-        q = (List *)IW->_findRamNoList;
-        if (q->_capacity > 4 && q->_count < 5) ((Gap::Core::igDataList *)q)->setCapacity(4, 4);
+        igSmartPointer<beMessengerWork> item(_workStack->get(_workStack->getCount() - 1), kRetainReference);
         {
-            List *r = (List *)IW->_findRamList;
-            int m = r->_count, k;
-            for (k = 0; k < m; k++) { Obj *o = LDATA(r)[k]; OBJ_RELEASE(o); }
-            m = r->_count;
-            for (k = 0; k < m; k++) LDATA(r)[k] = 0;
-            r->_count = 0;
-            q = (List *)IW->_findRamList;
-            if (q->_capacity > 4 && q->_count < 5) ((Gap::Core::igDataList *)q)->setCapacity(4, 4);
+            beMessengerWork *record = item.p;
+            token = INTERN(group);
+            STORE_TEXT(record, _groupName, token)
         }
         {
-            List *l2 = (List *)self->_workStack;
-            last = l2->_count - 1;
-            Obj *o = LDATA(l2)[last];
-            OBJ_RELEASE(o);
-            List_RemoveWordAt((igDataList *)l2, last);
-            LDATA(l2)[l2->_count] = 0;
-            insertAt((List *)self->_workStack, 0, item.p);
+            beMessengerWork *record = item.p;
+            token = INTERN(name);
+            STORE_TEXT(record, _infoName, token)
         }
+        item->_ramNo = id;
+        item->_findRamNoList->removeAll();
+        shrinkList(item->_findRamNoList.p);
+        item->_findRamList->removeAll();
+        shrinkList(item->_findRamList.p);
+        _workStack->remove(_workStack->getCount() - 1);
+        _workStack->insert(0, item);
     }
 
-    work = (Work *)LDATA((List *)self->_workStack)[0];
-    if (((List *)work->_findRamList)->_count == 0) {
-        g = (Group *)((Gap::Core::igObjectList *)self->_groupList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, (const char *)work->_groupName);
-        if (g) {
-            m = ((List *)g->_ramList)->_count;
+    work = _workStack->get(0);
+    if (work->_findRamList->_count == 0) {
+        receivers = _groupList->search((igStringMetaField *)igNamedObject::k_name, work->_groupName);
+        if (receivers) {
+            m = receivers->_ramList->_count;
             for (k = 0; k < m; k++) {
-                char *s;
-                s = ((Gap::Core::igStringRefList *)g->_infoNameList)->get(k).p;
-                if (!(work->_infoName && s) || !strcmp((char *)work->_infoName, s)) {
-                    src = &LDATA((List *)g->_ramNoList)[k];
-                    l = (List *)work->_findRamNoList;
-                    c = l->_count;
-                    if (c < l->_capacity) l->_count = countOf(l) + 1;
-                    else ((Gap::Core::igDataList *)l)->resizeAndSetCount(c + 1, 4);
-                    LDATA(l)[c] = *src;
-                    ((Gap::Core::igObjectList *)work->_findRamList)->append((Gap::Core::igObject *)(LDATA((List *)g->_ramList)[k]));
+                const char *infoName = receivers->_infoNameList->get(k);
+                if (!(work->_infoName.p && infoName) || !strcmp(work->_infoName, infoName)) {
+                    /* matching construct: igIntList::append written out — its element index is this function's own
+                     * variable, declared ahead of `receivers` */
+                    ramNo = &receivers->_ramNoList->getArray()[k];
+                    ramNos = work->_findRamNoList;
+                    count = ramNos->_count;
+                    if (count < ramNos->_capacity) {
+                        ramNos->_count = ramNos->getCount() + 1;
+                    } else {
+                        ramNos->resizeAndSetCount(count + 1, 4);
+                    }
+                    ramNos->get(count) = *ramNo;
+                    work->_findRamList->append(receivers->_ramList->get(k));
                 }
             }
         }
     }
 }
 
-typedef struct DispatchObj { int w0; int ref; } DispatchObj;
-
-static inline int listCount(const igIntList *list) { return list->_count; }
-
-/* matching construct: dummy-virtual class so r->Check / r->Send compile to vtable slots 34 / 33 (beBaseInfoManager vtable) */
-class MsgReceiver {
-public:
-    virtual void vfunc_00();
-    virtual void vfunc_01();
-    virtual void vfunc_02();
-    virtual void vfunc_03();
-    virtual void vfunc_04();
-    virtual void vfunc_05();
-    virtual void vfunc_06();
-    virtual void vfunc_07();
-    virtual void vfunc_08();
-    virtual void vfunc_09();
-    virtual void vfunc_10();
-    virtual void vfunc_11();
-    virtual void vfunc_12();
-    virtual void vfunc_13();
-    virtual void vfunc_14();
-    virtual void vfunc_15();
-    virtual void vfunc_16();
-    virtual void vfunc_17();
-    virtual void vfunc_18();
-    virtual void vfunc_19();
-    virtual void vfunc_20();
-    virtual void vfunc_21();
-    virtual void vfunc_22();
-    virtual void vfunc_23();
-    virtual void vfunc_24();
-    virtual void vfunc_25();
-    virtual void vfunc_26();
-    virtual void vfunc_27();
-    virtual void vfunc_28();
-    virtual void vfunc_29();
-    virtual void vfunc_30();
-    virtual void vfunc_31();
-    virtual void vfunc_32();
-    virtual void Send(beBaseInfoRam *obj, int name);
-    virtual unsigned char Check(beBaseInfoRam *obj, beMessengerWork *work);
-};
-
-/* matching construct: RAII holder reproduces the retail inline retain/release and the emitted destructor at 0x0038e530 */
-class ObjRef {
-public:
-    DispatchObj *value;
-    ObjRef(DispatchObj *p) : value(p) { if (value) ++value->ref; }
-    void operator=(DispatchObj *p) {
-        DispatchObj *object;
-        if (p) ++p->ref;
-        object = value;
-        if (object) {
-            --object->ref;
-            if (((unsigned long long)(long long)object->ref & 0x7fffffULL) == 0) igObject_Destroy((igObject *)object);
-        }
-        value = p;
-    }
-    ~ObjRef() {
-        DispatchObj *object = value;
-        if (object) {
-            --object->ref;
-            if (((unsigned long long)(long long)object->ref & 0x7fffffULL) == 0) igObject_Destroy((igObject *)object);
-        }
-    }
-};
-
-void beMessenger_DispatchSelected(beMessenger *self, const char *name)
-{
-    int n;
-    int alloc;
-    igIntList *il;
-    int *header;
-    int i;
-    int str;
-    int i3;
+/* Delivers a message to the selected receivers. "SEARCH" only counts them, and the find-space message answers
+ * with the first receiver that is not running. */
+void beMessenger::dispatchSelected(const char *message) {
     int count;
-    igBoolList *bl;
-    int i2;
     beMessengerWork *work;
-    int old;
-    int refs;
-    int matches;
-
-    work = (beMessengerWork *)((int *)((beMessengerWorkList *)self->_workStack)->_data)[0];
-    if (g_stringPool == 0) {
-        alloc = (int)StringPool_Allocate(16);
-        if (alloc) alloc = (int)StringPool_Construct((StringPool *)alloc);
-        g_stringPool = (StringPool *)alloc;
-    }
-    str = (int)StringPool_Intern(g_stringPool, (const char *)name);
-    old = work->_message;
-    if (old) {
-        header = (int *)(old - 8);
-        refs = *(int *)(old - 4) - 1;
-        *(int *)(old - 4) = refs;
-        if (!refs) StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-    }
-    work->_message = str;
-    igObjectList *fl = (igObjectList *)work->_findRamList;
-    count = fl->_count;
-    if (strcmp(name, SEARCH) == 0) {
-        matches = 0;
-        for (i = 0; i < count; i++) {
-            igIntList *list = (igIntList *)work->_findRamNoList; int have = ((int *)list->_data)[i]; if (work->_ramNo == -1 || *(int *)(list->_data + i * 4) /* matching construct: byte-offset element read keeps the data load inside the loop */ == -1 || have == work->_ramNo) matches++;
+    work = _workStack->get(0);
+    work->_message = message;
+    count = work->_findRamList->getCount();
+    if (strcmp(message, SEARCH) == 0) {
+        int matches = 0;
+        for (int i = 0; i < count; i++) {
+            int ramNo = work->_findRamNoList->get(i);
+            if (work->_ramNo == -1 || ramNo == -1 || ramNo == work->_ramNo) matches++;
         }
-        {
-            if (matches) {
-                igBoolList *bla = (igBoolList *)((beMessengerArgData *)self->_argData)->_boolList;
-                int na = bla->_count;
-                if (na < bla->_capacity) bla->_count = na + 1; else ((Gap::Core::igDataList *)bla)->resizeAndSetCount(na + 1, 1);
-                ListStore(bla, na, true);
-                il = (igIntList *)((beMessengerArgData *)self->_argData)->_intList;
-                n = il->_count;
-                if (n < il->_capacity) il->_count = listCount(il) + 1; else ((Gap::Core::igDataList *)il)->resizeAndSetCount(n + 1, 4);
-                ((int *)il->_data)[n] = matches;
-            } else {
-                igBoolList *blc = (igBoolList *)((beMessengerArgData *)self->_argData)->_boolList;
-                n = blc->_count;
-                if (n < blc->_capacity) blc->_count = n + 1; else ((Gap::Core::igDataList *)blc)->resizeAndSetCount(n + 1, 1);
-                ListStore(blc, n, false);
-                il = (igIntList *)((beMessengerArgData *)self->_argData)->_intList;
-                int nd = il->_count;
-                if (nd < il->_capacity) il->_count = listCount(il) + 1; else ((Gap::Core::igDataList *)il)->resizeAndSetCount(nd + 1, 4);
-                ListStore(il, nd, 0);
-            }
+        if (matches) {
+            appendTo(_argData->_boolList.operator->(), true);
+            _argData->_intList->append(matches);
+        } else {
+            appendTo(_argData->_boolList.operator->(), false);
+            _argData->_intList->append(0);
         }
-    } else if (strcmp(name, FIND_SPACE_3) == 0) {
-        ObjRef held(0);
-        for (i2 = 0; i2 < count; i2++) {
-            igObjectList *list = (igObjectList *)work->_findRamList;
-            beBaseInfoRam *obj = ((beBaseInfoRam **)list->_data)[i2];
-            if (((beBaseInfoRam **)list->_data)[i2]->_isRun == 0) {
-                held = (DispatchObj *)obj;
+    } else if (strcmp(message, FIND_SPACE_3) == 0) {
+        igSmartPointer<beBaseInfoRam> space(0, kRetainReference);
+        for (int i = 0; i < count; i++) {
+            beBaseInfoRam *ram = work->_findRamList->get(i);
+            if (ram->_isRun == 0) {
+                space = ram;
                 break;
             }
         }
-        if (held.value) ((Gap::Core::igObjectList *)(((beMessengerArgData *)self->_argData)->_objectList))->append((Gap::Core::igObject *)held.value);
+        if (space) _argData->_objectList->append(space);
     } else {
-        for (i3 = 0; i3 < count; i3++) {
-            int sid = work->_ramNo;
-            beBaseInfoRam *obj = ((beBaseInfoRam **)((igObjectList *)work->_findRamList)->_data)[i3];
-            MsgReceiver *r;
-            if (sid == -2) {
-                if (obj->_isRun != 0) continue;
+        for (int i = 0; i < count; i++) {
+            int wanted = work->_ramNo;
+            beBaseInfoRam *ram = work->_findRamList->getArray()[i];
+            if (wanted == -2) {
+                if (ram->_isRun != 0) continue;
             } else {
-                int have = ((int *)((igIntList *)work->_findRamNoList)->_data)[i3];
-                if (((beMessengerArgData *)self->_argData)->_isRunCheck == 1 && obj->_isRun == 0) continue;
-                if (!(sid == -1 || have == -1 || have == sid)) continue;
+                int ramNo = work->_findRamNoList->get(i);
+                if (_argData->_isRunCheck == 1 && ram->_isRun == 0) continue;
+                if (!(wanted == -1 || ramNo == -1 || ramNo == wanted)) continue;
             }
-            r = (MsgReceiver *)obj->_parentManager;
-            if (r->Check(obj, work) == 0) r->Send(obj, (int)name);
+            beBaseInfoManager *manager = ram->_parentManager;
+            if ((unsigned char)manager->onMessage(ram, work) == 0) manager->onMessageText(ram, message);
             if (work->_ramNo == -2) break;
         }
     }
 }
 
-void beMessenger_SelectGroupRam(void *self,const char *category,int id){beMessenger_SelectReceivers((beMessenger *)self,category,0,id);}
-void beMessenger_SelectGroup(beMessenger *self,const char *category){beMessenger_SelectReceivers(self,category,0,-1);}
-void beMessenger_SendNamed(beMessenger *self,const char *category,const char *name,int id,const char *key){beMessenger_SelectReceivers(self,category,name,id);beMessenger_DispatchSelected(self,key);}
-void beMessenger_SendRam(beMessenger *self,const char *category,int id,const char *key){beMessenger_SelectGroupRam(self,category,id);beMessenger_DispatchSelected(self,key);}
-void beMessenger_SendGroup(beMessenger *self,const char *category,const char *key){beMessenger_SelectGroup(self,category);beMessenger_DispatchSelected(self,key);}
+void beMessenger::selectGroupRam(const char *group, int id) {
+    selectReceivers(group, 0, id);
+}
 
-#define SET_STRING(field, text) { \
-    beMessengerDelay *r = (beMessengerDelay *)row.p; \
-    if (g_stringPool == 0) { \
-        StringPool *pool = (StringPool *)StringPool_Allocate(0x10); \
-        if (pool != 0) pool = StringPool_Construct(pool); \
-        g_stringPool = pool; \
-    } \
-    token = StringPool_Intern(g_stringPool, (text)); \
-    int *old = (int *)r->field; \
-    if (old) { \
-        int *header = old - 2; \
-        if (--old[-1] == 0) StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header); \
-    } \
-    r->field = (int)token; }
+void beMessenger::selectGroup(const char *group) {
+    selectReceivers(group, 0, -1);
+}
 
-void beMessenger_PrepareDelayedSelection(beMessenger *self, const char *group, const char *name, int number)
-{
-    int allocator;
-    const char *token;
-    beMessengerDelayList *stack;
-    int last;
+void beMessenger::sendNamed(const char *group, const char *name, int id, const char *message) {
+    selectReceivers(group, name, id);
+    dispatchSelected(message);
+}
 
-    if (self->_isMemoryAssign == 0)
-        beMessenger_InitializeMemory(self);
-    else
-        beMessengerArgData_Clear((beMessengerArgData *)self->_argData);
-    stack = (beMessengerDelayList *)self->_delayStack;
-    last = stack->_count - 1;
-    igSmartPointer<beMessengerDelay> row(((beMessengerDelay **)stack->_data)[last]);
-    RETAIN_REF(row.p)
-    if (row->_isUse) {
-        allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        RELEASE_REF(row.p)
-        row.p = (beMessengerDelay *)Gap::Bec::beMessengerDelay::_instantiateFromPool((igMemoryPoolView *)allocator);
-        ((Gap::Core::igObjectList *)self->_delayStack)->append((Gap::Core::igObject *)row.p);
+void beMessenger::sendRam(const char *group, int id, const char *message) {
+    selectGroupRam(group, id);
+    dispatchSelected(message);
+}
+
+void beMessenger::sendGroup(const char *group, const char *message) {
+    selectGroup(group);
+    dispatchSelected(message);
+}
+
+void beMessenger::prepareDelayedSelection(const char *group, const char *name, int number) {
+    char *token;
+    if (_isMemoryAssign == 0) {
+        initializeMemory();
+    } else {
+        _argData->clear();
     }
-    SET_STRING(_groupName, group)
-    SET_STRING(_infoName, name)
+    igSmartPointer<beMessengerDelay> row(_delayStack->get(_delayStack->getCount() - 1), kRetainReference);
+    if (row->_isUse) {
+        row = beMessengerDelay::_instantiateRefFromPool(poolFor(this));
+        _delayStack->append(row);
+    }
+    {
+        beMessengerDelay *delay = row.p;
+        token = INTERN(group);
+        STORE_TEXT(delay, _groupName, token)
+    }
+    {
+        beMessengerDelay *delay = row.p;
+        token = INTERN(name);
+        STORE_TEXT(delay, _infoName, token)
+    }
     row->_ramNo = number;
 }
 
-void beMessenger_EnqueueSelected(beMessenger *self, const char *text, long long delay)
-{
-    igObjectList *stack;
-    int idx, last, i, n;
-    igObjectList *list;
-    const char *token;
-
-    stack = (igObjectList *)self->_delayStack;
-    idx = stack->_count - 1;
-    igSmartPointer<beMessengerDelay> row(((beMessengerDelay **)stack->_data)[idx], kRetainReference);
+/* Queues the prepared message `delay` frames from now, behind the messages sent before then. */
+void beMessenger::enqueueSelected(const char *text, long long delay) {
+    igSmartPointer<beMessengerDelay> row(_delayStack->get(_delayStack->getCount() - 1), kRetainReference);
+    long long now = worldTimeOf(_insight);
+    /* matching construct: variant sweep — the unsigned frame time keeps `now` a statement loaded ahead of the multiply */
+    row->_sendTime = now + delay * FRAME_TIME;
     {
-        long long now = ::Insight::Get((igInsightCore *)self->_insight);
-        /* matching construct: variant sweep — the unsigned frame time keeps `now` a statement loaded ahead of the multiply */
-        row->_sendTime = now + delay * FRAME_TIME;
+        igSmartPointer<beMessengerArgData> saved(0);
+        saved = _argData;
+        _argData = row->_argData;
+        delayArguments(row, saved);
     }
-
     {
-        ObjectRef saved(0);
-        saved = (igObject *)self->_argData;
-        DelayRef::assign((igObject **)&self->_argData, (igObject *)row->_argData);
-        RowOps::SetArg(row.get(), saved.get());
-    }
-
-    {
-        beMessengerDelay *r = row.p;
-        if (g_stringPool == 0) {
-            StringPool *pool = (StringPool *)StringPool_Allocate(0x10);
-            if (pool != 0) pool = StringPool_Construct(pool);
-            g_stringPool = (StringPool *)pool;
-        }
-        token = StringPool_Intern(g_stringPool, text);
-        int *old = (int *)r->_message;
-        if (old) {
-            int *header = old - 2;
-            if (--old[-1] == 0) StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-        }
-        r->_message = (int)token;
+        beMessengerDelay *delay = row.p;
+        delay->_message = text;
     }
     row->_isUse = 1;
+    _delayStack->remove(_delayStack->getCount() - 1);
 
-    stack = (igObjectList *)self->_delayStack;
-    last = stack->_count - 1;
-    DelayRef::release(((igObject **)stack->_data)[last]);
-    List_RemoveWordAt((igDataList *)stack, last);
-    ((igObject **)stack->_data)[stack->_count] = 0;
-
-    list = (igObjectList *)self->_delayStack;
-    n = list->_count;
-    unsigned cur;
-    igObjectList *l2 = list;
-    for (i = 0; i < n; i++) {
-        cur = (unsigned)row.p;
-        beMessengerDelay *d = (beMessengerDelay *)((igObject **)l2->_data)[i];
-        if (!d->_isUse) break;
-        if (d->_sendTime > ((beMessengerDelay *)cur)->_sendTime) break;
-        l2 = list;
-    }
-    insertAt((igObjectList *)self->_delayStack, i, row.p);
-}
-
-void beMessenger_SendDelayedNamed(beMessenger *self,const char *group,const char *name,int id,const char *message,long long delay){beMessenger_PrepareDelayedSelection(self,group,name,id);beMessenger_EnqueueSelected(self,message,delay);}
-void beMessenger_SendDelayedGroup(beMessenger *self,const char *group,const char *message,long long delay){beMessenger_PrepareDelayedSelection(self,group,0,-1);beMessenger_EnqueueSelected(self,message,delay);}
-void beMessenger_PrepareDelayedGroup(beMessenger *self,const char *group){beMessenger_PrepareDelayedSelection(self,group,0,-1);}
-
-void beMessenger_PushArgContext(beMessenger *self) {
-    int idx;
-    int last;
-    igObjectList *stack;
-    {
-        ObjectRef saved(0);
-        saved = (RefObj *)self->_argData;
-        stack = (igObjectList *)self->_pushPopStack;
-        idx = stack->_count - 1;
-        ObjectRef::assign((RefObj **)&self->_argData, ((RefObj **)stack->_data)[idx]);
-        stack = (igObjectList *)self->_pushPopStack;
-        last = stack->_count - 1;
-        ObjectRef::release(((RefObj **)stack->_data)[last]);
-        List_RemoveWordAt((igDataList *)stack, last);
-        ((RefObj **)stack->_data)[stack->_count] = 0;
-        RefObj *tmp = saved.p;
-        insertWords((igObjectList *)self->_pushPopStack, 0, 1, &tmp);
-    }
-    ++self->_pushPopCount;
-}
-
-struct ArgRef {
-    static void release(RefObj *o) {
-        igObject::release(o);
-    }
-    static void assign(RefObj **dest, RefObj *incoming) {
-        RefObj *outgoing;
-        if (incoming) ++incoming->_refCount;
-        outgoing = *dest;
-        release(outgoing);
-        *dest = incoming;
-    }
-};
-void beMessenger_PopArgContext(beMessenger *self) {
-    igObjectList *list;
-    beMessengerArgData_Clear((beMessengerArgData *)self->_argData);
-    {
-        ObjectRef saved(0);
-        saved = (RefObj *)self->_argData;
-        ArgRef::assign((RefObj **)&self->_argData, ((RefObj **)((igObjectList *)self->_pushPopStack)->_data)[0]);
-        list = (igObjectList *)self->_pushPopStack;
-        ArgRef::release(((RefObj **)list->_data)[0]);
-        List_RemoveWordAt((igDataList *)list, 0);
-        ((RefObj **)list->_data)[list->_count] = 0;
-        ((Gap::Core::igObjectList *)self->_pushPopStack)->append((Gap::Core::igObject *)saved.p);
-    }
-    --self->_pushPopCount;
-}
-
-void beMessenger_SetRunCheck(beMessenger *self, unsigned char enabled) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    args->_isRunCheck = enabled;
-}
-
-int beMessenger_GetBoolCount(beMessenger *self) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igBoolList *list = (igBoolList *)args->_boolList;
-    return list->_count;
-}
-
-void beMessenger_ResizeBool(beMessenger *self, int count) {
-    igBoolList *list;
-    list = (igBoolList *)((beMessengerArgData *)self->_argData)->_boolList;
-    if (count >= 0) {
-        if (count <= list->_capacity) {
-            list->_count = count;
-            return;
-        }
-        ((Gap::Core::igDataList *)list)->resizeAndSetCount(count, 1);
-    }
-}
-
-void beMessenger_AppendBool(beMessenger *self, unsigned char value)
-{
-    int index;
-    igCharList *list;
-
-    list = (igCharList *)((beMessengerArgData *)self->_argData)->_boolList;
-    index = list->_count;
-    if (index < list->_capacity)
-        list->_count = index + 1;
-    else
-        ((Gap::Core::igDataList *)list)->resizeAndSetCount(index + 1, 1);
-    ((char *)list->_data)[index] = value;
-}
-
-void beMessenger_ClearBool(beMessenger *self) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igBoolList *list = (igBoolList *)args->_boolList;
-    list->_count = 0;
-}
-
-void beMessenger_SetBool(beMessenger *self, int index, unsigned char value) {
-    igBoolList *l = (igBoolList *)((beMessengerArgData *)self->_argData)->_boolList;
-    int n = l->_count;
-    if (n != 0 && index >= 0 && index < n) {
-        ((char *)l->_data)[index] = value;
-    }
-}
-
-unsigned char beMessenger_GetBool(beMessenger *self, int index) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igBoolList *list = (igBoolList *)args->_boolList;
-    return *(int *)(list->_data + index);
-}
-
-int beMessenger_GetIntCount(beMessenger *self) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igIntList *list = (igIntList *)args->_intList;
-    return list->_count;
-}
-
-void beMessenger_AppendInt(beMessenger *self, int value)
-{
-    int index;
-    igIntList *list;
-
-    list = (igIntList *)((beMessengerArgData *)self->_argData)->_intList;
-    index = list->_count;
-    if (index < list->_capacity)
-        list->_count = countOf(list) + 1;
-    else
-        ((Gap::Core::igDataList *)list)->resizeAndSetCount(index + 1, 4);
-    ((int *)list->_data)[index] = value;
-}
-
-void beMessenger_ClearInt(beMessenger *self) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igIntList *list = (igIntList *)args->_intList;
-    list->_count = 0;
-}
-
-void beMessenger_SetInt(beMessenger *self, int index, int value) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igIntList *list = (igIntList *)args->_intList;
-    int n = list->_count;
-    if ((n != 0) && (index >= 0) && (index < n)) {
-        ((int *)list->_data)[index] = value;
-    }
-}
-
-int beMessenger_GetInt(beMessenger *self, int index) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igIntList *list = (igIntList *)args->_intList;
-    return *(int *)(list->_data + (index * 4));
-}
-
-int beMessenger_GetFloatCount(beMessenger *self) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igFloatList *list = (igFloatList *)args->_floatList;
-    return list->_count;
-}
-
-void beMessenger_AppendFloat(beMessenger *self, float value)
-{
-    int index;
-    igFloatList *list;
-
-    list = (igFloatList *)((beMessengerArgData *)self->_argData)->_floatList;
-    index = list->_count;
-    if (index < list->_capacity)
-        list->_count = countOf(list) + 1;
-    else
-        ((Gap::Core::igDataList *)list)->resizeAndSetCount(index + 1, 4);
-    ((float *)list->_data)[index] = value;
-}
-
-float beMessenger_GetFloat(beMessenger *self, int index) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igFloatList *list = (igFloatList *)args->_floatList;
-    return *(float *)(list->_data + index * 4);
-}
-
-int beMessenger_GetLongCount(beMessenger *self) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igLongList *list = (igLongList *)args->_longList;
-    return list->_count;
-}
-
-void beMessenger_AppendLong(beMessenger *self, long long value) {
-    int index;
-    beMessengerArgData *args;
-    igLongList *list;
-
-    args = (beMessengerArgData *)self->_argData;
-    list = (igLongList *)args->_longList;
-    index = list->_count;
-    if (index < list->_capacity) {
-        list->_count = index + 1;
-    } else {
-        ((Gap::Core::igDataList *)list)->resizeAndSetCount(index + 1, 8);
-    }
-    ((long long *)list->_data)[index] = value;
-}
-
-long long beMessenger_GetLong(beMessenger *self, int index) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igLongList *list = (igLongList *)args->_longList;
-    return *(long long *)(list->_data + (index * 8));
-}
-
-int beMessenger_GetVec3Count(beMessenger *self) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igVec3fList *list = (igVec3fList *)args->_vec3fList;
-    return list->_count;
-}
-
-void beMessenger_AppendVec3(beMessenger *self, float *value)
-{
-    int index;
-    igVec3fList *list;
-    float *slot;
-
-    list = (igVec3fList *)((beMessengerArgData *)self->_argData)->_vec3fList;
-    index = list->_count;
-    if (index < list->_capacity)
-        list->_count = index + 1;
-    else
-        ((Gap::Core::igDataList *)list)->resizeAndSetCount(index + 1, 12);
-    slot = (float *)list->_data + index * 3;
-    slot[0] = value[0];
-    slot[1] = value[1];
-    slot[2] = value[2];
-}
-
-void beMessenger_ClearVec3(beMessenger *self) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igVec3fList *list = (igVec3fList *)args->_vec3fList;
-    list->_count = 0;
-}
-
-igVec3f beMessenger_GetVec3(beMessenger *self, int index) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igVec3fList *list = (igVec3fList *)args->_vec3fList;
-    return ((igVec3f *)list->_data)[index];
-}
-
-int beMessenger_GetMatrixCount(beMessenger *self) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igMatrix44fList *list = (igMatrix44fList *)args->_matrix44fList;
-    return list->_count;
-}
-
-void beMessenger_AppendMatrix(beMessenger *self, void *value)
-{
-    int index;
-    igMatrix44fList *list;
-
-    list = (igMatrix44fList *)((beMessengerArgData *)self->_argData)->_matrix44fList;
-    index = list->_count;
-    if (index < list->_capacity)
-        list->_count = index + 1;
-    else
-        ((Gap::Core::igDataList *)list)->resizeAndSetCount(index + 1, 64);
-    igMatrix44f_CopyMatrix((float *)((char *)list->_data + index * 64), (const float *)value);
-}
-
-void beMessenger_GetMatrix(void *out, beMessenger *self, int index)
-{
-    igMatrix44f_CopyMatrix((float *)out, (const float *)(((igMatrix44fList *)((beMessengerArgData *)self->_argData)->_matrix44fList)->_data + index * 64));
-}
-
-int beMessenger_GetObjectCount(beMessenger *self) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igObjectList *list = (igObjectList *)args->_objectList;
-    return list->_count;
-}
-
-void beMessenger_AppendObject(beMessenger *self, igObject *object)
-{
-    ((Gap::Core::igObjectList *)(((beMessengerArgData *)self->_argData)->_objectList))->append((Gap::Core::igObject *)object);
-}
-
-void beMessenger_ClearObjects(beMessenger *self) {
-    beMessengerArgData *args;
-    igObjectList *l;
-    int n;
     int i;
-    igObject *o;
-    int n2;
-    int j;
-
-    args = (beMessengerArgData *)self->_argData;
-    l = (igObjectList *)args->_objectList;
-    n = l->_count;
-    for (i = 0; i < n; i++) {
-        o = ((igObject **)l->_data)[i];
-        igObject::release(o);
+    int count = _delayStack->_count;
+    for (i = 0; i < count; i++) {
+        beMessengerDelay *other = _delayStack->get(i);
+        if (!other->_isUse) break;
+        if (sendTimeOf(other) > sendTimeOf(row)) break;
     }
-    n2 = l->_count;
-    for (j = 0; j < n2; j++) {
-        ((igObject **)l->_data)[j] = 0;
+    _delayStack->insert(i, row);
+}
+
+void beMessenger::sendDelayedNamed(const char *group, const char *name, int id, const char *message, long long delay) {
+    prepareDelayedSelection(group, name, id);
+    enqueueSelected(message, delay);
+}
+
+void beMessenger::sendDelayedGroup(const char *group, const char *message, long long delay) {
+    prepareDelayedSelection(group, 0, -1);
+    enqueueSelected(message, delay);
+}
+
+void beMessenger::prepareDelayedGroup(const char *group) {
+    prepareDelayedSelection(group, 0, -1);
+}
+
+void beMessenger::pushArgContext() {
+    {
+        igSmartPointer<beMessengerArgData> saved(0);
+        saved = _argData;
+        _argData = _pushPopStack->get(_pushPopStack->getCount() - 1);
+        _pushPopStack->remove(_pushPopStack->getCount() - 1);
+        _pushPopStack->insert(0, saved);
     }
-    l->_count = 0;
+    ++_pushPopCount;
 }
 
-igObject *beMessenger_GetObject(beMessenger *self, int index) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igObjectList *list = (igObjectList *)args->_objectList;
-    return *(igObject **)(list->_data + (index * 4));
+void beMessenger::popArgContext() {
+    _argData->clear();
+    {
+        igSmartPointer<beMessengerArgData> saved(0);
+        saved = _argData;
+        _argData = _pushPopStack->get(0);
+        _pushPopStack->remove(0);
+        _pushPopStack->append(saved);
+    }
+    --_pushPopCount;
 }
 
-int beMessenger_GetStringCount(beMessenger *self) {
-    beMessengerArgData *args = (beMessengerArgData *)self->_argData;
-    igStringRefList *list = (igStringRefList *)args->_stringList;
-    return list->_count;
+void beMessenger::setRunCheck(unsigned char enabled) {
+    _argData->_isRunCheck = enabled;
 }
 
-/* Interns the text and appends it to the string list, which takes its own reference. */
-void beMessenger_AppendString(beMessenger *self, const char *text)
-{
-    ((Gap::Core::igStringRefList *)(((beMessengerArgData *)self->_argData)->_stringList))->append((char *)text);
+int beMessenger::getBoolCount() {
+    return _argData->_boolList->getCount();
+}
+
+void beMessenger::resizeBool(int count) {
+    _argData->_boolList->setCount(count);
+}
+
+void beMessenger::appendBool(unsigned char value) {
+    appendTo(((igSmartPointer<Gap::Core::igTDataList<unsigned char> > &)_argData->_boolList).operator->(), value);
+}
+
+void beMessenger::clearBool() {
+    _argData->_boolList->removeAll();
+}
+
+void beMessenger::setBool(int index, unsigned char value) {
+    ((Gap::Core::igTDataList<unsigned char> *)_argData->_boolList.p)->set(index, value);
+}
+
+unsigned char beMessenger::getBool(int index) {
+    return _argData->_boolList->get(index);
+}
+
+int beMessenger::getIntCount() {
+    return _argData->_intList->getCount();
+}
+
+void beMessenger::appendInt(int value) {
+    _argData->_intList->append(value);
+}
+
+void beMessenger::clearInt() {
+    _argData->_intList->removeAll();
+}
+
+void beMessenger::setInt(int index, int value) {
+    _argData->_intList->set(index, value);
+}
+
+int beMessenger::getInt(int index) {
+    return _argData->_intList->get(index);
+}
+
+int beMessenger::getFloatCount() {
+    return _argData->_floatList->getCount();
+}
+
+void beMessenger::appendFloat(float value) {
+    _argData->_floatList->append(value);
+}
+
+float beMessenger::getFloat(int index) {
+    return _argData->_floatList->get(index);
+}
+
+int beMessenger::getLongCount() {
+    return _argData->_longList->getCount();
+}
+
+void beMessenger::appendLong(long long value) {
+    appendTo(_argData->_longList.operator->(), value);
+}
+
+long long beMessenger::getLong(int index) {
+    return _argData->_longList->get(index);
+}
+
+int beMessenger::getVec3Count() {
+    return _argData->_vec3fList->getCount();
+}
+
+void beMessenger::appendVec3(const igVec3f &value) {
+    appendTo(_argData->_vec3fList.operator->(), value);
+}
+
+void beMessenger::clearVec3() {
+    _argData->_vec3fList->removeAll();
+}
+
+igVec3f beMessenger::getVec3(int index) {
+    return _argData->_vec3fList->get(index);
+}
+
+int beMessenger::getMatrixCount() {
+    return _argData->_matrix44fList->getCount();
+}
+
+void beMessenger::appendMatrix(const igMatrix44f &value) {
+    appendTo(_argData->_matrix44fList.operator->(), value);
+}
+
+igMatrix44f beMessenger::getMatrix(int index) {
+    return _argData->_matrix44fList->get(index);
+}
+
+int beMessenger::getObjectCount() {
+    return _argData->_objectList->getCount();
+}
+
+void beMessenger::appendObject(igObject *object) {
+    _argData->_objectList->append(object);
+}
+
+void beMessenger::clearObjects() {
+    _argData->_objectList->removeAll();
+}
+
+igObject *beMessenger::getObject(int index) {
+    return _argData->_objectList->get(index);
+}
+
+int beMessenger::getStringCount() {
+    return _argData->_stringList->getCount();
+}
+
+void beMessenger::appendString(const char *text) {
+    _argData->_stringList->append(text);
 }
 
 /* The string at index, borrowed from the list (the copy's reference is dropped again). */
-const char *beMessenger_GetString(beMessenger *self, int index)
-{
-    return ((Gap::Core::igStringRefList *)(((beMessengerArgData *)self->_argData)->_stringList))->get(index).p;
+const char *beMessenger::getString(int index) {
+    return _argData->_stringList->get(index);
 }
-
-igMetaObject *beMessenger_GetMeta(void)
-{
-    return Gap::Bec::beMessenger::getClassMeta();
+}
 }

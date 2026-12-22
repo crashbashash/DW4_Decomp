@@ -57,11 +57,11 @@ void igPsx2VertexArray1_1::allocateBlendedVertexLists()
         _pWaitSeqList.p = (::igPsx2LongList *)Gap::Gfx::igPsx2LongList::_instantiateFromPool(pool);
         pool = getMemoryPool();
         _pBlendedVertsList.release();
-        _pBlendedVertsList.p = (igPointerList *)igPointerList_Create((int)pool);
+        _pBlendedVertsList.p = (igPointerList *)Gap::Core::igPointerList::_instantiateFromPool(pool);
         if (vertexFormat.hasNormals()) {
             pool = getMemoryPool();
             _pBlendedNormsList.release();
-            _pBlendedNormsList.p = (igPointerList *)igPointerList_Create((int)pool);
+            _pBlendedNormsList.p = (igPointerList *)Gap::Core::igPointerList::_instantiateFromPool(pool);
         }
     }
 }

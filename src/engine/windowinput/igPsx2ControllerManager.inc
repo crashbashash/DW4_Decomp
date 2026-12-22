@@ -22,10 +22,9 @@ void igPsx2ControllerManager::initializeControllers(igWindow *window)
         igPsx2_LoadIopModule("padman.irx", 1, 0, 0);
     }
     scePadInit(0);
-    igStringObjRef multitap((igStringObj *)igStringObj_Create((int)temporaryPool(this)));
+    igStringObjRef multitap((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool(temporaryPool(this)));
     if (((Gap::Core::igRegistry *)g_objectSystem->configRegistry)->getValue(3, "supportMultitap", multitap, "", 0)) {
-        const char *text = (const char *)multitap->_buffer;
-        text = text == 0 ? g_stringObjEmptyText : text;
+        const char *text = multitap->getBuffer();
         if (strcmp(text, "ALL") == 0) {
             _multitap = ALL;
         } else if (strcmp(text, "NONE") == 0) {

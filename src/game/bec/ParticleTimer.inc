@@ -51,7 +51,7 @@ CallbackArray *ParticleTimer::arkRegisterInternal()
 
 void ParticleTimer::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
     static const char *names[] = { "_timeRunning", "_timeBias", "_time" };
     static igMetaField **enumStorage[] = { &k_timeRunning, &k_timeBias, &k_time };
     static int offsets[] = { 44, 48, 56 };

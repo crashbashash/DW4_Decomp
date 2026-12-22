@@ -39,7 +39,7 @@ CallbackArray *igLongTimer::arkRegisterInternal()
 
 void igLongTimer::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_startTime", "_additionalTime", "_resetTime", "_isStopped" };
     static igMetaField **enumStorage[] = { &k_startTime, &k_additionalTime, &k_resetTime, &k_isStopped };
     static int offsets[] = { 8, 16, 24, 32 };

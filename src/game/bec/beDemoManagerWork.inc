@@ -58,7 +58,7 @@ CallbackArray *beDemoManagerWork::arkRegisterInternal()
 
 void beDemoManagerWork::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_advancec", "_keepMesList" };
     static igMetaField **enumStorage[] = { &k_advancec, &k_keepMesList };
     static int offsets[] = { 8, 12 };

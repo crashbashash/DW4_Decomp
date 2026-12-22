@@ -45,7 +45,7 @@ CallbackArray *igInfo::arkRegisterInternal()
 
 void igInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_directory", "_resolveState" };
     static igMetaField **enumStorage[] = { &k_directory, &k_resolveState };
     static int offsets[] = { 12, 16 };

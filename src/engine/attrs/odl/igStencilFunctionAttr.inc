@@ -61,7 +61,7 @@ namespace Attrs {
 
 void igStencilFunctionAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igUnsignedIntMetaField_Create, igEnumMetaField_Create, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create, igEnumMetaField_Create, igEnumMetaField_Create, igEnumMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_refVal", "_func", "_writeMask", "_readMask", "_stenFailOp", "_stenPassZPassOp", "_stenPassZFailOp" };
     static igMetaField **enumStorage[] = { &k_refVal, &k_func, &k_writeMask, &k_readMask, &k_stenFailOp, &k_stenPassZPassOp, &k_stenPassZFailOp };
     static int offsets[] = { 12, 16, 20, 24, 28, 32, 36 };

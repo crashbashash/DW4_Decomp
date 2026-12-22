@@ -11,20 +11,20 @@
 0x00187000	igVectorBlending_ArkRegisterUser	engine	high	the class registrar's user callback; only calls the class's userRegister (igObjectMacros.h arkRegisterUser)
 0x00187180	igMetaField_GetPublishedMetaObject	engine	high	loads the published meta object of igMetaField and returns it (the emitted igMetaField::getClassMeta); sibling igNamedObject_GetPublishedMetaObject
 0x00187190	igVec4ucMetaField_CreateDefaultDescriptor	engine	high	registration callback creating the shared descriptor (arkRegisterMetaValidate); sibling igUnsignedShortMetaField_CreateDefaultDescriptor
-0x00187260	igVec4ucMetaField_GetDefaultDescriptor	engine	high	returns the shared descriptor, registering first (getMetaField); sibling igUnsignedShortMetaField_GetDefaultDescriptor
+0x00187260	igVec4ucMetaField_GetDefaultDescriptor	engine	high	returns the shared descriptor, registering first (getMetaField); sibling igUnsignedShortMetaField_GetMetaField
 0x00187450	igVec4fMetaField_CreateDefaultDescriptor	engine	high	registration callback creating the shared descriptor (arkRegisterMetaValidate); sibling igUnsignedShortMetaField_CreateDefaultDescriptor
-0x00187520	igVec4fMetaField_GetDefaultDescriptor	engine	high	returns the shared descriptor, registering first (getMetaField); sibling igUnsignedShortMetaField_GetDefaultDescriptor
+0x00187520	igVec4fMetaField_GetDefaultDescriptor	engine	high	returns the shared descriptor, registering first (getMetaField); sibling igUnsignedShortMetaField_GetMetaField
 0x00187560	igVec4fArrayMetaField_Create	engine	high	registers the class and creates an instance from a pool; sibling igVec2fList_Create
 0x001877c0	igVec4fArrayMetaField_CreateDefaultDescriptor	engine	high	registration callback creating the shared descriptor (arkRegisterMetaValidate); sibling igUnsignedShortMetaField_CreateDefaultDescriptor
 0x00187a40	igVec3fMetaField_CreateDefaultDescriptor	engine	high	registration callback creating the shared descriptor (arkRegisterMetaValidate); sibling igUnsignedShortMetaField_CreateDefaultDescriptor
-0x00187b10	igVec3fMetaField_GetDefaultDescriptor	engine	high	returns the shared descriptor, registering first (getMetaField); sibling igUnsignedShortMetaField_GetDefaultDescriptor
+0x00187b10	igVec3fMetaField_GetDefaultDescriptor	engine	high	returns the shared descriptor, registering first (getMetaField); sibling igUnsignedShortMetaField_GetMetaField
 0x00187d00	igVec2fMetaField_CreateDefaultDescriptor	engine	high	registration callback creating the shared descriptor (arkRegisterMetaValidate); sibling igUnsignedShortMetaField_CreateDefaultDescriptor
-0x00187dd0	igVec2fMetaField_GetDefaultDescriptor	engine	high	returns the shared descriptor, registering first (getMetaField); sibling igUnsignedShortMetaField_GetDefaultDescriptor
+0x00187dd0	igVec2fMetaField_GetDefaultDescriptor	engine	high	returns the shared descriptor, registering first (getMetaField); sibling igUnsignedShortMetaField_GetMetaField
 0x00187e10	igSphere_CreateInstance	engine	high	registers the class and creates an instance from a pool
 0x001880a0	igSphere_ArkRegisterUser	engine	high	the class registrar's user callback; only calls the class's userRegister (igObjectMacros.h arkRegisterUser)
 0x00188650	igPlane_ArkRegisterUser	engine	high	the class registrar's user callback; only calls the class's userRegister (igObjectMacros.h arkRegisterUser)
 0x00188810	igMatrix44fMetaField_CreateDefaultDescriptor	engine	high	registration callback creating the shared descriptor (arkRegisterMetaValidate); sibling igUnsignedShortMetaField_CreateDefaultDescriptor
-0x001888e0	igMatrix44fMetaField_GetDefaultDescriptor	engine	high	returns the shared descriptor, registering first (getMetaField); sibling igUnsignedShortMetaField_GetDefaultDescriptor
+0x001888e0	igMatrix44fMetaField_GetDefaultDescriptor	engine	high	returns the shared descriptor, registering first (getMetaField); sibling igUnsignedShortMetaField_GetMetaField
 0x00188920	igGetCenterFunctionList_Create	engine	high	registers the class and creates an instance from a pool; sibling igVec2fList_Create
 0x00188a80	igIsEmptyFunctionList_Create	engine	high	registers the class and creates an instance from a pool; sibling igVec2fList_Create
 0x00188be0	igEmptyFunctionList_Create	engine	high	registers the class and creates an instance from a pool; sibling igVec2fList_Create

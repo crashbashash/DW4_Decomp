@@ -121,7 +121,7 @@ without a jump in node time, and set `_isFreeze`. Any other name is an action:
 - any other name starts the `beAction2Data` of that name. The work record is created on first use by
   `beAction2InfoWork_CreateInstance`. A ram that was not running clears its motion, fade and wait states, asks for
   no transition (`_isNoHokan`), sets the combiner's `_animationStateTime` to 100,000,000 ns, gives the
-  combiner to each actor that has no bone matrix cache (`igActor_SetAnimationSystem`) and adds the
+  combiner to each actor that has no bone matrix cache (`setAnimationSystem`) and adds the
   database's first animation. A changed data restarts the component walk at 0 and sends
   `ACTION_BROADCAST` with the info's name, the ram number and the action name.
 

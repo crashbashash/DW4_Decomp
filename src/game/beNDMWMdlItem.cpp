@@ -1,395 +1,251 @@
 #include "dw4/support/reflected.h"
-#include "dw4/core/igSmartPointer.h"
-#include "dw4/game/beModelCtrlDispatchView.h"
-#include "dw4/core/StringPool.h"
 #include "dw4/game/be.h"
-#include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/game/beBaseInfoManager.h"
-#include "dw4/game/beBaseInfoRam.h"
+#include "dw4/game/beDBManager.h"
 #include "dw4/game/beMessenger.h"
-#include "dw4/game/beModelCtrl.h"
+#include "dw4/game/beBaseInfoDataList.h"
+#include "dw4/game/beTargetObj.h"
 #include "dw4/game/ndmw/beNDMWItemAbilityChip.h"
+#include "dw4/game/ndmw/beNDMWItemBase.h"
 #include "dw4/game/ndmw/beNDMWItemBlueArmor.h"
 #include "dw4/game/ndmw/beNDMWItemDisk.h"
 #include "dw4/game/ndmw/beNDMWItemImportant.h"
 #include "dw4/game/ndmw/beNDMWItemInstant.h"
-#include "dw4/game/ndmw/beNDMWItemBase.h"
 #include "dw4/game/ndmw/beNDMWItemWeapon.h"
 #include "dw4/game/ndmw/beNDMWItemYellowArmor.h"
-#include "dw4/game/ndmw/beNDMWMdlItem.h"
-#include "dw4/game/ndmw/beNDMWMdlItemInfoWork.h"
-#include "dw4/game/beTargetObj.h"
-#include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/core/igMemoryPoolContext.h"
-#include "dw4/core/igNamedObject.h"
-#include "dw4/core/igObject.h"
-#include "dw4/viewer/igViewerSceneInfoManager.h"
-#include <string.h>
-#include "dw4/game/beDBManager.h"
-#include "dw4/support/emptyString.h"
 #include "dw4/maths/igVec3f.h"
-#define HOLDER_BODY { igObject *o = p; if (o != 0) { --o->_refCount; if ((o->_refCount & 0x7fffff) == 0) igObject_Destroy(o); } }
-#define ALLOC_OF(owner, a, sel) { a = ((Gap::Core::igObject *)(owner))->getMemoryPool(); a = g_useOwnerAllocator ? a : Memory_GetAllocatorBySelector(sel); }
-#define ALLOC(a, sel) ALLOC_OF(self, a, sel)
-#define REL(o) { igObject *rr = (o); if (rr != 0) { rr->_refCount = rr->_refCount - 1; if ((rr->_refCount & 0x7FFFFF) == 0) { igObject_Destroy(rr); } } }
-#define STORE_REF(slot, fresh) { igObject *held2 = fresh; if (held2 != 0) held2->_refCount = held2->_refCount + 1; REL((igObject *)slot) slot = (int)held2; }
+#include <string.h>
 
-extern "C" unsigned char beNDMWMdlItem_IsKind(int unused, int kind);
-extern "C" int beNDMWMdlItem_GetMeta(void);
 /* Per instant item (recNo 1..25): the pickup panel model and the sequence it plays. */
 struct ItemPickupSeq { const char *panel; const char *sequence; };
 extern "C" ItemPickupSeq g_itemPickupSeqs[25];
-extern "C" void beNDMWMdlItem_PlayPickupEffect(beNDMWMdlItem *self, int recNo, int playerNo);
-extern "C" void beNDMWMdlItem_RegisterReceiver(beNDMWMdlItem *self, int info);
-extern "C" void beNDMWMdlItem_Start(beNDMWMdlItem *self);
-extern "C" void beNDMWMdlItem_Prepare(beNDMWMdlItem *self);
-/* kept local: no include/dw4 home declares it yet. */
-struct ObjectRef { igObject *p; ObjectRef(igObject *o) : p(o) {} ~ObjectRef() HOLDER_BODY };
-struct Store {
-    static inline void assign(int &slot, igObject *fresh) {
-        igObject *held2 = fresh;
-        if (held2 != 0) held2->_refCount = held2->_refCount + 1;
-        REL((igObject *)slot)
-        slot = (int)held2;
-    }
-};
-extern "C" void beNDMWMdlItem_OnGenerate(beNDMWMdlItem *self, beBaseInfoRam *info);
-/* matching construct: inline release helper reproduces the retail inlined refcount release */
-struct RefRelease { static inline void go(igObject *object) {
-    igObject::release(object);
-} };
-extern "C" void beNDMWMdlItem_OnErase(beNDMWMdlItem *self, beBaseInfoRam *ram);
-extern "C" void beNDMWMdlItem_OnSequenceChange(beNDMWMdlItem *self, beBaseInfoRam *ram);
 extern "C" { unsigned char g_flagFolderSetValue = 1; }
-extern "C" void beNDMWMdlItem_OnAction1(beNDMWMdlItem *self, beNDMWGameRamInfoRam *ram);
-extern "C" void beNDMWMdlItem_UpdateControl(beNDMWMdlItem *self, beBaseInfoRam *ram);
-#pragma push
-#pragma readonly_strings on
-
+extern "C" { ::beBaseInfoRam *g_mdlEntity; }
+extern "C" { float *g_mdlMatrix; }
 extern "C" {
 const char *g_itemFolderNames[10] = { "g_000bit", "g_000xdata1", "g_000xdata2", "g_000access", "g_000armor", "g_000boost1", "g_000item", "g_000key", "g_000penx", "g_000weapon" };
 /* "font00".."font03": the item-name font of each player */
 const char *g_itemNameFontNames[4] = { "font00", "font01", "font02", "font03" };
 }
 
+/* beNDMWMdlItemInfoWork::_dbId: which database the item is from. */
+enum ItemDatabase { DB_DISK, DB_INSTANT, DB_IMPORTANT, DB_WEAPON, DB_BLUE_ARMOR, DB_YELLOW_ARMOR, DB_ABILITY_CHIP };
+/* _kind, the place in g_itemFolderNames: the first three have no name to show. */
+enum ItemKind { KIND_BIT, KIND_XDATA1, KIND_XDATA2, KIND_ACCESS, KIND_ARMOR, KIND_BOOST, KIND_DISK, KIND_KEY, KIND_PENX, KIND_WEAPON, KIND_COUNT };
+/* What a player can hold: items in the device folder, and disks of one sort. */
+enum { DEVICE_FOLDER_SIZE = 36, DISK_LIMIT = 9 };
+
+namespace Gap {
+namespace Bec {
+
+/* The pool the items themselves are made in: the owner's own, or the game's first. */
+static inline igMemoryPoolView *itemPool(const igObject *owner)
+{
+    igMemoryPoolView *own = owner->getMemoryPool();
+    return g_useOwnerAllocator != 0 ? own : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
+}
+
 /* Plays the pickup effect of instant item recNo (1..25) on player playerNo. */
-void beNDMWMdlItem_PlayPickupEffect(beNDMWMdlItem *self, int recNo, int playerNo) {
-    float pos[4];
+void beNDMWMdlItem::playPickupEffect(int recNo, int playerNo)
+{
     int index;
 
-    beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "PLAYER", 0, playerNo);
+    _messenger->prepareDelayedSelection("PLAYER", 0, playerNo);
     index = recNo - 1;
-    beMessenger_AppendString((beMessenger *)self->_messenger, g_itemPickupSeqs[index].panel);
-    beMessenger_AppendString((beMessenger *)self->_messenger, g_itemPickupSeqs[index].sequence);
-    beMessenger_AppendFloat((beMessenger *)self->_messenger, 1.0f);
-    pos[0] = g_vec3Zero[0];
-    pos[1] = g_vec3Zero[1];
-    pos[2] = g_vec3Zero[2];
-    beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)pos);
-    beMessenger_AppendBool((beMessenger *)self->_messenger, 0);
-    beMessenger_AppendBool((beMessenger *)self->_messenger, 1);
-    beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETEFFECT", 1);
+    _messenger->appendString(g_itemPickupSeqs[index].panel);
+    _messenger->appendString(g_itemPickupSeqs[index].sequence);
+    _messenger->appendFloat(1.0f);
+    _messenger->appendVec3(igVec3f(g_vec3Zero));
+    _messenger->appendBool(0);
+    _messenger->appendBool(1);
+    _messenger->enqueueSelected("SETEFFECT", 1);
 }
 
-unsigned char beNDMWMdlItem_IsKind(int unused, int kind) {
-    return strcmp((const char *)kind, "KIND_ITEM") == 0;
-}
-
-void beNDMWMdlItem_RegisterReceiver(beNDMWMdlItem *self, int info)
+bool beNDMWMdlItem::isKind(const char *kind)
 {
-    beMessenger_RegisterReceiverFromInfo((beMessenger *)self->_messenger, (beBaseInfoRam *)info, "DROPITEM");
+    return strcmp(kind, "KIND_ITEM") == 0;
 }
 
-/* After the shared igObject slot 23 body, caches the viewer scene-info manager registered with the
- * insight core (_viewerSIManager), found by its class metaObject; the same binding step as the
- * other managers' slot 23. */
-void beNDMWMdlItem_Start(beNDMWMdlItem *self) {
-    beBaseInfoManager_Start((beBaseInfoManager *)self);
-    self->_viewerSIManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta());
+void beNDMWMdlItem::registerReceiver(beBaseInfoRam *ram)
+{
+    _messenger->registerReceiverFromInfo(ram, "DROPITEM");
 }
 
-void beNDMWMdlItem_Prepare(beNDMWMdlItem *self) {
-    igDataList *l;
-    int n;
-    int i;
-    igObject *r;
-    int n2;
-    int i2;
-    l = (igDataList *)self->_lockRamList;
-    n = l->_count;
-    for (i = 0; i < n; i++) {
-        r = ((igObject **)l->_data)[i];
-        igObject::release(r);
-    }
-    n2 = l->_count;
-    for (i2 = 0; i2 < n2; i2++) {
-        ((igObject **)l->_data)[i2] = 0;
-    }
-    l->_count = 0;
+void beNDMWMdlItem::begin()
+{
+    beBaseInfoManager::begin();
+    _viewerSIManager = (igViewerSceneInfoManager *)_insight->getManagerByType(igViewerSceneInfoManager::getClassMeta());
 }
 
-template <class Ref> static inline void storeItem(const igSmartPointer<beNDMWMdlItemInfoWork> &work, const Ref &item) {
-    igObject *held2 = item.p;
-    beNDMWMdlItemInfoWork *w2 = work.p;
-    if (held2 != 0) held2->_refCount = held2->_refCount + 1;
-    REL((igObject *)w2->_itemObject)
-    w2->_itemObject = (int)held2;
+void beNDMWMdlItem::prepare()
+{
+    _lockRamList->removeAll();
 }
 
-void beNDMWMdlItem_OnGenerate(beNDMWMdlItem *self, beBaseInfoRam *info) {
-    beBaseInfo *parent = (beBaseInfo *)info->_parentInfo;
-    igMemoryPoolView *alloc;
-    beModelCtrlInfoRamData *prop;
-    igObject *held;
-    char *name;
-    int i;
-    int roll;
-
-    if (info->_dataList == 0) {
-        ALLOC_OF(info, alloc, kIGMemoryPoolHandleUser1)
-        Store::assign(info->_dataList, ObjectRef(beBaseInfoDataList_Create((int)alloc)).p);
-    }
-    prop = (beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)info->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "ONE");
-    ALLOC(alloc, kIGMemoryPoolHandleUser1)
+/* Makes the item the message names by its record and database; its folder model gives its kind. A weapon or an armor is
+ * drawn for the first player's level. */
+void beNDMWMdlItem::onGenerate(beBaseInfoRam *ram)
+{
+    beBaseInfo *info = ram->_parentInfo;
+    beModelCtrlInfoRamData *data = (beModelCtrlInfoRamData *)ram->getData("ONE");
     {
-    igSmartPointer<beNDMWMdlItemInfoWork> work((beNDMWMdlItemInfoWork *)beNDMWMdlItemInfoWork_Create((int)alloc));
-    held = (igObject *)work.p;
-    if (held != 0) held->_refCount = held->_refCount + 1;
-    REL((igObject *)prop->_work)
-    prop->_work = (int)held;
-    if (beMessenger_GetIntCount((beMessenger *)self->_messenger) != 0) {
-        work.p->_recNo = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-        work.p->_dbId = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-    }
-    i = 0;
-    do {
-        name = (char *)parent->_name;
-        name = name != 0 ? name : emptyString;
-        if (strcmp(name, g_itemFolderNames[i]) == 0) {
-            work.p->_kind = i;
-            break;
+        igSmartPointer<beNDMWMdlItemInfoWork> work(beNDMWMdlItemInfoWork::_instantiateFromPool(userPool(this)));
+        data->_work = work.p;
+        if (_messenger->getIntCount() != 0) {
+            work.p->_recNo = _messenger->getInt(0);
+            work.p->_dbId = _messenger->getInt(1);
         }
-        i += 1;
-    } while (i < 10);
-    {
-        beNDMWMdlItemInfoWork *w = work.p;
-        if (w->_kind < 3) {
-            w->_isNamed = 0;
+        for (int i = 0; i < KIND_COUNT; i++) {
+            if (strcmp(info->getName(), g_itemFolderNames[i]) == 0) {
+                work->_kind = i;
+                break;
+            }
+        }
+        if (work->_kind < KIND_ACCESS) {
+            work->_isNamed = false;
         } else {
-            w->_isNamed = 1;
+            work->_isNamed = true;
         }
-    }
-    switch ((unsigned int)work.p->_dbId) {
-    case 0: {
-        ALLOC(alloc, kIGMemoryPoolHandleUser0)
-        igSmartPointer<beNDMWItemDisk> h((beNDMWItemDisk *)Gap::Bec::beNDMWItemDisk::_instantiateFromPool(alloc));
-        { beNDMWMdlItemInfoWork *w = work.p; beNDMWItemDisk_Set(h.p, w->_recNo); }
-        storeItem(work, h);
-        break;
-    }
-    case 1: {
-        ALLOC(alloc, kIGMemoryPoolHandleUser0)
-        igSmartPointer<beNDMWItemInstant> h((beNDMWItemInstant *)Gap::Bec::beNDMWItemInstant::_instantiateFromPool(alloc));
-        { beNDMWMdlItemInfoWork *w = work.p; beNDMWItemInstant_Set(h.p, w->_recNo); }
-        storeItem(work, h);
-        break;
-    }
-    case 2: {
-        ALLOC(alloc, kIGMemoryPoolHandleUser0)
-        igSmartPointer<beNDMWItemImportant> h((beNDMWItemImportant *)Gap::Bec::beNDMWItemImportant::_instantiateFromPool(alloc));
-        { beNDMWMdlItemInfoWork *w = work.p; beNDMWItemImportant_Set(h.p, w->_recNo); }
-        storeItem(work, h);
-        break;
-    }
-    case 6: {
-        ALLOC(alloc, kIGMemoryPoolHandleUser0)
-        igSmartPointer<beNDMWItemAbilityChip> h((beNDMWItemAbilityChip *)Gap::Bec::beNDMWItemAbilityChip::_instantiateFromPool(alloc));
-        { beNDMWMdlItemInfoWork *w = work.p; beNDMWItemAbilityChip_Set(h.p, w->_recNo); }
-        storeItem(work, h);
-        break;
-    }
-    case 3:
-    case 4:
-    case 5:
-        beMessenger_PushArgContext((beMessenger *)self->_messenger);
-        beMessenger_SendGroup((beMessenger *)self->_messenger, "GAMERAM", "GETPLAYER1");
-        roll = igProperty_GetRecord(beMessenger_GetObject((beMessenger *)self->_messenger, 0), "LEVEL")->_data;
-        switch ((unsigned int)work.p->_dbId) {
-        case 3: {
-            ALLOC(alloc, kIGMemoryPoolHandleUser0)
-            igSmartPointer<beNDMWItemWeapon> h((beNDMWItemWeapon *)Gap::Bec::beNDMWItemWeapon::_instantiateFromPool(alloc));
-            { beNDMWMdlItemInfoWork *w = work.p; beNDMWItemWeapon_SetRandom(h.p, w->_recNo, (beNDMWStatus *)self, roll); }
-            storeItem(work, h);
+        switch ((unsigned int)work->_dbId) {
+        case DB_DISK: {
+            igSmartPointer<beNDMWItemDisk> item(beNDMWItemDisk::_instantiateFromPool(itemPool(this)));
+            beNDMWItemDisk_Set((::beNDMWItemDisk *)item.p, work->_recNo);
+            work->setItemObject(item);
             break;
         }
-        case 4: {
-            ALLOC(alloc, kIGMemoryPoolHandleUser0)
-            igSmartPointer<beNDMWItemBlueArmor> h((beNDMWItemBlueArmor *)Gap::Bec::beNDMWItemBlueArmor::_instantiateFromPool(alloc));
-            { beNDMWMdlItemInfoWork *w = work.p; beNDMWItemBlueArmor_SetRandom(h.p, w->_recNo, (beNDMWStatus *)self, roll); }
-            storeItem(work, h);
+        case DB_INSTANT: {
+            igSmartPointer<beNDMWItemInstant> item(beNDMWItemInstant::_instantiateFromPool(itemPool(this)));
+            beNDMWItemInstant_Set((::beNDMWItemInstant *)item.p, work->_recNo);
+            work->setItemObject(item);
             break;
         }
-        case 5: {
-            ALLOC(alloc, kIGMemoryPoolHandleUser0)
-            igSmartPointer<beNDMWItemYellowArmor> h((beNDMWItemYellowArmor *)Gap::Bec::beNDMWItemYellowArmor::_instantiateFromPool(alloc));
-            { beNDMWMdlItemInfoWork *w = work.p; beNDMWItemYellowArmor_SetRandom(h.p, w->_recNo, (beNDMWStatus *)self, roll); }
-            storeItem(work, h);
+        case DB_IMPORTANT: {
+            igSmartPointer<beNDMWItemImportant> item(beNDMWItemImportant::_instantiateFromPool(itemPool(this)));
+            beNDMWItemImportant_Set((::beNDMWItemImportant *)item.p, work->_recNo);
+            work->setItemObject(item);
             break;
         }
+        case DB_ABILITY_CHIP: {
+            igSmartPointer<beNDMWItemAbilityChip> item(beNDMWItemAbilityChip::_instantiateFromPool(itemPool(this)));
+            beNDMWItemAbilityChip_Set((::beNDMWItemAbilityChip *)item.p, work->_recNo);
+            work->setItemObject(item);
+            break;
         }
-        beMessenger_PopArgContext((beMessenger *)self->_messenger);
-        break;
+        case DB_WEAPON:
+        case DB_BLUE_ARMOR:
+        case DB_YELLOW_ARMOR:
+            _messenger->pushArgContext();
+            _messenger->sendGroup("GAMERAM", "GETPLAYER1");
+            int level = igProperty_GetRecord((::igObject *)_messenger->getObject(0), "LEVEL")->_data;
+            switch ((unsigned int)work->_dbId) {
+            case DB_WEAPON: {
+                igSmartPointer<beNDMWItemWeapon> item(beNDMWItemWeapon::_instantiateFromPool(itemPool(this)));
+                beNDMWItemWeapon_SetRandom((::beNDMWItemWeapon *)item.p, work->_recNo, (::beNDMWStatus *)this, level);
+                work->setItemObject(item);
+                break;
+            }
+            case DB_BLUE_ARMOR: {
+                igSmartPointer<beNDMWItemBlueArmor> item(beNDMWItemBlueArmor::_instantiateFromPool(itemPool(this)));
+                beNDMWItemBlueArmor_SetRandom((::beNDMWItemBlueArmor *)item.p, work->_recNo, (::beNDMWStatus *)this, level);
+                work->setItemObject(item);
+                break;
+            }
+            case DB_YELLOW_ARMOR: {
+                igSmartPointer<beNDMWItemYellowArmor> item(beNDMWItemYellowArmor::_instantiateFromPool(itemPool(this)));
+                beNDMWItemYellowArmor_SetRandom((::beNDMWItemYellowArmor *)item.p, work->_recNo, (::beNDMWStatus *)this, level);
+                work->setItemObject(item);
+                break;
+            }
+            }
+            _messenger->popArgContext();
+            break;
+        }
     }
-    }
-    beModelCtrl__OnGenerate((beModelCtrl *)self, info);
-}
-
-/* Squared distance between two points. */
-static inline float DistanceSq(const float *a, const float *b) {
-    return (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]);
+    generate(ram);
 }
 
 /* Per frame: find the nearest player. A plain item (money, recovery) is used up by the first
  * player who comes near; a named item shows its name over itself in that player's font, locks
  * itself to the player, blinks the name colour and keeps the label on the item's screen position
- * until the player walks away (then the item is released through slot 45). */
-void beNDMWMdlItem_UpdateControl(beNDMWMdlItem *self, beBaseInfoRam *ram) {
-    beModelCtrlInfoRamData *ramData;
+ * until the player walks away (then the item is released by onErase). */
+void beNDMWMdlItem::updateControl(beBaseInfoRam *ram)
+{
+    beModelCtrlInfoRamData *data;
     beNDMWMdlItemInfoWork *work;
-    igObjectList *locks;
     int i;
     bool isNear;
     int ramNo;
     int x, y, w, h;
     igVec3f color;
-    float itemPos[3];
-    float playerPos[3];
-    float pos[3];
-    float eye[3];
-    float rgb[3];
-    float label[3];
+    igVec3f itemPos;
+    igVec3f playerPos;
+    igVec3f pos;
+    igVec3f eye;
     float view[16];
     float projection[16];
-    float playerMatrix[16];
     float distSq;
-    if (ram->_dataList == 0) {
-        int alloc = ((int)((Gap::Core::igObject *)ram)->getMemoryPool());
-        int a;
-        if (g_useOwnerAllocator != 0) {
-            a = alloc;
-        } else {
-            a = ((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1));
-        }
-        ObjectRef created(beBaseInfoDataList_Create(a));
-        igObject *s0 = created.p;
-        igObject::ref(s0);
-        RefRelease::go((igObject *)ram->_dataList);
-        ram->_dataList = (int)s0;
-    }
-    ramData = (beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "ONE");
-    work = (beNDMWMdlItemInfoWork *)ramData->_work;
-    if (((igObjectList *)self->_lockRamList)->_count == 0) {
+    data = (beModelCtrlInfoRamData *)ram->getData("ONE");
+    work = (beNDMWMdlItemInfoWork *)data->_work.p;
+    if (_lockRamList->_count == 0) {
         for (i = 0; i < 4; i++) {
-            ((Gap::Core::igObjectList *)self->_lockRamList)->append(0);
+            _lockRamList->append(0);
         }
     }
-    isNear = 0;
+    isNear = false;
     ramNo = 0;
-    if (beTargetObj_SelectTarget((float *)((char *)ramData->_node + 32), "PLAYER", "NEAR")) {
-        float distSq = beTargetObj_GetTargetDistanceSq();
-        ramNo = beTargetObj_GetTargetRamNo();
+    if (beTargetObj::selectTarget(data->_node->_m.m, "PLAYER", "NEAR")) {
+        float distSq = beTargetObj::getTargetDistanceSq();
+        ramNo = beTargetObj::getTargetRamNo();
         isNear = distSq < 64.0f;
     }
-    if (work->_isNamed == 0) {
+    if (!work->_isNamed) {
         if (isNear) {
-            ((Gap::Bec::beNDMWItemBase *)work->_itemObject)->use((beNDMWGameRam *)self, ramNo);
-            {
-                char *token;
-                int *old;
-                if (g_stringPool == 0) {
-                    void *pool = StringPool_Allocate(0x10);
-                    if (pool != 0) pool = StringPool_Construct((StringPool *)pool);
-                    g_stringPool = (StringPool *)pool;
-                }
-                token = StringPool_Intern(g_stringPool, "SQ_DDMG");
-                old = (int *)work->_keyEventName;
-                if (old != 0) {
-                    int *header = old - 2;
-                    int refs = old[-1] - 1;
-                    old[-1] = refs;
-                    if (refs == 0) StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-                }
-                work->_keyEventName = (int)token;
-            }
-            switch (((beNDMWItemInstant *)work->_itemObject)->_recNo) {
+            work->_itemObject->use((::beNDMWGameRam *)this, ramNo);
+            work->setKeyEventName("SQ_DDMG");
+            switch (((beNDMWItemInstant *)work->_itemObject.p)->_recNo) {
             case 0:
-                g_mdlEntity = ram;
-                g_mdlMatrix = (float *)((char *)ramData->_node + 32);
-                FloatingNumber_Spawn(((beNDMWItemInstant *)work->_itemObject)->_value, 4);
+                g_mdlEntity = (::beBaseInfoRam *)ram;
+                g_mdlMatrix = data->_node->_m.m;
+                FloatingNumber_Spawn(((beNDMWItemInstant *)work->_itemObject.p)->_value, 4);
                 break;
             case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10:
             case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19: case 20:
             case 21: case 22: case 23: case 24: case 25:
-                beNDMWMdlItem_PlayPickupEffect(self, ((beNDMWItemInstant *)work->_itemObject)->_recNo, ramNo);
+                playPickupEffect(((beNDMWItemInstant *)work->_itemObject.p)->_recNo, ramNo);
                 break;
             }
         }
     } else switch (ram->_st0) {
     case 0:
         if (isNear == 0) break;
-        if (((igObject **)((igObjectList *)self->_lockRamList)->_data)[ramNo] == 0) {
+        if (_lockRamList->get(ramNo) == 0) {
             const char *font = g_itemNameFontNames[ramNo];
-            char *name;
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, "TEXTCTL");
-            beMessenger_AppendString((beMessenger *)self->_messenger, "ITNAMEFONT");
-            beMessenger_AppendString((beMessenger *)self->_messenger, font);
-            beMessenger_AppendString((beMessenger *)self->_messenger, "CENTER");
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "ALIGN");
+            const char *name;
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("ITNAMEFONT");
+            _messenger->appendString(font);
+            _messenger->appendString("CENTER");
+            _messenger->dispatchSelected("ALIGN");
             /* The record getters only read the manager's _messenger: their real parameter is the shared base
-             * beBaseInfoManager, which reflected.h's flattened structs cannot express. */
-            name = beNDMWItemBase_GetRecordString((beNDMWItemBase *)work->_itemObject, (beNDMWStatus *)self, "NAME");
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, "TEXTCTL");
-            beMessenger_AppendString((beMessenger *)self->_messenger, "ITNAMEFONT");
-            beMessenger_AppendString((beMessenger *)self->_messenger, font);
-            beMessenger_AppendString((beMessenger *)self->_messenger, name);
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "TEXTSET");
-            work->_isColorLight = 0;
-            beBaseInfoRam_RemoveTimer(ram, "COLOR");
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, "TEXTCTL");
-            beMessenger_AppendString((beMessenger *)self->_messenger, "ITNAMEFONT");
-            beMessenger_AppendString((beMessenger *)self->_messenger, font);
-            beMessenger_AppendString((beMessenger *)self->_messenger, "SET");
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SWITCH");
-            work->_isDispName = 1;
-            {
-                char *token;
-                int *old;
-                if (g_stringPool == 0) {
-                    void *pool = StringPool_Allocate(0x10);
-                    if (pool != 0) pool = StringPool_Construct((StringPool *)pool);
-                    g_stringPool = (StringPool *)pool;
-                }
-                token = StringPool_Intern(g_stringPool, font);
-                old = (int *)work->_fontType;
-                if (old != 0) {
-                    int *header = old - 2;
-                    int refs = old[-1] - 1;
-                    old[-1] = refs;
-                    if (refs == 0) StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-                }
-                work->_fontType = (int)token;
-            }
+             * beBaseInfoManager. */
+            name = beNDMWItemBase_GetRecordString((::beNDMWItemBase *)work->_itemObject.p, (::beNDMWStatus *)this, "NAME");
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("ITNAMEFONT");
+            _messenger->appendString(font);
+            _messenger->appendString(name);
+            _messenger->dispatchSelected("TEXTSET");
+            work->_isColorLight = false;
+            ram->removeTimer("COLOR");
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("ITNAMEFONT");
+            _messenger->appendString(font);
+            _messenger->appendString("SET");
+            _messenger->dispatchSelected("SWITCH");
+            work->_isDispName = true;
+            work->setFontType(font);
             work->_dispPlayerRamNo = ramNo;
-            locks = (igObjectList *)self->_lockRamList;
-            if (ram != 0) ram->_refCount++;
-            RefRelease::go(((igObject **)locks->_data)[ramNo]);
-            {
-                int count = locks->_count;
-                if (count != 0 && ramNo >= 0 && ramNo < count) ((igObject **)locks->_data)[ramNo] = ram;
-            }
+            _lockRamList->set(ramNo, ram);
             ram->_st0++;
             ram->_st3 = 0;
             ram->_st2 = 0;
@@ -397,66 +253,57 @@ void beNDMWMdlItem_UpdateControl(beNDMWMdlItem *self, beBaseInfoRam *ram) {
         }
         if (ram->_st0 == 0) break;
     case 1:
-        if (beBaseInfoRam_IsTimerExpired(ram, "COLOR")) {
-            beNDMWItemBase_GetRevisionColor(&color, (beNDMWItemBase *)work->_itemObject);
-            if (work->_isColorLight != 0) {
-                work->_isColorLight = 0;
+        if (ram->isTimerExpired("COLOR")) {
+            beNDMWItemBase_GetRevisionColor(&color, (::beNDMWItemBase *)work->_itemObject.p);
+            if (work->_isColorLight) {
+                work->_isColorLight = false;
                 color[0] /= 3.0f;
                 color[1] /= 3.0f;
                 color[2] /= 3.0f;
             } else {
-                work->_isColorLight = 1;
+                work->_isColorLight = true;
             }
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, "TEXTCTL");
-            beMessenger_AppendString((beMessenger *)self->_messenger, "ITNAMEFONT");
-            beMessenger_AppendString((beMessenger *)self->_messenger, (const char *)work->_fontType);
-            rgb[0] = color[0];
-            rgb[1] = color[1];
-            rgb[2] = color[2];
-            beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)rgb);
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "COLOR");
-            beBaseInfoRam_StartTimer(ram, "COLOR", 500000000);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("ITNAMEFONT");
+            _messenger->appendString(work->_fontType);
+            _messenger->appendVec3(igVec3f(color));
+            _messenger->dispatchSelected("COLOR");
+            ram->startTimer("COLOR", 500000000);
         }
-        igMatrix44f_GetTranslation((const float *)((char *)ramData->_node + 32), itemPos);
-        beMessenger_SendNamed((beMessenger *)self->_messenger, "PLAYER", 0, work->_dispPlayerRamNo, "GETMATRIX");
-        if (beMessenger_GetMatrixCount((beMessenger *)self->_messenger) != 0) {
-            beMessenger_GetMatrix(playerMatrix, (beMessenger *)self->_messenger, 0);
-            igMatrix44f_GetTranslation(playerMatrix, playerPos);
-            distSq = DistanceSq(itemPos, playerPos);
+        igMatrix44f_GetTranslation(data->_node->_m.m, itemPos.vec);
+        _messenger->sendNamed("PLAYER", 0, work->_dispPlayerRamNo, "GETMATRIX");
+        if (_messenger->getMatrixCount() != 0) {
+            igMatrix44f playerMatrix = _messenger->getMatrix(0);
+            igMatrix44f_GetTranslation(playerMatrix.m, playerPos.vec);
+            distSq = itemPos.distance2(playerPos);
         } else {
             distSq = 100.0f;
         }
         if (distSq < 64.0f) {
             float screenX, screenY;
-            igViewerParameters *params;
             igMatrix44f_MakeIdentity(view);
             igMatrix44f_MakeIdentity(projection);
-            params = (igViewerParameters *)((igViewerSceneInfoManager *)self->_viewerSIManager)->_parameters;
-            igMatrix44f_CopyMatrix(view, params->_viewMatrix);
-            params = (igViewerParameters *)((igViewerSceneInfoManager *)self->_viewerSIManager)->_parameters;
-            igMatrix44f_CopyMatrix(projection, params->_projectionMatrix);
-            igMatrix44f_GetTranslation((const float *)((char *)ramData->_node + 32), pos);
+            igMatrix44f_CopyMatrix(view, _viewerSIManager->_parameters->_viewMatrix.m);
+            igMatrix44f_CopyMatrix(projection, _viewerSIManager->_parameters->_projectionMatrix.m);
+            igMatrix44f_GetTranslation(data->_node->_m.m, pos.vec);
             pos[1] += 10.0f;
-            igVec3f_TransformPoint(eye, pos, view);
-            igVec3f_TransformPoint(pos, eye, projection);
-            ((Gap::Gfx::igVisualContext *)((igInsightCore *)self->_insight)->_visualContext)->getViewport(x, y, w, h);
-            screenX = x + ((1.0f + pos[0]) * w) / 2.0f;
-            screenY = h - (y + ((1.0f + pos[1]) * h) / 2.0f);
+            igVec3f_TransformPoint(eye.vec, pos.vec, view);
+            igVec3f_TransformPoint(pos.vec, eye.vec, projection);
+            _insight->_visualContext->getViewport(x, y, w, h);
+            screenX = x + ((1.0f + pos.vec[0]) * w) / 2.0f;
+            screenY = h - (y + ((1.0f + pos.vec[1]) * h) / 2.0f);
             screenX -= w / 2;
             screenY = (h - screenY) - h / 2;
             screenX /= 100.0f;
             screenY /= 100.0f;
             screenX -= 0.7f;
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, "TEXTCTL");
-            beMessenger_AppendString((beMessenger *)self->_messenger, "ITNAMEFONT");
-            beMessenger_AppendString((beMessenger *)self->_messenger, (const char *)work->_fontType);
-            label[0] = screenX;
-            label[1] = screenY;
-            label[2] = -5.0f;
-            beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)label);
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SETPOSITION");
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("ITNAMEFONT");
+            _messenger->appendString(work->_fontType);
+            _messenger->appendVec3(igVec3f(screenX, screenY, -5.0f));
+            _messenger->dispatchSelected("SETPOSITION");
         } else {
-            ((beModelCtrlDispatchView *)self)->OnErase(ram);
+            onErase(ram);
             ram->_st0 = 0;
             ram->_st3 = 0;
             ram->_st2 = 0;
@@ -466,169 +313,100 @@ void beNDMWMdlItem_UpdateControl(beNDMWMdlItem *self, beBaseInfoRam *ram) {
     }
 }
 
-void beNDMWMdlItem_OnErase(beNDMWMdlItem *self, beBaseInfoRam *ram) {
-    beModelCtrlInfoRamData *record;
-    beNDMWMdlItemInfoWork *work;
-    int idx;
-    igObjectList *locks;
-    int cnt, off;
-    if (ram->_dataList == 0) {
-        int alloc = ((int)((Gap::Core::igObject *)ram)->getMemoryPool());
-        int a;
-        if (g_useOwnerAllocator != 0) {
-            a = alloc;
-        } else {
-            a = ((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1));
-        }
-        ObjectRef created(beBaseInfoDataList_Create(a));
-        igObject *s0 = created.p;
-        igObject::ref(s0);
-        RefRelease::go((igObject *)ram->_dataList);
-        ram->_dataList = (int)s0;
-    }
-    record = (beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "ONE");
-    work = (beNDMWMdlItemInfoWork *)record->_work;
-    if (work->_isDispName != 0) {
-        work->_isDispName = 0;
-        locks = (igObjectList *)self->_lockRamList;
-        idx = work->_dispPlayerRamNo;
-        off = idx * 4;
-        RefRelease::go(*(igObject **)((char *)locks->_data + off));
-        cnt = locks->_count;
-        if (cnt != 0 && idx >= 0 && idx < cnt) {
-            *(igObject **)((char *)locks->_data + off) = 0;
-        }
+/* Takes the name off and frees the player it was shown to. */
+void beNDMWMdlItem::onErase(beBaseInfoRam *ram)
+{
+    beNDMWMdlItemInfoWork *work = (beNDMWMdlItemInfoWork *)((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work.p;
+    if (work->_isDispName) {
+        work->_isDispName = false;
+        _lockRamList->set(work->_dispPlayerRamNo, 0);
         work->_dispPlayerRamNo = -1;
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, "TEXTCTL");
-        beMessenger_AppendString((beMessenger *)self->_messenger, "ITNAMEFONT");
-        beMessenger_AppendString((beMessenger *)self->_messenger, (const char *)work->_fontType);
-        beMessenger_AppendString((beMessenger *)self->_messenger, "CLR");
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SWITCH");
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("ITNAMEFONT");
+        _messenger->appendString(work->_fontType);
+        _messenger->appendString("CLR");
+        _messenger->dispatchSelected("SWITCH");
     }
 }
 
-static inline void setDataList(beBaseInfoRam *ram, const ObjectRef &list) {
-    igObject *t = list.p;
-    if (t != 0) t->_refCount = t->_refCount + 1;
-    igObject::release((igObject *)ram->_dataList);
-    ram->_dataList = (int)t;
+void beNDMWMdlItem::onSequenceChange(beBaseInfoRam *ram)
+{
+    if (strcmp(((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work->_seqCodeName, "SQ_EXIT") == 0)
+        onErase(ram);
 }
 
-static inline void adoptDataList(beBaseInfoRam *ram, igObject *created) {
-    ObjectRef list(created);
-    setDataList(ram, list);
-}
-
-void beNDMWMdlItem_OnSequenceChange(beNDMWMdlItem *self, beBaseInfoRam *ram) {
-    if (ram->_dataList == 0) {
-        void *a = ((Gap::Core::igObject *)ram)->getMemoryPool();
-        void *al = g_useOwnerAllocator != 0 ? a : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        igObject *created = (igObject *)((void *)beBaseInfoDataList_Create((int)al));
-        adoptDataList(ram, created);
-    }
-    beModelCtrlInfoRamData *one = ((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ("ONE")));
-    if (strcmp((const char *)((beModelCtrlInfoWork *)one->_work)->_seqCodeName, "SQ_EXIT") == 0)
-        ((beModelCtrlDispatchView *)self)->OnErase(ram);
-}
-
-void beNDMWMdlItem_OnAction1(beNDMWMdlItem *self, beNDMWGameRamInfoRam *ram) {
-    igObject *dataList;
+/* The player whose name is shown takes the item, if there is room for it. */
+void beNDMWMdlItem::onAction1(beBaseInfoRam *ram)
+{
     beNDMWMdlItemInfoWork *work;
     int playerNo;
     bool canTake;
-    int player;
-    if (ram->_dataList == 0) {
-        int alloc = ((int)((Gap::Core::igObject *)ram)->getMemoryPool());
-        int a;
-        if (g_useOwnerAllocator != 0) {
-            a = alloc;
-        } else {
-            a = ((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1));
-        }
-        ObjectRef ref(beBaseInfoDataList_Create(a));
-        dataList = ref.p;
-        igObject::ref(dataList);
-        RefRelease::go((igObject *)ram->_dataList);
-        ram->_dataList = (int)dataList;
-    }
-    work = (beNDMWMdlItemInfoWork *)((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "ONE"))->_work;
-    if (beMessenger_GetBoolCount((beMessenger *)self->_messenger) == 0 && work->_isNamed != 0 && work->_isDispName != 0) {
-        playerNo = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
+    ::igObject *player;
+    work = (beNDMWMdlItemInfoWork *)((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work.p;
+    if (_messenger->getBoolCount() == 0 && work->_isNamed && work->_isDispName) {
+        playerNo = _messenger->getInt(0);
         if (playerNo == work->_dispPlayerRamNo) {
             canTake = true;
-            beMessenger_PushArgContext((beMessenger *)self->_messenger);
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, "GAMERAM");
-            beMessenger_AppendInt((beMessenger *)self->_messenger, playerNo);
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GETPLAYER");
-            player = (int)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
-            unsigned t1 = work->_kind - 3;
-            switch (t1) {
-            case 0:
-            case 1:
-            case 6:
-                if (((igObjectList *)igProperty_GetRecordFolder((igObject *)player, "DEVICEFOLDER")->_data)->_count >= 36) {
+            _messenger->pushArgContext();
+            _messenger->selectGroup("GAMERAM");
+            _messenger->appendInt(playerNo);
+            _messenger->dispatchSelected("GETPLAYER");
+            player = (::igObject *)_messenger->getObject(0);
+            switch (work->_kind) {
+            case KIND_ACCESS:
+            case KIND_ARMOR:
+            case KIND_WEAPON:
+                if (((::igObjectList *)igProperty_GetRecordFolder(player, "DEVICEFOLDER")->_data)->_count >= DEVICE_FOLDER_SIZE) {
                     canTake = false;
                 }
                 break;
-            case 2:
-            case 3:
-            case 5: {
-                igObjectList *l = (igObjectList *)igProperty_GetRecordFolder((igObject *)player, "DISKFOLDER")->_data;
-                if (((beNDMWItemDisk **)l->_data)[beNDMWItemBase_IndexOfRecNo(l, work->_recNo)]->_kazu >= 9) {
+            case KIND_BOOST:
+            case KIND_DISK:
+            case KIND_PENX: {
+                ::igObjectList *disks = (::igObjectList *)igProperty_GetRecordFolder(player, "DISKFOLDER")->_data;
+                if (((beNDMWItemDisk **)disks->_data)[beNDMWItemBase_IndexOfRecNo(disks, work->_recNo)]->_kazu >= DISK_LIMIT) {
                     canTake = false;
                 }
                 break;
             }
             }
             if (canTake) {
-                igObjectList *a2 = (igObjectList *)igProperty_GetRecordFolder((igObject *)player, "DEVICEFOLDER")->_data;
-                unsigned t2 = work->_kind - 3;
-            switch (t2) {
-                case 0:
-                case 1:
-                case 6:
-                    ((Gap::Core::igObjectList *)a2)->append((Gap::Core::igObject *)work->_itemObject);
+                igObjectList *devices = (igObjectList *)igProperty_GetRecordFolder(player, "DEVICEFOLDER")->_data;
+                switch (work->_kind) {
+                case KIND_ACCESS:
+                case KIND_ARMOR:
+                case KIND_WEAPON:
+                    devices->append((igObject *)work->_itemObject.p);
                     break;
-                case 2:
-                case 3:
-                case 5: {
-                    igObjectList *l = (igObjectList *)igProperty_GetRecordFolder((igObject *)player, "DISKFOLDER")->_data;
-                    beNDMWItemDisk *it = ((beNDMWItemDisk **)l->_data)[beNDMWItemBase_IndexOfRecNo(l, work->_recNo)];
-                    int v = it->_kazu;
-                    if (v != 9) {
-                        it->_kazu = v + 1;
+                case KIND_BOOST:
+                case KIND_DISK:
+                case KIND_PENX: {
+                    ::igObjectList *disks = (::igObjectList *)igProperty_GetRecordFolder(player, "DISKFOLDER")->_data;
+                    beNDMWItemDisk *disk = ((beNDMWItemDisk **)disks->_data)[beNDMWItemBase_IndexOfRecNo(disks, work->_recNo)];
+                    int count = disk->_kazu;
+                    if (count != DISK_LIMIT) {
+                        disk->_kazu = count + 1;
                     }
                     break;
                 }
-                case 4: {
-                    beMessenger_SendGroup((beMessenger *)self->_messenger, "GAMERAM", "GETCOMMON");
-                    int o = (int)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
-                    int idx = work->_recNo;
-                    igUnsignedCharList *ar = (igUnsignedCharList *)igProperty_GetRecordArray((igObject *)o, "FLAGFOLDER")->_data;
-                    int n = ar->_count;
-                    if (n != 0 && idx >= 0 && idx < n) {
-                        *(unsigned char *)(idx + (int)ar->_data) = g_flagFolderSetValue;
-                    }
+                case KIND_KEY: {
+                    _messenger->sendGroup("GAMERAM", "GETCOMMON");
+                    ::igObject *common = (::igObject *)_messenger->getObject(0);
+                    int recNo = work->_recNo;
+                    ((igUnsignedCharList *)igProperty_GetRecordArray(common, "FLAGFOLDER")->_data)->set(recNo, g_flagFolderSetValue);
                     break;
                 }
                 }
                 int ramNo = ram->_ramNo;
-                beNDMWGameRamInfo *info = (beNDMWGameRamInfo *)ram->_parentInfo;
-                int *name = info->_name ? (int *)info->_name : ((int *)emptyString);
-                beMessenger_SendNamed((beMessenger *)self->_messenger, (const char *)((int *)"DROPITEM"), (const char *)name, ramNo, "SQ_DDMG");
-                ((beModelCtrlDispatchView *)self)->OnErase((beBaseInfoRam *)ram);
+                _messenger->sendNamed("DROPITEM", ram->_parentInfo->getName(), ramNo, "SQ_DDMG");
+                onErase(ram);
             }
-            beMessenger_PopArgContext((beMessenger *)self->_messenger);
+            _messenger->popArgContext();
             if (canTake) {
-                beMessenger_AppendBool((beMessenger *)self->_messenger, 1);
+                _messenger->appendBool(1);
             }
         }
     }
 }
-
-int beNDMWMdlItem_GetMeta(void)
-{
-    return (int)g_beNDMWMdlItem_metaObject;
 }
-
-#pragma pop
+}

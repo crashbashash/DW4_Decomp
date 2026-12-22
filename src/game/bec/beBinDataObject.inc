@@ -37,7 +37,7 @@ CallbackArray *beBinDataObject::arkRegisterInternal()
 
 void beBinDataObject::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_dataBuffer", "_dataSize" };
     static igMetaField **enumStorage[] = { &k_dataBuffer, &k_dataSize };
     static int offsets[] = { 16, 20 };

@@ -8,7 +8,7 @@ bool igMetaFieldInfo::attemptResolve(igDirectory *parentDir, void *ref)
     igMetaField *field = cast0(held.get());
     igMemoryPoolView *allocator = (igMemoryPoolView *)Memory_GetDefaultAllocator();
     if (field != 0) {
-        char *name = (char *)igMetaField_GetMangledName((::igMetaField *)field, (void **)allocator);
+        char *name = field->getMangledName(allocator);
         if (g_objectSystem->metaRegistry->find((const igObject *)field->_parentMetaObject) != -1 || resolve(name) != 0) {
             result = igDirectory_AddExternalInfoRef(parentDir, this, name, (igObject *)ref);
         }

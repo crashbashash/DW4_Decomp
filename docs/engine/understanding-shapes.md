@@ -709,7 +709,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   register; retail builds it at each use (`addiu a3,sp,208` and later `addiu s3,sp,208`). Spelling one use as
   pointer arithmetic (`(char *)(&entry.stat + 1)`, the byte after the stat) and the other as the member keeps them
   apart; casts or `&entry.name[0]` on the same member are folded together. *Unit:*
-  `src/engine/core/CoreLibrary.cpp` (`igPsx2Folder_ListFiles`).
+  `src/engine/core/CoreLibrary.cpp` (`igPsx2Folder_GetFiles`).
 - **A constant kept inside an address by integer arithmetic is hoisted as a value of its own.**
   - *Symptom:* in a nest of loops `addiu t6,s1,32` stands in front of the row loop, after its index is zeroed, and
     each row adds its offset to it. Written as pointer arithmetic (`base + 32 + row + column`) the constant ends up in
@@ -886,7 +886,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Spelling:* the list idiom on the object-reference field, with `const` accessors for both members and the
     list's capacity setter:
     `if (((ListRef &)self->_list)->count() + n > ((ListRef &)self->_list)->capacity()) setCapacity(((ListRef &)self->_list).get(), ((ListRef &)self->_list)->capacity() * 2);`
-    with `setCapacity(list, capacity) { if (capacity >= list->_count) List_Reserve(list, capacity, sizeof(T)); }`.
+    with `setCapacity(list, capacity) { if (capacity >= list->_count) igDataList_SetCapacity(list, capacity, sizeof(T)); }`.
     A count kept for later is read through the same accessor first (`offset = ((ListRef &)…)->count();` then
     `length + offset > …capacity()`): the two functions that held the sum with an assignment inside a helper's
     argument (0x2d3be0, 0x30d230) give retail's bytes with it too.
@@ -1015,13 +1015,12 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     `inline_max_total_size` (10000 expression nodes after inlining; [build profiles](build-profiles.md)). Retail's
     large function is over the limit, so the calls inside its inlined helpers stay out of line; the reverse order
     of the copies fits inline helpers whose out-of-line copies were emitted after the function that first used them.
-    Bisecting `#pragma inline_max_total_size` puts the source's function at about 6245 nodes, and with the
-    pragma at 6000 the whole unit matches with true inline helpers. The missing nodes were not reconstructed: turning
-    allocator macros into inline calls adds none.
-  - *Spelling:* the clear and release loops written once as `static inline` helpers and the out-of-line functions
-    as one-line wrappers over them, the large function keeping its explicit calls. This reaches retail's bytes
-    without its node count and carries a `matching construct` note.
-  - *Unit:* `src/game/beNDMWListCtrl.cpp` (0x4165d0; the large function is 0x41acf0).
+    With the containers' own members (`removeAll`, `append`, `set`) in the source, the list clears and the item `set`
+    come out as retail's calls by themselves; a setter's retained assignment and a smart-pointer assignment are still
+    expanded, because the source's function stays a little under the limit. The missing nodes were not found.
+  - *Spelling:* the containers' members wherever they already give the calls; the two remaining places call the
+    out-of-line function themselves, with a `matching construct` note.
+  - *Unit:* `src/game/beNDMWListCtrl.cpp` (0x41acf0, and 0x4207a0 for `remove`).
 - **A family of near-identical functions at the end of a file is one function template.**
   - *Symptom:* thirty functions of the same frame and control flow, all reached only through a table of pointers,
     each combining the same few steps in another choice. The smallest two have every helper expanded; the others call
@@ -1273,6 +1272,13 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   *)((char *)record - offset);`. Tested as `offset != 0`, or read from the field both times, the `andi` is gone.
   A truth test of an `unsigned short` parameter reads the register unmasked (`beqz s2`), a comparison masks it
   first (`andi v0,s2,0xffff; beqz v0`). *Unit:* `src/engine/core/CoreLibrary.cpp` (0x3236a0).
+- **An `unsigned char` count is masked a second time where it is used: the source tests `if (count)`.** `andi v0,v0,0xff;
+  beqz v0,L` and a second `andi` of the same count ahead of its use (`* 4`, `== 1`, the bound of a loop) is `unsigned
+  char count = format.getBlendWeightCount(); if (count) { for (i = 0; i < count; i++) ... }`. Tested as `count != 0` or
+  `count > 0`, or with the getter called at each use, the masked value is kept in one register and the second `andi` is
+  gone. An explicit `(count & 0xFF)` gives the bytes too and is not the source. Where the count is compared in several
+  places, `int sizes = count;` inside the block gives one second mask for all of them. *Unit:*
+  `src/engine/gfx/GfxLibrary.cpp` (0x15f200, 0x15f7d0, 0x15ff10, 0x162510).
 
 - **Byte-returning callees make `& 0xFF` natural.** b52 emits `andi v,v0,0xff` after a call only when the result
   of a byte-returning function is compared (`f() == 0`, `== 1`) or widened (`int x = f();`), never for a truth test
@@ -1289,6 +1295,11 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   well. The compiler pass was not traced. *Units:* `src/game/beChangePosTransform.cpp` (0x37aae0),
   `src/game/beNDMWShopCtrl00.cpp` (0x438160), `src/game/beNDMWSaveCtrl.cpp` (0x407120),
   `src/game/beNDMWLogo.cpp` (0x449030).
+- **A `bool` result masked before the branch is compared `!= 0` or held in a named local.** Where retail has `andi
+  v,v,0xff` ahead of the branch and `if (f())` does not: for an inlined `bool` function the source is `if (f() != 0)`
+  (0x16c8f0), for a called one whose result is an operand of `&&` it is `bool recorded = f(); if (recorded && ok)`
+  (0x13e6e0). `(f() & 0xFF)` gives the bytes too and is not the source. *Units:* `src/engine/gfx/GfxLibrary.cpp`,
+  `src/engine/attrs/AttrsLibrary.cpp`.
 - **A `char` flag compared `!= 0` is sign-extended again at the test.** `dsll32 a0,t7,24; dsra32 a0,a0,24; beqz a0`
   where retail branches on the flag's own register (`beqz t7`), which the assignment already sign-extended:
   `char fastSpotLight = (flags >> 24) & 1;` tested as `if (fastSpotLight && ...)` gives retail's bytes, and
@@ -1390,9 +1401,9 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   `(int)DAT_004f9a78` to a callee declared `(int, int, ...)` the address moves into a saved register before the
   loop (one more `sq`, 12 bytes longer). With the callee declared `(igStringObj *, const char *, ...)` and the
   arguments passed as pointers, the address stays at the call. *Unit:* `src/engine/core/CoreLibrary.cpp`
-  (`igPsx2Folder_ListFiles`, `igPsx2Folder_ListDirectories`).
+  (`igPsx2Folder_GetFiles`, `igPsx2Folder_GetSubFolders`).
 - **A pointer argument cast to `int` takes a new allocator id.** `igStringObj_Trim` kept `self` in `s1` and the
-  duplicated text in `s0`; with `igObject_DuplicateString(int self, int string)` called as `((int)self, ...)` the
+  duplicated text in `s0`; with `igObject_Strdup(int self, int string)` called as `((int)self, ...)` the
   two swapped, whatever the declaration order or loop spelling. Declared `char *(void *self, const char *string)`
   and called with `self` itself, retail's registers follow. *Unit:* `src/engine/core/CoreLibrary.cpp` (0x30bee0).
 - **A member release with a null test of the member's address is an explicit destructor call.** A class's
@@ -1438,11 +1449,10 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     into a copy of the literal's known size; the variadic `int strcpy(...)` declaration is expanded the same way.
     Every two-byte string of the library sits in `.rodata` in retail, which is why the unit could only name them
     through extern arrays.
-  - *Spelling:* the literals written in the function, between `#pragma push`, `#pragma readonly_strings on` and
-    `#pragma pop`: the pragma is the source form of the flag and leaves the unit's row alone. Each literal the
-    function then emits is an `anon` row at its retail address. Equal literals are one object across the
-    functions written this way: a later function's `"%s"` is the first one's, so the retail addresses a
-    function reads show which earlier function's literals it shares.
+  - *Spelling:* the literals written in the function, with `-str readonly` in the unit's row. Each literal the
+    function emits is an `anon` row at its retail address. Equal literals are one object across the file: a later
+    function's `"%s"` is the first one's, so the retail addresses a function reads show which earlier function's
+    literals it shares.
   - *Unit:* `src/engine/core/CoreLibrary.cpp` (0x2d45d0, 0x2e0200).
 - **A size parameter's conversion leaves the loop's entry jump at the end of the function.**
   - *Symptom:* the code before a `while` loop jumps to a two-instruction block placed after the function's last
@@ -2723,7 +2733,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
 - **A `short` updated in place is sign-extended where it is computed.** `addu v0,s6,v0; dsll32 s6,v0,16;
   dsra32 s6,s6,16` ahead of a list append is `slot += bases[owner]; list->append(slot);` on a `short` local;
   the sum passed as the argument is truncated only by the store. The append is the list's own
-  (`n = count(); if (n < _capacity) _count = _count + 1; else List_Resize(this, n + 1, sizeof(T));`): its
+  (`n = count(); if (n < _capacity) _count = _count + 1; else igDataList_ResizeAndSetCount(this, n + 1, sizeof(T));`): its
   count comes through the `const` accessor, so the increment reads the member again. *Unit:*
   `src/engine/core/CoreLibrary.cpp` (0x2e63e0).
 

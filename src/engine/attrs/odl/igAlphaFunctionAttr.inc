@@ -56,7 +56,7 @@ namespace Attrs {
 
 void igAlphaFunctionAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igEnumMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
     static const char *names[] = { "_func", "_refValue" };
     static igMetaField **enumStorage[] = { &k_func, &k_refValue };
     static int offsets[] = { 12, 16 };

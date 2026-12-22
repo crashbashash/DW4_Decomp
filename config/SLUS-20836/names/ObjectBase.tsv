@@ -6,7 +6,6 @@
 0x002b6d20	igUnsignedIntMetaField_Create	engine
 0x002fde60	igMetaObject_FinalizeAndAppendField	engine
 0x002ff460	igObject_CreateEmptyInitCallbacks	engine
-0x002ff4a0	igObject_GetNoParentMetaObject	engine
 0x002ff4e0	igObject_EnsureRegistered	engine
 0x002ff560	igObject_GetMetaObject	engine
 0x0030e8e0	igUnsignedIntMetaField_Construct	engine

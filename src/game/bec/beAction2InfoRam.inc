@@ -52,7 +52,7 @@ CallbackArray *beAction2InfoRam::arkRegisterInternal()
 
 void beAction2InfoRam::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_node", "_appearanceList", "_actorList", "_work" };
     static igMetaField **enumStorage[] = { &k_node, &k_appearanceList, &k_actorList, &k_work };
     static int offsets[] = { 44, 48, 52, 56 };

@@ -54,7 +54,7 @@ CallbackArray *igAnimationBinding::arkRegisterInternal()
 
 void igAnimationBinding::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igMemoryRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_hierarchy", "_boneTrackIdxArray", "_bindCount", "_chainSwapList", "_reflectTrack" };
     static igMetaField **enumStorage[] = { &k_hierarchy, &k_boneTrackIdxArray, &k_bindCount, &k_chainSwapList, &k_reflectTrack };
     static int offsets[] = { 8, 12, 16, 20, 24 };

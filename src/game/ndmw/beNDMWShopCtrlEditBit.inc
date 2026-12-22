@@ -1,91 +1,64 @@
-igMetaObject *g_beNDMWShopCtrlEditBit_metaObject;
-igMetaField *g_beNDMWShopCtrlEditBit_editBitMetaField;
-igMetaField *g_beNDMWShopCtrlEditBit_editMaxMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWShopCtrlEditBit *beNDMWShopCtrlEditBit_Create(int allocator) {
-    beNDMWShopCtrlEditBit_EnsureRegistered();
-    return (beNDMWShopCtrlEditBit *)igMetaObject_CreateInstance(g_beNDMWShopCtrlEditBit_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWShopCtrlEditBit::_Meta;
+igMetaField *beNDMWShopCtrlEditBit::k_editBit;
+igMetaField *beNDMWShopCtrlEditBit::k_editMax;
 
-igMetaObject *beNDMWShopCtrlEditBit_GetMetaObject(void)
+beNDMWShopCtrlEditBit *beNDMWShopCtrlEditBit::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_beNDMWShopCtrlEditBit_metaObject;
-    bool t;
-    if (!g || (t = g->_validity & 4) == 0)
-        beNDMWShopCtrlEditBit_EnsureRegistered();
-    return g_beNDMWShopCtrlEditBit_metaObject;
+    arkRegister();
+    return (beNDMWShopCtrlEditBit *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int beNDMWShopCtrlEditBit_GetVTable(void) {
-    beNDMWShopCtrlEditBit obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    *(int **)&obj._vtable = &g_beNDMWShopCtrlEditBit_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWShopCtrlEditBit_vtable[0];
-    beNDMWWindowCtrl_Destroy((beNDMWWindowCtrl *)&obj, (long long)0);
-    return vtable;
-}
-
-void beNDMWShopCtrlEditBit_EnsureRegistered(void)
+igMetaObject *beNDMWShopCtrlEditBit::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beNDMWShopCtrlEditBit_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beNDMWShopCtrlEditBit_Register(void) {
+void *beNDMWShopCtrlEditBit::retrieveVTablePointer()
+{
+    beNDMWShopCtrlEditBit temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWShopCtrlEditBit::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWShopCtrlEditBit::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWShopCtrlEditBit_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
         Gap::Bec::beNDMWWindowCtrl::getClassMeta,
-        beNDMWShopCtrlEditBit_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWShopCtrlEditBit",
-        0x5c, /* instance size */
-        beNDMWShopCtrlEditBit_GetVTable,
-        beNDMWShopCtrlEditBit_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beNDMWShopCtrlEditBit),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beNDMWShopCtrlEditBit_GetMetaObjectFunction(void)
+void beNDMWShopCtrlEditBit::arkRegisterInitialize()
 {
-    beNDMWShopCtrlEditBit_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_editBit", "_editMax" };
+    static igMetaField **enumStorage[] = { &k_editBit, &k_editMax };
+    static int offsets[] = { 84, 88 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWShopCtrlEditBit_ctorTable[] = {
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWShopCtrlEditBit_fieldTable[] = {
-    "_editBit",
-    "_editMax",
-};
-static igMetaField **g_beNDMWShopCtrlEditBit_fieldHandles[] = {
-    &g_beNDMWShopCtrlEditBit_editBitMetaField,
-    &g_beNDMWShopCtrlEditBit_editMaxMetaField,
-};
-static int g_beNDMWShopCtrlEditBit_fieldOffsets[] = {
-    84,
-    88,
-};
-
-void beNDMWShopCtrlEditBit_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beNDMWShopCtrlEditBit_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWShopCtrlEditBit_ctorTable, 2);
-    igMetaObject_NameFields(meta, g_beNDMWShopCtrlEditBit_fieldTable, g_beNDMWShopCtrlEditBit_fieldHandles, g_beNDMWShopCtrlEditBit_fieldOffsets, base);
+}
 }
 

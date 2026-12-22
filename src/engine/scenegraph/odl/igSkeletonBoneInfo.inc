@@ -44,7 +44,7 @@ CallbackArray *igSkeletonBoneInfo::arkRegisterInternal()
 
 void igSkeletonBoneInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create, igIntMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_parentIdx", "_bmIdx", "_flags" };
     static igMetaField **enumStorage[] = { &k_parentIdx, &k_bmIdx, &k_flags };
     static int offsets[] = { 12, 16, 20 };

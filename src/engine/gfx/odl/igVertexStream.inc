@@ -106,7 +106,7 @@ CallbackArray *igVertexStream::arkRegisterInternal()
 
 void igVertexStream::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igRawRefMetaField_Create, igBoolMetaField_Create, igObjectRefMetaField_Create, igEnumMetaField_Create, igEnumMetaField_Create, igEnumMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_stream", "_isConfigured", "_vertexDataList", "_accessMode", "_primitive", "_streamMode" };
     static igMetaField **enumStorage[] = { &k_stream, &k_isConfigured, &k_vertexDataList, &k_accessMode, &k_primitive, &k_streamMode };
     static int offsets[] = { 12, 16, 20, 24, 28, 32 };

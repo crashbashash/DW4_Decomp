@@ -4,16 +4,12 @@ namespace Core {
 igMetaObject *igBoolArrayMetaField::_Meta;
 igBoolArrayMetaField *igBoolArrayMetaField::_MetaField;
 igMetaField *igBoolArrayMetaField::k_num;
-}
-}
 
-igMetaField *igBoolArrayMetaField_Create(igMemoryPoolView *pool) {
-    Gap::Core::igBoolArrayMetaField::arkRegister();
-    return (igMetaField *)igMetaObject_CreateInstance(Gap::Core::igBoolArrayMetaField::getClassMeta(), pool);
+igBoolArrayMetaField *igBoolArrayMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igBoolArrayMetaField *)igMetaObject_CreateInstance(_Meta, pool);
 }
-
-namespace Gap {
-namespace Core {
 
 igMetaObject *igBoolArrayMetaField::getClassTypeSafe()
 {
@@ -55,7 +51,7 @@ CallbackArray *igBoolArrayMetaField::arkRegisterInternal()
 
 void igBoolArrayMetaField::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_num" };
     static igMetaField **enumStorage[] = { &k_num };
     static int offsets[] = { 52 };

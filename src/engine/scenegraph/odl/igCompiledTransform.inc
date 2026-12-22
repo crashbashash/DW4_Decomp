@@ -37,7 +37,7 @@ void igCompiledTransform::arkRegister()
 
 CallbackArray *igCompiledTransform::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igTransformSource::arkRegister, igStringObj_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igTransformSource::arkRegister, Gap::Core::igStringObj::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -57,7 +57,7 @@ CallbackArray *igCompiledTransform::arkRegisterInternal()
 
 void igCompiledTransform::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create, igObjectRefMetaField_Create, igIntMetaField_Create, igRawRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_parentIdx", "_source", "_moIdx", "_invJoint", "_name", "_isNode", "_isJointChainStart", "_boneIndex" };
     static igMetaField **enumStorage[] = { &k_parentIdx, &k_source, &k_moIdx, &k_invJoint, &k_name, &k_isNode, &k_isJointChainStart, &k_boneIndex };
     static int offsets[] = { 8, 12, 16, 20, 24, 28, 29, 32 };
@@ -85,7 +85,7 @@ void igCompiledTransform::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)igStringObj_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igStringObj::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
     }

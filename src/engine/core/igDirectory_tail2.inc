@@ -75,16 +75,11 @@ found:
     }
     return (igDirEntry *)sortedSearch((igRefMetaField *)igDirEntry::k_ref, ref);
 }
-}
-}
 
-void *igDirectory_GetEntryAlias(int *directory, int index)
+igDirEntry *igDirectory::getShared(int index) const
 {
-    return ((Gap::Core::igDirectory *)directory)->get(index);
+    return get(index);
 }
-
-namespace Gap {
-namespace Core {
 
 void *igDirectory::getRef(int index) const {
     igPointerList *refs;
@@ -133,42 +128,45 @@ static inline igObjectRefMetaField *castRefField(igObjectRefMetaField *o) {
     return 0;
 }
 
-/* Points every reference to `field`'s object (directory slots and the object-reference fields of
- * the directory's objects) at `value`'s; returns the number replaced. */
-int igDirectory_ReplaceReference(Gap::Core::igDirectory *self, const igSmartPointer<igVirtualObject> &field, const igSmartPointer<igVirtualObject> &value) {
+namespace Gap {
+namespace Core {
+
+/* Points every reference to `fromReference`'s object (directory slots and the object-reference fields of
+ * the directory's objects) at `toReference`'s; returns the number replaced. */
+int igDirectory::replaceObjectInstance(igSmartPointer<igObject> fromReference, igSmartPointer<igObject> toReference) {
     int changed = 0;
     int i;
     int j;
     int n;
-    igObjectDispatchView *current;
-    igObjectDirEntry *item;
-    for (i = 0; i < self->_count; i++) {
-        current = ((igObjectDispatchView *)field.p);
-        if ((igObjectDispatchView *)self->getRef(i) == current) {
-            if (self->_refList != 0) {
+    igObject *current;
+    ::igObjectDirEntry *item;
+    for (i = 0; i < _count; i++) {
+        current = fromReference.p;
+        if ((igObject *)getRef(i) == current) {
+            if (_refList != 0) {
                 void *ref;
-                igVirtualObject::release(field.p);
-                igVirtualObject::ref(value.p);
-                ref = value.p;
-                self->_refList->set(i, ref);
+                igObject::release(fromReference.p);
+                igObject::ref(toReference.p);
+                ref = toReference.p;
+                _refList->set(i, ref);
             } else {
-                self->getNonShared(i)->setRef((void *)value.p);
+                getNonShared(i)->setRef(toReference.p);
             }
             changed++;
         }
-        item = castBinding((igObjectDirEntry *)self->get(i));
+        item = castBinding((::igObjectDirEntry *)get(i));
         if (item != 0) {
-            igSmartPointer<igVirtualObject> source((igVirtualObject *)item->_ref, kRetainReference);
+            igSmartPointer< ::igObject> source((::igObject *)item->_ref, kRetainReference);
             if (source.get() == 0) {
                 continue;
             }
-            n = igMetaObject_GetFieldCount(((igObjectDispatchView *)source.get())->GetMeta());
+            n = igMetaObject_GetFieldCount(((igObject *)source.get())->getMeta());
             for (j = 0; j < n; j++) {
-                igObjectRefMetaField *f;
-                f = castRefField(((igObjectRefMetaField *)igMetaObject_GetFieldAt(((igObjectDispatchView *)source.get())->GetMeta(), j)));
+                ::igObjectRefMetaField *f;
+                f = castRefField((::igObjectRefMetaField *)igMetaObject_GetFieldAt(((igObject *)source.get())->getMeta(), j));
                 if (f != 0) {
-                    if (*(igObjectDispatchView **)((char *)source.get() + f->_offset) == ((igObjectDispatchView *)field.p)) {
-                        ((Gap::Core::igObjectRefMetaField *)f)->set((Gap::Core::igObject *)(source.get()), (Gap::Core::igObject *)((igObjectDispatchView *)value.p));
+                    if (*(igObject **)((char *)source.get() + f->_offset) == fromReference.p) {
+                        ((igObjectRefMetaField *)f)->set((igObject *)source.get(), toReference.p);
                         changed++;
                     }
                 }
@@ -177,9 +175,6 @@ int igDirectory_ReplaceReference(Gap::Core::igDirectory *self, const igSmartPoin
     }
     return changed;
 }
-
-namespace Gap {
-namespace Core {
 
 void igDirectory::removeInfo(const char *infoName) {
     removeInfo((igInfo *)((igObjectList *)_infoList.p)->search((igStringMetaField *)igNamedObject::k_name, infoName));
@@ -389,7 +384,7 @@ int igDirectory::addMemoryRef(igMemoryRefMetaField *containingMetaField, void *m
     if (_useMemoryPoolAssignmentsState) {
         pool = 0;
         if (_forceWriteMemoryPoolInfoFromMetaState && containingMetaField && containingMetaField->getPool()) pool = Memory_GetAllocatorByName(containingMetaField->getPool());
-        if (pool == 0) pool = Memory_FindOwningAllocator((int)mem);
+        if (pool == 0) pool = Gap::Core::igMemoryPool::getContainingMemoryPool(mem);
         if (pool) {
             poolIndex = ((MemoryContext *)Memory_GetCurrentContextAlias())->IndexOfAllocator(pool);
             if (poolIndex == 1 || poolIndex == 2) poolIndex = -1;

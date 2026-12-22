@@ -77,8 +77,9 @@ does not end it: a run stops at the first word that is not a pointer, which can 
 datum. The identified line gives these bytes' share apart from the data whose extent is recorded. The
 facts that need the retail executable (code references, pointer runs, vtables, short strings, the zero
 runs) are generated into `data/data-layout.tsv` by `scripts/data_layout.py`. Padding follows the retail
-linker's placement rule: a datum starts at the previous one's end raised to `max(its alignment, 8)` (4 in
-`.sdata` and `.sbss`, where 63 and 176 matched rows start at every multiple of 4), and MWCC aligns 16 at
+linker's placement rule: an output section starts at the previous one's end raised to its own alignment
+(`SECTION_STARTS` in `tools/datamap.py`: 128 for most), and a datum starts at the previous one's end
+raised to `max(its alignment, 8)` (4 in `.sdata` and `.sbss`, where 63 and 176 matched rows start at every multiple of 4), and MWCC aligns 16 at
 most, so fewer than 16 zero bytes before an aligned start are alignment; every matched MWCC datum of 16
 bytes or more starts 16-aligned, as do all 977 dumped vtables. A reference or pointer at an address the
 rule forbids is not a start: the compiler forms biased array bases (`luaX_token2str` reads
@@ -88,7 +89,9 @@ alignment, 4 for a word. Functions are aligned the same way, and the assembler's
 before one: zero words (nops) up to the function's alignment.
 
 A `.bss` datum is compared with the zeros the loader fills, which proves its address and size but
-not its contents, and it is never linked (the link emits only the file image).
+not its contents. The link allocates it at that address in a `.bss` of its own behind the file image, without
+bytes; `tools/linkcheck.py` requires that section to start where the image ends and to end where retail's memory
+does. What no unit defines there is the counter `link.undefined_zeroed.bytes`.
 
 A matched datum must also be compiled into the section kind retail's region holds (`.data` from
 `0x481c00`, `.rodata` from `0x4d1c00` as `config/SLUS-20836/regions.tsv` records it, `.vtables` from
@@ -116,6 +119,7 @@ linkgen: asm bodies           N units     B bytes    P %  (not counted)
 linkgen: linked from asm      N units     B bytes    P %
 linkgen: compiler tables                  B bytes    P %
 linkgen: data from C          N sections  B bytes placed at their retail addresses from U units (…)
+linkgen: zeroed data from C   N sections  B bytes of the … .bss, …; no unit defines the other B
 linkgen: data from retail     N objects   B bytes that no unit defines; B bytes of alignment …
 ```
 

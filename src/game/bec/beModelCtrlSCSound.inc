@@ -49,7 +49,7 @@ CallbackArray *beModelCtrlSCSound::arkRegisterInternal()
 
 void beModelCtrlSCSound::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
     static const char *names[] = { "_sndName", "_sndHandle" };
     static igMetaField **enumStorage[] = { &k_sndName, &k_sndHandle };
     static int offsets[] = { 20, 24 };

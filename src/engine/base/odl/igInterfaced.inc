@@ -43,7 +43,7 @@ CallbackArray *igInterfaced::arkRegisterInternal()
 
 void igInterfaced::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_optInterface", "_itemInterface", "_listenerInterface", "_messageInterface", "_lockInterface", "_logInterface" };
     static igMetaField **enumStorage[] = { &k_optInterface, &k_itemInterface, &k_listenerInterface, &k_messageInterface, &k_lockInterface, &k_logInterface };
     static int offsets[] = { 8, 12, 16, 20, 24, 28 };

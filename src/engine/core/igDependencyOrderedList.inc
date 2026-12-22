@@ -48,7 +48,7 @@ CallbackArray *igDependencyOrderedList::arkRegisterInternal()
 
 void igDependencyOrderedList::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_objectList", "_dependencies", "_order", "_checkPoints", "_hasCircularDependencies" };
     static igMetaField **enumStorage[] = { &k_objectList, &k_dependencies, &k_order, &k_checkPoints, &k_hasCircularDependencies };
     static int offsets[] = { 8, 12, 16, 20, 24 };

@@ -45,7 +45,7 @@ CallbackArray *beModelCtrlInfoDataAIM::arkRegisterInternal()
 
 void beModelCtrlInfoDataAIM::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_aIMapList" };
     static igMetaField **enumStorage[] = { &k_aIMapList };
     static int offsets[] = { 16 };

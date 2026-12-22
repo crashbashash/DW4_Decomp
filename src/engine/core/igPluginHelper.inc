@@ -58,7 +58,7 @@ CallbackArray *igPluginHelper::arkRegisterInternal()
 
 void igPluginHelper::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_pluginExtension", "_repositoryList", "_libraryLoader", "_loadedPlugins" };
     static igMetaField **enumStorage[] = { &k_pluginExtension, &k_repositoryList, &k_libraryLoader, &k_loadedPlugins };
     static int offsets[] = { 8, 12, 16, 20 };

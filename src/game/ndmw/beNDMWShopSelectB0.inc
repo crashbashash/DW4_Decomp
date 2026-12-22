@@ -1,89 +1,54 @@
-igMetaObject *g_beNDMWShopSelectB0_metaObject;
+namespace Gap {
+namespace Bec {
 
-beNDMWShopSelectB0 *beNDMWShopSelectB0_Create(int allocator) {
-    beNDMWShopSelectB0_EnsureRegistered();
-    return (beNDMWShopSelectB0 *)igMetaObject_CreateInstance(g_beNDMWShopSelectB0_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWShopSelectB0::_Meta;
 
-void *beNDMWShopSelectB0_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWShopSelectB0_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWShopSelectB0_EnsureRegistered();
-    }
-    return g_beNDMWShopSelectB0_metaObject;
-}
-
-int beNDMWShopSelectB0_GetVTable(void) {
-    beNDMWShopSelectB0 obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    obj._infoName = 0;
-    obj._decideList = 0;
-    *(int **)&obj._vtable = &g_beNDMWShopSelectB0_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWShopSelectB0_vtable[0];
-    beNDMWWindowSelect_Destroy((beNDMWWindowSelect *)&obj, 0);
-    return vtable;
-}
-
-void *beNDMWWindowSelect_Destroy(beNDMWWindowSelect *self, short flags) {
-    if (self != 0) {
-        *(int **)&self->_vtable = &g_beNDMWWindowSelect_vtable[0];
-        if (&self->_decideList != 0) {
-            igObject::release((igObject *)self->_decideList);
-        }
-        if (&self->_infoName != 0) {
-            releaseString((const char *)self->_infoName);
-        }
-        if (self != 0) {
-            *(int **)&self->_vtable = &g_beNDMWWindow_vtable[0];
-            igSmartPointer_igStringRefList_Destruct((igSmartPointer<igObject> *)&self->_modelCloseSeqNameList, -1);
-            igSmartPointer_igIntList_Destruct((igSmartPointer<igObject> *)&self->_modelCloseRamNoList, -1);
-            igSmartPointer_igStringRefList_Destruct((igSmartPointer<igObject> *)&self->_modelCloseInfoNameList, -1);
-            igSmartPointer_igStringRefList_Destruct((igSmartPointer<igObject> *)&self->_textCloseNameList, -1);
-            igSmartPointer_igStringRefList_Destruct((igSmartPointer<igObject> *)&self->_textCloseTypeList, -1);
-            beNDMWWindow_igSmartPointer_beNDMWWindow_Destruct((igSmartPointer<igObject> *)&self->_mother, -1);
-            igSmartPointer_beNDMWWindowList_Destruct((igSmartPointer<igObject> *)&self->_subWindow, -1);
-        }
-        if (flags > 0) {
-            Memory_FreeBufferAliasC(self);
-        }
-    }
-    return self;
-}
-
-void beNDMWShopSelectB0_EnsureRegistered(void)
+beNDMWShopSelectB0 *beNDMWShopSelectB0::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWShopSelectB0_Register);
+    arkRegister();
+    return (beNDMWShopSelectB0 *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWShopSelectB0_Register(void) {
+igMetaObject *beNDMWShopSelectB0::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWShopSelectB0::retrieveVTablePointer()
+{
+    beNDMWShopSelectB0 temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
+
+namespace Gap {
+namespace Bec {
+
+void beNDMWShopSelectB0::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWShopSelectB0::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWShopSelectB0_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWWindowSelect::arkRegisterInternal,
         Gap::Bec::beNDMWWindowSelect::getClassMeta,
-        beNDMWShopSelectB0_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWShopSelectB0",
-        0x70, /* instance size */
-        beNDMWShopSelectB0_GetVTable,
+        sizeof(beNDMWShopSelectB0),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beNDMWShopSelectB0_GetMetaObjectFunction(void)
-{
-    beNDMWShopSelectB0_GetMetaObject();
+}
 }
 

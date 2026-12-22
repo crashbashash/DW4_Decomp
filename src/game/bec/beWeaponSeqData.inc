@@ -42,7 +42,7 @@ CallbackArray *beWeaponSeqData::arkRegisterInternal()
 
 void beWeaponSeqData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_label" };
     static igMetaField **enumStorage[] = { &k_label };
     static int offsets[] = { 12 };

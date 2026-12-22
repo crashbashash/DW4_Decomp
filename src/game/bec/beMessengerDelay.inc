@@ -56,7 +56,7 @@ CallbackArray *beMessengerDelay::arkRegisterInternal()
 
 void beMessengerDelay::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, igStringMetaField_Create, igStringMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igStringMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_isUse", "_sendTime", "_groupName", "_infoName", "_ramNo", "_message", "_argData" };
     static igMetaField **enumStorage[] = { &k_isUse, &k_sendTime, &k_groupName, &k_infoName, &k_ramNo, &k_message, &k_argData };
     static int offsets[] = { 8, 16, 24, 28, 32, 36, 40 };

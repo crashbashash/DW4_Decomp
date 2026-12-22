@@ -50,7 +50,7 @@ CallbackArray *igCreateCollisionDatabase::arkRegisterInternal()
 
 void igCreateCollisionDatabase::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igStringMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_gridType", "_staticGroupType", "_sizeX", "_sizeY", "_sizeZ", "_fileName", "_grid" };
     static igMetaField **enumStorage[] = { &k_gridType, &k_staticGroupType, &k_sizeX, &k_sizeY, &k_sizeZ, &k_fileName, &k_grid };
     static int offsets[] = { 60, 64, 40, 44, 48, 52, 56 };

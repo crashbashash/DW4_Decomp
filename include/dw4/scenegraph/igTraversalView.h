@@ -4,9 +4,7 @@
 #include "dw4/support/reflected.h"
 #include "dw4/scenegraph/igAttrStackManager.h"
 #include "dw4/scenegraph/igCommonTraversalDispatchView.h"
-#include "dw4/attrs/igModelViewMatrixAttr.h"
 #include "dw4/scenegraph/igTObjectPool.h"
-#include "dw4/attrs/igTimeAttr.h"
 
 /* The scene-graph traversal calls the game's node callbacks make (beCopyModelCtrl2, beCopyTransform,
  * beMeterCtrlNode, beModelCtrlNode2): the attribute-stack helpers, and the pop of the attribute a

@@ -43,7 +43,7 @@ CallbackArray *igEnbayaAnimationState::arkRegisterInternal()
 
 void igEnbayaAnimationState::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igRawRefMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_context", "_fastCacheDecodingState" };
     static igMetaField **enumStorage[] = { &k_context, &k_fastCacheDecodingState };
     static int offsets[] = { 160, 164 };

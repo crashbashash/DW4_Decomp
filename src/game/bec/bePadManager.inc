@@ -66,7 +66,7 @@ CallbackArray *bePadManager::arkRegisterInternal()
 
 void bePadManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_system", "_padList", "_kbReceiver", "_is1pAllDevice", "_isPadDisable" };
     static igMetaField **enumStorage[] = { &k_system, &k_padList, &k_kbReceiver, &k_is1pAllDevice, &k_isPadDisable };
     static int offsets[] = { 16, 20, 24, 28, 29 };

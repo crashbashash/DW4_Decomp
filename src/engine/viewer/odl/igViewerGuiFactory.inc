@@ -58,7 +58,7 @@ CallbackArray *igViewerGuiFactory::arkRegisterInternal()
 
 void igViewerGuiFactory::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_menuBackColor", "_menuItemForeColor", "_menuMarkColor", "_iconBackColor", "_bigIconColor", "_bigIconHighlightColor", "_smallIconOnOffColor", "_font" };
     static igMetaField **enumStorage[] = { &k_menuBackColor, &k_menuItemForeColor, &k_menuMarkColor, &k_iconBackColor, &k_bigIconColor, &k_bigIconHighlightColor, &k_smallIconOnOffColor, &k_font };
     static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36 };

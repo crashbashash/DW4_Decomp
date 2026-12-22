@@ -15,7 +15,6 @@
 #include "dw4/game/ndmw/beNDMWPanelWazaInfoWork.h"
 #include "dw4/game/bePadManager.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
@@ -23,7 +22,6 @@
 #include <stdio.h>
 #include <string.h>
 #include "dw4/game/beDBManager.h"
-#include "dw4/support/list-services.h"
 
 extern "C" void beNDMWPanelObject_Close(beNDMWPanelObject *panel);
 extern "C" int beNDMWPanelObjectStat_GetMeta(void);
@@ -41,9 +39,6 @@ extern "C" void beNDMWPanelObjectWaza_Fire(beNDMWPanelObjectWaza *self, int *lab
 extern "C" void beNDMWPanelObjectItem_Refresh(beNDMWPanelObjectItem *self);
 extern "C" void beNDMWPanelObjectItem_Fire(beNDMWPanelObjectItem *self, int *label, long long *wait);
 extern "C" void beNDMWPanelObjectStat_Refresh(beNDMWPanelObjectStat *self);
-
-#pragma push
-#pragma readonly_strings on
 
 extern "C" {
 int g_textColorNoneReset = -1;
@@ -107,23 +102,23 @@ void beNDMWPanelObject_SetCellText(beNDMWPanelObject *self, int g, int s, int *n
         if ((t = (int *)((Gap::Core::igStringRefList *)self->_textSetList)->get(idx).p, x = true, t != 0) && (strcmp((const char *)(int *)((Gap::Core::igStringRefList *)self->_textSetList)->get(idx).p, (const char *)name) == 0 ? (x = false, 1) : 0)) {}
         if (x) {
             SetOp::go(((igStringRefList *)self->_textSetList), idx, igStringRef((const char *)name));
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, "TEXTCTL");
-            beMessenger_AppendString((beMessenger *)self->_messenger, g_panelFontGroups[g]);
-            beMessenger_AppendString((beMessenger *)self->_messenger, g_panelFontNames[s]);
-            beMessenger_AppendString((beMessenger *)self->_messenger, (const char *)name);
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "TEXTSET");
+            ((Gap::Bec::beMessenger *)self->_messenger)->selectGroup("TEXTCTL");
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendString(g_panelFontGroups[g]);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendString(g_panelFontNames[s]);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendString((const char *)name);
+            ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("TEXTSET");
             if (g == 1) {
-                beMessenger_SelectGroup((beMessenger *)self->_messenger, "TEXTCTL");
-                beMessenger_AppendString((beMessenger *)self->_messenger, g_panelFontGroups[g]);
-                beMessenger_AppendString((beMessenger *)self->_messenger, g_panelFontNames[s]);
-                beMessenger_AppendString((beMessenger *)self->_messenger, "CENTER");
-                beMessenger_DispatchSelected((beMessenger *)self->_messenger, "ALIGN");
+                ((Gap::Bec::beMessenger *)self->_messenger)->selectGroup("TEXTCTL");
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendString(g_panelFontGroups[g]);
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendString(g_panelFontNames[s]);
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("CENTER");
+                ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("ALIGN");
             }
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, "TEXTCTL");
-            beMessenger_AppendString((beMessenger *)self->_messenger, g_panelFontGroups[g]);
-            beMessenger_AppendString((beMessenger *)self->_messenger, g_panelFontNames[s]);
-            beMessenger_AppendString((beMessenger *)self->_messenger, "SET");
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SWITCH");
+            ((Gap::Bec::beMessenger *)self->_messenger)->selectGroup("TEXTCTL");
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendString(g_panelFontGroups[g]);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendString(g_panelFontNames[s]);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SET");
+            ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("SWITCH");
         }
         slot = (int *)((igIntList *)self->_textColorList)->_data + idx;
         if (val != *slot) {
@@ -131,13 +126,13 @@ void beNDMWPanelObject_SetCellText(beNDMWPanelObject *self, int g, int s, int *n
             if (cnt != 0 && idx >= 0 && idx < cnt) {
                 *slot = val;
             }
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, "TEXTCTL");
-            beMessenger_AppendString((beMessenger *)self->_messenger, g_panelFontGroups[g]);
-            beMessenger_AppendString((beMessenger *)self->_messenger, g_panelFontNames[s]);
+            ((Gap::Bec::beMessenger *)self->_messenger)->selectGroup("TEXTCTL");
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendString(g_panelFontGroups[g]);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendString(g_panelFontNames[s]);
             p = &g_textColorRgb[val * 3];
             v[0] = p[0]; v[1] = p[1]; v[2] = p[2];
-            beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)(&v[0]));
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "COLOR");
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)v);
+            ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("COLOR");
         }
     } else {
         SetOp::go(((igStringRefList *)self->_textSetList), idx, igStringRef());
@@ -145,11 +140,11 @@ void beNDMWPanelObject_SetCellText(beNDMWPanelObject *self, int g, int s, int *n
         if (cnt != 0 && idx >= 0 && idx < cnt) {
             *((int *)((igIntList *)self->_textColorList)->_data + idx) = g_textColorNone;
         }
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, "TEXTCTL");
-        beMessenger_AppendString((beMessenger *)self->_messenger, g_panelFontGroups[g]);
-        beMessenger_AppendString((beMessenger *)self->_messenger, g_panelFontNames[s]);
-        beMessenger_AppendString((beMessenger *)self->_messenger, "CLR");
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SWITCH");
+        ((Gap::Bec::beMessenger *)self->_messenger)->selectGroup("TEXTCTL");
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendString(g_panelFontGroups[g]);
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendString(g_panelFontNames[s]);
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendString("CLR");
+        ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("SWITCH");
     }
 }
 
@@ -160,17 +155,17 @@ void beNDMWPanelObject_GetBasePosition(beNDMWPanelObject *panel, igVec3f *positi
 void beNDMWPanelObject_SendModelCommand(beNDMWPanelObject *panel, const void *target, const void *message, float *position, int sequence) {
     float spawnPosition[4];
 
-    beMessenger_SelectReceivers((beMessenger *)panel->_messenger, "MODELCTRL", (const char *)(int)target, panel->_playerNo);
+    ((Gap::Bec::beMessenger *)panel->_messenger)->selectReceivers("MODELCTRL", (const char *)(int)target, panel->_playerNo);
     if (position != 0) {
         spawnPosition[0] = position[0];
         spawnPosition[1] = position[1];
         spawnPosition[2] = position[2];
-        beMessenger_AppendVec3((beMessenger *)panel->_messenger, (float *)&spawnPosition[0]);
+        ((Gap::Bec::beMessenger *)panel->_messenger)->appendVec3(*(igVec3f *)&spawnPosition);
     }
     if (sequence != 0) {
-        beMessenger_AppendString((beMessenger *)panel->_messenger, (const char *)sequence);
+        ((Gap::Bec::beMessenger *)panel->_messenger)->appendString((const char *)sequence);
     }
-    beMessenger_DispatchSelected((beMessenger *)panel->_messenger, (const char *)(int)message);
+    ((Gap::Bec::beMessenger *)panel->_messenger)->dispatchSelected((const char *)(int)message);
 }
 
 void beNDMWPanelObject_Open(beNDMWPanelObject *panel, int generate, int silent) {
@@ -199,9 +194,9 @@ void beNDMWPanelObject_Open(beNDMWPanelObject *panel, int generate, int silent) 
         beNDMWPanelObject_SendModelCommand(panel, "i_wzslbase00", g_panelPageSeqs[panel->_page][lineMode], (float *)0, 0);
     }
     if (!(silent & 0xFF)) {
-        beMessenger_SelectGroup((beMessenger *)panel->_messenger, "SOUND");
-        beMessenger_AppendString((beMessenger *)panel->_messenger, "WINDOW_OPEN");
-        beMessenger_DispatchSelected((beMessenger *)panel->_messenger, "PLAY");
+        ((Gap::Bec::beMessenger *)panel->_messenger)->selectGroup("SOUND");
+        ((Gap::Bec::beMessenger *)panel->_messenger)->appendString("WINDOW_OPEN");
+        ((Gap::Bec::beMessenger *)panel->_messenger)->dispatchSelected("PLAY");
     }
 }
 
@@ -228,17 +223,17 @@ void beNDMWPanelObject_MoveCursorUp(beNDMWPanelObject *panel) {
     cursor = panel->_cursor;
     if (cursor != 0) {
         panel->_cursor = cursor - 1;
-        beMessenger_SelectGroup((beMessenger *)panel->_messenger, "SOUND");
-        beMessenger_AppendString((beMessenger *)panel->_messenger, "CURSOR_MOVE");
-        beMessenger_DispatchSelected((beMessenger *)panel->_messenger, "PLAY");
+        ((Gap::Bec::beMessenger *)panel->_messenger)->selectGroup("SOUND");
+        ((Gap::Bec::beMessenger *)panel->_messenger)->appendString("CURSOR_MOVE");
+        ((Gap::Bec::beMessenger *)panel->_messenger)->dispatchSelected("PLAY");
         return;
     }
     offset = panel->_offset;
     if (offset != 0) {
         panel->_offset = offset - 1;
-        beMessenger_SelectGroup((beMessenger *)panel->_messenger, "SOUND");
-        beMessenger_AppendString((beMessenger *)panel->_messenger, "CURSOR_MOVE");
-        beMessenger_DispatchSelected((beMessenger *)panel->_messenger, "PLAY");
+        ((Gap::Bec::beMessenger *)panel->_messenger)->selectGroup("SOUND");
+        ((Gap::Bec::beMessenger *)panel->_messenger)->appendString("CURSOR_MOVE");
+        ((Gap::Bec::beMessenger *)panel->_messenger)->dispatchSelected("PLAY");
     }
 }
 
@@ -250,17 +245,17 @@ void beNDMWPanelObject_MoveCursorDown(beNDMWPanelObject *panel) {
     if (n != 0 && (cur = panel->_cursor, cur != (n - 1))) {
         if (cur != 3) {
             panel->_cursor = cur + 1;
-            beMessenger_SelectGroup((beMessenger *)panel->_messenger, "SOUND");
-            beMessenger_AppendString((beMessenger *)panel->_messenger, "CURSOR_MOVE");
-            beMessenger_DispatchSelected((beMessenger *)panel->_messenger, "PLAY");
+            ((Gap::Bec::beMessenger *)panel->_messenger)->selectGroup("SOUND");
+            ((Gap::Bec::beMessenger *)panel->_messenger)->appendString("CURSOR_MOVE");
+            ((Gap::Bec::beMessenger *)panel->_messenger)->dispatchSelected("PLAY");
             return;
         }
         t = panel->_offset;
         if ((t + 4) < n) {
             panel->_offset = t + 1;
-            beMessenger_SelectGroup((beMessenger *)panel->_messenger, "SOUND");
-            beMessenger_AppendString((beMessenger *)panel->_messenger, "CURSOR_MOVE");
-            beMessenger_DispatchSelected((beMessenger *)panel->_messenger, "PLAY");
+            ((Gap::Bec::beMessenger *)panel->_messenger)->selectGroup("SOUND");
+            ((Gap::Bec::beMessenger *)panel->_messenger)->appendString("CURSOR_MOVE");
+            ((Gap::Bec::beMessenger *)panel->_messenger)->dispatchSelected("PLAY");
         }
     }
 }
@@ -271,10 +266,10 @@ void beNDMWPanelObjectWaza_Refresh(beNDMWPanelObjectWaza *self) {
     int pos[3];
     int mpText[2];
     if (self->_playerDataList == 0) {
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, "GAMERAM");
-        beMessenger_AppendInt((beMessenger *)self->_messenger, self->_playerNo);
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GETPLAYER");
-        igObject *o = (igObject *)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
+        ((Gap::Bec::beMessenger *)self->_messenger)->selectGroup("GAMERAM");
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(self->_playerNo);
+        ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("GETPLAYER");
+        igObject *o = (igObject *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0);
         igObject::ref(o);
         igObject::release((igObject *)self->_playerDataList);
         self->_playerDataList = (int)o;
@@ -387,32 +382,32 @@ void beNDMWPanelObjectWaza_Fire(beNDMWPanelObjectWaza *self, int *label, long lo
             *label = ((int)beNDMWItemBase_GetRecordString((beNDMWItemBase *)waza, (::beNDMWStatus *)self->_manager, "LABEL"));
             mp->_data = mp->_data - mpCost;
             maxMp = igProperty_GetRecord((::igObject *)self->_playerDataList, "MMP")->_data;
-            beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "METERCTRL", "mpmt", self->_playerNo);
-            beMessenger_AppendFloat((beMessenger *)self->_messenger, (float)(mp->_data * 100 / maxMp));
-            beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETPERCENT", 1);
-            beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "NUMBERCTRL", "mpnm", self->_playerNo);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, mp->_data);
-            beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETVALUE", 1);
+            ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("METERCTRL", "mpmt", self->_playerNo);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat((float)(mp->_data * 100 / maxMp));
+            ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETPERCENT", 1);
+            ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("NUMBERCTRL", "mpnm", self->_playerNo);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(mp->_data);
+            ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETVALUE", 1);
             return;
         }
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, "SOUND");
-        beMessenger_AppendString((beMessenger *)self->_messenger, "CURSOR_NG");
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "PLAY");
+        ((Gap::Bec::beMessenger *)self->_messenger)->selectGroup("SOUND");
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendString("CURSOR_NG");
+        ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("PLAY");
         return;
     }
-    beMessenger_SelectGroup((beMessenger *)self->_messenger, "SOUND");
-    beMessenger_AppendString((beMessenger *)self->_messenger, "CURSOR_NG");
-    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "PLAY");
+    ((Gap::Bec::beMessenger *)self->_messenger)->selectGroup("SOUND");
+    ((Gap::Bec::beMessenger *)self->_messenger)->appendString("CURSOR_NG");
+    ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("PLAY");
 }
 
 void beNDMWPanelObjectItem_Refresh(beNDMWPanelObjectItem *self) {
     int pos[3];
     char kazuText[8];
     if (self->_playerDataList == 0) {
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, "GAMERAM");
-        beMessenger_AppendInt((beMessenger *)self->_messenger, self->_playerNo);
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GETPLAYER");
-        igObject *o = (igObject *)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
+        ((Gap::Bec::beMessenger *)self->_messenger)->selectGroup("GAMERAM");
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(self->_playerNo);
+        ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("GETPLAYER");
+        igObject *o = (igObject *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0);
         igObject::ref(o);
         igObject::release((igObject *)self->_playerDataList);
         self->_playerDataList = (int)o;
@@ -537,32 +532,32 @@ void beNDMWPanelObjectItem_Fire(beNDMWPanelObjectItem *self, int *label, long lo
             case 7:
             case 9: {
                 float pos[3];
-                beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "PLAYER", 0, self->_playerNo);
-                beMessenger_AppendString((beMessenger *)self->_messenger, "x_250healhit00");
-                beMessenger_AppendString((beMessenger *)self->_messenger, "SQ_HEALEFONLY");
-                beMessenger_AppendFloat((beMessenger *)self->_messenger, 1.0f);
+                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("PLAYER", 0, self->_playerNo);
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("x_250healhit00");
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_HEALEFONLY");
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
                 pos[0] = g_vec3Zero[0];
                 pos[1] = g_vec3Zero[1];
                 pos[2] = g_vec3Zero[2];
-                beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)pos);
-                beMessenger_AppendBool((beMessenger *)self->_messenger, 0);
-                beMessenger_AppendBool((beMessenger *)self->_messenger, 1);
-                beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETEFFECT", 1);
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)pos);
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0);
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1);
+                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
                 break;
             }
             case 6: {
                 float pos[3];
-                beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "PLAYER", 0, self->_playerNo);
-                beMessenger_AppendString((beMessenger *)self->_messenger, "x_250curehit00");
-                beMessenger_AppendString((beMessenger *)self->_messenger, "SQ_CUREEFONLY");
-                beMessenger_AppendFloat((beMessenger *)self->_messenger, 1.0f);
+                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("PLAYER", 0, self->_playerNo);
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("x_250curehit00");
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_CUREEFONLY");
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
                 pos[0] = g_vec3Zero[0];
                 pos[1] = g_vec3Zero[1];
                 pos[2] = g_vec3Zero[2];
-                beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)pos);
-                beMessenger_AppendBool((beMessenger *)self->_messenger, 0);
-                beMessenger_AppendBool((beMessenger *)self->_messenger, 1);
-                beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETEFFECT", 1);
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)pos);
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0);
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1);
+                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
                 break;
             }
             case 8:
@@ -571,24 +566,24 @@ void beNDMWPanelObjectItem_Fire(beNDMWPanelObjectItem *self, int *label, long lo
                 break;
             }
         } else {
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, "SOUND");
-            beMessenger_AppendString((beMessenger *)self->_messenger, "CURSOR_NG");
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "PLAY");
+            ((Gap::Bec::beMessenger *)self->_messenger)->selectGroup("SOUND");
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendString("CURSOR_NG");
+            ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("PLAY");
         }
     } else {
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, "SOUND");
-        beMessenger_AppendString((beMessenger *)self->_messenger, "CURSOR_NG");
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "PLAY");
+        ((Gap::Bec::beMessenger *)self->_messenger)->selectGroup("SOUND");
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendString("CURSOR_NG");
+        ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("PLAY");
     }
 }
 
 void beNDMWPanelObjectStat_Refresh(beNDMWPanelObjectStat *self) {
     int pos[3];
     if (self->_playerDataList == 0) {
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, "GAMERAM");
-        beMessenger_AppendInt((beMessenger *)self->_messenger, self->_playerNo);
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GETPLAYER");
-        igObject *o = (igObject *)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
+        ((Gap::Bec::beMessenger *)self->_messenger)->selectGroup("GAMERAM");
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(self->_playerNo);
+        ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("GETPLAYER");
+        igObject *o = (igObject *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0);
         igObject::ref(o);
         igObject::release((igObject *)self->_playerDataList);
         self->_playerDataList = (int)o;
@@ -616,8 +611,8 @@ void beNDMWPanelObjectStat_Refresh(beNDMWPanelObjectStat *self) {
     names->_count = 0;
     ((igIntList *)self->_listColor)->_count = 0;
     if (((beNDMWMdlPlayerInfoWork *)self->_playerWork)->_timerList != 0) {
-        beMessenger_SendNamed((beMessenger *)self->_messenger, "DATABASE", "wazaPanel", 0, "GETDATABASE");
-        beDataBase *db = (beDataBase *)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
+        ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("DATABASE", "wazaPanel", 0, "GETDATABASE");
+        beDataBase *db = (beDataBase *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0);
         for (int i = 0; i < 10; i++) {
             if (((int *)((igObjectList *)((beNDMWMdlPlayerInfoWork *)self->_playerWork)->_timerList)->_data)[i] != 0) {
                 int color = beDataBase_GetRecordInt((::beDataBase *)db, i, "COLOR");
@@ -697,7 +692,7 @@ igMetaObject *beNDMWPanelWaza::getInfoMeta()
 }
 
 void beNDMWPanelWaza::onAddRam(beBaseInfoRam *ram) {
-    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, "NDMWPANEL", 0, ram->_ramNo);
+    _messenger->registerReceiver((beBaseInfoRam *)ram, "NDMWPANEL", 0, ram->_ramNo);
     ram->_isRun = 0;
 }
 
@@ -732,7 +727,7 @@ void beNDMWPanelWaza::updateRam(beBaseInfoRam *ram)
     if (ram->_isRun == 1) {
         work = ((beNDMWPanelWazaInfoRam *)ram)->_work.p;
         ramState = (beNDMWPanelWazaInfoRam *)ram;
-        pad = (bePadData *)bePadManager_GetPadForPlayer((::bePadManager *)_padManager, ramState->_ramNo);
+        pad = (bePadData *)_padManager->getPadForPlayer(ramState->_ramNo);
         trig = pad->_trigger;
         decide = 1;
         both = pad->_rTrg | pad->_rRpt;
@@ -779,7 +774,7 @@ void beNDMWPanelWaza::updateRam(beBaseInfoRam *ram)
             emg = 1;
             switch (ramState->_st1) {
             case 0:
-                if (beBaseInfoRam_IsTimerExpired((::beBaseInfoRam *)ramState, "FIRE") != 0) {
+                if (((Gap::Bec::beBaseInfoRam *)ramState)->isTimerExpired("FIRE") != 0) {
                     emg = 0;
                     if (panel->_isEmg != 0 ||
                         (blocked == 0 && (trig & 0x4000) && panel->_listKazu != 0 && work->_page != 2)) {
@@ -788,7 +783,7 @@ void beNDMWPanelWaza::updateRam(beBaseInfoRam *ram)
                             if (0 < ret) {
                                 work->_retWazaLabel = (const char *)refStr;
                                 work->_retIsFire = 1;
-                                beBaseInfoRam_StartTimer((::beBaseInfoRam *)ramState, "FIRE", ret);
+                                ((Gap::Bec::beBaseInfoRam *)ramState)->startTimer("FIRE", ret);
                                 ramState->_st1 = ramState->_st1 + 1;
                                 ramState->_st3 = 0;
                                 ramState->_st2 = 0;
@@ -799,7 +794,7 @@ void beNDMWPanelWaza::updateRam(beBaseInfoRam *ram)
                                 ramState->_st2 = 0;
                                 ramState->_st1 = 0;
                             } else {
-                                beBaseInfoRam_StartTimer((::beBaseInfoRam *)ramState, "FIRE", 0x0FE502AA);
+                                ((Gap::Bec::beBaseInfoRam *)ramState)->startTimer("FIRE", 0x0FE502AA);
                                 ramState->_st1 = ramState->_st1 + 1;
                                 ramState->_st3 = 0;
                                 ramState->_st2 = 0;
@@ -822,9 +817,9 @@ void beNDMWPanelWaza::updateRam(beBaseInfoRam *ram)
                             ramState->_st3 = 0;
                             ramState->_st2 = 0;
                             ramState->_st1 = 0;
-                            beMessenger_SelectGroup((::beMessenger *)_messenger, "SOUND");
-                            beMessenger_AppendString((::beMessenger *)_messenger, "CURSOR_CANCEL");
-                            beMessenger_DispatchSelected((::beMessenger *)_messenger, "PLAY");
+                            _messenger->selectGroup("SOUND");
+                            _messenger->appendString("CURSOR_CANCEL");
+                            _messenger->dispatchSelected("PLAY");
                         }
                     } else if (trig & 0x400) {
                         if (work->_page != 1) {
@@ -839,9 +834,9 @@ void beNDMWPanelWaza::updateRam(beBaseInfoRam *ram)
                             ramState->_st3 = 0;
                             ramState->_st2 = 0;
                             ramState->_st1 = 0;
-                            beMessenger_SelectGroup((::beMessenger *)_messenger, "SOUND");
-                            beMessenger_AppendString((::beMessenger *)_messenger, "CURSOR_CANCEL");
-                            beMessenger_DispatchSelected((::beMessenger *)_messenger, "PLAY");
+                            _messenger->selectGroup("SOUND");
+                            _messenger->appendString("CURSOR_CANCEL");
+                            _messenger->dispatchSelected("PLAY");
                         }
                     } else if (trig & 0x200) {
                         if (work->_page != 2) {
@@ -856,9 +851,9 @@ void beNDMWPanelWaza::updateRam(beBaseInfoRam *ram)
                             ramState->_st3 = 0;
                             ramState->_st2 = 0;
                             ramState->_st1 = 0;
-                            beMessenger_SelectGroup((::beMessenger *)_messenger, "SOUND");
-                            beMessenger_AppendString((::beMessenger *)_messenger, "CURSOR_CANCEL");
-                            beMessenger_DispatchSelected((::beMessenger *)_messenger, "PLAY");
+                            _messenger->selectGroup("SOUND");
+                            _messenger->appendString("CURSOR_CANCEL");
+                            _messenger->dispatchSelected("PLAY");
                         }
                     }
                     if (st3(ramState) < 2) {
@@ -867,7 +862,7 @@ void beNDMWPanelWaza::updateRam(beBaseInfoRam *ram)
                 }
                 break;
             case 1:
-                if (beBaseInfoRam_IsTimerExpired((::beBaseInfoRam *)ramState, "FIRE")) {
+                if (((Gap::Bec::beBaseInfoRam *)ramState)->isTimerExpired("FIRE")) {
                     ramState->_st1 = 0;
                     ramState->_st3 = 0;
                     ramState->_st2 = 0;
@@ -910,9 +905,9 @@ void beNDMWPanelWaza::updateRam(beBaseInfoRam *ram)
             }
             break;
         case 2:
-            beMessenger_SelectGroup((::beMessenger *)_messenger, "SOUND");
-            beMessenger_AppendString((::beMessenger *)_messenger, "WINDOW_CLOSE");
-            beMessenger_DispatchSelected((::beMessenger *)_messenger, "PLAY");
+            _messenger->selectGroup("SOUND");
+            _messenger->appendString("WINDOW_CLOSE");
+            _messenger->dispatchSelected("PLAY");
             beNDMWPanelObject_Close(panel);
             if (work->_isCursorGenerate != 0) {
                 beNDMWPanelObject_SendModelCommand(panel, "i_wzslcursel", "SQ_CLOSE", (float *)0, 0);
@@ -938,10 +933,10 @@ int beNDMWPanelWaza::findEmergencyHealDisk(beNDMWPanelWazaInfoRam *ram) {
     if (((beNDMWPanelObjectItem *)work->_panelItem)->_isNoHealing != 0) {
         return 0;
     }
-    beMessenger_SelectGroup((::beMessenger *)_messenger, "GAMERAM");
-    beMessenger_AppendInt((::beMessenger *)_messenger, ram->_ramNo);
-    beMessenger_DispatchSelected((::beMessenger *)_messenger, "GETPLAYER");
-    int o = ((int)beMessenger_GetObject((::beMessenger *)_messenger, 0));
+    _messenger->selectGroup("GAMERAM");
+    _messenger->appendInt(ram->_ramNo);
+    _messenger->dispatchSelected("GETPLAYER");
+    int o = ((int)_messenger->getObject(0));
     igObjectList *arr = (igObjectList *)igProperty_GetRecordFolder((::igObject *)o, "DISKFOLDER")->_data;
     int best = -1;
     int idx = 0;
@@ -993,10 +988,10 @@ int beNDMWPanelWaza::findEmergencyHealWaza(beNDMWPanelWazaInfoRam *ram) {
     if (((beNDMWPanelObjectWaza *)work->_panelWaza)->_isNoHealing != 0) {
         return 0;
     }
-    beMessenger_SelectGroup((::beMessenger *)_messenger, "GAMERAM");
-    beMessenger_AppendInt((::beMessenger *)_messenger, ram->_ramNo);
-    beMessenger_DispatchSelected((::beMessenger *)_messenger, "GETPLAYER");
-    int o = ((int)beMessenger_GetObject((::beMessenger *)_messenger, 0));
+    _messenger->selectGroup("GAMERAM");
+    _messenger->appendInt(ram->_ramNo);
+    _messenger->dispatchSelected("GETPLAYER");
+    int o = ((int)_messenger->getObject(0));
     s1 = igProperty_GetRecord((::igObject *)o, "MP")->_data;
     s5 = (igObjectList *)igProperty_GetRecordFolder((::igObject *)o, "WAZALIST")->_data;
     s4 = s5->_count;
@@ -1066,7 +1061,7 @@ int beNDMWPanelWaza::onMessage(beBaseInfoRam *infoRam, beMessengerWork *message)
     beNDMWPanelWazaInfoWork *work;
     bool ok;
     void *obj;
-    kind = beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beNDMWPanelObject_GetMessageEnum(), (const char *)message->_message);
+    kind = _messenger->resolveEnumValue((igMetaEnum *)(beNDMWPanelObject_GetMessageEnum()), (const char *)message->_message);
     work = ram->_work.p;
     if (work == 0) {
         igMemoryPoolView *alloc = getMemoryPool();
@@ -1084,14 +1079,14 @@ int beNDMWPanelWaza::onMessage(beBaseInfoRam *infoRam, beMessengerWork *message)
     case 2:
     case 3:
         ok = true;
-        beMessenger_PushArgContext((::beMessenger *)_messenger);
-        beMessenger_SendNamed((::beMessenger *)_messenger, "SUBWND", 0, 0, "ISRUN");
-        if (beMessenger_GetBoolCount((::beMessenger *)_messenger) == 0) {
+        _messenger->pushArgContext();
+        _messenger->sendNamed("SUBWND", 0, 0, "ISRUN");
+        if (_messenger->getBoolCount() == 0) {
             ok = false;
-        } else if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == 0) {
+        } else if (_messenger->getBool(0) == 0) {
             ok = false;
         }
-        beMessenger_PopArgContext((::beMessenger *)_messenger);
+        _messenger->popArgContext();
         if (ok) {
             return 1;
         }
@@ -1103,7 +1098,7 @@ int beNDMWPanelWaza::onMessage(beBaseInfoRam *infoRam, beMessengerWork *message)
     case 0:
     case 1:
     case 2:
-        obj = beMessenger_GetObject((::beMessenger *)_messenger, 0);
+        obj = _messenger->getObject(0);
         switch (kind) {
         case 1:
             openPanel(ram, 0, (igObject *)obj);
@@ -1118,23 +1113,23 @@ int beNDMWPanelWaza::onMessage(beBaseInfoRam *infoRam, beMessengerWork *message)
         ((beNDMWPanelObjectWaza *)work->_panelWaza)->_isEmg = 0;
         ((beNDMWPanelObjectItem *)work->_panelItem)->_isEmg = 0;
         ((beNDMWPanelObjectStat *)work->_panelStat)->_isEmg = 0;
-        beMessenger_AppendBool((::beMessenger *)_messenger, 1);
+        _messenger->appendBool(1);
         return 1;
     case 3:
-        obj = beMessenger_GetObject((::beMessenger *)_messenger, 0);
+        obj = _messenger->getObject(0);
         if (findEmergencyHealDisk(ram) != 0) {
             openPanel(ram, 1, (igObject *)obj);
         } else if (findEmergencyHealWaza(ram) != 0) {
             openPanel(ram, 0, (igObject *)obj);
-        } else if (beBaseInfoRam_IsTimerExpired((::beBaseInfoRam *)ram, (const char *)"EMGHEAL")) {
-            beMessenger_PushArgContext((::beMessenger *)_messenger);
-            beMessenger_SelectGroup((::beMessenger *)_messenger, "SOUND");
-            beMessenger_AppendString((::beMessenger *)_messenger, (const char *)(int)"CURSOR_NG");
-            beMessenger_DispatchSelected((::beMessenger *)_messenger, "PLAY");
-            beMessenger_PopArgContext((::beMessenger *)_messenger);
-            beBaseInfoRam_StartTimer((::beBaseInfoRam *)ram, "EMGHEAL", 0x0FE502AA);
+        } else if (((Gap::Bec::beBaseInfoRam *)ram)->isTimerExpired((const char *)"EMGHEAL")) {
+            _messenger->pushArgContext();
+            _messenger->selectGroup("SOUND");
+            _messenger->appendString((const char *)(int)"CURSOR_NG");
+            _messenger->dispatchSelected("PLAY");
+            _messenger->popArgContext();
+            ((Gap::Bec::beBaseInfoRam *)ram)->startTimer("EMGHEAL", 0x0FE502AA);
         }
-        beMessenger_AppendBool((::beMessenger *)_messenger, 1);
+        _messenger->appendBool(1);
         return 1;
     case 5:
         if (ram->_isRun == 0) {
@@ -1147,40 +1142,40 @@ int beNDMWPanelWaza::onMessage(beBaseInfoRam *infoRam, beMessengerWork *message)
         work->_retIsFire = 0;
         return 1;
     case 10:
-        if (beMessenger_GetBoolCount((::beMessenger *)_messenger) == 0) {
-            beMessenger_AppendBool((::beMessenger *)_messenger, ram->_isRun);
-        } else if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == 0) {
-            beMessenger_SetBool((::beMessenger *)_messenger, 0, ram->_isRun);
+        if (_messenger->getBoolCount() == 0) {
+            _messenger->appendBool(ram->_isRun);
+        } else if (_messenger->getBool(0) == 0) {
+            _messenger->setBool(0, ram->_isRun);
         }
         return 1;
     case 4:
-        beMessenger_AppendBool((::beMessenger *)_messenger, ram->_isRun);
+        _messenger->appendBool(ram->_isRun);
         switch (work->_page) {
         case 0:
-            beMessenger_AppendBool((::beMessenger *)_messenger, 0);
-            beMessenger_AppendBool((::beMessenger *)_messenger, work->_retIsFire);
-            beMessenger_AppendString((::beMessenger *)_messenger, (const char *)work->_retWazaLabel);
+            _messenger->appendBool(0);
+            _messenger->appendBool(work->_retIsFire);
+            _messenger->appendString((const char *)work->_retWazaLabel);
             break;
         case 1:
-            beMessenger_AppendBool((::beMessenger *)_messenger, 1);
-            beMessenger_AppendBool((::beMessenger *)_messenger, work->_retIsFire);
+            _messenger->appendBool(1);
+            _messenger->appendBool(work->_retIsFire);
             break;
         case 2:
-            beMessenger_AppendBool((::beMessenger *)_messenger, 0);
-            beMessenger_AppendBool((::beMessenger *)_messenger, 0);
+            _messenger->appendBool(0);
+            _messenger->appendBool(0);
             break;
         }
         work->_retIsFire = 0;
         return 1;
     case 6:
-        if (beMessenger_GetInt((::beMessenger *)_messenger, 0) == 1) {
+        if (_messenger->getInt(0) == 1) {
             ((beNDMWPanelObjectItem *)work->_panelItem)->_isNoGateDisk = 1;
         } else {
             ((beNDMWPanelObjectItem *)work->_panelItem)->_isNoGateDisk = 0;
         }
         return 1;
     case 7:
-        if (beMessenger_GetInt((::beMessenger *)_messenger, 0) == 1) {
+        if (_messenger->getInt(0) == 1) {
             ((beNDMWPanelObjectItem *)work->_panelItem)->_isNoHealing = 1;
             ((beNDMWPanelObjectWaza *)work->_panelWaza)->_isNoHealing = 1;
         } else {
@@ -1189,14 +1184,14 @@ int beNDMWPanelWaza::onMessage(beBaseInfoRam *infoRam, beMessengerWork *message)
         }
         return 1;
     case 8:
-        if (beMessenger_GetInt((::beMessenger *)_messenger, 0) == 1) {
+        if (_messenger->getInt(0) == 1) {
             ((beNDMWPanelObjectWaza *)work->_panelWaza)->_isNoParaUp = 1;
         } else {
             ((beNDMWPanelObjectWaza *)work->_panelWaza)->_isNoParaUp = 0;
         }
         return 1;
     case 9:
-        if (beMessenger_GetInt((::beMessenger *)_messenger, 0) == 1) {
+        if (_messenger->getInt(0) == 1) {
             ((beNDMWPanelObjectItem *)work->_panelItem)->_isNoCureling = 1;
             ((beNDMWPanelObjectWaza *)work->_panelWaza)->_isNoCureling = 1;
         } else {
@@ -1230,5 +1225,3 @@ int beNDMWPanelObjectWaza_GetMeta(void)
 {
     return (int)g_beNDMWPanelObjectWaza_metaObject;
 }
-
-#pragma pop

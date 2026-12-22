@@ -45,7 +45,7 @@ CallbackArray *igAnimationTransitionPoint::arkRegisterInternal()
 
 void igAnimationTransitionPoint::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_transitionTime", "_transitionParams" };
     static igMetaField **enumStorage[] = { &k_transitionTime, &k_transitionParams };
     static int offsets[] = { 8, 16 };

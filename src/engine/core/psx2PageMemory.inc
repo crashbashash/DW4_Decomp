@@ -213,12 +213,12 @@ int SystemAllocatorBase_GetRangeStart(void) {
     return start;
 }
 
-int SystemAllocatorBase_GetPageSize(igPsx2CallStackTracer *self) {
-    return TRACER_PAGE_SIZE;
+int SystemAllocatorBase_GetPageSize(SystemAllocator *self) {
+    return SYSTEM_PAGE_SIZE;
 }
 
-int SystemAllocatorBase_GetBlockSize(igPsx2CallStackTracer *self) {
-    return TRACER_BLOCK_SIZE;
+int SystemAllocatorBase_GetBlockSize(SystemAllocator *self) {
+    return SYSTEM_BLOCK_SIZE;
 }
 
 int SystemAllocatorBase_GetRawRangeStart(void) {
@@ -256,7 +256,7 @@ void SystemAllocatorBase_GetStatistics(SystemAllocator *self, int *out) {
     out[5] = -1;
 }
 
-int FUN_003296d0(igPsx2CallStackTracer *self) {
+int FUN_003296d0(SystemAllocator *self) {
     return 0;
 }
 
@@ -568,7 +568,7 @@ void SystemAllocatorBase_PrintMemoryMap(SystemAllocator *self, char *title, char
     igReport_Printf("%s:\n\n", title == 0 ?"Memory Map" : title);
     igReport_Flush();
     self->GetStatistics(&stats);
-    igSmartPointer<igPointerList> list((igPointerList *)igPointerList_Create((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleNonTracked)));
+    igSmartPointer<igPointerList> list((igPointerList *)Gap::Core::igPointerList::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleNonTracked)));
     if (list->_count <= 1024) {
         ((Gap::Core::igDataList *)list.p)->setCapacity(1024, 4);
     }
@@ -717,7 +717,7 @@ void SystemAllocatorBase_CollectHeapRegions(SystemAllocator *self, int regions) 
 }
 
 void SystemAllocatorBase_CollectPoolRegions(int a0, int a1) {
-    igMemoryPool_CollectAllMemoryRegions(a1, a1);
+    Gap::Core::igMemoryPool::loadAllPoolMemoryMap((Gap::Core::igPointerList *)a1);
 }
 
 int SystemAllocatorBase_Sbrk(void) {

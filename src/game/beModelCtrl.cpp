@@ -1,75 +1,24 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igTDataList.h"
-#include "dw4/maths/igVec3f.h"
-#include "dw4/scenegraph/igTraversalView.h"
-#include "dw4/game/beModelCtrlDispatchView.h"
-#include "dw4/datapump/igRandomNumberDispatchView.h"
-#include "dw4/scenegraph/igTransformDispatchView.h"
-#include "dw4/scenegraph/igLodDispatchView.h"
-#include "dw4/game/beTime.h"
-#include "dw4/game/ndmw/listSet.h"
-#include "dw4/game/beMeterCtrlNode.h"
-#include "dw4/game/beModelCtrl.h"
-#include "dw4/game/beModelCtrlInfoWork.h"
-#include "dw4/core/StringPool.h"
 #include "dw4/core/igStringRef.h"
-#include "dw4/game/be.h"
-#include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/game/beBaseInfoManager.h"
-#include "dw4/game/beBaseInfoRam.h"
-#include "dw4/game/beLua.h"
-#include "dw4/game/beMessenger.h"
-#include "dw4/game/beModelCtrlACTION.h"
-#include "dw4/game/beModelCtrlAIMAP.h"
-#include "dw4/game/beModelCtrlCTRL.h"
-#include "dw4/game/beModelCtrlHITBOX.h"
-#include "dw4/game/beModelCtrlInfo.h"
-#include "dw4/game/beModelCtrlInfoAI.h"
-#include "dw4/game/beModelCtrlInfoHitBody.h"
-#include "dw4/game/beModelCtrlInfoRideOn.h"
-#include "dw4/game/beModelCtrlInfoRideOn2.h"
-#include "dw4/game/beModelCtrlInfoRideOn3.h"
-#include "dw4/game/beModelCtrlInfoRideOn4.h"
-#include "dw4/game/beModelCtrlJUMP.h"
-#include "dw4/game/beModelCtrlLABEL.h"
-#include "dw4/game/beModelCtrlLABELCTRL.h"
-#include "dw4/game/beModelCtrlLUACALL.h"
-#include "dw4/game/beModelCtrlMOVE.h"
-#include "dw4/game/beModelCtrlMOVEEX.h"
-#include "dw4/game/beModelCtrlMOVERL.h"
-#include "dw4/game/beModelCtrlMSGBOX.h"
-#include "dw4/game/beModelCtrlMUTEKI.h"
-#include "dw4/game/beModelCtrlMoveObject.h"
-#include "dw4/game/beModelCtrlNode2.h"
-#include "dw4/game/beModelCtrlPDMOVE.h"
-#include "dw4/game/beModelCtrlSCHitBox.h"
-#include "dw4/game/beModelCtrlSubCom.h"
-#include "dw4/game/beModelCtrlWCHECK.h"
-#include "dw4/game/ndmw/beNDMWMdlMapCursor.h"
-#include "dw4/game/beTargetObj.h"
-#include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
-#include "dw4/scenegraph/igLod.h"
-#include "dw4/maths/igMathConstants.h"
-#include "dw4/maths/igMatrix44f.h"
-#include "dw4/core/igResult.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
-#include "dw4/scenegraph/igTransformRecorder.h"
+#include "dw4/datapump/igRandomNumberDispatchView.h"
+#include "dw4/maths/igMathConstants.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
-#include "dw4/support/softfloat.h"
+#include "dw4/game/be.h"
+#include "dw4/game/beLua.h"
+#include "dw4/game/beMessenger.h"
+#include "dw4/game/beModelCtrl.h"
+#include "dw4/game/beBaseInfoDataList.h"
+#include "dw4/game/beTargetObj.h"
+#include "dw4/game/beTime.h"
+#include "dw4/support/emptyString.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-#include "dw4/support/emptyString.h"
-#include "dw4/support/list-services.h"
-#define SELECT_ALLOCATOR(var, arg) { int base_ = (int)((Gap::Core::igObject *)(arg))->getMemoryPool(); if (g_useOwnerAllocator != 0) var = base_; else var = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1); }
-#define RELEASE(q) { igObject *o_ = (igObject *)(q); if (o_) { o_->_refCount = o_->_refCount - 1; if ((o_->_refCount & 0x7fffff) == 0) igObject_Destroy(o_); } }
-#define RETAIN(q) { igObject *o_ = (igObject *)(q); if (o_) o_->_refCount = o_->_refCount + 1; }
-
 /* The messages a beModelCtrl answers, in the order of its message enum (beModelCtrl_GetMessageEnum). */
 enum beModelCtrlMessage {
     MSG_GENERATE,
@@ -106,315 +55,104 @@ enum beModelCtrlMessage {
     MSG_OFHITBULLETBOX,
     MSG_GETSEQNAMELIST,
 };
-/* beModelCtrlInfoRideOn2/3/4: slot 21 moves the ride-on model with a matrix.
- * ABI view only: never instantiated. */
-class beModelCtrlInfoRideOnDispatchView : public igObjectDispatchView {
-public:
-    virtual void Move(float *matrix);                                       /* slot 21 */
-};
-/* The matrix of a transform node held as a plain reference field. */
-static inline float *NodeMatrix(int node) { return ((igTransform *)node)->_m; }
-extern "C" igMetaObject *beModelCtrl_GetInfoMeta(beModelCtrl *self);
-extern "C" void beModelCtrl_OnWaitCheck(beModelCtrl *self, beBaseInfoRam *ram);
-extern "C" void beModelCtrl_OnUpdateRam(beModelCtrl *self, beBaseInfoRam *ram);
-extern "C" void beModelCtrl_OnAction1(beModelCtrl *self, beBaseInfoRam *ram);
-extern "C" void beModelCtrl_OnSequenceChange(beModelCtrl *self, beBaseInfoRam *ram);
-extern "C" void beModelCtrl_OnErase(beModelCtrl *self, beBaseInfoRam *ram);
-extern "C" void beModelCtrl_OnFreeze(beModelCtrl *self, beBaseInfoRam *ram);
-extern "C" void beModelCtrl_OnControlOff(beModelCtrl *self, beBaseInfoRam *ram);
-extern "C" void beModelCtrl_OnRemove(beModelCtrl *self, beBaseInfoRam *ram);
-extern "C" int beModelCtrl_OnPreMessage(beModelCtrl *self, beBaseInfoRam *ram, const char *message);
-extern "C" int beModelCtrl_AddInfo(beModelCtrl *self, beModelCtrlInfo *info);
-extern "C" void beModelCtrl_RegisterReceiver(beModelCtrl *self, beBaseInfoRam *ram);
-extern "C" igMetaObject *beModelCtrlInfoRideOn2_GetMeta(void);
 
-extern "C" void beModelCtrl_UpdateMuteki(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work);
-extern "C" void beModelCtrl_UpdateKeyCtrl(beModelCtrl *self, beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work);
-extern "C" igMetaObject *beModelCtrlInfoRideOn4_GetMeta(void);
-extern "C" igMetaObject *beModelCtrlInfoRideOn3_GetMeta(void);
-extern "C" igMetaObject *beModelCtrl_GetMeta(void);
-extern "C" int beMeterCtrlNode_Traverse(void *node, igCommonTraversal *traversal, void *data);
-extern "C" int beMeterCtrlNode_TraversalFunction(igCommonTraversal *traversal, void *node);
+/* The entries of a work's _moveObjectList: the three axes the model moves along, and its turn about y. */
+enum MoveObjectIndex { MOVE_X, MOVE_Y, MOVE_Z, MOVE_TURN };
+
+/* beModelCtrlMoveObject::_mode: how the speed changes, towards the positive side or the negative one. */
+enum MoveMode { SPEED_UP, SPEED_UP_BACK, SLOW_DOWN, SLOW_DOWN_BACK, PUSH, PUSH_BACK };
+
+/* What queryMove is asked. */
+enum MoveQuery { IS_MOVING, IS_TURNING, IS_MOVING_Y, IS_JUMPING, IS_FALLING, STOP_FALLING };
+
+/* beModelCtrlInfoWork::_ctrlSt0: what the pad does, set by a CTRL command. */
+enum ControlState { CTRL_NONE, CTRL_ON_WALK, CTRL_TO_WALK, CTRL_TO_WAIT, CTRL_IS_LIVE };
+
+/* _modelRamNo of the ride-ons that are no model but a floor. */
+enum FloorRideOn { FIRST_FLOOR = 100, SLIPPED_FLOOR = 104 };
+
 /* A component of a vector by index, read through the vector's address.
  * matching construct: only this inline read gives the generate handler retail's float registers (the degree
  * factor in $f2, x in $f3); .x/.y/.z, igVec3f::operator[] and the same cast written in place exchange the two.
  * operator[] written this way matches here too, but beWaterPlain_UpdateRam needs its (&x)[i] form. */
 static inline float Component(const igVec3f &v, int i) { return ((const float *)&v)[i]; }
 
-extern "C" char HIT[];
-extern "C" igAABoxList *beModelCtrlInfoHitBody_GetAABoxList(beModelCtrlInfoHitBody *body, beBaseInfoRam *ram, int matrix, long long time);
-extern "C" void beModelCtrl_Prepare(beModelCtrl *self);
-extern "C" char MODELCTRL_7[];
-extern "C" char HITPLAYERBULLET_2[];
-extern "C" char HITPLAYERTALK_2[];
-extern "C" char HITENEMYBULLET_2[];
-extern "C" void beModelCtrl_OnAddRam(beModelCtrl *self, beBaseInfoRam *ram);
-extern "C" char ONE_3[];
-extern "C" char AITIMER[];
-extern "C" char NEAR[];
-extern "C" char WPOS[];
-extern "C" char PLAYER_3[];
-extern "C" char SQ_WALK[];
-
-struct DataListInstall { static inline void go(beBaseInfoRam *ram, const igSmartPointer<igObject> &fresh) {
-    igObject *o = fresh.p;
-    igObject *old;
-    igObject::ref(o);
-    old = (igObject *)ram->_dataList;
-    igObject::release(old);
-    ram->_dataList = (int)o;
-}
-static inline void make(beBaseInfoRam *ram, int v) { igSmartPointer<igObject> fresh(beBaseInfoDataList_Create(v)); go(ram, fresh); }
-};
-extern "C" void beModelCtrl_UpdateMapAI(beModelCtrl *self, void *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlInfoDataAIM *aim);
-extern "C" char onWalk[];
-extern "C" char toWalk[];
-extern "C" char toWait[];
-extern "C" char isLive[];
-extern "C" char onFall[];
-extern "C" char noFall[];
-extern "C" unsigned char beModelCtrl_RunCtrl(beModelCtrl *self, beModelCtrlInfoWork *work, beModelCtrlCTRL *command);
-
-extern "C" void beModelCtrl_UpdateHomingAI(beModelCtrl *self, beModelCtrlInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlInfoDataAIH *homing);
-extern "C" char AIM[];
-extern "C" char AIH[];
-extern "C" char KIND_EBULLET_2[];
-extern "C" char ENEMY_4[];
-extern "C" void beModelCtrl_UpdateControl(beModelCtrl *self, beBaseInfoRam *ram);
-extern "C" char ACTION_2[];
-extern "C" unsigned char beModelCtrl_RunAction(beModelCtrl *self, beModelCtrlInfo *info, beBaseInfoRam *ram, beModelCtrlACTION *command);
-extern "C" char GETMATRIX_2[];
-extern "C" void beModelCtrlInfoRideOn_SetModel(beModelCtrlInfoRideOn *self, int modelName, int ramNo, int messenger);
-extern "C" unsigned char beModelCtrlInfoRideOn_IsModel(beModelCtrlInfoRideOn *self, int modelName, int ramNo);
-extern "C" void beModelCtrlInfoRideOn2_Move(beModelCtrlInfoRideOn2 *self);
-extern "C" void beModelCtrlInfoRideOn3_Move(beModelCtrlInfoRideOn3 *self, void *m);
-extern "C" void beModelCtrlInfoRideOn4_Move(beModelCtrlInfoRideOn4 *self, void *m);
-extern "C" char HITWALL[];
-extern "C" char HITWALLFULL[];
-extern "C" char HITLANDDELIVER[];
-extern "C" char WHit[];
-extern "C" char HITFLOORCHECK[];
-extern "C" char emptyString_2[];
-extern "C" char HITFLOORADJUST[];
-extern "C" char SQ_SLEP[];
-extern "C" char SQ_FALL[];
-extern "C" char FHit[];
-struct Slot { beModelCtrlInfoRideOn4 *p; void set(beModelCtrlInfoRideOn4 *n) { beModelCtrlInfoRideOn4 *o = p; igObject::release(o); p = n; } };
-/* Scope holder for the freshly built ride-on record. The constructor takes the allocation result,
- * so the protected range starts after the allocation call. */
-struct RideOnRef { beModelCtrlInfoRideOn4 *p; RideOnRef(beModelCtrlInfoRideOn4 *x) { p = x; } ~RideOnRef() { beModelCtrlInfoRideOn4 *o = p; igObject::release(o); } };
-extern "C" void beModelCtrl_CheckWallAndFloor(beModelCtrl *self, beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work);
-extern "C" unsigned char beModelCtrl_QueryMove(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work, unsigned int query);
-extern "C" void beModelCtrlMoveObject_Start(beModelCtrlMoveObject *self, int mode, float value, float frames, float endTime);
-extern "C" void beModelCtrlMoveObject_Stop(beModelCtrlMoveObject *self);
-extern "C" float beModelCtrlMoveObject_Step(beModelCtrlMoveObject *self, float frames);
-
-extern "C" char KEIKATIMER[];
-extern "C" void beModelCtrl_ApplyMoves(beModelCtrl *self, beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work);
-extern "C" char Stop[];
-extern "C" char Move[];
-extern "C" char Push[];
-extern "C" char Back[];
-extern "C" char Jump[];
-extern "C" char Fall[];
-extern "C" char JOINT[];
-extern "C" char GETTRCDATA[];
-
-struct MoveRef {
-    igObject *p;
-    MoveRef() { p = 0; }
-    ~MoveRef() { igObject *o = p; igObject::release(o); }
-};
-
-/* matching construct: the data-list holder (slot 152) must sit below the move-object holder (slot 156), so it is
- * a local of a static inline member (allocated after the caller's); al/p/old stay the caller's locals. Assigned
- * through igSmartPointer::operator= instead, beModelCtrl_RunMove's registers differ. */
-struct Locals {
-    static inline void CreateDataList(beBaseInfoRam *ram, int &al, igObject *&p, igObject *&old) {
-        SELECT_ALLOCATOR(al, ram);
-        {
-            igSmartPointer<igObject> sp98((igObject *)((void *)beBaseInfoDataList_Create(al)));
-            p = sp98.p;
-            if (p != 0) p->_refCount = p->_refCount + 1;
-            old = (igObject *)ram->_dataList;
-            igObject::release(old);
-            ram->_dataList = (int)p;
-        }
-    }
-};
-extern "C" unsigned char beModelCtrl_RunMove(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work, igObject *command);
-extern "C" unsigned char beModelCtrl_RunPdMove(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlPDMOVE *command);
-extern "C" unsigned char beModelCtrl_RunLabelCtrl(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlLABELCTRL *command);
-
-extern "C" char s_s_lua[];
-extern "C" char BHit_2[];
-extern "C" unsigned char beModelCtrl_RunLuaCall(beModelCtrl *self, beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlLUACALL *command);
-extern "C" char aim[];
-extern "C" char WPos[];
-extern "C" unsigned char beModelCtrl_RunAiMap(beModelCtrl *self, beModelCtrlInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlAIMAP *command);
-extern "C" unsigned char beModelCtrl_RunMsgBox(beModelCtrl *self, beModelCtrlInfo *info, beModelCtrlInfoWork *work, beModelCtrlMSGBOX *command);
-extern "C" unsigned char beModelCtrl_RunJump(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlJUMP *command);
-extern "C" unsigned char beModelCtrl_StartWaitCheck(beModelCtrl *self, beModelCtrlInfoWork *work, beModelCtrlWCHECK *command);
-extern "C" char TurnY[];
-extern "C" char Landing[];
-extern "C" char Action[];
-extern "C" char ISCOMEND[];
-extern "C" char Moving[];
-extern "C" char Rotation[];
-extern "C" void beModelCtrl_UpdateWaitCheck(beModelCtrl *self, beModelCtrlInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work);
-extern "C" char AllClear[];
-extern "C" char Set[];
-extern "C" unsigned char beModelCtrl_RunHitBox(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlHITBOX *command);
-extern "C" char OFFWALL[];
-extern "C" char ONWALL[];
-extern "C" char OFFFLOOR[];
-extern "C" char ONFLOOR[];
-struct MutekiNameOf { static int *Get(beModelCtrlMUTEKI *m) { if (m->_name != 0) { return (int *)m->_name; } return (int *)emptyString; } };
-extern "C" unsigned char beModelCtrl_RunMuteki(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlMUTEKI *command);
-
-extern "C" void beModelCtrl_UpdateDirection(beModelCtrl *self, beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work, int force);
-extern "C" char SQ_NONE[];
-extern "C" char SQ_ERAS_2[];
-extern "C" char REMOVE_2[];
-extern "C" char GETBONEMATRIX[];
-extern "C" void beModelCtrl_UpdateRam(beModelCtrl *self, beBaseInfoRam *ram);
-extern "C" int beModelCtrlInfoWork_FindSeqLabel(beModelCtrl *self, beModelCtrlInfoWork *work);
-extern "C" void beModelCtrl_UpdateBound(beModelCtrl *self, beModelCtrlNode2 *node, igAABox *box);
-/* The work's sub-command list (effects, sounds, hit boxes started by commands). */
-static inline beModelCtrlSubCom *SubCommands(beModelCtrlInfoWork *work) { return (beModelCtrlSubCom *)work->_subCommand; }
-extern "C" char SQ_WAIT_2[];
-extern "C" char NDSP_2[];
-extern "C" char SEQ[];
-extern "C" char TRC[];
-extern "C" char ONFREEZE[];
-extern "C" char OFFREEZE[];
-extern "C" char GETRECNO[];
-extern "C" char hit[];
-extern "C" char Hit[];
-extern "C" char SQ_ERAS2[];
-
-/* Owning stack references to the objects this handler creates before binding them: kind 0 the AI
- * info, 1 the hit-body info, 2..4 the ride-on infos of commands 25..27 and 5 their model node. */
-template <int kind> struct ObjRef {
-    igObject *p;
-    ObjRef(igObject *q) : p(q) {}
-    ~ObjRef() { igObject *x = p; igObject::release(x); }
-};
-
-/* Creates the ram's data list on first use.
- * matching construct: the handler's ride-on local doubles as the list's holder; a local of its own, or an
- * assignment through igSmartPointer::operator=, moves registers */
-struct DataList {
-    static inline void Ensure(beBaseInfoRam *ram, beModelCtrlInfoRideOn *&held) {
-        if (ram->_dataList == 0) {
-            int a = (int)((Gap::Core::igObject *)ram)->getMemoryPool();
-            a = g_useOwnerAllocator ? a : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-            igSmartPointer<igObject> r((igObject *)(beBaseInfoDataList_Create(a)));
-            held = (beModelCtrlInfoRideOn *)r.p;
-            RETAIN(held)
-            RELEASE(ram->_dataList)
-            ram->_dataList = (int)held;
-        }
-    }
-};
-extern "C" int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char *message);
-
-
-/* Pops the attribute pushed for a subtree and the traversal time, and passes the subtree's result on. */
-static inline int PopSubtree(igCommonTraversal *traversal, igAttrStackManager *attrs, int index, const int result) {
-    PopAttr(attrs, index);
-    ((igCommonTraversalDispatchView *)traversal)->popTime();
-    return result;
-}
+extern "C" int beMeterCtrlNode_TraversalFunction(igCommonTraversal *traversal, void *node);
 
 int beMeterCtrlNode_TraversalFunction(igCommonTraversal *traversal, void *node)
 {
-    return beMeterCtrlNode_Traverse(node, traversal, node);
+    Gap::Bec::beMeterCtrlNode *meter = (Gap::Bec::beMeterCtrlNode *)node;
+    return meter->traverse((Gap::Sg::igCommonTraversal *)traversal, meter);
+}
+
+namespace Gap {
+namespace Bec {
+
+/* Pops the attribute pushed for a subtree and the traversal time, and passes the subtree's result on. */
+static inline int popSubtree(igCommonTraversal *traversal, igAttrStackManager *attrs, igAttr *pushed, const int result)
+{
+    attrs->fastPopAttr(pushed);
+    traversal->popTime();
+    return result;
 }
 
 /* Meter nodes run their children once per entry of the time list, each time with the matrix
  * translated by the node's number offset; a plain node pushes the first time only. */
-int beMeterCtrlNode_Traverse(void *node, igCommonTraversal *traversal, void *data)
+int beMeterCtrlNode::traverse(igCommonTraversal *traversal, beMeterCtrlNode *data)
 {
-    beMeterCtrlNode *meter = (beMeterCtrlNode *)node;
     igTimeAttr *clock;
-    int depth;
-    igObjectList *times;
-    short *timeAttrIndex;
-    short *matrixAttrIndex;
+    igLongList *times;
     float modelView[16];
-    igTDataList<igAttr *> *stack;
     igAttrStack *matrices;
     long long time;
     igVec3f translation;
     int result;
     igAttrStackManager *attrs;
-    Gap::Attrs::igModelViewMatrixAttr *matrixAttr;
-    int attrId;
-    void *firstChild;
-    int index;
-    Gap::Sg::igTimeAttrPool *timePool;
-    Gap::Attrs::igTimeAttr *timeAttr;
-    igAttr *pushed;
+    igModelViewMatrixAttr *matrixAttr;
+    igNode *firstChild;
+    igTimeAttr *timeAttr;
     int count;
     int i;
-    short *timeUnitID;
-    short *matrixUnitID;
 
-    attrs = (igAttrStackManager *)traversal->_attrStack;
-    attrId = Gap::Attrs::igModelViewMatrixAttr::getClassMeta()->_id;
-    matrices = ((igAttrStack **)((igObjectList *)attrs->_attrStacks)->_data)[((int *)attrs->_attrStackIndexTable)[attrId]];
+    attrs = traversal->_attrStack.p;
+    matrices = attrs->getStacksArray()[attrs->getAttrHandle(igModelViewMatrixAttr::getClassMeta())];
     result = 0;
-    if (meter->_isMeter) {
-        times = (igObjectList *)meter->_timeList;
+    if (_isMeter) {
+        times = _timeList;
         if (times->_count != 0) {
-            time = ((long long *)times->_data)[0];
-            timePool = (Gap::Sg::igTimeAttrPool *)traversal->_timePool;
-            timeAttr = timePool->allocate();
-            timeAttr->_time = time;
-            ((igCommonTraversalDispatchView *)traversal)->pushTime(time);
-            timeAttrIndex = &timeAttr->_cachedAttrIndex;
-            timeUnitID = &timeAttr->_cachedUnitID;
-            index = *timeUnitID + ((int *)attrs->_attrStackIndexTable)[*timeAttrIndex];
-            stack = ((igTDataList<igAttr *> **)((igObjectList *)attrs->_attrStacks)->_data)[index];
-            pushed = (igAttr *)timeAttr;
-            stack->append(pushed);
-            igAttrStackManager_MarkStackChanged(attrs, (igAttrStack *)stack, index);
-            result = igTraversal_TraverseChildren((Gap::Sg::igTraversal *)traversal, (Gap::Sg::igNode *)node);
-            ((Gap::Sg::igAttrStackManager *)attrs)->fastPopAttr(*timeUnitID + ((int *)attrs->_attrStackIndexTable)[*timeAttrIndex]);
-            ((igCommonTraversalDispatchView *)traversal)->popTime();
+            time = times->get(0);
+            timeAttr = traversal->_timePool->allocate();
+            timeAttr->set(time);
+            traversal->pushTime(time);
+            attrs->fastPushAttr(timeAttr);
+            result = igTraverseGroup(traversal, this);
+            attrs->fastPopAttr(timeAttr);
+            traversal->popTime();
         }
     } else {
-        firstChild = ((void **)((igObjectList *)((beMeterCtrlNode *)data)->_childList)->_data)[0];
+        firstChild = data->_childList->get(0);
         igMatrix44f_MakeIdentity(modelView);
-        matrixAttr = ((Gap::Sg::igModelViewMatrixAttrPool *)traversal->_matrixPool)->allocate();
-        depth = matrices->_count - 1;
-        igMatrix44f_CopyMatrix(modelView, (const float *)((char *)((void **)matrices->_data)[depth] + 12));
-        igMatrix44f_GetTranslation((const float *)modelView, (float *)&translation);
-        clock = (igTimeAttr *)((Gap::Sg::igTimeAttrPool *)traversal->_timePool)->allocate();
-        count = ((igObjectList *)meter->_timeList)->_count;
+        matrixAttr = traversal->_matrixPool->allocate();
+        igMatrix44f_CopyMatrix(modelView, ((igModelViewMatrixAttr *)matrices->getTop())->_m.m);
+        igMatrix44f_GetTranslation(modelView, translation.vec);
+        clock = traversal->_timePool->allocate();
+        count = _timeList->getCount();
         for (i = 0; i < count; i++) {
-            time = ((long long *)((igObjectList *)meter->_timeList)->_data)[i];
+            time = _timeList->get(i);
             if (i != 0) {
                 /* matching construct: the offset through a named const reference; `translation +=` the
                  * field itself moves the x load of translation behind the offset's */
-                const igVec3f &offset = *(const igVec3f *)meter->_numberOffset;
+                const igVec3f &offset = _numberOffset;
                 translation += offset;
             }
             igMatrix44f_SetTranslation(modelView, translation.vec);
             matrixAttr->setMatrix((const igMatrix44f &)modelView);
-            clock->_time = time;
-            ((igCommonTraversalDispatchView *)traversal)->pushTime(time);
-            matrixAttrIndex = &((igAttr *)matrixAttr)->_cachedAttrIndex;
-            matrixUnitID = &((igAttr *)matrixAttr)->_cachedUnitID;
-            index = *matrixUnitID + ((int *)attrs->_attrStackIndexTable)[*matrixAttrIndex];
-            stack = ((igTDataList<igAttr *> **)((igObjectList *)attrs->_attrStacks)->_data)[index];
-            pushed = (igAttr *)matrixAttr;
-            stack->append(pushed);
-            igAttrStackManager_MarkStackChanged(attrs, (igAttrStack *)stack, index);
+            clock->set(time);
+            traversal->pushTime(time);
+            attrs->fastPushAttr(matrixAttr);
             /* the digit's own traversal result is dropped, so a prune or abort below a digit never stops the walk */
-            ((Gap::Sg::igTraversal *)traversal)->dispatch((Gap::Core::igObject *)firstChild);
-            result = PopSubtree(traversal, attrs, *matrixUnitID + ((int *)attrs->_attrStackIndexTable)[*matrixAttrIndex], result);
+            traversal->dispatch(firstChild);
+            result = popSubtree(traversal, attrs, matrixAttr, result);
             if (result == 1) {
                 result = 0;
                 break;
@@ -428,317 +166,229 @@ int beMeterCtrlNode_Traverse(void *node, igCommonTraversal *traversal, void *dat
     return 0;
 }
 
-void beMeterCtrlNode_RegisterTraversalFunction(void) {
-    igMetaObject *meta = (igMetaObject *)Gap::Bec::beMeterCtrlNode::getClassTypeSafe();
-    Gap::Sg::igTraversal::_setFunction(Gap::Sg::igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)beMeterCtrlNode_TraversalFunction);
+void beMeterCtrlNode::userRegister()
+{
+    igMetaObject *meta = getClassTypeSafe();
+    igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)beMeterCtrlNode_TraversalFunction);
 }
 
-void beModelCtrl_DrawDebugHitBox(beModelCtrl *self, igNode *node, igAABox *box, float *color)
+void beModelCtrl::drawDebugHitBox(igNode *node, igAABox *box, float *color)
 {
 }
 
-igAABoxList *beModelCtrlInfoHitBody_GetAABoxList(beModelCtrlInfoHitBody *body, beBaseInfoRam *ram, int matrix, long long time) {
-    if (body->_isFirst != 0) {
-        beModelCtrlInfoDataHit *hit = ((beModelCtrlInfoDataHit *)((Gap::Core::igObjectList *)(((beBaseInfo *)ram->_parentInfo)->_dataList))->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, HIT));
-        igAABoxList *boxes = (igAABoxList *)hit->_hitBulletAABoxList;
-        body->_orgAABoxList = (int)boxes;
-        body->_count = boxes->_count;
-        int n = body->_count;
-        int i;
-        for (i = 0; i < n; i++) {
-            igAABox *box = ((igAABox **)((igAABoxList *)body->_orgAABoxList)->_data)[i];
-            float center[3];
-            float below[3];
-            float above[3];
-            int j;
-            Gap::Math::igAABox::igAABoxGetCenter((Gap::Math::igVolume *)box, *(igVec3f *)center);
-            j = 0;
-            {
-                float *pCenter = center, *pBelow = below, *pAbove = above; Gap::Math::igAABox *pBox = (Gap::Math::igAABox *)box;
-                for (; j < 3; j++) {
-                    float d = *(float *)&pCenter[0] - pBox->_min[0];
-                    *pBelow = d < 0.0f ? -d : d;
-                    d = pBox->_max[0] - *pCenter;
-                    *pAbove = d < 0.0f ? -d : d;
-                    pBox = (Gap::Math::igAABox *)((float *)pBox + 1); pCenter++; pBelow++; pAbove++;
-                }
-            }
-            {
-                int k;
-                igDataList *list = (igDataList *)body->_AABoxMinList;
-                k = list->_count;
-                if (k < list->_capacity) list->_count = k + 1; else ((Gap::Core::igDataList *)list)->resizeAndSetCount(k + 1, 12);
-                igVec3f *extent = &((igVec3f *)list->_data)[k];
-                extent->vec[0] = below[0]; extent->vec[1] = below[1]; extent->vec[2] = below[2];
-            }
-            {
-                int k;
-                igDataList *list = (igDataList *)body->_AABoxMaxList;
-                k = list->_count;
-                if (k < list->_capacity) list->_count = k + 1; else ((Gap::Core::igDataList *)list)->resizeAndSetCount(k + 1, 12);
-                igVec3f *extent = &((igVec3f *)list->_data)[k];
-                extent->vec[0] = above[0]; extent->vec[1] = above[1]; extent->vec[2] = above[2];
-            }
-            {
-                int alloc = (int)((Gap::Core::igObject *)body)->getMemoryPool();
-                int a;
-                if (g_useOwnerAllocator != 0) a = alloc; else a = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-                igSmartPointer<igAABox> created((igAABox *)Gap::Math::igAABox::_instantiateFromPool((igMemoryPoolView *)a));
-                { igAABox *boxPtr = created.p; igAABoxList *boxList = (igAABoxList *)body->_AABoxList; ((Gap::Core::igObjectList *)boxList)->append((Gap::Core::igObject *)boxPtr); }
-            }
-        }
-        body->_isFirst = 0;
+/* igTDataList's append for a vector.
+ * matching construct: retail adds one to the count it has; the list's own append reads the count again */
+static inline void appendVector(igVec3fList *list, const igVec3f &vector)
+{
+    const int count = list->_count;
+    if (count < list->_capacity) {
+        list->_count = count + 1;
+    } else {
+        list->resizeAndSetCount(count + 1, sizeof(igVec3f));
     }
-    if (time != body->_calcTime) {
+    list->get(count) = vector;
+}
+
+/* The model's hit boxes at its place: the info's boxes, moved by the model's matrix but keeping their
+ * size. They are worked out once per `time`. */
+igAABoxList *beModelCtrlInfoHitBody::getAABoxList(beBaseInfoRam *ram, const igMatrix44f *matrix, long long time)
+{
+    if (_isFirst) {
+        igAABoxList *boxes = ((beModelCtrlInfoDataHit *)ram->_parentInfo->getData("HIT"))->_hitBulletAABoxList;
+        _orgAABoxList = boxes;
+        _count = boxes->_count;
+        int n = _count;
+        for (int i = 0; i < n; i++) {
+            igAABox *box = _orgAABoxList->get(i);
+            igVec3f center;
+            igVec3f below;
+            igVec3f above;
+            igAABox::igAABoxGetCenter(box, center);
+            for (int j = 0; j < 3; j++) {
+                float d = center[j] - box->_min[j];
+                below[j] = d < 0.0f ? -d : d;
+                d = box->_max[j] - center[j];
+                above[j] = d < 0.0f ? -d : d;
+            }
+            appendVector(_AABoxMinList, below);
+            appendVector(_AABoxMaxList, above);
+            igSmartPointer<igAABox> placed(igAABox::_instantiateFromPool(userPool(this)));
+            _AABoxList->append(placed);
+        }
+        _isFirst = false;
+    }
+    if (time != _calcTime) {
         int n;
         int i;
-        body->_calcTime = time;
-        n = body->_count;
+        _calcTime = time;
+        n = _count;
         for (i = 0; i < n; i++) {
-            Gap::Math::igAABox *src = ((Gap::Math::igAABox **)((igAABoxList *)body->_orgAABoxList)->_data)[i];
-            Gap::Math::igAABox *dst = ((Gap::Math::igAABox **)((igAABoxList *)body->_AABoxList)->_data)[i];
+            igAABox *src = _orgAABoxList->get(i);
+            igAABox *dst = _AABoxList->get(i);
             igVec3f center;
             igVec3f below;
             igVec3f above;
             int k;
-            for (k = 0; k < 3; k++) { dst->_min[k] = src->_min[k]; dst->_max[k] = src->_max[k]; }
-            Gap::Math::igAABox::igAABoxTransform(dst, *(const igMatrix44f *)matrix);
+            for (k = 0; k < 3; k++) {
+                dst->_min[k] = src->_min[k];
+                dst->_max[k] = src->_max[k];
+            }
+            igAABox::igAABoxTransform(dst, *matrix);
             center.combine(0.5f, dst->_min, 0.5f, dst->_max);
-            below = ((igVec3f *)((igDataList *)body->_AABoxMinList)->_data)[i];
-            above = ((igVec3f *)((igDataList *)body->_AABoxMaxList)->_data)[i];
-            for (k = 0; k < 3; k++) { dst->_min[k] = center[k] - below[k]; dst->_max[k] = center[k] + above[k]; }
+            below = _AABoxMinList->get(i);
+            above = _AABoxMaxList->get(i);
+            for (k = 0; k < 3; k++) {
+                dst->_min[k] = center[k] - below[k];
+                dst->_max[k] = center[k] + above[k];
+            }
         }
     }
-    return (igAABoxList *)body->_AABoxList;
+    return _AABoxList;
 }
 
-void beModelCtrl_Prepare(beModelCtrl *self) {
-    if (self->_luaManager == 0) {
-        self->_luaManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject);
-    }
-    if (self->_targetObj == 0) {
-        self->_targetObj = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beTargetObj::getClassMeta());
-    }
-}
-
-/* Slot 30 default: first word of the beModelCtrlInfo MetaObject record. */
-igMetaObject *beModelCtrl_GetInfoMeta(beModelCtrl *self)
+void beModelCtrl::prepare()
 {
-    return Gap::Bec::beModelCtrlInfo::getClassMeta();
-}
-
-int beModelCtrl_AddInfo(beModelCtrl *self, beModelCtrlInfo *info) {
-    igMetaObject *infoMeta;
-
-    infoMeta = ((beModelCtrlDispatchView *)self)->GetInfoMeta();
-    if ((infoMeta == ((igObjectDispatchView *)info)->GetMeta()) && (((beModelCtrlDispatchView *)self)->IsKind((const char *)info->_kindString) == 1)) {
-        beBaseInfoManager_AddInfo((beBaseInfoManager *)self, (beBaseInfo *)info);
-        return 1;
+    if (_luaManager == 0) {
+        _luaManager = (beLua *)_insight->getManagerByType(g_beLua_metaObject);
     }
-    return 0;
+    if (_targetObj == 0) {
+        _targetObj = (beTargetObj *)_insight->getManagerByType(beTargetObj::getClassMeta());
+    }
 }
 
-void beModelCtrl_OnAddRam(beModelCtrl *self, beBaseInfoRam *ram) {
+igMetaObject *beModelCtrl::getInfoMeta()
+{
+    return beModelCtrlInfo::getClassMeta();
+}
+
+/* Takes the infos of its own class and kind. */
+bool beModelCtrl::appendInfo(igInfo *info)
+{
+    igMetaObject *infoMeta = getInfoMeta();
+    if (infoMeta == info->getMeta() && isKind(((beModelCtrlInfo *)info)->_kindString) == true) {
+        beBaseInfoManager::appendInfo(info);
+        return true;
+    }
+    return false;
+}
+
+/* Registers the row for the messages its hit data asks for. */
+void beModelCtrl::onAddRam(beBaseInfoRam *ram)
+{
     beBaseInfo *info;
     beModelCtrlInfoDataHit *hit;
 
-    info = (beBaseInfo *)ram->_parentInfo;
-    beMessenger_RegisterReceiverFromInfo((beMessenger *)self->_messenger, ram, MODELCTRL_7);
-    hit = (beModelCtrlInfoDataHit *)((Gap::Core::igObjectList *)info->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, HIT);
+    info = ram->_parentInfo;
+    _messenger->registerReceiverFromInfo(ram, "MODELCTRL");
+    hit = (beModelCtrlInfoDataHit *)info->getData("HIT");
     if (hit != 0) {
-        if (hit->_isHitPlayerBullet != 0) {
-            beMessenger_RegisterReceiverFromInfo((beMessenger *)self->_messenger, ram, HITPLAYERBULLET_2);
+        if (hit->_isHitPlayerBullet) {
+            _messenger->registerReceiverFromInfo(ram, "HITPLAYERBULLET");
         }
-        if (hit->_isHitPlayerTalk != 0) {
-            beMessenger_RegisterReceiverFromInfo((beMessenger *)self->_messenger, ram, HITPLAYERTALK_2);
+        if (hit->_isHitPlayerTalk) {
+            _messenger->registerReceiverFromInfo(ram, "HITPLAYERTALK");
         }
-        if (hit->_isHitEnemyBullet != 0) {
-            beMessenger_RegisterReceiverFromInfo((beMessenger *)self->_messenger, ram, HITENEMYBULLET_2);
+        if (hit->_isHitEnemyBullet) {
+            _messenger->registerReceiverFromInfo(ram, "HITENEMYBULLET");
         }
     }
-    ((beModelCtrlDispatchView *)self)->RegisterReceiver(ram);
+    registerReceiver(ram);
 }
 
-void beModelCtrl_RegisterReceiver(beModelCtrl *self, beBaseInfoRam *ram)
+void beModelCtrl::registerReceiver(beBaseInfoRam *ram)
 {
 }
 
-void beModelCtrl_UpdateMapAI(beModelCtrl *self, void *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlInfoDataAIM *aim) {
-    float pos[3];
+/* Steers by the AI map the script chose: when the AI timer has run out, picks an entry of the zone the
+ * target's distance falls in, by a roll of 16, and turns towards it; the entry's sequence becomes the
+ * key input. */
+void beModelCtrl::updateMapAI(void *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlInfoDataAIM *aim)
+{
+    igVec3f pos;
     beModelCtrlInfoRamData *ramData;
     beModelCtrlAIData *zone;
     beModelCtrlInfoAI *ai;
     beModelCtrlAIMap *map;
     beModelCtrlAIDataList *zoneList;
-    int pool;
     int roll;
     int i;
     int count;
-    beModelCtrlAIData **zones;
-    char *text;
-    char *zoneName;
-    char *token;
-    char *old;
-    float value;
-    if (ram->_dataList == 0) {
-        pool = (int)((Gap::Core::igObject *)ram)->getMemoryPool();
-        pool = (g_useOwnerAllocator != 0) ? pool : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        DataListInstall::make(ram, pool);
-    }
-    ramData = ((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3));
-    ai = (beModelCtrlInfoAI *)work->_aI;
+    float distance;
+    ramData = (beModelCtrlInfoRamData *)ram->getData("ONE");
+    ai = work->_aI;
     igStringRef seqName;
-    if (beBaseInfoRam_IsTimerExpired(ram, AITIMER)) {
-        map = ((beModelCtrlAIMap **)((beModelCtrlAIMapList *)aim->_aIMapList)->_data)[ai->_mapNo];
-        if ((char *)map->_targetType == 0) {
-            if (g_stringPool == 0) {
-                pool = (int)StringPool_Allocate(16);
-                if (pool != 0) {
-                    pool = (int)StringPool_Construct((StringPool *)pool);
-                }
-                g_stringPool = (StringPool *)pool;
-            }
-            token = StringPool_Intern(g_stringPool, NEAR);
-            old = (char *)map->_targetType;
-            if (old != 0) {
-                int *header = (int *)old - 2;
-                int refs = ((int *)old)[-1] - 1;
-                ((int *)old)[-1] = refs;
-                if (refs == 0) {
-                    StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-                }
-            }
-            map->_targetType = (int)token;
+    if (ram->isTimerExpired("AITIMER")) {
+        map = aim->_aIMapList->get(ai->_mapNo);
+        if (map->_targetType == 0) {
+            map->setTargetType("NEAR");
         }
-        if (strcmp((char *)map->_targetType, WPOS) == 0) {
-            beModelCtrlInfoAI *ai2 = (beModelCtrlInfoAI *)work->_aI;
-            pos[0] = ai2->_worldPos[0];
-            pos[1] = ai2->_worldPos[1];
-            pos[2] = ai2->_worldPos[2];
-            if (beTargetObj_SetTarget(NodeMatrix(ramData->_node), pos) == 0) {
+        if (strcmp(map->_targetType, "WPOS") == 0) {
+            pos = work->_aI->_worldPos;
+            if (beTargetObj::setTarget(ramData->_node->_m.m, pos.vec) == 0) {
                 return;
             }
         } else {
-            if (beTargetObj_SelectTarget(NodeMatrix(ramData->_node), PLAYER_3, (char *)map->_targetType) == 0) {
+            if (beTargetObj::selectTarget(ramData->_node->_m.m, "PLAYER", map->_targetType) == 0) {
                 return;
             }
         }
-        value = beTargetObj_GetTargetDistanceSq();
+        distance = beTargetObj::getTargetDistanceSq();
         work->_directionLimiter[1] = map->_rotLimiter;
-        if (!(map->_x1Square <= value)) {
-            zoneList = (beModelCtrlAIDataList *)map->_zoneA;
-        } else if (!(map->_x2Square <= value)) {
-            zoneList = (beModelCtrlAIDataList *)map->_zoneB;
-        } else if (!(map->_x3Square <= value)) {
-            zoneList = (beModelCtrlAIDataList *)map->_zoneC;
+        if (!(map->_x1Square <= distance)) {
+            zoneList = map->_zoneA;
+        } else if (!(map->_x2Square <= distance)) {
+            zoneList = map->_zoneB;
+        } else if (!(map->_x3Square <= distance)) {
+            zoneList = map->_zoneC;
         } else {
-            zoneList = (beModelCtrlAIDataList *)map->_zoneD;
+            zoneList = map->_zoneD;
         }
-        roll = ((igRandomNumberDispatchView *)((beSystem *)self->_system)->_random)->genrand() & 0xf;
+        roll = _system->_random->getNumber() & 0xf;
         count = zoneList->_count;
-        i = 0;
-        if (i < count) {
-            zones = (beModelCtrlAIData **)zoneList->_data;
-            do {
-                zone = *zones;
-                if (roll < zone->_limit) break;
-                zones = zones + 1;
-            } while (++i < count);
+        for (i = 0; i < count; i++) {
+            zone = zoneList->get(i);
+            if (roll < zone->_limit) break;
         }
         /* the original leaves zone unset for an empty zone list */
-        work->_targetDirection[1] = beTargetObj_GetTargetBearing(zone->_dirRadian);
-        zoneName = (char *)zone->_name;
-        if (zoneName != 0) {
-            text = zoneName;
-        } else {
-            text = (char *)emptyString;
-        }
-        seqName = text;
-        beBaseInfoRam_StartTimer(ram, AITIMER, FramesToTime(zone->_time));
+        work->_targetDirection[1] = beTargetObj::getTargetBearing(zone->_dirRadian);
+        seqName = zone->getName();
+        ram->startTimer("AITIMER", FramesToTime(zone->_time));
     } else {
-        text = (char *)ai->_seqName;
-        seqName = text;
+        seqName = (const char *)ai->_seqName;
     }
-    work->_keyInput = strcmp(seqName.p, SQ_WALK) == 0;
-    text = seqName.p;
-    if (g_stringPool == 0) {
-        pool = (int)StringPool_Allocate(16);
-        if (pool != 0) {
-            pool = (int)StringPool_Construct((StringPool *)pool);
-        }
-        g_stringPool = (StringPool *)pool;
-    }
-    token = StringPool_Intern(g_stringPool, text);
-    old = (char *)work->_keyEventName;
-    if (old != 0) {
-        int *header = (int *)old - 2;
-        int refs = ((int *)old)[-1] - 1;
-        ((int *)old)[-1] = refs;
-        if (refs == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-        }
-    }
-    work->_keyEventName = (int)token;
-    text = seqName.p;
-    if (g_stringPool == 0) {
-        pool = (int)StringPool_Allocate(16);
-        if (pool != 0) {
-            pool = (int)StringPool_Construct((StringPool *)pool);
-        }
-        g_stringPool = (StringPool *)pool;
-    }
-    token = StringPool_Intern(g_stringPool, text);
-    old = (char *)ai->_seqName;
-    if (old != 0) {
-        int *header = (int *)old - 2;
-        int refs = ((int *)old)[-1] - 1;
-        ((int *)old)[-1] = refs;
-        if (refs == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-        }
-    }
-    ai->_seqName = (int)token;
+    work->_keyInput = strcmp(seqName, "SQ_WALK") == 0;
+    work->setKeyEventName(seqName);
+    ai->setSeqName(seqName);
 }
-
-/* The length of `frames` 60 Hz frames in the insight clock's nanoseconds. */
 
 /* Turns the model towards the target while its homing timers run: pitch from the height difference
  * and the distance, yaw from the horizontal offset. */
-void beModelCtrl_UpdateHomingAI(beModelCtrl *self, beModelCtrlInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlInfoDataAIH *homing) {
+void beModelCtrl::updateHomingAI(beModelCtrlInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlInfoDataAIH *homing)
+{
     beModelCtrlInfoRamData *ramData;
-    igVec3f *origin;
-    int allocator;
     unsigned char turnX;
-    igVec3f *target;
     unsigned char turnY;
     beModelCtrlInfoAI *ai;
     float distanceSq;
-    float originX, originY, originZ;
-    float targetX, targetY, targetZ;
-    if (ram->_dataList == 0) {
-        allocator = (int)((Gap::Core::igObject *)ram)->getMemoryPool();
-        allocator = (g_useOwnerAllocator != 0) ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        DataListInstall::make(ram, allocator);
-    }
-    ramData = ((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3));
-    ai = (beModelCtrlInfoAI *)work->_aI;
+    ramData = (beModelCtrlInfoRamData *)ram->getData("ONE");
+    ai = work->_aI;
     turnX = 1;
     turnY = 0;
     switch (ai->_hStatus) {
     case 0:
-        beBaseInfoRam_StartTimer(ram, AITIMER, FramesToTime(homing->_firstFrame));
+        ram->startTimer("AITIMER", FramesToTime(homing->_firstFrame));
         ai->_hStatus = 1;
     case 1:
-        if (beBaseInfoRam_IsTimerExpired(ram, AITIMER) != 0) {
+        if (ram->isTimerExpired("AITIMER") != false) {
             turnY = 1;
             ai->_hStatus = 2;
         }
         break;
     case 2:
-        beBaseInfoRam_StartTimer(ram, AITIMER, FramesToTime(homing->_secondFrame));
+        ram->startTimer("AITIMER", FramesToTime(homing->_secondFrame));
         ai->_hStatus = 3;
     case 3:
-        if (beBaseInfoRam_IsTimerExpired(ram, AITIMER) != 0) {
+        if (ram->isTimerExpired("AITIMER") != false) {
             turnY = 1;
             ai->_hStatus = 2;
         }
@@ -749,30 +399,26 @@ void beModelCtrl_UpdateHomingAI(beModelCtrl *self, beModelCtrlInfo *info, beBase
     }
     if ((turnX && homing->_isXHoming) || (turnY && homing->_isYHoming)) {
         if (turnY) {
-            ai->_hCount = ai->_hCount + 1;
+            ai->_hCount++;
             if (homing->_limitCount <= ai->_hCount) {
                 ai->_hStatus = 4;
             }
         }
-        if (strcmp((char *)info->_kindString, KIND_EBULLET_2) == 0) {
-            if (beTargetObj_SelectTarget(NodeMatrix(ramData->_node), PLAYER_3, NEAR) == 0) {
+        if (strcmp(info->_kindString, "KIND_EBULLET") == 0) {
+            if (beTargetObj::selectTarget(ramData->_node->_m.m, "PLAYER", "NEAR") == 0) {
                 return;
             }
         } else {
-            if (beTargetObj_SelectTarget(NodeMatrix(ramData->_node), ENEMY_4, NEAR) == 0) {
+            if (beTargetObj::selectTarget(ramData->_node->_m.m, "ENEMY", "NEAR") == 0) {
                 return;
             }
         }
-        distanceSq = beTargetObj_GetTargetDistanceSq();
+        distanceSq = beTargetObj::getTargetDistanceSq();
         if (distanceSq <= homing->_areaSquare) {
-            origin = beTargetObj_GetOrigin();
-            originX = origin->vec[0];
-            originY = origin->vec[1];
-            originZ = origin->vec[2];
-            target = beTargetObj_GetTargetPosition();
-            targetX = target->vec[0];
-            targetY = target->vec[1];
-            targetZ = target->vec[2];
+            const igVec3f *o = beTargetObj::getOrigin();
+            float originX = o->vec[0], originY = o->vec[1], originZ = o->vec[2];
+            const igVec3f *t = beTargetObj::getTargetPosition();
+            float targetX = t->vec[0], targetY = t->vec[1], targetZ = t->vec[2];
             if (turnX && homing->_isXHoming) {
                 work->_directionLimiter[0] = homing->_limitRotX;
                 work->_targetDirection[0] = -atan2f(targetY + work->_aIHOffsetY - originY, sqrtf(distanceSq));
@@ -781,229 +427,161 @@ void beModelCtrl_UpdateHomingAI(beModelCtrl *self, beModelCtrlInfo *info, beBase
                 work->_directionLimiter[1] = homing->_limitRotY;
                 work->_targetDirection[1] = atan2f(targetX - originX, targetZ - originZ);
             }
-            beModelCtrl_UpdateDirection(self, (beBaseInfo *)info, ram, work, 0);
+            updateDirection(info, ram, work, 0);
             work->_targetDirection[1] = work->_direction[1];
         }
     }
 }
 
-unsigned char beModelCtrl_RunCtrl(beModelCtrl *self, beModelCtrlInfoWork *work, beModelCtrlCTRL *command) {
-    char *name;
-    if (command->_name != 0) name = (char *)command->_name;
-    else name = (char *)emptyString;
-    if (strcmp(name, onWalk) == 0) {
-        work->_ctrlSt0 = 1;
+/* CTRL command: what the pad does from here on, and whether the model falls. */
+bool beModelCtrl::runCtrl(beModelCtrlInfoWork *work, beModelCtrlCTRL *command)
+{
+    const char *name = command->getName();
+    if (strcmp(name, "onWalk") == 0) {
+        work->_ctrlSt0 = CTRL_ON_WALK;
         work->_ctrlSt1 = 0;
-    } else if (strcmp(name, toWalk) == 0) {
-        work->_ctrlSt0 = 2;
+    } else if (strcmp(name, "toWalk") == 0) {
+        work->_ctrlSt0 = CTRL_TO_WALK;
         work->_ctrlSt1 = 0;
-    } else if (strcmp(name, toWait) == 0) {
-        work->_ctrlSt0 = 3;
+    } else if (strcmp(name, "toWait") == 0) {
+        work->_ctrlSt0 = CTRL_TO_WAIT;
         work->_ctrlSt1 = 0;
-    } else if (strcmp(name, isLive) == 0) {
-        work->_ctrlSt0 = 4;
+    } else if (strcmp(name, "isLive") == 0) {
+        work->_ctrlSt0 = CTRL_IS_LIVE;
         work->_ctrlSt1 = 0;
-    } else if (strcmp(name, onFall) == 0) {
-        work->_isFallCheck = 1;
-    } else if (strcmp(name, noFall) == 0) {
-        work->_isFallCheck = 0;
+    } else if (strcmp(name, "onFall") == 0) {
+        work->_isFallCheck = true;
+    } else if (strcmp(name, "noFall") == 0) {
+        work->_isFallCheck = false;
     }
-    return 1;
+    return true;
 }
 
-/* Owning stack reference to the freshly created data list; released on scope exit (reference count
- * in the low 23 bits of _refCount). */
-
-void beModelCtrl_UpdateControl(beModelCtrl *self, beBaseInfoRam *ram) {
+/* The AI of the model's kind stands in for the pad: map AI when the info has one, homing AI otherwise. */
+void beModelCtrl::updateControl(beBaseInfoRam *ram)
+{
     beBaseInfo *info;
-    int work;
+    beModelCtrlInfoWork *work;
     beBaseInfoData *property;
-    int allocator;
-    igObject *list;
-    igObject *old;
-    info = (beBaseInfo *)ram->_parentInfo;
-    if (ram->_dataList == 0) {
-        allocator = (int)((Gap::Core::igObject *)ram)->getMemoryPool();
-        allocator = (g_useOwnerAllocator != 0) ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        igSmartPointer<igObject> ref(beBaseInfoDataList_Create(allocator));
-        list = ref.p;
-        igObject::ref(list);
-        old = (igObject *)ram->_dataList;
-        igObject::release(old);
-        ram->_dataList = (int)list;
-    }
-    work = ((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3))->_work;
-    property = (beBaseInfoData *)((Gap::Core::igObjectList *)info->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, AIM);
+    info = ram->_parentInfo;
+    work = ((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work;
+    property = info->getData("AIM");
     if (property != 0) {
-        if (((igObjectList *)((beModelCtrlInfoDataAIM *)property)->_aIMapList)->_count != 0) {
-            beModelCtrl_UpdateMapAI(self, info, ram, (beModelCtrlInfoWork *)work, (beModelCtrlInfoDataAIM *)property);
+        if (((beModelCtrlInfoDataAIM *)property)->_aIMapList->_count != 0) {
+            updateMapAI(info, ram, work, (beModelCtrlInfoDataAIM *)property);
         }
     } else {
-        property = (beBaseInfoData *)((Gap::Core::igObjectList *)info->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, AIH);
+        property = info->getData("AIH");
         if (property != 0) {
-            beModelCtrl_UpdateHomingAI(self, (beModelCtrlInfo *)info, ram, (beModelCtrlInfoWork *)work, (beModelCtrlInfoDataAIH *)property);
+            updateHomingAI((beModelCtrlInfo *)info, ram, work, (beModelCtrlInfoDataAIH *)property);
         }
     }
 }
 
-struct KeyEventName { static inline void rel(char *p) {
-    if (p != 0) {
-        int *h = (int *)(p - 8);
-        int r = *(int *)(p - 4) - 1;
-        *(int *)(p - 4) = r;
-        if (r == 0) StringChunk_ReleaseHeader((StringChunk *)*h, (StringTokenHeader *)h);
-    }
-} };
-void beModelCtrl_UpdateKeyCtrl(beModelCtrl *self, beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work)
+/* Reads the control and answers it: walking speeds up or slows down along z, or the model changes to its
+ * walk or wait sequence. */
+void beModelCtrl::updateKeyCtrl(beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work)
 {
-    if (work->_isOnCtrl != 0) ((beModelCtrlDispatchView *)self)->UpdateControl(ram);
-    if (strcmp((const char *)work->_keyEventName, SQ_NONE) == 0) {
+    if (work->_isOnCtrl) updateControl(ram);
+    if (strcmp(work->_keyEventName, "SQ_NONE") == 0) {
         switch (work->_ctrlSt0) {
-        case 1: {
-            int mode = work->_ctrlSt1;
-            int move = ((int *)((beModelCtrlMoveObjectList *)work->_moveObjectList)->_data)[2];
-            switch (mode) {
+        case CTRL_ON_WALK: {
+            int state = work->_ctrlSt1;
+            beModelCtrlMoveObject *move = work->_moveObjectList->get(MOVE_Z);
+            switch (state) {
             case 0:
                 if (work->_keyInput != 0) {
-                    beModelCtrlMoveObject_Start((beModelCtrlMoveObject *)move, 0, ((float *)((igFloatList *)work->_pdMoveDataList)->_data)[2], ((float *)((igFloatList *)work->_pdMoveDataList)->_data)[3], 0.0f);
+                    move->start(SPEED_UP, work->_pdMoveDataList->get(2), work->_pdMoveDataList->get(3), 0.0f);
                     work->_ctrlSt1 = 1;
                 } else {
-                    beModelCtrlMoveObject_Start((beModelCtrlMoveObject *)move, 2, ((float *)((igFloatList *)work->_pdMoveDataList)->_data)[0], ((float *)((igFloatList *)work->_pdMoveDataList)->_data)[1], 0.0f);
+                    move->start(SLOW_DOWN, work->_pdMoveDataList->get(0), work->_pdMoveDataList->get(1), 0.0f);
                     work->_ctrlSt1 = 2;
                 }
                 break;
             case 1:
                 if (work->_keyInput == 0) {
-                    beModelCtrlMoveObject_Start((beModelCtrlMoveObject *)move, 2, ((float *)((igFloatList *)work->_pdMoveDataList)->_data)[0], ((float *)((igFloatList *)work->_pdMoveDataList)->_data)[1], 0.0f);
+                    move->start(SLOW_DOWN, work->_pdMoveDataList->get(0), work->_pdMoveDataList->get(1), 0.0f);
                     work->_ctrlSt1 = 2;
                 }
                 break;
             case 2:
                 if (work->_keyInput == 1) {
-                    beModelCtrlMoveObject_Start((beModelCtrlMoveObject *)move, 0, ((float *)((igFloatList *)work->_pdMoveDataList)->_data)[2], ((float *)((igFloatList *)work->_pdMoveDataList)->_data)[3], 0.0f);
+                    move->start(SPEED_UP, work->_pdMoveDataList->get(2), work->_pdMoveDataList->get(3), 0.0f);
                     work->_ctrlSt1 = 1;
                 }
                 break;
             }
             break;
         }
-        case 2:
+        case CTRL_TO_WALK:
             if (work->_keyInput == 1) {
-                char *token;
-                if (g_stringPool == 0) {
-                    StringPool *pool = (StringPool *)StringPool_Allocate(16);
-                    if (pool != 0) pool = StringPool_Construct(pool);
-                    g_stringPool = pool;
-                }
-                token = StringPool_Intern(g_stringPool, SQ_WALK);
-                KeyEventName::rel((char *)work->_keyEventName);
-                work->_keyEventName = (int)token;
+                work->setKeyEventName("SQ_WALK");
             }
             break;
-        case 3:
+        case CTRL_TO_WAIT:
             if (work->_keyInput == 0) {
-                char *token;
-                if (g_stringPool == 0) {
-                    StringPool *pool = (StringPool *)StringPool_Allocate(16);
-                    if (pool != 0) pool = StringPool_Construct(pool);
-                    g_stringPool = pool;
-                }
-                token = StringPool_Intern(g_stringPool, SQ_WAIT_2);
-                KeyEventName::rel((char *)work->_keyEventName);
-                work->_keyEventName = (int)token;
+                work->setKeyEventName("SQ_WAIT");
             }
             break;
         }
     }
-    if (strcmp((const char *)work->_keyEventName, (const char *)SQ_NONE) != 0 && strcmp((const char *)work->_keyEventName, (const char *)work->_seqCodeName) != 0) {
-        ((beModelCtrlDispatchView *)self)->OnMessageText(ram, (const char *)work->_keyEventName);
+    if (strcmp(work->_keyEventName, "SQ_NONE") != 0 && strcmp(work->_keyEventName, work->_seqCodeName) != 0) {
+        onMessageText(ram, work->_keyEventName);
     }
 }
 
-unsigned char beModelCtrl_RunAction(beModelCtrl *self, beModelCtrlInfo *info, beBaseInfoRam *ram, beModelCtrlACTION *command) {
-    int modelName;
-    int action;
-    int ramNo;
-
-    action = command->_name ? command->_name : (int)emptyString;
-    ramNo = ram->_ramNo;
-    modelName = info->_name ? info->_name : (int)emptyString;
-    beMessenger_SendNamed((beMessenger *)self->_messenger, ACTION_2, (const char *)modelName, ramNo, (const char *)action);
-    return 1;
+/* ACTION command: passes its name on to the model's action player. */
+bool beModelCtrl::runAction(beModelCtrlInfo *info, beBaseInfoRam *ram, beModelCtrlACTION *command)
+{
+    const char *action = command->getName();
+    int ramNo = ram->_ramNo;
+    _messenger->sendNamed("ACTION", info->getName(), ramNo, action);
+    return true;
 }
 
-void beModelCtrlInfoRideOn_SetModel(beModelCtrlInfoRideOn *self, int modelName, int ramNo, int messenger) {
-    int matrix[16];
-    igObject *node;
-    int token, value;
-    int *header;
-    int old;
-    igObject *oldNode;
-    beMessenger_SendNamed((beMessenger *)messenger, MODELCTRL_7, (const char *)modelName, ramNo, GETMATRIX_2);
-    node = beMessenger_GetObject((beMessenger *)messenger, 0);
-    igMatrix44f_CopyMatrix((float *)matrix, (const float *)NodeMatrix((int)node));
-    if (g_stringPool == 0) {
-        value = (int)StringPool_Allocate(16);
-        if (value != 0) {
-            value = (int)StringPool_Construct((StringPool *)value);
-        }
-        g_stringPool = (StringPool *)value;
-    }
-    token = ((int)StringPool_Intern(g_stringPool, (const char *)modelName));
-    old = self->_modelName;
-    if (old != 0) {
-        header = (int *)(old - 8);
-        value = *(int *)(old - 4) - 1;
-        *(int *)(old - 4) = value;
-        if (value == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-        }
-    }
-    self->_modelName = token;
-    self->_modelRamNo = ramNo;
-    igObject::ref(node);
-    oldNode = (igObject *)self->_modelNode;
-    igObject::release(oldNode);
-    self->_modelNode = (int)node;
-    igMatrix44f_CopyMatrix((float *)&self->_oldMatrix, (const float *)matrix);
+/* Rides on another model: its node, name and row number, and its matrix as it stands. */
+void beModelCtrlInfoRideOn::setModel(const char *modelName, int ramNo, beMessenger *messenger)
+{
+    float matrix[16];
+    messenger->sendNamed("MODELCTRL", modelName, ramNo, "GETMATRIX");
+    beModelCtrlNode2 *node = (beModelCtrlNode2 *)messenger->getObject(0);
+    igMatrix44f_CopyMatrix(matrix, node->_m.m);
+    setModelName(modelName);
+    _modelRamNo = ramNo;
+    _modelNode = node;
+    igMatrix44f_CopyMatrix(_oldMatrix.m, matrix);
 }
 
-unsigned char beModelCtrlInfoRideOn_IsModel(beModelCtrlInfoRideOn *self, int modelName, int ramNo) {
-    if (strcmp((const char *)self->_modelName, (const char *)modelName) != 0) return 0;
-    if (ramNo == self->_modelRamNo) return 1;
-    return 0;
+bool beModelCtrlInfoRideOn::isModel(const char *modelName, int ramNo)
+{
+    if (strcmp(_modelName, modelName) != 0) return false;
+    if (ramNo == _modelRamNo) return true;
+    return false;
 }
 
-/* Resets the ride-on pose: clears the translation of `_oldMatrix` to (0,0,0) and writes `_vector`
- * into the translation of the model node's matrix (+0x20 of a node, the igTransform `_m` offset).
- * igMatrix44f_SetTranslation copies vec3 into matrix words 12..14. */
-void beModelCtrlInfoRideOn2_Move(beModelCtrlInfoRideOn2 *self) {
-    igMatrix44f_SetTranslation(self->_oldMatrix, g_vec3Zero.vec);
-    igMatrix44f_SetTranslation(NodeMatrix(self->_modelNode), self->_vector.vec);
+/* A conveyor moves its rider by _vector each frame. */
+void beModelCtrlInfoRideOn2::move(igMatrix44f *matrix)
+{
+    igMatrix44f_SetTranslation(_oldMatrix.m, g_vec3Zero.vec);
+    igMatrix44f_SetTranslation(_modelNode->_m.m, _vector.vec);
 }
 
-void beModelCtrlInfoRideOn3_Move(beModelCtrlInfoRideOn3 *self, void *m) {
-    igVec3f t;
-    igVec3f d;
-    float e, x, g, k, b, z, len, inv, y, c, a, speed;
-    igMatrix44f_SetTranslation((float *)((char *)self->_oldMatrix), g_vec3Zero.vec);
-    igMatrix44f_GetTranslation((const float *)m, (float *)&t);
-    d[0] = self->_worldPosition.vec[0];
-    d[1] = self->_worldPosition.vec[1];
-    d[2] = self->_worldPosition.vec[2];
-    d[0] = d[0] - t[0];
-    d[1] = d[1] - t[1];
-    d[2] = d[2] - t[2];
-    y = ((igVec3f *)&d)->vec[1]; x = d[0]; z = ((igVec3f *)&d)->vec[2];
-    len = sqrtf(x * x + y * y + z * z);
-    inv = 1.0f / len;
-    d[0] = d[0] * inv;
-    d[1] = d[1] * inv;
-    d[2] = d[2] * inv;
-    k = self->_minSpeed;
-    a = self->_maxSpeed;
-    b = self->_minKyori;
-    c = self->_maxKyori;
+/* Quicksand pulls its rider towards _worldPosition, by _maxSpeed within _minKyori of it and falling to
+ * _minSpeed at _maxKyori. */
+void beModelCtrlInfoRideOn3::move(igMatrix44f *matrix)
+{
+    igVec3f position;
+    igVec3f pull;
+    float e, x, g, k, b, z, len, y, c, a, speed;
+    igMatrix44f_SetTranslation(_oldMatrix.m, g_vec3Zero.vec);
+    igMatrix44f_GetTranslation(matrix->m, position.vec);
+    pull = _worldPosition;
+    pull -= position;
+    len = pull.normalize();
+    k = _minSpeed;
+    a = _maxSpeed;
+    b = _minKyori;
+    c = _maxKyori;
     e = a - k;
     g = c - b;
     if (len < 0.0f) {
@@ -1016,34 +594,33 @@ void beModelCtrlInfoRideOn3_Move(beModelCtrlInfoRideOn3 *self, void *m) {
     } else {
         speed = a - (len - b) / (g / e);
     }
-    d[0] = d[0] * speed;
-    d[1] = d[1] * speed;
-    d[2] = d[2] * speed;
-    igMatrix44f_SetTranslation(NodeMatrix(self->_modelNode), (const float *)&d);
+    pull.scale(speed);
+    igMatrix44f_SetTranslation(_modelNode->_m.m, pull.vec);
 }
 
-/* Moves the ride-on with its rider. `m` is the rider's matrix and `delta` its horizontal offset from
- * `_oldPlayerPos`. The first call clears the model node's offset; the second stores `delta`, cut to at
- * most 0.6 long, as `_vector`; every later call lerps `_vector` towards `delta` by `_scalar`, snaps the
- * step to zero when its x and z both lie within `_limitter`, moves the model node by it and puts the
- * rider back over `_oldPlayerPos` at its own height. */
-void beModelCtrlInfoRideOn4_Move(beModelCtrlInfoRideOn4 *self, void *m) {
+/* A slippery floor moves with its rider: the rider's horizontal offset from _oldPlayerPos. The first call
+ * clears the model node's offset; the second stores the offset, cut to at most 0.6 long, as `_vector`; every
+ * later call lerps `_vector` towards it by `_scalar`, snaps the step to zero when its x and z both lie
+ * within `_limitter`, moves the model node by it and puts the rider back over `_oldPlayerPos` at its own
+ * height. */
+void beModelCtrlInfoRideOn4::move(igMatrix44f *matrix)
+{
     igVec3f player;
     igVec3f last;
     igVec3f delta;
     igVec3f step;
     float height;
-    igMatrix44f_SetTranslation(self->_oldMatrix, g_vec3Zero.vec);
-    igMatrix44f_GetTranslation((const float *)m, player.vec);
+    igMatrix44f_SetTranslation(_oldMatrix.m, g_vec3Zero.vec);
+    igMatrix44f_GetTranslation(matrix->m, player.vec);
     height = player[1];
     player[1] = 0;
-    last.set(self->_oldPlayerPos);
+    last.set(_oldPlayerPos);
     last[1] = 0;
     delta.subtract(player, last);
-    switch (self->_isFirst) {
+    switch (_isFirst) {
     case 0:
-        igMatrix44f_SetTranslation(NodeMatrix(self->_modelNode), g_vec3Zero.vec);
-        self->_isFirst = 1;
+        igMatrix44f_SetTranslation(_modelNode->_m.m, g_vec3Zero.vec);
+        _isFirst = 1;
         break;
     case 1: {
         float lengthSq;
@@ -1053,944 +630,688 @@ void beModelCtrlInfoRideOn4_Move(beModelCtrlInfoRideOn4 *self, void *m) {
             delta.scale(1.0f / sqrtf(lengthSq));
             delta.scale(0.6f);
         }
-        self->_vector = delta;
-        igMatrix44f_SetTranslation(NodeMatrix(self->_modelNode), g_vec3Zero.vec);
-        self->_isFirst = 2;
+        _vector = delta;
+        igMatrix44f_SetTranslation(_modelNode->_m.m, g_vec3Zero.vec);
+        _isFirst = 2;
         break;
     }
     default: {
         int i;
         igVec3f zero;
-        step.lerp(self->_scalar, self->_vector, delta);
+        step.lerp(_scalar, _vector, delta);
         zero = g_vec3Zero;
         for (i = 0; i < 3; i++) {
             if (i == 1) {
                 step[i] = 0;
             }
-            if (!(step[i] <= self->_limitter)) break;
-            if (step[i] < -self->_limitter) break;
+            if (!(step[i] <= _limitter)) break;
+            if (step[i] < -_limitter) break;
             if (i == 2) {
                 step = zero;
             }
         }
-        self->_vector = step;
-        igMatrix44f_SetTranslation(NodeMatrix(self->_modelNode), step.vec);
+        _vector = step;
+        igMatrix44f_SetTranslation(_modelNode->_m.m, step.vec);
         step += last;
         last[1] = height;
-        igMatrix44f_SetTranslation((float *)m, last.vec);
+        igMatrix44f_SetTranslation(matrix->m, last.vec);
         break;
     }
     }
 }
 
-void beModelCtrl_CheckWallAndFloor(beModelCtrl *self, beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work) {
+/* Asks the collision for walls and the floor below: the Lua functions of the hits run, a model without a
+ * floor falls, and one that lands on a moving model rides on it. */
+void beModelCtrl::checkWallAndFloor(beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work)
+{
     unsigned char landed;
     bool rideOnChanged;
     int floorHit;
+    int ramNo;
     int hasFloorModel;
     int floorRamNo;
-    int floorModel;
+    const char *floorModel;
     rideOnChanged = false;
     if (work->_isWallCheck) {
         const char *kind;
-        int name, ramNo;
-        if (work->_rideOnData == 0) kind = HITWALL; else kind = HITWALLFULL;
-        name = info->_name;
+        if (work->_rideOnData == 0) kind = "HITWALL"; else kind = "HITWALLFULL";
         ramNo = ram->_ramNo;
-        name = name ? name : (int)emptyString;
-        beMessenger_SendNamed((beMessenger *)self->_messenger, HITLANDDELIVER, (const char *)name, ramNo, kind);
-        if (work->_luaWHit != 0 && beMessenger_GetBool((beMessenger *)self->_messenger, 1)) {
-            int name = info->_name;
-            name = name ? name : (int)emptyString;
-            beModelCtrl_CallLua(self, ram, (const char *)work->_luaWHit, WHit, (const char *)name, 0, 0, (const char *)0, 0, 0);
+        _messenger->sendNamed("HITLANDDELIVER", info->getName(), ramNo, kind);
+        if (work->_luaWHit != 0 && _messenger->getBool(1)) {
+            callLua(ram, work->_luaWHit, "WHit", info->getName(), 0, 0, 0, 0, 0);
         }
     }
     if (work->_isFloorCheck) {
-        if (beModelCtrl_QueryMove(self, ram, work, 3)) return;
-        {
-            int name = info->_name;
-            int ramNo = ram->_ramNo;
-            name = name ? name : (int)emptyString;
-            beMessenger_SendNamed((beMessenger *)self->_messenger, HITLANDDELIVER, (const char *)name, ramNo, HITFLOORCHECK);
-        }
-        if (beMessenger_GetBoolCount((beMessenger *)self->_messenger) == 0) return;
+        if (queryMove(ram, work, IS_JUMPING)) return;
+        ramNo = ram->_ramNo;
+        _messenger->sendNamed("HITLANDDELIVER", info->getName(), ramNo, "HITFLOORCHECK");
+        if (_messenger->getBoolCount() == 0) return;
         floorModel = 0;
-        hasFloorModel = beMessenger_GetStringCount((beMessenger *)self->_messenger);
+        hasFloorModel = _messenger->getStringCount();
         if (hasFloorModel != 0) {
-            floorModel = ((int)beMessenger_GetString((beMessenger *)self->_messenger, 0));
-            if (strcmp((const char *)floorModel, emptyString_2) != 0) {
-                floorRamNo = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
+            floorModel = _messenger->getString(0);
+            if (strcmp(floorModel, "") != 0) {
+                floorRamNo = _messenger->getInt(0);
             } else {
                 hasFloorModel = 0;
             }
         }
-        landed = beMessenger_GetBool((beMessenger *)self->_messenger, 0);
-        floorHit = beMessenger_GetBool((beMessenger *)self->_messenger, 1);
+        landed = _messenger->getBool(0);
+        floorHit = _messenger->getBool(1);
         rideOnChanged = false;
         if (work->_isFallCheck) {
-            if (beModelCtrl_QueryMove(self, ram, work, 4)) {
+            if (queryMove(ram, work, IS_FALLING)) {
                 if (floorHit != 0) {
-                    int name = info->_name;
-                    int ramNo = ram->_ramNo;
-                    name = name ? name : (int)emptyString;
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, HITLANDDELIVER, (const char *)name, ramNo, HITFLOORADJUST);
-                    beModelCtrl_QueryMove(self, ram, work, 5);
+                    ramNo = ram->_ramNo;
+                    _messenger->sendNamed("HITLANDDELIVER", info->getName(), ramNo, "HITFLOORADJUST");
+                    queryMove(ram, work, STOP_FALLING);
                     rideOnChanged = true;
                 }
             } else if (landed) {
-                int name = info->_name;
-                int ramNo = ram->_ramNo;
-                name = name ? name : (int)emptyString;
-                beMessenger_SendNamed((beMessenger *)self->_messenger, HITLANDDELIVER, (const char *)name, ramNo, HITFLOORADJUST);
-                beModelCtrl_QueryMove(self, ram, work, 5);
+                ramNo = ram->_ramNo;
+                _messenger->sendNamed("HITLANDDELIVER", info->getName(), ramNo, "HITFLOORADJUST");
+                queryMove(ram, work, STOP_FALLING);
                 return;
             } else {
-                if (strcmp((const char *)work->_seqCodeName, SQ_SLEP) == 0) return;
-                ((beModelCtrlDispatchView *)self)->OnMessageText(ram, SQ_FALL);
+                if (strcmp(work->_seqCodeName, "SQ_SLEP") == 0) return;
+                onMessageText(ram, "SQ_FALL");
                 return;
             }
         }
         if (work->_luaFHit != 0 && floorHit != 0) {
-            int name = info->_name;
-            name = name ? name : (int)emptyString;
-            beModelCtrl_CallLua(self, ram, (const char *)work->_luaFHit, FHit, (const char *)name, 0, 0, (const char *)0, 0, 0);
+            callLua(ram, work->_luaFHit, "FHit", info->getName(), 0, 0, 0, 0, 0);
         }
         if (rideOnChanged) {
-            beModelCtrlInfoRideOn4 *rideOn = (beModelCtrlInfoRideOn4 *)work->_rideOnData;
-            if (rideOn == 0 || rideOn->_modelRamNo < 100) {
+            beModelCtrlInfoRideOn *rideOn = work->getRideOnData();
+            if (rideOn == 0 || rideOn->_modelRamNo < FIRST_FLOOR) {
                 if (hasFloorModel == 0) {
                     if (rideOn != 0) {
-                        ((Slot *)&work->_rideOnData)->set(0);
+                        work->_rideOnData = 0;
                     }
                 } else if (rideOn == 0) {
-                    int base = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-                    int allocator;
-                    beModelCtrlInfoRideOn4 *created;
-                    if (g_useOwnerAllocator != 0) allocator = base; else allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-                    RideOnRef holder((beModelCtrlInfoRideOn4 *)beModelCtrlInfoRideOn_Create(allocator));
-                    beModelCtrlInfoRideOn_SetModel((beModelCtrlInfoRideOn *)holder.p, floorModel, floorRamNo, self->_messenger);
-                    created = holder.p;
-                    if (created != 0) created->_refCount++;
-                    ((Slot *)&work->_rideOnData)->set(created);
-                } else if (beModelCtrlInfoRideOn_IsModel((beModelCtrlInfoRideOn *)rideOn, floorModel, floorRamNo) == 0) {
-                    beModelCtrlInfoRideOn_SetModel((beModelCtrlInfoRideOn *)((beModelCtrlInfoRideOn4 *)work->_rideOnData), floorModel, floorRamNo, self->_messenger);
+                    igSmartPointer<beModelCtrlInfoRideOn> created(beModelCtrlInfoRideOn::_instantiateFromPool(userPool(this)));
+                    created->setModel(floorModel, floorRamNo, _messenger);
+                    work->_rideOnData = created.p;
+                } else if (rideOn->isModel(floorModel, floorRamNo) == false) {
+                    work->_rideOnData->setModel(floorModel, floorRamNo, _messenger);
                 }
             }
         }
     }
 }
 
-/* Movement query on the work's beModelCtrlMoveObjectList (_moveObjectList, +200): the list is
- * enabled when _count != 0 and _data holds four beModelCtrlMoveObject handles (0 move, 1 rotation,
- * 2 turn-Y/landing, 3 fourth channel); selector 5 also clears entry 1 (_isRun and _speed). _data
- * is an array of arena handles, so entries are reached via casts. */
-unsigned char beModelCtrl_QueryMove(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work, unsigned int query) {
-    beModelCtrlMoveObjectList *list;
-    beModelCtrlMoveObject **moves;
+/* Asks the move objects what the model does (a MoveQuery); STOP_FALLING ends the movement along y. No
+ * list, no movement. */
+bool beModelCtrl::queryMove(beBaseInfoRam *ram, beModelCtrlInfoWork *work, unsigned int query)
+{
     beModelCtrlMoveObject *move;
-    list = (beModelCtrlMoveObjectList *)work->_moveObjectList;
-    if (list->_count == 0) {
-        return 0;
+    if (work->_moveObjectList->_count == 0) {
+        return false;
     }
     switch (query) {
-    case 0:
-        moves = (beModelCtrlMoveObject **)list->_data;
-        if (moves[0]->_isRun != 0) {
-            return 1;
+    case IS_MOVING:
+        if (work->_moveObjectList->get(MOVE_X)->_isRun) {
+            return true;
         }
-        if (moves[1]->_isRun != 0) {
-            return 1;
+        if (work->_moveObjectList->get(MOVE_Y)->_isRun) {
+            return true;
         }
-        move = moves[2];
-        if (move->_isRun) {
-            return move->_isRun;
+        if (work->_moveObjectList->get(MOVE_Z)->_isRun) {
+            return true;
         }
-        return move->_isRun;
-    case 1:
-        return ((beModelCtrlMoveObject **)list->_data)[3]->_isRun;
-    case 2:
-        return ((beModelCtrlMoveObject **)list->_data)[1]->_isRun;
-    case 3:
-        move = ((beModelCtrlMoveObject **)list->_data)[1];
-        if (move->_isRun != 0 && move->_mode == 4) {
-            return 1;
+        return false;
+    case IS_TURNING:
+        return work->_moveObjectList->get(MOVE_TURN)->_isRun;
+    case IS_MOVING_Y:
+        return work->_moveObjectList->get(MOVE_Y)->_isRun;
+    case IS_JUMPING:
+        move = work->_moveObjectList->get(MOVE_Y);
+        if (move->_isRun && move->_mode == PUSH) {
+            return true;
         }
-        return 0;
-    case 4:
-        move = ((beModelCtrlMoveObject **)list->_data)[1];
-        if (move->_isRun != 0 && move->_mode == 1) {
-            return 1;
+        return false;
+    case IS_FALLING:
+        move = work->_moveObjectList->get(MOVE_Y);
+        if (move->_isRun && move->_mode == SPEED_UP_BACK) {
+            return true;
         }
-        return 0;
-    case 5:
-        move = ((beModelCtrlMoveObject **)list->_data)[1];
-        move->_isRun = 0;
+        return false;
+    case STOP_FALLING:
+        move = work->_moveObjectList->get(MOVE_Y);
+        move->_isRun = false;
         move->_speed = 0;
     default:
-        return 1;
+        return true;
     }
 }
 
-void beModelCtrlMoveObject_Start(beModelCtrlMoveObject *self, int mode, float value, float frames, float endTime) {
-    self->_mode = mode;
-    self->_value = value;
-    self->_acc = value / ((frames * frames) / 2.0f);
-    self->_endTime = endTime;
-    self->_isSeqStop = 0;
+/* Moves by `value` in `frames` frames from here on (a push starts at full speed and slows down); it slows down
+ * when `endTime` frames have passed, if that is not 0. */
+void beModelCtrlMoveObject::start(int mode, float value, float frames, float endTime)
+{
+    _mode = mode;
+    _value = value;
+    _acc = value / ((frames * frames) / 2.0f);
+    _endTime = endTime;
+    _isSeqStop = false;
     switch (mode) {
-    case 4:
-        self->_speed = value;
+    case PUSH:
+        _speed = value;
         break;
-    case 5:
-        self->_speed = -value;
+    case PUSH_BACK:
+        _speed = -value;
         break;
     }
-    self->_isRun = 1;
+    _isRun = true;
 }
 
-void beModelCtrlMoveObject_Stop(beModelCtrlMoveObject *self) {
+/* Slows the movement down by _stopValue in _stopFrame frames; a movement not speeding up ends at once. */
+void beModelCtrlMoveObject::stop()
+{
     float zero = 0.0f;
-    self->_endTime = zero;
-    if (self->_mode == 0) { beModelCtrlMoveObject_Start(self, 2, self->_stopValue, self->_stopFrame, zero); } else if (self->_mode == 1) { beModelCtrlMoveObject_Start(self, 3, self->_stopValue, self->_stopFrame, zero); } else { self->_isRun = 0; self->_speed = zero; }
-    self->_isSeqStop = 0;
+    _endTime = zero;
+    if (_mode == SPEED_UP) {
+        start(SLOW_DOWN, _stopValue, _stopFrame, zero);
+    } else if (_mode == SPEED_UP_BACK) {
+        start(SLOW_DOWN_BACK, _stopValue, _stopFrame, zero);
+    } else {
+        _isRun = false;
+        _speed = zero;
+    }
+    _isSeqStop = false;
 }
 
-float beModelCtrlMoveObject_Step(beModelCtrlMoveObject *self, float frames) {
+/* The way covered in `frames` frames. */
+float beModelCtrlMoveObject::step(float frames)
+{
     float speed, delta, limit;
-    if (self->_isRun == 0) { return 0.0f; }
-    speed = self->_endTime;
+    if (!_isRun) { return 0.0f; }
+    speed = _endTime;
     if (speed != 0.0f) {
         speed = speed - frames;
         if (speed < 0.0f) {
-            beModelCtrlMoveObject_Stop((beModelCtrlMoveObject *)self);
-            if (self->_isRun == 0) { return 0.0f; }
+            stop();
+            if (!_isRun) { return 0.0f; }
         } else {
-            self->_endTime = speed;
+            _endTime = speed;
         }
     }
     if (!(frames <= 3.0f)) { frames = 3.0f; }
-    speed = self->_speed;
-    delta = frames * self->_acc;
-    switch (self->_mode) {
-    case 2:
-    case 4:
+    speed = _speed;
+    delta = frames * _acc;
+    switch (_mode) {
+    case SLOW_DOWN:
+    case PUSH:
         speed = speed - delta;
-        if (speed < 0.0f) { self->_isRun = 0; speed = 0.0f; self->_speed = 0.0f; }
+        if (speed < 0.0f) { _isRun = false; speed = 0.0f; _speed = 0.0f; }
         break;
-    case 3:
-    case 5:
+    case SLOW_DOWN_BACK:
+    case PUSH_BACK:
         speed = speed + delta;
-        if (!(speed <= 0.0f)) { self->_isRun = 0; speed = 0.0f; self->_speed = 0.0f; }
+        if (!(speed <= 0.0f)) { _isRun = false; speed = 0.0f; _speed = 0.0f; }
         break;
-    case 0:
-        limit = self->_value;
+    case SPEED_UP:
+        limit = _value;
         speed = speed + delta;
         if (!(speed <= limit)) { speed = limit; }
         break;
-    case 1:
+    case SPEED_UP_BACK:
         speed = speed - delta;
-        limit = -self->_value;
+        limit = -_value;
         if (speed < limit) { speed = limit; }
         break;
     }
-    self->_speed = speed;
+    _speed = speed;
     return speed * frames;
 }
 
-static inline beModelCtrlMoveObject **MoveObjects(beModelCtrlInfoWork *work) {
-    return (beModelCtrlMoveObject **)((beModelCtrlMoveObjectList *)work->_moveObjectList)->_data;
-}
-
-void beModelCtrl_ApplyMoves(beModelCtrl *self, beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work) {
+/* Runs the move objects for the frame: the turn goes to the wanted direction, the three axes move the
+ * model's matrix, and its bound box follows. */
+void beModelCtrl::applyMoves(beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work)
+{
     igVec3f step;
     float matrix[16];
     float frames;
     float turn;
-    int allocator;
     beModelCtrlMoveObjectList *moves;
-    beModelCtrlMoveObject **objects;
     beModelCtrlInfoRamData *ramData;
-    igObject *created;
-    igObject *old;
-    void *box;
 
-    moves = (beModelCtrlMoveObjectList *)work->_moveObjectList;
-    work->_isHitCheck = 0;
+    moves = work->_moveObjectList;
+    work->_isHitCheck = false;
     if (moves->_count != 0) {
-        frames = beBaseInfoRam_GetTimerFrameDelta(ram, KEIKATIMER);
-        if (((beModelCtrlMoveObject **)moves->_data)[3]->_isRun != 0) {
-            turn = 0.017453292f * beModelCtrlMoveObject_Step(MoveObjects(work)[3], frames);
+        frames = ram->getTimerFrameDelta("KEIKATIMER");
+        if (moves->get(MOVE_TURN)->_isRun) {
+            turn = 0.017453292f * work->_moveObjectList->get(MOVE_TURN)->step(frames);
             work->_targetDirection[1] = work->_targetDirection[1] + turn;
             if (turn < 0.0f) {
                 turn = -turn;
             }
             work->_directionLimiter[1] = 1.25f * turn;
         }
-        beModelCtrl_UpdateDirection(self, info, ram, work, 0);
-        objects = (beModelCtrlMoveObject **)moves->_data;
-        if (objects[0]->_isRun != 0 || objects[1]->_isRun != 0 || objects[2]->_isRun != 0) {
-            if (ram->_dataList == 0) {
-                allocator = (int)((Gap::Core::igObject *)ram)->getMemoryPool();
-                allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-                {
-                    igSmartPointer<igObject> ref(beBaseInfoDataList_Create(allocator));
-                    created = ref.p;
-                    igObject::ref(created);
-                    old = (igObject *)ram->_dataList;
-                    igObject::release(old);
-                    ram->_dataList = (int)created;
-                }
-            }
-            ramData = ((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3));
-            igMatrix44f_CopyMatrix(matrix, NodeMatrix(ramData->_node));
-            step[0] = beModelCtrlMoveObject_Step(MoveObjects(work)[0], frames);
-            step[1] = beModelCtrlMoveObject_Step(MoveObjects(work)[1], frames);
-            step[2] = beModelCtrlMoveObject_Step(MoveObjects(work)[2], frames);
+        updateDirection(info, ram, work, 0);
+        if (moves->get(MOVE_X)->_isRun || moves->get(MOVE_Y)->_isRun || moves->get(MOVE_Z)->_isRun) {
+            ramData = (beModelCtrlInfoRamData *)ram->getData("ONE");
+            igMatrix44f_CopyMatrix(matrix, ramData->_node->_m.m);
+            step[0] = work->_moveObjectList->get(MOVE_X)->step(frames);
+            step[1] = work->_moveObjectList->get(MOVE_Y)->step(frames);
+            step[2] = work->_moveObjectList->get(MOVE_Z)->step(frames);
             ((igMatrix44f *)matrix)->preTranslation(step);
-            ((igTransformDispatchView *)ramData->_node)->SetMatrix(matrix);
-            work->_isHitCheck = 1;
-            box = (void *)work->_baseAABox;
-            if (box != 0) {
-                beModelCtrl_UpdateBound(self, (beModelCtrlNode2 *)ramData->_node, (igAABox *)box);
+            ramData->_node->setMatrix((igMatrix44f *)matrix);
+            work->_isHitCheck = true;
+            if (work->_baseAABox != 0) {
+                updateBound(ramData->_node, work->_baseAABox);
             }
         }
     }
 }
 
-unsigned char beModelCtrl_RunMove(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work, igObject *command)
+/* MOVE, MOVEEX and MOVERL commands. MOVE names a movement along y or z. MOVEEX spells it out: T or R for
+ * translation or turn, the axis, P or M for the side, and A, D or T for speeding up, slowing down or a push.
+ * MOVERL locks the model to a joint: the transform recorder of a model, or a bone of its action player. */
+bool beModelCtrl::runMove(beBaseInfoRam *ram, beModelCtrlInfoWork *work, igObject *command)
 {
-    float forward[3];
-    igMetaObject *meta;
-    if (beBaseInfoRam_HasTimer(ram, KEIKATIMER) == 0) {
-        beBaseInfoRam_StartTimer(ram, KEIKATIMER, 0);
+    igVec3f forward;
+    if (ram->hasTimer("KEIKATIMER") == false) {
+        ram->startTimer("KEIKATIMER", 0);
     }
-    if (work->_isPosLock != 0) {
-        work->_isPosLock = 0;
-        if (ram->_dataList == 0) {
-            int allocator;
-            igObject *pool, *old;
-            Locals::CreateDataList(ram, allocator, pool, old);
-        }
-        igVec3f_TransformVector(&forward[0], g_vec3ZAxis.vec, NodeMatrix(((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3))->_node));
-        {
-            float angle = atan2f(forward[0], forward[2]);
-            work->_direction[1] = angle;
-            work->_targetDirection[1] = angle;
-        }
+    if (work->_isPosLock) {
+        work->_isPosLock = false;
+        igVec3f_TransformVector(forward.vec, g_vec3ZAxis.vec, ((beModelCtrlInfoRamData *)ram->getData("ONE"))->_node->_m.m);
+        float angle = atan2f(forward[0], forward[2]);
+        work->_direction[1] = angle;
+        work->_targetDirection[1] = angle;
     }
-    if (((beModelCtrlMoveObjectList *)work->_moveObjectList)->_count == 0) {
-        int allocator;
-        igObject *old;
-        MoveRef object;
-        SELECT_ALLOCATOR(allocator, self);
-        old = object.p;
-        igObject::release(old);
-        object.p = (igObject *)Gap::Bec::beModelCtrlMoveObject::_instantiateFromPool((igMemoryPoolView *)allocator);
-        { igObject *created = object.p; beModelCtrlMoveObjectList *list = *(beModelCtrlMoveObjectList **)&work->_moveObjectList; ((Gap::Core::igObjectList *)list)->append((Gap::Core::igObject *)created); }
-        SELECT_ALLOCATOR(allocator, self);
-        old = object.p;
-        igObject::release(old);
-        object.p = (igObject *)Gap::Bec::beModelCtrlMoveObject::_instantiateFromPool((igMemoryPoolView *)allocator);
-        { igObject *created = object.p; beModelCtrlMoveObjectList *list = *(beModelCtrlMoveObjectList **)&work->_moveObjectList; ((Gap::Core::igObjectList *)list)->append((Gap::Core::igObject *)created); }
-        SELECT_ALLOCATOR(allocator, self);
-        old = object.p;
-        igObject::release(old);
-        object.p = (igObject *)Gap::Bec::beModelCtrlMoveObject::_instantiateFromPool((igMemoryPoolView *)allocator);
-        { igObject *created = object.p; beModelCtrlMoveObjectList *list = *(beModelCtrlMoveObjectList **)&work->_moveObjectList; ((Gap::Core::igObjectList *)list)->append((Gap::Core::igObject *)created); }
-        SELECT_ALLOCATOR(allocator, self);
-        old = object.p;
-        igObject::release(old);
-        object.p = (igObject *)Gap::Bec::beModelCtrlMoveObject::_instantiateFromPool((igMemoryPoolView *)allocator);
-        { igObject *created = object.p; beModelCtrlMoveObjectList *list = *(beModelCtrlMoveObjectList **)&work->_moveObjectList; ((Gap::Core::igObjectList *)list)->append((Gap::Core::igObject *)created); }
+    if (work->_moveObjectList->_count == 0) {
+        igSmartPointer<beModelCtrlMoveObject> object;
+        object = beModelCtrlMoveObject::_instantiateRefFromPool(userPool(this));
+        work->_moveObjectList->append(object);
+        object = beModelCtrlMoveObject::_instantiateRefFromPool(userPool(this));
+        work->_moveObjectList->append(object);
+        object = beModelCtrlMoveObject::_instantiateRefFromPool(userPool(this));
+        work->_moveObjectList->append(object);
+        object = beModelCtrlMoveObject::_instantiateRefFromPool(userPool(this));
+        work->_moveObjectList->append(object);
     }
-    meta = Gap::Bec::beModelCtrlMOVE::getClassMeta();
-    if (meta == ((igObjectDispatchView *)command)->GetMeta()) {
-        char *name;
-        float value, frame;
+    if (beModelCtrlMOVE::getClassMeta() == command->getMeta()) {
         beModelCtrlMOVE *m = (beModelCtrlMOVE *)command;
-        name = m->_name ? (char *)m->_name : (char *)emptyString;
+        const char *name = m->getName();
+        float value = m->_value;
+        float frame = m->_frame;
+        if (strcmp(name, "Stop") == 0) {
+            work->_moveObjectList->get(MOVE_Z)->start(SLOW_DOWN, value, frame, 0.0f);
+        } else if (strcmp(name, "Move") == 0) {
+            work->_moveObjectList->get(MOVE_Z)->start(SPEED_UP, value, frame, 0.0f);
+        } else if (strcmp(name, "Push") == 0) {
+            work->_moveObjectList->get(MOVE_Z)->start(PUSH, value, frame, 0.0f);
+        } else if (strcmp(name, "Back") == 0) {
+            work->_moveObjectList->get(MOVE_Z)->start(PUSH_BACK, value, frame, 0.0f);
+        } else if (strcmp(name, "Jump") == 0) {
+            work->_moveObjectList->get(MOVE_Y)->start(PUSH, value, frame, 0.0f);
+        } else if (strcmp(name, "Fall") == 0) {
+            work->_moveObjectList->get(MOVE_Y)->start(SPEED_UP_BACK, value, frame, 0.0f);
+        }
+    } else if (beModelCtrlMOVEEX::getClassMeta() == command->getMeta()) {
+        const char *name;
+        int idx, mode, base;
+        bool isSeqStop;
+        float value, frame, playTime, stopValue, stopFrame;
+        beModelCtrlMoveObject *move;
+        beModelCtrlMOVEEX *m = (beModelCtrlMOVEEX *)command;
+        name = m->getName();
         value = m->_value;
         frame = m->_frame;
-        if (strcmp(name, Stop) == 0) {
-            beModelCtrlMoveObject_Start(MoveObjects(work)[2], 2, value, frame, 0.0f);
-        } else if (strcmp(name, Move) == 0) {
-            beModelCtrlMoveObject_Start(MoveObjects(work)[2], 0, value, frame, 0.0f);
-        } else if (strcmp(name, Push) == 0) {
-            beModelCtrlMoveObject_Start(MoveObjects(work)[2], 4, value, frame, 0.0f);
-        } else if (strcmp(name, Back) == 0) {
-            beModelCtrlMoveObject_Start(MoveObjects(work)[2], 5, value, frame, 0.0f);
-        } else if (strcmp(name, Jump) == 0) {
-            beModelCtrlMoveObject_Start(MoveObjects(work)[1], 4, value, frame, 0.0f);
-        } else if (strcmp(name, Fall) == 0) {
-            beModelCtrlMoveObject_Start(MoveObjects(work)[1], 1, value, frame, 0.0f);
+        playTime = m->_playTime;
+        isSeqStop = m->_isSeqStop;
+        stopValue = m->_stopValue;
+        stopFrame = m->_stopFrame;
+        base = (name[0] == 'T') ? 0 : 2;
+        idx = name[1] - 'X' + base;
+        switch (name[3]) {
+        case 'A': mode = SPEED_UP; break;
+        case 'D': mode = SLOW_DOWN; break;
+        case 'T': mode = PUSH; break;
         }
+        /* the original leaves mode unset for any other letter */
+        if (name[2] == 'M') mode += 1;
+        move = work->_moveObjectList->get(idx);
+        move->start(mode, value, frame, playTime);
+        move->_isSeqStop = isSeqStop;
+        move->_stopValue = stopValue;
+        move->_stopFrame = stopFrame;
     } else {
-        meta = Gap::Bec::beModelCtrlMOVEEX::getClassMeta();
-        if (meta == ((igObjectDispatchView *)command)->GetMeta()) {
-            char *name;
-            int idx, mode, base;
-            unsigned char isSeqStop;
-            float value, frame, playTime, stopValue, stopFrame;
-            beModelCtrlMoveObject *move;
-            beModelCtrlMOVEEX *m = (beModelCtrlMOVEEX *)command;
-            name = m->_name ? (char *)m->_name : (char *)emptyString;
-            value = m->_value;
-            frame = m->_frame;
-            playTime = m->_playTime;
-            isSeqStop = m->_isSeqStop;
-            stopValue = m->_stopValue;
-            stopFrame = m->_stopFrame;
-            base = (name[0] == 'T') ? 0 : 2;
-            idx = name[1] - 'X' + base;
-            switch (name[3]) {
-            case 'A': mode = 0; break;
-            case 'D': mode = 2; break;
-            case 'T': mode = 4; break;
+        beModelCtrlMOVERL *m = (beModelCtrlMOVERL *)command;
+        if (strcmp(m->getName(), "JOINT") == 0) {
+            _messenger->sendNamed("MODELCTRL", m->_modelName, ram->_ramNo, "GETTRCDATA");
+            if (_messenger->getObjectCount() == 1) {
+                work->_isPosLock = true;
+                work->_posLockTrc = (beModelCtrlInfoDataTrc *)_messenger->getObject(0);
             }
-            /* the original leaves mode unset for any other letter */
-            if (name[2] == 'M') mode += 1;
-            move = MoveObjects(work)[idx];
-            beModelCtrlMoveObject_Start(move, mode, value, frame, playTime);
-            move->_isSeqStop = isSeqStop;
-            move->_stopValue = stopValue;
-            move->_stopFrame = stopFrame;
         } else {
-            char *name;
-            beModelCtrlMOVERL *m = (beModelCtrlMOVERL *)command;
-            name = m->_name ? (char *)m->_name : (char *)emptyString;
-            if (strcmp(name, JOINT) == 0) {
-                igObject *trc, *old;
-                beMessenger_SendNamed((beMessenger *)self->_messenger, MODELCTRL_7, (char *)m->_modelName, ram->_ramNo, GETTRCDATA);
-                if (beMessenger_GetObjectCount((beMessenger *)self->_messenger) == 1) {
-                    work->_isPosLock = 1;
-                    trc = beMessenger_GetObject((beMessenger *)self->_messenger, 0);
-                    if (trc != 0) trc->_refCount = trc->_refCount + 1;
-                    old = (igObject *)work->_posLockTrc;
-                    igObject::release(old);
-                    work->_posLockTrc = (int)trc;
-                }
-            } else {
-                char *modelName, *boneName;
-                char *oldModelName, *oldBoneName;
-                modelName = (char *)m->_modelName;
-                if (g_stringPool == 0) {
-                    StringPool *pool = (StringPool *)StringPool_Allocate(16);
-                    if (pool != 0) pool = StringPool_Construct(pool);
-                    g_stringPool = pool;
-                }
-                modelName = StringPool_Intern(g_stringPool, modelName);
-                oldModelName = (char *)work->_posLockModelName;
-                if (oldModelName != 0) {
-                    int *header = (int *)(oldModelName - 8);
-                    int refs = *(int *)(oldModelName - 4) - 1;
-                    *(int *)(oldModelName - 4) = refs;
-                    if (refs == 0) StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-                }
-                work->_posLockModelName = (int)modelName;
-                boneName = (char *)m->_boneName;
-                if (g_stringPool == 0) {
-                    StringPool *pool = (StringPool *)StringPool_Allocate(16);
-                    if (pool != 0) pool = StringPool_Construct(pool);
-                    g_stringPool = pool;
-                }
-                boneName = StringPool_Intern(g_stringPool, boneName);
-                oldBoneName = (char *)work->_posLockBoneName;
-                if (oldBoneName != 0) {
-                    int *header = (int *)(oldBoneName - 8);
-                    int refs = *(int *)(oldBoneName - 4) - 1;
-                    *(int *)(oldBoneName - 4) = refs;
-                    if (refs == 0) StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-                }
-                work->_posLockBoneName = (int)boneName;
-                work->_isPosLock = 1;
-            }
+            work->setPosLockModelName(m->_modelName);
+            work->setPosLockBoneName(m->_boneName);
+            work->_isPosLock = true;
         }
     }
-    return 1;
+    return true;
 }
 
-unsigned char beModelCtrl_RunPdMove(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlPDMOVE *command) {
-    char *name;
-    int idx, i, k, isMove;
-    igTDataList<float> *list;
-    const igTDataList<float> *view;
-    igTDataList<float> *valueList;
-    int valueCount;
-    igTDataList<float> *frameList;
-    int frameCount;
-    int frameIdx;
-    float value, frame;
-    name = command->_name ? (char *)command->_name : (char *)emptyString;
-    isMove = strcmp(name, Move);
-    list = (igTDataList<float> *)work->_pdMoveDataList;
-    idx = isMove == 0 ? 2 : 0;
-    if (list->_count == 0) {
-        for (i = 0; i < 4; i++) {
-            list = (igTDataList<float> *)work->_pdMoveDataList;
-            view = list;
-            k = view->_count;
-            if (k < list->_capacity) {
-                list->_count = list->_count + 1;
-            } else {
-                ((Gap::Core::igDataList *)list)->resizeAndSetCount(k + 1, 4);
-            }
-            ListStoreAt(list->_data, k, 0.0f);
+/* PDMOVE command: the speed and frames walking starts (Move) or stops with. */
+bool beModelCtrl::runPdMove(beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlPDMOVE *command)
+{
+    const char *name = command->getName();
+    int idx = strcmp(name, "Move") == 0 ? 2 : 0;
+    if (work->_pdMoveDataList->_count == 0) {
+        for (int i = 0; i < 4; i++) {
+            work->_pdMoveDataList->append(0.0f);
         }
     }
-    valueList = (igTDataList<float> *)work->_pdMoveDataList;
-    valueCount = valueList->_count;
-    value = command->_value;
-    if (valueCount != 0 && idx >= 0 && idx < valueCount) {
-        valueList->_data[idx] = value;
-    }
-    frameList = (igTDataList<float> *)work->_pdMoveDataList;
-    frameCount = frameList->_count;
-    frame = command->_frame;
-    if (frameCount != 0) {
-        frameIdx = idx + 1;
-        if (frameIdx >= 0 && frameIdx < frameCount) {
-            frameList->_data[idx + 1] = frame;
-        }
-    }
-    return 1;
+    float value = command->_value;
+    work->_pdMoveDataList->set(idx, value);
+    float frame = command->_frame;
+    work->_pdMoveDataList->set(idx + 1, frame);
+    return true;
 }
 
-/* Holder of the label lists created on first use; the table names its own out-of-line destructor copy. */
-struct LabelListRef { igObject *p; LabelListRef() { p = 0; } ~LabelListRef() { igObject *o = p; igObject::release(o); } };
-
-void beModelCtrlInfoWork_SetSeqLabel(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work, const char *seqName, const char *labelName) {
-    Gap::Core::igStringRefList *seqList, *labelList;
-    Gap::Core::igIntList *offsetList;
-    int base, allocator, idx;
-    igObject *released, *created;
-
-    seqList = (Gap::Core::igStringRefList *)work->_labelSeqList;
-    labelList = (Gap::Core::igStringRefList *)work->_labelNameList;
-    offsetList = (Gap::Core::igIntList *)work->_labelOffsetList;
+/* Has the sequence start at a label: its command index is looked up when the sequence first starts. */
+void beModelCtrl::setSeqLabel(beBaseInfoRam *ram, beModelCtrlInfoWork *work, const char *seqName, const char *labelName)
+{
+    igStringRefList *seqList = work->_labelSeqList;
+    igStringRefList *labelList = work->_labelNameList;
+    igIntList *offsetList = work->_labelOffsetList;
     if (seqList == 0) {
-        LabelListRef listRef;
-        igSmartPointer<igIntList> intListRef;
-        base = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        if (g_useOwnerAllocator != 0) {
-            allocator = base;
-        } else {
-            allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        }
-        released = listRef.p;
-        igObject::release(released);
-        listRef.p = (igObject *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)allocator);
-        created = listRef.p;
-        if (created != 0) created->_refCount = created->_refCount + 1;
-        released = (igObject *)work->_labelSeqList;
-        igObject::release(released);
-        work->_labelSeqList = (int)created;
-        seqList = (Gap::Core::igStringRefList *)listRef.p;
-
-        base = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        if (g_useOwnerAllocator != 0) {
-            allocator = base;
-        } else {
-            allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        }
-        released = listRef.p;
-        igObject::release(released);
-        listRef.p = (igObject *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)allocator);
-        created = listRef.p;
-        if (created != 0) created->_refCount = created->_refCount + 1;
-        released = (igObject *)work->_labelNameList;
-        igObject::release(released);
-        work->_labelNameList = (int)created;
-        labelList = (Gap::Core::igStringRefList *)listRef.p;
-
-        base = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        if (g_useOwnerAllocator != 0) {
-            allocator = base;
-        } else {
-            allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        }
-        released = intListRef.p;
-        igObject::release(released);
-        intListRef.p = igIntList_Create(allocator);
-        created = intListRef.p;
-        if (created != 0) created->_refCount = created->_refCount + 1;
-        released = (igObject *)work->_labelOffsetList;
-        igObject::release(released);
-        work->_labelOffsetList = (int)created;
-        offsetList = (Gap::Core::igIntList *)intListRef.p;
+        igSmartPointer<igStringRefList> names;
+        igSmartPointer<igIntList> offsets;
+        names = igStringRefList::_instantiateRefFromPool(userPool(this));
+        work->_labelSeqList = names.p;
+        seqList = names;
+        names = igStringRefList::_instantiateRefFromPool(userPool(this));
+        work->_labelNameList = names.p;
+        labelList = names;
+        offsets = igIntList::_instantiateRefFromPool(userPool(this));
+        work->_labelOffsetList = offsets.p;
+        offsetList = offsets;
     }
-    idx = seqList->find(seqName);
+    int idx = seqList->find(seqName);
     if (idx != -1) {
-        seqList->set(idx, seqName);
-        labelList->set(idx, labelName);
+        seqList->set(idx, igStringRef(seqName));
+        labelList->set(idx, igStringRef(labelName));
         offsetList->set(idx, -1);
     } else {
-        seqList->append(seqName);
-        labelList->append(labelName);
+        seqList->append(igStringRef(seqName));
+        labelList->append(igStringRef(labelName));
         offsetList->append(-1);
     }
 }
 
-unsigned char beModelCtrl_RunLabelCtrl(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlLABELCTRL *command) {
-    int *labelName = (int *)command->_name;
-    labelName = labelName != 0 ? labelName : (int *)emptyString;
-    beModelCtrlInfoWork_SetSeqLabel(self, ram, work, (const char *)command->_seqName, (const char *)labelName);
-    return 1;
+bool beModelCtrl::runLabelCtrl(beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlLABELCTRL *command)
+{
+    setSeqLabel(ram, work, command->_seqName, command->getName());
+    return true;
 }
 
-/* Owning stack reference to the freshly created property list; released on scope exit once the ram
- * holds its own reference (reference count in the low 23 bits of _refCount). */
-
-void beModelCtrl_CallLua(beModelCtrl *self, beBaseInfoRam *ram, const char *function, const char *callName, const char *infoName, int bulletKind, int bulletBoxNo, const char *hitterName, int hitterRamNo, int hitterRecNo) {
-    int chunk[11];
-    int base;
-    int allocator;
-    igObject *p;
-    igObject *old;
+/* Runs a function of the info's Lua script with the model, and the hit if any, in the script globals; the
+ * script's hit points come back unless it changed the model's own. */
+void beModelCtrl::callLua(beBaseInfoRam *ram, const char *function, const char *callName, const char *infoName, int bulletKind, int bulletBoxNo, const char *hitterName, int hitterRamNo, int hitterRecNo)
+{
+    char chunk[44];
     beModelCtrlInfoRamData *ramData;
     beModelCtrlInfoWork *work;
     int hpBefore;
     beDataObjInt *hp;
 
-    if (ram->_dataList == 0) {
-        base = (int)((Gap::Core::igObject *)ram)->getMemoryPool();
-        if (g_useOwnerAllocator != 0) {
-            allocator = base;
-        } else {
-            allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        }
-        igSmartPointer<igObject> created(beBaseInfoDataList_Create(allocator));
-        p = created.p;
-        igObject::ref(p);
-        old = (igObject *)ram->_dataList;
-        igObject::release(old);
-        ram->_dataList = (int)p;
-    }
-    ramData = ((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3));
-    work = (beModelCtrlInfoWork *)ramData->_work;
-    g_mdlEntity = ram;
+    ramData = (beModelCtrlInfoRamData *)ram->getData("ONE");
+    work = ramData->_work.p;
+    g_mdlEntity = (::beBaseInfoRam *)ram;
     g_mdlRamNo = ram->_ramNo;
-    g_mdlMatrix = (float *)NodeMatrix(ramData->_node);
-    g_mdlMaxHp = ((beDataObjInt *)work->_mHp)->_data;
-    g_mdlHp = ((beDataObjInt *)work->_hp)->_data;
+    g_mdlMatrix = ramData->_node->_m.m;
+    g_mdlMaxHp = work->_mHp->_data;
+    g_mdlHp = work->_hp->_data;
     g_mdlRecNo = work->_recNo;
-    g_mdlInfoName = (const char *)infoName;
+    g_mdlInfoName = infoName;
     g_mdlBulletKind = bulletKind;
     g_mdlBulletBoxNo = bulletBoxNo;
-    g_hitterInfoName = (const char *)hitterName;
+    g_hitterInfoName = hitterName;
     g_bltShootRamNo = hitterRamNo;
     g_hitterRecNo = hitterRecNo;
     g_mdlDmgTurn[0] = 1;
-    g_mdlCallName = (const char *)callName;
-    hpBefore = ((beDataObjInt *)work->_hp)->_data;
-    sprintf((char *)chunk, s_s_lua, function, infoName);
-    beLua__RunNamedChunk((beLua *)self->_luaManager, (const char *)chunk, 0);
-    hp = (beDataObjInt *)work->_hp;
+    g_mdlCallName = callName;
+    hpBefore = work->_hp->_data;
+    sprintf(chunk, "%s_%s.lua", function, infoName);
+    beLua__RunNamedChunk(_luaManager, chunk, 0);
+    hp = work->_hp;
     if (hpBefore == hp->_data) {
         hp->_data = g_mdlHp;
     }
 }
 
-#define SET_LUA_FUNCTION(fld) { \
-    int *p; \
-    token = (int *)command->_name; \
-    if (token != 0) { token = (int *)token; } else { token = (int *)emptyString; } \
-    if (g_stringPool == 0) { \
-        StringPool *pool = (StringPool *)StringPool_Allocate(0x10); \
-        if (pool != 0) pool = StringPool_Construct(pool); \
-        g_stringPool = pool; \
-    } \
-    token = (int *)StringPool_Intern((StringPool *)g_stringPool, (const char *)token); \
-    p = (int *)work->fld; \
-    if (p != 0) { \
-        int *hd = p - 2; \
-        int c = p[-1] - 1; \
-        p[-1] = c; \
-        if (c == 0) StringChunk_ReleaseHeader((StringChunk *)*hd, (StringTokenHeader *)hd); \
-    } \
-    work->fld = (int)token; }
-unsigned char beModelCtrl_RunLuaCall(beModelCtrl *self, beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlLUACALL *command) {
-    unsigned char call;
-    int *function;
-    int *infoName;
-    int mode;
-    int *token;
-    call = 0;
-    mode = command->_modeName;
-    if (mode == 0) {
+/* LUACALL command: runs the function now, or keeps it for the hits of its mode: by a bullet, on a wall or
+ * on a floor. */
+bool beModelCtrl::runLuaCall(beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlLUACALL *command)
+{
+    unsigned char call = 0;
+    if (command->_modeName == 0) {
         call = 1;
-    } else if (strcmp((const char *)mode, BHit_2) == 0) {
-        SET_LUA_FUNCTION(_luaBHit)
-    } else if (strcmp((const char *)command->_modeName, WHit) == 0) {
-        SET_LUA_FUNCTION(_luaWHit)
-    } else if (strcmp((const char *)command->_modeName, FHit) == 0) {
-        SET_LUA_FUNCTION(_luaFHit)
+    } else if (strcmp(command->_modeName, "BHit") == 0) {
+        work->setLuaBHit(command->getName());
+    } else if (strcmp(command->_modeName, "WHit") == 0) {
+        work->setLuaWHit(command->getName());
+    } else if (strcmp(command->_modeName, "FHit") == 0) {
+        work->setLuaFHit(command->getName());
     } else {
         call = 1;
     }
     if (call) {
-        infoName = (int *)info->_name;
-        if (infoName != 0) { infoName = (int *)infoName; } else { infoName = (int *)emptyString; }
-        mode = command->_modeName;
-        function = (int *)command->_name;
-        if (function != 0) { function = (int *)function; } else { function = (int *)emptyString; }
-        beModelCtrl_CallLua(self, ram, (const char *)function, (const char *)mode, (const char *)infoName, 0, 0, (const char *)0, 0, 0);
+        callLua(ram, command->getName(), command->_modeName, info->getName(), 0, 0, 0, 0, 0);
     }
-    return 1;
+    return true;
 }
 
-#undef SET_LUA_FUNCTION
-
-unsigned char beModelCtrl_RunAiMap(beModelCtrl *self, beModelCtrlInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlAIMAP *command) {
+/* AIMAP command: the AI map from here on. A WPOS map asks the info's `aim` script for its point. */
+bool beModelCtrl::runAiMap(beModelCtrlInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlAIMAP *command)
+{
     igVec3f target;
-    int i;
-    int count;
     int idx;
     beModelCtrlAIMapList *maps;
-    int *name;
-    int *infoName;
     beModelCtrlInfoAI *ai;
     beModelCtrlAIMap *map;
-    maps = (beModelCtrlAIMapList *)((beModelCtrlInfoDataAIM *)((Gap::Core::igObjectList *)info->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, AIM))->_aIMapList;
-    name = (int *)command->_name;
-    name = name != 0 ? name : (int *)emptyString;
-    map = (beModelCtrlAIMap *)((Gap::Core::igObjectList *)maps)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, (const char *)name);
-    beModelCtrlAIMap *key = map;
-    count = maps->_count;
-    for (i = 0; i < count; i++) { if (*(beModelCtrlAIMap **)&key == ((beModelCtrlAIMap **)maps->_data)[i]) { idx = i; goto found; } }
-    idx = -1;
-found:
-    ai = (beModelCtrlInfoAI *)work->_aI;
+    maps = ((beModelCtrlInfoDataAIM *)info->getData("AIM"))->_aIMapList;
+    map = maps->search((igStringMetaField *)igNamedObject::k_name, command->getName());
+    idx = maps->find(map, 0);
+    ai = work->_aI;
     if (ai != 0) {
         ai->_mapNo = idx;
-        if (map->_targetType != 0 && strcmp((const char *)map->_targetType, WPOS) == 0) {
-            g_mdlWorldPosTarget = (float *)&target;
-            infoName = (int *)info->_name;
-            infoName = infoName != 0 ? infoName : (int *)emptyString;
-            beModelCtrl_CallLua(self, ram, (const char *)aim, (const char *)WPos, (const char *)infoName, 0, 0, (const char *)0, 0, 0);
+        if (map->_targetType != 0 && strcmp(map->_targetType, "WPOS") == 0) {
+            g_mdlWorldPosTarget = target.vec;
+            callLua(ram, "aim", "WPos", info->getName(), 0, 0, 0, 0, 0);
             /* the original leaves target unset when the script sets no point */
-            { beModelCtrlInfoAI *ai2 = (beModelCtrlInfoAI *)work->_aI; ai2->_worldPos[0] = target[0]; ai2->_worldPos[1] = target[1]; ai2->_worldPos[2] = target[2]; }
+            work->_aI->_worldPos = target;
             g_mdlWorldPosTarget = 0;
         }
     }
-    beBaseInfoRam_RemoveTimer(ram, AITIMER);
-    return 1;
+    ram->removeTimer("AITIMER");
+    return true;
 }
 
-unsigned char beModelCtrl_RunMsgBox(beModelCtrl *self, beModelCtrlInfo *info, beModelCtrlInfoWork *work, beModelCtrlMSGBOX *command)
+bool beModelCtrl::runMsgBox(beModelCtrlInfo *info, beModelCtrlInfoWork *work, beModelCtrlMSGBOX *command)
 {
-    return 1;
+    return true;
 }
 
-unsigned char beModelCtrl_RunJump(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlJUMP *command) {
-    int *sequence;
-
-    sequence = (int *)(command->_name);
-    sequence = sequence ? sequence : (int *)emptyString;
-    ((beModelCtrlDispatchView *)self)->OnMessageText(ram, (const char *)sequence);
-    return 1;
+/* JUMP command: changes to the sequence it names. */
+bool beModelCtrl::runJump(beBaseInfoRam *ram, beModelCtrlJUMP *command)
+{
+    onMessageText(ram, command->getName());
+    return true;
 }
 
-unsigned char beModelCtrl_StartWaitCheck(beModelCtrl *self, beModelCtrlInfoWork *work, beModelCtrlWCHECK *command) {
-    int *name;
-    int *header;
-    int refs;
-    int pool;
-    void *token;
-    char *old;
-    name = (int *)command->_name;
-    name = name != 0 ? name : (int *)(emptyString);
-    if (g_stringPool == 0) {
-        pool = (int)StringPool_Allocate(0x10);
-        if (pool != 0) {
-            pool = (int)StringPool_Construct((StringPool *)pool);
-        }
-        g_stringPool = (StringPool *)pool;
-    }
-    token = (void *)StringPool_Intern(g_stringPool, (const char *)name);
-    old = (char *)work->_wCheckName;
-    if (old != 0) {
-        header = (int *)(old - 8);
-        refs = *(int *)(old - 4) - 1;
-        *(int *)(old - 4) = refs;
-        if (refs == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-        }
-    }
-    work->_wCheckName = (int)token;
-    return 0;
+/* WCHECK command: the commands wait until what it names is over. */
+bool beModelCtrl::startWaitCheck(beModelCtrlInfoWork *work, beModelCtrlWCHECK *command)
+{
+    work->setWCheckName(command->getName());
+    return false;
 }
 
-#define END_WAIT() do { \
-    int v; int token; int old; int *hd; \
-    if (g_stringPool == 0) { v = (int)StringPool_Allocate(16); if (v != 0) v = (int)StringPool_Construct((StringPool *)v); g_stringPool = (StringPool *)v; } \
-    token = ((int)StringPool_Intern((StringPool *)g_stringPool, 0)); \
-    old = work->_wCheckName; \
-    if (old != 0) { hd = (int *)(old - 8); v = *(int *)(old - 4) - 1; *(int *)(old - 4) = v; if (v == 0) StringChunk_ReleaseHeader((StringChunk *)*hd, (StringTokenHeader *)hd); } \
-    work->_wCheckName = token; \
-    beModelCtrl_RunCommands(self, info, ram, work); \
-} while (0)
-void beModelCtrl_UpdateWaitCheck(beModelCtrl *self, beModelCtrlInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work) {
-    if (strcmp((const char *)work->_wCheckName, TurnY) == 0 || strcmp((const char *)work->_wCheckName, Landing) == 0) {
-        if (beModelCtrl_QueryMove(self, ram, work, 2) == 0) {
-            END_WAIT();
+/* Runs the commands on when the awaited movement, turn or action is over; other waits are the model's own. */
+void beModelCtrl::updateWaitCheck(beModelCtrlInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work)
+{
+    if (strcmp(work->_wCheckName, "TurnY") == 0 || strcmp(work->_wCheckName, "Landing") == 0) {
+        if (queryMove(ram, work, IS_MOVING_Y) == false) {
+            work->setWCheckName(0);
+            runCommands(info, ram, work);
         }
-    } else if (strcmp((const char *)work->_wCheckName, Action) == 0) {
-        int name = info->_name;
+    } else if (strcmp(work->_wCheckName, "Action") == 0) {
         int ramNo = ram->_ramNo;
-        name = name ? name : (int)emptyString;
-        beMessenger_SendNamed((beMessenger *)self->_messenger, ACTION_2, (const char *)name, ramNo, ISCOMEND);
-        if (beMessenger_GetBool((beMessenger *)self->_messenger, 0)) {
-            END_WAIT();
+        _messenger->sendNamed("ACTION", info->getName(), ramNo, "ISCOMEND");
+        if (_messenger->getBool(0)) {
+            work->setWCheckName(0);
+            runCommands(info, ram, work);
         }
-    } else if (strcmp((const char *)work->_wCheckName, Moving) == 0) {
-        if (beModelCtrl_QueryMove(self, ram, work, 0) == 0) {
-            END_WAIT();
+    } else if (strcmp(work->_wCheckName, "Moving") == 0) {
+        if (queryMove(ram, work, IS_MOVING) == false) {
+            work->setWCheckName(0);
+            runCommands(info, ram, work);
         }
-    } else if (strcmp((const char *)work->_wCheckName, Rotation) == 0) {
-        if (beModelCtrl_QueryMove(self, ram, work, 1) == 0) {
-            END_WAIT();
+    } else if (strcmp(work->_wCheckName, "Rotation") == 0) {
+        if (queryMove(ram, work, IS_TURNING) == false) {
+            work->setWCheckName(0);
+            runCommands(info, ram, work);
         }
     } else {
-        ((beModelCtrlDispatchView *)self)->OnWaitCheck(ram);
+        onWaitCheck(ram);
     }
 }
 
-#undef END_WAIT
-
-/* Slot 39 default: empty. */
-void beModelCtrl_OnWaitCheck(beModelCtrl *self, beBaseInfoRam *ram)
+void beModelCtrl::onWaitCheck(beBaseInfoRam *ram)
 {
 }
 
-unsigned char beModelCtrl_RunHitBox(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlHITBOX *command) {
-    char *mode;
-    char *mode2;
-    char *name;
-
-    name = (char *)command->_name;
-    if (name != 0) {
-        mode = name;
-    } else {
-        mode = ((char *)emptyString);
+/* HITBOX command: sets a hit box or clears them all. */
+bool beModelCtrl::runHitBox(beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlHITBOX *command)
+{
+    if (strcmp(command->getName(), "AllClear") == 0) {
+        work->_subCommand->stopType(ram, beModelCtrlSCHitBox::getClassMeta());
+    } else if (strcmp(command->getName(), "Set") == 0) {
+        work->_subCommand->addHitBox(command);
     }
-    if (strcmp(mode, AllClear) == 0) {
-        ((Gap::Bec::beModelCtrlSubCom *)work->_subCommand)->stopType((Gap::Bec::beBaseInfoRam *)ram, Gap::Bec::beModelCtrlSCHitBox::getClassMeta());
-    } else {
-        name = (char *)command->_name;
-        if (name != 0) {
-            mode2 = name;
-        } else {
-            mode2 = ((char *)emptyString);
-        }
-        if (strcmp(mode2, Set) == 0) {
-            ((Gap::Bec::beModelCtrlSubCom *)work->_subCommand)->addHitBox((Gap::Bec::beModelCtrlHITBOX *)command);
-        }
-    }
-    return 1;
+    return true;
 }
 
-unsigned char beModelCtrl_RunMuteki(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlMUTEKI *command) {
-    if (beBaseInfoRam_HasTimer(ram, KEIKATIMER) == 0) { beBaseInfoRam_StartTimer(ram, KEIKATIMER, 0); }
-    if (strcmp((const char *)(MutekiNameOf::Get(command)), OFFWALL) == 0) { work->_isWallCheck = 0; }
-    else if (strcmp((const char *)(MutekiNameOf::Get(command)), ONWALL) == 0) { work->_isWallCheck = 1; }
-    else if (strcmp((const char *)(MutekiNameOf::Get(command)), OFFFLOOR) == 0) { work->_isFloorCheck = 0; }
-    else if (strcmp((const char *)(MutekiNameOf::Get(command)), ONFLOOR) == 0) { work->_isFloorCheck = 1; }
-    else { work->_mutekiCount = command->_frame; }
-    return 1;
+/* MUTEKI command: turns the wall or floor check on or off, or makes the model invulnerable for some frames. */
+bool beModelCtrl::runMuteki(beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlMUTEKI *command)
+{
+    if (ram->hasTimer("KEIKATIMER") == false) {
+        ram->startTimer("KEIKATIMER", 0);
+    }
+    if (strcmp(command->getName(), "OFFWALL") == 0) {
+        work->_isWallCheck = false;
+    } else if (strcmp(command->getName(), "ONWALL") == 0) {
+        work->_isWallCheck = true;
+    } else if (strcmp(command->getName(), "OFFFLOOR") == 0) {
+        work->_isFloorCheck = false;
+    } else if (strcmp(command->getName(), "ONFLOOR") == 0) {
+        work->_isFloorCheck = true;
+    } else {
+        work->_mutekiCount = command->_frame;
+    }
+    return true;
 }
 
-void beModelCtrl_UpdateMuteki(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work) {
+/* Counts the invulnerable frames down. */
+void beModelCtrl::updateMuteki(beBaseInfoRam *ram, beModelCtrlInfoWork *work)
+{
     float count = work->_mutekiCount;
     if (!(count <= 0.0f)) {
-        float left = count - beBaseInfoRam_GetTimerFrameDelta(ram, KEIKATIMER);
+        float left = count - ram->getTimerFrameDelta("KEIKATIMER");
         if (left < 0.0f) left = 0.0f;
         work->_mutekiCount = left;
     }
 }
 
-void beModelCtrl_RunCommands(beModelCtrl *self, beModelCtrlInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work) {
+/* Runs the sequence's commands from where it stands until one waits, the second label or the end. A JUMP
+ * has started another sequence, whose index stays. */
+void beModelCtrl::runCommands(beModelCtrlInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work)
+{
     int jumped;
     const beModelCtrlData *commands;
     int index;
     unsigned char next;
-    igObjectDispatchView *command;
+    igObject *command;
     jumped = 0;
-    commands = (beModelCtrlData *)work->_comData;
+    commands = work->_comData;
     index = work->_comIndex;
-    if (index != ((igObjectList *)commands->_comList)->_count) {
+    if (index != commands->_comList->_count) {
         do {
             next = 1;
-            command = ((igObjectDispatchView **)((igObjectList *)commands->_comList)->_data)[index];
-            if (Gap::Bec::beModelCtrlCTRL::getClassMeta() == command->GetMeta()) {
-                next = beModelCtrl_RunCtrl(self, work, (beModelCtrlCTRL *)command);
+            command = commands->_comList->get(index);
+            if (beModelCtrlCTRL::getClassMeta() == command->getMeta()) {
+                next = runCtrl(work, (beModelCtrlCTRL *)command);
                 index += 1;
-            } else if (Gap::Bec::beModelCtrlACTION::getClassMeta() == command->GetMeta()) {
-                next = beModelCtrl_RunAction(self, info, ram, (beModelCtrlACTION *)command);
+            } else if (beModelCtrlACTION::getClassMeta() == command->getMeta()) {
+                next = runAction(info, ram, (beModelCtrlACTION *)command);
                 index += 1;
-            } else if (Gap::Bec::beModelCtrlMOVE::getClassMeta() == command->GetMeta()) {
-                next = beModelCtrl_RunMove(self, ram, work, (igObject *)command);
+            } else if (beModelCtrlMOVE::getClassMeta() == command->getMeta()) {
+                next = runMove(ram, work, command);
                 index += 1;
-            } else if (Gap::Bec::beModelCtrlMOVEEX::getClassMeta() == command->GetMeta()) {
-                next = beModelCtrl_RunMove(self, ram, work, (igObject *)command);
+            } else if (beModelCtrlMOVEEX::getClassMeta() == command->getMeta()) {
+                next = runMove(ram, work, command);
                 index += 1;
-            } else if (Gap::Bec::beModelCtrlMOVERL::getClassMeta() == command->GetMeta()) {
-                next = beModelCtrl_RunMove(self, ram, work, (igObject *)command);
+            } else if (beModelCtrlMOVERL::getClassMeta() == command->getMeta()) {
+                next = runMove(ram, work, command);
                 index += 1;
-            } else if (Gap::Bec::beModelCtrlPDMOVE::getClassMeta() == command->GetMeta()) {
-                next = beModelCtrl_RunPdMove(self, ram, work, (beModelCtrlPDMOVE *)command);
+            } else if (beModelCtrlPDMOVE::getClassMeta() == command->getMeta()) {
+                next = runPdMove(ram, work, (beModelCtrlPDMOVE *)command);
                 index += 1;
-            } else if (Gap::Bec::beModelCtrlWCHECK::getClassMeta() == command->GetMeta()) {
-                next = beModelCtrl_StartWaitCheck(self, work, (beModelCtrlWCHECK *)command);
+            } else if (beModelCtrlWCHECK::getClassMeta() == command->getMeta()) {
+                next = startWaitCheck(work, (beModelCtrlWCHECK *)command);
                 index += 1;
-            } else if (Gap::Bec::beModelCtrlHITBOX::getClassMeta() == command->GetMeta()) {
-                next = beModelCtrl_RunHitBox(self, ram, work, (beModelCtrlHITBOX *)command);
+            } else if (beModelCtrlHITBOX::getClassMeta() == command->getMeta()) {
+                next = runHitBox(ram, work, (beModelCtrlHITBOX *)command);
                 index += 1;
-            } else if (Gap::Bec::beModelCtrlMUTEKI::getClassMeta() == command->GetMeta()) {
-                next = beModelCtrl_RunMuteki(self, ram, work, (beModelCtrlMUTEKI *)command);
+            } else if (beModelCtrlMUTEKI::getClassMeta() == command->getMeta()) {
+                next = runMuteki(ram, work, (beModelCtrlMUTEKI *)command);
                 index += 1;
-            } else if (Gap::Bec::beModelCtrlLABELCTRL::getClassMeta() == command->GetMeta()) {
-                next = beModelCtrl_RunLabelCtrl(self, ram, work, (beModelCtrlLABELCTRL *)command);
+            } else if (beModelCtrlLABELCTRL::getClassMeta() == command->getMeta()) {
+                next = runLabelCtrl(ram, work, (beModelCtrlLABELCTRL *)command);
                 index += 1;
-            } else if (Gap::Bec::beModelCtrlLUACALL::getClassMeta() == command->GetMeta()) {
-                next = beModelCtrl_RunLuaCall(self, (beBaseInfo *)info, ram, work, (beModelCtrlLUACALL *)command);
+            } else if (beModelCtrlLUACALL::getClassMeta() == command->getMeta()) {
+                next = runLuaCall(info, ram, work, (beModelCtrlLUACALL *)command);
                 index += 1;
-            } else if (Gap::Bec::beModelCtrlAIMAP::getClassMeta() == command->GetMeta()) {
-                next = beModelCtrl_RunAiMap(self, info, ram, work, (beModelCtrlAIMAP *)command);
+            } else if (beModelCtrlAIMAP::getClassMeta() == command->getMeta()) {
+                next = runAiMap(info, ram, work, (beModelCtrlAIMAP *)command);
                 index += 1;
-            } else if (Gap::Bec::beModelCtrlMSGBOX::getClassMeta() == command->GetMeta()) {
-                next = beModelCtrl_RunMsgBox(self, info, work, (beModelCtrlMSGBOX *)command);
+            } else if (beModelCtrlMSGBOX::getClassMeta() == command->getMeta()) {
+                next = runMsgBox(info, work, (beModelCtrlMSGBOX *)command);
                 index += 1;
-            } else if (Gap::Bec::beModelCtrlLABEL::getClassMeta() == command->GetMeta()) {
+            } else if (beModelCtrlLABEL::getClassMeta() == command->getMeta()) {
                 if (work->_comLabelCount != 0) {
                     next = 0;
                 } else {
                     work->_comLabelCount = 1;
                     index += 1;
                 }
-            } else if (Gap::Bec::beModelCtrlJUMP::getClassMeta() == command->GetMeta()) {
-                jumped = beModelCtrl_RunJump(self, ram, (beModelCtrlJUMP *)command);
+            } else if (beModelCtrlJUMP::getClassMeta() == command->getMeta()) {
+                jumped = runJump(ram, (beModelCtrlJUMP *)command);
             }
-        } while (jumped == 0 && next != 0 && index != ((igObjectList *)commands->_comList)->_count);
+        } while (jumped == 0 && next != 0 && index != commands->_comList->_count);
     }
     if (!(jumped & 0xFF)) {
         work->_comIndex = index;
     }
 }
 
-/* Owning stack reference to the freshly created data list, released on scope exit (reference count
- * in the low 23 bits of _refCount). */
-
-void beModelCtrl_UpdateDirection(beModelCtrl *self, beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work, int force) {
+/* Turns the model towards the wanted direction, by at most _directionLimiter each frame and the shorter way
+ * round; with `force` at once. */
+void beModelCtrl::updateDirection(beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work, int force)
+{
     igVec3f rotation;
-    float translation[4];
+    igVec3f translation;
     int axis;
-    float *target;
-    float *current;
-    float *limit;
+    const float *target;
+    const float *current;
+    const float *limit;
     int offset;
     float *next;
-    float *direction;
-    int matrix;
+    igMatrix44f *matrix;
     float step;
     float from;
     float to;
@@ -1998,22 +1319,22 @@ void beModelCtrl_UpdateDirection(beModelCtrl *self, beBaseInfo *info, beBaseInfo
     float up;
     float down;
     float wrapped;
-    target = (float *)&work->_targetDirection[0];
-    ((float*)&rotation)[0] = work->_targetDirection[0];
-    ((float*)&rotation)[1] = work->_targetDirection[1];
-    ((float*)&rotation)[2] = work->_targetDirection[2];
+    target = work->_targetDirection.vec;
+    rotation = work->_targetDirection;
     if (!(force & 0xff)) {
         axis = 0;
-        goto pre;
-    body:
+        /* matching construct: retail sets the walk over the three axes up behind the function's end; no loop tried
+         * puts it there */
+        goto begin;
+    turn:
         if (*current != *target) {
-            limit = (float *)((char *)&work->_directionLimiter[0] + offset);
+            limit = (const float *)((const char *)work->_directionLimiter.vec + offset);
             if (*limit == 0.0f) {
-                *next = *(float *)((char *)&work->_direction[0] + offset);
+                *next = *(const float *)((const char *)work->_direction.vec + offset);
             } else {
-                step = *limit * beBaseInfoRam_GetTimerFrameDelta(ram, KEIKATIMER);
-                from = *(float *)((char *)&work->_direction[0] + offset);
-                to = *(float *)((char *)&work->_targetDirection[0] + offset);
+                step = *limit * ram->getTimerFrameDelta("KEIKATIMER");
+                from = *(const float *)((const char *)work->_direction.vec + offset);
+                to = *(const float *)((const char *)work->_targetDirection.vec + offset);
                 while (from < 0.0f) from += 6.2831855f;
                 while (from >= 6.2831855f) from -= 6.2831855f;
                 while (to < 0.0f) to += 6.2831855f;
@@ -2023,7 +1344,9 @@ void beModelCtrl_UpdateDirection(beModelCtrl *self, beBaseInfo *info, beBaseInfo
                     down = from - (to - 6.2831855f);
                 } else {
                     down = from - to;
-                    wrapped = to; wrapped += 6.2831855f; up = wrapped - from;
+                    wrapped = to;
+                    wrapped += 6.2831855f;
+                    up = wrapped - from;
                 }
                 if (up < down) {
                     if (up > step) turned = from + step;
@@ -2035,184 +1358,144 @@ void beModelCtrl_UpdateDirection(beModelCtrl *self, beBaseInfo *info, beBaseInfo
                 *next = turned;
             }
         }
-        target++; current++; offset += 4; next++; axis++;
+        target++;
+        current++;
+        offset += sizeof(float);
+        next++;
+        axis++;
     test:
-        if (axis < 3) goto body;
+        if (axis < 3) goto turn;
     }
     if (force == 0) {
-        bool diff;
-        direction = (float *)&work->_direction[0];
-        diff = rotation != *(const igVec3f *)direction;
-        if (!diff) goto done;
+        const igVec3f *direction = &work->_direction;
+        bool changed = rotation != *direction;
+        if (!changed) goto done;
     }
-    if (((igObject *)ram->_dataList) == 0) {
-        int base = (int)((Gap::Core::igObject *)ram)->getMemoryPool();
-        int allocator;
-        if (g_useOwnerAllocator != 0) allocator = base; else allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        igSmartPointer<igObject> created(((igObject *)beBaseInfoDataList_Create(allocator)));
-        igObject *list = (igObject *)created.p;
-        if (list != 0) list->_refCount = list->_refCount + 1;
-        igObject *old = ((igObject *)ram->_dataList);
-        igObject::release(old);
-        ram->_dataList = (int)list;
-    }
-    matrix = (int)NodeMatrix(((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)((igObject *)ram->_dataList))->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3))->_node);
-    igMatrix44f_GetTranslation((const float *)matrix, translation);
-    ((igMatrix44f *)matrix)->makeRotationRadians(rotation[0], ((float*)&rotation)[1], ((float*)&rotation)[2]);
-    igMatrix44f_SetTranslation((float *)matrix, (const float *)translation);
-    work->_direction[0] = rotation[0];
-    work->_direction[1] = rotation[1];
-    work->_direction[2] = rotation[2];
+    matrix = &((beModelCtrlInfoRamData *)ram->getData("ONE"))->_node->_m;
+    igMatrix44f_GetTranslation(matrix->m, translation.vec);
+    matrix->makeRotationRadians(rotation[0], rotation[1], rotation[2]);
+    igMatrix44f_SetTranslation(matrix->m, translation.vec);
+    work->_direction = rotation;
 done:
     return;
-pre:
-    current = (float *)&work->_direction[0];
+begin:
+    current = work->_direction.vec;
     offset = 0;
     next = rotation.vec;
     goto test;
 }
 
-/* Owning stack reference to the freshly created data list; released on scope exit (reference count
- * in the low 23 bits of _refCount). */
-
-void beModelCtrl_UpdateRam(beModelCtrl *self, beBaseInfoRam *ram) {
-    float oldPos[3];
-    float newPos[3];
-    float delta[3];
-    float pos[3];
+/* A running model's frame: control, movement or position lock, ride-on, wait check, invulnerability,
+ * sub-commands, then walls and floor. */
+void beModelCtrl::updateRam(beBaseInfoRam *ram)
+{
+    igVec3f oldPos;
+    igVec3f newPos;
+    igVec3f delta;
+    igVec3f pos;
     float lockMatrix[16];
-    int boneMatrix[16];
-    float modelMatrix[16];
-    int oldRotation[16];
-    int offset[16];
-    int local[16];
-    float world[16];
-    beBaseInfo *info = (beBaseInfo *)ram->_parentInfo;
-    if (ram->_dataList == 0) {
-        int allocator = (int)((Gap::Core::igObject *)ram)->getMemoryPool();
-        int chosen;
-        if (g_useOwnerAllocator != 0) { chosen = allocator; } else { chosen = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1); }
-        DataListInstall::make(ram, chosen);
-    }
-    beModelCtrlInfoRamData *ramData = (beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3);
-    beModelCtrlInfoWork *work = (beModelCtrlInfoWork *)ramData->_work;
-    if (ram->_isRun != 0 && work->_isOnFreeze == 0) {
-        int token;
-        int posNode;
-        beModelCtrlInfoRideOn4 *rideOn;
-        if (strcmp((const char *)work->_seqCodeName, SQ_ERAS_2) == 0) {
-            ((beModelCtrlDispatchView *)self)->OnMessageText(ram, REMOVE_2);
+    beBaseInfo *info = ram->_parentInfo;
+    beModelCtrlInfoRamData *ramData = (beModelCtrlInfoRamData *)ram->getData("ONE");
+    beModelCtrlInfoWork *work = ramData->_work.p;
+    if (ram->_isRun && !work->_isOnFreeze) {
+        beModelCtrlInfoRideOn *rideOn;
+        if (strcmp(work->_seqCodeName, "SQ_ERAS") == 0) {
+            onMessageText(ram, "REMOVE");
             return;
         }
         work->_keyInput = 0;
-        if (g_stringPool == 0) {
-            StringPool *pool = (StringPool *)StringPool_Allocate(16);
-            if (pool != 0) pool = StringPool_Construct(pool);
-            g_stringPool = pool;
-        }
-        token = ((int)StringPool_Intern(g_stringPool, SQ_NONE));
-        if (work->_keyEventName != 0) {
-            int *header = (int *)(work->_keyEventName - 8);
-            int refs = *(int *)(work->_keyEventName - 4) - 1;
-            *(int *)(work->_keyEventName - 4) = refs;
-            if (refs == 0) StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-        }
-        work->_keyEventName = token;
-        if (work->_ctrlSt0 != 0) {
-            beModelCtrl_UpdateKeyCtrl(self, info, ram, work);
+        work->setKeyEventName("SQ_NONE");
+        if (work->_ctrlSt0 != CTRL_NONE) {
+            updateKeyCtrl(info, ram, work);
         } else if (work->_aI != 0) {
-            beBaseInfoRam_RemoveTimer(ram, AITIMER);
+            ram->removeTimer("AITIMER");
         }
-        ((beModelCtrlDispatchView *)self)->OnUpdateRam(ram);
-        if (work->_isPosLock == 0) {
-            beModelCtrl_ApplyMoves(self, info, ram, work);
+        onUpdateRam(ram);
+        if (!work->_isPosLock) {
+            applyMoves(info, ram, work);
         } else {
             if (work->_posLockNode != 0) {
-                igMatrix44f_CopyMatrix(lockMatrix, NodeMatrix(work->_posLockNode));
+                igMatrix44f_CopyMatrix(lockMatrix, work->_posLockNode->_m.m);
                 ((igMatrix44f *)lockMatrix)->preTranslation(work->_posLockOffset);
-                ((igTransformDispatchView *)ramData->_node)->SetMatrix(lockMatrix);
+                ramData->_node->setMatrix((igMatrix44f *)lockMatrix);
             } else if (work->_posLockTrc != 0) {
-                ((igTransformDispatchView *)ramData->_node)->SetMatrix((float *)(*(int *)(work->_posLockTrc + 16) + g_igTransformRecorder_mMetaField->_offset));
+                ramData->_node->setMatrix((igMatrix44f *)((char *)work->_posLockTrc->_recorderNode.p + igTransformRecorder::k_m->_offset));
             } else if (work->_posLockModelName != 0) {
-                beMessenger_SelectReceivers((beMessenger *)self->_messenger, ACTION_2, (const char *)work->_posLockModelName, ram->_ramNo);
-                beMessenger_AppendString((beMessenger *)self->_messenger, (const char *)work->_posLockBoneName);
-                beMessenger_DispatchSelected((beMessenger *)self->_messenger, GETBONEMATRIX);
-                if (beMessenger_GetMatrixCount((beMessenger *)self->_messenger) == 1) {
-                    beMessenger_GetMatrix(boneMatrix, (beMessenger *)self->_messenger, 0);
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, MODELCTRL_7, (const char *)work->_posLockModelName, ram->_ramNo, GETMATRIX_2);
-                    if (beMessenger_GetMatrixCount((beMessenger *)self->_messenger) == 1) {
-                        beMessenger_GetMatrix(modelMatrix, (beMessenger *)self->_messenger, 0);
-                        igMatrix44f_PreMultiply(modelMatrix, (const float *)boneMatrix);
-                        ((igTransformDispatchView *)ramData->_node)->SetMatrix(modelMatrix);
+                _messenger->selectReceivers("ACTION", work->_posLockModelName, ram->_ramNo);
+                _messenger->appendString(work->_posLockBoneName);
+                _messenger->dispatchSelected("GETBONEMATRIX");
+                if (_messenger->getMatrixCount() == 1) {
+                    igMatrix44f boneMatrix = _messenger->getMatrix(0);
+                    _messenger->sendNamed("MODELCTRL", work->_posLockModelName, ram->_ramNo, "GETMATRIX");
+                    if (_messenger->getMatrixCount() == 1) {
+                        igMatrix44f modelMatrix = _messenger->getMatrix(0);
+                        igMatrix44f_PreMultiply(modelMatrix.m, boneMatrix.m);
+                        ramData->_node->setMatrix(&modelMatrix);
                     }
                 }
             }
-            if (work->_baseAABox != 0) beModelCtrl_UpdateBound(self, (beModelCtrlNode2 *)ramData->_node, (igAABox *)work->_baseAABox);
+            if (work->_baseAABox != 0) updateBound(ramData->_node, work->_baseAABox);
         }
-        rideOn = (beModelCtrlInfoRideOn4 *)work->_rideOnData;
+        rideOn = work->_rideOnData;
         if (rideOn != 0) {
-            ((beModelCtrlInfoRideOnDispatchView *)rideOn)->Move(NodeMatrix(ramData->_node));
-            igMatrix44f_GetTranslation((const float *)rideOn->_oldMatrix, (float *)oldPos);
-            igMatrix44f_GetTranslation((const float *)NodeMatrix(ramData->_node), newPos);
+            rideOn->move(&ramData->_node->_m);
+            igMatrix44f_GetTranslation(rideOn->_oldMatrix.m, oldPos.vec);
+            igMatrix44f_GetTranslation(ramData->_node->_m.m, newPos.vec);
             delta[0] = newPos[0] - oldPos[0];
             delta[1] = newPos[1] - oldPos[1];
             delta[2] = newPos[2] - oldPos[2];
-            igMatrix44f_CopyMatrix((float *)oldRotation, rideOn->_oldMatrix);
-            igMatrix44f_CopyMatrix((float *)offset, (const float *)NodeMatrix(ramData->_node));
-            igMatrix44f_SetTranslation((float *)oldRotation, g_vec3Zero.vec);
-            igMatrix44f_Invert((float *)oldRotation, (const float *)oldRotation);
-            igMatrix44f_SetTranslation((float *)offset, (const float *)delta);
-            igMatrix44f_MakeIdentity((float *)local);
-            igMatrix44f_Multiply((float *)local, (const float *)offset, (const float *)oldRotation);
+            float oldRotation[16];
+            float offset[16];
+            float local[16];
+            float world[16];
+            igMatrix44f_CopyMatrix(oldRotation, rideOn->_oldMatrix.m);
+            igMatrix44f_CopyMatrix(offset, ramData->_node->_m.m);
+            igMatrix44f_SetTranslation(oldRotation, g_vec3Zero.vec);
+            igMatrix44f_Invert(oldRotation, oldRotation);
+            igMatrix44f_SetTranslation(offset, delta.vec);
+            igMatrix44f_MakeIdentity(local);
+            igMatrix44f_Multiply(local, offset, oldRotation);
             igMatrix44f_MakeIdentity(world);
-            igMatrix44f_Multiply(world, (const float *)local, (const float *)NodeMatrix(rideOn->_modelNode));
-            ((igTransformDispatchView *)ramData->_node)->SetMatrix(world);
-            igMatrix44f_CopyMatrix(rideOn->_oldMatrix, NodeMatrix(rideOn->_modelNode));
-            work->_isHitCheck = 1;
+            igMatrix44f_Multiply(world, local, rideOn->_modelNode->_m.m);
+            ramData->_node->setMatrix((igMatrix44f *)world);
+            igMatrix44f_CopyMatrix(rideOn->_oldMatrix.m, rideOn->_modelNode->_m.m);
+            work->_isHitCheck = true;
         }
-        if (work->_wCheckName != 0) beModelCtrl_UpdateWaitCheck(self, (beModelCtrlInfo *)info, ram, work);
-        beModelCtrl_UpdateMuteki(self, ram, work);
-        ((Gap::Bec::beModelCtrlSubCom *)work->_subCommand)->update((Gap::Bec::beBaseInfoRam *)ram);
-        if (work->_isHitCheck != 0) beModelCtrl_CheckWallAndFloor(self, info, ram, work);
-        rideOn = (beModelCtrlInfoRideOn4 *)work->_rideOnData;
-        if (rideOn != 0 && rideOn->_modelRamNo == 0x68) {
-            igMatrix44f_GetTranslation((const float *)NodeMatrix(ramData->_node), pos);
-            ((float *)&rideOn->_oldPlayerPos[0])[0] = pos[0];
-            ((float *)&rideOn->_oldPlayerPos[0])[1] = pos[1];
-            ((float *)&rideOn->_oldPlayerPos[0])[2] = pos[2];
+        if (work->_wCheckName != 0) updateWaitCheck((beModelCtrlInfo *)info, ram, work);
+        updateMuteki(ram, work);
+        work->_subCommand->update(ram);
+        if (work->_isHitCheck) checkWallAndFloor(info, ram, work);
+        rideOn = work->_rideOnData;
+        if (rideOn != 0 && rideOn->_modelRamNo == SLIPPED_FLOOR) {
+            igMatrix44f_GetTranslation(ramData->_node->_m.m, pos.vec);
+            ((beModelCtrlInfoRideOn4 *)rideOn)->_oldPlayerPos = pos;
         }
     }
 }
 
-/* Slot 46 default: empty. */
-void beModelCtrl_OnUpdateRam(beModelCtrl *self, beBaseInfoRam *ram)
+void beModelCtrl::onUpdateRam(beBaseInfoRam *ram)
 {
 }
 
-int beModelCtrlInfoWork_FindSeqLabel(beModelCtrl *self, beModelCtrlInfoWork *work) {
+/* The command the sequence starts at: that of its label, if setSeqLabel gave it one, else the first. */
+int beModelCtrl::findSeqLabel(beModelCtrlInfoWork *work)
+{
     int index = 0;
     if (work->_labelSeqList != 0) {
-        int slot;
-        slot = ((Gap::Core::igStringRefList *)work->_labelSeqList)->find((char *)work->_seqCodeName);
+        int slot = work->_labelSeqList->find((const char *)work->_seqCodeName);
         if (slot != -1) {
-            index = ((int *)((igIntList *)work->_labelOffsetList)->_data)[slot];
+            index = work->_labelOffsetList->get(slot);
             if (index == -1) {
-                int labelName;
-                beModelCtrlData *commands;
-                int count, i;
                 /* the copied token is a temporary: only the pointer outlives it (the list keeps its share) */
-                labelName = (int)((Gap::Core::igStringRefList *)work->_labelNameList)->get(slot).p;
-                commands = (beModelCtrlData *)work->_comData;
-                count = ((igObjectList *)commands->_comList)->_count;
-                for (i = 0; i < count; i++) {
-                    beModelCtrlLABEL *label = (beModelCtrlLABEL *)((int *)((igObjectList *)commands->_comList)->_data)[i];
-                    if (Gap::Bec::beModelCtrlLABEL::getClassMeta() == ((igObjectDispatchView *)label)->GetMeta()) {
-                        if (strcmp(label->_name != 0 ? (const char *)label->_name : emptyString, (const char *)labelName) == 0) {
-                            igIntList *offsets = (igIntList *)work->_labelOffsetList;
+                const char *labelName = work->_labelNameList->get(slot);
+                beModelCtrlData *commands = work->_comData.p;
+                int count = commands->_comList->_count;
+                for (int i = 0; i < count; i++) {
+                    igNamedObject *label = commands->_comList->get(i);
+                    if (beModelCtrlLABEL::getClassMeta() == label->getMeta()) {
+                        if (strcmp(label->getName(), labelName) == 0) {
                             index = i;
-                            if (offsets->_count != 0 && slot >= 0 && slot < offsets->_count) {
-                                ((int *)offsets->_data)[slot] = i;
-                            }
+                            work->_labelOffsetList->set(slot, i);
                             break;
                         }
                     }
@@ -2226,666 +1509,497 @@ int beModelCtrlInfoWork_FindSeqLabel(beModelCtrl *self, beModelCtrlInfoWork *wor
 /* Generate for models that start on another model (bullets, effects): the message names the parent
  * model and its ram number, an offset and an optional rotation in radians from the parent's matrix, whether
  * the model stays locked to the parent, and the parent the hits are credited to. */
-void beModelCtrl__OnGenerateFromParent(beModelCtrl *self, beBaseInfoRam *ram) {
+void beModelCtrl::generateFromParent(beBaseInfoRam *ram)
+{
     float matrix[16];
-    float parentMatrix[16];
     beModelCtrlInfoRamData *ramData;
     beModelCtrlInfoWork *work;
-    int allocator;
-    igObject *created;
-    igObject *old;
-    char *parentName;
+    const char *parentName;
     int parentRamNo;
     unsigned char posLock;
-    char *hitParentName;
-    if (ram->_dataList == 0) {
-        allocator = (int)((Gap::Core::igObject *)ram)->getMemoryPool();
-        allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        {
-            igSmartPointer<igObject> ref(beBaseInfoDataList_Create(allocator));
-            created = ref.p;
-            igObject::ref(created);
-            old = (igObject *)ram->_dataList;
-            igObject::release(old);
-            ram->_dataList = (int)created;
-        }
-    }
-    ramData = (beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3);
-    work = (beModelCtrlInfoWork *)ramData->_work;
-    if (beMessenger_GetStringCount((beMessenger *)self->_messenger) == 0) return;
-    if (beMessenger_GetStringCount((beMessenger *)self->_messenger) == 1) return;
-    parentName = (char *)beMessenger_GetString((beMessenger *)self->_messenger, 0);
-    parentRamNo = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-    igVec3f offset = beMessenger_GetVec3((beMessenger *)self->_messenger, 0);
-    igVec3f rotation = beMessenger_GetVec3Count((beMessenger *)self->_messenger) == 2
-        ? beMessenger_GetVec3((beMessenger *)self->_messenger, 1) : g_vec3Zero;
-    posLock = beMessenger_GetBool((beMessenger *)self->_messenger, 0);
-    hitParentName = (char *)beMessenger_GetString((beMessenger *)self->_messenger, 2);
-    {
-        char *token;
-        char *oldName;
-        if (g_stringPool == 0) {
-            StringPool *pool = (StringPool *)StringPool_Allocate(16);
-            if (pool != 0) pool = StringPool_Construct(pool);
-            g_stringPool = pool;
-        }
-        token = StringPool_Intern(g_stringPool, hitParentName);
-        oldName = (char *)work->_hitParentName;
-        if (oldName != 0) {
-            int *header = (int *)(oldName - 8);
-            int refs = *(int *)(oldName - 4) - 1;
-            *(int *)(oldName - 4) = refs;
-            if (refs == 0) StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-        }
-        work->_hitParentName = (int)token;
-    }
-    work->_hitParentRamNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-    beMessenger_SendNamed((beMessenger *)self->_messenger, MODELCTRL_7, parentName, parentRamNo, GETMATRIX_2);
+    const char *hitParentName;
+    ramData = (beModelCtrlInfoRamData *)ram->getData("ONE");
+    work = ramData->_work.p;
+    if (_messenger->getStringCount() == 0) return;
+    if (_messenger->getStringCount() == 1) return;
+    parentName = _messenger->getString(0);
+    parentRamNo = _messenger->getInt(0);
+    igVec3f offset = _messenger->getVec3(0);
+    igVec3f rotation = _messenger->getVec3Count() == 2 ? _messenger->getVec3(1) : g_vec3Zero;
+    posLock = _messenger->getBool(0);
+    hitParentName = _messenger->getString(2);
+    work->setHitParentName(hitParentName);
+    work->_hitParentRamNo = _messenger->getInt(1);
+    _messenger->sendNamed("MODELCTRL", parentName, parentRamNo, "GETMATRIX");
     if (posLock) {
-        igObject *node = beMessenger_GetObject((beMessenger *)self->_messenger, 0);
-        igObject *oldNode;
-        igObject::ref(node);
-        oldNode = (igObject *)work->_posLockNode;
-        igObject::release(oldNode);
-        work->_posLockNode = (int)node;
-        work->_posLockOffset[0] = offset[0];
-        work->_posLockOffset[1] = offset[1];
-        work->_posLockOffset[2] = offset[2];
-        work->_isPosLock = 1;
+        work->_posLockNode = (beModelCtrlNode2 *)_messenger->getObject(0);
+        work->_posLockOffset = offset;
+        work->_isPosLock = true;
     }
     igMatrix44f_MakeIdentity(matrix);
-    beMessenger_GetMatrix(parentMatrix, (beMessenger *)self->_messenger, 0);
-    igMatrix44f_CopyMatrix(matrix, parentMatrix);
+    igMatrix44f parentMatrix = _messenger->getMatrix(0);
+    igMatrix44f_CopyMatrix(matrix, parentMatrix.m);
     ((igMatrix44f *)matrix)->preTranslation(offset);
     if (rotation[0] != 0.0f) ((igMatrix44f *)matrix)->preRotationRadians(rotation[0], g_vec3XAxis);
     if (rotation[1] != 0.0f) ((igMatrix44f *)matrix)->preRotationRadians(rotation[1], g_vec3YAxis);
     if (rotation[2] != 0.0f) ((igMatrix44f *)matrix)->preRotationRadians(rotation[2], g_vec3ZAxis);
-    ((igTransformDispatchView *)ramData->_node)->SetMatrix(matrix);
+    ramData->_node->setMatrix((igMatrix44f *)matrix);
     work->_aIHOffsetY = offset[1];
 }
 
 /* Install the optional placement carried by the generate message: a position (with an optional
  * Euler rotation in degrees) or a full matrix, applied to the model node's matrix. */
-void beModelCtrl__OnGenerate(beModelCtrl *self, beBaseInfoRam *ram) {
+void beModelCtrl::generate(beBaseInfoRam *ram)
+{
     float matrix[16];
-    float given[16];
-    beModelCtrlInfoRamData *ramData;
-    int allocator;
-    igObject *created;
-    igObject *old;
-    if (ram->_dataList == 0) {
-        allocator = (int)((Gap::Core::igObject *)ram)->getMemoryPool();
-        allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        {
-            igSmartPointer<igObject> ref(beBaseInfoDataList_Create(allocator));
-            created = ref.p;
-            igObject::ref(created);
-            old = (igObject *)ram->_dataList;
-            igObject::release(old);
-            ram->_dataList = (int)created;
-        }
-    }
-    ramData = (beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3);
-    if (beMessenger_GetVec3Count((beMessenger *)self->_messenger) != 0) {
-        igMatrix44f_CopyMatrix(matrix, NodeMatrix(ramData->_node));
-        igMatrix44f_SetTranslation(matrix, beMessenger_GetVec3((beMessenger *)self->_messenger, 0).vec);
-        if (beMessenger_GetVec3Count((beMessenger *)self->_messenger) == 2) {
-            igVec3f rotation = beMessenger_GetVec3((beMessenger *)self->_messenger, 1);
+    beModelCtrlInfoRamData *ramData = (beModelCtrlInfoRamData *)ram->getData("ONE");
+    if (_messenger->getVec3Count() != 0) {
+        igMatrix44f_CopyMatrix(matrix, ramData->_node->_m.m);
+        igMatrix44f_SetTranslation(matrix, _messenger->getVec3(0).vec);
+        if (_messenger->getVec3Count() == 2) {
+            igVec3f rotation = _messenger->getVec3(1);
             ((igMatrix44f *)matrix)->setRotationRadians(0.017453292f * Component(rotation, 0), 0.017453292f * Component(rotation, 1), 0.017453292f * Component(rotation, 2));
         }
-        ((igTransformDispatchView *)ramData->_node)->SetMatrix(matrix);
+        ramData->_node->setMatrix((igMatrix44f *)matrix);
         return;
     }
-    if (beMessenger_GetMatrixCount((beMessenger *)self->_messenger) != 0) {
-        beMessenger_GetMatrix(given, (beMessenger *)self->_messenger, 0);
-        ((igTransformDispatchView *)ramData->_node)->SetMatrix(given);
+    if (_messenger->getMatrixCount() != 0) {
+        igMatrix44f given = _messenger->getMatrix(0);
+        ramData->_node->setMatrix(&given);
     }
 }
 
-/* Owning stack reference to the freshly created bound box; released on scope exit once the node
- * holds its own reference (reference count in the low 23 bits of _refCount). */
-
-void beModelCtrl_UpdateBound(beModelCtrl *self, beModelCtrlNode2 *node, igAABox *box) {
-    igAABox *bound;
-    bound = (igAABox *)node->_bound;
+/* Gives the node the model's bound box at its place. */
+void beModelCtrl::updateBound(beModelCtrlNode2 *node, igAABox *box)
+{
+    igAABox *bound = (igAABox *)node->_bound.p;
     if (bound == 0) {
-        int base = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        int allocator;
-        if (g_useOwnerAllocator != 0) {
-            allocator = base;
-        } else {
-            allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        }
-        igSmartPointer<igAABox> created((igAABox *)Gap::Math::igAABox::_instantiateFromPool((igMemoryPoolView *)allocator));
-        (igSmartPointer<igAABox> &)node->_bound = created;
-        bound = created.p;
+        igSmartPointer<igAABox> created(igAABox::_instantiateFromPool(userPool(this)));
+        node->_bound = created.p;
+        bound = created;
     }
-    bound->_min[0] = box->_min[0];
-    bound->_min[1] = box->_min[1];
-    bound->_min[2] = box->_min[2];
-    bound->_max[0] = box->_max[0];
-    bound->_max[1] = box->_max[1];
-    bound->_max[2] = box->_max[2];
-    ((Gap::Math::igAABox *)bound)->transform(*(const igMatrix44f *)node->_m);
+    bound->_min = box->_min;
+    bound->_max = box->_max;
+    bound->transform(node->_m);
 }
 
-#define ALLOCATOR(a, o) int a = (int)((Gap::Core::igObject *)(o))->getMemoryPool(); a = g_useOwnerAllocator ? a : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-#define POOL() if (g_stringPool == 0) { StringPool *pl_ = (StringPool *)StringPool_Allocate(0x10); if (pl_ != 0) pl_ = StringPool_Construct(pl_); g_stringPool = pl_; }
-#define RELEASE_STRING(old) if (old) { int *h_ = (int *)old - 2; int c_ = ((int *)old)[-1] - 1; ((int *)old)[-1] = c_; if (c_ == 0) StringChunk_ReleaseHeader((StringChunk *)*h_, (StringTokenHeader *)h_); }
-#define SET_WORK_STRING(fld, txt) { POOL() const char *tk_ = ((const char *)StringPool_Intern(g_stringPool, (const char *)txt)); const char *old_ = (const char *)work->fld; RELEASE_STRING(old_) work->fld = (int)tk_; }
-#define INFO_NAME(b) const char *b; { const char *a_ = (const char *)info->_name; if (a_ != 0) b = a_; else b = ((char *)emptyString); }
-#define MESSENGER (self->_messenger)
-#define MODEL_NODE ((beModelCtrlNode2 *)ramData->_node)
-#define FIRST_LOD(n) (((igLod **)((igObjectList *)(n)->_childList)->_data)[0])
-#define ENSURE_DATA_LIST(ram_) DataList::Ensure(ram_, held);
-int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char *message) {
-    beBaseInfo *info = (beBaseInfo *)ram->_parentInfo;
+/* The model's highest level of detail. */
+static inline igLod *firstLod(beModelCtrlInfoRamData *ramData) { return (igLod *)ramData->_node->_childList->get(0); }
+
+/* Answers the model's messages (beModelCtrlMessage); any other text is a sequence to change to. */
+int beModelCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
+{
+    beBaseInfo *info = ram->_parentInfo;
     igVec3f startForward, setForward;
-    float setMatrix[16], moveMatrix[16], bulletMatrix[16], quicksandMatrix[16], floorMatrix[16];
-    int bullet;
-    igObjectList *boxes;
-    int hitBox;
-    igObject *node2;
-    beModelCtrlInfoRideOn *held;
-    ENSURE_DATA_LIST(ram)
-    beModelCtrlInfoRamData *ramData = (beModelCtrlInfoRamData *)((beBaseInfoData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3));
-    beModelCtrlInfoWork *work = (beModelCtrlInfoWork *)ramData->_work;
-    if (((beModelCtrlDispatchView *)self)->OnPreMessage(ram, message) == 1) return 1;
-    unsigned sel = beMessenger_ResolveEnumValue((beMessenger *)MESSENGER, beModelCtrl_GetMessageEnum(), message);
+    beModelCtrlInfoRamData *ramData = (beModelCtrlInfoRamData *)ram->getData("ONE");
+    beModelCtrlInfoWork *work = ramData->_work.p;
+    if (onPreMessage(ram, message) == true) return 1;
+    unsigned sel = _messenger->resolveEnumValue((igMetaEnum *)beModelCtrl_GetMessageEnum(), message);
     switch (sel) {
     case MSG_GENERATE: {
         igStringRef sequence;
-        ram->_isRun = 1;
+        ram->_isRun = true;
         ram->_st0 = 0; ram->_st3 = 0; ram->_st2 = 0; ram->_st1 = 0;
-        if (beMessenger_GetStringCount((beMessenger *)MESSENGER) == 1) {
-            sequence = (char *)beMessenger_GetString((beMessenger *)MESSENGER, 0);
-        } else if (beMessenger_GetStringCount((beMessenger *)MESSENGER) >= 2) {
-            sequence = (char *)beMessenger_GetString((beMessenger *)MESSENGER, 1);
+        if (_messenger->getStringCount() == 1) {
+            sequence = _messenger->getString(0);
+        } else if (_messenger->getStringCount() >= 2) {
+            sequence = _messenger->getString(1);
         }
-        ((beModelCtrlDispatchView *)self)->OnGenerate(ram);
-        beModelCtrlInfoWork *started = (beModelCtrlInfoWork *)ramData->_work;
-        beDataObjInt *mHp = (beDataObjInt *)started->_mHp;
+        onGenerate(ram);
+        beModelCtrlInfoWork *started = ramData->_work;
+        beDataObjInt *mHp = started->_mHp;
         if (mHp->_data == 0) {
-            mHp->_data = 0x64;
-            ((beDataObjInt *)started->_hp)->_data = 0x64;
+            mHp->_data = 100;
+            started->_hp->_data = 100;
         }
-        igObject *bound = (igObject *)FIRST_LOD(MODEL_NODE)->_bound;
-        RETAIN(bound)
-        RELEASE(started->_baseAABox)
-        started->_baseAABox = (int)bound;
-        beModelCtrlNode2 *modelNode = MODEL_NODE;
-        RELEASE(modelNode->_bound)
-        modelNode->_bound = 0;
-        igVec3f_TransformVector((float *)&startForward, g_vec3ZAxis.vec, MODEL_NODE->_m);
+        started->_baseAABox = (igAABox *)firstLod(ramData)->_bound.p;
+        ramData->_node->setBound(0);
+        igVec3f_TransformVector(startForward.vec, g_vec3ZAxis.vec, ramData->_node->_m.m);
         float ang = atan2f(startForward[0], startForward[2]);
         started->_direction[1] = ang;
         started->_targetDirection[1] = ang;
-        if (((beBaseInfoData *)((Gap::Core::igObjectList *)info->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, AIM)) != 0 ||
-            ((beBaseInfoData *)((Gap::Core::igObjectList *)info->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, AIH)) != 0) {
-            ALLOCATOR(a, self)
-            ObjRef<0> r((igObject *)Gap::Bec::beModelCtrlInfoAI::_instantiateFromPool((igMemoryPoolView *)a));
-            igObject *s = r.p;
-            RETAIN(s)
-            RELEASE(started->_aI)
-            started->_aI = (int)s;
+        if (info->getData("AIM") != 0 || info->getData("AIH") != 0) {
+            igSmartPointer<beModelCtrlInfoAI> ai(beModelCtrlInfoAI::_instantiateFromPool(userPool(this)));
+            started->_aI = ai.p;
         }
-        if (sequence.p == 0)
-            ((beModelCtrlDispatchView *)self)->OnMessageText(ram, SQ_WAIT_2);
-        else
-            ((beModelCtrlDispatchView *)self)->OnMessageText(ram, sequence.p);
-        igObject *baseBox = (igObject *)started->_baseAABox;
-        if (baseBox != 0) beModelCtrl_UpdateBound(self, MODEL_NODE, (igAABox *)baseBox);
+        if (sequence == 0) {
+            onMessageText(ram, "SQ_WAIT");
+        } else {
+            onMessageText(ram, sequence);
+        }
+        igAABox *baseBox = started->_baseAABox;
+        if (baseBox != 0) updateBound(ramData->_node, baseBox);
         return 1;
     }
     case MSG_REMOVE:
-        if (ram->_isRun != 0) {
-            ((beModelCtrlDispatchView *)self)->OnRemove(ram);
-            beMessenger_PushArgContext((beMessenger *)MESSENGER);
+        if (ram->_isRun) {
+            onRemove(ram);
+            _messenger->pushArgContext();
             int id = ram->_ramNo;
-            INFO_NAME(n)
-            beMessenger_SendNamed((beMessenger *)MESSENGER, ((char *)ACTION_2), n, id, NDSP_2);
-            if (work != 0) ((Gap::Bec::beModelCtrlSubCom *)work->_subCommand)->stopAll((Gap::Bec::beBaseInfoRam *)ram);
-            RELEASE(ramData->_work)
+            _messenger->sendNamed("ACTION", info->getName(), id, "NDSP");
+            if (work != 0) work->_subCommand->stopAll(ram);
             ramData->_work = 0;
-            beModelCtrlNode2 *modelNode = MODEL_NODE;
-            RELEASE(modelNode->_bound)
-            modelNode->_bound = 0;
-            beBaseInfoRam_RemoveAllTimers(ram);
-            ram->_isRun = 0;
-            beMessenger_PopArgContext((beMessenger *)MESSENGER);
+            ramData->_node->setBound(0);
+            ram->removeAllTimers();
+            ram->_isRun = false;
+            _messenger->popArgContext();
         }
         return 1;
     case MSG_ISRUN: {
         unsigned char f = ram->_isRun;
-        beMessenger_AppendBool((beMessenger *)MESSENGER, f);
+        _messenger->appendBool(f);
         return 1;
     }
     case MSG_ISSEQNAME:
-        if (ram->_isRun == 0) {
-            beMessenger_AppendBool((beMessenger *)MESSENGER, 0);
+        if (!ram->_isRun) {
+            _messenger->appendBool(0);
         } else if (work == 0) {
-            beMessenger_AppendBool((beMessenger *)MESSENGER, 0);
-        } else if (strcmp((const char *)work->_seqCodeName, beMessenger_GetString((beMessenger *)MESSENGER, 0)) == 0) {
-            beMessenger_AppendBool((beMessenger *)MESSENGER, 1);
+            _messenger->appendBool(0);
+        } else if (strcmp(work->_seqCodeName.p, _messenger->getString(0)) == 0) {
+            _messenger->appendBool(1);
         } else {
-            beMessenger_AppendBool((beMessenger *)MESSENGER, 0);
+            _messenger->appendBool(0);
         }
         return 1;
     case MSG_SETEFFECT:
-        if (ram->_isRun != 0 && work != 0) {
-            ((Gap::Bec::beModelCtrlSubCom *)(SubCommands(work)))->addEffect(beMessenger_GetString((beMessenger *)MESSENGER, 0), beMessenger_GetString((beMessenger *)MESSENGER, 1),
-                beMessenger_GetFloat((beMessenger *)MESSENGER, 0), beMessenger_GetVec3((beMessenger *)MESSENGER, 0),
-                beMessenger_GetVec3Count((beMessenger *)MESSENGER) == 2 ? beMessenger_GetVec3((beMessenger *)MESSENGER, 1) : g_vec3Zero,
-                beMessenger_GetBool((beMessenger *)MESSENGER, 0), beMessenger_GetBool((beMessenger *)MESSENGER, 1));
+        if (ram->_isRun && work != 0) {
+            work->_subCommand->addEffect(_messenger->getString(0), _messenger->getString(1),
+                _messenger->getFloat(0), _messenger->getVec3(0),
+                _messenger->getVec3Count() == 2 ? _messenger->getVec3(1) : g_vec3Zero,
+                _messenger->getBool(0), _messenger->getBool(1));
         }
         return 1;
     case MSG_SETSOUND:
-        if (ram->_isRun != 0 && work != 0) {
-            int sub = work->_subCommand;
-            const char *s0 = beMessenger_GetString((beMessenger *)MESSENGER, 0);
-            ((Gap::Bec::beModelCtrlSubCom *)sub)->addSound(s0, beMessenger_GetFloat((beMessenger *)MESSENGER, 0));
+        if (ram->_isRun && work != 0) {
+            work->_subCommand->addSound(_messenger->getString(0), _messenger->getFloat(0));
         }
         return 1;
     case MSG_GETSEQNAMELIST: {
-        beModelCtrlInfoDataSeq *seq = (beModelCtrlInfoDataSeq *)((beBaseInfoData *)((Gap::Core::igObjectList *)info->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, SEQ));
-        igObjectList *l = (igObjectList *)seq->_dataList;
-        int n = l->_count;
-        beMessenger_AppendString((beMessenger *)MESSENGER, ((char *)SQ_ERAS_2));
-        int i;
-        for (i = 0; i < n; i++) {
-            beModelCtrlData *entry = (beModelCtrlData *)((void **)l->_data)[i];
-            const char *b;
-            const char *a_ = (const char *)entry->_name;
-            if (a_ != 0) b = a_; else b = ((char *)emptyString);
-            beMessenger_AppendString((beMessenger *)MESSENGER, b);
+        igNamedObjectList *sequences = ((beModelCtrlInfoDataSeq *)info->getData("SEQ"))->_dataList;
+        int n = sequences->_count;
+        _messenger->appendString("SQ_ERAS");
+        for (int i = 0; i < n; i++) {
+            _messenger->appendString(sequences->get(i)->getName());
         }
         return 1;
     }
     case MSG_ONHITBULLETBOX:
-        self->_isDebugHitBox = 1;
+        _isDebugHitBox = true;
         return 1;
     case MSG_OFHITBULLETBOX:
-        self->_isDebugHitBox = 0;
+        _isDebugHitBox = false;
         return 1;
-    case MSG_GETINFONAME: {
-        INFO_NAME(n)
-        beMessenger_AppendString((beMessenger *)MESSENGER, n);
+    case MSG_GETINFONAME:
+        _messenger->appendString(info->getName());
         return 1;
-    }
     case MSG_GETINFONAME_RUN:
-        if (ram->_isRun != 0) {
-            INFO_NAME(n)
-            beMessenger_AppendString((beMessenger *)MESSENGER, n);
+        if (ram->_isRun) {
+            _messenger->appendString(info->getName());
         }
         return 1;
     case MSG_SETMATRIX:
-        if (ram->_isRun != 0 && work != 0 && beMessenger_GetMatrixCount((beMessenger *)MESSENGER) != 0) {
-            beMessenger_GetMatrix(setMatrix, (beMessenger *)MESSENGER, 0);
-            ((igTransformDispatchView *)ramData->_node)->SetMatrix(setMatrix);
+        if (ram->_isRun && work != 0 && _messenger->getMatrixCount() != 0) {
+            igMatrix44f setMatrix = _messenger->getMatrix(0);
+            ramData->_node->setMatrix(&setMatrix);
             if (work != 0) {
-                igVec3f_TransformVector((float *)&setForward, g_vec3ZAxis.vec, setMatrix);
+                igVec3f_TransformVector(setForward.vec, g_vec3ZAxis.vec, setMatrix.m);
                 float ang = atan2f(setForward[0], setForward[2]);
                 work->_direction[1] = ang;
                 work->_targetDirection[1] = ang;
             }
-            igObject *a2 = (igObject *)work->_baseAABox;
-            if (a2 != 0) beModelCtrl_UpdateBound(self, MODEL_NODE, (igAABox *)a2);
+            igAABox *baseBox = work->_baseAABox;
+            if (baseBox != 0) updateBound(ramData->_node, baseBox);
         }
         return 1;
     case MSG_GETMATRIX:
-        if (ram->_isRun == 0) return 1;
+        if (!ram->_isRun) return 1;
     case MSG_GETMATRIX_ALL:
-        beMessenger_AppendInt((beMessenger *)MESSENGER, ram->_ramNo);
-        beMessenger_AppendMatrix((beMessenger *)MESSENGER, MODEL_NODE->_m);
-        beMessenger_AppendObject((beMessenger *)MESSENGER, (igObject *)MODEL_NODE);
+        _messenger->appendInt(ram->_ramNo);
+        _messenger->appendMatrix(ramData->_node->_m);
+        _messenger->appendObject(ramData->_node.p);
         return 1;
     case MSG_GETMATRIX_ACTIVE:
-        if (ram->_isRun != 0 && work != 0 && work->_mutekiCount == 0.0f)
-            beMessenger_AppendMatrix((beMessenger *)MESSENGER, MODEL_NODE->_m);
+        if (ram->_isRun && work != 0 && work->_mutekiCount == 0.0f)
+            _messenger->appendMatrix(ramData->_node->_m);
         return 1;
     case MSG_GETTRCDATA:
-        if (ram->_isRun != 0) {
-            ENSURE_DATA_LIST(ram)
-            beBaseInfoData *t = ((beBaseInfoData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, TRC));
-            if (t != 0) beMessenger_AppendObject((beMessenger *)MESSENGER, (igObject *)t);
+        if (ram->_isRun) {
+            beBaseInfoData *trc = ram->getData("TRC");
+            if (trc != 0) _messenger->appendObject(trc);
         }
         return 1;
     case MSG_ONCTRL:
-        if (ram->_isRun != 0 && work != 0) work->_isOnCtrl = 1;
+        if (ram->_isRun && work != 0) work->_isOnCtrl = true;
         return 1;
     case MSG_OFCTRL:
-        if (ram->_isRun != 0 && work != 0) {
-            work->_isOnCtrl = 0;
-            ((beModelCtrlDispatchView *)self)->OnControlOff(ram);
+        if (ram->_isRun && work != 0) {
+            work->_isOnCtrl = false;
+            onControlOff(ram);
         }
         return 1;
     case MSG_ONFREEZE:
-        if (ram->_isRun != 0 && work != 0) {
-            beBaseInfoRam_SetAllTimerScales(ram, 0.0f);
+        if (ram->_isRun && work != 0) {
+            ram->setAllTimerScales(0.0f);
             int id = ram->_ramNo;
-            INFO_NAME(n)
-            beMessenger_SendNamed((beMessenger *)MESSENGER, ((char *)ACTION_2), n, id, ONFREEZE);
-            work->_isOnFreeze = 1;
-            ((beModelCtrlDispatchView *)self)->OnFreeze(ram);
+            _messenger->sendNamed("ACTION", info->getName(), id, "ONFREEZE");
+            work->_isOnFreeze = true;
+            onFreeze(ram);
         }
         return 1;
     case MSG_OFFREEZE:
-        if (ram->_isRun != 0 && work != 0) {
-            beBaseInfoRam_SetAllTimerScales(ram, 1.0f);
+        if (ram->_isRun && work != 0) {
+            ram->setAllTimerScales(1.0f);
             int id = ram->_ramNo;
-            INFO_NAME(n)
-            beMessenger_SendNamed((beMessenger *)MESSENGER, ((char *)ACTION_2), n, id, OFFREEZE);
-            work->_isOnFreeze = 0;
+            _messenger->sendNamed("ACTION", info->getName(), id, "OFFREEZE");
+            work->_isOnFreeze = false;
         }
         return 1;
     case MSG_SETLODHIGH:
-        if (ram->_isRun != 0 && work != 0 && work->_svLODHighRange == -1.0f) {
-            igMetaObject *t = Gap::Sg::igLod::getClassMeta();
-            igLod *o = FIRST_LOD(MODEL_NODE);
-            if (t == ((igLodDispatchView *)o)->GetMeta()) {
-                igNodeList *children = (igNodeList *)o->_childList;
-                int cnt = 0;
-                if (children != 0) cnt = children->_count;
-                if (cnt == 3) {
-                    igFloatList *ranges = (igFloatList *)o->_rangeList;
-                    work->_svLODHighRange = ((float *)ranges->_data)[2];
-                    int n = ranges->_count;
-                    if (n != 0 && n > 2) ListStoreAt((float *)ranges->_data, 2, 100000000.0f);
-                    ((igLodDispatchView *)o)->resetLastRange();
+        if (ram->_isRun && work != 0 && work->_svLODHighRange == -1.0f) {
+            igMetaObject *lodMeta = igLod::getClassMeta();
+            igLod *lod = firstLod(ramData);
+            if (lodMeta == lod->getMeta()) {
+                if (lod->getChildCount() == 3) {
+                    igFloatList *ranges = lod->_rangeList;
+                    work->_svLODHighRange = ranges->get(2);
+                    ranges->set(2, 100000000.0f);
+                    lod->reset();
                 }
             }
         }
         return 1;
     case MSG_RESETLODHIGH:
-        if (ram->_isRun != 0 && work != 0) {
-            float f = work->_svLODHighRange;
-            if (f != -1.0f) {
-                igLod *o = FIRST_LOD(MODEL_NODE);
-                igFloatList *ranges = (igFloatList *)o->_rangeList;
-                int n = ranges->_count;
-                if (n != 0 && n > 2) ((float *)ranges->_data)[2] = f;
+        if (ram->_isRun && work != 0) {
+            float range = work->_svLODHighRange;
+            if (range != -1.0f) {
+                igLod *lod = firstLod(ramData);
+                lod->_rangeList->set(2, range);
                 work->_svLODHighRange = -1.0f;
-                ((igLodDispatchView *)o)->resetLastRange();
+                lod->reset();
             }
         }
         return 1;
     case MSG_MOVETRANS:
-        if (ram->_isRun != 0 && work != 0) {
-            igVec3f movePosition = beMessenger_GetVec3((beMessenger *)MESSENGER, 0);
-            igVec3f moveRotation = beMessenger_GetVec3((beMessenger *)MESSENGER, 1);
+        if (ram->_isRun && work != 0) {
+            igVec3f movePosition = _messenger->getVec3(0);
+            igVec3f moveRotation = _messenger->getVec3(1);
+            float moveMatrix[16];
             igMatrix44f_MakeIdentity(moveMatrix);
             ((igMatrix44f *)moveMatrix)->makeTranslation(movePosition);
             if (moveRotation[0] != 0.0f) ((igMatrix44f *)moveMatrix)->preRotationRadians(0.017453292f * moveRotation[0], g_vec3XAxis);
             if (moveRotation[1] != 0.0f) ((igMatrix44f *)moveMatrix)->preRotationRadians(0.017453292f * moveRotation[1], g_vec3YAxis);
-            { float rz = moveRotation[2]; if (rz != 0.0f) ((igMatrix44f *)moveMatrix)->preRotationRadians(0.017453292f * rz, g_vec3ZAxis); }
-            ((igTransformDispatchView *)ramData->_node)->SetMatrix(moveMatrix);
+            if (moveRotation[2] != 0.0f) ((igMatrix44f *)moveMatrix)->preRotationRadians(0.017453292f * moveRotation[2], g_vec3ZAxis);
+            ramData->_node->setMatrix((igMatrix44f *)moveMatrix);
             work->_targetDirection[1] = 0.017453292f * moveRotation[1];
-            beModelCtrl_UpdateDirection(self, info, ram, work, 1);
-            igObject *a2 = (igObject *)work->_baseAABox;
-            if (a2 != 0) beModelCtrl_UpdateBound(self, MODEL_NODE, (igAABox *)a2);
+            updateDirection(info, ram, work, 1);
+            igAABox *baseBox = work->_baseAABox;
+            if (baseBox != 0) updateBound(ramData->_node, baseBox);
         }
         return 1;
     case MSG_SETLABEL:
-        if (ram->_isRun != 0 && work != 0) {
-            const char *s1 = beMessenger_GetString((beMessenger *)MESSENGER, 0);
-            beModelCtrlInfoWork_SetSeqLabel(self, ram, work, s1, beMessenger_GetString((beMessenger *)MESSENGER, 1));
+        if (ram->_isRun && work != 0) {
+            const char *seqName = _messenger->getString(0);
+            setSeqLabel(ram, work, seqName, _messenger->getString(1));
         }
         return 1;
     case MSG_GETHP:
-        if (ram->_isRun == 0) {
-            beMessenger_AppendInt((beMessenger *)MESSENGER, 0);
+        if (!ram->_isRun) {
+            _messenger->appendInt(0);
         } else if (work == 0) {
-            beMessenger_AppendInt((beMessenger *)MESSENGER, 0);
+            _messenger->appendInt(0);
         } else {
-            beMessenger_AppendInt((beMessenger *)MESSENGER, ((beDataObjInt *)work->_hp)->_data);
-            beMessenger_AppendObject((beMessenger *)MESSENGER, (igObject *)work->_hp);
-            beMessenger_AppendObject((beMessenger *)MESSENGER, (igObject *)work->_mHp);
+            _messenger->appendInt(work->_hp->_data);
+            _messenger->appendObject(work->_hp.p);
+            _messenger->appendObject(work->_mHp.p);
         }
         return 1;
     case MSG_SETHP:
-        if (ram->_isRun != 0 && work != 0) {
-            int v = beMessenger_GetInt((beMessenger *)MESSENGER, 0);
-            ((beDataObjInt *)work->_hp)->_data = v;
-            beDataObjInt *mHp = (beDataObjInt *)work->_mHp;
-            if (mHp->_data < v) mHp->_data = v;
+        if (ram->_isRun && work != 0) {
+            int hp = _messenger->getInt(0);
+            work->_hp->_data = hp;
+            beDataObjInt *mHp = work->_mHp;
+            if (mHp->_data < hp) mHp->_data = hp;
         }
         return 1;
     case MSG_GETRECNO:
-        if (ram->_isRun != 0 && work != 0) beMessenger_AppendInt((beMessenger *)MESSENGER, work->_recNo);
+        if (ram->_isRun && work != 0) _messenger->appendInt(work->_recNo);
         return 1;
     case MSG_CHKBULLET:
         if (work->_mutekiCount != 0.0f) {
             unsigned char ok = 0;
-            INFO_NAME(n)
-            if (*n == 0x70 && *beMessenger_GetString((beMessenger *)MESSENGER, 0) == 0x70 && work->_hp != 0) ok = 1;
+            if (*info->getName() == 'p' && *_messenger->getString(0) == 'p' && work->_hp != 0) ok = 1;
             if (!(ok & 0xFF)) return 1;
         }
-        if (work->_isOnCtrl == 0 || strcmp((const char *)work->_seqCodeName, ((char *)SQ_ERAS_2)) == 0) return 1;
+        if (!work->_isOnCtrl || strcmp(work->_seqCodeName, "SQ_ERAS") == 0) return 1;
         {
-            igObject *hitbody = (igObject *)work->_hitBody;
-            if (hitbody == 0) {
-                ALLOCATOR(a, self)
-                ObjRef<1> r((igObject *)Gap::Bec::beModelCtrlInfoHitBody::_instantiateFromPool((igMemoryPoolView *)a));
-                igObject *s = r.p;
-                RETAIN(s)
-                RELEASE(work->_hitBody)
-                work->_hitBody = (int)s;
-                hitbody = r.p;
+            beModelCtrlInfoHitBody *hitBody = work->_hitBody;
+            if (hitBody == 0) {
+                igSmartPointer<beModelCtrlInfoHitBody> created(beModelCtrlInfoHitBody::_instantiateFromPool(userPool(this)));
+                work->_hitBody = created.p;
+                hitBody = created;
             }
-            bullet = ((int)beMessenger_GetObject((beMessenger *)MESSENGER, 0));
-            boxes = ((igObjectList *)beModelCtrlInfoHitBody_GetAABoxList((beModelCtrlInfoHitBody *)hitbody, ram, (int)MODEL_NODE->_m, ((igInsightCore *)self->_insight)->_worldTime));
+            igAABox *bullet = (igAABox *)_messenger->getObject(0);
+            igAABoxList *boxes = hitBody->getAABoxList(ram, &ramData->_node->_m, _insight->_worldTime);
             unsigned char found = 0;
-            int idx = 0;
+            int hitBox;
             int cnt = boxes->_count;
-            for (idx = 0; idx < cnt; idx++) {
-                if (!Gap::Math::igAABox::igAABoxIntersectAABox((Gap::Math::igVolume *)((const igAABox *)(((void **)boxes->_data)[idx])), (Gap::Math::igVolume *)bullet)) continue;
-                {
-                    hitBox = idx;
-                    found = 1;
-                    break;
-                }
+            for (int idx = 0; idx < cnt; idx++) {
+                if (!igAABox::igAABoxIntersectAABox(boxes->get(idx), bullet)) continue;
+                hitBox = idx;
+                found = 1;
+                break;
             }
             if (found) {
-                int bulletKind = beMessenger_GetInt((beMessenger *)MESSENGER, 0);
-                beMessenger_GetMatrix(bulletMatrix, (beMessenger *)MESSENGER, 0);
-                const char *hitterName = beMessenger_GetString((beMessenger *)MESSENGER, 0);
-                int hitterRamNo = beMessenger_GetInt((beMessenger *)MESSENGER, 1);
+                int bulletKind = _messenger->getInt(0);
+                igMatrix44f bulletMatrix = _messenger->getMatrix(0);
+                const char *hitterName = _messenger->getString(0);
+                int hitterRamNo = _messenger->getInt(1);
                 int hitterRecNo = -1;
                 igVec3f bulletPos, modelPos;
-                igMatrix44f_GetTranslation((const float *)bulletMatrix, (float *)&bulletPos);
-                igMatrix44f_GetTranslation((const float *)MODEL_NODE->_m, (float *)&modelPos);
-                beMessenger_PushArgContext((beMessenger *)MESSENGER);
-                if (*hitterName != 0x70) {
-                    beMessenger_SendNamed((beMessenger *)MESSENGER, ((char *)MODELCTRL_7), hitterName, hitterRamNo, GETRECNO);
-                    if (beMessenger_GetIntCount((beMessenger *)MESSENGER) == 1)
-                        hitterRecNo = beMessenger_GetInt((beMessenger *)MESSENGER, 0);
+                igMatrix44f_GetTranslation(bulletMatrix.m, bulletPos.vec);
+                igMatrix44f_GetTranslation(ramData->_node->_m.m, modelPos.vec);
+                _messenger->pushArgContext();
+                if (*hitterName != 'p') {
+                    _messenger->sendNamed("MODELCTRL", hitterName, hitterRamNo, "GETRECNO");
+                    if (_messenger->getIntCount() == 1)
+                        hitterRecNo = _messenger->getInt(0);
                     else
                         hitterRecNo = -9;
                 }
                 if (hitterRecNo != -9) {
-                    INFO_NAME(n)
-                    beModelCtrl_CallLua(self, ram, hit, Hit, n, bulletKind, hitBox, hitterName, hitterRamNo, hitterRecNo);
-                    if (((unsigned char *)g_mdlDmgTurn)[0] != 0) {
+                    callLua(ram, "hit", "Hit", info->getName(), bulletKind, hitBox, hitterName, hitterRamNo, hitterRecNo);
+                    if (g_mdlDmgTurn[0] != 0) {
                         work->_targetDirection[1] = atan2f(bulletPos[0] - modelPos[0], bulletPos[2] - modelPos[2]);
-                        beModelCtrl_UpdateDirection(self, info, ram, work, 1);
+                        updateDirection(info, ram, work, 1);
                     }
                 }
-                beMessenger_PopArgContext((beMessenger *)MESSENGER);
-                if (beMessenger_GetBoolCount((beMessenger *)MESSENGER) == 0) beMessenger_AppendBool((beMessenger *)MESSENGER, 1);
+                _messenger->popArgContext();
+                if (_messenger->getBoolCount() == 0) _messenger->appendBool(1);
             }
         }
         return 1;
     case MSG_GENERATE_NDSP:
     default:
-        if (ram->_isRun != 0) {
-            if (strcmp(message, ((char *)SQ_ERAS_2)) == 0) {
-                ((beModelCtrlDispatchView *)self)->OnErase(ram);
-                POOL()
-                const char *tk = ((const char *)StringPool_Intern(g_stringPool, ((char *)SQ_ERAS_2)));
-                const char *old = (const char *)work->_seqCodeName;
-                RELEASE_STRING(old)
-                work->_seqCodeName = (int)tk;
-            } else if (strcmp(message, SQ_ERAS2) == 0) {
-                beMessenger_PushArgContext((beMessenger *)MESSENGER);
+        if (ram->_isRun) {
+            if (strcmp(message, "SQ_ERAS") == 0) {
+                onErase(ram);
+                work->setSeqCodeName("SQ_ERAS");
+            } else if (strcmp(message, "SQ_ERAS2") == 0) {
+                _messenger->pushArgContext();
                 int id = ram->_ramNo;
-                INFO_NAME(n)
-                beMessenger_SendNamed((beMessenger *)MESSENGER, ((char *)ACTION_2), n, id, NDSP_2);
-                if (work != 0) ((Gap::Bec::beModelCtrlSubCom *)work->_subCommand)->stopAll((Gap::Bec::beBaseInfoRam *)ram);
-                beModelCtrlNode2 *modelNode = MODEL_NODE;
-                RELEASE(modelNode->_bound)
-                modelNode->_bound = 0;
-                beBaseInfoRam_RemoveAllTimers(ram);
-                beMessenger_PopArgContext((beMessenger *)MESSENGER);
+                _messenger->sendNamed("ACTION", info->getName(), id, "NDSP");
+                if (work != 0) work->_subCommand->stopAll(ram);
+                ramData->_node->setBound(0);
+                ram->removeAllTimers();
+                _messenger->popArgContext();
             } else {
-                const char *tk;
-                beModelCtrlInfoDataSeq *fb = (beModelCtrlInfoDataSeq *)((beBaseInfoData *)((Gap::Core::igObjectList *)info->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, SEQ));
-                beModelCtrlData *t = (beModelCtrlData *)((beBaseInfoData *)((Gap::Core::igObjectList *)fb->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, (const char *)message));
-                POOL()
-                tk = ((const char *)StringPool_Intern(g_stringPool, message));
-                const char *old = (const char *)work->_seqCodeName;
-                RELEASE_STRING(old)
-                work->_seqCodeName = (int)tk;
-                RETAIN(t)
-                RELEASE(work->_comData)
-                work->_comData = (int)t;
-                work->_comIndex = beModelCtrlInfoWork_FindSeqLabel(self, work);
+                beModelCtrlInfoDataSeq *sequences = (beModelCtrlInfoDataSeq *)info->getData("SEQ");
+                igNamedObject *commands = sequences->_dataList->search((igStringMetaField *)igNamedObject::k_name, message);
+                work->setSeqCodeName(message);
+                work->_comData = (beModelCtrlData *)commands;
+                work->_comIndex = findSeqLabel(work);
                 work->_comLabelCount = 0;
-                work->_ctrlSt0 = 0;
+                work->_ctrlSt0 = CTRL_NONE;
                 work->_ctrlSt1 = 0;
                 work->_ctrlSt1 = 0;
-                ((igDataList *)work->_pdMoveDataList)->_count = 0;
-                SET_WORK_STRING(_wCheckName, 0)
-                ((Gap::Bec::beModelCtrlSubCom *)work->_subCommand)->stopAll((Gap::Bec::beBaseInfoRam *)ram);
-                SET_WORK_STRING(_luaBHit, 0)
-                SET_WORK_STRING(_luaWHit, 0)
-                SET_WORK_STRING(_luaFHit, 0)
-                work->_isWallCheck = 1; work->_isFloorCheck = 1; work->_isFallCheck = 1;
+                work->_pdMoveDataList->removeAll();
+                work->setWCheckName(0);
+                work->_subCommand->stopAll(ram);
+                work->setLuaBHit(0);
+                work->setLuaWHit(0);
+                work->setLuaFHit(0);
+                work->_isWallCheck = true; work->_isFloorCheck = true; work->_isFallCheck = true;
                 if (work->_mutekiCount < 0.0f) work->_mutekiCount = 0.0f;
-                int n = ((beModelCtrlMoveObjectList *)work->_moveObjectList)->_count;
-                int i;
-                for (i = 0; i < n; i++) {
-                    beModelCtrlMoveObject *c = MoveObjects(work)[i];
-                    if (i != 3) {
-                        if (c->_isSeqStop != 0) beModelCtrlMoveObject_Stop((beModelCtrlMoveObject *)c);
+                int n = work->_moveObjectList->_count;
+                for (int i = 0; i < n; i++) {
+                    beModelCtrlMoveObject *move = work->_moveObjectList->get(i);
+                    if (i != MOVE_TURN) {
+                        if (move->_isSeqStop) move->stop();
                     } else {
-                        c->_isRun = 0;
-                        c->_speed = 0;
+                        move->_isRun = false;
+                        move->_speed = 0;
                     }
                 }
-                beModelCtrl_RunCommands(self, (beModelCtrlInfo *)info, ram, work);
-                ((beModelCtrlDispatchView *)self)->OnSequenceChange(ram);
+                runCommands((beModelCtrlInfo *)info, ram, work);
+                onSequenceChange(ram);
             }
         }
         return 1;
     case MSG_ACTION1:
-        ((beModelCtrlDispatchView *)self)->OnAction1(ram);
+        onAction1(ram);
         return 1;
     case MSG_SETCONVEYOR:
         if (work != 0) {
-            if (beMessenger_GetInt((beMessenger *)MESSENGER, 0) != 0) {
+            if (_messenger->getInt(0) != 0) {
                 if (work->_rideOnData == 0) {
-                    ALLOCATOR(a, self)
-                    ObjRef<2> r((igObject *)beModelCtrlInfoRideOn2_Create(a));
-                                        float *mt = (float *)MODEL_NODE->_m;
+                    igSmartPointer<beModelCtrlInfoRideOn2> conveyor(beModelCtrlInfoRideOn2::_instantiateFromPool(userPool(this)));
+                    igMatrix44f *matrix = &ramData->_node->_m;
                     {
-                        ALLOCATOR(b, self)
-                        ObjRef<5> r2((igObject *)Gap::Bec::beModelCtrlNode2::_instantiateFromPool((igMemoryPoolView *)b));
-                        ((igTransformDispatchView *)r2.p)->SetMatrix(mt);
-                        node2 = r2.p;
-                        held = (beModelCtrlInfoRideOn *)r.p;
-                        RETAIN(node2)
-                        RELEASE(held->_modelNode)
-                        held->_modelNode = (int)node2;
+                        igSmartPointer<beModelCtrlNode2> node(beModelCtrlNode2::_instantiateFromPool(userPool(this)));
+                        node->setMatrix(matrix);
+                        conveyor->setModelNode(node);
                     }
-                    igMatrix44f_CopyMatrix(((beModelCtrlInfoRideOn2 *)r.p)->_oldMatrix, mt);
-                    ((beModelCtrlInfoRideOn2 *)r.p)->_vector = beMessenger_GetVec3((beMessenger *)MESSENGER, 0);
-                    {
-                        igObject *s = r.p;
-                        RETAIN(s)
-                        RELEASE(work->_rideOnData)
-                        work->_rideOnData = (int)s;
-                    }
+                    igMatrix44f_CopyMatrix(conveyor->_oldMatrix.m, matrix->m);
+                    conveyor->_vector = _messenger->getVec3(0);
+                    work->_rideOnData = conveyor.p;
                 }
             } else {
-                RELEASE(work->_rideOnData)
                 work->_rideOnData = 0;
             }
         }
         return 1;
     case MSG_SETQUICKSAND:
         if (work != 0) {
-            if (beMessenger_GetInt((beMessenger *)MESSENGER, 0) != 0) {
+            if (_messenger->getInt(0) != 0) {
                 if (work->_rideOnData == 0) {
-                    ALLOCATOR(a, self)
-                    ObjRef<3> r((igObject *)beModelCtrlInfoRideOn3_Create(a));
+                    igSmartPointer<beModelCtrlInfoRideOn3> quicksand(beModelCtrlInfoRideOn3::_instantiateFromPool(userPool(this)));
                     igVec3f quicksandPos;
-                    igMatrix44f_GetTranslation((const float *)MODEL_NODE->_m, (float *)&quicksandPos);
+                    float quicksandMatrix[16];
+                    igMatrix44f_GetTranslation(ramData->_node->_m.m, quicksandPos.vec);
                     igMatrix44f_CopyMatrix(quicksandMatrix, g_matrix44Identity.m);
-                    igMatrix44f_SetTranslation((float *)quicksandMatrix, (const float *)&quicksandPos);
+                    igMatrix44f_SetTranslation(quicksandMatrix, quicksandPos.vec);
                     {
-                        ALLOCATOR(b, self)
-                        ObjRef<5> r2((igObject *)Gap::Bec::beModelCtrlNode2::_instantiateFromPool((igMemoryPoolView *)b));
-                        ((igTransformDispatchView *)r2.p)->SetMatrix(quicksandMatrix);
-                        node2 = r2.p;
-                        held = (beModelCtrlInfoRideOn *)r.p;
-                        RETAIN(node2)
-                        RELEASE(held->_modelNode)
-                        held->_modelNode = (int)node2;
+                        igSmartPointer<beModelCtrlNode2> node(beModelCtrlNode2::_instantiateFromPool(userPool(this)));
+                        node->setMatrix((igMatrix44f *)quicksandMatrix);
+                        quicksand->setModelNode(node);
                     }
-                    igMatrix44f_CopyMatrix(((beModelCtrlInfoRideOn3 *)r.p)->_oldMatrix, quicksandMatrix);
-                    ((beModelCtrlInfoRideOn3 *)r.p)->_worldPosition = beMessenger_GetVec3((beMessenger *)MESSENGER, 0);
-                    ((beModelCtrlInfoRideOn3 *)r.p)->_minKyori = beMessenger_GetFloat((beMessenger *)MESSENGER, 0);
-                    ((beModelCtrlInfoRideOn3 *)r.p)->_maxKyori = beMessenger_GetFloat((beMessenger *)MESSENGER, 1);
-                    ((beModelCtrlInfoRideOn3 *)r.p)->_minSpeed = beMessenger_GetFloat((beMessenger *)MESSENGER, 2);
-                    ((beModelCtrlInfoRideOn3 *)r.p)->_maxSpeed = beMessenger_GetFloat((beMessenger *)MESSENGER, 3);
-                    {
-                        igObject *s = r.p;
-                        RETAIN(s)
-                        RELEASE(work->_rideOnData)
-                        work->_rideOnData = (int)s;
-                    }
+                    igMatrix44f_CopyMatrix(quicksand->_oldMatrix.m, quicksandMatrix);
+                    quicksand->_worldPosition = _messenger->getVec3(0);
+                    quicksand.p->_minKyori = _messenger->getFloat(0);
+                    quicksand.p->_maxKyori = _messenger->getFloat(1);
+                    quicksand.p->_minSpeed = _messenger->getFloat(2);
+                    quicksand.p->_maxSpeed = _messenger->getFloat(3);
+                    work->_rideOnData = quicksand.p;
                 }
             } else {
-                RELEASE(work->_rideOnData)
                 work->_rideOnData = 0;
             }
         }
         return 1;
     case MSG_SETSLIPPEDFLOOR:
         if (work != 0) {
-            if (beMessenger_GetInt((beMessenger *)MESSENGER, 0) != 0) {
+            if (_messenger->getInt(0) != 0) {
                 if (work->_rideOnData == 0) {
-                    ALLOCATOR(a, self)
-                    ObjRef<4> r((igObject *)beModelCtrlInfoRideOn4_Create(a));
+                    igSmartPointer<beModelCtrlInfoRideOn4> floor(beModelCtrlInfoRideOn4::_instantiateFromPool(userPool(this)));
                     igVec3f floorPos;
-                    igMatrix44f_GetTranslation((const float *)MODEL_NODE->_m, (float *)&floorPos);
+                    float floorMatrix[16];
+                    igMatrix44f_GetTranslation(ramData->_node->_m.m, floorPos.vec);
                     igMatrix44f_CopyMatrix(floorMatrix, g_matrix44Identity.m);
-                    igMatrix44f_SetTranslation((float *)floorMatrix, (const float *)&floorPos);
+                    igMatrix44f_SetTranslation(floorMatrix, floorPos.vec);
                     {
-                        ALLOCATOR(b, self)
-                        ObjRef<5> r2((igObject *)Gap::Bec::beModelCtrlNode2::_instantiateFromPool((igMemoryPoolView *)b));
-                        ((igTransformDispatchView *)r2.p)->SetMatrix(floorMatrix);
-                        node2 = r2.p;
-                        held = (beModelCtrlInfoRideOn *)r.p;
-                        RETAIN(node2)
-                        RELEASE(held->_modelNode)
-                        held->_modelNode = (int)node2;
+                        igSmartPointer<beModelCtrlNode2> node(beModelCtrlNode2::_instantiateFromPool(userPool(this)));
+                        node->setMatrix((igMatrix44f *)floorMatrix);
+                        floor->setModelNode(node);
                     }
-                    igMatrix44f_CopyMatrix(((beModelCtrlInfoRideOn4 *)r.p)->_oldMatrix, floorMatrix);
-                    ((int *)&floorPos)[1] = 0;
-                    { beModelCtrlInfoRideOn4 *f4 = (beModelCtrlInfoRideOn4 *)r.p; f4->_oldPlayerPos[0] = floorPos[0]; f4->_oldPlayerPos[1] = floorPos[1]; f4->_oldPlayerPos[2] = floorPos[2]; }
-                    { beModelCtrlInfoRideOn4 *f4 = (beModelCtrlInfoRideOn4 *)r.p; f4->_vector[0] = g_vec3Zero[0]; f4->_vector[1] = g_vec3Zero[1]; f4->_vector[2] = g_vec3Zero[2]; }
-                    ((beModelCtrlInfoRideOn4 *)r.p)->_scalar = beMessenger_GetFloat((beMessenger *)MESSENGER, 0);
-                    ((beModelCtrlInfoRideOn4 *)r.p)->_limitter = beMessenger_GetFloat((beMessenger *)MESSENGER, 1);
-                    {
-                        igObject *s = r.p;
-                        RETAIN(s)
-                        RELEASE(work->_rideOnData)
-                        work->_rideOnData = (int)s;
-                    }
+                    igMatrix44f_CopyMatrix(floor->_oldMatrix.m, floorMatrix);
+                    floorPos[1] = 0;
+                    floor->_oldPlayerPos = floorPos;
+                    floor->_vector = g_vec3Zero;
+                    floor.p->_scalar = _messenger->getFloat(0);
+                    floor.p->_limitter = _messenger->getFloat(1);
+                    work->_rideOnData = floor.p;
                 }
             } else {
-                RELEASE(work->_rideOnData)
                 work->_rideOnData = 0;
             }
         }
@@ -2893,67 +2007,33 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
     }
 }
 
-#undef ENSURE_DATA_LIST
-#undef FIRST_LOD
-#undef MODEL_NODE
-#undef MESSENGER
-#undef INFO_NAME
-#undef SET_WORK_STRING
-#undef RELEASE_STRING
-#undef POOL
-#undef ALLOCATOR
-
-/* Slot 45 default: empty. */
-void beModelCtrl_OnAction1(beModelCtrl *self, beBaseInfoRam *ram)
+void beModelCtrl::onAction1(beBaseInfoRam *ram)
 {
 }
 
-/* Slot 44 default: empty. */
-void beModelCtrl_OnSequenceChange(beModelCtrl *self, beBaseInfoRam *ram)
+void beModelCtrl::onSequenceChange(beBaseInfoRam *ram)
 {
 }
 
-/* Slot 43 default: empty. */
-void beModelCtrl_OnErase(beModelCtrl *self, beBaseInfoRam *ram)
+void beModelCtrl::onErase(beBaseInfoRam *ram)
 {
 }
 
-/* Slot 41 default: empty. */
-void beModelCtrl_OnFreeze(beModelCtrl *self, beBaseInfoRam *ram)
+void beModelCtrl::onFreeze(beBaseInfoRam *ram)
 {
 }
 
-/* Slot 40 default: empty. */
-void beModelCtrl_OnControlOff(beModelCtrl *self, beBaseInfoRam *ram)
+void beModelCtrl::onControlOff(beBaseInfoRam *ram)
 {
 }
 
-/* Slot 42 default: empty. */
-void beModelCtrl_OnRemove(beModelCtrl *self, beBaseInfoRam *ram)
+void beModelCtrl::onRemove(beBaseInfoRam *ram)
 {
 }
 
-/* Slot 47 default: always 0. */
-int beModelCtrl_OnPreMessage(beModelCtrl *self, beBaseInfoRam *ram, const char *message) {
-    return 0;
-}
-
-igMetaObject *beModelCtrlInfoRideOn4_GetMeta(void)
+bool beModelCtrl::onPreMessage(beBaseInfoRam *ram, const char *message)
 {
-    return g_beModelCtrlInfoRideOn4_metaObject;
+    return false;
 }
-
-igMetaObject *beModelCtrlInfoRideOn3_GetMeta(void)
-{
-    return g_beModelCtrlInfoRideOn3_metaObject;
 }
-
-igMetaObject *beModelCtrlInfoRideOn2_GetMeta(void)
-{
-    return g_beModelCtrlInfoRideOn2_metaObject;
-}
-
-igMetaObject *beModelCtrl_GetMeta(void)
-{
-    return g_beModelCtrl_metaObject;
 }

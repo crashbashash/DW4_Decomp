@@ -56,7 +56,7 @@ CallbackArray *igFileInfo::arkRegisterInternal()
 
 void igFileInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_externalEntryList", "_infoList", "_fileInfoList", "_cachedFile" };
     static igMetaField **enumStorage[] = { &k_externalEntryList, &k_infoList, &k_fileInfoList, &k_cachedFile };
     static int offsets[] = { 12, 16, 20, 24 };

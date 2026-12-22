@@ -154,7 +154,7 @@ static void _request_end(sceSifRpcRendPkt *rend, sceSifRpcState *state)
         client->serve = rend->req.bind.serve;
         client->buff = rend->req.bind.buff;
         break;
-    case 0x8000000b: /* matching construct: case sweep — an empty third case orders the switch compares */
+    case SIF_CMD_RPC_RDATA:
         break;
     }
     client = (sceSifClientData *)rend->client;

@@ -44,7 +44,7 @@ CallbackArray *beNDMWLoadCtrl2Info::arkRegisterInternal()
 
 void beNDMWLoadCtrl2Info::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_nameSelList" };
     static igMetaField **enumStorage[] = { &k_nameSelList };
     static int offsets[] = { 28 };

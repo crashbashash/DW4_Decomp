@@ -46,7 +46,7 @@ CallbackArray *igAnimationTrack::arkRegisterInternal()
 
 void igAnimationTrack::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
     static const char *names[] = { "_source", "_constantQuaternion", "_constantTranslation" };
     static igMetaField **enumStorage[] = { &k_source, &k_constantQuaternion, &k_constantTranslation };
     static int offsets[] = { 12, 16, 32 };

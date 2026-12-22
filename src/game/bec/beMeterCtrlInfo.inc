@@ -44,7 +44,7 @@ CallbackArray *beMeterCtrlInfo::arkRegisterInternal()
 
 void beMeterCtrlInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_oneDataList" };
     static igMetaField **enumStorage[] = { &k_oneDataList };
     static int offsets[] = { 28 };

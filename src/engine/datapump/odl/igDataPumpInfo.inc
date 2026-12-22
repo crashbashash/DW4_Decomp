@@ -57,7 +57,7 @@ CallbackArray *igDataPumpInfo::arkRegisterInternal()
 
 void igDataPumpInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_dataPumpList" };
     static igMetaField **enumStorage[] = { &k_dataPumpList };
     static int offsets[] = { 20 };

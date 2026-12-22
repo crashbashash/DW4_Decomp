@@ -50,7 +50,7 @@ CallbackArray *igBoundingSphereMaker::arkRegisterInternal()
 
 void igBoundingSphereMaker::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_sphere" };
     static igMetaField **enumStorage[] = { &k_sphere };
     static int offsets[] = { 8 };

@@ -50,7 +50,7 @@ CallbackArray *igViewerModeChangeMessage::arkRegisterInternal()
 
 void igViewerModeChangeMessage::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_state", "_mode" };
     static igMetaField **enumStorage[] = { &k_state, &k_mode };
     static int offsets[] = { 8, 12 };

@@ -52,7 +52,7 @@ CallbackArray *igEnbayaContextPool::arkRegisterInternal()
 
 void igEnbayaContextPool::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_poolList", "_boneCountList", "_freeIndexList" };
     static igMetaField **enumStorage[] = { &k_poolList, &k_boneCountList, &k_freeIndexList };
     static int offsets[] = { 8, 12, 16 };

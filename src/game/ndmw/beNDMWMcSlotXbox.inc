@@ -53,7 +53,7 @@ namespace Bec {
 
 void beNDMWMcSlotXbox::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_mName" };
     static igMetaField **enumStorage[] = { &k_mName };
     static int offsets[] = { 24 };

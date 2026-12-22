@@ -58,7 +58,7 @@ CallbackArray *beMovie::arkRegisterInternal()
 
 void beMovie::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_movie", "_playingName" };
     static igMetaField **enumStorage[] = { &k_movie, &k_playingName };
     static int offsets[] = { 32, 36 };

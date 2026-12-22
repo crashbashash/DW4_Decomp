@@ -9,7 +9,6 @@ extern "C" {
 #endif
 
 /* Core */
-void igObjectStringMap_EnsureRegistered(void);
 
 /* Maths */
 

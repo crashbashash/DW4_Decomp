@@ -1,6 +1,9 @@
 """tools/datamap.py: a datum the source writes shorter than it is does not pass --check-tails, and the bytes between two
 owned data count as alignment only when the retail linker's placement rule gives exactly them."""
+import os
+import tempfile
 import unittest
+from unittest import mock
 
 import datamap
 
@@ -24,6 +27,23 @@ class NonzeroTails(unittest.TestCase):
         self.assertEqual(datamap.nonzero_tails([(0x2000, 0x2004)], [0x2000, 0x2010], [], end=0x2000), [])
 
 
+class OwnedFunctions(unittest.TestCase):
+    def test_every_ee_gcc_release_aligns_its_functions_to_8(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            units, layout = os.path.join(tmp, "units.tsv"), os.path.join(tmp, "layout.txt")
+            digest = "0" * 64
+            with open(units, "w") as fh:
+                fh.write("@compiler\tb52\tlocal/b52/mwccps2.exe\t%s\n@compiler\tee-gcc-2.9-as210\t"
+                         "local/ee-gcc2.9/bin/ee-gcc\t%s\n" % (digest, digest))
+                fh.write("0x00100000\t0x00100010\tlib\tee-gcc-2.9-as210\t-O2\toff\t-\twhole file\n"
+                         "0x00100010\t0x00100020\tgame\tb52\t-O4\toff\t-\twhole file\n")
+            with open(layout, "w") as fh:
+                fh.write("00100000 000010 code f\n00100010 000010 code g\n")
+            with mock.patch.object(datamap, "UNITS", units), mock.patch.object(datamap, "LAYOUT", layout):
+                self.assertEqual(datamap.owned_functions({"f": "match", "g": "match"}),
+                                 [(0x100000, 0x100010, 8), (0x100010, 0x100020, 16)])
+
+
 class AlignmentSpans(unittest.TestCase):
     RODATA, SDATA = 0x4D2000, 0x554980
 
@@ -37,6 +57,14 @@ class AlignmentSpans(unittest.TestCase):
         self.assertEqual(self.spans([(a, a + 4, 4), (a + 8, a + 12, 4)]), [(a + 4, a + 8)])
         b = self.SDATA
         self.assertEqual(self.spans([(b, b + 1, 1), (b + 4, b + 5, 1)]), [(b + 1, b + 4)])
+
+    def test_an_output_section_starts_on_its_own_alignment(self):
+        starts = datamap.SECTION_STARTS[1:2]
+        start = starts[0][0]
+        # up to the section's start, and again from there: its first datum may be nobody's yet
+        self.assertEqual(self.spans([(start - 40, start - 30, 8)] + starts), [(start - 30, start)])
+        self.assertEqual(self.spans([(start - 40, start - 30, 8), (start + 8, start + 12, 4)] + starts), [(start - 30, start)])
+        self.assertEqual(self.spans([(start - 200, start - 140, 8)] + starts), [])
 
     def test_a_longer_gap_holds_data_nobody_owns(self):
         a = self.RODATA

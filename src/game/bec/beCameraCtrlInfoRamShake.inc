@@ -56,7 +56,7 @@ CallbackArray *beCameraCtrlInfoRamShake::arkRegisterInternal()
 
 void beCameraCtrlInfoRamShake::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, igStringMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_isFirst", "_svEyePos", "_svIntPos", "_moveCode", "_value", "_oneTime", "_endTime", "_movePoint" };
     static igMetaField **enumStorage[] = { &k_isFirst, &k_svEyePos, &k_svIntPos, &k_moveCode, &k_value, &k_oneTime, &k_endTime, &k_movePoint };
     static int offsets[] = { 16, 20, 32, 44, 48, 52, 56, 60 };

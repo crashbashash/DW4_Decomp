@@ -45,7 +45,7 @@ CallbackArray *beTextureCtrlInfo::arkRegisterInternal()
 
 void beTextureCtrlInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_isTexture", "_dataList" };
     static igMetaField **enumStorage[] = { &k_isTexture, &k_dataList };
     static int offsets[] = { 28, 32 };

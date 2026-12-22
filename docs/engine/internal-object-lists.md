@@ -46,7 +46,7 @@ independently backed by retained vtable byte slot 8.
 
 ## Capacity, mutation and lookup
 
-`ObjectPointerList_EnsureIndex` (`2ea690`, 232) bypasses work only when the signed
+`__internalNonRefCountedObjectList_SetCapacity` (`2ea690`, 232) bypasses work only when the signed
 requested index is strictly below capacity. Capacity is the low 32 bits of the
 buffer's allocator byte size shifted right two, or zero for a null buffer. On the
 growth path it re-reads buffer and capacity again. A zero capacity starts at four;

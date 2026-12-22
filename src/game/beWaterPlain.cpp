@@ -7,14 +7,12 @@
 #include "dw4/game/beWaterPlain.h"
 #include "dw4/game/beWaterPlainInfo.h"
 #include "dw4/scenegraph/igFrustCullTraversal.h"
-#include "dw4/insight/igInsightCore.h"
-#include "dw4/viewer/igViewerSceneInfoManager.h"
 #include <math.h>
 
 extern "C" {
 extern char WATERPLAIN[];
 
-bool beWaterPlain_IsBoxVisible(beWaterPlain *self, const float *boxMin, const float *boxMax);
+bool beWaterPlain_IsBoxVisible(beWaterPlain *self, const igVec3f &boxMin, const igVec3f &boxMax);
 void beWaterPlain_StepWaves(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram, igFloatList *heights, igFloatList *previousHeights);
 void beWaterPlain_SetHeightAtCell(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram, igFloatList *heights, int width, int index, float height);
 void beWaterPlain_Splash(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram, igFloatList *heights, const float *point, float amount);
@@ -42,7 +40,7 @@ static inline void igObjectListSet(igObject *object, igObjectList *list, int ind
     if (list->_count != 0 && index >= 0 && index < list->_count) ((igObject **)list->_data)[index] = object;
 }
 
-bool beWaterPlain_IsBoxVisible(beWaterPlain *self, const float *boxMin, const float *boxMax) {
+bool beWaterPlain_IsBoxVisible(beWaterPlain *self, const igVec3f &boxMin, const igVec3f &boxMax) {
     bool visible = false;
     igViewerParameters *parameters = (igViewerParameters *)((igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta()))->_parameters;
     igMatrix44f viewProjection;
@@ -64,7 +62,7 @@ bool beWaterPlain_IsBoxVisible(beWaterPlain *self, const float *boxMin, const fl
     m[14] = parameters->_projectionMatrix[14];
     m[15] = parameters->_projectionMatrix[15];
     igMatrix44f_PreMultiply(viewProjection.m, parameters->_viewMatrix);
-    switch (igFrustCullTraversal_ClassifyBox(boxMin, boxMax, viewProjection.m)) {
+    switch (Gap::Sg::igFrustCullTraversal::testBox(boxMin, boxMax, viewProjection)) {
     case 1: case 3: case 4: case 5: visible = true; break;
     case 2: break;
     }
@@ -222,21 +220,20 @@ void beWaterPlain_Simulate(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ra
         int count;
         switch (pass) {
         case 0:
-            beMessenger_SendGroup((beMessenger *)self->_messenger, "PLAYER", "GETMATRIX");
-            count = beMessenger_GetMatrixCount((beMessenger *)self->_messenger);
+            ((Gap::Bec::beMessenger *)self->_messenger)->sendGroup("PLAYER", "GETMATRIX");
+            count = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrixCount();
             break;
         case 1:
-            beMessenger_SendGroup((beMessenger *)self->_messenger, "ENEMY", "GETMATRIX");
-            count = beMessenger_GetMatrixCount((beMessenger *)self->_messenger);
+            ((Gap::Bec::beMessenger *)self->_messenger)->sendGroup("ENEMY", "GETMATRIX");
+            count = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrixCount();
             break;
         default:
             count = 0;
         }
         for (int i = 0; i < count; i++) {
-            float matrix[16];
             float point[3];
-            beMessenger_GetMatrix(matrix, (beMessenger *)self->_messenger, i);
-            igMatrix44f_GetTranslation(matrix, point);
+            igMatrix44f matrix = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrix(i);
+            igMatrix44f_GetTranslation(matrix.m, point);
             if (beWaterPlain_IsPointInWater(self, ram, point)) beWaterPlain_Splash(self, ram, heights, point, 1.0f);
         }
     }
@@ -304,8 +301,8 @@ static inline void setState(Gap::Bec::beWaterPlainInfoRam *ram, int state) {
 }
 
 void beWaterPlain_UpdateRam(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram) {
-    float boxMin[3];
-    float boxMax[3];
+    igVec3f boxMin;
+    igVec3f boxMax;
     long long now = ((igInsightCore *)self->_insight)->_worldTime;
     boxMin[0] = ram->_pos[0] + vec3f(ram->_areaMin)[0];
     boxMin[1] = ram->_pos[1] - 1.0f;
@@ -349,14 +346,14 @@ igMetaObject *beWaterPlain_GetInfoMeta(void) {
 }
 
 void beWaterPlain_OnAddRam(beWaterPlain *self, int receiver, char *, int, int) {
-    beMessenger_RegisterReceiver((beMessenger *)self->_messenger, (beBaseInfoRam *)receiver, WATERPLAIN, 0, -1);
+    ((Gap::Bec::beMessenger *)self->_messenger)->registerReceiver((Gap::Bec::beBaseInfoRam *)receiver, WATERPLAIN, 0, -1);
 }
 
 int beWaterPlain_OnMessage(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram, beMessengerWork *work) {
-    switch (beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beWaterPlain_GetMessageEnum(), (const char *)work->_message)) {
+    switch (((Gap::Bec::beMessenger *)self->_messenger)->resolveEnumValue((Gap::Core::igMetaEnum *)(beWaterPlain_GetMessageEnum()), (const char *)work->_message)) {
     case 0:
-        if (beMessenger_GetVec3Count((beMessenger *)self->_messenger) > 0 && ram->_st0 == 1) {
-            igVec3f pos = beMessenger_GetVec3((beMessenger *)self->_messenger, 0);
+        if (((Gap::Bec::beMessenger *)self->_messenger)->getVec3Count() > 0 && ram->_st0 == 1) {
+            igVec3f pos = ((Gap::Bec::beMessenger *)self->_messenger)->getVec3(0);
             if (beWaterPlain_IsPointInWater(self, ram, pos.vec))
                 beWaterPlain_Splash(self, ram, heightGrid(ram, 0), pos.vec, 1.0f);
         }

@@ -59,7 +59,7 @@ CallbackArray *igProbe::arkRegisterInternal()
 
 void igProbe::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_volume", "_rays", "_intersectFaceType" };
     static igMetaField **enumStorage[] = { &k_volume, &k_rays, &k_intersectFaceType };
     static int offsets[] = { 8, 12, 16 };

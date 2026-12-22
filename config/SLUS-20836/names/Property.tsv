@@ -14,10 +14,6 @@
 0x002fdf40	igMetaObject_CreateFields	engine
 0x002fe000	igMetaObject_NameFields	engine
 0x002fe9c0	igMetaObject_RegisterClass	engine
-0x003022c0	igProperty_FindByName	engine
-0x00302380	igProperty_FindByPointer	engine
-0x003023f0	igProperty_FindBySortedKey	engine
-0x00302480	igProperty_FindInsertionIndex	engine
 0x003a9220	igProperty_GetRecord	engine
 0x003a9280	igProperty_GetRecordByte	engine
 0x003a92b0	igProperty_GetRecordArray	engine

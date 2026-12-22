@@ -65,7 +65,7 @@ CallbackArray *igDefaultAspectElement::arkRegisterInternal()
 
 void igDefaultAspectElement::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igEnumMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
     static const char *names[] = { "_geometryElement", "_colorChanger", "_transform", "_fitMode", "_hMargin", "_vMargin" };
     static igMetaField **enumStorage[] = { &k_geometryElement, &k_colorChanger, &k_transform, &k_fitMode, &k_hMargin, &k_vMargin };
     static int offsets[] = { 8, 12, 16, 20, 24, 28 };

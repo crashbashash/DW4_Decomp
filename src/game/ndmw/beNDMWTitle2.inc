@@ -60,7 +60,7 @@ CallbackArray *beNDMWTitle2::arkRegisterInternal()
 
 void beNDMWTitle2::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_padManager", "_mcUtilCtrl", "_isMakeFileOK", "_select" };
     static igMetaField **enumStorage[] = { &k_padManager, &k_mcUtilCtrl, &k_isMakeFileOK, &k_select };
     static int offsets[] = { 32, 36, 40, 44 };

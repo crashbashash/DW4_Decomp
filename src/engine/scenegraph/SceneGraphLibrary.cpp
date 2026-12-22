@@ -1,8 +1,5 @@
 #include "src/engine/scenegraph/SceneGraphLibrary.h"
 
-#pragma push
-#pragma readonly_strings on
-
 namespace Gap {
 namespace Sg {
 
@@ -214,5 +211,3 @@ igSmartPointer<Gap::Attrs::igBlendFunctionAttr> g_envMapBlendZeroSrcAlphaUnit1(0
 #include "src/engine/scenegraph/igTraversal.inc"
 #include "src/engine/scenegraph/igPsx2EnvironmentMapShader.inc"
 #include "src/engine/scenegraph/HeaderInlines.inc"
-
-#pragma pop

@@ -1,101 +1,76 @@
-igMetaObject *g_beNDMWShopCtrlA1_metaObject;
-igMetaField *g_beNDMWShopCtrlA1_cardInfoListMetaField;
-igMetaField *g_beNDMWShopCtrlA1_cardRamNoListMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWShopCtrlA1 *beNDMWShopCtrlA1_Create(int allocator) {
-    beNDMWShopCtrlA1_EnsureRegistered();
-    return (beNDMWShopCtrlA1 *)igMetaObject_CreateInstance(g_beNDMWShopCtrlA1_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWShopCtrlA1::_Meta;
+igMetaField *beNDMWShopCtrlA1::k_cardInfoList;
+igMetaField *beNDMWShopCtrlA1::k_cardRamNoList;
 
-igMetaObject *beNDMWShopCtrlA1_GetMetaObject(void) {
-    if (g_beNDMWShopCtrlA1_metaObject == 0 || !isValid(g_beNDMWShopCtrlA1_metaObject)) beNDMWShopCtrlA1_EnsureRegistered();
-    return g_beNDMWShopCtrlA1_metaObject;
-}
-
-int beNDMWShopCtrlA1_GetVTable(void) {
-    beNDMWShopCtrlA1 obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    *(int **)&obj._vtable = &g_beNDMWShopCtrlA1_vtable[0];
-    obj._cardInfoList = 0;
-    obj._cardRamNoList = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWShopCtrlA1_vtable[0];
-    igSmartPointer_igIntList_Destruct((igSmartPointer<igObject> *)&obj._cardRamNoList, -1);
-    igSmartPointer_igStringRefList_Destruct((igSmartPointer<igObject> *)&obj._cardInfoList, -1);
-    beNDMWWindowCtrl_Destroy((beNDMWWindowCtrl *)&obj, (long long)0);
-    return vtable;
-}
-
-void beNDMWShopCtrlA1_EnsureRegistered(void)
+beNDMWShopCtrlA1 *beNDMWShopCtrlA1::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWShopCtrlA1_Register);
+    arkRegister();
+    return (beNDMWShopCtrlA1 *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beNDMWShopCtrlA1_callbackList[] = { Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
+igMetaObject *beNDMWShopCtrlA1::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWShopCtrlA1_Register(void) {
+void *beNDMWShopCtrlA1::retrieveVTablePointer()
+{
+    beNDMWShopCtrlA1 temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWShopCtrlA1::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWShopCtrlA1::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWShopCtrlA1_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
         Gap::Bec::beNDMWWindowCtrl::getClassMeta,
-        beNDMWShopCtrlA1_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWShopCtrlA1",
-        0x5c, /* instance size */
-        beNDMWShopCtrlA1_GetVTable,
-        beNDMWShopCtrlA1_InitFields,
-        0, /* extra callback item */
-        g_beNDMWShopCtrlA1_callbackList /* callback list */
+        sizeof(beNDMWShopCtrlA1),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWShopCtrlA1_GetMetaObjectFunction(void)
+void beNDMWShopCtrlA1::arkRegisterInitialize()
 {
-    beNDMWShopCtrlA1_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_cardInfoList", "_cardRamNoList" };
+    static igMetaField **enumStorage[] = { &k_cardInfoList, &k_cardRamNoList };
+    static int offsets[] = { 84, 88 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWShopCtrlA1_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWShopCtrlA1_fieldTable[] = {
-    "_cardInfoList",
-    "_cardRamNoList",
-};
-static igMetaField **g_beNDMWShopCtrlA1_fieldHandles[] = {
-    &g_beNDMWShopCtrlA1_cardInfoListMetaField,
-    &g_beNDMWShopCtrlA1_cardRamNoListMetaField,
-};
-static int g_beNDMWShopCtrlA1_fieldOffsets[] = {
-    84,
-    88,
-};
-
-void beNDMWShopCtrlA1_InitFields(void) {
-    int base;
-    void *cardRamNoList;
-    void *cardInfoList;
-    igMetaObject *meta;
-
-    meta = g_beNDMWShopCtrlA1_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWShopCtrlA1_ctorTable, 2);
-    cardInfoList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)cardInfoList)->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
-    ((igRefMetaField *)cardInfoList)->_construct = 1;
-    cardRamNoList = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)cardRamNoList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
-    ((igRefMetaField *)cardRamNoList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beNDMWShopCtrlA1_fieldTable, g_beNDMWShopCtrlA1_fieldHandles, g_beNDMWShopCtrlA1_fieldOffsets, base);
+}
 }
 

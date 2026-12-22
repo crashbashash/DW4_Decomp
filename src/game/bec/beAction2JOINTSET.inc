@@ -44,7 +44,7 @@ CallbackArray *beAction2JOINTSET::arkRegisterInternal()
 
 void beAction2JOINTSET::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_startTime", "_endTime", "_loopMode" };
     static igMetaField **enumStorage[] = { &k_startTime, &k_endTime, &k_loopMode };
     static int offsets[] = { 12, 16, 20 };

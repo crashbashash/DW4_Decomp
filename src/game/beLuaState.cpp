@@ -13,8 +13,6 @@ extern "C" int beLuaState_RunBuffer(beLuaState *self, const char *buffer, unsign
 extern "C" igMetaObject *beLuaState_GetMeta(void);
 extern "C" int igLuaState_UserDestruct(beLuaState *);
 extern "C" void beLuaState_userDestruct(beLuaState *self);
-#pragma push
-#pragma readonly_strings on
 
 /* Owning stack reference to the script locator; released on scope exit (reference count in the low
  * 23 bits of _refCount). */
@@ -110,5 +108,3 @@ igMetaObject *beLuaState_GetMeta(void)
 {
     return g_beLuaState_metaObject;
 }
-
-#pragma pop

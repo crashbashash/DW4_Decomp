@@ -1,541 +1,578 @@
-/* Configures the pool from its info record: the base class's step only. The result is a local
- * copied out, as in the pools that go on to read the info's strings. */
-igResult igStackMemoryPool_Configure(igStackMemoryPool *self, Gap::Core::igMemoryPoolInfo *info) {
-    igResult result = igMemoryPool_Configure((void **)self, (void *)info);
+namespace Gap {
+namespace Core {
+
+igResult igStackMemoryPool::configureFromInfo(igMemoryPoolInfo *memoryPoolInfo)
+{
+    igResult result = igMemoryPool::configureFromInfo(memoryPoolInfo);
     return result;
 }
 
-void igStackMemoryPool_Activate(igStackMemoryPool *p) {
-    unsigned v = p->_rawMemory;
-    if (v != 0) {
-        p->_stackPtr = v;
-        p->_nextInt = (int)((unsigned long long)p->_stackPtr + p->_totalSize + 0xFFFFFFFFFFFFFFFCULL);
-        p->_nextInt = p->_nextInt - (p->_nextInt & 3);
-        p->_isActive = 1;
+/* The blocks grow up from the start of the raw memory, their sizes down from its end. */
+void igStackMemoryPool::activate()
+{
+    unsigned int memory = (unsigned int)_rawMemory;
+    if (memory != 0) {
+        _stackPtr = memory;
+        _nextInt = (int)((unsigned long long)_stackPtr + _totalSize + 0xFFFFFFFFFFFFFFFCULL);
+        _nextInt = _nextInt - (_nextInt & 3);
+        _isActive = true;
     }
 }
 
-void igStackMemoryPool_Reset(igStackMemoryPool *s) {
-    s->_stackPtr = s->_rawMemory;
-    s->_nextInt = (int)(s->_stackPtr + s->_totalSize + (long long)(unsigned __int128)(unsigned long long)-4LL);
-    s->_nextInt = s->_nextInt - (s->_nextInt & 3);
+void igStackMemoryPool::reset()
+{
+    _stackPtr = (unsigned int)_rawMemory;
+    _nextInt = (int)(_stackPtr + _totalSize + (long long)(unsigned __int128)(unsigned long long)-4LL);
+    _nextInt = _nextInt - (_nextInt & 3);
 }
 
-void igStackMemoryPool_Deactivate(igStackMemoryPool *self) {
-    ((igMemoryPoolView *)self)->reset();
-    self->_isActive = 0;
+void igStackMemoryPool::deactivate()
+{
+    reset();
+    _isActive = false;
 }
 
-/* Reports whether the pool is active: returns _isActive (+140), same slot as
- * igAliasMemoryPool::vfunc_33. */
-unsigned char igStackMemoryPool_IsActive(igStackMemoryPool *self) {
-    return self->_isActive;
+bool igStackMemoryPool::isActive() const
+{
+    return _isActive;
 }
 
-/* IgStackMemoryPool vtable slot 35: status leaf. Ignores the object and writes the engine's
- * current failure-status word (the one an allocation failure publishes) through the output-first
- * argument. */
-void igStackMemoryPool_SetSize(int *status_out) {
-    *status_out = g_resultFailure.v;
+igResult igStackMemoryPool::setPoolSize(long long bytes)
+{
+    return g_resultFailure;
 }
 
-/* Slot 36 getter: returns the pool's _totalSize field (an int widened to 64 bits). */
-long long igStackMemoryPool_GetSize(igStackMemoryPool *self) {
-    return self->_totalSize;
+long long igStackMemoryPool::getPoolSize() const
+{
+    return _totalSize;
 }
 
-/* Set the pool's alignment (`_alignment`, +112) and report success through the status word.
- * vfunc_38 is the matching getter. */
-void igStackMemoryPool_SetAlignment(int *status, igStackMemoryPool *self, short alignment) {
-    self->_alignment = alignment;
-    *status = g_resultSuccess.v;
+igResult igStackMemoryPool::setAlignment(unsigned short bytes)
+{
+    _alignment = bytes;
+    return g_resultSuccess;
 }
 
-/* IgStackMemoryPool slot 38, returns the reflected _alignment (+112, unsigned short). */
-unsigned short igStackMemoryPool_GetAlignment(igStackMemoryPool *self) {
-    return self->_alignment;
+unsigned short igStackMemoryPool::getAlignment() const
+{
+    return _alignment;
 }
 
-/* Set the pool's element size (`_elementSize`, +128) and report success through the status word. */
-void igStackMemoryPool_SetElementSize(int *status, igStackMemoryPool *self, int elementSize) {
-    self->_elementSize = elementSize;
-    *status = g_resultSuccess.v;
+igResult igStackMemoryPool::setElementSize(unsigned int bytes)
+{
+    _elementSize = bytes;
+    return g_resultSuccess;
 }
 
-/* Getter: the pool's _elementSize (+128, reflected as igUnsignedIntMetaField). */
-int igStackMemoryPool_GetElementSize(igStackMemoryPool *self) {
-    return self->_elementSize;
+unsigned int igStackMemoryPool::getElementSize() const
+{
+    return _elementSize;
 }
 
-void igStackMemoryPool_SetRawMemory(int *result, igStackMemoryPool *self, int memory, long long size, char isAlchemyMemory) {
-    if (self->_isActive == 0) {
-        self->_rawMemory = memory;
-        self->_totalSize = size;
-        self->_isAlchemyMemory = isAlchemyMemory;
-        *result = g_resultSuccess.v;
-    } else {
-        *result = g_resultFailure.v;
+igResult igStackMemoryPool::setRawMemoryForPool(void *rawMemory, long long bytes, bool isAlchemyMemory)
+{
+    if (!_isActive) {
+        _rawMemory = rawMemory;
+        _totalSize = bytes;
+        _isAlchemyMemory = isAlchemyMemory;
+        return g_resultSuccess;
     }
+    return g_resultFailure;
 }
 
-/* Getter: the pool's _rawMemory reference (+116, reflected as igRawRefMetaField), the backing
- * block the stack pointer walks through. */
-int igStackMemoryPool_GetRawMemory(igStackMemoryPool *self) {
-    return self->_rawMemory;
+void *igStackMemoryPool::getRawMemoryForPool() const
+{
+    return _rawMemory;
 }
 
-/* IgStackMemoryPool vtable slot 42: getter for the reflected _totalSize (+120,
- * igUnsignedLongMetaField). Returned as a 64-bit value, like igArenaMemoryPool slot 42 for its
- * _maxSize. */
-long long igStackMemoryPool_GetMaxSize(igStackMemoryPool *self) {
-    return self->_totalSize;
+long long igStackMemoryPool::getMaxSize() const
+{
+    return _totalSize;
 }
 
-long long Gap__Core__igStackMemoryPool__vfunc_46(igStackMemoryPool *self) {
-    long long r = (long long)self->_nextInt - (long long)self->_stackPtr;
+long long igStackMemoryPool::getLargestAvailableAllocationSize() const
+{
+    long long r = (long long)_nextInt - (long long)_stackPtr;
     if (r > 0) return r;
     return 0;
 }
 
-long long igStackMemoryPool_GetLocalNetAllocated(igStackMemoryPool *self) {
-    int cur;
+long long igStackMemoryPool::getTotalAllocatedSize() const
+{
+    unsigned int memory;
     long long total = 0;
-    StackBlockRecord *e;
-    int raw;
-    if (self->_isActive == 0) {
+    StackBlockRecord *record;
+    unsigned int start;
+    if (!_isActive) {
         return 0;
     }
-    cur = self->_stackPtr;
-    e = (StackBlockRecord *)self->_nextInt + 1;
-    raw = self->_rawMemory;
-    while (cur != raw) {
-        unsigned t = e->size;
-        e++;
-        total += t;
-        cur -= t;
+    memory = _stackPtr;
+    record = (StackBlockRecord *)_nextInt + 1;
+    start = (unsigned int)_rawMemory;
+    while (memory != start) {
+        unsigned int blockSize = record->size;
+        record++;
+        total += blockSize;
+        memory -= blockSize;
     }
     return total;
 }
 
-long long igStackMemoryPool_GetLocalNetAllocatedWithOverhead(igStackMemoryPool *self) {
-    return self->_totalSize - ((igMemoryPoolView *)self)->getTotalFreeSize();
+long long igStackMemoryPool::getTotalAllocatedSizeWithOverhead() const
+{
+    return _totalSize - getTotalFreeSize();
 }
 
-long long igStackMemoryPool_GetFreeSize(igStackMemoryPool *self) {
-    long long r = (long long)self->_nextInt - (long long)self->_stackPtr;
+long long igStackMemoryPool::getTotalFreeSize() const
+{
+    long long r = (long long)_nextInt - (long long)_stackPtr;
     if (r > 0) return r;
     return 0;
 }
 
-int igStackMemoryPool_AllocateElement(igStackMemoryPool *self) {
-    int total, pad, mask;
-    int cur;
-    unsigned short align;
+void *igStackMemoryPool::allocElement()
+{
+    int total, padding, mask;
+    int mem;
+    unsigned short alignment;
     int size;
-    if (self->_isActive == 0) { return 0; }
-    size = self->_elementSize;
-    if (size == 0) { return 0; }
-    if (size == 0) { return 0; }
-    align = self->_alignment;
-    mask = align - 1;
-    pad = (align - ((int)self->_stackPtr & mask)) & mask;
-    total = size + pad;
-    if ((int)self->_nextInt - (int)self->_stackPtr < total) { return 0; }
-    cur = (int)self->_stackPtr + pad;
-    self->_stackPtr += total;
-    *(int *)self->_nextInt = total;
-    self->_nextInt -= 4;
-    return cur;
-}
-
-int igStackMemoryPool_Allocate(igStackMemoryPool *self, int size) {
-    int total, pad, mask;
-    int cur;
-    unsigned short align;
+    if (!_isActive) {
+        return 0;
+    }
+    size = _elementSize;
     if (size == 0) {
         return 0;
     }
-    align = self->_alignment;
-    mask = align - 1;
-    cur = self->_stackPtr;
-    pad = mask & (align - (cur & mask));
-    total = size + pad;
-    if ((int)self->_nextInt - cur < total) {
+    if (size == 0) {
         return 0;
     }
-    self->_stackPtr = cur + total;
-    *(int *)self->_nextInt = total;
-    self->_nextInt -= 4;
-    return cur + pad;
+    alignment = _alignment;
+    mask = alignment - 1;
+    padding = (alignment - ((int)_stackPtr & mask)) & mask;
+    total = size + padding;
+    if ((int)_nextInt - (int)_stackPtr < total) {
+        return 0;
+    }
+    mem = (int)_stackPtr + padding;
+    _stackPtr += total;
+    *(int *)_nextInt = total;
+    _nextInt -= 4;
+    return (void *)mem;
 }
 
-int igStackMemoryPool_AllocateAligned(igStackMemoryPool *self, int size, unsigned short alignment) {
-    int total, pad, mask, ret;
+void *igStackMemoryPool::malloc(unsigned int size)
+{
+    int total, padding, mask;
+    int mem;
+    unsigned short alignment;
+    if (size == 0) {
+        return 0;
+    }
+    alignment = _alignment;
+    mask = alignment - 1;
+    mem = _stackPtr;
+    padding = mask & (alignment - (mem & mask));
+    total = size + padding;
+    if ((int)_nextInt - mem < total) {
+        return 0;
+    }
+    _stackPtr = mem + total;
+    *(int *)_nextInt = total;
+    _nextInt -= 4;
+    return (void *)(mem + padding);
+}
+
+void *igStackMemoryPool::mallocAligned(unsigned int size, unsigned short alignment)
+{
+    int total, padding, mask, mem;
     unsigned short align;
-    unsigned short pool;
-    if (size == 0) { size = 1; }
-    pool = self->_alignment;
-    if (size == 0) { return 0; }
-    alignment = (alignment > pool) ? alignment : pool;
+    unsigned short poolAlignment;
+    if (size == 0) {
+        size = 1;
+    }
+    poolAlignment = _alignment;
+    if (size == 0) {
+        return 0;
+    }
+    alignment = (alignment > poolAlignment) ? alignment : poolAlignment;
     align = alignment;
     mask = align - 1;
-    pad = (align - ((int)self->_stackPtr & mask)) & mask;
-    total = size + pad;
-    if ((int)self->_nextInt - (int)self->_stackPtr < total) { return 0; }
-    ret = (int)self->_stackPtr + pad;
-    self->_stackPtr += total;
-    *(int *)self->_nextInt = total;
-    self->_nextInt -= 4;
-    return ret;
+    padding = (align - ((int)_stackPtr & mask)) & mask;
+    total = size + padding;
+    if ((int)_nextInt - (int)_stackPtr < total) {
+        return 0;
+    }
+    mem = (int)_stackPtr + padding;
+    _stackPtr += total;
+    *(int *)_nextInt = total;
+    _nextInt -= 4;
+    return (void *)mem;
 }
 
-void *igStackMemoryPool_Callocate(igStackMemoryPool *s, int count, int size) {
-    int total = count * size;
-    if (total == 0) { total = 1; }
-    if (total == 0) {
+void *igStackMemoryPool::calloc(int elementCount, int elementSize)
+{
+    int size = elementCount * elementSize;
+    if (size == 0) {
+        size = 1;
+    }
+    if (size == 0) {
         return 0;
     } else {
-        void *p;
-        int pad;
+        void *mem;
+        int padding;
         int mask;
-        int need;
-        unsigned short align = s->_alignment;
-        mask = align - 1;
-        pad = (align - ((int)s->_stackPtr & mask)) & mask;
-        need = total + pad;
-        if ((int)s->_nextInt - (int)s->_stackPtr < need) { return 0; }
-        p = (void *)((int)s->_stackPtr + pad);
-        s->_stackPtr += need;
-        *(int *)s->_nextInt = need;
-        s->_nextInt -= 4;
-        memset(p, 0, total);
-        return p;
+        int total;
+        unsigned short alignment = _alignment;
+        mask = alignment - 1;
+        padding = (alignment - ((int)_stackPtr & mask)) & mask;
+        total = size + padding;
+        if ((int)_nextInt - (int)_stackPtr < total) {
+            return 0;
+        }
+        mem = (void *)((int)_stackPtr + padding);
+        _stackPtr += total;
+        *(int *)_nextInt = total;
+        _nextInt -= 4;
+        memset(mem, 0, size);
+        return mem;
     }
 }
 
-void *igStackMemoryPool_CallocateAligned(igStackMemoryPool *s, int count, int size, unsigned short a) {
-    int total = count * size;
-    unsigned short pool;
-    if (total == 0) { total = 1; }
-    pool = s->_alignment;
-    if (total == 0) {
+void *igStackMemoryPool::callocAligned(int elementCount, int elementSize, unsigned short alignment)
+{
+    int size = elementCount * elementSize;
+    unsigned short poolAlignment;
+    if (size == 0) {
+        size = 1;
+    }
+    poolAlignment = _alignment;
+    if (size == 0) {
         return 0;
     } else {
-        void *p;
-        int pad;
+        void *mem;
+        int padding;
         int mask;
-        int need;
+        int total;
         unsigned short align;
-        a = (a > pool) ? a : pool;
-        align = a;
+        alignment = (alignment > poolAlignment) ? alignment : poolAlignment;
+        align = alignment;
         mask = align - 1;
-        pad = (align - ((int)s->_stackPtr & mask)) & mask;
-        need = total + pad;
-        if ((int)s->_nextInt - (int)s->_stackPtr < need) { return 0; }
-        p = (void *)((int)s->_stackPtr + pad);
-        s->_stackPtr += need;
-        *(int *)s->_nextInt = need;
-        s->_nextInt -= 4;
-        memset(p, 0, total);
-        return p;
+        padding = (align - ((int)_stackPtr & mask)) & mask;
+        total = size + padding;
+        if ((int)_nextInt - (int)_stackPtr < total) {
+            return 0;
+        }
+        mem = (void *)((int)_stackPtr + padding);
+        _stackPtr += total;
+        *(int *)_nextInt = total;
+        _nextInt -= 4;
+        memset(mem, 0, size);
+        return mem;
     }
 }
 
-int igStackMemoryPool_Reallocate(void **self, int memory, unsigned int size) {
-    int result;
-    unsigned int oldSize;
-    unsigned int copySize;
-
-    if (size != 0) {
-        result = (int)((igMemoryPoolView *)self)->malloc(size);
+void *igStackMemoryPool::realloc(void *ptr, unsigned int newSize)
+{
+    void *mem;
+    if (newSize != 0) {
+        mem = malloc(newSize);
     } else {
-        result = 0;
+        mem = 0;
     }
-    if (memory != 0) {
-        if (result != 0) {
-            oldSize = ((igMemoryPoolView *)self)->getMemorySize((void *)memory);
-            copySize = (oldSize < size) ? oldSize : size;
-            if (result != 0) {
-                memcpy((void *)result, (void *)memory, copySize);
+    if (ptr != 0) {
+        if (mem != 0) {
+            unsigned int size = getMemorySize(ptr);
+            unsigned int copied = (size < newSize) ? size : newSize;
+            if (mem != 0) {
+                memcpy(mem, ptr, copied);
             }
         }
-        ((igMemoryPoolView *)self)->free((void *)memory);
+        free(ptr);
     }
-    return result;
+    return mem;
 }
 
-int igStackMemoryPool_ReallocateAligned(void **self, int memory, unsigned int size, unsigned short alignment) {
-    int result;
-    unsigned int oldSize;
-    unsigned int copySize;
-
-    if (size != 0) {
-        result = (int)((igMemoryPoolView *)self)->mallocAligned(size, alignment);
+void *igStackMemoryPool::reallocAligned(void *ptr, unsigned int newSize, unsigned short newAlignment)
+{
+    void *mem;
+    if (newSize != 0) {
+        mem = mallocAligned(newSize, newAlignment);
     } else {
-        result = 0;
+        mem = 0;
     }
-    if (memory != 0) {
-        if (result != 0) {
-            oldSize = ((igMemoryPoolView *)self)->getMemorySize((void *)memory);
-            copySize = (oldSize < size) ? oldSize : size;
-            if (result != 0) {
-                memcpy((void *)result, (void *)memory, copySize);
+    if (ptr != 0) {
+        if (mem != 0) {
+            unsigned int size = getMemorySize(ptr);
+            unsigned int copied = (size < newSize) ? size : newSize;
+            if (mem != 0) {
+                memcpy(mem, ptr, copied);
             }
         }
-        ((igMemoryPoolView *)self)->free((void *)memory);
+        free(ptr);
     }
-    return result;
+    return mem;
 }
 
-static inline unsigned short effectiveAlign(igStackMemoryPool *pool, unsigned short wanted) {
-    return wanted > pool->_alignment ? wanted : pool->_alignment;
+static inline unsigned short largerAlignment(const igStackMemoryPool *pool, unsigned short alignment)
+{
+    return alignment > pool->_alignment ? alignment : pool->_alignment;
 }
 
-/* Allocates `count` blocks at once. Three attempts: the worst-case total (every block padded by a
+/* Allocates `n` blocks at once. Three attempts: the worst-case total (every block padded by a
  * full alignment) fits, so each block is carved off the pool directly; the total without padding
  * fits, so the blocks are laid out against a local copy of the top and committed only if all of
  * them fit; otherwise every result is cleared. One index serves all four loops (its later uses
  * are numbered after every other local), and the pool's top is read from the pool where it is
  * used: the second attempt reads the unmoved top for each block, as retail does. */
-void igStackMemoryPool_GangAlloc(int *result, igStackMemoryPool *pool, unsigned short count, unsigned *sizes, unsigned *out) {
-    unsigned i;
-    unsigned total = 0;
-    for (i = 0; i < count; i++) {
-        total += sizes[i];
+igResult igStackMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
+{
+    unsigned int i;
+    unsigned int total = 0;
+    for (i = 0; i < (unsigned short)n; i++) {
+        total += size[i];
     }
-    unsigned mask = pool->_alignment - 1;
-    total += (mask + 4) * count;
-    unsigned avail = pool->_nextInt + 4 - pool->_stackPtr;
-    if (total <= avail) {
-        unsigned *end = (unsigned *)pool->_nextInt;
-        for (i = 0; i < count; i++) {
-            unsigned pad = mask & (pool->_alignment - (pool->_stackPtr & mask));
-            unsigned size = pad + sizes[i];
-            out[i] = pool->_stackPtr + pad;
-            pool->_stackPtr += size;
-            *end = size;
+    unsigned int mask = _alignment - 1;
+    total += (mask + 4) * (unsigned short)n;
+    unsigned int available = _nextInt + 4 - _stackPtr;
+    if (total <= available) {
+        unsigned int *end = (unsigned int *)_nextInt;
+        for (i = 0; i < (unsigned short)n; i++) {
+            unsigned int padding = mask & (_alignment - (_stackPtr & mask));
+            unsigned int blockSize = padding + size[i];
+            array[i] = (void *)(_stackPtr + padding);
+            _stackPtr += blockSize;
+            *end = blockSize;
             end--;
         }
-        pool->_nextInt = (unsigned)end;
-        *result = g_resultSuccess.v;
-        return;
+        _nextInt = (unsigned int)end;
+        return g_resultSuccess;
     }
-    if (total - mask * count <= avail) {
-        unsigned *end = (unsigned *)pool->_nextInt;
-        unsigned low = pool->_stackPtr;
-        for (i = 0; i < count; i++) {
-            unsigned pad = mask & (pool->_alignment - (pool->_stackPtr & mask));
-            unsigned size = pad + sizes[i];
-            if ((unsigned)end - low < size) {
+    if (total - mask * (unsigned short)n <= available) {
+        unsigned int *end = (unsigned int *)_nextInt;
+        unsigned int top = _stackPtr;
+        for (i = 0; i < (unsigned short)n; i++) {
+            unsigned int padding = mask & (_alignment - (_stackPtr & mask));
+            unsigned int blockSize = padding + size[i];
+            if ((unsigned int)end - top < blockSize) {
                 break;
             }
-            out[i] = pool->_stackPtr + pad;
-            low += size;
-            *end = size;
+            array[i] = (void *)(_stackPtr + padding);
+            top += blockSize;
+            *end = blockSize;
             end--;
         }
-        if (i == count) {
-            pool->_stackPtr = low;
-            pool->_nextInt = (unsigned)end;
-            *result = g_resultSuccess.v;
-            return;
+        if (i == (unsigned short)n) {
+            _stackPtr = top;
+            _nextInt = (unsigned int)end;
+            return g_resultSuccess;
         }
     }
-    for (i = 0; i < count; i++) {
-        out[i] = 0;
+    for (i = 0; i < (unsigned short)n; i++) {
+        array[i] = 0;
     }
-    *result = g_resultFailure.v;
+    return g_resultFailure;
 }
 
-void igStackMemoryPool_GangAllocAligned(int *result, igStackMemoryPool *pool, unsigned short count, unsigned *sizes, unsigned *out, unsigned short *aligns) {
-    unsigned i;
-    unsigned total = 0;
-    unsigned padding = 0;
-    for (i = 0; i < count; i++) {
-        total += sizes[i];
-        padding += effectiveAlign(pool, aligns[i]);
+igResult igStackMemoryPool::gangAllocAligned(int n, unsigned int *size, void **array, unsigned short *alignment)
+{
+    unsigned int i;
+    unsigned int total = 0;
+    unsigned int paddings = 0;
+    for (i = 0; i < (unsigned short)n; i++) {
+        total += size[i];
+        paddings += largerAlignment(this, alignment[i]);
     }
-    padding -= count;
-    total += padding + count * 4;
-    unsigned avail = pool->_nextInt + 4 - pool->_stackPtr;
-    if (total <= avail) {
-        unsigned *end = (unsigned *)pool->_nextInt;
-        for (i = 0; i < count; i++) {
-            unsigned align = effectiveAlign(pool, aligns[i]);
-            unsigned mask = align - 1;
-            unsigned pad = mask & (align - (pool->_stackPtr & mask));
-            unsigned size = pad + sizes[i];
-            out[i] = pool->_stackPtr + pad;
-            pool->_stackPtr += size;
-            *end = size;
+    paddings -= (unsigned short)n;
+    total += paddings + (unsigned short)n * 4;
+    unsigned int available = _nextInt + 4 - _stackPtr;
+    if (total <= available) {
+        unsigned int *end = (unsigned int *)_nextInt;
+        for (i = 0; i < (unsigned short)n; i++) {
+            unsigned int align = largerAlignment(this, alignment[i]);
+            unsigned int mask = align - 1;
+            unsigned int padding = mask & (align - (_stackPtr & mask));
+            unsigned int blockSize = padding + size[i];
+            array[i] = (void *)(_stackPtr + padding);
+            _stackPtr += blockSize;
+            *end = blockSize;
             end--;
         }
-        pool->_nextInt = (unsigned)end;
-        *result = g_resultSuccess.v;
-        return;
+        _nextInt = (unsigned int)end;
+        return g_resultSuccess;
     }
-    if (total - padding <= avail) {
-        unsigned *end = (unsigned *)pool->_nextInt;
-        unsigned low = pool->_stackPtr;
-        for (i = 0; i < count; i++) {
-            unsigned align = effectiveAlign(pool, aligns[i]);
-            unsigned mask = align - 1;
-            unsigned pad = mask & (align - (pool->_stackPtr & mask));
-            unsigned size = pad + sizes[i];
-            if ((unsigned)end - low < size) {
+    if (total - paddings <= available) {
+        unsigned int *end = (unsigned int *)_nextInt;
+        unsigned int top = _stackPtr;
+        for (i = 0; i < (unsigned short)n; i++) {
+            unsigned int align = largerAlignment(this, alignment[i]);
+            unsigned int mask = align - 1;
+            unsigned int padding = mask & (align - (_stackPtr & mask));
+            unsigned int blockSize = padding + size[i];
+            if ((unsigned int)end - top < blockSize) {
                 break;
             }
-            out[i] = pool->_stackPtr + pad;
-            low += size;
-            *end = size;
+            array[i] = (void *)(_stackPtr + padding);
+            top += blockSize;
+            *end = blockSize;
             end--;
         }
-        if (i == count) {
-            pool->_stackPtr = low;
-            pool->_nextInt = (unsigned)end;
-            *result = g_resultSuccess.v;
-            return;
+        if (i == (unsigned short)n) {
+            _stackPtr = top;
+            _nextInt = (unsigned int)end;
+            return g_resultSuccess;
         }
     }
-    for (i = 0; i < count; i++) {
-        out[i] = 0;
+    for (i = 0; i < (unsigned short)n; i++) {
+        array[i] = 0;
     }
-    *result = g_resultFailure.v;
+    return g_resultFailure;
 }
 
-int igStackMemoryPool_GetAllocationSize(igStackMemoryPool *self, unsigned int memory) {
+unsigned int igStackMemoryPool::getMemorySize(const void *mem) const
+{
     StackBlockRecord *record;
     unsigned int start;
     unsigned int blockSize;
-    if (((igMemoryPoolView *)self)->contains((void *)memory) == 0) {
+    if (!contains(mem)) {
         return 0;
     }
-    record = (StackBlockRecord *)self->_nextInt + 1;
+    record = (StackBlockRecord *)_nextInt + 1;
     blockSize = record->size;
-    start = self->_stackPtr - blockSize;
-    while (start > memory) {
-        record += 1;
+    start = _stackPtr - blockSize;
+    while (start > (unsigned int)mem) {
+        record++;
         blockSize = record->size;
         start -= blockSize;
     }
-    return blockSize - (memory - start);
+    return blockSize - ((unsigned int)mem - start);
 }
 
-bool igStackMemoryPool_OwnsAllocation(igStackMemoryPool *s, unsigned a) {
-    bool r = false;
-    if (a >= (unsigned)s->_rawMemory) {
-        if ((unsigned long long)a < (unsigned long long)(unsigned)s->_rawMemory + s->_totalSize) r = true;
+bool igStackMemoryPool::contains(const void *mem) const
+{
+    bool contained = false;
+    if ((unsigned int)mem >= (unsigned int)_rawMemory) {
+        if ((unsigned long long)(unsigned int)mem < (unsigned long long)(unsigned int)_rawMemory + _totalSize) {
+            contained = true;
+        }
     }
-    return r;
+    return contained;
 }
 
-void igStackMemoryPool_GangFree(igStackMemoryPool *self, unsigned count, unsigned *ptrs) {
-    unsigned last;
-    unsigned *end;
-    unsigned top;
-    unsigned avail;
-    unsigned *e;
-    unsigned i;
-    end = (unsigned *)self->_nextInt;
-    last = ptrs[count - 1];
-    top = self->_stackPtr;
-    avail = top - end[1];
-    e = end + 1;
-    if (!(avail > last)) {
-        self->_stackPtr = avail;
-        for (i = 0; i < count - 1; i++) {
-            e++;
-            self->_stackPtr = self->_stackPtr - (*e & 0x7fffffff);
+void igStackMemoryPool::gangFree(unsigned int n, void **array)
+{
+    unsigned int last;
+    unsigned int *end;
+    unsigned int top;
+    unsigned int start;
+    unsigned int *size;
+    unsigned int i;
+    end = (unsigned int *)_nextInt;
+    last = (unsigned int)array[n - 1];
+    top = _stackPtr;
+    start = top - end[1];
+    size = end + 1;
+    if (!(start > last)) {
+        _stackPtr = start;
+        for (i = 0; i < n - 1; i++) {
+            size++;
+            _stackPtr = _stackPtr - (*size & 0x7fffffff);
         }
-        while (self->_stackPtr != (unsigned)self->_rawMemory && (*e & 0x80000000)) {
-            self->_stackPtr = self->_stackPtr - (*e & 0x7fffffff);
-            e++;
+        while (_stackPtr != (unsigned int)_rawMemory && (*size & 0x80000000)) {
+            _stackPtr = _stackPtr - (*size & 0x7fffffff);
+            size++;
         }
-        self->_nextInt = (unsigned)(e - 1);
+        _nextInt = (unsigned int)(size - 1);
         return;
     }
-    e++;
-    avail = avail - (*e & 0x7fffffff);
-    while (avail > last) {
-        e++;
-        avail = avail - (*e & 0x7fffffff);
+    size++;
+    start = start - (*size & 0x7fffffff);
+    while (start > last) {
+        size++;
+        start = start - (*size & 0x7fffffff);
     }
-    for (i = 0; i < count; i++) {
-        *e = *e | 0x80000000;
-        e++;
+    for (i = 0; i < n; i++) {
+        *size = *size | 0x80000000;
+        size++;
     }
 }
 
-void igStackMemoryPool_Free(igStackMemoryPool *self, unsigned block) {
-    unsigned *e;
-    unsigned avail;
-    unsigned top;
-    unsigned v;
-    if (block != 0 && ((igMemoryPoolView *)self)->contains((void *)block) != 0) {
-        e = (unsigned *)self->_nextInt + 1;
-        top = self->_stackPtr;
-        v = *e;
-        avail = top - v;
-        if (!(avail > block)) {
-            e++;
-            self->_stackPtr = top - (v & 0x7fffffff);
-            while (self->_stackPtr != (unsigned)self->_rawMemory && (*e & 0x80000000)) {
-                self->_stackPtr = self->_stackPtr - (*e & 0x7fffffff);
-                e++;
+/* A freed top block gives its memory back, with every block below it already marked free (bit 31 of its size);
+ * any other block is only marked. */
+void igStackMemoryPool::free(void *mem)
+{
+    unsigned int *size;
+    unsigned int start;
+    unsigned int top;
+    unsigned int topSize;
+    if (mem != 0 && contains(mem)) {
+        size = (unsigned int *)_nextInt + 1;
+        top = _stackPtr;
+        topSize = *size;
+        start = top - topSize;
+        if (!(start > (unsigned int)mem)) {
+            size++;
+            _stackPtr = top - (topSize & 0x7fffffff);
+            while (_stackPtr != (unsigned int)_rawMemory && (*size & 0x80000000)) {
+                _stackPtr = _stackPtr - (*size & 0x7fffffff);
+                size++;
             }
-            self->_nextInt = (unsigned)(e - 1);
+            _nextInt = (unsigned int)(size - 1);
             return;
         }
-        e++;
-        avail = avail - (*e & 0x7fffffff);
-        while (avail > block) {
-            e++;
-            avail = avail - (*e & 0x7fffffff);
+        size++;
+        start = start - (*size & 0x7fffffff);
+        while (start > (unsigned int)mem) {
+            size++;
+            start = start - (*size & 0x7fffffff);
         }
-        *e = *e | 0x80000000;
+        *size = *size | 0x80000000;
     }
 }
 
-int igStackMemoryPool_GetEventTracker(igStackMemoryPool *self) {
-    return self->_eventTracker;
+igEventTracker *igStackMemoryPool::getEventTracker()
+{
+    return _eventTracker;
 }
 
-void igStackMemoryPool_SetEventTracker(igStackMemoryPool *self, igObject *tracker) {
-    igObject *old;
-    if ((tracker == 0) || (((void *)((Gap::Core::igObject *)tracker)->getMemoryPool()) != self)) {
-        igObject::ref(tracker);
-        old = (igObject *)self->_eventTracker;
-        IG_OBJECT_RELEASE(old);
-        self->_eventTracker = (int)tracker;
+void igStackMemoryPool::setEventTracker(igEventTracker *eventTracker)
+{
+    if (eventTracker == 0 || ((igObject *)eventTracker)->getMemoryPool() != this) {
+        _eventTracker = eventTracker;
     }
 }
 
-void igStackMemoryPool_Dump(int *a, int a1, int a2, int a3, int a4) {
-    Memory_DumpMemory((unsigned int)a1, (unsigned int)a2, (unsigned int)a3, (unsigned int)a[29], (long long)((unsigned int)(a[33] - a[29])), (const char *)a4);
+void igStackMemoryPool::dump(unsigned int bytesPerGrouping, unsigned int groupingsPerLine, unsigned int digitsOfAddr, const char *filename)
+{
+    Memory_DumpMemory(bytesPerGrouping, groupingsPerLine, digitsOfAddr, (unsigned int)_rawMemory, (long long)(_stackPtr - (unsigned int)_rawMemory), filename);
 }
 
-int igStackMemoryPool_GetPoolIndex(igStackMemoryPool *self) {
-    return self->_poolIndex;
+int igStackMemoryPool::getMemoryPoolIndex()
+{
+    return _poolIndex;
 }
 
-void igStackMemoryPool_SetPoolIndex(igStackMemoryPool *self, int index) {
-    self->_poolIndex = index;
+void igStackMemoryPool::setMemoryPoolIndex(int index)
+{
+    _poolIndex = index;
 }
 
-void igStackMemoryPool_CollectMemoryRegions(igStackMemoryPool *self, igDataList *list) {
-    DumpRegion *entry;
+void igStackMemoryPool::loadPoolMemoryMap(igPointerList *memoryMap)
+{
+    DumpRegion *region;
     DumpRegion *created;
 
-    if (((igMemoryPoolView *)self)->isActive() != 0) {
+    if (isActive()) {
         created = DumpRegion_Allocate(sizeof(DumpRegion));
         if (created != 0) {
             created = DumpRegion_Init(created);
         }
-        entry = created;
-        created->start = self->_rawMemory;
-        entry->size = self->_totalSize;
-        DumpRegion_SetAnnotation(entry,"Pool igStackMemoryPool");
-        DumpRegion_SetPoolName(entry, (const char *)Memory_GetPoolName((int)self));
-        List_InsertWords(list, List_LowerBound(list, &entry, (Cmp)DumpRegion_CompareStart), 1, &entry);
+        region = created;
+        created->start = (unsigned int)_rawMemory;
+        region->size = _totalSize;
+        DumpRegion_SetAnnotation(region, "Pool igStackMemoryPool");
+        DumpRegion_SetPoolName(region, (const char *)Memory_GetPoolName((int)this));
+        List_InsertWords((::igDataList *)memoryMap, List_LowerBound((::igDataList *)memoryMap, &region, (Cmp)DumpRegion_CompareStart), 1, &region);
     }
+}
+}
 }

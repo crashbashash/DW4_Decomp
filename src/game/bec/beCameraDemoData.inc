@@ -46,7 +46,7 @@ CallbackArray *beCameraDemoData::arkRegisterInternal()
 
 void beCameraDemoData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
     static const char *names[] = { "_cameraPath", "_endTime", "_totalSec" };
     static igMetaField **enumStorage[] = { &k_cameraPath, &k_endTime, &k_totalSec };
     static int offsets[] = { 8, 16, 24 };

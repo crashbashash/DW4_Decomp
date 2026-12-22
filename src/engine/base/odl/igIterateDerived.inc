@@ -51,7 +51,7 @@ CallbackArray *igIterateDerived::arkRegisterInternal()
 
 void igIterateDerived::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_iterated", "_current" };
     static igMetaField **enumStorage[] = { &k_iterated, &k_current };
     static int offsets[] = { 8, 12 };

@@ -51,7 +51,7 @@ CallbackArray *igSetRenderDestinationAttr::arkRegisterInternal()
 
 void igSetRenderDestinationAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_pRDAttr" };
     static igMetaField **enumStorage[] = { &k_pRDAttr };
     static int offsets[] = { 12 };

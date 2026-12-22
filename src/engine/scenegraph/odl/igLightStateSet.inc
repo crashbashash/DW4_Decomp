@@ -44,7 +44,7 @@ CallbackArray *igLightStateSet::arkRegisterInternal()
 
 void igLightStateSet::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_lightEnables" };
     static igMetaField **enumStorage[] = { &k_lightEnables };
     static int offsets[] = { 32 };

@@ -59,7 +59,7 @@ CallbackArray *igVertexArray2::arkRegisterInternal()
 
 void igVertexArray2::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_objList", "_vertexStream", "_internalBuffer" };
     static igMetaField **enumStorage[] = { &k_objList, &k_vertexStream, &k_internalBuffer };
     static int offsets[] = { 16, 20, 12 };

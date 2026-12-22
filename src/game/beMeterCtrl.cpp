@@ -23,7 +23,7 @@ igMetaObject *beMeterCtrl::getInfoMeta()
 
 void beMeterCtrl::onAddRam(beBaseInfoRam *ram)
 {
-    beMessenger_RegisterReceiverFromInfo((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, METERCTRL_3);
+    _messenger->registerReceiverFromInfo((beBaseInfoRam *)ram, METERCTRL_3);
 }
 }
 }
@@ -166,47 +166,47 @@ int beMeterCtrl::onMessageText(beBaseInfoRam *ramArg, char const *messageArg) {
     ::igObject *o;
     l = (::igObjectList *)((::beMeterCtrlInfo *)ram->_parentInfo)->_oneDataList;
     s1 = ((::beMeterCtrlOneData **)l->_data)[ram->_ramNo];
-    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beMeterCtrl_GetMsgActionEnum(), (const char *)message)) {
+    switch (_messenger->resolveEnumValue((igMetaEnum *)(beMeterCtrl_GetMsgActionEnum()), (const char *)message)) {
     case 0:
-        beMessenger_AppendFloat((::beMessenger *)_messenger, s1->_nowValueF);
+        _messenger->appendFloat(s1->_nowValueF);
         return 1;
     case 1:
-        f0 = beMessenger_GetFloat((::beMessenger *)_messenger, 0);
+        f0 = _messenger->getFloat(0);
         s1->_nowValueF = f0;
         s1->_dspValueF = f0;
         s1->_isChange = 1;
         return 1;
     case 2:
-        v = beMessenger_GetFloat((::beMessenger *)_messenger, 0);
+        v = _messenger->getFloat(0);
         v += s1->_nowValueF;
         if (v > s1->_maxValueF) v = s1->_maxValueF; else if (v < 0.0f) v = 0.0f;
         s1->_nowValueF = v;
         return 1;
     case 3:
-        beMessenger_AppendFloat((::beMessenger *)_messenger, s1->_nowValueF / s1->_maxValueF);
+        _messenger->appendFloat(s1->_nowValueF / s1->_maxValueF);
         return 1;
     case 4:
         if (s1->_hp == 0) {
-            SetNowPercent(s1, beMessenger_GetFloat((::beMessenger *)_messenger, 0));
+            SetNowPercent(s1, _messenger->getFloat(0));
         }
         return 1;
     case 5:
         f2 = s1->_maxValueF;
-        v = beMessenger_GetFloat((::beMessenger *)_messenger, 0); v = (v * f2) / 100.0f;
+        v = _messenger->getFloat(0); v = (v * f2) / 100.0f;
         v += s1->_nowValueF;
         if (v > s1->_maxValueF) v = s1->_maxValueF; else if (v < 0.0f) v = 0.0f;
         s1->_nowValueF = v;
         return 1;
     case 6:
-        s1->_maxValueF = beMessenger_GetFloat((::beMessenger *)_messenger, 0);
+        s1->_maxValueF = _messenger->getFloat(0);
         beMeterCtrl_SetupMaxValue((::beMeterCtrl *)this, s1);
         return 1;
     case 7:
-        s3 = beMessenger_GetString((::beMessenger *)_messenger, 0);
-        s0 = beMessenger_GetInt((::beMessenger *)_messenger, 0);
-        beMessenger_PushArgContext((::beMessenger *)_messenger);
-        beMessenger_SendNamed((::beMessenger *)_messenger, (const char *)MODELCTRL_11, s3, s0, (const char *)GETHP_2);
-        o = beMessenger_GetObject((::beMessenger *)_messenger, 0);
+        s3 = _messenger->getString(0);
+        s0 = _messenger->getInt(0);
+        _messenger->pushArgContext();
+        _messenger->sendNamed((const char *)MODELCTRL_11, s3, s0, (const char *)GETHP_2);
+        o = (::igObject *)_messenger->getObject(0);
         if (o != 0) o->_refCount = o->_refCount + 1;
         {
             ::igObject *old = (::igObject *)s1->_hp;
@@ -216,7 +216,7 @@ int beMeterCtrl::onMessageText(beBaseInfoRam *ramArg, char const *messageArg) {
             }
         }
         s1->_hp = (int)o;
-        o = beMessenger_GetObject((::beMessenger *)_messenger, 1);
+        o = (::igObject *)_messenger->getObject(1);
         if (o != 0) o->_refCount = o->_refCount + 1;
         {
             ::igObject *old = (::igObject *)s1->_mHp;
@@ -226,7 +226,7 @@ int beMeterCtrl::onMessageText(beBaseInfoRam *ramArg, char const *messageArg) {
             }
         }
         s1->_mHp = (int)o;
-        beMessenger_PopArgContext((::beMessenger *)_messenger);
+        _messenger->popArgContext();
         return 1;
     default:
         return 0;

@@ -26,11 +26,11 @@ stage strings, directory-info callbacks and the active first-frame flag reset.
 Object reference counts are word-sized and the active/first-frame flags are
 byte-sized; the clock fields are 64-bit. A pending `_nextStage` first points the
 `igResource` object and data memory pools at the ndmw allocator (for `ndmw.igb`)
-or the default one, starts asynchronous loading (`igResource_StartAsyncLoading`)
-and requests the directory (`igResource_LoadDirectory`). Once
-`igResource_IsDirectoryLoaded` reports the directory no longer pending, each info
+or the default one, starts asynchronous loading (`igResource_EnableAsynchronousLoading`)
+and requests the directory (`igResource_Load`). Once
+`igResource_IsLoadFinished` reports the directory no longer pending, each info
 goes to `igInsightCore_AddInfo`, the directory is dropped
-(`igResource_UnloadDirectory`) and loading stops (`igResource_StopAsyncLoading`).
+(`igResource_Unload`) and loading stops (`igResource_DisableAsynchronousLoading`).
 This does not close the separate runtime cadence or pause routing questions below.
 
 ### The other beSystem slots

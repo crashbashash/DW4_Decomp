@@ -38,7 +38,7 @@ CallbackArray *igView::arkRegisterInternal()
 
 void igView::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_model" };
     static igMetaField **enumStorage[] = { &k_model };
     static int offsets[] = { 8 };

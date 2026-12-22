@@ -1,6 +1,5 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/attrs/igTextureBindAttrDispatchView.h"
 #include "dw4/core/igobject_release.h"
 #include "dw4/game/beTextureCtrl.h"
 #include "dw4/game/beTextureCtrlInfo.h"
@@ -9,9 +8,7 @@
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
-#include "dw4/attrs/igTextureBindAttr.h"
 #include "dw4/support/emptyString.h"
-#include "dw4/support/list-services.h"
 
 
 namespace Gap {

@@ -13,14 +13,10 @@
 #include "dw4/scenegraph/igIntersectTraversal.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
-#include "dw4/scenegraph/igProbe.h"
-#include "dw4/scenegraph/igSwitch.h"
 #include <math.h>
 #include <string.h>
 #include "dw4/core/igStringObj.h"
 #include "dw4/support/emptyString.h"
-#include "dw4/support/list-services.h"
-#include "dw4/core/igNamedObjectList.h"
 #include "dw4/core/igStringObjList.h"
 
 extern "C" char HITLANDMODEL[];
@@ -29,9 +25,9 @@ namespace Gap {
 namespace Bec {
 
 /* What the hit-land traversal calls for each hit. */
-int beHitLandModel::hitProc(igTraversal *traversal, igNode *node, igHit *hit) {
+Gap::Sg::IG_TRAVERSAL_RETURN beHitLandModel::hitProc(igTraversal *traversal, igNode *node, igHit *hit) {
     ((beHitLandModelTraversal *)traversal)->_order->addHitResult(hit);
-    return 0;
+    return Gap::Sg::IG_TRAVERSAL_CONTINUE;
 }
 
 void beHitLandModel::prepare() {
@@ -49,7 +45,7 @@ igMetaObject *beHitLandModel::getInfoMeta()
 
 void beHitLandModel::onAddRam(beBaseInfoRam *ram)
 {
-    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, HITLANDMODEL, 0, -1);
+    _messenger->registerReceiver(ram, HITLANDMODEL, 0, -1);
 }
 
 void beHitLandModel::updateRam(beBaseInfoRam *ram)
@@ -62,11 +58,9 @@ enum HitLandModelMessage {
 };
 
 /* strcmp of a name against a string object's text, an unset string reading as empty. */
-static inline int CompareStringObj(const char *name, igStringObj *string)
+static inline int CompareStringObj(const char *name, Gap::Core::igStringObj *string)
 {
-    const char *text = (const char *)string->_buffer;
-    if (text == 0) text = g_stringObjEmptyText;
-    return strcmp(name, text);
+    return strcmp(name, string->getBuffer());
 }
 
 /* The memory pool for an object `owner` creates: its own, or the default one. */
@@ -90,21 +84,21 @@ int beHitLandModel::onMessage(beBaseInfoRam *ram, beMessengerWork *work)
     if (_hitTraversal == 0) _hitTraversal = beHitLandModelTraversal::_instantiateRefFromPool(poolFor(this));
     if (_probe == 0) _probe = igProbe::_instantiateRefFromPool(poolFor(this));
     beHitLandModelInfo *info = (beHitLandModelInfo *)ram->_parentInfo;
-    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beHitLandModel_GetMessageEnum(), work->_message)) {
+    switch (_messenger->resolveEnumValue((igMetaEnum *)beHitLandModel_GetMessageEnum(), work->_message)) {
     case MESSAGE_CHECKWALL:
         if (_isHitWall) {
             checkWall();
         } else {
-            beMessenger_ClearBool((::beMessenger *)_messenger);
-            beMessenger_AppendBool((::beMessenger *)_messenger, 0);
+            _messenger->clearBool();
+            _messenger->appendBool(0);
         }
         break;
     case MESSAGE_CHECKWALLFULL:
         if (_isHitWall) {
             checkWallFull();
         } else {
-            beMessenger_ClearBool((::beMessenger *)_messenger);
-            beMessenger_AppendBool((::beMessenger *)_messenger, 0);
+            _messenger->clearBool();
+            _messenger->appendBool(0);
         }
         break;
     case MESSAGE_CHECKLAND:
@@ -113,7 +107,7 @@ int beHitLandModel::onMessage(beBaseInfoRam *ram, beMessengerWork *work)
     /* matching construct: register-allocator tracer — i declared before count in each name loop gives retail's i and count registers */
     case MESSAGE_ONHIT:
         if (info->_nameList != 0) {
-            if (g_igStringObjList_metaObject == info->_nameList->getMeta()) {
+            if (Gap::Core::igStringObjList::getClassMeta() == info->_nameList->getMeta()) {
                 igStringObjList *names = (igStringObjList *)info->_nameList.p;
                 int i;
                 int count = names->_count;
@@ -138,7 +132,7 @@ int beHitLandModel::onMessage(beBaseInfoRam *ram, beMessengerWork *work)
         break;
     case MESSAGE_OFFHIT:
         if (info->_nameList != 0) {
-            if (g_igStringObjList_metaObject == info->_nameList->getMeta()) {
+            if (Gap::Core::igStringObjList::getClassMeta() == info->_nameList->getMeta()) {
                 igStringObjList *names = (igStringObjList *)info->_nameList.p;
                 int i;
                 int count = names->_count;
@@ -162,8 +156,8 @@ int beHitLandModel::onMessage(beBaseInfoRam *ram, beMessengerWork *work)
         }
         break;
     default:
-        beMessenger_ClearBool((::beMessenger *)_messenger);
-        beMessenger_AppendBool((::beMessenger *)_messenger, 0);
+        _messenger->clearBool();
+        _messenger->appendBool(0);
         return 0;
     }
     return 1;
@@ -200,18 +194,18 @@ void beHitLandModel::checkWall()
     bool hit;
     bool wallAhead;
 
-    if (beMessenger_GetBoolCount((::beMessenger *)_messenger) != 0) return;
-    if (beMessenger_GetVec3Count((::beMessenger *)_messenger) == 0) return;
-    if (beMessenger_GetFloatCount((::beMessenger *)_messenger) == 0) return;
-    if (beMessenger_GetIntCount((::beMessenger *)_messenger) == 0) return;
-    igVec3f position = beMessenger_GetVec3((::beMessenger *)_messenger, 0);
-    igVec3f direction = beMessenger_GetVec3((::beMessenger *)_messenger, 1);
-    radius = beMessenger_GetFloat((::beMessenger *)_messenger, 0);
-    beMessenger_GetFloat((::beMessenger *)_messenger, 1);
-    height = beMessenger_GetFloat((::beMessenger *)_messenger, 2);
-    kind = beMessenger_GetInt((::beMessenger *)_messenger, 0);
-    skipPreCheck = beMessenger_GetInt((::beMessenger *)_messenger, 1);
-    beMessenger_ClearInt((::beMessenger *)_messenger);
+    if (_messenger->getBoolCount() != 0) return;
+    if (_messenger->getVec3Count() == 0) return;
+    if (_messenger->getFloatCount() == 0) return;
+    if (_messenger->getIntCount() == 0) return;
+    igVec3f position = _messenger->getVec3(0);
+    igVec3f direction = _messenger->getVec3(1);
+    radius = _messenger->getFloat(0);
+    _messenger->getFloat(1);
+    height = _messenger->getFloat(2);
+    kind = _messenger->getInt(0);
+    skipPreCheck = _messenger->getInt(1);
+    _messenger->clearInt();
     hit = false;
     reach = 1.42f * radius;
     wallAhead = false;
@@ -335,8 +329,8 @@ void beHitLandModel::checkWall()
                 position.addScaled(-(probeLength - nearest), direction);
                 beHitLandResultData *result = order->_hitdataList->get(best);
                 const char *name = result->_infoName.p;
-                beMessenger_AppendInt((::beMessenger *)_messenger, result->_ramNo);
-                beMessenger_AppendString((::beMessenger *)_messenger, (const char *)name);
+                _messenger->appendInt(result->_ramNo);
+                _messenger->appendString((const char *)name);
                 hit = true;
             }
         }
@@ -377,16 +371,16 @@ void beHitLandModel::checkWall()
                 position.addScaled(push, wall->_normal);
                 beHitLandResultData *result = order->_hitdataList->get(nearest);
                 const char *name = result->_infoName.p;
-                beMessenger_AppendInt((::beMessenger *)_messenger, result->_ramNo);
-                beMessenger_AppendString((::beMessenger *)_messenger, (const char *)name);
+                _messenger->appendInt(result->_ramNo);
+                _messenger->appendString((const char *)name);
                 hit = true;
             }
         }
     }
-    beMessenger_ClearBool((::beMessenger *)_messenger);
-    beMessenger_ClearVec3((::beMessenger *)_messenger);
-    beMessenger_AppendVec3((::beMessenger *)_messenger, position);
-    beMessenger_AppendBool((::beMessenger *)_messenger, hit);
+    _messenger->clearBool();
+    _messenger->clearVec3();
+    _messenger->appendVec3(igVec3f(position));
+    _messenger->appendBool(hit);
 }
 
 /* Casts eight horizontal rays 45 degrees apart, 3.5 radii long, from the messenger's position (2.15
@@ -399,17 +393,17 @@ void beHitLandModel::checkWallFull()
     int kind;
     bool hit;
 
-    if (beMessenger_GetBoolCount((::beMessenger *)_messenger) != 0) return;
-    if (beMessenger_GetVec3Count((::beMessenger *)_messenger) == 0) return;
-    if (beMessenger_GetFloatCount((::beMessenger *)_messenger) == 0) return;
-    if (beMessenger_GetIntCount((::beMessenger *)_messenger) == 0) return;
-    igVec3f position = beMessenger_GetVec3((::beMessenger *)_messenger, 0);
-    radius = beMessenger_GetFloat((::beMessenger *)_messenger, 0);
-    beMessenger_GetFloat((::beMessenger *)_messenger, 1);
-    height = beMessenger_GetFloat((::beMessenger *)_messenger, 2);
-    kind = beMessenger_GetInt((::beMessenger *)_messenger, 0);
-    beMessenger_GetInt((::beMessenger *)_messenger, 1);
-    beMessenger_ClearInt((::beMessenger *)_messenger);
+    if (_messenger->getBoolCount() != 0) return;
+    if (_messenger->getVec3Count() == 0) return;
+    if (_messenger->getFloatCount() == 0) return;
+    if (_messenger->getIntCount() == 0) return;
+    igVec3f position = _messenger->getVec3(0);
+    radius = _messenger->getFloat(0);
+    _messenger->getFloat(1);
+    height = _messenger->getFloat(2);
+    kind = _messenger->getInt(0);
+    _messenger->getInt(1);
+    _messenger->clearInt();
     hit = false;
     {
         float reach = 3.5f * radius;
@@ -449,8 +443,8 @@ void beHitLandModel::checkWallFull()
             position.addScaled(push, wall->_normal);
             beHitLandResultData *result = order->_hitdataList->get(nearest);
             const char *name = result->_infoName.p;
-            beMessenger_AppendInt((::beMessenger *)_messenger, result->_ramNo);
-            beMessenger_AppendString((::beMessenger *)_messenger, (const char *)name);
+            _messenger->appendInt(result->_ramNo);
+            _messenger->appendString((const char *)name);
             hit = true;
         }
     }
@@ -492,15 +486,15 @@ void beHitLandModel::checkWallFull()
             position.addScaled(push, wall->_normal);
             beHitLandResultData *result = order->_hitdataList->get(nearest);
             const char *name = result->_infoName.p;
-            beMessenger_AppendInt((::beMessenger *)_messenger, result->_ramNo);
-            beMessenger_AppendString((::beMessenger *)_messenger, (const char *)name);
+            _messenger->appendInt(result->_ramNo);
+            _messenger->appendString((const char *)name);
             hit = true;
         }
     }
-    beMessenger_ClearBool((::beMessenger *)_messenger);
-    beMessenger_ClearVec3((::beMessenger *)_messenger);
-    beMessenger_AppendVec3((::beMessenger *)_messenger, position);
-    beMessenger_AppendBool((::beMessenger *)_messenger, hit);
+    _messenger->clearBool();
+    _messenger->clearVec3();
+    _messenger->appendVec3(igVec3f(position));
+    _messenger->appendBool(hit);
 }
 
 /* Height of the landing point of the order's index-th hit. */
@@ -522,15 +516,15 @@ void beHitLandModel::findLand()
     beHitLandModelOrder *order;
     int count;
 
-    if (beMessenger_GetBoolCount((::beMessenger *)_messenger) != 0) return;
-    if (beMessenger_GetVec3Count((::beMessenger *)_messenger) == 0) return;
-    if (beMessenger_GetFloatCount((::beMessenger *)_messenger) == 0) return;
-    igVec3f position = beMessenger_GetVec3((::beMessenger *)_messenger, 0);
+    if (_messenger->getBoolCount() != 0) return;
+    if (_messenger->getVec3Count() == 0) return;
+    if (_messenger->getFloatCount() == 0) return;
+    igVec3f position = _messenger->getVec3(0);
     igVec3f start;
     igVec3f end;
-    radius = beMessenger_GetFloat((::beMessenger *)_messenger, 0);
-    up = beMessenger_GetFloat((::beMessenger *)_messenger, 1);
-    down = beMessenger_GetFloat((::beMessenger *)_messenger, 2);
+    radius = _messenger->getFloat(0);
+    up = _messenger->getFloat(1);
+    down = _messenger->getFloat(2);
     inWindow = false;
     grounded = false;
     _order->reset();
@@ -630,22 +624,22 @@ void beHitLandModel::findLand()
             grounded = false;
         }
         position[1] = bestHeight;
-        beMessenger_ClearInt((::beMessenger *)_messenger);
+        _messenger->clearInt();
         result = order->_hitdataList->get(best);
         name = result->_infoName.p;
-        beMessenger_AppendInt((::beMessenger *)_messenger, result->_ramNo);
-        beMessenger_AppendString((::beMessenger *)_messenger, (const char *)name);
+        _messenger->appendInt(result->_ramNo);
+        _messenger->appendString((const char *)name);
         found = true;
     } else {
         position[1] = -1.0f;
         found = false;
     }
-    beMessenger_ClearBool((::beMessenger *)_messenger);
-    beMessenger_ClearVec3((::beMessenger *)_messenger);
-    beMessenger_AppendBool((::beMessenger *)_messenger, inWindow);
-    beMessenger_AppendBool((::beMessenger *)_messenger, grounded);
-    beMessenger_AppendBool((::beMessenger *)_messenger, found);
-    beMessenger_AppendVec3((::beMessenger *)_messenger, position);
+    _messenger->clearBool();
+    _messenger->clearVec3();
+    _messenger->appendBool(inWindow);
+    _messenger->appendBool(grounded);
+    _messenger->appendBool(found);
+    _messenger->appendVec3(igVec3f(position));
 }
 
 void beHitLandModel::updateBound(float *bound, float *value, int isMin) {

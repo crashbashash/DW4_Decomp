@@ -20,7 +20,3 @@
 # <va>	<name>	<module>
 #
 0x002e6090	igIGBFile_ReadHeader	engine
-0x002e9f30	igIGBFile_GetSectionBuffer	engine
-0x002e7100	igIGBFile_ReadObject	engine
-0x002e7390	igIGBFile_ReadObjectSection	engine
-0x002e79a0	igIGBFile_ReadObjectSectionOld	engine

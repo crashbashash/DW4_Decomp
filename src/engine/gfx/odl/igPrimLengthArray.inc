@@ -51,7 +51,7 @@ CallbackArray *igPrimLengthArray::arkRegisterInternal()
 
 void igPrimLengthArray::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_lengthData", "_numStrips", "_dataSize" };
     static igMetaField **enumStorage[] = { &k_lengthData, &k_numStrips, &k_dataSize };
     static int offsets[] = { 8, 12, 16 };

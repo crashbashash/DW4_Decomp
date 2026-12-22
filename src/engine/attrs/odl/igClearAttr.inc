@@ -54,7 +54,7 @@ CallbackArray *igClearAttr::arkRegisterInternal()
 
 void igClearAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igUnsignedIntMetaField_Create, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, igDoubleMetaField_Create, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create, igFloatMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igDoubleMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
     static const char *names[] = { "_clearMode", "_color", "_accum", "_depth", "_stencil", "_colorPacked", "_depthF" };
     static igMetaField **enumStorage[] = { &k_clearMode, &k_color, &k_accum, &k_depth, &k_stencil, &k_colorPacked, &k_depthF };
     static int offsets[] = { 12, 16, 32, 48, 56, 60, 64 };

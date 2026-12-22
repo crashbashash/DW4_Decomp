@@ -51,7 +51,7 @@ CallbackArray *igRadioGroupSelectedObserver::arkRegisterInternal()
 
 void igRadioGroupSelectedObserver::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_group" };
     static igMetaField **enumStorage[] = { &k_group };
     static int offsets[] = { 12 };

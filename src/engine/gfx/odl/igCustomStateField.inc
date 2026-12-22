@@ -51,7 +51,7 @@ CallbackArray *igCustomStateField::arkRegisterInternal()
 
 void igCustomStateField::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igUnsignedIntMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_stateCollectionHandle", "_stateField" };
     static igMetaField **enumStorage[] = { &k_stateCollectionHandle, &k_stateField };
     static int offsets[] = { 12, 16 };

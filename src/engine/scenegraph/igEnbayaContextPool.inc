@@ -1,26 +1,21 @@
 namespace Gap {
 namespace Sg {
 
-static inline const char *textOf(const igStringObjRef &string) {
-    const char *text = (const char *)string->_buffer;
-    return text == 0 ? g_stringObjEmptyText : text;
-}
-
 /* The registry's enbayaContextPool<bones> keys give the number of contexts to prepare for that many bones. */
 void igEnbayaContextPool::resetFields(int flag) {
     igObject::resetFields(flag);
     igRegistry *registry = (igRegistry *)g_objectSystem->configRegistry;
     igMemoryPoolView *pool = getMemoryPool();
     pool = g_useOwnerAllocator != 0 ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
-    igStringObjRef text((igStringObj *)igStringObj_Create((int)pool));
+    igStringObjRef text((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool(pool));
     int i;
     int keyCount = registry->getKeyCount(7);
     for (i = 0; i < keyCount; i++) {
         if (registry->getKeyName(7, i, text)) {
             int capacity = 0;
-            if (registry->getValue(7, textOf(text), capacity, 0, 0)) {
+            if (registry->getValue(7, text->getBuffer(), capacity, 0, 0)) {
                 int boneCount = 0;
-                if (sscanf(textOf(text), "enbayaContextPool%d", &boneCount) == 1 && boneCount >= 0 && capacity >= 0) {
+                if (sscanf(text->getBuffer(), "enbayaContextPool%d", &boneCount) == 1 && boneCount >= 0 && capacity >= 0) {
                     setCapacity(boneCount, capacity);
                 }
             }
@@ -96,7 +91,7 @@ void igEnbayaContextPool::deallocate(PgAnimationContextImp *context, unsigned in
 /* Adds an empty pool for {boneCount} bones unless there is one. */
 void igEnbayaContextPool::appendPool(unsigned int boneCount) {
     if (_boneCountList->find(boneCount) == -1) {
-        igSmartPointer<igPointerList> contexts((igPointerList *)igPointerList_Create((int)getMemoryPool()));
+        igSmartPointer<igPointerList> contexts((igPointerList *)Gap::Core::igPointerList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
         ((igObjectList *)_poolList.p)->append(contexts);
         _boneCountList->append(boneCount);
         _freeIndexList->append(0);

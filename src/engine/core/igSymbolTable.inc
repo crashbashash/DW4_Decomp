@@ -1,180 +1,101 @@
-igMetaObject *g_igSymbolTable_metaObject;
-igMetaField *g_igSymbolTable_capacityMetaField;
-igMetaField *g_igSymbolTable_hashCapacityMetaField;
-igMetaField *g_igSymbolTable_lowAddressMetaField;
-igMetaField *g_igSymbolTable_highAddressMetaField;
-igMetaField *g_igSymbolTable_hashIncrementMetaField;
-igMetaField *g_igSymbolTable_symbolsMetaField;
-igMetaField *g_igSymbolTable_hashIndexMetaField;
-igMetaField *g_igSymbolTable_symbolNamesMetaField;
-igMetaField *g_igSymbolTable_sourceFileNamesMetaField;
+namespace Gap {
+namespace Core {
 
-void * igSymbolTable_Create(int allocator) {
-    igSymbolTable_EnsureRegistered();
-    return (void *)(igMetaObject_CreateInstance(g_igSymbolTable_metaObject, (igMemoryPoolView *)allocator));
-}
+igMetaObject *igSymbolTable::_Meta;
+igMetaField *igSymbolTable::k_capacity;
+igMetaField *igSymbolTable::k_hashCapacity;
+igMetaField *igSymbolTable::k_lowAddress;
+igMetaField *igSymbolTable::k_highAddress;
+igMetaField *igSymbolTable::k_hashIncrement;
+igMetaField *igSymbolTable::k_symbols;
+igMetaField *igSymbolTable::k_hashIndex;
+igMetaField *igSymbolTable::k_symbolNames;
+igMetaField *igSymbolTable::k_sourceFileNames;
 
-igMetaObject *igSymbolTable_GetMetaObject(void)
+igSymbolTable *igSymbolTable::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igSymbolTable_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igSymbolTable_EnsureRegistered();
-    return g_igSymbolTable_metaObject;
+    arkRegister();
+    return (igSymbolTable *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igSymbolTable_GetVTable(void) {
-    igSymbolTable table;
-
-    int vtable;
-
-    igObject_InitHeader((igObject *)&table);
-    table._vtable = (int)(&g_igSymbolTable_vtable[0]);
-    table._symbols = 0;
-    table._hashIndex = 0;
-    table._symbolNames = 0;
-    table._sourceFileNames = 0;
-    vtable = *(int *)((char *)&table + g_objectSystem->vtableProbeOffset);
-    table._vtable = (int)(&g_igSymbolTable_vtable[0]);
-    igSmartPointer_igStringTable_Destruct((igSmartPointer<igObject> *)&table._sourceFileNames, -1);
-    igSmartPointer_igStringTable_Destruct((igSmartPointer<igObject> *)&table._symbolNames, -1);
-    igSmartPointer_igIntListNoClean_Destruct((void **)&table._hashIndex, -1);
-    igSmartPointer_igUnsignedIntListNoClean_Destruct((igSmartPointer<igObject> *)&table._symbols, -1);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_igUnsignedIntListNoClean_Destruct(igSmartPointer<igObject> *self,int delete_storage) {
-    if(self) {
-        igObject *object=self->p;
-        igObject::release(object);
-        if((short)delete_storage>0) operator delete(self);
-    }
-    return self;
-}
-
-void **igSmartPointer_igIntListNoClean_Destruct(void **pointer, short deleteFlags) {
-    int *object;
-    if (pointer != 0) {
-        object = (int *)*pointer;
-        if (object != 0) {
-            object[1] = object[1] - 1;
-            if ((object[1] & 0x7fffff) == 0) {
-                igObject_Destroy((igObject *)object);
-            }
-        }
-        if (deleteFlags > 0) {
-            operator delete(pointer);
-        }
-    }
-    return pointer;
-}
-
-igSmartPointer<igObject> *igSmartPointer_igStringTable_Destruct(igSmartPointer<igObject> *self,int delete_storage) {
-    if(self) {
-        igObject *object=self->p;
-        igObject::release(object);
-        if((short)delete_storage>0) operator delete(self);
-    }
-    return self;
-}
-
-void igSymbolTable_EnsureRegistered(void)
+igMetaObject *igSymbolTable::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igSymbolTable_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igSymbolTable_callbackList[] = { Gap::Core::igUnsignedIntListNoClean::arkRegister, Gap::Core::igIntListNoClean::arkRegister, igStringTable_EnsureRegistered, 0 };
+void *igSymbolTable::retrieveVTablePointer()
+{
+    igSymbolTable temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igSymbolTable_Register(void) {
+void igSymbolTable::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igSymbolTable::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igUnsignedIntListNoClean::arkRegister, Gap::Core::igIntListNoClean::arkRegister, Gap::Core::igStringTable::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igSymbolTable_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igSymbolTable_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igSymbolTable",
-        0x2C,
-        igSymbolTable_GetVTable,
-        igSymbolTable_InitFields,
+        sizeof(igSymbolTable),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
-        g_igSymbolTable_callbackList
+        regFunctions
     );
 }
 
-void igSymbolTable_GetMetaObjectFunction(void) {
-    igSymbolTable_GetMetaObject();
+void igSymbolTable::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_capacity", "_hashCapacity", "_lowAddress", "_highAddress", "_hashIncrement", "_symbols", "_hashIndex", "_symbolNames", "_sourceFileNames" };
+    static igMetaField **enumStorage[] = { &k_capacity, &k_hashCapacity, &k_lowAddress, &k_highAddress, &k_hashIncrement, &k_symbols, &k_hashIndex, &k_symbolNames, &k_sourceFileNames };
+    static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36, 40 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 9);
+    {
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->setDefault(-1);
+    }
+    {
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->setDefault(1);
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->_metaObject = (int)Gap::Core::igUnsignedIntListNoClean::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        metaField->_metaObject = (int)Gap::Core::igIntListNoClean::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
+        metaField->_metaObject = (int)Gap::Core::igStringTable::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
+        metaField->_metaObject = (int)Gap::Core::igStringTable::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igSymbolTable_ctorTable[] = {
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igUnsignedIntMetaField_Create,
-    (FieldFactory)igUnsignedIntMetaField_Create,
-    (FieldFactory)igUnsignedIntMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-};
-static const char *g_igSymbolTable_fieldTable[] = {
-    "_capacity",
-    "_hashCapacity",
-    "_lowAddress",
-    "_highAddress",
-    "_hashIncrement",
-    "_symbols",
-    "_hashIndex",
-    "_symbolNames",
-    "_sourceFileNames",
-};
-static igMetaField **g_igSymbolTable_fieldDescriptors[] = {
-    &g_igSymbolTable_capacityMetaField,
-    &g_igSymbolTable_hashCapacityMetaField,
-    &g_igSymbolTable_lowAddressMetaField,
-    &g_igSymbolTable_highAddressMetaField,
-    &g_igSymbolTable_hashIncrementMetaField,
-    &g_igSymbolTable_symbolsMetaField,
-    &g_igSymbolTable_hashIndexMetaField,
-    &g_igSymbolTable_symbolNamesMetaField,
-    &g_igSymbolTable_sourceFileNamesMetaField,
-};
-static int g_igSymbolTable_fieldOffsets[] = {
-    8,
-    12,
-    16,
-    20,
-    24,
-    28,
-    32,
-    36,
-    40,
-};
-
-void igSymbolTable_InitFields(void) {
-    int base;
-    void *symbolsField;
-    void *hashIndexField;
-    void *symbolNamesField;
-    void *sourceFileNamesField;
-    void *meta;
-
-    meta = (void *)g_igSymbolTable_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igSymbolTable_ctorTable, 9);
-    ((Gap::Core::igUnsignedIntMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 3)))->setDefault(-1);
-    ((Gap::Core::igUnsignedIntMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 4)))->setDefault(1);
-    symbolsField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 5)));
-    ((igObjectRefMetaField *)symbolsField)->_metaObject = (int)Gap::Core::igUnsignedIntListNoClean::getClassTypeLazy();
-    ((igRefMetaField *)symbolsField)->_construct = 1;
-    hashIndexField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 6)));
-    ((igObjectRefMetaField *)hashIndexField)->_metaObject = (int)Gap::Core::igIntListNoClean::getClassTypeLazy();
-    ((igRefMetaField *)hashIndexField)->_construct = 1;
-    symbolNamesField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 7)));
-    ((igObjectRefMetaField *)symbolNamesField)->_metaObject = (int)igStringTable_GetOrCreateMetaObject();
-    ((igRefMetaField *)symbolNamesField)->_construct = 1;
-    sourceFileNamesField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 8)));
-    ((igObjectRefMetaField *)sourceFileNamesField)->_metaObject = (int)igStringTable_GetOrCreateMetaObject();
-    ((igRefMetaField *)sourceFileNamesField)->_construct = 1;
-    igMetaObject_NameFields((igMetaObject *)meta, g_igSymbolTable_fieldTable, g_igSymbolTable_fieldDescriptors, g_igSymbolTable_fieldOffsets, base);
+}
 }
 

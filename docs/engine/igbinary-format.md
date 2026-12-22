@@ -139,7 +139,7 @@ This is confirmed three ways: the `size` value is a **pure function of the type 
 `igBool`/`igUnsignedChar` 1, `igShort` 2, `igLong`/`igDouble` 8, `igVec3f` 12,
 `igVec4f` 16, `igMatrix44f` 64, and large defaults for the array types
 `igIntArray` 128 / `igFloatArray` 768) rather than free-form per field, the type ids
-match the `ig*MetaField` names, and the loader's parser (`igIGBFile_ReadMetaObjectList`) walks the
+match the `ig*MetaField` names, and the loader's parser (`igIGBFile_ProcessMetaObjectList`) walks the
 block with a **3-short stride** (`iStack_40 = 3`), taking `[1]` as the slot index (it
 adds a per-class base-table short to it, so `[1]` is *not* a finished byte offset) and
 `[2]` as the field's size (`*(short *)(field + 5) = psVar19[2]`).
@@ -206,7 +206,7 @@ so ordinal 11 is simply absent while ordinals 12…17 still map to indices 8…1
 The **byte offset is not encoded in the descriptor at all**: it is the class's
 declared field offset, i.e. exactly the `offset` already in `data/reflection.json`.
 The loader reaches it arithmetically (`descriptor[1] + shortTable[record[4]] -
-classBase`, `igIGBFile_ReadMetaObjectList`) because at runtime it has the reflection tables; the
+classBase`, `igIGBFile_ProcessMetaObjectList`) because at runtime it has the reflection tables; the
 on-disc directory does not need to carry it. So for reading object data, take the
 offsets from the reflection dump and use the directory only to learn *which*
 classes and which declared fields are present.
@@ -291,11 +291,11 @@ The loader parses these in `igIGBFile_ReadHeader` (read off the disassembly), wh
 validity constant (`0xfada`, against `ctx+0x60`) and takes `hdr[11]`'s low half as the version
 (required < 8; its flag bits land in `ctx+0xd4/0xd5/0xd6/0xd7`, `ctx+0x124`, `ctx+0xd8`). The header is
 read from **file offset 0**: the validity word is `s1+0x28`, which is `hdr[10]` only if the buffer is
-the file start. The object reader `igIGBFile_ReadObjectSection` loops **`ctx+0x70`**, i.e. it reads the `hdr[1]`
+the file start. The object reader `igIGBFile_ReadReadSharedEntries` loops **`ctx+0x70`**, i.e. it reads the `hdr[1]`
 section (entry 622's 50-record chain); the `hdr[5]` section is read by another reader in the
 17-section pipeline.
 
-The section buffer itself comes from `igIGBFile_GetSectionBuffer`: `ctx+0x108` = the buffer and **`ctx+0x104` = its
+The section buffer itself comes from `igIGBFile_AllocateReadChunkBuffer`: `ctx+0x108` = the buffer and **`ctx+0x104` = its
 capacity** = `align4(max(ctx+0xa4, the stream's block size, the requested size))`, so `ctx+0x104` is
 **not** a section length, and the readers' `cursor = ctx+0x104`, their bounds checks and the
 `(ctx+0x104 - cursor) % ctx+0x104` modulo are all buffer arithmetic.
@@ -414,8 +414,8 @@ GENE-00 (record 846, `_pos` `(-117, 72, 609)`) reads `_genePosList` 916, and id 
 
 Ids reach past the record count (1,434 ids against 1,206 records) because the pack's own memory blocks have ids too.
 The id space is pack-local and 0-based, so no load replay, manifest or section list is needed. `igObjectRef`'s `0xcc`
-reader (`igObjectRefMetaField_ReadRawFieldMem` -> `igRefMetaField_ReadRawFieldMem`) resolves the id with `igDirectory_GetEntry(list, id) =
-*(*(list+0x10) + id*4)` and takes `+0x18`, and `igIGBFile_ReadObjectIndex` is where the loader builds that list from
+reader (`igObjectRefMetaField_ReadRawFieldMemory` -> `igRefMetaField_ReadRawFieldMemory`) resolves the id with `igDirectory_Get(list, id) =
+*(*(list+0x10) + id*4)` and takes `+0x18`, and `igIGBFile_ReadReadSharedIndexes` is where the loader builds that list from
 the table. `scripts/igb_ids.py` reads it (`--id N`, `--check-refs`).
 
 An object id cannot be told from an arena handle by range (ids reach 50,497 in a 5 MB arena), so a
@@ -430,28 +430,28 @@ The chain is mapped:
 
 ```
 igIGBFile_ReadFile   17-section dispatch pipeline
-  |-- igIGBFile_ReadObjectSection / igIGBFile_ReadObjectSectionOld   read ONE object section into ctx+0x28 (version >= 4 / < 4)
-  |     \-- igIGBFile_ReadObject            reads ONE object
-  |          \-- igObject_ReadFields / igObject_ReadPersistentFields   walk the class's field list
-  |               \-- igMetaField_ReadFieldMem  = MetaField::vfunc_0xcc(field, object + field[2], cursor + 4)
-  \-- igIGBFile_ReadObjectIndex / igIGBFile_ReadFinished   build the GLOBAL object list ctx+0x8/ctx+0x10 from the remap table
+  |-- igIGBFile_ReadReadSharedEntries / igIGBFile_ReadProcessDirectory   read ONE object section into ctx+0x28 (version >= 4 / < 4)
+  |     \-- igIGBFile_ReadNextDirEntry            reads ONE object
+  |          \-- igObject_ReadFromMemoryVersion3 / igObject_ReadFromMemory   walk the class's field list
+  |               \-- igMetaField_ReadFromMemoryVersion3  = MetaField::vfunc_0xcc(field, object + field[2], cursor + 4)
+  \-- igIGBFile_ReadReadSharedIndexes / igIGBFile_ReadProcessSharedDirectory   build the GLOBAL object list ctx+0x8/ctx+0x10 from the remap table
 ```
 
-* `igIGBFile_ReadObject` takes the cursor at `*(ctx+0x108) + *(ctx+0x50)` and its **first word is the class
+* `igIGBFile_ReadNextDirEntry` takes the cursor at `*(ctx+0x108) + *(ctx+0x50)` and its **first word is the class
   index**, resolved through the same class list `igb_dir.py` decodes (`*(ctx+0xc0)`). It does **not**
   read the file's `recordSize`; the length comes back from the field reader, and the cursor then
   advances by that plus `4 * *(ctx+0xd8)`.
-* `igIGBFile_ReadObjectSection` reads a section into `ctx+0x28` (`list[i] = obj`, one per loop iteration). That is the
-  **section list the remap table indexes**, not the id space. `igIGBFile_ReadObjectIndex` then reads the table and
-  fills `ctx+0x10`, which is the list `igDirectory_GetEntry` indexes by id (§*References are pack-local ids*).
-* `igMetaField_ReadFieldMem` gives two useful facts on the way past: a field's **byte offset in the object is
+* `igIGBFile_ReadReadSharedEntries` reads a section into `ctx+0x28` (`list[i] = obj`, one per loop iteration). That is the
+  **section list the remap table indexes**, not the id space. `igIGBFile_ReadReadSharedIndexes` then reads the table and
+  fills `ctx+0x10`, which is the list `igDirectory_Get` indexes by id (§*References are pack-local ids*).
+* `igMetaField_ReadFromMemoryVersion3` gives two useful facts on the way past: a field's **byte offset in the object is
   `field[2]`** (word 2 of the field object), and the **per-type value reader is
   `MetaField::vfunc_0xcc`**. Fields whose flag byte at `field+0x25` is set read **no** value; this is the
   runtime form of the directory's "declared field with no descriptor".
 
 So the id is a direct index into the loader context's global list (`ctx+0x10`, count `ctx+0x8`), which
-`igIGBFile_ReadObjectIndex` builds from the file's remap table and `igRefMetaField_ReadRawFieldMem` reads through `igDirectory_GetEntry`;
-`igIGBFile_CleanUpReadState` clears the per-file context on the way out.
+`igIGBFile_ReadReadSharedIndexes` builds from the file's remap table and `igRefMetaField_ReadRawFieldMemory` reads through `igDirectory_Get`;
+`igIGBFile_ReleaseAllBuffers` clears the per-file context on the way out.
 
 ### MetaField vtables and the value readers
 
@@ -473,10 +473,10 @@ container data (+8) and count (+0xc) -> each field object's word 0. For `beGener
 Do not use `0x52f230`, the vtable reached from the registrar's getter `0x2bd000`: live field objects do not
 carry it, and it makes object refs look copied raw, which they are not.
 
-Slot `0xcc` reads a value and slot `0xd0` byte-swaps it. Scalars use `igMetaField_ReadRawFieldMem`
-(`0x2fc7c0`), a plain `_size`-byte copy, and `igMetaField_SwapBytes` (`0x2fd170`). `igObjectRef` and
+Slot `0xcc` reads a value and slot `0xd0` byte-swaps it. Scalars use `igMetaField_ReadRawFieldMemory`
+(`0x2fc7c0`), a plain `_size`-byte copy, and `igMetaField_EndianSwapMemory` (`0x2fd170`). `igObjectRef` and
 `igString` override `0xcc`. `igObjectRefMetaField::vfunc_51` (`0x3034e0`) calls
-`igRefMetaField_ReadRawFieldMem` (`0x305580`), which stores NULL when the context is null or the id is -1,
+`igRefMetaField_ReadRawFieldMemory` (`0x305580`), which stores NULL when the context is null or the id is -1,
 otherwise resolves the id, and then increments the referenced object's refcount at +4. `ctx+0x130` is
 unrelated to references: it is the 46 memory-pool objects, used for per-object pool assignment after each
 read.
@@ -500,7 +500,7 @@ The ids resolve from the pack's own remap table (§*References are pack-local
 ids*), so a pack's generator rows, drop rows, spawn positions/rotations **and every object-to-object
 binding** read offline. About the load itself: the two object
 sections (`hdr[1]` directory / `hdr[5]` objects), the loader's header->context map, `beFileListInfo`
-(entry 140) naming a stage's pack pair, `igIGBFile_ReadObjectSection`/`igIGBFile_ReadObjectIndex`.
+(entry 140) naming a stage's pack pair, `igIGBFile_ReadReadSharedEntries`/`igIGBFile_ReadReadSharedIndexes`.
 
 ### Why it reads as a small-integer stream
 

@@ -1,5 +1,4 @@
 #include "dw4/support/reflected.h"
-#include "dw4/core/igMemoryPoolView.h"
 #include "dw4/core/igSmartPointer.h"
 extern "C" {
 #include "dw4/cri/cri_mwsfd.h"

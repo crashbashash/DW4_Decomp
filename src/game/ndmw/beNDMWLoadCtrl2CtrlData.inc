@@ -59,7 +59,7 @@ CallbackArray *beNDMWLoadCtrl2CtrlData::arkRegisterInternal()
 
 void beNDMWLoadCtrl2CtrlData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_isTitle", "_st0", "_st1", "_st2", "_st3" };
     static igMetaField **enumStorage[] = { &k_isTitle, &k_st0, &k_st1, &k_st2, &k_st3 };
     static int offsets[] = { 16, 20, 24, 28, 32 };

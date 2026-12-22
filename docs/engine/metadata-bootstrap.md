@@ -72,7 +72,7 @@ in the registry pointer at object system +24. On -1 it calls
 system and registry and searches again. A second -1 is stored unchanged.
 
 The append wrapper executes its original delay-slot registry load and tail-calls
-`MetaRefList_AppendRetained`, explicitly forwarding the metadata pointer. The
+`__internalObjectList_Append`, explicitly forwarding the metadata pointer. The
 already recovered retaining append increments the object's reference before the
 vector append. Pointer search `2ea820` (68) captures buffer +8 and signed count +12,
 returns the first equal pointer's index, or -1 for empty/negative/missing ranges.

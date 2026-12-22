@@ -54,7 +54,7 @@ CallbackArray *igOptInterface::arkRegisterInternal()
 
 void igOptInterface::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igStringMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_optimizationList", "_filePath", "_file", "_disabledInfos" };
     static igMetaField **enumStorage[] = { &k_optimizationList, &k_filePath, &k_file, &k_disabledInfos };
     static int offsets[] = { 32, 36, 40, 44 };

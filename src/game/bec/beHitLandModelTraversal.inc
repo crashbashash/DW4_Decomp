@@ -57,7 +57,7 @@ CallbackArray *beHitLandModelTraversal::arkRegisterInternal()
 
 void beHitLandModelTraversal::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_order" };
     static igMetaField **enumStorage[] = { &k_order };
     static int offsets[] = { 64 };

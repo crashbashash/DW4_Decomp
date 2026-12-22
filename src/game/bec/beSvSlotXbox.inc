@@ -45,7 +45,7 @@ CallbackArray *beSvSlotXbox::arkRegisterInternal()
 
 void beSvSlotXbox::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, igUnsignedLongMetaField_Create, igUnsignedLongMetaField_Create, igUnsignedLongMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedLongMetaField::_instantiateFromPool };
     static const char *names[] = { "_name", "_totalBytes", "_freeBytes", "_useBytes" };
     static igMetaField **enumStorage[] = { &k_name, &k_totalBytes, &k_freeBytes, &k_useBytes };
     static int offsets[] = { 24, 32, 40, 48 };

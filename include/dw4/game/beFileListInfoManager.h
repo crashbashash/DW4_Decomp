@@ -9,8 +9,6 @@ struct igStringRefList;
 extern "C" {
 #endif
 
-int beFileListInfoManager_AddReadInfos(struct beFileListInfoManager *self);
-unsigned char beFileListInfoManager_LoadNextFile(struct beFileListInfoManager *self, struct igStringRefList *fileNames);
 
 
 #ifdef __cplusplus

@@ -4,9 +4,5 @@
 struct beNDMWMdlEffect;
 struct igMetaObject;
 
-extern "C" {
-extern igMetaObject *g_beNDMWMdlEffect_metaObject;
-beNDMWMdlEffect *beNDMWMdlEffect_CreateInstance(int allocator);
-}
 
 #endif

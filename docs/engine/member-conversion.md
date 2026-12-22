@@ -52,7 +52,7 @@ code holding a flat pointer already reads in the kit's form and keeps it when it
 `class-members.tsv` rows keyed `::<class>`: the generator declares them in the flat struct under `#ifdef
 __cplusplus` and defines them after the `Gap::` classes. The flat `igObject` has `ref()`, `release()` and the
 static `ref`/`release(igObject *)`, each forwarding to `Gap::Core::igObject`'s; C keeps the word. The views that
-stand in for igObject in C++ (`igVirtualObject`, `igObjectDispatchView`, gfx's `igObjectSlotView`) carry the same
+stand in for igObject in C++ (`igVirtualObject`, `igObjectDispatchView`) carry the same
 static `ref`/`release` forwarders.
 
 **Smart pointers** (include/dw4/core/igSmartPointer.h) are the kit's igCore/igSmartPointer.h in their count
@@ -64,7 +64,7 @@ copy of its destructor is retail's 0x14ec50), the call binds at instantiation, a
 uncast. That last point is what retail's codegen needs: MWCC substitutes an inline's argument that has the
 parameter's type, and copies one that needs a conversion (an explicit cast, or even `T *` to `const T *`). A copied
 argument loses the reload retail shows when a temporary's release re-reads `p` from its stack slot
-(igDirectory_ReplaceReference, and the shader processor's temporaries in scenegraph). This is why the flat and
+(`igDirectory::replaceObjectInstance`, and the shader processor's temporaries in scenegraph). This is why the flat and
 view statics take a non-const pointer, while the Gap root keeps the kit's `const igObject *`. `clear()` releases
 directly, and the depth from a
 destructor to the count body is the template, then the static, then `release()`. That is the depth retail's
@@ -81,18 +81,16 @@ Where converted and unconverted code meet, the boundary keeps the retail **C nam
 - a class that is not converted yet still calls the root's slot defaults and its constructor by their C
   names;
 - a converted class whose parent is not converted, or a converted parent with flat subclasses, needs the C-name
-  prototypes the other side calls. For example, gui and viewer still call `igRenderer_Destroy`, and
-  `include/dw4/gui/igRenderer.h` keeps its prototype; the definition is now igRenderer's implicit destructor,
-  which insight emits;
+  prototypes the other side calls;
 - `tools/memberize.py` decides it: while code still names a converted member's C name (a C caller, a flat
   subclass, a flat struct's construction or destruction), the prototype stays in the home header, and in
   another header only for a user's unit that does not read the home header; every other declaration goes, all
   of them once nothing names the C name. `tools/memberize.py --check` reports a C-name declaration no longer
   needed.
 
-A converted class calls through a typed member or a `…DispatchView` with named slots, such as
-`igWindowDispatchView` for the window the game draws into. Stand-in views with `dN` slots (`O_…`/`E_…`,
-local `…View` classes) go away as their users convert.
+A converted class calls through a typed member of the converted class. A `…DispatchView` with named slots, such as
+`igTransformDispatchView`, is for a caller whose own file is not converted yet. Stand-in views with `dN` slots
+(`O_…`/`E_…`, local `…View` classes) go away as their users convert.
 
 ## Converting a class, in order
 
@@ -163,11 +161,11 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
 `commission`, `construct`, `internalResetFields`, `destruct`, `decommission`), `emptyArkRegisterInternal`,
 `emptyGetClassMetaSafe`, and slot 0 is the kit's `__bootstrapDestruct`. The order after that:
 
-1. igObject's last kit members: `resetFields()` (`igObject_ResetFields`; memberize tells this non-virtual
-   overload from the virtual `resetFields(int)` slot by its parameters), `free(igRawRef)` (`igObject_FreeStorage`),
-   `createCopyRef` (`igObject_Clone`, whose return type is a
-   smart pointer of the flat struct), the I/O members (`writeToMemory`, `readFromMemory`), the `operator new`
-   pair (`igObject_AllocateRawStorage`); and the release idiom, which is now the kit's. The root's reference word
+1. igObject's last kit members: `resetFields()` (memberize tells this non-virtual overload from the virtual
+   `resetFields(int)` slot by its parameters), `createCopyRef`, the I/O members (`writeToMemory`,
+   `readFromMemory`, `readFromMemoryVersion3`) and the `operator new` pair are members. `free(igRawRef)` stays the
+   free `igObject_FreeStorage`: DW4's memory reference is a plain `void *`, so the kit's two `free` overloads have
+   one signature here. The release idiom is now the kit's. The root's reference word
    is the kit's union (`_refAndMemPool`: `_both`, and a struct of `_refCount : 23` then `_memPoolIndex : 9`, the
    little-endian order; the kit header, alchemy-kit_202309 igCore/igObject.h, splits a `_scriptFlag : 1` off a
    22-bit count), protected as in the kit; igObject's own constructors and `getMemoryPool` read it through the
@@ -263,9 +261,9 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    inline virtual `getMeta` and its `getCount` have out-of-line retail copies in the attrs and base units (the
    units that compiled igDataList's vtable and called `getCount` uninlined), which stay C functions there until
    those units build their lists in C++; DW4's `GetOrCreateMetaObject` is still free. The list services are its
-   members in the kit's access (alchemy-kit_202309 igCore/igDataList.h): the public `setCapacity` (`List_Reserve`)
-   and `resizeAndSetCount` (`List_Resize`), and the protected `insert`, `append`, `remove(pos, itemSize)`,
-   `sortedFind`, `resizeAndSetCount4For1` (`List_AppendWord`), `insert4`, `append4`, `remove4(pos)`, `sortedFind4`
+   members in the kit's access (alchemy-kit_202309 igCore/igDataList.h): the public `setCapacity` (`igDataList_SetCapacity`)
+   and `resizeAndSetCount` (`igDataList_ResizeAndSetCount`), and the protected `insert`, `append`, `remove(pos, itemSize)`,
+   `sortedFind`, `resizeAndSetCount4For1` (`igDataList_ResizeAndSetCount4For1`), `insert4`, `append4`, `remove4(pos)`, `sortedFind4`
    and `binaryInsert4` (`List_LowerBound`), in retail's order; the kit's other overloads (`find`, `bubbleSort`,
    the ranged `remove`, …) are not in DW4's image and are not declared. The item size is the kit's unsigned
    (`setCapacity`'s `divu` needs it), `_data` the kit's `unsigned char *` under C++, and the compare callback the
@@ -285,12 +283,12 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    (its `userPreWrite` copy also fits igStringRefList's identical body, so the core row is written with `--drop`),
    and attrs' C definitions stay until attrs builds its lists in C++. The flat view template `igTDataList<T>`
    stays for unconverted code; inside `Gap::Core` it is spelled `::igTDataList`. igObjectList's services are its
-   public members with the kit's names: `append` (`ObjectList_AppendRetained`, which grows through
+   public members with the kit's names: `append` (`igObjectList_Append`, which grows through
    `resizeAndSetCount4For1`), `concatenate`, `setAll`, `clearAll`, `setCount`, `removeByValue`, `removeAllByValue` (an `int`: scenegraph's caller tests the count signed, where
    the kit's header has `igUnsignedInt`),
    `appendUnique` (through the kit's inline `find`, the template's `find(const T &, int)`), the field-keyed
    `search(igStringMetaField *, const char *)` and `search(igObjectRefMetaField *, const igObject *)`,
-   `sortedSearch`, `fastBinaryFind` (`igProperty_FindInsertionIndex`) and `bubbleSort(igRefMetaField *)`; the kit's
+   `sortedSearch`, `fastBinaryFind` (`igObjectList_FastBinaryFind`) and `bubbleSort(igRefMetaField *)`; the kit's
    `igConstRawRef` values are `const void *`, whose comparisons are retail's unsigned ones. Their releases are still
    written open (the kit's `igObject::release()` waits for the root's `_refCount` bitfield, below), and attrs still
    calls `append`, `appendUnique` and `setCount` by their C names until attrs converts. The typed data lists
@@ -325,7 +323,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    arrays, so `createMetaEnum` takes `const char **` where the kit has `igChar *[]`; the holders that are still
    flat `igMetaEnum *` take the result through a cast (`(igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum(…)`,
    which memberize writes). DW4's mask and value-name formatters (`igMetaEnum_GetNamesByMask`,
-   `igMetaEnum_GetValueName`) and the empty enum's getter stay free. `igNamedObject` (`_name` the kit's
+   `igMetaEnum_GetValueName`: they take the output buffer first and the enum last) and the empty enum's getter stay free. `igNamedObject` (`_name` the kit's
    igStringRef, `setName`; attrs keeps retail's out-of-line `getMeta` copy at 0x142b60 as a C function reading
    `getClassMeta()`, and gfx/attrs the out-of-line destructors `igNamedObject_Destroy`/`igDirEntry_Destroy` the
    flat subclasses' probes call) and the directory entries are converted (alchemy-kit_202309 igCore/igDirEntry.h,
@@ -340,8 +338,8 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    DW4's `int`. igExternalDirEntry adds `resolve` and `load` (slots 41-42) taking the kit's
    `igResolveFunction` (include/dw4/core/igCore.h). The string and meta-object reference fields are the kit's
    igStringRef and smart pointers, so the generator's `retrieveVTablePointer` destroys them as retail's probes
-   do; a string passed on is its `.p` to a `const char *` parameter (`igDirectory_SetName`,
-   `igDirectory_FindInfoByName` take the kit's igString), since an `(int)` cast of it schedules the load
+   do; a string passed on is its `.p` to a `const char *` parameter (`igDirectory_SetDirectoryName`,
+   `igDirectory_GetInfoByName` take the kit's igString), since an `(int)` cast of it schedules the load
    early. The directory code still reaches entries through `igDirEntryView`. The abstract `igTimer` and `igMedia`
    (alchemy-kit_202309 igCore/igTimer.h, igMedia.h) are converted too: they have no field of their own and so
    no reflected struct, and a `converted-classes.tsv` row is all the generator needs to write their
@@ -349,7 +347,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    21-34 and 21-30 are the kit's pure virtuals in retail's order (igPsx2LongTimer's and igPsx2Media's vtables
    fill them); `arkRegisterInitialize` sets the abstract proxy (`_Meta->_abstractProxy`), igMedia's also adds
    the exit callback `_classDestructor`, and igMedia's `userRegister`/`userUnregister`, `registerMedia` and
-   `setDefaultMedia` are members. `findMedia` (`igMediaFile_FindDeviceForPath`), `gDefaultMedia` and `gRegisteredMedia` (an `igSmartPointer<igMediaList>`)
+   `setDefaultMedia` are members. `findMedia` (`igMedia_FindMedia`), `gDefaultMedia` and `gRegisteredMedia` (an `igSmartPointer<igMediaList>`)
    are members; `igMediaList` is converted over `igTObjectList<igMedia>`. The bootstrap lists the object system keeps its metaobjects and metafields
    in, `__internalNonRefCountedObjectList` and `__internalObjectList`, are converted (alchemy-kit_202309
    igCore/igInternalObjectList.h: `IG_BOOTSTRAP_OBJECT_DEFINE`, `_data` the kit's `igObject **` under C++, the
@@ -361,8 +359,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    constructs with `new (0, pool) T(true)` through igObject's kit `operator new(size_t, size_t, igMemoryPool *)`
    pair (`igObject_AllocateRawStorage`, `igObject_AllocateRawStorageDefault`, members of the root, which
    `memberize.py` converts like any static member; the clones are `new (0) T(*this)`):
-   one null test, as retail's. The metafield `<Class>_Create` factories are still free, so they call
-   `igObject::operator new(size, 0, pool)`. igen's override of an inherited field finds its index with
+   one null test, as retail's. The metafields' `_instantiateFromPool` are the same. igen's override of an inherited field finds its index with
    `((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField)`, and a metafield's
    descriptor registers with `getMetaFieldTypes()->append(metaField)`. Of the 154 classes the core
    unit registers, 71 are converted (igContext with them); the other kit-declared ones (the remaining typed lists, the memory pools,
@@ -397,8 +394,9 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    protected word. The out-of-line
    smart-pointer destructors of the semaphore, directory list, info list and short-list list and the two template
    `getElementMeta` copies are now the compiler's, their C names bound by the compiler-name map.
-   `igDirectory_ReplaceReference` (the kit's `replaceObjectInstance`, whose by-value smart pointers DW4 passes by
-   reference) and the traversal callback `igDirectory_AddObjectCallback` stay free over the Gap class;
+   `replaceObjectInstance` takes its two smart pointers by value, as in the kit: the caller builds the temporaries and
+   passes their address, which a C reading shows as references. The traversal callback
+   `igDirectory_AddObjectCallback` stays free over the Gap class;
    the directory views (`igDirectoryView`, `igDirectoryDispatchView`) are gone. `igRegistry`,
    `igRegistryValue` and `igRegistryValueList` (alchemy-kit_202309 igCore/igRegistry.h) are converted: DW4's
    registry is older than the kit's, with no section list (the value table is the `igTObjectList<igRegistryValue>`,
@@ -427,7 +425,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    `initDefaults`, 21-37 and 39 `generateFilename`; statics `userRegister` for the default prefix, `makeCompletePath`,
    `joinPrefix`, `defaultPrefix`; the private `growBuffer`; spec scratch/CoreFiles2/specs/psx2.py), `igPsx2Folder`
    (`getFiles`, `getSubFolders`, `getFilesAndSubFolders`, `trimPath`) and `igFolder` (`getPathToFile`,
-   `setFolderName`/`getFolderName`, `appendRelativePath` = `igFolder_SetFolderName`; the three inline
+   `setFolderName`/`getFolderName`, `appendRelativePath` = `igFolder_AppendRelativePath`; the three inline
    `get*Folders` slots return a retained null list, whose out-of-line copies in scenegraph and GameMain stay C and
    are duplicates here). The file views are gone from core, Lua, the game and the movie codec: callers use igFile's
    members (`fopen`, `fclose`, `fread`, `fgetc`, `fprintf`, `generateFilename`); the report files are
@@ -436,9 +434,9 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    `Blk::folder` (typing it `Gap::Core::igFolder` moves `Blk::Blk` from 448 to 372 bytes: the intern pool is no
    longer inlined there). `igResource` (alchemy-kit_202309 igCore/igResource.h; spec scratch/CoreIGB/specs/resource.py)
    is converted: `getDirectory`, `getImageDirectory`, `appendDirectory`, `addAlignmentPair`, `load`, `unload`,
-   `unloadAll`, `unloadAllIGBs`, `loadSynchronous`, `getInfoByType` (`igDirectory_GetNthObjectOfType`), the two
-   asynchronous-loading switches, `releaseDefaults`, `makeCompatible` (`igResource_FinishAsyncLoad`), `doLoad`
-   (`igResource_ReadFileWithSearchPaths`), `isLoadFinished`, the kit's pool/queue/alignment inlines and
+   `unloadAll`, `unloadAllIGBs`, `loadSynchronous`, `getInfoByType` (`igResource_GetInfoByType`), the two
+   asynchronous-loading switches, `releaseDefaults`, `makeCompatible` (`igResource_MakeCompatible`), `doLoad`
+   (`igResource_DoLoad`), `isLoadFinished`, the kit's pool/queue/alignment inlines and
    `getGlobalResource`; its queue, thread, alignment lists and pools are smart pointers of flat or Gap classes,
    `g_globalContext` and `ObjectSystemView::resource` are `Gap::Core::igResource *`, and `igResourceView` is gone.
    `igDirectory` gained the kit's accessor inlines (`setName`, `setManagingResource`, ...) and a typed
@@ -459,8 +457,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    returns replace the C heads' out-parameters. The pools are flat, so their calls go through `igMemoryPoolView`.
    The entries' slots, igResource's loaders, the external entries and the event tracker call the Gap class, and
    `igIGBFileView` is gone. Not yet the kit's: the protected igObject construction members are still reached
-   through the C names (no `friend class igIGBFile`), the out-of-line alias `igDirectory_GetEntryAlias` the shared
-   writers call keeps its C name, and the entries' slots read the file through `igDirEntryView` elsewhere.
+   through the C names (no `friend class igIGBFile`), and the entries' slots read the file through `igDirEntryView` elsewhere.
 5. attrs, then gfx, then scenegraph, then gui/insight/viewer. Attrs so far: `Gap::Attrs::igAttr` (abstract;
    DW4's slots 21-29 read off retail's concrete vtables: `apply(igContext *)`, `apply(igVisualContext *)`,
    `setUnitID`, `synchronizeDefault` ×2, `reset`, `setup` ×2, `getUnitCount`, all kit inlines but `setUnitID`; no
@@ -488,8 +485,8 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    `igTextureMatrixStateAttr`, `igTextureCoordSourceAttr`, `igTextureUnloadAttr`, `igTexGenMatrixAttr`,
    `igTextureMatrixAttr`, `igVertexBlendMatrixAttr`, `igBlendFunctionAttr`, `igTextureFunctionAttr`): the static
    `synchronizeCachedUnitID` invariance callback (`setCachedUnitID` from the unit field), `setUnitID`, `userPostLoad`
-   (the kit's `postFileRead`) and `getUnitCount` through `igCapabilityManagerDispatchView`'s slot 21 `getCapability`
-   (the kit's `IG_GFX_CAPABILITY`). `igModelViewMatrixAttr` (with `userRegister`, the registration's
+   (the kit's `postFileRead`) and `getUnitCount` through `igCapabilityManager::getCapability` (the kit's
+   `IG_GFX_CAPABILITY`). `igModelViewMatrixAttr` (with `userRegister`, the registration's
    `arkRegisterUser` callback, `userUnregister` and `getIdentityAttr`), `igGeometryMaskAttr` (its mask the kit's
    `igVertexComponentFilter`, include/dw4/gfx/igVertexComponentFilter.h), `igBlendMatricesAttr`,
    `igBlendMatrixPaletteAttr` (igPsx2VisualContext_SetBlendingMatrices takes the kit's unsigned count and
@@ -917,6 +914,15 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
      (`igTransformList`, `igSwitch`, `beAction2Data`, `beBaseInfoRamList`) goes, prototype kept. A `WorkRef`/flat
      `igSmartPointer<beX>` caller takes `(beX *)` before `_instantiateFromPool`; a `GROUP` macro allocation argument
      is `(igMemoryPoolView *)`; a flat `float[3]` field read where the Gap class says `igVec3f` is `*(igVec3f *)`.
+
+   A controller's body matches in a few recurring forms. A part of a RAM row's or an info's data is
+   `(beModelCtrlInfoRamData *)ram->getData("ONE")`: the cast stays with the caller, for a helper that casts moves
+   registers. A string field is set through the class's `setX(const char *)`, an object made for a field already
+   declared is `x = C::_instantiateRefFromPool(userPool(this))`, and an object held by a smart pointer of its own is
+   handed on as `field = x.p`. Where retail loads the left side after the call on the right, write `x.p->_field = f()`;
+   where it tests a `bool` result with `andi`, write `f() == false`; where it reads a reference field again, read it
+   through a const getter. Two copies of one string in a unit's data mean two source files, or a string inside an inline
+   member (its copy lies with the first unit that has it).
 
 ## Known differences and gaps
 

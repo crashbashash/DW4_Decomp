@@ -1,8 +1,8 @@
-static inline void dropNames(igTDataList<igStringObj *> *o) {
+static inline void dropNames(igTDataList<Gap::Core::igStringObj *> *o) {
     IG_OBJECT_RELEASE(o);
 }
 
-static inline int countOf(igTDataList<igStringObj *> *l) { if (l != 0) { return l->_count; } return 0; }
+static inline int countOf(igTDataList<Gap::Core::igStringObj *> *l) { if (l != 0) { return l->_count; } return 0; }
 
 namespace Gap {
 namespace Core {
@@ -21,7 +21,7 @@ void igMemoryRefMetaField::setAlignmentType(const char *name) {
     if (held != 0) { held->ref(); }
     n = countOf(names);
     for (i = 0; i < n; i++) {
-        if (strcmp(igStringObj_Text(names->_data[i]), name) == 0) {
+        if (strcmp(names->_data[i]->getBuffer(), name) == 0) {
             _alignmentType = i;
             dropNames(names);
             return;

@@ -34,7 +34,7 @@ void igMemoryRefMetaField::construct(igObject *src)
         } else {
             pool = src->getMemoryPool();
         }
-        igMetaField_AllocateArray((::igMemoryRefMetaField *)this, src, elementCount, pool);
+        allocateFieldMemory(src, elementCount, pool);
     }
 }
 

@@ -2,18 +2,13 @@ namespace Gap {
 namespace Sg {
 
 igMetaObject *igOverrideAttrSet::_Meta;
-}
-}
 
-igMetaObject *igOverrideAttrSet_GetOrCreateMetaObject(void) {
-    if (Gap::Sg::igOverrideAttrSet::getClassMeta() == 0) {
-        g_igOverrideAttrSet_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+igMetaObject *igOverrideAttrSet::getClassTypeLazy() {
+    if (_Meta == 0) {
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
     }
-    return Gap::Sg::igOverrideAttrSet::getClassMeta();
+    return _Meta;
 }
-
-namespace Gap {
-namespace Sg {
 
 igMetaObject *igOverrideAttrSet::getClassTypeSafe()
 {

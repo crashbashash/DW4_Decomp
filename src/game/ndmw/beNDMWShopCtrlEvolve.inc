@@ -1,107 +1,75 @@
-igMetaObject *g_beNDMWShopCtrlEvolve_metaObject;
-igMetaField *g_beNDMWShopCtrlEvolve_shinkaCtrlMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWShopCtrlEvolve *beNDMWShopCtrlEvolve_Create(int allocator) {
-    beNDMWShopCtrlEvolve_EnsureRegistered();
-    return (beNDMWShopCtrlEvolve *)igMetaObject_CreateInstance(g_beNDMWShopCtrlEvolve_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWShopCtrlEvolve::_Meta;
+igMetaField *beNDMWShopCtrlEvolve::k_shinkaCtrl;
 
-void *beNDMWShopCtrlEvolve_GetMetaObject(void) {
-    unsigned char b;
-    if (g_beNDMWShopCtrlEvolve_metaObject != 0) {
-        b = (g_beNDMWShopCtrlEvolve_metaObject->_validity & 4) != 0;
-        if (b != 0) goto done;
-    }
-    beNDMWShopCtrlEvolve_EnsureRegistered();
-done:
-    return g_beNDMWShopCtrlEvolve_metaObject;
-}
-
-int beNDMWShopCtrlEvolve_GetVTable(void) {
-    beNDMWShopCtrlEvolve obj;
-    int vtable;
-    int *shinkaCtrlRef;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    *(int **)&obj._vtable = &g_beNDMWShopCtrlEvolve_vtable[0];
-    shinkaCtrlRef = &obj._shinkaCtrl;
-    *shinkaCtrlRef = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWShopCtrlEvolve_vtable[0];
-    igSmartPointer_beNDMWShinkaCtrl_Destruct((igSmartPointer<igObject> *)shinkaCtrlRef, -1);
-    beNDMWListCtrl_Destroy((beNDMWListCtrl *)&obj, 0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beNDMWShinkaCtrl_Destruct(igSmartPointer<igObject> *self,int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beNDMWShopCtrlEvolve_EnsureRegistered(void)
+beNDMWShopCtrlEvolve *beNDMWShopCtrlEvolve::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWShopCtrlEvolve_Register);
+    arkRegister();
+    return (beNDMWShopCtrlEvolve *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beNDMWShopCtrlEvolve_callbackList[] = { Gap::Bec::beNDMWShinkaCtrl::arkRegister, 0 };
+igMetaObject *beNDMWShopCtrlEvolve::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWShopCtrlEvolve_Register(void) {
+void *beNDMWShopCtrlEvolve::retrieveVTablePointer()
+{
+    beNDMWShopCtrlEvolve temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
+
+namespace Gap {
+namespace Bec {
+
+void beNDMWShopCtrlEvolve::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWShopCtrlEvolve::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWShinkaCtrl::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWShopCtrlEvolve_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWListCtrl::arkRegisterInternal,
         Gap::Bec::beNDMWListCtrl::getClassMeta,
-        beNDMWShopCtrlEvolve_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWShopCtrlEvolve",
-        0x64, /* instance size */
-        beNDMWShopCtrlEvolve_GetVTable,
-        beNDMWShopCtrlEvolve_InitFields,
-        0, /* extra callback item */
-        g_beNDMWShopCtrlEvolve_callbackList /* callback list */
+        sizeof(beNDMWShopCtrlEvolve),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWShopCtrlEvolve_GetMetaObjectFunction(void)
+void beNDMWShopCtrlEvolve::arkRegisterInitialize()
 {
-    beNDMWShopCtrlEvolve_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_shinkaCtrl" };
+    static igMetaField **enumStorage[] = { &k_shinkaCtrl };
+    static int offsets[] = { 96 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beNDMWShinkaCtrl::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWShopCtrlEvolve_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWShopCtrlEvolve_fieldTable[] = {
-    "_shinkaCtrl",
-};
-static igMetaField **g_beNDMWShopCtrlEvolve_fieldHandles[] = {
-    &g_beNDMWShopCtrlEvolve_shinkaCtrlMetaField,
-};
-static int g_beNDMWShopCtrlEvolve_fieldOffsets[] = {
-    96,
-};
-
-void beNDMWShopCtrlEvolve_InitFields(void) {
-    int base;
-    void *shinkaCtrl;
-    igMetaObject *meta;
-
-    meta = g_beNDMWShopCtrlEvolve_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWShopCtrlEvolve_ctorTable, 1);
-    shinkaCtrl = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)shinkaCtrl)->_metaObject = (int)Gap::Bec::beNDMWShinkaCtrl::getClassTypeLazy();
-    ((igRefMetaField *)shinkaCtrl)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beNDMWShopCtrlEvolve_fieldTable, g_beNDMWShopCtrlEvolve_fieldHandles, g_beNDMWShopCtrlEvolve_fieldOffsets, base);
+}
 }
 

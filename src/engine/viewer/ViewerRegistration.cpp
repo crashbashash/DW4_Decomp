@@ -1,6 +1,4 @@
 #include "src/engine/viewer/ViewerRegistration.h"
-#pragma push
-#pragma readonly_strings on
 #include "src/engine/viewer/LibraryFront.inc"
 #include "src/engine/viewer/odl/igViewerStatisticsManager.inc"
 #include "src/engine/viewer/odl/igStatisticsItemList.inc"
@@ -26,4 +24,3 @@
 #include "src/engine/viewer/odl/igBoundingBoxRenderer.inc"
 #include "src/engine/viewer/odl/igActorManager.inc"
 #include "src/engine/viewer/odl/igActorManagerParams.inc"
-#pragma pop

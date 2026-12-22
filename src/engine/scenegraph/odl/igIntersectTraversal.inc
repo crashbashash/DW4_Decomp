@@ -58,7 +58,7 @@ CallbackArray *igIntersectTraversal::arkRegisterInternal()
 
 void igIntersectTraversal::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igIntMetaField_Create, igRawRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_matStack", "_nodeStack", "_probe", "_mode", "_hitProc", "_volumes", "_ray" };
     static igMetaField **enumStorage[] = { &k_matStack, &k_nodeStack, &k_probe, &k_mode, &k_hitProc, &k_volumes, &k_ray };
     static int offsets[] = { 32, 36, 40, 44, 48, 52, 56 };

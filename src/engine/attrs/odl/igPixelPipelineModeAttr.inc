@@ -48,7 +48,7 @@ CallbackArray *igPixelPipelineModeAttr::arkRegisterInternal()
 
 void igPixelPipelineModeAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igEnumMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_pipelineMode" };
     static igMetaField **enumStorage[] = { &k_pipelineMode };
     static int offsets[] = { 12 };

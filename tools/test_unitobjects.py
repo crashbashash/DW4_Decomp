@@ -93,7 +93,7 @@ extern "C" Result fixture_owner(int *p) { Result result(p); Tick(); return resul
             start = address - verify.VADDR_BASE + verify.FILE_BASE
             image[start:start + 8] = struct.pack("<2I", 0x03e00008, 0)
         self.expected = bytes(image[verify.FILE_BASE:])
-        image[:6] = b"\x7fELF\x01\x01"
+        image[:verify.FILE_BASE] = b"\x7fELF\x01\x01".ljust(verify.FILE_BASE, b"\0")
         reginfo = len(image)
         image.extend(struct.pack("<6I", 0, 0, 0, 0, 0, 0x210000))
         strings = b"\0.shstrtab\0.reginfo\0"

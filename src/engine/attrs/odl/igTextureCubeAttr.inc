@@ -78,7 +78,7 @@ CallbackArray *igTextureCubeAttr::arkRegisterInternal()
 
 void igTextureCubeAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefArrayMetaField::_instantiateFromPool, igEnumMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefArrayMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_cubeImage", "_applyType", "_unused" };
     static igMetaField **enumStorage[] = { &k_cubeImage, &k_applyType, &k_unused };
     static int offsets[] = { 72, 96, 100 };

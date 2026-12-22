@@ -4,9 +4,5 @@
 struct beNDMWMdlEnemy;
 struct igMetaObject;
 
-extern "C" {
-extern igMetaObject *g_beNDMWMdlEnemy_metaObject;
-beNDMWMdlEnemy *beNDMWMdlEnemy_CreateInstance(int allocator);
-}
 
 #endif

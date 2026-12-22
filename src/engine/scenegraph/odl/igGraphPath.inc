@@ -59,7 +59,7 @@ CallbackArray *igGraphPath::arkRegisterInternal()
 
 void igGraphPath::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
     static const char *names[] = { "_path", "_center", "_length" };
     static igMetaField **enumStorage[] = { &k_path, &k_center, &k_length };
     static int offsets[] = { 8, 12, 24 };

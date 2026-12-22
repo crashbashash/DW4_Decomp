@@ -129,6 +129,7 @@ igDirectory	_uniqueEntryList	igSmartPointer<igDirectory>
 igDirectory	_refList	igSmartPointer<igPointerList>
 igDirectory	_metaFieldPerObjectIndices	igSmartPointer<igShortListList>
 igDirectory	_loadingSemaphore	igSmartPointer<igSemaphore>
+igDirectory	_managingResource	igResource *
 igIndexArray	_memPool	igSmartPointer<igMemoryPool>
 igIndexArray	_indexData	unsigned char *
 igVertexArray	_vdata	void **
@@ -147,7 +148,7 @@ igRegistryValue	_value	igStringObjRef
 igRegistryValue	_valueName	igStringObjRef
 igRegistry	_valueTable	igSmartPointer<igRegistryValueList>
 igRegistry	_registryFile	igSmartPointer<igFile>
-igRegistry	_additionalSectionNames	igSmartPointer< ::igStringObjList>
+igRegistry	_additionalSectionNames	igSmartPointer<igStringObjList>
 igVertexArray2	_internalBuffer	igSmartPointer<igObject>
 igVertexArray2	_objList	igSmartPointer<igObjectList>
 igVertexArray2	_vertexStream	igSmartPointer<igVertexStream>
@@ -167,6 +168,8 @@ igImage	_compressed	bool
 igImage	_pNameString	igStringRef
 igFile	_fileName	igStringRef
 igFile	_completeFilename	igStringRef
+igFile	_readMode	ReadMode
+igFile	_openMode	OpenMode
 igMediaFile	_isBinary	bool
 igMediaFile	_isOpen	bool
 igMediaFile	_write	bool
@@ -176,8 +179,6 @@ igMediaFile	_media	igSmartPointer<igMedia>
 igMemoryFile	_bIsOpen	bool
 igMemoryFile	_buffer	char *
 igFolder	_folderName	igStringRef
-igFile	_readMode	ReadMode
-igFile	_openMode	OpenMode
 igFileImagePng	_file	igSmartPointer<igFile>
 igMemoryFileEntry	_buffer	void *
 igPsx2File	_fBuf	unsigned char *
@@ -205,12 +206,11 @@ igResource	_relativeFilePath	igStringRef
 igResource	_absoluteFilePath	igStringRef
 igResource	_loadQueue	igSmartPointer<igQueue>
 igResource	_loadThread	igSmartPointer<igThread>
-igResource	_alignmentStrings	igSmartPointer< ::igStringObjList>
+igResource	_alignmentStrings	igSmartPointer<igStringObjList>
 igResource	_alignmentValues	igSmartPointer<igIntList>
 igResource	_temporaryMemoryPool	igSmartPointer< ::igMemoryPool>
 igResource	_dataMemoryPool	igSmartPointer< ::igMemoryPool>
 igResource	_objectMemoryPool	igSmartPointer< ::igMemoryPool>
-igDirectory	_managingResource	igResource *
 igContext	_pExtList	igSmartPointer<igContextExtInfoList>
 igContext	_pExtInstances	igSmartPointer<igContextExtList>
 igVisualContext	_driverDataMemoryPool	igSmartPointer<igMemoryPool>
@@ -299,9 +299,15 @@ igNode	_bound	igSmartPointer<igVolume>
 igNode	_parentList	igSmartPointer<igNonRefCountedNodeList>
 igGroup	_childList	igSmartPointer<igNodeList>
 igGuiComponentModel	_component	igGuiComponent *
+igGuiComponentModel	_childHasFocus	bool
+igGuiComponentModel	_enabled	bool
+igGuiComponentModel	_hasFocus	bool
+igGuiComponentModel	_mouseOver	bool
+igGuiComponentModel	_pushed	bool
 igRadioGroup	_model	igSmartPointer<igRadioGroupModel>
 igRadioGroup	_selectedObserver	igSmartPointer<igRadioGroupSelectedObserver>
 igRadioGroup	_observerList	igSmartPointer<igOnOffValueObserverList>
+igRadioGroup	_alwaysSelected	bool
 igRadioGroupSelectedObserver	_group	igRadioGroup *
 igOnOffValueObserver	_group	igRadioGroup *
 igCommonTraversal	_capabilityManager	igSmartPointer<igCapabilityManager>
@@ -440,6 +446,8 @@ igPlanarShadowShader	_savedBounds	igSmartPointer<igVolume>
 igPlanarShadowShader	_unused	igSmartPointer<igVolume>
 igPlanarShadowShader	_shadowColorAttr	igSmartPointer<igColorAttr>
 igPlanarShadowShader	_stencilState	igSmartPointer<igStencilStateAttr>
+igPlanarShadowShader	_shadowUseStencil	bool
+igPlanarShadowShader	_shadowUseBlend	bool
 igEnvironmentMapShader2	_envMapTexture	igSmartPointer<igTextureCubeAttr>
 igEnvironmentMapShader2	_diffuseTextureBind	igSmartPointer<igTextureBindAttr>
 igEnvironmentMapShader2	_glossMapTexture	igSmartPointer<igTextureAttr>
@@ -454,6 +462,10 @@ igEnvironmentMapShader2	_diffuseBlendState	igSmartPointer<igBlendStateAttr>
 igEnvironmentMapShader2	_glossMapTextureBind	igSmartPointer<igTextureBindAttr>
 igEnvironmentMapShader2	_glossMapCoordSource	igSmartPointer<igTextureCoordSourceAttr>
 igEnvironmentMapShader2	_glossMapTextureFunc	igSmartPointer<igTextureFunctionAttr>
+igEnvironmentMapShader2	_isTransparent	bool
+igEnvironmentMapShader2	_configured	bool
+igEnvironmentMapShader2	_useRenderPackage	bool
+igEnvironmentMapShader2	_discardUnusedImages	bool
 igRenderPackage	_stateAttrs	igSmartPointer<igNonRefCountedAttrList>
 igRenderPackage	_geomAttrs	igSmartPointer<igNonRefCountedAttrList>
 igRenderPackage	_theMass	igSmartPointer<igRenderPackageList>
@@ -562,6 +574,8 @@ igBoundingBoxesMaker	_skinnedBox	igSmartPointer<igAABox>
 igBoundingBoxesMaker	_bboxList	igSmartPointer<igObjectStringMap>
 igBoundingBoxesMaker	_exclusionList	igSmartPointer<igStringObj>
 igBoundingBoxesMaker	_metaObjectList	igSmartPointer<igMetaObjectList>
+igBoundingBoxesMaker	_useWholeAnimation	bool
+igBoundingBoxesMaker	_setBoundingBoxes	bool
 igCompressedTransformSequence1_5Data	_compressedTranslationList	igSmartPointer<igUnsignedShortList>
 igCompressedTransformSequence1_5Data	_compressedQuatList	igSmartPointer<igUnsignedShortList>
 igCompressedTransformSequence1_5Data	_compressedScaleList	igSmartPointer<igUnsignedShortList>
@@ -610,7 +624,7 @@ igViewerStatisticsManager	_visualContext	igSmartPointer<igVisualContext>
 igViewerStatisticsManager	_guiFactory	igSmartPointer<igViewerGuiFactory>
 igViewerStatisticsManager	_menu	igSmartPointer<igBoxComponent>
 igViewerStatisticsManager	_boxComponent	igSmartPointer<igBoxComponent>
-igViewerStatisticsManager	_string	igSmartPointer<igStringObj>
+igViewerStatisticsManager	_string	igSmartPointer<Gap::Core::igStringObj>
 igViewerStatisticsManager	_attrMetaObjects	igSmartPointer<igMetaObjectList>
 igViewerStatisticsManager	_extraSgStatistics	igSmartPointer<igMetaFieldList>
 igViewerParameters	_scene	igSmartPointer<igGroup>
@@ -619,6 +633,24 @@ igViewerParameters	_cameras	igSmartPointer<igGraphPathList>
 igViewerParameters	_selectedObject	igSmartPointer<igGraphPath>
 igViewerParameters	_projectionMatrix	igMatrix44f
 igViewerParameters	_viewMatrix	igMatrix44f
+igViewerParameters	_sortTexture	bool
+igViewerParameters	_sortTransparent	bool
+igViewerParameters	_sortTransparentDistance	bool
+igViewerParameters	_useSceneLights	bool
+igViewerParameters	_useHeadLight	bool
+igViewerParameters	_useHeadLightSpecular	bool
+igViewerParameters	_alphaTest	bool
+igViewerParameters	_alphaTestForce	bool
+igViewerParameters	_backFaceCulling	bool
+igViewerParameters	_backFaceCullingForce	bool
+igViewerParameters	_wireframe	bool
+igViewerParameters	_wireframeForce	bool
+igViewerParameters	_flatShading	bool
+igViewerParameters	_flatShadingForce	bool
+igViewerParameters	_showGui	bool
+igViewerParameters	_showBoundingBox	bool
+igViewerParameters	_showNormals	bool
+igViewerParameters	_flushFrames	bool
 igViewModel	_viewMatrix	igMatrix44f
 igBoundingBoxRenderer	_parameters	igSmartPointer<igViewerParameters>
 igBoundingBoxRenderer	_displayList	igSmartPointer<igDisplayListAttr>
@@ -739,6 +771,8 @@ igViewMode	_inverseMatrix	igMatrix44f
 igCameraMode	_cameraPath	igSmartPointer<igGraphPath>
 igCameraMode	_camera	igSmartPointer<igCamera>
 igFlyMode	_window	igSmartPointer<igWindow>
+igFlyMode	_aiming	bool
+igFlyMode	_lastAimValid	bool
 igPickMode	_parameters	igSmartPointer<igViewerParameters>
 igPickMode	_guiSystem	igSmartPointer<igGuiSystem>
 igPickMode	_cursor	igSmartPointer<igMouseCursor>
@@ -747,6 +781,8 @@ igPickMode	_intersectTraversal	igSmartPointer<igIntersectTraversal>
 igPickMode	_ray	igSmartPointer<igRay>
 igPickMode	_hitPath	igSmartPointer<igGraphPath>
 igPickMode	_inverseProjectionMatrix	igMatrix44f
+igPickMode	_savedCursorState	bool
+igPickMode	_hit	bool
 igGuiComponent	_guiSystem	igGuiSystem *
 igGuiComponent	_controller	igSmartPointer<igGuiComponentController>
 igGuiComponent	_model	igSmartPointer<igGuiComponentModel>
@@ -1142,16 +1178,7 @@ igPsx2AudioContext	_streamingThread	igSmartPointer<Gap::Core::igThread>
 igPsx2AudioContext	_window	igSmartPointer<igWindow>
 igPsx2AudioContext	_batchMemory	int *
 igPsx2AudioContext	_lastRequestID	igSmartPointer<igWindow>
-igPlanarShadowShader	_shadowUseStencil	bool
-igPlanarShadowShader	_shadowUseBlend	bool
-igEnvironmentMapShader2	_isTransparent	bool
-igGuiComponentModel	_childHasFocus	bool
-igGuiComponentModel	_enabled	bool
-igGuiComponentModel	_hasFocus	bool
-igGuiComponentModel	_mouseOver	bool
-igGuiComponentModel	_pushed	bool
 igOnOffModel	_value	bool
-igRadioGroup	_alwaysSelected	bool
 igParticleArray	_particleFormat	igSmartPointer<igParticleFormat>
 igParticleArray	_particleArray	void *
 igParticleArray	_internalVertexArray	igSmartPointer<igVertexArray>
@@ -1165,40 +1192,8 @@ igPsx2ParticleArray	_hardwareSupport	bool
 igPsx2ParticleArray	_ps2ParticleFormat	Psx2ParticleFormat *
 igPsx2ParticleArray	_bSynchronize	bool
 igPlane	_octant	IG_MATH_SPATIAL_REGION
-beFont	_root	igSmartPointer<igAttrSet>
-beFont	_fonts	igSmartPointer<beFontImageList>
-beFont	_gaPairList	igSmartPointer<beFontGeomAttrPairList>
-beFont	_lineFeedList	igSmartPointer<igIntList>
-beFont	_alignList	igSmartPointer<igFloatList>
-beFont	_convertData	igSmartPointer<igStringObj>
-beFont	_condition00	igStringRef
-beFont	_condition01	igStringRef
-beLayerCtl	_layerSwt	igSmartPointer<igSwitch>
-beSelectCtrl	_padManager	bePadManager *
-beSaveUtil	_api	igSmartPointer<beSaveApi>
-beSaveUtil	_connectCheck	igSmartPointer<beSvConnectCheck>
-beMatCtrl	_wkMatOnList	igSmartPointer<igIntList>
-beMatCtrl	_wkMatOldOnList	igSmartPointer<igIntList>
-beMatCtrl	_lua	beLua *
-beHitLandModel	_order	igSmartPointer<beHitLandModelOrder>
-beHitLandModel	_hitTraversal	igSmartPointer<beHitLandModelTraversal>
-beHitLandModel	_probe	igSmartPointer<igProbe>
-beHitLandModel	_mat90	igMatrix44f
-beGenerater	_luaManager	beLua *
-beCameraCtrl	_viewerMang	igViewerSceneInfoManager *
-beCameraCtrl	_viewerPara	igViewerParameters *
-beCameraCtrl	_cameraMode	igSmartPointer<beCameraMode>
-beCameraCtrl	_eyeMatrix	igMatrix44f
-beCameraCtrl	_intMatrix	igMatrix44f
-beWeapon	_attachDataList	igSmartPointer<beWeaponAttachDataList>
-beSeCtl	_sndMng	beSound *
 igLuaState	_luaState	lua_State *
 igLuaState	_memPool	igSmartPointer<igMemoryPool>
-igBoundingBoxesMaker	_useWholeAnimation	bool
-igBoundingBoxesMaker	_setBoundingBoxes	bool
-igEnvironmentMapShader2	_configured	bool
-igEnvironmentMapShader2	_useRenderPackage	bool
-igEnvironmentMapShader2	_discardUnusedImages	bool
 igContextExtInfo	_pMeta	igSmartPointer< ::igMetaObject>
 igContextExtInfo	_pName	igStringRef
 igContextExtInfo	_pVendorName	char *
@@ -1272,27 +1267,10 @@ igActorManager	_viewport	igSmartPointer<igViewportAttr>
 igActorManager	_skelViewport	igSmartPointer<igViewportAttr>
 igActorManager	_vsim	igSmartPointer<igViewerSceneInfoManager>
 igActorManager	_references	igSmartPointer<igObjectList>
-igViewerParameters	_sortTexture	bool
-igViewerParameters	_sortTransparent	bool
-igViewerParameters	_sortTransparentDistance	bool
-igViewerParameters	_useSceneLights	bool
-igViewerParameters	_useHeadLight	bool
-igViewerParameters	_useHeadLightSpecular	bool
-igViewerParameters	_alphaTest	bool
-igViewerParameters	_alphaTestForce	bool
-igViewerParameters	_backFaceCulling	bool
-igViewerParameters	_backFaceCullingForce	bool
-igViewerParameters	_wireframe	bool
-igViewerParameters	_wireframeForce	bool
-igViewerParameters	_flatShading	bool
-igViewerParameters	_flatShadingForce	bool
-igViewerParameters	_showGui	bool
-igViewerParameters	_showBoundingBox	bool
-igViewerParameters	_showNormals	bool
-igViewerParameters	_flushFrames	bool
 igViewerSceneInfoManagerController	_application	igViewerSceneInfoManager *
 igViewerSceneInfoManagerController	_viewerRenderer	igViewerRenderer *
 igViewerAction	_ref	igViewerSceneInfoManager *
+igViewerAction	_function	igViewerFunction
 beNDMWLoadSavePlWork	_haveSaveData	beNDMWLoadSlotPlayer *
 beNDMWLoadIntf2ChrDataSel	_commonIntf	beNDMWLoadCtrl2CommonIntf *
 beNDMWLoadIntf2ChrDataSel	_comMdlCtrl	beNDMWLoadIntf2ComMdlCtrl *
@@ -1374,18 +1352,12 @@ igMoviePlugin	_movieManager	igSmartPointer<igMovieManager>
 beNDMWStatusInfoRam	_work	igSmartPointer<beNDMWStatusInfoWork>
 beNDMWPanelWazaInfoRam	_work	igSmartPointer<beNDMWPanelWazaInfoWork>
 beNDMWLoadCtrl2Info	_nameSelList	igSmartPointer<igObjectList>
-igFlyMode	_aiming	bool
-igFlyMode	_lastAimValid	bool
 igRotateMode	_leftMouseActive	bool
 igRotateMode	_middleMouseActive	bool
 igRotateMode	_rightMouseActive	bool
 igRotateMode	_constraint	bool
 igRotateMode	_active	bool
 igRotateMode	_maya	bool
-igPickMode	_savedCursorState	bool
-igPickMode	_hit	bool
-igViewerAction	_ref	igViewerSceneInfoManager *
-igViewerAction	_function	igViewerFunction
 igVertexBlendMatrixListAttr	_matrixList	igSmartPointer<igMatrixObjectList>
 igVertexBlendMatrixListAttr	_matrixCache	igMatrix44f *
 igVertexBlendMatrixListAttr	_skeletonTransform	igMatrix44f
@@ -1400,33 +1372,6 @@ igBlendMatricesAttr	_matrixCache	igMatrix44f *
 beModelCtrlSCEffect	_modelName	igStringRef
 beModelCtrlSCEffect	_seqName	igStringRef
 beModelCtrlSCSound	_sndName	igStringRef
-beFont	_root	igSmartPointer<igAttrSet>
-beFont	_fonts	igSmartPointer<beFontImageList>
-beFont	_gaPairList	igSmartPointer<beFontGeomAttrPairList>
-beFont	_lineFeedList	igSmartPointer<igIntList>
-beFont	_alignList	igSmartPointer<igFloatList>
-beFont	_convertData	igSmartPointer<igStringObj>
-beFont	_condition00	igStringRef
-beFont	_condition01	igStringRef
-beLayerCtl	_layerSwt	igSmartPointer<igSwitch>
-beSelectCtrl	_padManager	bePadManager *
-beSaveUtil	_api	igSmartPointer<beSaveApi>
-beSaveUtil	_connectCheck	igSmartPointer<beSvConnectCheck>
-beMatCtrl	_wkMatOnList	igSmartPointer<igIntList>
-beMatCtrl	_wkMatOldOnList	igSmartPointer<igIntList>
-beMatCtrl	_lua	beLua *
-beHitLandModel	_order	igSmartPointer<beHitLandModelOrder>
-beHitLandModel	_hitTraversal	igSmartPointer<beHitLandModelTraversal>
-beHitLandModel	_probe	igSmartPointer<igProbe>
-beHitLandModel	_mat90	igMatrix44f
-beGenerater	_luaManager	beLua *
-beCameraCtrl	_viewerMang	igViewerSceneInfoManager *
-beCameraCtrl	_viewerPara	igViewerParameters *
-beCameraCtrl	_cameraMode	igSmartPointer<beCameraMode>
-beCameraCtrl	_eyeMatrix	igMatrix44f
-beCameraCtrl	_intMatrix	igMatrix44f
-beWeapon	_attachDataList	igSmartPointer<beWeaponAttachDataList>
-beSeCtl	_sndMng	beSound *
 igThread	_arg	void *
 igThread	_stack	void *
 igThread	_stackSize	unsigned int
@@ -1467,6 +1412,105 @@ beNDMWLogo	_padManager	bePadManager *
 beNDMWLogo	_system	beSystem *
 beNDMWLogo	_mcUtilCtrl	igSmartPointer<beNDMWMcUtilCtrl>
 beNDMWSaveCtrl	_padManager	igSmartPointer<bePadManager>
+beModelCtrlInfoRideOn	_modelName	igStringRef
+beModelCtrlInfoRideOn	_modelNode	igSmartPointer<beModelCtrlNode2>
+beModelCtrlInfoRideOn	_oldMatrix	igMatrix44f
+beModelCtrlInfoWork	_mHp	igSmartPointer<beDataObjInt>
+beModelCtrlInfoWork	_hp	igSmartPointer<beDataObjInt>
+beModelCtrlInfoWork	_seqCodeName	igStringRef
+beModelCtrlInfoWork	_comData	igSmartPointer<beModelCtrlData>
+beModelCtrlInfoWork	_labelSeqList	igSmartPointer<igStringRefList>
+beModelCtrlInfoWork	_labelNameList	igSmartPointer<igStringRefList>
+beModelCtrlInfoWork	_labelOffsetList	igSmartPointer<igIntList>
+beModelCtrlInfoWork	_luaBHit	igStringRef
+beModelCtrlInfoWork	_luaWHit	igStringRef
+beModelCtrlInfoWork	_luaFHit	igStringRef
+beModelCtrlInfoWork	_pdMoveDataList	igSmartPointer<igFloatList>
+beModelCtrlInfoWork	_wCheckName	igStringRef
+beModelCtrlInfoWork	_aI	igSmartPointer<beModelCtrlInfoAI>
+beModelCtrlInfoWork	_targetMode	igStringRef
+beModelCtrlInfoWork	_targetKind	igStringRef
+beModelCtrlInfoWork	_targetSpc1	igStringRef
+beModelCtrlInfoWork	_keyEventName	igStringRef
+beModelCtrlInfoWork	_posLockNode	igSmartPointer<beModelCtrlNode2>
+beModelCtrlInfoWork	_posLockTrc	igSmartPointer<beModelCtrlInfoDataTrc>
+beModelCtrlInfoWork	_posLockModelName	igStringRef
+beModelCtrlInfoWork	_posLockBoneName	igStringRef
+beModelCtrlInfoWork	_moveObjectList	igSmartPointer<beModelCtrlMoveObjectList>
+beModelCtrlInfoWork	_rideOnData	igSmartPointer<beModelCtrlInfoRideOn>
+beModelCtrlInfoWork	_debugHitBoxNode	igSmartPointer<igGroup>
+beModelCtrlInfoWork	_hitBody	igSmartPointer<beModelCtrlInfoHitBody>
+beModelCtrlInfoWork	_hitParentName	igStringRef
+beModelCtrlInfoWork	_subCommand	igSmartPointer<beModelCtrlSubCom>
+beModelCtrlInfoWork	_baseAABox	igSmartPointer<igAABox>
+beModelCtrl	_luaManager	beLua *
+beModelCtrl	_targetObj	beTargetObj *
+beNDMWMdlPEBaseInfoWork	_dispRamNoList	igSmartPointer<igIntList>
+beNDMWMdlPEBaseInfoWork	_dispPosNoList	igSmartPointer<igIntList>
+beNDMWMdlPEBaseInfoWork	_timerList	igSmartPointer<igIntList>
+beNDMWMdlPEBaseInfoWork	_isFirstList	igSmartPointer<igBoolList>
+beNDMWMdlPEBaseInfoWork	_downDataList	igSmartPointer<igIntList>
+beNDMWMdlPEBaseInfoWork	_upDataList	igSmartPointer<igIntList>
+beNDMWMdlPEBaseInfoWork	_messenger	beMessenger *
+beNDMWMdlPlayerInfoWork	_turnAtkTimer	igSmartPointer<igIntList>
+beNDMWMdlItemInfoWork	_itemObject	igSmartPointer<beNDMWItemBase>
+beNDMWMdlItemInfoWork	_fontType	igStringRef
+beNDMWMdlPlayer	_viewerSIManager	igViewerSceneInfoManager *
+beNDMWMdlPlayer	_padManager	bePadManager *
+beNDMWMdlPlayer	_gameRam	beNDMWGameRam *
+beNDMWMdlPlayer2	_padManager	bePadManager *
+beNDMWMdlItem	_viewerSIManager	igViewerSceneInfoManager *
+beNDMWMdlItem	_lockRamList	igSmartPointer<igObjectList>
+beMeterCtrlNode	_isMeter	bool
+beModelCtrl	_isDebugHitBox	bool
+beModelCtrlInfoDataAIH	_isXHoming	bool
+beModelCtrlInfoDataAIH	_isYHoming	bool
+beModelCtrlInfoDataHit	_isHitPlayerBullet	bool
+beModelCtrlInfoDataHit	_isHitEnemyBullet	bool
+beModelCtrlInfoDataHit	_isHitPlayerTalk	bool
+beModelCtrlInfoHitBody	_isFirst	bool
+beModelCtrlMoveObject	_isRun	bool
+beModelCtrlMoveObject	_isSeqStop	bool
+beModelCtrlInfoWork	_isOnCtrl	bool
+beModelCtrlInfoWork	_isOnFreeze	bool
+beModelCtrlInfoWork	_keyInput	bool
+beModelCtrlInfoWork	_isHitCheck	bool
+beModelCtrlInfoWork	_isPosLock	bool
+beModelCtrlInfoWork	_isWallCheck	bool
+beModelCtrlInfoWork	_isFloorCheck	bool
+beModelCtrlInfoWork	_isFallCheck	bool
+beModelCtrlMOVEEX	_isSeqStop	bool
+beModelCtrlSubComBase	_isOneSet	bool
+beModelCtrlSCHitBox	_isPositionLock	bool
+beNDMWMdlPEBaseInfoWork	_isPlayer	bool
+beNDMWMdlItemInfoWork	_isNamed	bool
+beNDMWMdlItemInfoWork	_isDispName	bool
+beNDMWMdlItemInfoWork	_isColorLight	bool
+beNDMWMdlPlayer2InfoWork	_isPowerOn	bool
+beNDMWMdlPlayerInfoWork	_isPanel	bool
+beNDMWMdlPlayerInfoWork	_isMainLobby	bool
+igArenaMemoryPool	_arenaState	igArenaState *
+igArenaMemoryPool	_rawMemory	void *
+igArenaMemoryPool	_isAlchemyMemory	bool
+igArenaMemoryPool	_eventTracker	igSmartPointer<igEventTracker>
+igArenaMemoryPool	_isActive	bool
+igArenaMemoryPool	_allocationLock	igSmartPointer<igSemaphore>
+igMallocMemoryPool	_eventTracker	igSmartPointer<igEventTracker>
+igMallocMemoryPool	_isActive	bool
+igMallocMemoryPool	_allocationLock	igSmartPointer<igSemaphore>
+igPageMemoryPool	_eventTracker	igSmartPointer<igEventTracker>
+igPageMemoryPool	_isActive	bool
+igPageMemoryPool	_allocationLock	igSmartPointer<igSemaphore>
+igPageMemoryPool	_regionBits	unsigned int *[32]
+igAliasMemoryPool	_eventTracker	igSmartPointer<igEventTracker>
+igAliasMemoryPool	_isActive	bool
+igAliasMemoryPool	_isReassignable	bool
+igAliasMemoryPool	_allocationLock	igSmartPointer<igSemaphore>
+igAliasMemoryPool	_aliasedMemoryPool	igSmartPointer<igMemoryPool>
+igStackMemoryPool	_rawMemory	void *
+igStackMemoryPool	_isActive	bool
+igStackMemoryPool	_isAlchemyMemory	bool
+igStackMemoryPool	_eventTracker	igSmartPointer<igEventTracker>
 beSvFileMakeApi	_iconSys	sceMcIconSys
 beSvFileMakeApi	_earlyGamedata	igSmartPointer<beSvPlatBaseData>
 beSvFileMakeApi	_saveWork	igSmartPointer<beSaveMemoryObj>
@@ -1499,6 +1543,20 @@ beNDMWTitle2	_padManager	igSmartPointer<bePadManager>
 beNDMWTitle2	_mcUtilCtrl	igSmartPointer<beNDMWMcUtilCtrl>
 beNDMWStatus	_windowPro	igSmartPointer<beNDMWWindow>
 beNDMWPanelWaza	_padManager	bePadManager *
+igStringObj	_buffer	char *
+igStringObj	_length	unsigned int
+igDriverDatabase	_currentProperties	igSmartPointer<igStringObjList>
+igDriverDatabase	_subPropertyNames	igSmartPointer<igStringRefListList>
+igDriverDatabase	_subPropertyValues	igSmartPointer<igStringRefListList>
+igDriverDatabase	_overrideSource	igSmartPointer<igRegistry>
+igDriverDatabase	_overrideMode	Gap::Core::igDriverDatabase::SECTION_OVERRIDE_MODE
+igDriverDatabase	_databaseFile	igSmartPointer<igFile>
+igDriverDatabase	_databaseFileName	igSmartPointer<igStringObj>
+igDriverDatabase	_rawDatabase	igSmartPointer<igStringObj>
+igDriverDatabase	_verbose	bool
+igDriverDatabase	_dbIndex	const char *
+igObjectStringMap	_names	igSmartPointer<igNamedObjectList>
+igObjectStringMap	_data	igSmartPointer<igObjectList>
 beNDMWMcSlotXbox	_mName	igStringRef
 beNDMWAfsSetup	_infoList	igSmartPointer<igInfoList>
 beNDMWAfsSetup	_customMenu	igSmartPointer<igBoxComponent>
@@ -1626,3 +1684,93 @@ libNdmwRuntimePlugin	_mdlItem	igSmartPointer<beNDMWMdlItem>
 libNdmwRuntimePlugin	_mdlEffect	igSmartPointer<beNDMWMdlEffect>
 libNdmwRuntimePlugin	_mdlMapBase	igSmartPointer<beNDMWMdlMapBase>
 libNdmwRuntimePlugin	_mdlMapCursor	igSmartPointer<beNDMWMdlMapCursor>
+beNDMWLoadCtrl2	_padManager	igSmartPointer<bePadManager>
+beNDMWSaveIntf	_padManager	igSmartPointer<bePadManager>
+beNDMWSaveIntf	_system	beSystem *
+beNDMWShopCtrlA0	_account	igSmartPointer<beNDMWStatusTitle03>
+beNDMWShopCtrlA0	_playerNoList	igSmartPointer<igIntList>
+beNDMWShopCtrlA1	_cardInfoList	igSmartPointer<igStringRefList>
+beNDMWShopCtrlA1	_cardRamNoList	igSmartPointer<igIntList>
+beNDMWShopCtrlDigilabo	_playerNoList	igSmartPointer<igIntList>
+beNDMWShopCtrlDigilabo	_digimonNoList	igSmartPointer<igIntList>
+beNDMWShopCtrlDigilabo	_wpuNoListList	igSmartPointer<igIntListList>
+beNDMWShopCtrlDiskSell	_diskIdList	igSmartPointer<igIntList>
+beNDMWShopJunk	_junkItemList	igSmartPointer<beNDMWItemBaseList>
+beNDMWShopSelect00	_panelName	igStringRef
+beNDMWShopSelect02	_playerNoList	igSmartPointer<igIntList>
+beNDMWStatusCtrlBaseEquip	_playerList	igSmartPointer<beDataObjList>
+beNDMWStatusCtrlBaseEquip	_powerSocket	igSmartPointer<beNDMWItemBaseList>
+beNDMWStatusCtrlBaseEquip	_mainSlot	igSmartPointer<beNDMWItemBaseList>
+beNDMWStatusCtrlBaseEquip	_subSlot	igSmartPointer<beNDMWItemBaseList>
+beNDMWStatusCtrlBaseEquip	_wpuPocket	igSmartPointer<beNDMWItemBaseList>
+beNDMWStatusCtrlBaseEquip	_apuPocket	igSmartPointer<beNDMWItemBaseList>
+beNDMWStatusCtrlBaseEquip	_deviceFolder	igSmartPointer<beNDMWItemBaseList>
+beNDMWStatusCtrlBit	_playerNoList	igSmartPointer<igIntList>
+beNDMWStatusCtrlDisk	_playerNoList	igSmartPointer<igIntList>
+beNDMWStatusCtrlDisk	_diskList	igSmartPointer<beNDMWItemBaseList>
+beNDMWStatusCtrlDisk	_sendDisk	igSmartPointer<beNDMWItemDisk>
+beNDMWStatusCtrlFlag	_impItems	igSmartPointer<igIntList>
+beNDMWStatusCtrlSendBit	_playerNoList	igSmartPointer<igIntList>
+beNDMWStatusSubMenu	_deviceFolderList	igSmartPointer<beNDMWWindowCtrl>
+beNDMWStatusSubMenu	_playerNoList	igSmartPointer<igIntList>
+beNDMWStatusSubMenu	_playerDeviceCnt	igSmartPointer<igIntList>
+beNDMWShopCtrlDeviceSell	_decideList	igSmartPointer<igBoolList>
+beNDMWShopCtrlEvolve	_shinkaCtrl	igSmartPointer<beNDMWShinkaCtrl>
+beNDMWShopCtrlSales	_salesItemList	igSmartPointer<beNDMWItemBaseList>
+beNDMWShopCtrlSales	_decideList	igSmartPointer<igBoolList>
+beNDMWShopCtrlXdataChip	_itemBaseList	igSmartPointer<beNDMWItemBaseList>
+beNDMWShopDevice	_salesList	igSmartPointer<beNDMWItemBaseList>
+beNDMWStatusCtrlD0	_kindList	igSmartPointer<igIntList>
+beNDMWStatusCtrlD0	_decideList	igSmartPointer<igBoolList>
+beNDMWStatusCtrlSkill	_shinkaCtrl	igSmartPointer<beNDMWShinkaCtrl>
+beNDMWStatusCtrlSkill	_skillList	igSmartPointer<igIntList>
+beNDMWLoadIntf2	_padManager	igSmartPointer<bePadManager>
+beNDMWLoadIntf2	_system	beSystem *
+igStringTable	_strings	igSmartPointer<igCharListNoClean>
+igStringTable	_hashIndex	igSmartPointer<igIntListNoClean>
+igSymbolTable	_symbols	igSmartPointer<igUnsignedIntListNoClean>
+igSymbolTable	_hashIndex	igSmartPointer<igIntListNoClean>
+igSymbolTable	_symbolNames	igSmartPointer<igStringTable>
+igSymbolTable	_sourceFileNames	igSmartPointer<igStringTable>
+igSymbolTable	_lowAddress	unsigned int
+igSymbolTable	_highAddress	unsigned int
+igSymbolTable	_hashIncrement	unsigned int
+igLocationTable	_locations	igSmartPointer<igUnsignedIntListNoClean>
+igLocationTable	_hashIndex	igSmartPointer<igIntListNoClean>
+igLocationTable	_symbolNames	igSmartPointer<igStringTable>
+igLocationTable	_sourceFileNames	igSmartPointer<igStringTable>
+igMemoryDictionary	_memoryEntries	igSmartPointer<igUnsignedIntListNoClean>
+igCallStackTable	_callStacks	igSmartPointer<igUnsignedIntListNoClean>
+igCallStackTable	_hashIndex	igSmartPointer<igIntListNoClean>
+igElfFile	_header	Elf32_Ehdr
+igElfFile	_sectionHeaderStringTable	char *
+igElfFile	_sectionHeaders	Elf32_Shdr *
+igElfFile	_symbolStringTable	char *
+igElfFile	_symbols	Elf32_Sym *
+beFont	_root	igSmartPointer<igAttrSet>
+beFont	_fonts	igSmartPointer<beFontImageList>
+beFont	_gaPairList	igSmartPointer<beFontGeomAttrPairList>
+beFont	_lineFeedList	igSmartPointer<igIntList>
+beFont	_alignList	igSmartPointer<igFloatList>
+beFont	_convertData	igSmartPointer<igStringObj>
+beFont	_condition00	igStringRef
+beFont	_condition01	igStringRef
+beLayerCtl	_layerSwt	igSmartPointer<igSwitch>
+beSelectCtrl	_padManager	bePadManager *
+beSaveUtil	_api	igSmartPointer<beSaveApi>
+beSaveUtil	_connectCheck	igSmartPointer<beSvConnectCheck>
+beMatCtrl	_wkMatOnList	igSmartPointer<igIntList>
+beMatCtrl	_wkMatOldOnList	igSmartPointer<igIntList>
+beMatCtrl	_lua	beLua *
+beHitLandModel	_order	igSmartPointer<beHitLandModelOrder>
+beHitLandModel	_hitTraversal	igSmartPointer<beHitLandModelTraversal>
+beHitLandModel	_probe	igSmartPointer<igProbe>
+beHitLandModel	_mat90	igMatrix44f
+beGenerater	_luaManager	beLua *
+beCameraCtrl	_viewerMang	igViewerSceneInfoManager *
+beCameraCtrl	_viewerPara	igViewerParameters *
+beCameraCtrl	_cameraMode	igSmartPointer<beCameraMode>
+beCameraCtrl	_eyeMatrix	igMatrix44f
+beCameraCtrl	_intMatrix	igMatrix44f
+beWeapon	_attachDataList	igSmartPointer<beWeaponAttachDataList>
+beSeCtl	_sndMng	beSound *

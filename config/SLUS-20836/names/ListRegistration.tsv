@@ -3,11 +3,8 @@
 # <va>	<name>	<module>
 0x00130c00	igObjectList_GetPublishedMetaObject	engine
 0x00143720	igDataList_GetPublishedMetaObject	engine
-0x002b7660	igUnsignedCharMetaField_GetDefaultDescriptor	engine
-0x002bd2e0	igObjectRefMetaField_GetDefaultDescriptor	engine
 0x002bd6c0	igObjectList_GetOrCreateMetaObject	engine
 0x002bd7a0	igObjectList_EnsureRegistered	engine
-0x002c3090	igIntMetaField_GetDefaultDescriptor	engine
 0x002c8490	igDataList_GetOrCreateMetaObject	engine
 0x002c8570	igDataList_EnsureRegistered	engine
 0x002caab0	igIntList_GetOrCreateMetaObject	engine

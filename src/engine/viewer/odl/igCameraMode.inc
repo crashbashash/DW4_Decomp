@@ -51,7 +51,7 @@ CallbackArray *igCameraMode::arkRegisterInternal()
 
 void igCameraMode::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_cameraPath", "_camera" };
     static igMetaField **enumStorage[] = { &k_cameraPath, &k_camera };
     static int offsets[] = { 76, 80 };

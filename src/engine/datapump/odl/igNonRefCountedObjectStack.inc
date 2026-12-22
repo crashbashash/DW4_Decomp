@@ -47,7 +47,7 @@ void igNonRefCountedObjectStack::arkRegisterInitialize()
     {
         igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_data");
         int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igMemoryRefMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField = (igMemoryRefMetaField *)metaField->cloneViaMetadata(1);
         metaField->_memType = (int)Gap::Core::igObjectRefMetaField::getMetaField();
         metaField->_memSize = 0;
         metaField->_refCounted = 0;

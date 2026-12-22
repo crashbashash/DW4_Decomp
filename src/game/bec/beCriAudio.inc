@@ -71,10 +71,10 @@ void beCriAudio_GetMetaObjectFunction(void)
 }
 
 static FieldFactory g_beCriAudio_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
+    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
 };
 static const char *g_beCriAudio_fieldTable[] = {
     "_adxt",

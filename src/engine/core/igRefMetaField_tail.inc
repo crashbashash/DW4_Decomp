@@ -230,8 +230,11 @@ int igRefMetaField::computeRequiredAlignment()
 }
 }
 
-int igRegistry_IsLoadingEnabled(void)
+namespace Gap {
+
+bool igAutoLoadRegistry()
 {
-    return 1;
+    return true;
+}
 }
 

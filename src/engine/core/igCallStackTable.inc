@@ -1,116 +1,78 @@
-igMetaObject *g_igCallStackTable_metaObject;
-igMetaField *g_igCallStackTable_capacityMetaField;
-igMetaField *g_igCallStackTable_hashCapacityMetaField;
-igMetaField *g_igCallStackTable_callStacksMetaField;
-igMetaField *g_igCallStackTable_hashIndexMetaField;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igCallStackTable_GetOrCreateMetaObject(void) {
-    if (g_igCallStackTable_metaObject == 0) {
-        g_igCallStackTable_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igCallStackTable_metaObject;
-}
+igMetaObject *igCallStackTable::_Meta;
+igMetaField *igCallStackTable::k_capacity;
+igMetaField *igCallStackTable::k_hashCapacity;
+igMetaField *igCallStackTable::k_callStacks;
+igMetaField *igCallStackTable::k_hashIndex;
 
-igMetaObject *igCallStackTable_GetMetaObject(void)
+igMetaObject *igCallStackTable::getClassTypeLazy()
 {
-    igMetaObject *g = g_igCallStackTable_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igCallStackTable_EnsureRegistered();
-    return g_igCallStackTable_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igCallStackTable_GetVTable(void) {
-    igCallStackTable table;
-    int vtable;
-    igObject *q0;
-    igObject *q1;
-
-    igObject_InitHeader((igObject *)&table);
-    table._vtable = (int)&g_igCallStackTable_vtable[0];
-    q1 = (igObject *)&table._callStacks;
-    *(int *)q1 = 0;
-    q0 = (igObject *)&table._hashIndex;
-    *(int *)q0 = 0;
-    vtable = *(int *)((char *)&table + g_objectSystem->vtableProbeOffset);
-    table._vtable = (int)&g_igCallStackTable_vtable[0];
-    if (q0 != 0) {
-        q0 = *(igObject **)q0;
-        igObject::release(q0);
-    }
-    if (q1 != 0) {
-        q1 = *(igObject **)q1;
-        igObject::release(q1);
-    }
-    return vtable;
-}
-
-void igCallStackTable_EnsureRegistered(void)
+igMetaObject *igCallStackTable::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igCallStackTable_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igCallStackTable_callbackList[] = { Gap::Core::igUnsignedIntListNoClean::arkRegister, Gap::Core::igIntListNoClean::arkRegister, 0 };
+void *igCallStackTable::retrieveVTablePointer()
+{
+    igCallStackTable temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igCallStackTable_Register(void) {
+void igCallStackTable::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igCallStackTable::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igUnsignedIntListNoClean::arkRegister, Gap::Core::igIntListNoClean::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igCallStackTable_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igCallStackTable_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igCallStackTable",
-        0x18,
-        igCallStackTable_GetVTable,
-        igCallStackTable_InitFields,
+        sizeof(igCallStackTable),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
-        g_igCallStackTable_callbackList
+        regFunctions
     );
 }
 
-void igCallStackTable_GetMetaObjectFunction(void) {
-    igCallStackTable_GetMetaObject();
+void igCallStackTable::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_capacity", "_hashCapacity", "_callStacks", "_hashIndex" };
+    static igMetaField **enumStorage[] = { &k_capacity, &k_hashCapacity, &k_callStacks, &k_hashIndex };
+    static int offsets[] = { 8, 12, 16, 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Core::igUnsignedIntListNoClean::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Core::igIntListNoClean::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igCallStackTable_ctorTable[] = {
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-};
-static const char *g_igCallStackTable_fieldTable[] = {
-    "_capacity",
-    "_hashCapacity",
-    "_callStacks",
-    "_hashIndex",
-};
-static igMetaField **g_igCallStackTable_fieldDescriptors[] = {
-    &g_igCallStackTable_capacityMetaField,
-    &g_igCallStackTable_hashCapacityMetaField,
-    &g_igCallStackTable_callStacksMetaField,
-    &g_igCallStackTable_hashIndexMetaField,
-};
-static int g_igCallStackTable_fieldOffsets[] = {
-    8,
-    12,
-    16,
-    20,
-};
-
-void igCallStackTable_InitFields(void) {
-    int base;
-    void *hashIndex;
-    void *callStacks;
-    void *meta;
-
-    meta = (void *)g_igCallStackTable_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igCallStackTable_ctorTable, 4);
-    callStacks = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 2)));
-    ((igObjectRefMetaField *)callStacks)->_metaObject = (int)Gap::Core::igUnsignedIntListNoClean::getClassTypeLazy();
-    ((igRefMetaField *)callStacks)->_construct = 1;
-    hashIndex = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 3)));
-    ((igObjectRefMetaField *)hashIndex)->_metaObject = (int)Gap::Core::igIntListNoClean::getClassTypeLazy();
-    igMetaObject_NameFields((igMetaObject *)meta, g_igCallStackTable_fieldTable, g_igCallStackTable_fieldDescriptors, g_igCallStackTable_fieldOffsets, base);
+}
 }
 

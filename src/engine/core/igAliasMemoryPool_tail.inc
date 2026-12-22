@@ -1,328 +1,314 @@
-int igAliasMemoryPool_GetAliasedMemoryPool(void *self) {
-    return (int)((igAliasMemoryPool *)self)->_aliasedMemoryPool;
+namespace Gap {
+namespace Core {
+
+igMemoryPool *igAliasMemoryPool::getAliasedMemoryPool()
+{
+    return _aliasedMemoryPool;
 }
 
-/* Bind `alias` as the pool this one forwards to. The new alias is retained before the previous one
- * is released (so assigning the same object is safe); the previous alias is destroyed when its
- * reference count drops to zero. The alias is then asked (vfunc_94) whether this pool may alias it
- * and the answer becomes _isReassignable; a null alias clears it. */
-void igAliasMemoryPool_AssignAlias(igAliasMemoryPool *self, igMemoryPoolView *alias) {
-    igMemoryPoolView *old;
-    if (alias) ((igObject *)alias)->_refCount++;
-    old = (igMemoryPoolView *)self->_aliasedMemoryPool;
-    igObject::release(((igObject *)old));
-    self->_aliasedMemoryPool = (int)alias;
-    if (alias) self->_isReassignable = alias->isReassignable((igMemoryPoolView *)self);
-    else self->_isReassignable = 0;
-}
-
-/* slot 30, reset the allocation counters and mark the pool active. */
-void igAliasMemoryPool_Activate(igAliasMemoryPool *self) {
-    self->_allocedBytes = 0;
-    self->_allocedBytesHigh = 0;
-    self->_nAllocs = 0;
-    self->_nFrees = 0;
-    self->_netAllocsHigh = 0;
-    self->_isActive = 1;
-}
-
-/* Slot 31, the same counter reset without touching _isActive. */
-void igAliasMemoryPool_Reset(igAliasMemoryPool *self) {
-    self->_allocedBytes = 0;
-    self->_allocedBytesHigh = 0;
-    self->_nAllocs = 0;
-    self->_nFrees = 0;
-    self->_netAllocsHigh = 0;
-}
-
-/* Disable the pool: run the receiver's virtual at vtable offset 124 (the reset callback), then
- * clear _isActive afterwards, even if the callback wrote it. */
-void igAliasMemoryPool_Deactivate(igAliasMemoryPool *self) {
-    ((igMemoryPoolView *)self)->reset();
-    self->_isActive = 0;
-}
-
-/* Slot 33, report whether the pool is active. */
-unsigned char igAliasMemoryPool_IsActive(igAliasMemoryPool *self) {
-    return self->_isActive;
-}
-
-/* Slot 26, fixed result 0. */
-int igAliasMemoryPool_GetRawMemory(void) {
-    return 0;
-}
-
-/* Slot 24, output the allocator failure-status word. */
-void igAliasMemoryPool_SetRawMemory(int *outStatus) {
-    *outStatus = g_resultFailure.v;
-}
-
-/* Slot 25, fixed result 0. */
-int igAliasMemoryPool_IsAlchemyMemory(void) {
-    return 0;
-}
-
-/* Slot 29, fixed result 0. */
-int igAliasMemoryPool_IsSecondaryAllocator(void) {
-    return 0;
-}
-
-static inline void setLock(igAliasMemoryPool *pool, Gap::Core::igSemaphore *lock) {
-    Gap::Core::igSemaphore *previous;
-    if (lock != 0) {
-        lock->ref();
-    }
-    previous = (Gap::Core::igSemaphore *)pool->_allocationLock;
-    if (previous != 0) {
-        previous->release();
-    }
-    pool->_allocationLock = (int)lock;
-}
-
-igResult igAliasMemoryPool_EnableAllocationLock(igAliasMemoryPool *pool, int enable) {
-    if ((enable & 0xFF) == 0) {
-        igSmartPointer<Gap::Core::igSemaphore> kept((Gap::Core::igSemaphore *)pool->_allocationLock);
-        kept.retain();
-        setLock(pool, 0);
-        if (kept.get() != 0) {
-            kept.get()->obtainResource(true);
-            kept.get()->deactivate();
-        }
-    } else if ((enable & 0xFF) == 1) {
-        if (pool->_allocationLock != 0) {
-            return g_resultSuccess.v;
-        }
-        igSmartPointer<Gap::Core::igSemaphore> created(Gap::Core::igSemaphore::_instantiateFromPool(((Gap::Core::igObject *)pool)->getMemoryPool()));
-        created.get()->activate();
-        setLock(pool, created.get());
-    }
-    return g_resultSuccess.v;
-}
-
-/* IgAliasMemoryPool vtable slot 35: status leaf. Ignores the pool and writes the engine's failure-
- * status word (set to 1 by the engine init) through the output-first argument. */
-void igAliasMemoryPool_SetSize(int *statusOut) {
-    *statusOut = g_resultFailure.v;
-}
-
-int igAliasMemoryPool_GetSize(void) {
-    return 0;
-}
-
-/* Set the pool's size limit (`_maxSize`) and report success through the status word. Sibling
- * setters (vfunc_37 alignment, vfunc_39 element size) share the shape. */
-void igAliasMemoryPool_SetMaxSize(int *status, igAliasMemoryPool *self, long long maxSize) {
-    self->_maxSize = maxSize;
-    *status = g_resultSuccess.v;
-}
-
-/* Vtable slot 42: the pool's capacity in bytes (_maxSize). */
-long long igAliasMemoryPool_GetMaxSize(igAliasMemoryPool *self) {
-    return self->_maxSize;
-}
-
-/* Set the pool's alignment (`_alignment`) and report success through the status word. */
-void igAliasMemoryPool_SetAlignment(int *status, igAliasMemoryPool *self, short alignment) {
-    self->_alignment = alignment;
-    *status = g_resultSuccess.v;
-}
-
-/* IgAliasMemoryPool slot 38, returns the reflected _alignment (+176, unsigned short). */
-unsigned short igAliasMemoryPool_GetAlignment(igAliasMemoryPool *self) {
-    return self->_alignment;
-}
-
-/* IgAliasMemoryPool setter for `_elementSize` (+172). Stores the new element size and reports
- * success through the out cell (the cell receives the shared success status word, see
- * g_resultSuccess). */
-void igAliasMemoryPool_SetElementSize(int *status_out, igAliasMemoryPool *self, int element_size) {
-    self->_elementSize = element_size;
-    *status_out = g_resultSuccess.v;
-}
-
-/* IgAliasMemoryPool slot 40, returns the reflected _elementSize (+172). */
-int igAliasMemoryPool_GetElementSize(igAliasMemoryPool *self) {
-    return self->_elementSize;
-}
-
-/* Configures the pool from its info record: the base class's step only. The result is a local
- * copied out, as in the pools that go on to read the info's strings. */
-igResult igAliasMemoryPool_Configure(igAliasMemoryPool *self, Gap::Core::igMemoryPoolInfo *info) {
-    igResult result = igMemoryPool_Configure((void **)self, (void *)info);
-    return result;
-}
-
-long long Gap__Core__igAliasMemoryPool__vfunc_46(igAliasMemoryPool *self) {
-    return self->_maxSize - self->_allocedBytes;
-}
-
-/* Vtable slot 47: total bytes currently allocated from the pool (_allocedBytes). */
-long long igAliasMemoryPool_GetLocalNetAllocated(igAliasMemoryPool *self) {
-    return self->_allocedBytes;
-}
-
-/* Accessor: the alias pool's reflected _allocedBytes field (igUnsignedLongMetaField, +128). */
-long long igAliasMemoryPool_GetLocalNetAllocatedWithOverhead(igAliasMemoryPool *self) {
-    return self->_allocedBytes;
-}
-
-long long igAliasMemoryPool_GetLocalNetAllocatedHigh(igAliasMemoryPool *self) {
-    return self->_allocedBytesHigh;
-}
-
-long long igAliasMemoryPool_GetLocalNetAllocatedWithOverheadHigh(igAliasMemoryPool *self) {
-    return self->_allocedBytesHigh;
-}
-
-long long igAliasMemoryPool_GetFreeSize(igAliasMemoryPool *self) {
-    return self->_maxSize - self->_allocedBytes;
-}
-
-void *igAliasMemoryPool_AllocateElement(igAliasMemoryPool *self){return ((igMemoryPoolView *)self)->malloc(self->_elementSize);}
-
-/* Take the pool's allocation lock: when a lock object is attached (_allocationLock), call its
- * virtual method at vtable offset 132 with 1. The status it returns is discarded. */
-void igAliasMemoryPool_Lock(igAliasMemoryPool *self) {
-    igResult status;
-    Gap::Core::igSemaphore *lockObject;
-
-    lockObject = (Gap::Core::igSemaphore *)self->_allocationLock;
-    if (lockObject != 0) {
-        status = lockObject->obtainResource(true);
-    }
-}
-
-/* Release the pool's allocation lock: when a lock object is attached (_allocationLock), call its
- * virtual method at vtable offset 124. The status it returns is discarded. */
-void igAliasMemoryPool_Unlock(igAliasMemoryPool *self) {
-    igResult status;
-    Gap::Core::igSemaphore *lockObject;
-
-    lockObject = (Gap::Core::igSemaphore *)self->_allocationLock;
-    if (lockObject != 0) {
-        status = lockObject->releaseResource();
-    }
-}
-
-/* Release the pool's allocation lock, then hand back the value the caller supplied: when a lock
- * object is attached (_allocationLock), call its virtual method at vtable offset 124 (the same
- * unlock call as igAliasMemoryPool_Unlock); the status it returns is discarded. This lets a caller
- * write `return igAliasMemoryPool_UnlockAndReturn(pool, result)` to leave a locked section while
- * preserving its result. */
-int igAliasMemoryPool_UnlockAndReturn(igAliasMemoryPool *self, int result) {
-    igResult status;
-    Gap::Core::igSemaphore *lockObject;
-
-    lockObject = (Gap::Core::igSemaphore *)self->_allocationLock;
-    if (lockObject != 0) {
-        status = lockObject->releaseResource();
-    }
-    return result;
-}
-
-void *igAliasMemoryPool_Allocate(igAliasMemoryPool *self,unsigned int size){return (void *)((igAliasMemoryPoolView *)self)->memoryOperation(0,size,self->_alignment);}
-
-void *igAliasMemoryPool_AllocateAligned(igAliasMemoryPool *self,unsigned int size,unsigned short alignment){return (void *)((igAliasMemoryPoolView *)self)->memoryOperation(0,size,alignment);}
-
-int igAliasMemoryPool_Callocate(igAliasMemoryPool *self, int count, int size) {
-    int total;
-    int block;
-    total = count * size;
-    block = ((igAliasMemoryPoolView *)self)->memoryOperation(0, total, self->_alignment);
-    if (block != 0) {
-        if (total != 0) {
-            memset((void *)block, 0, total);
-        }
-    }
-    return block;
-}
-
-int igAliasMemoryPool_CallocateAligned(igAliasMemoryPool *self, int count, int size, unsigned short alignment) {
-    int total;
-    int block;
-
-    total = count * size;
-    block = ((igAliasMemoryPoolView *)self)->memoryOperation(0, total, alignment);
-    if (block != 0) {
-        if (total != 0) {
-            memset((void *)block, 0, total);
-        }
-    }
-    return block;
-}
-
-void *igAliasMemoryPool_Reallocate(igAliasMemoryPool *self,void *old,unsigned int size){return (void *)((igAliasMemoryPoolView *)self)->memoryOperation((int)old,size,self->_alignment);}
-
-void *igAliasMemoryPool_ReallocateAligned(igAliasMemoryPool *self,void *old,unsigned int size,unsigned short alignment){return (void *)((igAliasMemoryPoolView *)self)->memoryOperation((int)old,size,alignment);}
-
-int igAliasMemoryPool_AllocateFromSystem(igAliasMemoryPool *self, int size) {
-    long long allocatedBefore;
-    int result;
-    long long added;
-
-    if (self->_aliasedMemoryPool != 0) {
-        allocatedBefore = ((igMemoryPoolView *)self->_aliasedMemoryPool)->getTotalAllocatedSizeWithOverhead();
-        result = ((igMemoryPoolView *)self->_aliasedMemoryPool)->selfContiguousMalloc(size);
-        added = ((igMemoryPoolView *)self->_aliasedMemoryPool)->getTotalAllocatedSizeWithOverhead() - allocatedBefore;
-        if (self->_updateStatistics != 0) {
-            ((igMemoryPoolView *)self)->updateUserStatistics(size, (int)added, 1);
-        }
-        return result;
-    }
-    return 0;
-}
-
-igResult igAliasMemoryPool_GangAlloc(igAliasMemoryPool *self, int count, unsigned int *sizes, void **blocks) {
-    igMemoryPoolView *pool = (igMemoryPoolView *)self->_aliasedMemoryPool;
+/* Allocations made through this pool from now on come from `pool`, which is asked whether it can hand its blocks
+ * over to this one. */
+void igAliasMemoryPool::setAliasedMemoryPool(igMemoryPool *pool)
+{
+    _aliasedMemoryPool = pool;
     if (pool != 0) {
-        return pool->gangAlloc(count, sizes, blocks);
+        _isReassignable = pool->isReassignable(this);
+    } else {
+        _isReassignable = false;
+    }
+}
+
+void igAliasMemoryPool::activate()
+{
+    _allocedBytes = 0;
+    _allocedBytesHigh = 0;
+    _nAllocs = 0;
+    _nFrees = 0;
+    _netAllocsHigh = 0;
+    _isActive = 1;
+}
+
+void igAliasMemoryPool::reset()
+{
+    _allocedBytes = 0;
+    _allocedBytesHigh = 0;
+    _nAllocs = 0;
+    _nFrees = 0;
+    _netAllocsHigh = 0;
+}
+
+void igAliasMemoryPool::deactivate()
+{
+    reset();
+    _isActive = 0;
+}
+
+bool igAliasMemoryPool::isActive() const
+{
+    return _isActive;
+}
+
+void *igAliasMemoryPool::getRawMemoryForPool() const
+{
+    return 0;
+}
+
+igResult igAliasMemoryPool::setRawMemoryForPool(void *rawMemory, long long bytes, bool isAlchemyMemory)
+{
+    return g_resultFailure;
+}
+
+bool igAliasMemoryPool::usesAlchemyRawMemory()
+{
+    return 0;
+}
+
+bool igAliasMemoryPool::usesRawMemory() const
+{
+    return 0;
+}
+
+igResult igAliasMemoryPool::setAutoLockAllocationState(bool autoLock)
+{
+    if (autoLock == false) {
+        igSmartPointer<igSemaphore> held = _allocationLock;
+        _allocationLock = 0;
+        if (held != 0) {
+            held->obtainResource(true);
+            held->deactivate();
+        }
+    } else if (autoLock == true) {
+        if (_allocationLock != 0) {
+            return g_resultSuccess;
+        }
+        igSmartPointer<igSemaphore> created = igSemaphore::_instantiateRefFromPool(getMemoryPool());
+        created->activate();
+        _allocationLock = created;
+    }
+    return g_resultSuccess;
+}
+
+igResult igAliasMemoryPool::setPoolSize(long long bytes)
+{
+    return g_resultFailure;
+}
+
+long long igAliasMemoryPool::getPoolSize() const
+{
+    return 0;
+}
+
+igResult igAliasMemoryPool::setMaxSize(long long bytes)
+{
+    _maxSize = bytes;
+    return g_resultSuccess;
+}
+
+long long igAliasMemoryPool::getMaxSize() const
+{
+    return _maxSize;
+}
+
+igResult igAliasMemoryPool::setAlignment(unsigned short bytes)
+{
+    _alignment = bytes;
+    return g_resultSuccess;
+}
+
+unsigned short igAliasMemoryPool::getAlignment() const
+{
+    return _alignment;
+}
+
+igResult igAliasMemoryPool::setElementSize(unsigned int bytes)
+{
+    _elementSize = bytes;
+    return g_resultSuccess;
+}
+
+unsigned int igAliasMemoryPool::getElementSize() const
+{
+    return _elementSize;
+}
+
+igResult igAliasMemoryPool::configureFromInfo(igMemoryPoolInfo *memoryPoolInfo)
+{
+    igResult result = igMemoryPool::configureFromInfo(memoryPoolInfo);
+    return result;
+}
+
+long long igAliasMemoryPool::getLargestAvailableAllocationSize() const
+{
+    return _maxSize - _allocedBytes;
+}
+
+long long igAliasMemoryPool::getTotalAllocatedSize() const
+{
+    return _allocedBytes;
+}
+
+long long igAliasMemoryPool::getTotalAllocatedSizeWithOverhead() const
+{
+    return _allocedBytes;
+}
+
+long long igAliasMemoryPool::getTotalAllocatedSizeHigh() const
+{
+    return _allocedBytesHigh;
+}
+
+long long igAliasMemoryPool::getTotalAllocatedSizeHighWithOverhead() const
+{
+    return _allocedBytesHigh;
+}
+
+long long igAliasMemoryPool::getTotalFreeSize() const
+{
+    return _maxSize - _allocedBytes;
+}
+
+void *igAliasMemoryPool::allocElement()
+{
+    return malloc(_elementSize);
+}
+
+void igAliasMemoryPool::lock()
+{
+    if (_allocationLock != 0) {
+        igResult result = _allocationLock->obtainResource(true);
+    }
+}
+
+void igAliasMemoryPool::unlock()
+{
+    if (_allocationLock != 0) {
+        igResult result = _allocationLock->releaseResource();
+    }
+}
+
+void *igAliasMemoryPool::unlockAndReturn(void *mem)
+{
+    if (_allocationLock != 0) {
+        igResult result = _allocationLock->releaseResource();
+    }
+    return mem;
+}
+
+void *igAliasMemoryPool::malloc(unsigned int size)
+{
+    return memoryOperation(0, size, _alignment);
+}
+
+void *igAliasMemoryPool::mallocAligned(unsigned int size, unsigned short alignment)
+{
+    return memoryOperation(0, size, alignment);
+}
+
+void *igAliasMemoryPool::calloc(int elementCount, int elementSize)
+{
+    int size = elementCount * elementSize;
+    void *mem = memoryOperation(0, size, _alignment);
+    if (mem != 0) {
+        if (size != 0) {
+            memset(mem, 0, size);
+        }
+    }
+    return mem;
+}
+
+void *igAliasMemoryPool::callocAligned(int elementCount, int elementSize, unsigned short alignment)
+{
+    int size = elementCount * elementSize;
+    void *mem = memoryOperation(0, size, alignment);
+    if (mem != 0) {
+        if (size != 0) {
+            memset(mem, 0, size);
+        }
+    }
+    return mem;
+}
+
+void *igAliasMemoryPool::realloc(void *ptr, unsigned int newSize)
+{
+    return memoryOperation(ptr, newSize, _alignment);
+}
+
+void *igAliasMemoryPool::reallocAligned(void *ptr, unsigned int newSize, unsigned short newAlignment)
+{
+    return memoryOperation(ptr, newSize, newAlignment);
+}
+
+void *igAliasMemoryPool::selfContiguousMalloc(unsigned int size)
+{
+    if (_aliasedMemoryPool != 0) {
+        long long before = _aliasedMemoryPool->getTotalAllocatedSizeWithOverhead();
+        void *mem = _aliasedMemoryPool->selfContiguousMalloc(size);
+        long long added = _aliasedMemoryPool->getTotalAllocatedSizeWithOverhead() - before;
+        if (_updateStatistics) {
+            updateUserStatistics(size, (int)added, true);
+        }
+        return mem;
+    }
+    return 0;
+}
+
+igResult igAliasMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
+{
+    if (_aliasedMemoryPool != 0) {
+        return _aliasedMemoryPool->gangAlloc(n, size, array);
     }
     return g_resultFailure;
 }
 
-igResult igAliasMemoryPool_GangAllocAligned(igAliasMemoryPool *self, int count, unsigned int *sizes, void **blocks, unsigned short *alignments) {
-    igMemoryPoolView *pool = (igMemoryPoolView *)self->_aliasedMemoryPool;
-    if (pool != 0) {
-        return pool->gangAllocAligned(count, sizes, blocks, alignments);
+igResult igAliasMemoryPool::gangAllocAligned(int n, unsigned int *size, void **array, unsigned short *alignment)
+{
+    if (_aliasedMemoryPool != 0) {
+        return _aliasedMemoryPool->gangAllocAligned(n, size, array, alignment);
     }
     return g_resultFailure;
 }
 
-void igAliasMemoryPool_GangFree(igAliasMemoryPool *self, int count, void **blocks) {
-    igMemoryPoolView *pool = (igMemoryPoolView *)self->_aliasedMemoryPool;
-    if (pool != 0) {
-        pool->gangFree(count, blocks);
+void igAliasMemoryPool::gangFree(unsigned int n, void **array)
+{
+    if (_aliasedMemoryPool != 0) {
+        _aliasedMemoryPool->gangFree(n, array);
     }
 }
 
-void *igAliasMemoryPool_Free(igAliasMemoryPool *self,void *old){return (void *)((igAliasMemoryPoolView *)self)->memoryOperation((int)old,-1,self->_alignment);}
+void igAliasMemoryPool::free(void *mem)
+{
+    memoryOperation(mem, -1, _alignment);
+}
+}
+}
 
-/* The aliased pool's slot 93 (offset 380) answers its own pool index. */
-class AliasedPoolIndexView { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual void d51(); virtual void d52(); virtual void d53(); virtual void d54(); virtual void d55(); virtual void d56(); virtual void d57(); virtual void d58(); virtual void d59(); virtual void d60(); virtual void d61(); virtual void d62(); virtual void d63(); virtual void d64(); virtual void d65(); virtual void d66(); virtual void d67(); virtual void d68(); virtual void d69(); virtual void d70(); virtual void d71(); virtual void d72(); virtual void d73(); virtual void d74(); virtual void d75(); virtual void d76(); virtual void d77(); virtual void d78(); virtual void d79(); virtual void d80(); virtual void d81(); virtual void d82(); virtual void d83(); virtual void d84(); virtual void d85(); virtual void d86(); virtual void d87(); virtual void d88(); virtual void d89(); virtual void d90(); virtual void d91(); virtual void d92(); virtual int PoolIndex(); };
+namespace Gap {
+namespace Core {
 
-/* Whether this pool owns the allocation the registry resolves for the caller's second argument: a
- * reassignable pool compares its index with its alias's; any other asks the allocator registry to
- * resolve the index to a pool and checks that it is this pool. The second argument is forwarded
- * untouched to Memory_LookupAllocation. */
-int igAliasMemoryPool_OwnsAllocation(igAliasMemoryPool *self, int poolIndex) {
-    int resolved;
-    int status;
-    if (self->_isReassignable != 0) {
-        if (self->_poolIndex == ((AliasedPoolIndexView *)self->_aliasedMemoryPool)->PoolIndex()) {
-            return 1;
+/* Whether `mem` was allocated through this pool: a block that carries its pool's index is asked for it, any other
+ * is looked up in the memory directory. */
+bool igAliasMemoryPool::contains(const void *mem) const
+{
+    if (_isReassignable) {
+        if (_poolIndex == _aliasedMemoryPool->getMemoryBlockMemoryPoolIndex(mem)) {
+            return true;
         }
     } else {
-        status = Memory_LookupAllocation(poolIndex, &resolved).get();
-        if (status == g_resultSuccess.v) {
-            return resolved == (int)self;
+        igMemoryPool *pool;
+        if (findMemoryDirectoryEntry((void *)mem, pool) == g_resultSuccess) {
+            return pool == this;
         }
     }
-    return 0;
+    return false;
 }
 
-unsigned int igAliasMemoryPool_GetAllocationSize(igAliasMemoryPool *self,void *old){return ((igMemoryPoolView *)self->_aliasedMemoryPool)->getMemorySize(old);}
+unsigned int igAliasMemoryPool::getMemorySize(const void *mem) const
+{
+    return _aliasedMemoryPool->getMemorySize((void *)mem);
+}
 
-void igAliasMemoryPool_PrintStatistics(igAliasMemoryPoolView *self, char *name) {
+void igAliasMemoryPool::displayPoolStatistics(const char *label)
+{
     int netCountHigh;
     long long netCount;
     int freeCount;
@@ -333,53 +319,48 @@ void igAliasMemoryPool_PrintStatistics(igAliasMemoryPoolView *self, char *name) 
     long long allocatedHigh;
     __int128 allocatedWithOverheadHigh;
     __int128 maxSize;
-    if (name != 0 && *name != 0) {
+    if ((char *)label != 0 && *(char *)label != 0) {
         igReport_Printf("%s:\n");
         igReport_Flush();
     }
-    igAliasMemoryPool *pool = (igAliasMemoryPool *)self;
+    igAliasMemoryPool *pool = this;
     freeCount = pool->_nFrees;
     allocCount = pool->_nAllocs;
     netCountHigh = pool->_netAllocsHigh;
     netCount = allocCount - freeCount;
-    if (self->getAliasedMemoryPool() != 0) {
-        poolName = ((const char *)Memory_GetPoolName(self->getAliasedMemoryPool()));
+    if (getAliasedMemoryPool() != 0) {
+        poolName = ((const char *)Memory_GetPoolName((int)getAliasedMemoryPool()));
     } else {
         poolName ="(null)";
     }
-    allocated = (int)self->getTotalAllocatedSize();
-    allocatedWithOverhead = (int)self->getTotalAllocatedSizeWithOverhead();
-    allocatedHigh = (int)self->getTotalAllocatedSizeHigh();
-    allocatedWithOverheadHigh = (int)self->getTotalAllocatedSizeHighWithOverhead();
-    maxSize = (int)self->getMaxSize();
-    igReport_Printf("    Aliased memory pool:                  %s\n    Total allocation:                     %u\n    Total allocation with overhead:       %u\n    Total allocation high:                %u\n    Total allocation with overhead high:  %u\n    Allocation count:                     %u\n    Free count:                           %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\n    Max size limit:                       %u\n    Pool index:                           %d\n", poolName, allocated, allocatedWithOverhead, allocatedHigh, allocatedWithOverheadHigh, (long long)allocCount, (long long)freeCount, (long long)(int)netCount, (long long)netCountHigh, (long long)maxSize, self->getMemoryPoolIndex());
+    allocated = (int)getTotalAllocatedSize();
+    allocatedWithOverhead = (int)getTotalAllocatedSizeWithOverhead();
+    allocatedHigh = (int)getTotalAllocatedSizeHigh();
+    allocatedWithOverheadHigh = (int)getTotalAllocatedSizeHighWithOverhead();
+    maxSize = (int)getMaxSize();
+    igReport_Printf("    Aliased memory pool:                  %s\n    Total allocation:                     %u\n    Total allocation with overhead:       %u\n    Total allocation high:                %u\n    Total allocation with overhead high:  %u\n    Allocation count:                     %u\n    Free count:                           %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\n    Max size limit:                       %u\n    Pool index:                           %d\n", poolName, allocated, allocatedWithOverhead, allocatedHigh, allocatedWithOverheadHigh, (long long)allocCount, (long long)freeCount, (long long)(int)netCount, (long long)netCountHigh, (long long)maxSize, getMemoryPoolIndex());
     igReport_Flush();
 }
 
-/* The pool's event tracker (reflected `_eventTracker`), stored as a raw handle. */
-int igAliasMemoryPool_GetEventTracker(igAliasMemoryPool *self) {
-    return self->_eventTracker;
+igEventTracker *igAliasMemoryPool::getEventTracker()
+{
+    return _eventTracker;
 }
 
-/* Reference-counted assignment of the _eventTracker field (+0x98). Retain the new tracker, release
- * the previous one (destroying it when its count reaches zero), then store. The refcount is the
- * low 23 bits of igObject::_refCount. */
-void igAliasMemoryPool_SetEventTracker(igAliasMemoryPool *self, igObject *tracker) {
-    igObject *previous;
-    igObject::ref(tracker);
-    previous = (igObject *)(self->_eventTracker);
-    igObject::release(previous);
-    self->_eventTracker = (int)(tracker);
+void igAliasMemoryPool::setEventTracker(igEventTracker *eventTracker)
+{
+    _eventTracker = eventTracker;
 }
 
-void igAliasMemoryPool_Dump(igAliasMemoryPool *self, int a1, int a2, int a3, int t0) {
+void igAliasMemoryPool::dump(unsigned int bytesPerGrouping, unsigned int groupingsPerLine, unsigned int digitsOfAddr, const char *filename)
+{
     const char *g;
-    igAliasMemoryPool_Lock(self);
+    lock();
     g = "The method dump() has no meaning for an igAliasMemoryPool\n";
-    if (t0 != 0) {
-        igSmartPointer<Gap::Core::igFile> r(Gap::Core::igFile::_instantiateFromPool((igMemoryPoolView *)(void *)((Gap::Core::igObject *)self)->getMemoryPool()));
-        if (r.p->fopen((const char *)t0, "w") == 0) {
-            igAliasMemoryPool_Unlock(self);
+    if (filename != 0) {
+        igSmartPointer<igFile> r(igFile::_instantiateFromPool(getMemoryPool()));
+        if (r.p->fopen(filename, "w") == 0) {
+            unlock();
             return;
         }
         r.p->fprintf(g);
@@ -387,133 +368,140 @@ void igAliasMemoryPool_Dump(igAliasMemoryPool *self, int a1, int a2, int a3, int
     } else {
         printf(g);
     }
-    igAliasMemoryPool_Unlock(self);
+    unlock();
 }
 
-/* The pool's index (reflected `_poolIndex`). */
-int igAliasMemoryPool_GetPoolIndex(igAliasMemoryPool *self) {
-    return self->_poolIndex;
+int igAliasMemoryPool::getMemoryPoolIndex()
+{
+    return _poolIndex;
 }
 
-/* Setter for the `_poolIndex` field. */
-void igAliasMemoryPool_SetPoolIndex(igAliasMemoryPool *self, int poolIndex) {
-    self->_poolIndex = poolIndex;
+void igAliasMemoryPool::setMemoryPoolIndex(int index)
+{
+    _poolIndex = index;
 }
 
-int igAliasMemoryPool_ManageAllocation(igAliasMemoryPool *self, int block, int size, unsigned short alignment) {
-    int result = 0;
+/* The pool's malloc / realloc / free core: size -1 frees `oldMem`; otherwise the block comes from the aliased pool,
+ * with the allocation failure hook given a chance to make room before the maximum size refuses the request. */
+void *igAliasMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned short alignment)
+{
+    void *mem = 0;
     long long requested;
     int netCount;
-    igAliasMemoryPool_Lock(self);
-    if ((alignment & 0xFFFF) < self->_alignment) alignment = self->_alignment;
-    requested = size;
+    lock();
+    if (alignment < _alignment) {
+        alignment = _alignment;
+    }
+    requested = newSize;
     for (;;) {
-        if (size == -1) {
-            result = 0;
-            if (block == 0) {
-                igAliasMemoryPool_Unlock(self);
+        if (newSize == -1) {
+            mem = 0;
+            if (oldMem == 0) {
+                unlock();
                 return 0;
             }
-            { int t = ((igMemoryPoolView *)self)->getMemorySize((void *)block); self->_allocedBytes = self->_allocedBytes - t; }
-            self->_nFrees = self->_nFrees + 1;
-            if (self->_isReassignable != 0) {
-                igResult unregistered = ((igMemoryPoolView *)self->_aliasedMemoryPool)->setContainingMemoryPool((char *)block, (igMemoryPoolView *)self->_aliasedMemoryPool);
+            int size = getMemorySize(oldMem);
+            _allocedBytes = _allocedBytes - size;
+            _nFrees++;
+            if (_isReassignable) {
+                igResult result = _aliasedMemoryPool->setContainingMemoryPool(oldMem, _aliasedMemoryPool);
             } else {
-                igResult unregistered = Memory_UnregisterAllocation(block, (igMemoryPoolView *)self);
+                igResult result = removeMemoryDirectoryEntry(oldMem, this);
             }
-            ((igMemoryPoolView *)self->_aliasedMemoryPool)->free((void *)block);
+            _aliasedMemoryPool->free(oldMem);
             break;
         }
-        if (self->_allocedBytes + requested > self->_maxSize) {
-            if (((igMemoryPoolView *)self)->allocationFailure(size, 1) == 0) {
-                result = 0;
+        if (_allocedBytes + requested > _maxSize) {
+            if (allocationFailure(newSize, 1) == 0) {
+                mem = 0;
                 break;
             }
             continue;
         }
-        if (block != 0) {
-            if (self->_aliasedMemoryPool != 0) {
-                if (block != 0) {
-                    { int t = ((igMemoryPoolView *)self)->getMemorySize((void *)block); self->_allocedBytes = self->_allocedBytes - t; }
-                    self->_nFrees = self->_nFrees + 1;
+        if (oldMem != 0) {
+            if (_aliasedMemoryPool != 0) {
+                if (oldMem != 0) {
+                    int size = getMemorySize(oldMem);
+            _allocedBytes = _allocedBytes - size;
+                    _nFrees++;
                 }
-                if (self->_isReassignable != 0) {
-                    igResult unregistered = ((igMemoryPoolView *)self->_aliasedMemoryPool)->setContainingMemoryPool((char *)block, (igMemoryPoolView *)self->_aliasedMemoryPool);
+                if (_isReassignable) {
+                    igResult result = _aliasedMemoryPool->setContainingMemoryPool(oldMem, _aliasedMemoryPool);
                 } else {
-                    igResult unregistered = Memory_UnregisterAllocation(block, (igMemoryPoolView *)self);
+                    igResult result = removeMemoryDirectoryEntry(oldMem, this);
                 }
-                result = (int)((igMemoryPoolView *)self->_aliasedMemoryPool)->reallocAligned((void *)block, size, alignment);
+                mem = _aliasedMemoryPool->reallocAligned(oldMem, newSize, alignment);
             }
         } else {
-            if (self->_aliasedMemoryPool != 0) {
-                result = (int)((igMemoryPoolView *)self->_aliasedMemoryPool)->mallocAligned(size, alignment);
+            if (_aliasedMemoryPool != 0) {
+                mem = _aliasedMemoryPool->mallocAligned(newSize, alignment);
             }
         }
-        if (result != 0) {
-            self->_allocedBytes = self->_allocedBytes + size;
-            if (self->_allocedBytesHigh < self->_allocedBytes) self->_allocedBytesHigh = self->_allocedBytes;
-            self->_nAllocs = self->_nAllocs + 1;
-            netCount = self->_nAllocs - self->_nFrees;
-            if (self->_netAllocsHigh < netCount) self->_netAllocsHigh = netCount;
-            if (self->_isReassignable != 0) {
-                igResult registered = ((igMemoryPoolView *)self->_aliasedMemoryPool)->setContainingMemoryPool((char *)result, (igMemoryPoolView *)self);
+        if (mem != 0) {
+            _allocedBytes += newSize;
+            if (_allocedBytesHigh < _allocedBytes) {
+                _allocedBytesHigh = _allocedBytes;
+            }
+            _nAllocs++;
+            netCount = _nAllocs - _nFrees;
+            if (_netAllocsHigh < netCount) {
+                _netAllocsHigh = netCount;
+            }
+            if (_isReassignable) {
+                igResult result = _aliasedMemoryPool->setContainingMemoryPool(mem, this);
             } else {
-                igResult registered = Memory_RegisterAllocation(result, (igMemoryPoolView *)self);
+                igResult result = addMemoryDirectoryEntry(mem, this);
             }
         }
         break;
     }
-    return igAliasMemoryPool_UnlockAndReturn(self, result);
+    return unlockAndReturn(mem);
+}
+}
 }
 
-/* Initialization helper of the alias pool: runs the base-pool initialization
- * (igMemoryPool_Initialize: igObject_InitHeader, then the base vtable), publishes the
- * igAliasMemoryPool vtable and clears the allocation lock, event tracker and aliased-pool
- * references (offsets 116, 152 and 180). Returns `self`. */
-void *igAliasMemoryPool_Initialize(igAliasMemoryPool *self) {
-    igMemoryPool_Initialize((int **)self);
-    self->_vtable = (int)(&g_igAliasMemoryPool_vtable[0]);
-    self->_allocationLock = 0;
-    self->_eventTracker = 0;
-    self->_aliasedMemoryPool = 0;
-    return self;
+namespace Gap {
+namespace Core {
+
+igAliasMemoryPool::igAliasMemoryPool()
+{
+}
+}
 }
 
-/* igAliasMemoryPool constructor. Runs the base-class constructor, publishes the pool's vtable and
- * clears the lock, event-tracker and aliased-pool references (offsets 116, 152, 180), then calls
- * igAliasMemoryPool_Initialize on a non-null receiver and returns it. */
-void *igAliasMemoryPool_Construct(igAliasMemoryPool *self, int extra1) {
-    igMemoryPool_Construct((int **)self);
-    self->_vtable = (int)(&g_igAliasMemoryPool_vtable[0]);
-    self->_allocationLock = 0;
-    self->_eventTracker = 0;
-    self->_aliasedMemoryPool = 0;
-    if (self != 0) {
-        igAliasMemoryPool_Initialize(self);
-    }
-    return self;
+namespace Gap {
+namespace Core {
+
+igAliasMemoryPool::igAliasMemoryPool(bool boot) : igMemoryPool(boot)
+{
+    new (this, 0) igAliasMemoryPool;
+}
+}
 }
 
 /* Copy-construct counterpart of igAliasMemoryPool_Initialize: runs the base-pool copy-construct
  * step (igMemoryPool_CopyConstruct: igObject_CopyConstructHeader, then the base vtable), publishes
  * the igAliasMemoryPool vtable and clears the allocation lock, event tracker and aliased-pool
  * references. Returns `self`. */
-void *igAliasMemoryPool_CopyConstruct(igAliasMemoryPool *self, int extra1) {
-    igMemoryPool_CopyConstruct((igMemoryPool *)self, (igMemoryPool *)extra1);
-    self->_vtable = (int)(&g_igAliasMemoryPool_vtable[0]);
-    self->_allocationLock = 0;
-    self->_eventTracker = 0;
-    self->_aliasedMemoryPool = 0;
-    return self;
+namespace Gap {
+namespace Core {
+
+igAliasMemoryPool::igAliasMemoryPool(const igAliasMemoryPool &other) : igMemoryPool(other)
+{
+}
+}
 }
 
-/* Alias-pool teardown: release the aliased pool (low 23-bit reference count), run the receiver's
- * close slot, then the igObject base step. */
-void igAliasMemoryPool_Destruct(igAliasMemoryPool *self){
-    igObject *old=(igObject *)self->_aliasedMemoryPool;
-    if(old){--old->_refCount;if(!(old->_refCount&0x7fffff))igObject_Destroy(old);}
-    ((igMemoryPoolView *)self)->bootstrapReset();
-    igMemoryPool_Destruct((igObject *)self);
+namespace Gap {
+namespace Core {
+
+void igAliasMemoryPool::__bootstrapDestruct()
+{
+    igObject::release(_aliasedMemoryPool);
+    bootstrapReset();
+    igMemoryPool::__bootstrapDestruct();
+}
+}
 }
 
 void __do_global_ctors()
@@ -553,8 +541,8 @@ void igObjectSystem_Acquire(int headerVersion) {
         }
         (*(int *)&g_objectSystem) = system;
         igObjectSystem_Startup((ObjectSystemView *)system);
-        igStringObj_EnsureRegistered();
-        igStringObjList_EnsureRegistered();
+        Gap::Core::igStringObj::arkRegister();
+        Gap::Core::igStringObjList::arkRegister();
         Gap::Core::igFile::arkRegister();
         Gap::Core::igRegistry::arkRegister();
         Gap::Core::igResource::arkRegister();

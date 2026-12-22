@@ -52,7 +52,7 @@ CallbackArray *igEventDispatcher::arkRegisterInternal()
 
 void igEventDispatcher::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_receivers", "_controllerManager" };
     static igMetaField **enumStorage[] = { &k_receivers, &k_controllerManager };
     static int offsets[] = { 12, 16 };

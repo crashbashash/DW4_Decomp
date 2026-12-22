@@ -15,7 +15,7 @@ The selected table word is returned. Ordinary object callers supply only 0..255;
 the selector itself neither masks to a byte nor bounds-checks its signed input.
 The tables' population and allocator virtual implementations remain dependencies.
 
-`igObject_GetAllocationBase` (`300d30`, 52 bytes) queries the current object
+`igObject_GetClassStorage` (`300d30`, 52 bytes) queries the current object
 metadata through vtable byte slot 88, then subtracts metadata runtime-prefix size
 +32 from the object address. The exact C++ view uses the recovered
 `igMetaObject::_runTimeSize` field; its virtual declaration is an observed ABI
@@ -28,7 +28,7 @@ then invokes its current vtable, forwarding the original arguments unchanged:
 
 | Entry | Allocator byte slot | Arguments after receiver |
 | --- | --- | --- |
-| `300d70` (`igObject_AllocateStorage`) | 216 | one |
+| `300d70` (`igObject_Malloc`) | 216 | one |
 | `300db0` | 220 | two |
 | `300e00` | 224 | two |
 | `300e50` | 232 | two |
@@ -44,7 +44,7 @@ selects the allocator and invokes slot 264 with the storage pointer. Their
 original API distinction is not established; the second keeps its address name.
 Their physical integer return register is not a defined result.
 
-`igObject_DuplicateString` (`300fa0`, 84 bytes) measures the source via `12a78c`,
+`igObject_Strdup` (`300fa0`, 84 bytes) measures the source via `12a78c`,
 allocates length plus one through `300d70`, copies via `12a5fc`, and returns the
 allocation. The original does not add null-input or allocation-failure handling.
 Allocator selection occurs after length evaluation, so a changed object header

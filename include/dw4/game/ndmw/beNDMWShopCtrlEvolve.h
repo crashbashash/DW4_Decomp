@@ -4,9 +4,5 @@
 struct beNDMWShopCtrlEvolve;
 struct igMetaObject;
 
-extern "C" {
-extern igMetaObject *g_beNDMWShopCtrlEvolve_metaObject;
-beNDMWShopCtrlEvolve *beNDMWShopCtrlEvolve_Create(int allocator);
-}
 
 #endif

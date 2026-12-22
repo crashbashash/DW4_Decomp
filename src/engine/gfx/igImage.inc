@@ -118,11 +118,9 @@ void igImage::copySubImage(const igImage *src, int offX, int offY, int width, in
         convert((IG_GFX_TEXTURE_FORMAT)src->_pfmt, this);
     }
 }
-}
-}
 
 /* The row or column of a source `sourceSize` large that row or column `index` of a scaled image is taken from. */
-int igImage_ScaleCoordinate(int index, int sourceSize, float scale) {
+static int scaleCoordinate(int index, int sourceSize, float scale) {
     int sourceIndex;
 
     sourceIndex = (int)(0.5f + (float)index * scale);
@@ -131,9 +129,6 @@ int igImage_ScaleCoordinate(int index, int sourceSize, float scale) {
     }
     return sourceIndex;
 }
-
-namespace Gap {
-namespace Gfx {
 
 void igImage::setClut(igClut *clut)
 {
@@ -207,7 +202,7 @@ void igImage::scale(int width, int height, igImage *source)
     pixels = (unsigned char *)poolOf(this, kIGMemoryPoolHandleImage)->mallocAligned(_imageSize, 0x80);
     row = pixels;
     for (y = 0; y < height; y++) {
-        int sourceY = igImage_ScaleCoordinate(y, sourceHeight, yScale);
+        int sourceY = scaleCoordinate(y, sourceHeight, yScale);
         /* Without a conversion the rows are read and written in place, through the same two pointers. */
         if (toPlain != 0) {
             toPlain(sourceRow, sourcePixels + sourceY * sourceBytesPerRow, sourceWidth, 0);
@@ -216,7 +211,7 @@ void igImage::scale(int width, int height, igImage *source)
             sourceRow = sourcePixels + sourceY * sourceBytesPerRow;
         }
         for (x = 0; x < width; x++) {
-            int sourceX = igImage_ScaleCoordinate(x, sourceWidth, xScale);
+            int sourceX = scaleCoordinate(x, sourceWidth, xScale);
             memcpy(destRow + x * pixelSize, sourceRow + sourceX * pixelSize, pixelSize);
         }
         if (fromPlain != 0) {
@@ -1552,10 +1547,9 @@ int igImage::scaleAlpha()
     }
     return 1;
 }
-}
-}
 
-void igImage_MakeTiledCompressedFormat(const Gap::Gfx::igImage *self, ImageBlock16 *out) {
+/* Copies the 4 x 4 blocks of a compressed image into tiles of 2 x 2 blocks. */
+void igImage::makeTiledCompressedFormat(const igImage *image, void *newdata) {
     int blocksAcross;
     int blocksDown;
     ImageBlock16 *row;
@@ -1564,9 +1558,10 @@ void igImage_MakeTiledCompressedFormat(const Gap::Gfx::igImage *self, ImageBlock
     int blockY;
     long long first;
     long long second;
-    blocksAcross = self->getWidth() >> 2;
-    blocksDown = self->getHeight() >> 2;
-    row = (ImageBlock16 *)self->getData();
+    ImageBlock16 *out = (ImageBlock16 *)newdata;
+    blocksAcross = image->getWidth() >> 2;
+    blocksDown = image->getHeight() >> 2;
+    row = (ImageBlock16 *)image->getData();
     nextRow = row + blocksAcross;
     for (blockY = 0; blockY < blocksDown; blockY += 2) {
         for (blockX = 0; blockX < blocksAcross; blockX += 2) {
@@ -1585,9 +1580,6 @@ void igImage_MakeTiledCompressedFormat(const Gap::Gfx::igImage *self, ImageBlock
     }
 }
 
-namespace Gap {
-namespace Gfx {
-
 /* Copies the image's pixels into GameCube tiles: blocks of 8 x 8, 8 x 4 or 4 x 4 pixels by depth, each block's
  * pixels stored together. A 32-bit pixel's high half goes to its block, the low half to the 32 bytes after it. A
  * compressed image has a routine of its own. */
@@ -1601,7 +1593,7 @@ void igImage::makeTiledFormat(const igImage *image, void *newdata)
     unsigned int blockY;
     unsigned int blockX;
     if (image->_compressed) {
-        igImage_MakeTiledCompressedFormat(image, (ImageBlock16 *)newdata);
+        makeTiledCompressedFormat(image, newdata);
         return;
     }
     bitsPerPixel = image->getTotalBitsPerPixel();

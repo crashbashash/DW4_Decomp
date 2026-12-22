@@ -59,7 +59,7 @@ CallbackArray *igIterateGraph::arkRegisterInternal()
 
 void igIterateGraph::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_currentPath", "_currentIndices", "_actorSkinIterationState" };
     static igMetaField **enumStorage[] = { &k_currentPath, &k_currentIndices, &k_actorSkinIterationState };
     static int offsets[] = { 12, 16, 8 };

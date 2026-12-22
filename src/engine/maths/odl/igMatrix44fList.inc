@@ -54,7 +54,7 @@ void igMatrix44fList::arkRegisterInitialize()
     {
         igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_data");
         int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igMemoryRefMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField = (igMemoryRefMetaField *)metaField->cloneViaMetadata(1);
         metaField->_memType = (int)Gap::Math::igMatrix44fMetaField::getMetaField();
         metaField->_memSize = 0;
         metaField->_externalEnumStorage = (int)&k_data;

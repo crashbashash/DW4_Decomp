@@ -278,8 +278,8 @@ object per unit, `u_<owner>_data.o` (`verify.isolate_unit_data`): only those sec
 and pinned there by `tools/linkgen.py`, with every symbol they define made local, so the link reaches
 them only through the bodies' `DAT_<address>` references. When several units define one datum (a
 header's static, a merged string) and all verify it at the same address, the first unit in address
-order places it. A `.bss` section lies past the file image and is compared with the loader's zeros but
-not linked. `make check` writes every compared span to `data/check-data.tsv`, the data headline
+order places it. A `.bss` section lies past the file image: it is compared with the loader's zeros,
+and the link allocates it there. `make check` writes every compared span to `data/check-data.tsv`, the data headline
 ([progress metrics](progress-metrics.md)).
 
 ### The compiler-name map
@@ -361,20 +361,15 @@ decompiled. Moving a definition into the unit is what the data headline counts. 
   5 to 15, otherwise the type's own. A block with no gap under that rule is complete.
 - **Section kind, b52:** initialised → `.data`, `const` → `.rodata`, uninitialised or zero-initialised →
   `.bss`, two bytes or less → `.sdata`/`.sbss` (`-sdatathreshold 2`), a local aggregate's initialiser → an
-  anonymous `.data` datum. Retail's literals are all read-only, short ones included. Every unit of the game's
-  libraries (AdxMovie, Bec, Ndmw) carries `-str readonly` in its profile row for that; in a unit whose row does not, the functions
-  sit inside `#pragma push` / `#pragma readonly_strings on` / `#pragma pop` ([MWCC pragmas](mwcc-pragmas.md));
-  without it a one-byte literal goes to `.sdata`, is reached through `gp`, and changes the code. Literals
-  MWCC emits at the end of the translation unit (RTTI type names, the strings of a `__sinit` initialiser, the
-  literals of a last function that instantiates a template) take the setting in force at the end of the file, so
-  the closing `pop` leaves them in `.data`, a kind mismatch. No source spelling reaches them: only `-str readonly` in
-  the unit's row does (igViewerSceneInfoManager, New, NMWException, ExceptionHandler, and the game's units). A pragma
-  under that flag changes nothing. The setting is a per-library build
-  flag, not source text: the GameCube build of the same Alchemy source keeps its Gui, Gfx and Lua literals in
-  `.data` and the game's and runtime's in `.rodata`. A stock file has no place for the pragma either, so its
-  library's rows carry `-str readonly` (zlib, libpng). Zero data retail keeps in `.data`/`.sdata` needs no
+  anonymous `.data` datum. Retail's literals are all read-only, short ones included, which is
+  `-str readonly` in the unit's profile row; without it a one-byte literal goes to `.sdata`, is reached
+  through `gp`, and changes the code. No source file sets it with `#pragma readonly_strings`: the pragma does not
+  reach the literals MWCC emits at the end of the translation unit (RTTI type names, the strings of a `__sinit`
+  initialiser, the literals of a last function that instantiates a template), and the setting is a per-library
+  build flag, not source text: the GameCube build of the same Alchemy source keeps its Gui, Gfx and Lua literals in
+  `.data` and the game's and runtime's in `.rodata`. Zero data retail keeps in `.data`/`.sdata` needs no
   pragma: it is a constant passed to a `const T &` parameter (an enum default's
-  `igEnumMetaField_SetDefaultValue(field, 0)`, a list's `set(index, 0)`), which b52 stores as an unnamed
+  `igEnumMetaField_SetDefault(field, 0)`, a list's `set(index, 0)`), which b52 stores as an unnamed
   `.data` temporary (`.sdata` at one byte), zero included. Those temporaries are `anon` addresses
   (`include/dw4/game/ndmw/listSet.h` holds the list helpers). A zero global spelled as a global goes to `.bss`.
 - **Order and naming in the object:** file-scope data in definition order; a function's literals, local
@@ -703,7 +698,7 @@ table of that kind says which build compiled a file.
   MdlPEBase define their tables ahead of their functions, so the strings those tables name are emitted before the
   code's own literals, where retail interleaves them. Each datum is placed at its retail address and the units
   match, but the definition order is not yet retail's.
-- **Zero data retail keeps in `.data`/`.sdata` and the literals after the closing `#pragma pop`:** resolved. The
+- **Zero data retail keeps in `.data`/`.sdata` and the literals MWCC emits at the end of a file:** resolved. The
   zero data is a `const T &` temporary (see "Section kind"), and the end-of-file literals take `-str readonly` in
   the unit's `units.tsv` row. The one block left is p2multipass's unreferenced zero words at `0x4913b0` and
   `0x4913d0`: no instruction reads them, `0x4913b0` is the lead of a 24-byte aggregate

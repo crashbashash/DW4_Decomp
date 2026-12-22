@@ -124,7 +124,7 @@ void igObjectRefMetaField::resetByValue(igObject *src)
 
     child = *(igObject **)((char *)src + _offset);
     if (child != 0) {
-        igObject_ResetFields((igObjectDispatchView *)child);
+        ((igObject *)child)->resetFields();
     }
 }
 
@@ -198,7 +198,7 @@ void igObjectRefMetaField::copyByReset(igObject *dst, const igObject *src)
 
     child = *(igObject **)((char *)dst + _offset);
     if (child != 0) {
-        igObject_ResetFields((igObjectDispatchView *)child);
+        ((igObject *)child)->resetFields();
     }
 }
 
@@ -311,135 +311,123 @@ void igObjectRefMetaField::__bootstrapDestruct()
 {
     igRefMetaField::__bootstrapDestruct();
 }
-}
-}
 
-void igObjectStringMap_Add(igObjectStringMap *self, const char *name, void *object) {
-    igObject *entry;
-    igObject *held;
-
-    *(igObject **)&entry = (igObject *)(Gap::Core::igNamedObject::_instantiateFromPool(((Gap::Core::igObject *)self)->getMemoryPool()));
-    ((Gap::Core::igNamedObject *)entry)->setName(name);
-    ((Gap::Core::igObjectList *)self->_names)->append((Gap::Core::igObject *)entry);
-    ((Gap::Core::igObjectList *)self->_data)->append((Gap::Core::igObject *)object);
-    held = entry;
-    igObject::release(held);
+void igObjectStringMap::addObject(const char *name, igObject *object)
+{
+    igSmartPointer<igNamedObject> entry = igNamedObject::_instantiateRefFromPool(getMemoryPool());
+    entry->setName(name);
+    _names->append(entry);
+    _data->append(object);
 }
 
-int igObjectStringMap_GetObject(void *self, const char *name) {
-    int index;
-
-    index = igObjectStringMap_GetIndexByName((igObjectStringMap *)self, name);
+igObject *igObjectStringMap::findObject(const char *name) const
+{
+    int index = find(name);
     if (index == -1) {
         return 0;
     }
-    return ((int *)((igObjectList *)((igObjectStringMap *)self)->_data)->_data)[index];
+    return _data->get(index);
 }
 
-int igObjectStringMap_GetIndexByName(igObjectStringMap *map, const char *name) {
-    igObject *field = ((igObject *)((Gap::Core::igObjectList *)map->_names)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, name));
-    if (field == 0) {
+int igObjectStringMap::find(const char *name) const
+{
+    igObject *entry = _names->search((igStringMetaField *)igNamedObject::k_name, name);
+    if (entry == 0) {
         return -1;
     }
-    FieldList *fields = (FieldList *)map->_names;
-    return fields->find(field);
+    return _names->find((igNamedObject *)entry, 0);
 }
 
-int igObjectStringMap_GetCount(void *self) {
-    return ((igObjectList *)((igObjectStringMap *)self)->_names)->_count;
+int igObjectStringMap::getCount() const
+{
+    return _names->getCount();
 }
 
-int igObjectStringMap_GetObjectAt(void *self, int index) {
-    return ((int *)((igObjectList *)((igObjectStringMap *)self)->_data)->_data)[index];
+igObject *igObjectStringMap::getObject(int index)
+{
+    return _data->get(index);
 }
 
-int *igObjectStringMap_GetNameAt(void *self, int index) {
-    int *name;
-    igNamedObject *entry;
-
-    entry = (igNamedObject *)((int *)((igObjectList *)((igObjectStringMap *)self)->_names)->_data)[index];
+const char *igObjectStringMap::getObjectName(int index)
+{
+    igNamedObject *entry = _names->get(index);
     if (entry == 0) {
         return 0;
     }
-    name = (int *)entry->_name;
-    if (name != 0) {
-        return name;
-    }
-    return (int *)emptyString;
+    return entry->getName();
 }
 
-void igObjectStringMap_Clear(igObjectStringMap *o) {
-    igObjectList *l = (igObjectList *)o->_names;
-    int n = l->_count;
-    int i;
-    for (i = 0; i < n; i++) {
-        igObject *p = ((igObject **)l->_data)[i];
-        igObject::release(p);
-    }
-    { int m = l->_count; for (i = 0; i < m; i++) ((igObject **)l->_data)[i] = 0; }
-    l->_count = 0;
-    l = (igObjectList *)o->_data;
-    n = l->_count;
-    for (i = 0; i < n; i++) {
-        igObject *p = ((igObject **)l->_data)[i];
-        igObject::release(p);
-    }
-    { int m = l->_count; for (i = 0; i < m; i++) ((igObject **)l->_data)[i] = 0; }
-    l->_count = 0;
+void igObjectStringMap::removeAll()
+{
+    _names->removeAll();
+    _data->removeAll();
 }
 
-void igObjectStringMap_RemoveAt(igObjectStringMap *self, int index) {
-    /*D*/
-    igObject *o;
-    igObjectList *l2;
-    int c2;
-    igObjectList *l6;
-    int c1;
-    igObjectList *l3;
-    int idx;
-    igObject *s6b;
-    igObject *s6;
-    igObjectList *l4;
-    igObjectList *l1;
-    int s4;
-    igObjectList *l5;
-    int a4;
-    /*E*/
-    idx = igObjectStringMap_GetCount((void *)self);
-    l1 = (igObjectList *)self->_data;
-    s4 = 4 * idx;
-    s6 = ((igObject **)((char *)l1->_data + s4 - 4))[0];
-    igObject::ref(s6);
-    a4 = 4 * index;
-    o = ((igObject **)((char *)l1->_data + a4))[0];
-    REL(o)
-    if (l1->_count && index >= 0 && index < l1->_count) { ((igObject **)((char *)l1->_data + a4))[0] = s6; }
-    l2 = (igObjectList *)self->_data;
-    o = ((igObject **)(s4 + (char *)l2->_data - 4))[0];
-    REL(o)
-    if (l2->_count && idx - 1 >= 0 && idx - 1 < l2->_count) { ((igObject **)((char *)(s4 + (int)(igObject **)l2->_data) - 4))[0] = 0; }
-    l3 = (igObjectList *)self->_data;
-    c1 = l3->_count - 1;
-    o = ((igObject **)(l3->_data + c1 * 4))[0];
-    REL(o)
-    List_RemoveWordAt((igDataList *)l3, c1);
-    ((igObject **)(l3->_data + 4 * l3->_count))[0] = 0;
-    l4 = (igObjectList *)self->_names;
-    s6b = ((igObject **)(s4 + (char *)l4->_data - 4))[0];
-    igObject::ref(s6b);
-    o = ((igObject **)((char *)l4->_data + a4))[0];
-    REL(o)
-    if (l4->_count && index >= 0 && index < l4->_count) { ((igObject **)(a4 + (char *)l4->_data))[0] = s6b; }
-    l5 = (igObjectList *)self->_names;
-    o = ((igObject **)((char *)l5->_data + s4 - 4))[0];
-    REL(o)
-    if (l5->_count && idx - 1 >= 0 && idx - 1 < l5->_count) { ((igObject **)((char *)(s4 + (int)(igObject **)l5->_data) - 4))[0] = 0; }
-    l6 = (igObjectList *)self->_names;
-    c2 = l6->_count - 1;
-    o = ((igObject **)(l6->_data + 4 * c2))[0];
-    REL(o)
-    List_RemoveWordAt((igDataList *)l6, c2);
-    ((igObject **)(l6->_data + l6->_count * 4))[0] = 0;
+/* The last entry takes the place of the one removed.
+ * matching construct: each list's set, set and remove are written out over the plain records — the two byte offsets
+ * kept from the count and the index take their registers from the order of the declarations. */
+void igObjectStringMap::removeByIndex(int index)
+{
+    ::igObject *released;
+    ::igObjectList *valuesEnd;
+    int lastNameIndex;
+    ::igObjectList *namesTail;
+    int lastValueIndex;
+    ::igObjectList *valuesTail;
+    int count;
+    ::igObject *lastName;
+    ::igObject *lastValue;
+    ::igObjectList *names;
+    ::igObjectList *values;
+    int countBytes;
+    ::igObjectList *namesEnd;
+    int indexBytes;
+
+    count = getCount();
+    values = (::igObjectList *)_data.p;
+    countBytes = 4 * count;
+    lastValue = *(::igObject **)((char *)values->_data + countBytes - 4);
+    ::igObject::ref(lastValue);
+    indexBytes = 4 * index;
+    released = *(::igObject **)((char *)values->_data + indexBytes);
+    ::igObject::release(released);
+    if (values->_count && index >= 0 && index < values->_count) {
+        *(::igObject **)((char *)values->_data + indexBytes) = lastValue;
+    }
+    valuesEnd = (::igObjectList *)_data.p;
+    released = *(::igObject **)(countBytes + (char *)valuesEnd->_data - 4);
+    ::igObject::release(released);
+    if (valuesEnd->_count && count - 1 >= 0 && count - 1 < valuesEnd->_count) {
+        *(::igObject **)((char *)(countBytes + (int)valuesEnd->_data) - 4) = 0;
+    }
+    valuesTail = (::igObjectList *)_data.p;
+    lastValueIndex = valuesTail->_count - 1;
+    released = *(::igObject **)(valuesTail->_data + lastValueIndex * 4);
+    ::igObject::release(released);
+    List_RemoveWordAt((::igDataList *)valuesTail, lastValueIndex);
+    *(::igObject **)(valuesTail->_data + 4 * valuesTail->_count) = 0;
+    names = (::igObjectList *)_names.p;
+    lastName = *(::igObject **)(countBytes + (char *)names->_data - 4);
+    ::igObject::ref(lastName);
+    released = *(::igObject **)((char *)names->_data + indexBytes);
+    ::igObject::release(released);
+    if (names->_count && index >= 0 && index < names->_count) {
+        *(::igObject **)(indexBytes + (char *)names->_data) = lastName;
+    }
+    namesEnd = (::igObjectList *)_names.p;
+    released = *(::igObject **)((char *)namesEnd->_data + countBytes - 4);
+    ::igObject::release(released);
+    if (namesEnd->_count && count - 1 >= 0 && count - 1 < namesEnd->_count) {
+        *(::igObject **)((char *)(countBytes + (int)namesEnd->_data) - 4) = 0;
+    }
+    namesTail = (::igObjectList *)_names.p;
+    lastNameIndex = namesTail->_count - 1;
+    released = *(::igObject **)(namesTail->_data + 4 * lastNameIndex);
+    ::igObject::release(released);
+    List_RemoveWordAt((::igDataList *)namesTail, lastNameIndex);
+    *(::igObject **)(namesTail->_data + namesTail->_count * 4) = 0;
+}
+}
 }
 
 Gap::Core::igFile *g_reportOutputFile;

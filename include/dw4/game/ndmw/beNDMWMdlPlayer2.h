@@ -4,9 +4,5 @@
 struct beNDMWMdlPlayer2;
 struct igMetaObject;
 
-extern "C" {
-extern igMetaObject *g_beNDMWMdlPlayer2_metaObject;
-beNDMWMdlPlayer2 *beNDMWMdlPlayer2_CreateInstance(int allocator);
-}
 
 #endif

@@ -4,9 +4,6 @@
 #include "dw4/insight/igCommandLine.h"
 #include "dw4/viewer/igViewerWrapper.h"
 
-#pragma push
-#pragma readonly_strings on
-
 namespace Gap {
 namespace Viewer {
 
@@ -93,4 +90,3 @@ void igViewerWrapper::removeAllInfos()
 }
 }
 }
-#pragma pop

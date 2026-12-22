@@ -55,7 +55,7 @@ CallbackArray *igNamedObject::arkRegisterInternal()
 
 void igNamedObject::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_name" };
     static igMetaField **enumStorage[] = { &k_name };
     static int offsets[] = { 8 };

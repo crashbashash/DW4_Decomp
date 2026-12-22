@@ -6,7 +6,7 @@
  * the count word at +4 (igObject::_refCount) and destroy the object when its low 23 bits reach
  * zero. The 23-bit test is written as the retail shift pair (`<< 0x29 >> 0x29` on the 64-bit
  * value). `obj` is an lvalue of a pointer type whose target has an `_refCount` member (the
- * reflected igObject, or a local view such as igObjectSlotView), and is evaluated more than once
+ * reflected igObject, or a view of it), and is evaluated more than once
  * -- deliberately: a release of a stack slot whose address escaped to a factory call must re-read
  * the slot after the decrement, exactly as retail does. Release through a local copy (`igObject
  * *held = p; IG_OBJECT_RELEASE(held);`) where the source holds the pointer in a smart-pointer

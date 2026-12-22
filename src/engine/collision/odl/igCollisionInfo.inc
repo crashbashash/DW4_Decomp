@@ -50,7 +50,7 @@ CallbackArray *igCollisionInfo::arkRegisterInternal()
 
 void igCollisionInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_grid" };
     static igMetaField **enumStorage[] = { &k_grid };
     static int offsets[] = { 20 };

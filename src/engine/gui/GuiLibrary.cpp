@@ -2,8 +2,6 @@
 
 unsigned char g_GuiLibrary_registered;
 
-#pragma push
-#pragma readonly_strings on
 #include "src/engine/gui/odl/GuiLibrary.inc"
 #include "src/engine/gui/odl/igNonRefCountedViewList.inc"
 #include "src/engine/gui/odl/igViewList.inc"
@@ -73,7 +71,6 @@ unsigned char g_GuiLibrary_registered;
 #include "src/engine/gui/igTextElement.inc"
 #include "src/engine/gui/igView.inc"
 #include "src/engine/gui/HeaderInlines.inc"
-#pragma pop
 
 /* Constructed by __sinit_GuiLibrary.cpp. */
 igSmartPointer<igGraphPath> g_guiGraphPath(0, kRetainReference);

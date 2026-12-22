@@ -108,3 +108,4 @@ docs/engine/sony-libmpeg-files.md
 docs/engine/sony-small-libraries.md
 docs/engine/viewer-gui-factory.md
 docs/engine/sony-libpad.md
+docs/engine/vu1-programs.md

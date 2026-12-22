@@ -1252,7 +1252,7 @@ C cannot allocate (2026-11-19): `igMatrix44f_Copy` (0x1908f0, Maths whole file, 
   `igMatrix44f_PreMultiply`, 0x192360, 0x192430, 0x192ab0), the SceneGraph functions at 0x1be190 and 0x1c47f0, the `p2`
   software blends and `igPsx2VisualContext_SoftwareBlendVertex`, `p2UploadBlendMatrices`, `p2UpdateLights`, the `p2`
   packet builders (`p2BuildDisplayPacket`, `p2InitDmaChannels`, `p2SendGifTags`, `p2SendVuBufferLayout`,
-  `p2UploadDirtyGsRegisters`, `p2UploadGsRegisters`), `beNDMWShopJunk_Update` and two hand-written routines
+  `p2UploadDirtyGsRegisters`, `p2UploadGsRegisters`), `beNDMWShopJunk::update` and two hand-written routines
   (`__PopStackFrame`, `_kExitTLBHandler`).
 * One `asm` use each, one row each.
 

@@ -1,5 +1,6 @@
 #include "dw4/support/reflected.h"
 #include "dw4/game/beBaseInfoDataList.h"
+#include "dw4/game/beInfoData.h"
 #include "dw4/game/beDBManager.h"
 #include "dw4/game/beLua.h"
 #include "dw4/game/beMessenger.h"
@@ -22,17 +23,10 @@
 #include "dw4/game/bePadManager.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 
-extern "C" int beNDMWSaveIntf_GetInfoMeta(void);
-extern "C" int beNDMWSaveIntf_GetMeta(void);
-/* Header of every reference-counted engine object; the count is in the low 23 bits. */
-struct RefObject { int vtable; int refCount; };
-extern "C" void beNDMWSaveIntf_Prepare(beNDMWSaveIntf *self);
-extern "C" void beNDMWSaveIntf_OnAddRam(beNDMWSaveIntf *self, beBaseInfoRam *ram);
 /* The values of the save interface's Message enum (beNDMWSaveIntf_GetMessageEnum). */
 enum SaveMessage {
     MSG_GENERATE = 0,
@@ -43,63 +37,19 @@ enum SaveMessage {
     MSG_OFFCTRL = 5,
     MSG_SETSELECT_DATA = 6
 };
-/* Message record: only the enum value name at +20 is read. */
-struct MessageArg { char header[20]; int enumName; };
 struct ModelPlacement { float x, y, z; };
 extern "C" {
 ModelPlacement g_saveModelPlacement[4] = {
     {-315.0f, 240.0f, 0.0f}, {-5.0f, 240.0f, 0.0f}, {-315.0f, 20.0f, 0.0f}, {-5.0f, 20.0f, 0.0f}
 };
 }
-/* Owning stack reference to a newly created child object; one instantiation per child class (0 the
- * data list, 1 the control data, 2 text order, 3 model control, 4 message window, 5 slot selector,
- * 6 state control, 7 state data, 8 data selector), so each gets its own out-of-line destructor. */
-template <int kind> struct ChildRef {
-    RefObject *object;
-    ChildRef(RefObject *created) : object(created) {}
-    ~ChildRef() { RefObject *q = object; if (q != 0) { q->refCount = q->refCount - 1; if ((q->refCount & 0x7fffff) == 0) igObject_Destroy((igObject *)q); } }
-};
-/* Creates the info record's child list on first use; every expansion keeps its own stack reference. */
-struct DataListGuard {
-    static inline void Ensure(beBaseInfoRam *ram) {
-    if (ram->_dataList == 0) {
-        int own = (int)((Gap::Core::igObject *)ram)->getMemoryPool(); int allocator; if (g_useOwnerAllocator != 0) { allocator = own; } else { allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1); }
-        ChildRef<0> list((RefObject *)beBaseInfoDataList_Create(allocator)); RefObject *created; RefObject *old;
-        created = list.object; if (created != 0) created->refCount = created->refCount + 1;
-        old = (RefObject *)ram->_dataList;
-        if (old != 0) { old->refCount = old->refCount - 1; if (((unsigned long long)((long long)old->refCount << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)old); }
-        ram->_dataList = (int)created;
-    }
-    }
-};
 struct AllocatorValue { int allocator; AllocatorValue(const AllocatorValue &o) : allocator(o.allocator) {} };
-/* kept local: igDataList_GetCount has no include/dw4 home (only BaseLibrary.h declares it). */
-struct ReleasedObject {
-    int vtable;
-    int refCount;
-    static void Release(ReleasedObject *object) {
-        if (object) {
-            --object->refCount;
-            if (((unsigned long long)(long long)object->refCount & 0x7fffffULL) == 0)
-                igObject_Destroy((igObject *)object);
-        }
-    }
-};
-template <int kind> class CreatedRef {
-public:
-    void *value;
-    CreatedRef(void *created) : value(created) {}
-    ~CreatedRef() { ReleasedObject::Release((ReleasedObject *)value); }
-};
 struct AccessList {
     int vtable;
     int refCount;
     int count;
     int capacity;
     int getCount() const { return count; }
-};
-struct AllocatorChoice {
-    static int Select(const igMemoryPoolHandle *selector, int own) { if (g_useOwnerAllocator) return own; else return (int)Memory_GetAllocatorBySelector(*selector); }
 };
 struct ModelPos {
     float x, y, z, w;
@@ -158,10 +108,8 @@ static inline void SetStageStep(beNDMWLoadSavePlWork *w, int step) { w->_sysStat
 static inline void NextStageSubstep(beNDMWLoadSavePlWork *w) { w->_sysStat2 = w->_sysStat2 + 1; w->_sysStat3 = 0; }
 static inline void SetStageSubstep(beNDMWLoadSavePlWork *w, int substep) { w->_sysStat2 = substep; w->_sysStat3 = 0; }
 static inline void NextStageTick(beNDMWLoadSavePlWork *w) { w->_sysStat3 = w->_sysStat3 + 1; }
-static inline int TextId(const beBaseInfoRam *host, int token) { return (host->_ramNo << 0x10) | token; }
+static inline int TextId(const Gap::Bec::beBaseInfoRam *host, int token) { return (host->_ramNo << 0x10) | token; }
 static inline int PlayerTextId(int player, int token) { return (player << 0x10) | token; }
-#pragma push
-#pragma readonly_strings on
 
 static inline int AllEntriesReady(void *works) {
     int entryCount = 0;
@@ -185,37 +133,24 @@ static inline void EndInterface(beNDMWLoadCtrl2CommonIntf *common) {
         beNDMWLoadSavePlWork__SetIsCtrl((beNDMWLoadSavePlWork *)beNDMWLoadIntf2_beNDMWLoadSavePlWorkList_Get((igDataList *)works, index), 0);
     }
 }
-extern "C" void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram);
-extern "C" int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageArg *message);
 
-void beNDMWSaveIntf_Prepare(beNDMWSaveIntf *self) {
-    RefObject *found;
-    RefObject *old;
+namespace Gap {
+namespace Bec {
 
-    if (self->_padManager == 0) {
-        found = (RefObject *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::bePadManager::getClassMeta());
-        if (found != 0) {
-            found->refCount = found->refCount + 1;
-        }
-        old = (RefObject *)self->_padManager;
-        if (old != 0) {
-            old->refCount = old->refCount - 1;
-            if (((unsigned long long) ((long long) old->refCount << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((igObject *)old);
-            }
-        }
-        self->_padManager = (int)found;
+void beNDMWSaveIntf::prepare() {
+    if (_padManager == 0) {
+        _padManager = (bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta());
     }
 }
 
-void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
-    beNDMWSaveIntfCtrlData *ctrl;
-    beNDMWLoadIntf2ComMdlCtrl *comMdl;
-    beNDMWLoadIntf2MesWin *mesWin;
-    beNDMWLoadIntf2SelSlot *selSlot;
-    beNDMWLoadCtrl2CommonIntf *common;
-    beNDMWLoadIntf2DegiStateCtrl *degiStates;
-    beNDMWLoadIntf2DataSelIntf *dataSel;
+void beNDMWSaveIntf::updateRam(beBaseInfoRam *ram) {
+    ::beNDMWSaveIntfCtrlData *ctrl;
+    ::beNDMWLoadIntf2ComMdlCtrl *comMdl;
+    ::beNDMWLoadIntf2MesWin *mesWin;
+    ::beNDMWLoadIntf2SelSlot *selSlot;
+    ::beNDMWLoadCtrl2CommonIntf *common;
+    ::beNDMWLoadIntf2DegiStateCtrl *degiStates;
+    ::beNDMWLoadIntf2DataSelIntf *dataSel;
     int padTrigger;
     unsigned char countdownDone;
     int accessCount;
@@ -228,82 +163,81 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
     int index;
     int ramNo;
     int degiNo;
-    beNDMWLoadSavePlWork *work;
+    ::beNDMWLoadSavePlWork *work;
     int result;
     void *playerData;
     AccessList *accessList;
     int degiIndex;
-    int allocator;
     int textId;
     int noticeText;
     int questionText;
     int slot;
     void *statusWin;
-    beNDMWMcUtilCtrl *mcUtil;
-    beNDMWLoadSavePlWork *errorWork;
+    ::beNDMWMcUtilCtrl *mcUtil;
+    ::beNDMWLoadSavePlWork *errorWork;
     int cardResult;
-    beNDMWLoadSavePlWork *selectWork;
-    beNDMWLoadSavePlWork *cardWork;
-    beNDMWLoadSavePlWork *waitWork;
+    ::beNDMWLoadSavePlWork *selectWork;
+    ::beNDMWLoadSavePlWork *cardWork;
+    ::beNDMWLoadSavePlWork *waitWork;
     void *slotPlayer;
 
     int tref;
     if (ram->_dataList != 0) {
-        tref = beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get(&ram->_dataList);
+        tref = beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get((int *)&ram->_dataList);
         if (tref == 0) {
             FreshDataList::Assign(&ram->_dataList, (int)((Gap::Core::igObject *)ram)->getMemoryPool());
         }
-        ctrl = (beNDMWSaveIntfCtrlData *)(beNDMWLoadIntf2_beBaseInfoDataList_FindProperty(beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref(&ram->_dataList), (int)Gap::Core::igNamedObject::k_name, "CTRL"));
-        tref = beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get(&ram->_dataList);
+        ctrl = (::beNDMWSaveIntfCtrlData *)(beNDMWLoadIntf2_beBaseInfoDataList_FindProperty(beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref((int *)&ram->_dataList), (int)Gap::Core::igNamedObject::k_name, "CTRL"));
+        tref = beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get((int *)&ram->_dataList);
         if (tref == 0) {
             FreshDataList::Assign(&ram->_dataList, (int)((Gap::Core::igObject *)ram)->getMemoryPool());
         }
-        comMdl = (beNDMWLoadIntf2ComMdlCtrl *)(beNDMWLoadIntf2_beBaseInfoDataList_FindProperty(beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref(&ram->_dataList), (int)Gap::Core::igNamedObject::k_name, "COMMDLCTRL"));
-        tref = beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get(&ram->_dataList);
+        comMdl = (::beNDMWLoadIntf2ComMdlCtrl *)(beNDMWLoadIntf2_beBaseInfoDataList_FindProperty(beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref((int *)&ram->_dataList), (int)Gap::Core::igNamedObject::k_name, "COMMDLCTRL"));
+        tref = beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get((int *)&ram->_dataList);
         if (tref == 0) {
             FreshDataList::Assign(&ram->_dataList, (int)((Gap::Core::igObject *)ram)->getMemoryPool());
         }
-        mesWin = (beNDMWLoadIntf2MesWin *)(beNDMWLoadIntf2_beBaseInfoDataList_FindProperty(beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref(&ram->_dataList), (int)Gap::Core::igNamedObject::k_name, "MESWIN"));
-        tref = beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get(&ram->_dataList);
+        mesWin = (::beNDMWLoadIntf2MesWin *)(beNDMWLoadIntf2_beBaseInfoDataList_FindProperty(beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref((int *)&ram->_dataList), (int)Gap::Core::igNamedObject::k_name, "MESWIN"));
+        tref = beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get((int *)&ram->_dataList);
         if (tref == 0) {
             FreshDataList::Assign(&ram->_dataList, (int)((Gap::Core::igObject *)ram)->getMemoryPool());
         }
-        selSlot = (beNDMWLoadIntf2SelSlot *)(beNDMWLoadIntf2_beBaseInfoDataList_FindProperty(beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref(&ram->_dataList), (int)Gap::Core::igNamedObject::k_name, "SELSLOT"));
-        tref = beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get(&ram->_dataList);
+        selSlot = (::beNDMWLoadIntf2SelSlot *)(beNDMWLoadIntf2_beBaseInfoDataList_FindProperty(beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref((int *)&ram->_dataList), (int)Gap::Core::igNamedObject::k_name, "SELSLOT"));
+        tref = beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get((int *)&ram->_dataList);
         if (tref == 0) {
             FreshDataList::Assign(&ram->_dataList, (int)((Gap::Core::igObject *)ram)->getMemoryPool());
         }
-        common = (beNDMWLoadCtrl2CommonIntf *)(beNDMWLoadIntf2_beBaseInfoDataList_FindProperty(beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref(&ram->_dataList), (int)Gap::Core::igNamedObject::k_name, "COMMONINTF"));
-        tref = beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get(&ram->_dataList);
+        common = (::beNDMWLoadCtrl2CommonIntf *)(beNDMWLoadIntf2_beBaseInfoDataList_FindProperty(beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref((int *)&ram->_dataList), (int)Gap::Core::igNamedObject::k_name, "COMMONINTF"));
+        tref = beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get((int *)&ram->_dataList);
         if (tref == 0) {
             FreshDataList::Assign(&ram->_dataList, (int)((Gap::Core::igObject *)ram)->getMemoryPool());
         }
-        degiStates = (beNDMWLoadIntf2DegiStateCtrl *)(beNDMWLoadIntf2_beBaseInfoDataList_FindProperty(beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref(&ram->_dataList), (int)Gap::Core::igNamedObject::k_name, "DEGISTATECTRL"));
-        tref = beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get(&ram->_dataList);
+        degiStates = (::beNDMWLoadIntf2DegiStateCtrl *)(beNDMWLoadIntf2_beBaseInfoDataList_FindProperty(beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref((int *)&ram->_dataList), (int)Gap::Core::igNamedObject::k_name, "DEGISTATECTRL"));
+        tref = beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get((int *)&ram->_dataList);
         if (tref == 0) {
             FreshDataList::Assign(&ram->_dataList, (int)((Gap::Core::igObject *)ram)->getMemoryPool());
         }
-        dataSel = (beNDMWLoadIntf2DataSelIntf *)(beNDMWLoadIntf2_beBaseInfoDataList_FindProperty(beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref(&ram->_dataList), (int)Gap::Core::igNamedObject::k_name, "DATASELINTF"));
+        dataSel = (::beNDMWLoadIntf2DataSelIntf *)(beNDMWLoadIntf2_beBaseInfoDataList_FindProperty(beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref((int *)&ram->_dataList), (int)Gap::Core::igNamedObject::k_name, "DATASELINTF"));
         beNDMWLoadIntf2ComMdlCtrl__Poll(comMdl);
         beNDMWLoadIntf2MesWin__Update(mesWin);
         padTrigger = 0;
-        if (((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo)))->_isCtrl == 1) {
-            padTrigger = ((bePadData *)(bePadManager_GetPadForPlayer((bePadManager *)self->_padManager, ram->_ramNo)))->_trigger;
+        if (((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo)))->_isCtrl == 1) {
+            padTrigger = ((::bePadData *)(_padManager->getPadForPlayer(ram->_ramNo)))->_trigger;
         }
-        switch (((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo)))->_sysStat0) {
+        switch (((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo)))->_sysStat0) {
         case STAGE_WAIT_UTIL:
             countdownDone = 0;
-            switch ((((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo)))->_sysStat1)) {
+            switch ((((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo)))->_sysStat1)) {
             case 0:
                 beNDMWLoadIntf2MesWin__RequestSystemMessage(mesWin, TextId(ram, 0x51C));
-                SetStageStep(((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_beNDMWLoadSavePlWorkList_Get((igDataList *)common->_flagWork, ram->_ramNo))), 1);
+                SetStageStep(((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_beNDMWLoadSavePlWorkList_Get((::igDataList *)common->_flagWork, ram->_ramNo))), 1);
                 break;
             case 1:
-                waitWork = (beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo));
+                waitWork = (::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo));
                 remaining = waitWork->_sysCount0 - 1;
                 waitWork->_sysCount0 = remaining;
                 if (remaining <= 0) {
-                    { beNDMWLoadSavePlWork *work = (beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo); work->_sysCount0 = 0; }
+                    { ::beNDMWLoadSavePlWork *work = (::beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo); work->_sysCount0 = 0; }
                     countdownDone = 1;
                 }
                 break;
@@ -326,34 +260,34 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                         }
                         break;
                     case 2:
-                        beMessenger_SelectGroup((beMessenger *)self->_messenger, "GAMERAM");
-                        beMessenger_AppendInt((beMessenger *)self->_messenger, ram->_ramNo);
-                        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GETPLAYER");
-                        playerData = beMessenger_GetObject((beMessenger *)self->_messenger, 0);
-                        if (*(unsigned char *)((char *)(igProperty_GetRecordByte((igObject *)playerData, "ISUSE")) + 12) == 1) {
-                            beMessenger_SelectGroup((beMessenger *)self->_messenger, "GAMERAM");
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, ram->_ramNo);
-                            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "CURRENT2BASE");
-                            beNDMWDegiData__LoadFromProperties((beNDMWDegiData *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_gameUseData, ram->_ramNo), (int)playerData);
+                        _messenger->selectGroup("GAMERAM");
+                        _messenger->appendInt(ram->_ramNo);
+                        _messenger->dispatchSelected("GETPLAYER");
+                        playerData = _messenger->getObject(0);
+                        if (*(unsigned char *)((char *)(igProperty_GetRecordByte((::igObject *)playerData, "ISUSE")) + 12) == 1) {
+                            _messenger->selectGroup("GAMERAM");
+                            _messenger->appendInt(ram->_ramNo);
+                            _messenger->dispatchSelected("CURRENT2BASE");
+                            beNDMWDegiData__LoadFromProperties((::beNDMWDegiData *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_gameUseData, ram->_ramNo), (int)playerData);
                             EnterState(ctrl, SAVE_OPEN_WINDOW);
-                            { beNDMWLoadSavePlWork *work = (beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo); work->_isRdy = 0; }
-                            { beNDMWLoadSavePlWork *work = (beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo); work->_isEntry = 1; }
+                            { ::beNDMWLoadSavePlWork *work = (::beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo); work->_isRdy = 0; }
+                            { ::beNDMWLoadSavePlWork *work = (::beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo); work->_isEntry = 1; }
                             return;
                         }
                         if (ram->_ramNo == 0) {
-                            beMessenger_SelectGroup((beMessenger *)self->_messenger, "GAMERAM");
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, ram->_ramNo);
-                            beMessenger_AppendString((beMessenger *)self->_messenger, g_playerModelRow[0].model);
-                            beMessenger_AppendString((beMessenger *)self->_messenger, "\202\305\202\316\202\301\202\255\202\361");
-                            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GAMESTART");
-                            beMessenger_SelectGroup((beMessenger *)self->_messenger, "GAMERAM");
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, ram->_ramNo);
-                            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GETPLAYER");
-                            playerData = beMessenger_GetObject((beMessenger *)self->_messenger, 0);
-                            beNDMWDegiData__LoadFromProperties((beNDMWDegiData *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_gameUseData, ram->_ramNo), (int)playerData);
+                            _messenger->selectGroup("GAMERAM");
+                            _messenger->appendInt(ram->_ramNo);
+                            _messenger->appendString(g_playerModelRow[0].model);
+                            _messenger->appendString("\202\305\202\316\202\301\202\255\202\361");
+                            _messenger->dispatchSelected("GAMESTART");
+                            _messenger->selectGroup("GAMERAM");
+                            _messenger->appendInt(ram->_ramNo);
+                            _messenger->dispatchSelected("GETPLAYER");
+                            playerData = _messenger->getObject(0);
+                            beNDMWDegiData__LoadFromProperties((::beNDMWDegiData *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_gameUseData, ram->_ramNo), (int)playerData);
                             return;
                         }
-                        { beNDMWLoadSavePlWork *work = (beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo); work->_isEntry = 0; }
+                        { ::beNDMWLoadSavePlWork *work = (::beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo); work->_isEntry = 0; }
                         EnterState(ctrl, SAVE_DONE);
                         return;
                         break;
@@ -399,17 +333,17 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                         switch (ctrl->_st2) {
                         case 0:
                             degiNo = ram->_ramNo;
-                            statusWin = (void *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)degiStates->_statDataList, 0);
-                            beNDMWLoadIntf2DegiState__RequestOpen((beNDMWLoadIntf2DegiState *)statusWin, 1, degiNo);
+                            statusWin = (void *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)degiStates->_statDataList, 0);
+                            beNDMWLoadIntf2DegiState__RequestOpen((::beNDMWLoadIntf2DegiState *)statusWin, 1, degiNo);
                             NextSubstep(ctrl);
                             return;
                         case 1:
-                            if (beNDMWLoadIntf2DegiState__Update((beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)degiStates->_statDataList, 0)) == 1) {
+                            if (beNDMWLoadIntf2DegiState__Update((::beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)degiStates->_statDataList, 0)) == 1) {
                                 if (ram->_ramNo == 0) {
                                     player = 1;
                                     otherEntry = 0;
                                     do {
-                                        if (((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, player)))->_isEntry == 1) {
+                                        if (((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, player)))->_isEntry == 1) {
                                             otherEntry = 1;
                         break;
                                         }
@@ -465,7 +399,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                     case 1:
                         switch (ctrl->_st2) {
                         case 0:
-                            if (beNDMWLoadIntf2SelSlot__UpdateSelection(selSlot, ((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo)))->_isCtrl, 1) == 1) {
+                            if (beNDMWLoadIntf2SelSlot__UpdateSelection(selSlot, ((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo)))->_isCtrl, 1) == 1) {
                                 if (selSlot->_isReOpenReq == 1) {
                                     NextStep(ctrl);
                                     return;
@@ -498,7 +432,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                                 NextTick(ctrl);
                                 return;
                             case 1:
-                                switch (((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo)))->_utilReturn) {
+                                switch (((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo)))->_utilReturn) {
                                 case 0:
                                     NextStep(ctrl);
                                     return;
@@ -592,7 +526,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                 case SAVE_SELECT_DATA:
                     switch (ctrl->_st1) {
                     case 0x0:
-                        if (((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo)))->_isCutConnect == 1) {
+                        if (((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo)))->_isCutConnect == 1) {
                             SetStep(ctrl, 0x64);
                             return;
                         }
@@ -630,7 +564,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                             NextSubstep(ctrl);
                             return;
                         case 0x1:
-                            switch (((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo)))->_utilReturn) {
+                            switch (((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo)))->_utilReturn) {
                             case 0:
                                 ctrl->_isOneSave = 1;
                                 NextStep(ctrl);
@@ -660,7 +594,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                         }
                         break;
                     case 0x2:
-                        if (((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo)))->_isCutConnect == 1) {
+                        if (((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo)))->_isCutConnect == 1) {
                             SetStep(ctrl, 0x64);
                             return;
                         }
@@ -719,7 +653,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                                         player = 1;
                                         otherEntry = 0;
                                         do {
-                                            if (((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, player)))->_isEntry == 1) {
+                                            if (((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, player)))->_isEntry == 1) {
                                                 otherEntry = 1;
                                                 break;
                                             }
@@ -825,16 +759,16 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                         case 4:
                             switch (ctrl->_st3) {
                             case 0:
-                                beNDMWLoadIntf2DegiState__RequestClose((beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)degiStates->_statDataList, 0), 1);
+                                beNDMWLoadIntf2DegiState__RequestClose((::beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)degiStates->_statDataList, 0), 1);
                                 beNDMWLoadIntf2ComMdlCtrl__Close(comMdl, ram->_ramNo, "j_chrselmesswin", "SQ_CLOSE", 1);
                                 beNDMWLoadIntf2MesWin__RequestClose(mesWin);
                                 NextTick(ctrl);
                                 return;
                             case 1:
-                                if ((beNDMWLoadIntf2DegiState__Update((beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)degiStates->_statDataList, 0)) == 1) && (beNDMWLoadIntf2ComMdlCtrl__IsCloseQueueEmpty(comMdl) == 1)) {
+                                if ((beNDMWLoadIntf2DegiState__Update((::beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)degiStates->_statDataList, 0)) == 1) && (beNDMWLoadIntf2ComMdlCtrl__IsCloseQueueEmpty(comMdl) == 1)) {
                                     EnterState(ctrl, SAVE_DONE);
-                                    { beNDMWLoadSavePlWork *work = (beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo); work->_isEntry = 0; }
-                                    { beNDMWLoadSavePlWork *work = (beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo); work->_isRdy = 0; }
+                                    { ::beNDMWLoadSavePlWork *work = (::beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo); work->_isEntry = 0; }
+                                    { ::beNDMWLoadSavePlWork *work = (::beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo); work->_isRdy = 0; }
                                     return;
                                 }
                                 break;
@@ -843,11 +777,11 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                         case 5:
                             switch (ctrl->_st3) {
                             case 0:
-                                beNDMWLoadIntf2DegiState__RequestClose((beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)degiStates->_statDataList, 0), 0);
+                                beNDMWLoadIntf2DegiState__RequestClose((::beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)degiStates->_statDataList, 0), 0);
                                 NextTick(ctrl);
                                 return;
                             case 1:
-                                if (beNDMWLoadIntf2DegiState__Update((beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)degiStates->_statDataList, 0)) == 1) {
+                                if (beNDMWLoadIntf2DegiState__Update((::beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)degiStates->_statDataList, 0)) == 1) {
                                     EnterState(ctrl, SAVE_ASK);
                                     return;
                                 }
@@ -861,7 +795,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                 case SAVE_WAIT_PLAYERS:
                     switch (ctrl->_st1) {
                     case 0:
-                        { beNDMWLoadSavePlWork *work = (beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo); work->_isRdy = 1; }
+                        { ::beNDMWLoadSavePlWork *work = (::beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo); work->_isRdy = 1; }
                         ramNo = ram->_ramNo;
                         if (ramNo == 0) {
                             if (AllEntriesReady((void *)common->_flagWork) == 1) {
@@ -885,7 +819,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                                     return;
                                 }
                                 if (padTrigger & PAD_CIRCLE) {
-                                    { beNDMWLoadSavePlWork *work = (beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo); work->_isRdy = 0; }
+                                    { ::beNDMWLoadSavePlWork *work = (::beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo); work->_isRdy = 0; }
                                     NextStep(ctrl);
                                     return;
                                 }
@@ -896,7 +830,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                                     return;
                                 }
                                 if (padTrigger & PAD_CIRCLE) {
-                                    { beNDMWLoadSavePlWork *work = (beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo); work->_isRdy = 0; }
+                                    { ::beNDMWLoadSavePlWork *work = (::beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo); work->_isRdy = 0; }
                                     NextStep(ctrl);
                                     return;
                                 }
@@ -909,7 +843,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                                 return;
                             }
                             if (padTrigger & PAD_CIRCLE) {
-                                { beNDMWLoadSavePlWork *work = (beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo); work->_isRdy = 0; }
+                                { ::beNDMWLoadSavePlWork *work = (::beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo); work->_isRdy = 0; }
                                 NextStep(ctrl);
                                 return;
                             }
@@ -919,11 +853,11 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                     case 2:
                         switch (ctrl->_st2) {
                         case 0:
-                            beNDMWLoadIntf2DegiState__RequestClose((beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)degiStates->_statDataList, 0), 2);
+                            beNDMWLoadIntf2DegiState__RequestClose((::beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)degiStates->_statDataList, 0), 2);
                             NextSubstep(ctrl);
                             return;
                         case 1:
-                            if (beNDMWLoadIntf2DegiState__Update((beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)degiStates->_statDataList, 0)) == 1) {
+                            if (beNDMWLoadIntf2DegiState__Update((::beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)degiStates->_statDataList, 0)) == 1) {
                                 EnterState(ctrl, SAVE_ASK);
                                 return;
                             }
@@ -938,7 +872,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                             return;
                         case 1:
                             if (padTrigger & PAD_CIRCLE) {
-                                { beNDMWLoadSavePlWork *work = (beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo); work->_isRdy = 0; }
+                                { ::beNDMWLoadSavePlWork *work = (::beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo); work->_isRdy = 0; }
                                 SetStep(ctrl, 2);
                                 return;
                             }
@@ -976,33 +910,33 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
             }
             break;
         case STAGE_CLOSE:
-            switch (((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo)))->_sysStat1) {
+            switch (((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo)))->_sysStat1) {
             case 0:
                 switch (ctrl->_st0) {
                 case SAVE_DONE:
                 default:
-                    SetStageStep(((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_beNDMWLoadSavePlWorkList_Get((igDataList *)common->_flagWork, ram->_ramNo))), 1);
+                    SetStageStep(((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_beNDMWLoadSavePlWorkList_Get((::igDataList *)common->_flagWork, ram->_ramNo))), 1);
                     break;
                 case SAVE_WAIT_PLAYERS:
                     beNDMWLoadIntf2ComMdlCtrl__Close(comMdl, ram->_ramNo, "j_chrselmesswin", "SQ_CLOSE", 1);
                     beNDMWLoadIntf2MesWin__RequestClose(mesWin);
-                    beNDMWLoadIntf2DegiState__RequestConfirmClose((beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)degiStates->_statDataList, 0));
-                    SetStageStep(((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_beNDMWLoadSavePlWorkList_Get((igDataList *)common->_flagWork, ram->_ramNo))), 2);
+                    beNDMWLoadIntf2DegiState__RequestConfirmClose((::beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)degiStates->_statDataList, 0));
+                    SetStageStep(((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_beNDMWLoadSavePlWorkList_Get((::igDataList *)common->_flagWork, ram->_ramNo))), 2);
                     break;
                 }
                 beNDMWLoadIntf2ComMdlCtrl__Close(comMdl, ram->_ramNo, "j_chrselbase", "SQ_CLOSE", 1);
                 return;
             case 1:
                 if (beNDMWLoadIntf2ComMdlCtrl__IsCloseQueueEmpty(comMdl) == 1) {
-                    { beNDMWLoadSavePlWork *work = (beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo); work->_isClose = 1; }
-                    SetStageStep(((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_beNDMWLoadSavePlWorkList_Get((igDataList *)common->_flagWork, ram->_ramNo))), 3);
+                    { ::beNDMWLoadSavePlWork *work = (::beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo); work->_isClose = 1; }
+                    SetStageStep(((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_beNDMWLoadSavePlWorkList_Get((::igDataList *)common->_flagWork, ram->_ramNo))), 3);
                     return;
                 }
                 break;
             case 2:
-                if ((beNDMWLoadIntf2DegiState__Update((beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)degiStates->_statDataList, 0)) == 1) && (beNDMWLoadIntf2ComMdlCtrl__IsCloseQueueEmpty(comMdl) == 1)) {
-                    { beNDMWLoadSavePlWork *work = (beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo); work->_isClose = 1; }
-                    SetStageStep(((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_beNDMWLoadSavePlWorkList_Get((igDataList *)common->_flagWork, ram->_ramNo))), 3);
+                if ((beNDMWLoadIntf2DegiState__Update((::beNDMWLoadIntf2DegiState *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)degiStates->_statDataList, 0)) == 1) && (beNDMWLoadIntf2ComMdlCtrl__IsCloseQueueEmpty(comMdl) == 1)) {
+                    { ::beNDMWLoadSavePlWork *work = (::beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo); work->_isClose = 1; }
+                    SetStageStep(((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_beNDMWLoadSavePlWorkList_Get((::igDataList *)common->_flagWork, ram->_ramNo))), 3);
                     return;
                 }
                 break;
@@ -1011,7 +945,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
             }
             break;
         case STAGE_SAVE_DATA:
-            selectWork = (beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo));
+            selectWork = (::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo));
             switch (selectWork->_sysStat1) {
             case 0x0:
                 switch (selectWork->_sysStat2) {
@@ -1030,13 +964,13 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
             case 0x1:
                 switch (selectWork->_sysStat2) {
                 default:
-                    if (((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo)))->_isCutConnect == 1) {
+                    if (((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo)))->_isCutConnect == 1) {
                         SetStageStep(selectWork, 0x64);
                         return;
                     }
                     switch (selectWork->_sysStat3) {
                     case 0:
-                        if (((beNDMWDegiData *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)((beNDMWLoadSlotPlayer *)(selectWork->_haveSaveData))->_saveDataList, dataSel->_svDataSelPoint)))->_isUse == 0) {
+                        if (((::beNDMWDegiData *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)((::beNDMWLoadSlotPlayer *)(selectWork->_haveSaveData))->_saveDataList, dataSel->_svDataSelPoint)))->_isUse == 0) {
                             beNDMWLoadIntf2MesWin__RequestPrompt(mesWin, TextId(ram, 0x508));
                         } else {
                             beNDMWLoadIntf2MesWin__RequestPrompt(mesWin, TextId(ram, 0x505));
@@ -1050,7 +984,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                         }
                         break;
                     case 2:
-                        if (((beNDMWDegiData *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)((beNDMWLoadSlotPlayer *)(selectWork->_haveSaveData))->_saveDataList, dataSel->_svDataSelPoint)))->_isUse == 1) {
+                        if (((::beNDMWDegiData *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)((::beNDMWLoadSlotPlayer *)(selectWork->_haveSaveData))->_saveDataList, dataSel->_svDataSelPoint)))->_isUse == 1) {
                             beNDMWLoadIntf2MesWin__RequestQuestion(mesWin, TextId(ram, 0x50A), 0);
                         } else {
                             beNDMWLoadIntf2MesWin__RequestQuestion(mesWin, TextId(ram, 0x507), 0);
@@ -1129,13 +1063,13 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                 case 0:
                     switch (selectWork->_sysStat3) {
                     case 0:
-                        ((beSystem *)self->_system_)->_isResetEnable = 0;
+                        _system_->_isResetEnable = 0;
                         beNDMWLoadIntf2SelSlot__Reset(selSlot);
                         EnterSlotState(selSlot, 0);
                         NextStageTick(selectWork);
                         return;
                     case 1:
-                        if (((beNDMWMcSlot *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)((beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_slot, selSlot->_mcSelPoint)))->_isConnect != 1) {
+                        if (((::beNDMWMcSlot *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)((::beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_slot, selSlot->_mcSelPoint)))->_isConnect != 1) {
                             NextStageTick(selectWork);
                             return;
                         }
@@ -1146,8 +1080,8 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                         break;
                     case 2:
                         if (beNDMWLoadIntf2SelSlot__Open(selSlot, -1) == 1) {
-                            ((beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_result = 0xC;
-                            ((beSystem *)self->_system_)->_isResetEnable = 1;
+                            ((::beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_result = 0xC;
+                            _system_->_isResetEnable = 1;
                             EnterStage(selectWork, STAGE_UTIL_ERROR);
                             return;
                         }
@@ -1162,13 +1096,13 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                         NextStageSubstep(selectWork);
                         return;
                     case 2:
-                        switch (((beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_result) {
+                        switch (((::beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_result) {
                         case 0xC:
-                        ((beSystem *)self->_system_)->_isResetEnable = 1;
+                        _system_->_isResetEnable = 1;
                         EnterStage(selectWork, STAGE_UTIL_ERROR);
                         return;
                         default:
-                            ((beSystem *)self->_system_)->_isResetEnable = 1;
+                            _system_->_isResetEnable = 1;
                             EnterStage(selectWork, STAGE_UTIL_ERROR);
                             return;
                         }
@@ -1182,13 +1116,13 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                         NextStageStep(selectWork);
                         return;
                     case 2:
-                        switch (((beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_result) {
+                        switch (((::beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_result) {
                         case 0xC:
-                        ((beSystem *)self->_system_)->_isResetEnable = 1;
+                        _system_->_isResetEnable = 1;
                         EnterStage(selectWork, STAGE_UTIL_ERROR);
                         return;
                         default:
-                            ((beSystem *)self->_system_)->_isResetEnable = 1;
+                            _system_->_isResetEnable = 1;
                             EnterStage(selectWork, STAGE_UTIL_ERROR);
                             return;
                         }
@@ -1197,12 +1131,12 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                 }
                 break;
             case 0x3:
-                if ((selectWork->_sysStat3 == 0) && (((beNDMWMcSlot *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)((beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_slot, selSlot->_mcSelPoint)))->_isConnect != 1)) {
+                if ((selectWork->_sysStat3 == 0) && (((::beNDMWMcSlot *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)((::beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_slot, selSlot->_mcSelPoint)))->_isConnect != 1)) {
                     selectWork->_sysStat3 = 1;
                 }
                 switch (selectWork->_sysStat2) {
                 case 0:
-                    ((beSystem *)self->_system_)->_isResetEnable = 1;
+                    _system_->_isResetEnable = 1;
                     EnterSlotState(selSlot, 2);
                     NextStageSubstep(selectWork);
                     return;
@@ -1272,7 +1206,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
             }
             break;
         case STAGE_CARD_ACCESS:
-            cardWork = (beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo));
+            cardWork = (::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo));
             switch (cardWork->_sysStat1) {
             case 0:
                 switch (beNDMWLoadCtrl2CommonIntf__StepCheckMemoryCard(common, ram->_ramNo, mesWin, selSlot->_mcSelPoint, 3)) {
@@ -1282,7 +1216,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                     SetStageStep(cardWork, 5);
                     return;
                 case 2:
-                    switch (((beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_result) {
+                    switch (((::beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_result) {
                     case 2:
                         SetStageStep(cardWork, 5);
                         return;
@@ -1304,7 +1238,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                 }
                 break;
             case 1:
-                if (((beNDMWMcSlot *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)((beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_slot, selSlot->_mcSelPoint)))->_isConnect != 1) {
+                if (((::beNDMWMcSlot *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)((::beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_slot, selSlot->_mcSelPoint)))->_isConnect != 1) {
                     beNDMWLoadIntf2MesWin__Cancel(mesWin);
                     EnterStage(cardWork, STAGE_UTIL_DONE);
                     cardWork->_utilReturn = 2;
@@ -1341,7 +1275,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
             case 2:
                 switch (cardWork->_sysStat2) {
                 case 0:
-                    ((beSystem *)self->_system_)->_isResetEnable = 0;
+                    _system_->_isResetEnable = 0;
                     NextStageSubstep(cardWork);
                     return;
                 case 1:
@@ -1353,7 +1287,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                         SetStageStep(cardWork, 5);
                         break;
                     case 2:
-                        switch ((((beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_result) - 3) {
+                        switch ((((::beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_result) - 3) {
                         case 4:
                             SetStageStep(cardWork, 3);
                             break;
@@ -1377,14 +1311,14 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                         break;
                     }
                     if (result != 0) {
-                        ((beSystem *)self->_system_)->_isResetEnable = 1;
+                        _system_->_isResetEnable = 1;
                         return;
                     }
                     break;
                 }
                 break;
             case 3:
-                if (((beNDMWMcSlot *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)((beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_slot, selSlot->_mcSelPoint)))->_isConnect != 1) {
+                if (((::beNDMWMcSlot *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)((::beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_slot, selSlot->_mcSelPoint)))->_isConnect != 1) {
                     beNDMWLoadIntf2MesWin__Cancel(mesWin);
                     EnterStage(cardWork, STAGE_UTIL_DONE);
                     cardWork->_utilReturn = 2;
@@ -1434,7 +1368,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                         break;
                     }
                     beNDMWLoadIntf2MesWin__RequestMessage(mesWin, textId);
-                    ((beSystem *)self->_system_)->_isResetEnable = 0;
+                    _system_->_isResetEnable = 0;
                     NextStageSubstep(cardWork);
                     return;
                 case 1:
@@ -1446,7 +1380,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                         SetStageStep(cardWork, 1);
                         break;
                     case 2:
-                        switch ((((beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_result) - 3) {
+                        switch ((((::beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_result) - 3) {
                         case 9:
                             EnterStage(cardWork, STAGE_UTIL_ERROR);
                             cardWork->_utilReturn = 2;
@@ -1468,7 +1402,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                         break;
                     }
                     if (result != 0) {
-                        ((beSystem *)self->_system_)->_isResetEnable = 1;
+                        _system_->_isResetEnable = 1;
                         return;
                     }
                     break;
@@ -1476,20 +1410,20 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                 break;
             case 5:
                 slotPlayer = (void *)(0);
-                for (slot = 0; slot < ((beNDMWLoadSlotPlayerList *)(*(int *)&common->_slotSaveData))->_count; slot++) {
-                    beNDMWLoadSlotPlayer *candidate = (beNDMWLoadSlotPlayer *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)(common->_slotSaveData), slot);
+                for (slot = 0; slot < ((::beNDMWLoadSlotPlayerList *)(*(int *)&common->_slotSaveData))->_count; slot++) {
+                    ::beNDMWLoadSlotPlayer *candidate = (::beNDMWLoadSlotPlayer *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)(common->_slotSaveData), slot);
                     if (candidate->_connectNO == selSlot->_mcSelPoint) {
-                        slotPlayer = (void *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)(common->_slotSaveData), slot));
+                        slotPlayer = (void *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)(common->_slotSaveData), slot));
                         break;
                     }
                 }
                 if (slotPlayer == 0) {
-                    if (((beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_isUseUtil != 0) {
+                    if (((::beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_isUseUtil != 0) {
                         NextStageStep(cardWork);
                         return;
                     }
                 } else {
-                    accessList = (AccessList *)(((beNDMWLoadSlotPlayer *)(slotPlayer))->_accessPlList);
+                    accessList = (AccessList *)(((::beNDMWLoadSlotPlayer *)(slotPlayer))->_accessPlList);
                     accessPlayer = ram->_ramNo;
                     accessCount = accessList->count;
                     if (accessCount < accessList->capacity) {
@@ -1497,7 +1431,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                     } else {
                         ((Gap::Core::igDataList *)accessList)->resizeAndSetCount(accessCount + 1, 4);
                     }
-                    ((int *)beNDMWLoadIntf2_igIntList_GetData((igDataList *)accessList))[accessCount] = accessPlayer;
+                    ((int *)beNDMWLoadIntf2_igIntList_GetData((::igDataList *)accessList))[accessCount] = accessPlayer;
                     cardWork->_haveSaveData = (int)(slotPlayer);
                     EnterStage(cardWork, STAGE_UTIL_DONE);
                     cardWork->_utilReturn = 0;
@@ -1513,7 +1447,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                     cardWork->_utilReturn = 0;
                     return;
                 case 2:
-                    switch ((((beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_result) - 3) {
+                    switch ((((::beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_result) - 3) {
                     case 4:
                         SetStageStep(cardWork, 3);
                         return;
@@ -1540,7 +1474,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                 }
                 break;
             case 7:
-                if (((beNDMWMcSlot *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)((beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_slot, selSlot->_mcSelPoint)))->_isConnect != 1) {
+                if (((::beNDMWMcSlot *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)((::beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_slot, selSlot->_mcSelPoint)))->_isConnect != 1) {
                     beNDMWLoadIntf2MesWin__Cancel(mesWin);
                     EnterStage(cardWork, STAGE_UTIL_DONE);
                     cardWork->_utilReturn = 2;
@@ -1622,34 +1556,32 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                     break;
                 case 6:
                     {
-                    allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                    CreatedRef<1> newSlotPlayer((void *)(Gap::Bec::beNDMWLoadSlotPlayer::_instantiateFromPool((igMemoryPoolView *)allocator)));
+                    igSmartPointer<beNDMWLoadSlotPlayer> newSlotPlayer(beNDMWLoadSlotPlayer::_instantiateFromPool(userPool(this)));
                     degiIndex = 0;
                     do {
-                        allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
                         {
-                        CreatedRef<0> degiData((void *)(Gap::Bec::beNDMWDegiData::_instantiateFromPool((igMemoryPoolView *)allocator)));
-                        ((Gap::Core::igObjectList *)(((beNDMWLoadSlotPlayer *)(newSlotPlayer.value))->_saveDataList))->append((Gap::Core::igObject *)degiData.value);
+                        igSmartPointer<beNDMWDegiData> degiData(beNDMWDegiData::_instantiateFromPool(userPool(this)));
+                        newSlotPlayer->_saveDataList->append(degiData);
                         }
                         degiIndex += 1;
                     } while (degiIndex < 4);
                     degiIndex = 0;
                     do {
-                        ((beNDMWDegiData *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)((beNDMWLoadSlotPlayer *)(newSlotPlayer.value))->_saveDataList, degiIndex)))->_isUse = 0;
+                        ((::beNDMWDegiData *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)newSlotPlayer->_saveDataList.p, degiIndex)))->_isUse = 0;
                         degiIndex += 1;
                     } while (degiIndex < 4);
-                    ((beNDMWLoadSlotPlayer *)(newSlotPlayer.value))->_connectNO = (int)((int) selSlot->_mcSelPoint);
+                    newSlotPlayer->_connectNO = selSlot->_mcSelPoint;
                     newAccessPlayer = ram->_ramNo;
-                    accessList = (AccessList *)(((beNDMWLoadSlotPlayer *)(newSlotPlayer.value))->_accessPlList);
+                    accessList = (AccessList *)(newSlotPlayer->_accessPlList.p);
                     newAccessCount = accessList->count;
                     if (newAccessCount < accessList->capacity) {
                         accessList->count = (accessList->getCount() + 1);
                     } else {
                         ((Gap::Core::igDataList *)accessList)->resizeAndSetCount(newAccessCount + 1, 4);
                     }
-                    ((int *)beNDMWLoadIntf2_igIntList_GetData((igDataList *)accessList))[newAccessCount] = newAccessPlayer;
-                    ((Gap::Core::igObjectList *)common->_slotSaveData)->append((Gap::Core::igObject *)newSlotPlayer.value);
-                    cardWork->_haveSaveData = (int)(newSlotPlayer.value);
+                    ((int *)beNDMWLoadIntf2_igIntList_GetData((::igDataList *)accessList))[newAccessCount] = newAccessPlayer;
+                    ((Gap::Core::igObjectList *)common->_slotSaveData)->append((Gap::Core::igObject *)newSlotPlayer.get());
+                    cardWork->_haveSaveData = (int)(newSlotPlayer.p);
                     }
                     cardWork->_utilReturn = 0;
                     EnterStage(cardWork, STAGE_UTIL_DONE);
@@ -1659,7 +1591,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
             }
             break;
         case STAGE_UTIL_ERROR:
-            errorWork = (beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo));
+            errorWork = (::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo));
             if (common->_kindHard == 2) {
                 beNDMWLoadIntf2SelSlot__UpdateSelection(selSlot, 0, 0);
             }
@@ -1667,7 +1599,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
             case 0:
             switch (errorWork->_sysStat2) {
             case 0:
-                mcUtil = (beNDMWMcUtilCtrl *)(common->_mcUtilCtrl);
+                mcUtil = (::beNDMWMcUtilCtrl *)(common->_mcUtilCtrl);
                 if (mcUtil->_isFormatRun == 1) {
                     if (mcUtil->_result == 0xC) {
                         beNDMWLoadIntf2SelSlot__RefreshSlotMarks(selSlot, selSlot->_mcSelPoint);
@@ -1687,8 +1619,8 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                         break;
                     }
                     beNDMWLoadIntf2MesWin__RequestPrompt(mesWin, textId);
-                } else if (((beNDMWMcSlot *)(beNDMWLoadIntf2_igObjectList_Get((igDataList *)mcUtil->_slot, selSlot->_mcSelPoint)))->_isConnect == 1) {
-                    cardResult = ((beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_result;
+                } else if (((::beNDMWMcSlot *)(beNDMWLoadIntf2_igObjectList_Get((::igDataList *)mcUtil->_slot, selSlot->_mcSelPoint)))->_isConnect == 1) {
+                    cardResult = ((::beNDMWMcUtilCtrl *)(common->_mcUtilCtrl))->_result;
                     if (common->_kindHard != 2) {
                         if (cardResult == 0xC) {
                             beNDMWLoadIntf2SelSlot__RefreshSlotMarks(selSlot, selSlot->_mcSelPoint);
@@ -1869,73 +1801,67 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
         case STAGE_UTIL_DONE:
             index = 0;
             do {
-                work = (beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_beNDMWLoadSavePlWorkList_Get((igDataList *)common->_flagWork, index));
+                work = (::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_beNDMWLoadSavePlWorkList_Get((::igDataList *)common->_flagWork, index));
                 index += 1;
                 EnterStage(work, STAGE_RESUME);
             } while (index < 4);
             return;
         case STAGE_RESUME:
             beNDMWLoadIntf2MesWin__EndSystemMessage(mesWin);
-            EnterStage(((beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_beNDMWLoadSavePlWorkList_Get((igDataList *)common->_flagWork, ram->_ramNo))), 0);
-            { beNDMWLoadSavePlWork *work = (beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)common->_flagWork, ram->_ramNo); work->_isCtrl = 1; }
+            EnterStage(((::beNDMWLoadSavePlWork *)(beNDMWLoadIntf2_beNDMWLoadSavePlWorkList_Get((::igDataList *)common->_flagWork, ram->_ramNo))), 0);
+            { ::beNDMWLoadSavePlWork *work = (::beNDMWLoadSavePlWork *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)common->_flagWork, ram->_ramNo); work->_isCtrl = 1; }
             break;
         }
     }
 }
 
-int beNDMWSaveIntf_GetInfoMeta(void)
+igMetaObject *beNDMWSaveIntf::getInfoMeta()
 {
-    return (int)Gap::Bec::beNDMWSaveIntfInfo::getClassMeta();
+    return beNDMWSaveIntfInfo::getClassMeta();
 }
 
-void beNDMWSaveIntf_OnAddRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
-    beMessenger_RegisterReceiverFromInfo((beMessenger *)self->_messenger, ram, "SAVEINTF_ALL");
-    beMessenger_RegisterReceiver((beMessenger *)self->_messenger, ram, "SAVEINTF", 0, ram->_ramNo);
+void beNDMWSaveIntf::onAddRam(beBaseInfoRam *ram) {
+    _messenger->registerReceiverFromInfo(ram, "SAVEINTF_ALL");
+    _messenger->registerReceiver(ram, "SAVEINTF", 0, ram->_ramNo);
 }
 
-int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageArg *message) {
-    unsigned int command = beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beNDMWSaveIntf_GetMessageEnum(), (const char *)message->enumName);
+int beNDMWSaveIntf::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
+    unsigned int command = _messenger->resolveEnumValue((Gap::Core::igMetaEnum *)beNDMWSaveIntf_GetMessageEnum(), message->_message);
     if (command == MSG_GENERATE) {
         if (ram->_dataList == 0) {
-            int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-            ChildRef<0> list((RefObject *)beBaseInfoDataList_Create(allocator)); RefObject *created; RefObject *old;
-            created = list.object; if (created != 0) created->refCount = created->refCount + 1;
-            old = (RefObject *)ram->_dataList;
-            if (old != 0) { old->refCount = old->refCount - 1; if (((unsigned long long)((long long)old->refCount << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)old); }
-            ram->_dataList = (int)created;
-            self->_system_ = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beSystem::getClassMeta()));
+            igSmartPointer<beBaseInfoDataList> list(beBaseInfoDataList::_instantiateFromPool(userPool(this)));
+            ram->_dataList = list;
+            beSystem *system = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
+            _system_ = system;
             {
-                int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                ChildRef<1> ctrlData((RefObject *)Gap::Bec::beNDMWSaveIntfCtrlData::_instantiateFromPool((igMemoryPoolView *)allocator));
-                ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)ctrlData.object);
-                ((beNDMWSaveIntfCtrlData *)ctrlData.object)->_isRun = 1;
+                igSmartPointer<beNDMWSaveIntfCtrlData> ctrlData(beNDMWSaveIntfCtrlData::_instantiateFromPool(userPool(this)));
+                ram->_dataList->append(ctrlData);
+                ctrlData->_isRun = 1;
                 if (ram->_ramNo == 0) {
-                    ((beNDMWSaveIntfCtrlData *)ctrlData.object)->_isRdy = 0;
-                    ((beNDMWSaveIntfCtrlData *)ctrlData.object)->_isEntry = 1;
-                    ((beNDMWSaveIntfCtrlData *)ctrlData.object)->_isCtrl = 1;
+                    ctrlData->_isRdy = 0;
+                    ctrlData->_isEntry = 1;
+                    ctrlData->_isCtrl = 1;
                 } else {
-                    ((beNDMWSaveIntfCtrlData *)ctrlData.object)->_isRdy = 0;
-                    ((beNDMWSaveIntfCtrlData *)ctrlData.object)->_isEntry = 0;
-                    ((beNDMWSaveIntfCtrlData *)ctrlData.object)->_isCtrl = 1;
+                    ctrlData->_isRdy = 0;
+                    ctrlData->_isEntry = 0;
+                    ctrlData->_isCtrl = 1;
                 }
             }
-            beMessenger_SendNamed((beMessenger *)self->_messenger, "SAVECTRL", 0, 0, "GETCOMMON");
-            ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)(beMessenger_GetObject((beMessenger *)self->_messenger, 0)));
+            _messenger->sendNamed("SAVECTRL", 0, 0, "GETCOMMON");
+            ram->_dataList->append((beBaseInfoData *)_messenger->getObject(0));
             {
-                int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                ChildRef<2> textOrder((RefObject *)Gap::Bec::beNDMWLoadIntf2TextOrder::_instantiateFromPool((igMemoryPoolView *)allocator));
-                ((beNDMWLoadIntf2TextOrder *)textOrder.object)->_messenger = self->_messenger;
-                beNDMWLoadIntf2TextOrder *order = (beNDMWLoadIntf2TextOrder *)textOrder.object;
-                order->_lua = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject));
-                ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)textOrder.object);
+                igSmartPointer<beNDMWLoadIntf2TextOrder> textOrder(beNDMWLoadIntf2TextOrder::_instantiateFromPool(userPool(this)));
+                textOrder->_messenger = _messenger;
+                beNDMWLoadIntf2TextOrder *order = textOrder;
+                order->_lua = (beLua *)_insight->getManagerByType(g_beLua_metaObject);
+                ram->_dataList->append(textOrder);
             }
             {
-                int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                ChildRef<3> model((RefObject *)Gap::Bec::beNDMWLoadIntf2ComMdlCtrl::_instantiateFromPool((igMemoryPoolView *)allocator));
-                ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)model.object);
-                ((beNDMWLoadIntf2ComMdlCtrl *)model.object)->_messenger = self->_messenger;
+                igSmartPointer<beNDMWLoadIntf2ComMdlCtrl> model(beNDMWLoadIntf2ComMdlCtrl::_instantiateFromPool(userPool(this)));
+                ram->_dataList->append(model);
+                model->_messenger = _messenger;
                 int player = ram->_ramNo;
-                beNDMWLoadIntf2ComMdlCtrl *modelCtrl = (beNDMWLoadIntf2ComMdlCtrl *)model.object;
+                beNDMWLoadIntf2ComMdlCtrl *modelCtrl = model;
                 float x, y, z;
                 z = g_saveModelPlacement[player].z;
                 y = g_saveModelPlacement[player].y;
@@ -1945,71 +1871,77 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
                 modelCtrl->_pos[2] = z;
             }
             {
-                int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                ChildRef<4> window((RefObject *)Gap::Bec::beNDMWLoadIntf2MesWin::_instantiateFromPool((igMemoryPoolView *)allocator));
-                ((beNDMWLoadIntf2MesWin *)window.object)->_ramNo = ram->_ramNo;
-                ((beNDMWLoadIntf2MesWin *)window.object)->_messenger = self->_messenger;
-                ((beNDMWLoadIntf2MesWin *)window.object)->_padManager = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::bePadManager::getClassMeta()));
-                ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)window.object);
-                DataListGuard::Ensure(ram);
-                ((beNDMWLoadIntf2MesWin *)window.object)->_textOrder = (int)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "TEXTORDER");
+                igSmartPointer<beNDMWLoadIntf2MesWin> window(beNDMWLoadIntf2MesWin::_instantiateFromPool(userPool(this)));
+                window->_ramNo = ram->_ramNo;
+                window->_messenger = _messenger;
+                bePadManager *padManager = (bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta());
+                window->_padManager = padManager;
+                ram->_dataList->append(window);
+                ensureDataList(ram);
+                beNDMWLoadIntf2TextOrder *textOrder = (beNDMWLoadIntf2TextOrder *)searchData(ram->_dataList, "TEXTORDER");
+                window->_textOrder = textOrder;
             }
             {
-                int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                ChildRef<5> slots((RefObject *)Gap::Bec::beNDMWLoadIntf2SelSlot::_instantiateFromPool((igMemoryPoolView *)allocator));
-                ((beNDMWLoadIntf2SelSlot *)slots.object)->_ramNo = ram->_ramNo;
-                ((beNDMWLoadIntf2SelSlot *)slots.object)->_messenger = self->_messenger;
-                ((beNDMWLoadIntf2SelSlot *)slots.object)->_padManager = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::bePadManager::getClassMeta()));
-                DataListGuard::Ensure(ram);
-                ((beNDMWLoadIntf2SelSlot *)slots.object)->_comMdlCtrl = (int)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "COMMDLCTRL");
-                DataListGuard::Ensure(ram);
-                ((beNDMWLoadIntf2SelSlot *)slots.object)->_textOrder = (int)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "TEXTORDER");
-                DataListGuard::Ensure(ram);
-                ((beNDMWLoadIntf2SelSlot *)slots.object)->_commonIntf = (int)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "COMMONINTF");
-                ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)slots.object);
+                igSmartPointer<beNDMWLoadIntf2SelSlot> slots(beNDMWLoadIntf2SelSlot::_instantiateFromPool(userPool(this)));
+                slots->_ramNo = ram->_ramNo;
+                slots->_messenger = _messenger;
+                bePadManager *padManager = (bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta());
+                slots->_padManager = padManager;
+                ensureDataList(ram);
+                beNDMWLoadIntf2ComMdlCtrl *comMdlCtrl = (beNDMWLoadIntf2ComMdlCtrl *)searchData(ram->_dataList, "COMMDLCTRL");
+                slots->_comMdlCtrl = comMdlCtrl;
+                ensureDataList(ram);
+                beNDMWLoadIntf2TextOrder *textOrder = (beNDMWLoadIntf2TextOrder *)searchData(ram->_dataList, "TEXTORDER");
+                slots->_textOrder = textOrder;
+                ensureDataList(ram);
+                beNDMWLoadCtrl2CommonIntf *commonIntf = (beNDMWLoadCtrl2CommonIntf *)searchData(ram->_dataList, "COMMONINTF");
+                slots->_commonIntf = commonIntf;
+                ram->_dataList->append(slots);
             }
             {
-                int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                ChildRef<6> stateCtrl((RefObject *)Gap::Bec::beNDMWLoadIntf2DegiStateCtrl::_instantiateFromPool((igMemoryPoolView *)allocator));
+                igSmartPointer<beNDMWLoadIntf2DegiStateCtrl> stateCtrl(beNDMWLoadIntf2DegiStateCtrl::_instantiateFromPool(userPool(this)));
                 {
-                    int allocator2 = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                    ChildRef<7> upperState((RefObject *)Gap::Bec::beNDMWLoadIntf2DegiState::_instantiateFromPool((igMemoryPoolView *)allocator2));
-                    DataListGuard::Ensure(ram);
-                    void *commonIntf = (void *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "COMMONINTF");
-                    DataListGuard::Ensure(ram);
-                    void *textOrderObj = (void *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "TEXTORDER");
-                    DataListGuard::Ensure(ram);
-                    beNDMWLoadIntf2DegiState__Init((beNDMWLoadIntf2DegiState *)upperState.object, ram->_ramNo, (int)commonIntf, (int)textOrderObj, (int)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "COMMDLCTRL"), self->_messenger, 0);
-                    ((Gap::Core::igObjectList *)(((beNDMWLoadIntf2DegiStateCtrl *)stateCtrl.object)->_statDataList))->append((Gap::Core::igObject *)upperState.object);
+                    igSmartPointer<beNDMWLoadIntf2DegiState> upperState(beNDMWLoadIntf2DegiState::_instantiateFromPool(userPool(this)));
+                    ensureDataList(ram);
+                    void *commonIntf = (void *)searchData(ram->_dataList, "COMMONINTF");
+                    ensureDataList(ram);
+                    void *textOrderObj = (void *)searchData(ram->_dataList, "TEXTORDER");
+                    ensureDataList(ram);
+                    beNDMWLoadIntf2DegiState__Init((::beNDMWLoadIntf2DegiState *)upperState.p, ram->_ramNo, (int)commonIntf, (int)textOrderObj, (int)searchData(ram->_dataList, "COMMDLCTRL"), *(int *)&_messenger, 0);
+                    stateCtrl->_statDataList->append(upperState);
                 }
                 {
-                    int allocator2 = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                    ChildRef<7> lowerState((RefObject *)Gap::Bec::beNDMWLoadIntf2DegiState::_instantiateFromPool((igMemoryPoolView *)allocator2));
-                    DataListGuard::Ensure(ram);
-                    void *commonIntf = (void *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "COMMONINTF");
-                    DataListGuard::Ensure(ram);
-                    void *textOrderObj = (void *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "TEXTORDER");
-                    DataListGuard::Ensure(ram);
-                    beNDMWLoadIntf2DegiState__Init((beNDMWLoadIntf2DegiState *)lowerState.object, ram->_ramNo, (int)commonIntf, (int)textOrderObj, (int)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "COMMDLCTRL"), self->_messenger, 1);
-                    ((Gap::Core::igObjectList *)(((beNDMWLoadIntf2DegiStateCtrl *)stateCtrl.object)->_statDataList))->append((Gap::Core::igObject *)lowerState.object);
+                    igSmartPointer<beNDMWLoadIntf2DegiState> lowerState(beNDMWLoadIntf2DegiState::_instantiateFromPool(userPool(this)));
+                    ensureDataList(ram);
+                    void *commonIntf = (void *)searchData(ram->_dataList, "COMMONINTF");
+                    ensureDataList(ram);
+                    void *textOrderObj = (void *)searchData(ram->_dataList, "TEXTORDER");
+                    ensureDataList(ram);
+                    beNDMWLoadIntf2DegiState__Init((::beNDMWLoadIntf2DegiState *)lowerState.p, ram->_ramNo, (int)commonIntf, (int)textOrderObj, (int)searchData(ram->_dataList, "COMMDLCTRL"), *(int *)&_messenger, 1);
+                    stateCtrl->_statDataList->append(lowerState);
                 }
-                ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)stateCtrl.object);
+                ram->_dataList->append(stateCtrl);
             }
             {
-                int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                ChildRef<8> dataSel((RefObject *)Gap::Bec::beNDMWLoadIntf2DataSelIntf::_instantiateFromPool((igMemoryPoolView *)allocator));
-                ((beNDMWLoadIntf2DataSelIntf *)dataSel.object)->_padManager = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::bePadManager::getClassMeta()));
-                DataListGuard::Ensure(ram);
-                ((beNDMWLoadIntf2DataSelIntf *)dataSel.object)->_comMdlCtrl = (int)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "COMMDLCTRL");
-                DataListGuard::Ensure(ram);
-                ((beNDMWLoadIntf2DataSelIntf *)dataSel.object)->_textOrder = (int)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "TEXTORDER");
-                DataListGuard::Ensure(ram);
-                ((beNDMWLoadIntf2DataSelIntf *)dataSel.object)->_commonIntf = (int)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "COMMONINTF");
-                DataListGuard::Ensure(ram);
-                ((beNDMWLoadIntf2DataSelIntf *)dataSel.object)->_mesWin = (int)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "MESWIN");
-                DataListGuard::Ensure(ram);
-                ((beNDMWLoadIntf2DataSelIntf *)dataSel.object)->_statDisp = (int)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "DEGISTATECTRL");
-                ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)dataSel.object);
+                igSmartPointer<beNDMWLoadIntf2DataSelIntf> dataSel(beNDMWLoadIntf2DataSelIntf::_instantiateFromPool(userPool(this)));
+                bePadManager *padManager = (bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta());
+                dataSel->_padManager = padManager;
+                ensureDataList(ram);
+                beNDMWLoadIntf2ComMdlCtrl *comMdlCtrl = (beNDMWLoadIntf2ComMdlCtrl *)searchData(ram->_dataList, "COMMDLCTRL");
+                dataSel->_comMdlCtrl = comMdlCtrl;
+                ensureDataList(ram);
+                beNDMWLoadIntf2TextOrder *textOrder = (beNDMWLoadIntf2TextOrder *)searchData(ram->_dataList, "TEXTORDER");
+                dataSel->_textOrder = textOrder;
+                ensureDataList(ram);
+                beNDMWLoadCtrl2CommonIntf *commonIntf = (beNDMWLoadCtrl2CommonIntf *)searchData(ram->_dataList, "COMMONINTF");
+                dataSel->_commonIntf = commonIntf;
+                ensureDataList(ram);
+                beNDMWLoadIntf2MesWin *mesWin = (beNDMWLoadIntf2MesWin *)searchData(ram->_dataList, "MESWIN");
+                dataSel->_mesWin = mesWin;
+                ensureDataList(ram);
+                beNDMWLoadIntf2DegiStateCtrl *statDisp = (beNDMWLoadIntf2DegiStateCtrl *)searchData(ram->_dataList, "DEGISTATECTRL");
+                dataSel->_statDisp = statDisp;
+                ram->_dataList->append(dataSel);
             }
         }
         return 1;
@@ -2017,26 +1949,26 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
     if (ram->_dataList == 0) {
         return 1;
     }
-    DataListGuard::Ensure(ram);
-    beNDMWSaveIntfCtrlData *ctrl = (beNDMWSaveIntfCtrlData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "CTRL");
+    ensureDataList(ram);
+    beNDMWSaveIntfCtrlData *ctrl = (beNDMWSaveIntfCtrlData *)searchData(ram->_dataList, "CTRL");
     switch (command) {
     case MSG_LINKCOMMON:
-        ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)(beMessenger_GetObject((beMessenger *)self->_messenger, 0)));
+        ram->_dataList->append((beBaseInfoData *)(_messenger->getObject(0)));
         return 1;
     case MSG_ISENTRY:
-        if (beMessenger_GetIntCount((beMessenger *)self->_messenger) == 0) {
-            beMessenger_AppendInt((beMessenger *)self->_messenger, 0);
+        if (_messenger->getIntCount() == 0) {
+            _messenger->appendInt(0);
         }
         if (ctrl->_isEntry == 1) {
-            beMessenger_SetInt((beMessenger *)self->_messenger, 0, beMessenger_GetInt((beMessenger *)self->_messenger, 0) + 1);
+            _messenger->setInt(0, _messenger->getInt(0) + 1);
         }
         return 1;
     case MSG_ISRDY:
-        if (beMessenger_GetIntCount((beMessenger *)self->_messenger) == 0) {
-            beMessenger_AppendInt((beMessenger *)self->_messenger, 0);
+        if (_messenger->getIntCount() == 0) {
+            _messenger->appendInt(0);
         }
         if (ctrl->_isRdy == 1) {
-            beMessenger_SetInt((beMessenger *)self->_messenger, 0, beMessenger_GetInt((beMessenger *)self->_messenger, 0) + 1);
+            _messenger->setInt(0, _messenger->getInt(0) + 1);
         }
         return 1;
     case MSG_ONCTRL:
@@ -2046,13 +1978,13 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
         ctrl->_isCtrl = 0;
         return 1;
     case MSG_SETSELECT_DATA:
-        DataListGuard::Ensure(ram);
+        ensureDataList(ram);
         {
-            beNDMWLoadCtrl2CommonIntf *common = (beNDMWLoadCtrl2CommonIntf *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "COMMONINTF");
-            if (((beNDMWLoadSavePlWork **)((beNDMWLoadSavePlWorkList *)common->_flagWork)->_data)[ram->_ramNo]->_isRdy != 1) {
-                beMessenger_SelectGroup((beMessenger *)self->_messenger, "GAMERAM");
-                beMessenger_AppendInt((beMessenger *)self->_messenger, ram->_ramNo);
-                beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GAMEREMOVE");
+            beNDMWLoadCtrl2CommonIntf *common = (beNDMWLoadCtrl2CommonIntf *)searchData(ram->_dataList, "COMMONINTF");
+            if (common->_flagWork->get(ram->_ramNo)->_isRdy != 1) {
+                _messenger->selectGroup("GAMERAM");
+                _messenger->appendInt(ram->_ramNo);
+                _messenger->dispatchSelected("GAMEREMOVE");
             }
         }
         return 1;
@@ -2060,10 +1992,5 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
         return 0;
     }
 }
-
-int beNDMWSaveIntf_GetMeta(void)
-{
-    return (int)g_beNDMWSaveIntf_metaObject;
 }
-
-#pragma pop
+}

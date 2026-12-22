@@ -54,7 +54,7 @@ CallbackArray *beSvPlatBaseData::arkRegisterInternal()
 
 void beSvPlatBaseData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_connectMax", "_slotList", "_dataSize", "_memNeed" };
     static igMetaField **enumStorage[] = { &k_connectMax, &k_slotList, &k_dataSize, &k_memNeed };
     static int offsets[] = { 8, 12, 16, 20 };

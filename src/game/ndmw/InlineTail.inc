@@ -68,26 +68,6 @@ void beNDMWLoadCtrl2CommonIntf::userDestruct() {
 }
 }
 
-igMetaObject *beNDMWMdlEnemyInfoWork_GetMeta(void)
-{
-    return g_beNDMWMdlEnemyInfoWork_metaObject;
-}
-
-igMetaObject *beNDMWMdlItemInfoWork_GetMeta(void)
-{
-    return g_beNDMWMdlItemInfoWork_metaObject;
-}
-
-igMetaObject *beNDMWMdlPlayerInfoWork_GetMeta(void)
-{
-    return g_beNDMWMdlPlayerInfoWork_metaObject;
-}
-
-igMetaObject *beNDMWMdlPlayer2InfoWork_GetMeta(void)
-{
-    return g_beNDMWMdlPlayer2InfoWork_metaObject;
-}
-
 igMetaObject *beNDMWPanelObject_GetMeta(void) {
     return g_beNDMWPanelObject_metaObject;
 }
@@ -342,15 +322,6 @@ int *beNDMWPanelWazaInfoWork_igStringRef_ConstructFromText(int *ref, int text) {
     return ref;
 }
 
-igMetaObject *beNDMWWindowCtrl_GetMeta(void)
-{
-    return Gap::Bec::beNDMWWindowCtrl::getClassMeta();
-}
-
-igMetaObject *beNDMWWindow_GetMeta(void)
-{
-    return Gap::Bec::beNDMWWindow::getClassMeta();
-}
 
 namespace Gap {
 namespace Bec {

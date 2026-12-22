@@ -1,7 +1,5 @@
 #include "src/engine/windowinput/WindowInputLibrary.h"
 
-#pragma push
-#pragma readonly_strings on
 #include "src/engine/windowinput/odl/WindowInputLibrary.inc"
 #include "src/engine/windowinput/odl/igWindow.inc"
 #include "src/engine/windowinput/odl/igInterfaceManager.inc"
@@ -22,4 +20,3 @@
 #include "src/engine/windowinput/igPsx2ControllerManager.inc"
 #include "src/engine/windowinput/igPsx2Window.inc"
 #include "src/engine/windowinput/HeaderInlines.inc"
-#pragma pop

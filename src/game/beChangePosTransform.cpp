@@ -1,6 +1,4 @@
 #include "dw4/support/reflected.h"
-#pragma push
-#pragma readonly_strings on
 #include "dw4/maths/igVec3f.h"
 #include "dw4/game/beChangePosTransform.h"
 #include "dw4/game/beChangePosTransformInfo.h"
@@ -64,14 +62,13 @@ void beChangePosTransform::updateRam(beBaseInfoRam *ram)
     switch (info->_st0) {
     case 0: {
         igVec3f centre = g_vec3Zero;
-        beMessenger_SendGroup((::beMessenger *)_messenger, "PLAYER", "GETMATRIX");
-        if (beMessenger_GetMatrixCount((::beMessenger *)_messenger) != 0) {
-            int count = beMessenger_GetMatrixCount((::beMessenger *)_messenger);
+        _messenger->sendGroup("PLAYER", "GETMATRIX");
+        if (_messenger->getMatrixCount() != 0) {
+            int count = _messenger->getMatrixCount();
             for (int i = 0; i < count; i++) {
-                float playerMatrix[16];
                 igVec3f translation;
-                beMessenger_GetMatrix(playerMatrix, (::beMessenger *)_messenger, i);
-                igMatrix44f_GetTranslation(playerMatrix, (float *)&translation);
+                igMatrix44f playerMatrix = _messenger->getMatrix(i);
+                igMatrix44f_GetTranslation(playerMatrix.m, (float *)&translation);
                 centre[0] += translation[0];
                 centre[1] += translation[1];
                 centre[2] += translation[2];
@@ -88,14 +85,13 @@ void beChangePosTransform::updateRam(beBaseInfoRam *ram)
         break;
     }
     case 1: {
-        beMessenger_SendGroup((::beMessenger *)_messenger, "PLAYER", "GETMATRIX");
-        if (beMessenger_GetMatrixCount((::beMessenger *)_messenger) != 0) {
+        _messenger->sendGroup("PLAYER", "GETMATRIX");
+        if (_messenger->getMatrixCount() != 0) {
             igVec3f centre = g_vec3Zero;
-            int count = beMessenger_GetMatrixCount((::beMessenger *)_messenger);
+            int count = _messenger->getMatrixCount();
             for (int i = 0; i < count; i++) {
-                float playerMatrix[16];
-                beMessenger_GetMatrix(playerMatrix, (::beMessenger *)_messenger, i);
-                igMatrix44f_GetTranslation(playerMatrix, (float *)&translations[i]);
+                igMatrix44f playerMatrix = _messenger->getMatrix(i);
+                igMatrix44f_GetTranslation(playerMatrix.m, (float *)&translations[i]);
                 centre[0] += translations[i][0];
                 centre[1] += translations[i][1];
                 centre[2] += translations[i][2];
@@ -129,5 +125,3 @@ void beChangePosTransform::updateRam(beBaseInfoRam *ram)
 }
 }
 }
-
-#pragma pop

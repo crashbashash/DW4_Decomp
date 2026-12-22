@@ -55,7 +55,7 @@ CallbackArray *beMessengerWork::arkRegisterInternal()
 
 void beMessengerWork::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, igStringMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igStringMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_groupName", "_infoName", "_ramNo", "_message", "_findRamNoList", "_findRamList" };
     static igMetaField **enumStorage[] = { &k_groupName, &k_infoName, &k_ramNo, &k_message, &k_findRamNoList, &k_findRamList };
     static int offsets[] = { 8, 12, 16, 20, 24, 28 };

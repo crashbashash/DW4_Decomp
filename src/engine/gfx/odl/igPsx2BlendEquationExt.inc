@@ -49,7 +49,7 @@ CallbackArray *igPsx2BlendEquationExt::arkRegisterInternal()
 
 void igPsx2BlendEquationExt::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igCharMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igCharMetaField::_instantiateFromPool };
     static const char *names[] = { "_context", "_blendA", "_blendB", "_blendC", "_blendD", "_blendConstant" };
     static igMetaField **enumStorage[] = { &k_context, &k_blendA, &k_blendB, &k_blendC, &k_blendD, &k_blendConstant };
     static int offsets[] = { 24, 28, 32, 36, 40, 44 };

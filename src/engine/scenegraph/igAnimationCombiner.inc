@@ -522,7 +522,7 @@ void igAnimationCombiner::userPostLoad() {
         int jointCount = getJointCount();
         if (boneCount != 0) {
             if (_boneMatrixArray == 0) {
-                igMetaField_AllocateArray((::igMemoryRefMetaField *)k_boneMatrixArray, this, boneCount, getMemoryPool());
+                ((igMemoryRefMetaField *)k_boneMatrixArray)->allocateFieldMemory(this, boneCount, getMemoryPool());
                 igMatrix44f *matrix = _boneMatrixArray;
                 int k;
                 for (k = 0; k < boneCount; k++) {
@@ -531,7 +531,7 @@ void igAnimationCombiner::userPostLoad() {
                 }
             }
             if (jointCount != 0 && _blendMatrixArray == 0) {
-                igMetaField_AllocateArray((::igMemoryRefMetaField *)k_blendMatrixArray, this, jointCount, getMemoryPool());
+                ((igMemoryRefMetaField *)k_blendMatrixArray)->allocateFieldMemory(this, jointCount, getMemoryPool());
                 igMatrix44f *matrix = _blendMatrixArray;
                 int k;
                 for (k = 0; k < jointCount; k++) {

@@ -18,8 +18,8 @@ Player 0's **LEVEL** is then read for every mode, even one without stock or with
 filled: the stock follows player 0, not `_whoGenerate`.
 
 The work's lists are `_weaponSalesList`, `_armorSalesList`, `_chipSalesList` and `_junkSalesList`,
-followed by `_junkGift`. Only an empty list (count below 1) is rebuilt: `List_Reserve` makes room
-for 36 entries, `ObjectList_FillRetained` resets it, and columns `00` through `35` are read from
+followed by `_junkGift`. Only an empty list (count below 1) is rebuilt: `igDataList_SetCapacity` makes room
+for 36 entries, `igObjectList_SetAll` resets it, and columns `00` through `35` are read from
 the shop database.
 
 ## Stock selection
@@ -66,5 +66,5 @@ present entry the column's `kind` entry (the column key with `kind` appended) ch
 Items are allocated through the NDMW allocator selector after the same owner/default choice.
 Weapon and armor initialisers receive the item, the id, the manager and player 0's level; the chip
 initialiser receives the item and the id. Each new item is held by an owning reference, appended
-through `ObjectList_AppendRetained` and released when the holder goes out of scope. Every item kind
+through `igObjectList_Append` and released when the holder goes out of scope. Every item kind
 has its own holder class, which is why four holder destructors are emitted.

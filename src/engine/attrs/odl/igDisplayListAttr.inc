@@ -51,7 +51,7 @@ CallbackArray *igDisplayListAttr::arkRegisterInternal()
 
 void igDisplayListAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_contents" };
     static igMetaField **enumStorage[] = { &k_contents };
     static int offsets[] = { 12 };

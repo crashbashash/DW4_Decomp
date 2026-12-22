@@ -152,7 +152,7 @@ igMemoryRefMetaField member reads that object's `_fieldName`). A member whose cl
 field accesses the C form spelled on `self->_field`:
 
 - an assignment runs the holder's `operator=`: `_poolName = name` reads the old string to release it and stores
-  the new (2, as `igMemoryRefMetaField_SetPoolName` did), igSmartPointer's adds the reference counts;
+  the new (2, as `igMemoryRefMetaField_SetPool` did), igSmartPointer's adds the reference counts;
 - a constructor constructs each holder member the class declares, from its member initialiser (one store) or by
   the holder's default constructor (`p(0)`: the C form's `self->_poolName = 0`);
 - a destructor the compiler writes -- once per converted class with a `__dt__` name of `compiler-names.tsv` and no
@@ -326,9 +326,6 @@ reuse, unrelated reassignment, and real type errors both before and after reuse.
 
 ## Shared headers and the struct report
 
-- `include/dw4/support/pool_slot.hpp` names its slot view `igObjectSlotView`, with `_refCount` like the
-  reflected layout. A `class igObject` there would be incompatible with the reflected
-  `struct igObject`.
 - The reference release has one spelling. `include/dw4/core/igobject_release.h` holds
   `IG_OBJECT_RELEASE(obj)`, whose expansion is the retail sequence. The
   argument is evaluated more than once on purpose (a stack slot whose address escaped must be

@@ -1,134 +1,79 @@
-igMetaObject *g_igMemoryPool_metaObject;
-igMetaField *g_igMemoryPool_localAllocatedMetaField;
-igMetaField *g_igMemoryPool_localFreedMetaField;
-igMetaField *g_igMemoryPool_localNetAllocatedMetaField;
-igMetaField *g_igMemoryPool_localNetAllocatedHighMetaField;
-igMetaField *g_igMemoryPool_localAllocatedWithOverheadMetaField;
-igMetaField *g_igMemoryPool_localFreedWithOverheadMetaField;
-igMetaField *g_igMemoryPool_localNetAllocatedWithOverheadMetaField;
-igMetaField *g_igMemoryPool_localNetAllocatedWithOverheadHighMetaField;
-igMetaField *g_igMemoryPool_localAllocationCountMetaField;
-igMetaField *g_igMemoryPool_localFreeCountMetaField;
-igMetaField *g_igMemoryPool_localNetAllocationCountMetaField;
-igMetaField *g_igMemoryPool_localNetAllocationCountHighMetaField;
-igMetaField *g_igMemoryPool_updateStatisticsMetaField;
-igMetaField *g_igMemoryPool_updateGlobalStatisticsMetaField;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igMemoryPool_GetOrCreateMetaObject(void) {
-    if (g_igMemoryPool_metaObject == 0) {
-        g_igMemoryPool_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igMemoryPool_metaObject;
-}
+igMetaObject *igMemoryPool::_Meta;
+igMetaField *igMemoryPool::k_localAllocated;
+igMetaField *igMemoryPool::k_localFreed;
+igMetaField *igMemoryPool::k_localNetAllocated;
+igMetaField *igMemoryPool::k_localNetAllocatedHigh;
+igMetaField *igMemoryPool::k_localAllocatedWithOverhead;
+igMetaField *igMemoryPool::k_localFreedWithOverhead;
+igMetaField *igMemoryPool::k_localNetAllocatedWithOverhead;
+igMetaField *igMemoryPool::k_localNetAllocatedWithOverheadHigh;
+igMetaField *igMemoryPool::k_localAllocationCount;
+igMetaField *igMemoryPool::k_localFreeCount;
+igMetaField *igMemoryPool::k_localNetAllocationCount;
+igMetaField *igMemoryPool::k_localNetAllocationCountHigh;
+igMetaField *igMemoryPool::k_updateStatistics;
+igMetaField *igMemoryPool::k_updateGlobalStatistics;
 
-igMetaObject *igMemoryPool_GetMetaObject(void)
+igMetaObject *igMemoryPool::getClassTypeLazy()
 {
-    igMetaObject *g = g_igMemoryPool_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igMemoryPool_EnsureRegistered();
-    return g_igMemoryPool_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-void igMemoryPool_EnsureRegistered(void)
+igMetaObject *igMemoryPool::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igMemoryPool_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igMemoryPool_Register(void) {
+void igMemoryPool::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igMemoryPool::arkRegisterInternal()
+{
     return igMetaObject_RegisterClass(
-        1,
-        &g_igMemoryPool_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igMemoryPool_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igMemoryPool",
-        0x70,
+        sizeof(igMemoryPool),
         0,
-        igMemoryPool_InitFields,
+        &arkRegisterInitialize,
         0,
         0
     );
 }
 
-void igMemoryPool_GetMetaObjectFunction(void) {
-    igMemoryPool_GetMetaObject();
+void igMemoryPool::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static const char *names[] = { "_localAllocated", "_localFreed", "_localNetAllocated", "_localNetAllocatedHigh", "_localAllocatedWithOverhead", "_localFreedWithOverhead", "_localNetAllocatedWithOverhead", "_localNetAllocatedWithOverheadHigh", "_localAllocationCount", "_localFreeCount", "_localNetAllocationCount", "_localNetAllocationCountHigh", "_updateStatistics", "_updateGlobalStatistics" };
+    static igMetaField **enumStorage[] = { &k_localAllocated, &k_localFreed, &k_localNetAllocated, &k_localNetAllocatedHigh, &k_localAllocatedWithOverhead, &k_localFreedWithOverhead, &k_localNetAllocatedWithOverhead, &k_localNetAllocatedWithOverheadHigh, &k_localAllocationCount, &k_localFreeCount, &k_localNetAllocationCount, &k_localNetAllocationCountHigh, &k_updateStatistics, &k_updateGlobalStatistics };
+    static int offsets[] = { 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 105 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 14);
+    {
+        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 12);
+        metaField->setDefault(1);
+    }
+    {
+        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 13);
+        metaField->setDefault(1);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Core::igArenaMemoryPool::getClassMetaSafe;
 }
-
-static FieldFactory g_igMemoryPool_ctorTable[] = {
-    (FieldFactory)igLongMetaField_Create,
-    (FieldFactory)igLongMetaField_Create,
-    (FieldFactory)igLongMetaField_Create,
-    (FieldFactory)igLongMetaField_Create,
-    (FieldFactory)igLongMetaField_Create,
-    (FieldFactory)igLongMetaField_Create,
-    (FieldFactory)igLongMetaField_Create,
-    (FieldFactory)igLongMetaField_Create,
-    (FieldFactory)igLongMetaField_Create,
-    (FieldFactory)igLongMetaField_Create,
-    (FieldFactory)igLongMetaField_Create,
-    (FieldFactory)igLongMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-};
-static const char *g_igMemoryPool_fieldTable[] = {
-    "_localAllocated",
-    "_localFreed",
-    "_localNetAllocated",
-    "_localNetAllocatedHigh",
-    "_localAllocatedWithOverhead",
-    "_localFreedWithOverhead",
-    "_localNetAllocatedWithOverhead",
-    "_localNetAllocatedWithOverheadHigh",
-    "_localAllocationCount",
-    "_localFreeCount",
-    "_localNetAllocationCount",
-    "_localNetAllocationCountHigh",
-    "_updateStatistics",
-    "_updateGlobalStatistics",
-};
-static igMetaField **g_igMemoryPool_fieldDescriptors[] = {
-    &g_igMemoryPool_localAllocatedMetaField,
-    &g_igMemoryPool_localFreedMetaField,
-    &g_igMemoryPool_localNetAllocatedMetaField,
-    &g_igMemoryPool_localNetAllocatedHighMetaField,
-    &g_igMemoryPool_localAllocatedWithOverheadMetaField,
-    &g_igMemoryPool_localFreedWithOverheadMetaField,
-    &g_igMemoryPool_localNetAllocatedWithOverheadMetaField,
-    &g_igMemoryPool_localNetAllocatedWithOverheadHighMetaField,
-    &g_igMemoryPool_localAllocationCountMetaField,
-    &g_igMemoryPool_localFreeCountMetaField,
-    &g_igMemoryPool_localNetAllocationCountMetaField,
-    &g_igMemoryPool_localNetAllocationCountHighMetaField,
-    &g_igMemoryPool_updateStatisticsMetaField,
-    &g_igMemoryPool_updateGlobalStatisticsMetaField,
-};
-static int g_igMemoryPool_fieldOffsets[] = {
-    8,
-    16,
-    24,
-    32,
-    40,
-    48,
-    56,
-    64,
-    72,
-    80,
-    88,
-    96,
-    104,
-    105,
-};
-
-void igMemoryPool_InitFields(void) {
-    int base;
-    void *meta;
-
-    meta = (void *)((void *)g_igMemoryPool_metaObject);
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igMemoryPool_ctorTable, 0xE);
-    ((Gap::Core::igBoolMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0xC)))->setDefault(1);
-    ((Gap::Core::igBoolMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0xD)))->setDefault(1);
-    igMetaObject_NameFields((igMetaObject *)meta, g_igMemoryPool_fieldTable, g_igMemoryPool_fieldDescriptors, g_igMemoryPool_fieldOffsets, base);
-    *(int *)((char *)((void *)g_igMemoryPool_metaObject) + 60) = (int)igArenaMemoryPool_GetMetaObjectFunction;
+}
 }
 

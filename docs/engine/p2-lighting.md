@@ -265,9 +265,8 @@ skips its upload).
   `0x56AF40`/`0x56AF60`), or a `--statefile` taken mid-render.
 * **The runtime descriptor's class.** It is a 160-byte bss structure, not the reflected
   `igLightAttr`; the reflection layout is used only as the semantic vocabulary.
-* **The VU1 arithmetic** beyond `CALC_INFINITE_4`'s in-place light rotation (above) and `LIGHT_INFINITE_4`
-  ([the formula](vu1-microcode.md#vu1-data-memory)). The programs are the specification: the `LIGHT` programs are 47 % of the
-  microcode. This page records what the EE *hands them*, not what they compute.
+* **All of the VU1 arithmetic.** What the light programs compute is in [`vu1-programs.md`](vu1-programs.md#lighting), as far as
+  they have been read. This page records what the EE *hands them*.
 
 ## Reproducing the static decode
 

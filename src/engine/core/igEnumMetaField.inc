@@ -4,28 +4,21 @@ namespace Core {
 igMetaObject *igEnumMetaField::_Meta;
 igEnumMetaField *igEnumMetaField::_MetaField;
 igMetaField *igEnumMetaField::k_getMetaEnumFunction;
-}
-}
 
-igMetaField *igEnumMetaField_Create(igMemoryPoolView *pool) {
-    void **field;
+igEnumMetaField *igEnumMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    igEnumMetaField *field;
 
     if (g_objectSystem->active != 0) {
-        Gap::Core::igEnumMetaField::arkRegister();
-        field = (void **)(((void **)igMetaObject_CreateInstance((igMetaObject *)Gap::Core::igEnumMetaField::getClassMeta(), pool)));
+        arkRegister();
+        field = (igEnumMetaField *)igMetaObject_CreateInstance(_Meta, pool);
     } else {
-        field = (void **)(((void **)Gap::Core::igObject::operator new(0x38, 0, pool)));
-        if (field != 0) {
-            field = (void **)(((void **)igEnumMetaField_Construct((int **)field, 1)));
-        }
-        ((igObjectDispatchView *)(field))->InitDefaults();
-        ((igObjectDispatchView *)(field))->userConstruct((int)(0));
+        field = new (0, pool) igEnumMetaField(true);
+        field->initDefaults();
+        field->userConstruct(0);
     }
-    return (igMetaField *)field;
+    return field;
 }
-
-namespace Gap {
-namespace Core {
 
 igObject *igEnumMetaField::cloneViaMetadata(int copyMode)
 {
@@ -75,7 +68,7 @@ CallbackArray *igEnumMetaField::arkRegisterInternal()
 
 void igEnumMetaField::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igRawRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_getMetaEnumFunction" };
     static igMetaField **enumStorage[] = { &k_getMetaEnumFunction };
     static int offsets[] = { 52 };

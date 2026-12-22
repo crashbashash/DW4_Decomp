@@ -6,7 +6,6 @@
 0x003227a0	Gap::Core::igMallocMemoryPool::vfunc_46	engine
 0x00326010	Gap::Core::igPageMemoryPool::vfunc_46	engine
 0x003277d0	Gap::Core::igStackMemoryPool::vfunc_46	engine
-0x0032af50	Gap::Core::igPsx2CallStackTracer::vfunc_31	engine
 0x00330980	Gap::Core::igPsx2Thread::vfunc_52	engine
 0x00330990	Gap::Core::igPsx2Thread::vfunc_53	engine
 0x003309a0	Gap::Core::igPsx2Thread::vfunc_54	engine

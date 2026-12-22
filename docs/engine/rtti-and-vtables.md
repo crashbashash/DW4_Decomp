@@ -371,7 +371,7 @@ agree on one name per virtual.
 
 A wrong name still produces the right bytes, because the dispatch offset comes from the position;
 the placement is what the build verifies. `scripts/check_vtable_slots.py` checks the one case that
-can be read from text: a class with no base (`igObjectSlotView` in `include/dw4/support/pool_slot.hpp`)
+can be read from text: a class with no base
 that names a virtual `vfunc_NN` must declare it as the NN-th. A class with a base is skipped, its
 slots starting after the base's; `make vtable-slots-check` runs the script and its unit test
 (`testing/test_check_vtable_slots.py`) and fails on a hit.

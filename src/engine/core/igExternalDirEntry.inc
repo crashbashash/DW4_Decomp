@@ -48,7 +48,7 @@ CallbackArray *igExternalDirEntry::arkRegisterInternal()
 
 void igExternalDirEntry::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, igStringMetaField_Create, igIntMetaField_Create, igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_directoryName", "_entryName", "_entryIndex", "_externalFilePath" };
     static igMetaField **enumStorage[] = { &k_directoryName, &k_entryName, &k_entryIndex, &k_externalFilePath };
     static int offsets[] = { 28, 32, 36, 40 };
@@ -59,7 +59,7 @@ void igExternalDirEntry::arkRegisterInitialize()
     {
         __internalNonRefCountedObjectList *metaFields = (__internalNonRefCountedObjectList *)metaObject->_metaFields;
         int metaIndex = metaFields->find((igObject *)igMetaObject_FindFieldByName(metaObject, "_ref"));
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igObjectRefMetaField_Create(Memory_GetAllocatorBySelector((int)kIGMemoryPoolHandleMetaData));
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)Gap::Core::igObjectRefMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector((int)kIGMemoryPoolHandleMetaData));
         metaField->setBasicProperties("_ref", &k_ref, 24, metaObject);
         metaField->_metaObject = (int)Gap::Core::igObject::getClassMeta();
         metaField->_persistent = 0;

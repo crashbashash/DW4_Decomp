@@ -181,7 +181,7 @@ engine's generic name ↔ value table. Its three declared fields are `+0x08 _nam
 enum's own name, an `igStringMetaField`), `+0x0c _names` (an `igStringRefList`) and
 `+0x10 _values` (an `igIntList`); the two lists are indexed in lockstep, so a value
 maps to its name and back. Every enum is a lazily-built singleton (the per-enum
-accessor is `if (!*global) *global = igMetaEnum_Create(name, names[], values[], count);`,
+accessor is `if (!*global) *global = igMetaEnum_CreateMetaEnum(name, names[], values[], count);`,
 e.g. `ApplyType` = `{NOT_SET=0, CUBE_MAP=1, SPHERE_MAP=2}` at `0x131f80`), and the class
 has no virtual overrides. The methods are in `config/SLUS-20836/names/ObjectModel.tsv`.
 

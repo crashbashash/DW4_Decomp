@@ -58,7 +58,7 @@ CallbackArray *igLockInterface::arkRegisterInternal()
 
 void igLockInterface::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_objectCacheNames", "_objectCacheValids", "_objectCacheLists" };
     static igMetaField **enumStorage[] = { &k_objectCacheNames, &k_objectCacheValids, &k_objectCacheLists };
     static int offsets[] = { 32, 36, 40 };

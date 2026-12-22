@@ -43,7 +43,7 @@ CallbackArray *beModelCtrlMOVERL::arkRegisterInternal()
 
 void beModelCtrlMOVERL::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_modelName", "_boneName" };
     static igMetaField **enumStorage[] = { &k_modelName, &k_boneName };
     static int offsets[] = { 12, 16 };

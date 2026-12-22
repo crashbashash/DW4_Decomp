@@ -22,12 +22,12 @@
 #include "dw4/game/ndmw/beNDMWLoadCtrl2Info.h"
 #include "dw4/game/ndmw/beNDMWLoadSavePlWork.h"
 #include "dw4/game/ndmw/beNDMWLoadSlotPlayer.h"
+#include "dw4/game/beInfoData.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/game/bePadManager.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/game/beUnicodeObj.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
@@ -35,29 +35,18 @@
 #define PLW(common, i) (((beNDMWLoadSavePlWork **)((beNDMWLoadSavePlWorkList *)(common)->_flagWork)->_data)[i])
 #define MCU(common) ((beNDMWMcUtilCtrl *)(common)->_mcUtilCtrl)
 #define MCSLOT(common, i) (((beNDMWMcSlot **)((beNDMWMcSlotList *)MCU(common)->_slot)->_data)[i])
-/* matching construct: the code reads the reference count as a signed int (igObject._refCount is reflected unsigned) */
-#define REFS(o) (*(int *)&(o)->_refCount)
-#define SLOT_PLAYER(p) ((beNDMWLoadSlotPlayer *)(p))
-#define DEGI(p) ((beNDMWDegiData *)(p))
-#define DNAME(d) ((unsigned short *)(d)->_dmNameUni)
-#define REL(o) { igObject *rr = (o); if (rr != 0) { REFS(rr) = REFS(rr) - 1; if (((unsigned long long)((long long)REFS(rr) << 0x29) >> 0x29) == 0) { igObject_Destroy((igObject *)rr); } } }
-#define ALLOC(a, self) { a = ((void *)((Gap::Core::igObject *)(self))->getMemoryPool()); a = g_useOwnerAllocator ? a : ((void *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1)); }
 #define PLW_AT(list, off) (*(beNDMWLoadSavePlWork **)((char *)((beNDMWLoadSavePlWorkList *)(list))->_data + (off)))
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igTDataList.h"
-#include "dw4/support/list-services.h"
 #define IDS(DST, REC, CAP, RESIZE) { igObjectList *l = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, REC)->_data); int i; if (RESIZE) { if (l->_count > CAP) ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)l))->setCount(CAP); } i = 0; if (0 < l->_count) { do { DST[i] = ((IdObject **)l->_data)[i]->GetId(); i++; } while (i < l->_count); } if (i < CAP) { do { DST[i] = -1; i++; } while (i < CAP); } }
 #define BYTES(DST, FN, REC) { igTDataList<unsigned char> *l = (igTDataList<unsigned char> *)FN((igObject *)props, REC)->_data; int i = 0; if (0 < l->_count) { do { DST[i] = l->_data[i]; i++; } while (i < l->_count); } }
 #define FINDN(DST, REC, N) { igObjectList *l = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, REC)->_data); igTDataList<IdObject *> *t = (igTDataList<IdObject *> *)((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "DEVICEFOLDER")->_data); int a; for (a = 0; a < N; a++) { IdObject *v = ((IdObject **)l->_data)[a]; if (v == 0) { DST[a] = -1; } else { DST[a] = t->find(v); } } }
 #define FIND1(DSTV, REC) { igObjectList *l = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, REC)->_data); igTDataList<IdObject *> *t = (igTDataList<IdObject *> *)((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "DEVICEFOLDER")->_data); IdObject *v = ((IdObject **)l->_data)[0]; if (v == 0) { DSTV = -1; } else { DSTV = t->find(v); } }
 #define FINDV(DST, REC) { igObjectList *l = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, REC)->_data); igTDataList<IdObject *> *t = (igTDataList<IdObject *> *)((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "DEVICEFOLDER")->_data); int a; for (a = 0; a < l->_count; a++) { IdObject *v = ((IdObject **)l->_data)[a]; if (v == 0) { DST[a] = -1; } else { DST[a] = t->find(v); } } }
 #define INTS(DST, FN, REC) { igIntList *l = (igIntList *)FN((igObject *)props, REC)->_data; int i = 0; if (0 < l->_count) { do { DST[i] = ((int *)l->_data)[i]; i++; } while (i < l->_count); } }
-#define OWNER_ALLOCATOR(dst, obj) { int alloc = (int)((Gap::Core::igObject *)(obj))->getMemoryPool(); if (g_useOwnerAllocator != 0) { dst = alloc; } else { dst = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1); } }
 
 extern "C" void beNDMWDegiData__CopyFrom(beNDMWDegiData *dst, beNDMWDegiData *src);
 /* kept local: Gap::Core::igObjectList::setCount has no include/dw4 home (only CoreLibrary.h declares it). */
-extern "C" int beNDMWLoadCtrl2__GetInfoMeta(void);
-extern "C" int beNDMWLoadCtrl2__GetMeta(void);
 extern "C" void TextOrder_Configure(beNDMWLoadIntf2TextOrder *order, const char *line, const char *font, const char *text, int align, int color);
 extern "C" void TextOrder_PublishLine(beNDMWLoadIntf2TextOrder *order, const char *line, const char *font);
 /* One text line of a load-screen message: the text-control line it fills and the font it uses. */
@@ -66,8 +55,6 @@ struct LoadMessageLine { const char *line; int player; int fontIndex; };
  * and its lines. A message with a follow-up also plays the next entry's call number. The table
  * ends with an id of -1. */
 struct LoadMessage { unsigned int id:20; unsigned int hasFollowUp:1; unsigned int pad:11; int txtCallNo; LoadMessageLine *lines; };
-#pragma push
-#pragma readonly_strings on
 
 extern "C" {
 LoadMessageLine g_loadMessageLines_404[] = { {"CHRSELFONT06", 0, 0}, {"CHRSELFONT06", 0, 1}, {"CHRSELFONT06", 0, 2}, {"CHRSELFONT06", 0, 3}, {"CHRSELFONT16", 0, 0}, {"CHRSELFONT16", 0, 1}, {0, 0, 0} };
@@ -501,24 +488,6 @@ const char *g_loadFontNames[4][20] = {
 }
 extern "C" unsigned char beNDMWLoadIntf2MesWin__IsSequencePlaying(beNDMWLoadIntf2MesWin *win, int player, const char *target, const char *sequence);
 
-/* Owning stack reference to the new slot player: constructed from the creating call and released
- * on scope exit (reference count in the low 23 bits of _refCount). Its destructor is emitted out
- * of line. */
-class SlotPlayerRef {
-public:
-    igObject *p;
-    SlotPlayerRef(igObject *o) : p(o) {}
-    ~SlotPlayerRef() { igObject *o = p; igObject::release(o); }
-};
-/* Owning stack reference to one Digimon record (a new one appended to the slot player, then each
- * one re-read from its list): released at the end of each loop pass. Its destructor is emitted out
- * of line. */
-class DegiDataRef {
-public:
-    igObject *p;
-    DegiDataRef(igObject *o) : p(o) {}
-    ~DegiDataRef() { igObject *o = p; igObject::release(o); }
-};
 /* A Digimon's save block: the data block of a beNDMWDegiData, one record per property of the
  * save. playerName[0] is 0xFFFF once the name has been converted to unicode. */
 struct DegiSaveRecord {
@@ -596,94 +565,65 @@ struct ObjectListOps {
 extern "C" ItemRef beNDMWDegiData__CreateItem(void *owner, int id);
 extern "C" void beNDMWLoadSlotPlayer__WriteToBuffer(beNDMWLoadSlotPlayer *slotPlayer, int buffer, int replaceIndex, beNDMWDegiData *replacement);
 extern "C" void beNDMWLoadSlotPlayer__ReadFromBuffer(beNDMWLoadSlotPlayer *slotPlayer, int buffer);
-extern "C" void beNDMWLoadCtrl2_Prepare(beNDMWLoadCtrl2 *self);
-extern "C" void beNDMWLoadCtrl2_OnAddRam(beNDMWLoadCtrl2 *self, int info);
-extern "C" void beNDMWLoadCtrl2_UpdateRam(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram);
-/* Owning stack references while the controller list is wired up; each releases its object on scope
- * exit. */
-
-class CtrlDataRef {
-public:
-    igObject *p;
-    CtrlDataRef(igObject *o) : p(o) {}
-    ~CtrlDataRef() { igObject *o = p; igObject::release(o); }
-};
-class CommonIntfRef {
-public:
-    igObject *p;
-    CommonIntfRef(igObject *o) : p(o) {}
-    ~CommonIntfRef() { igObject *o = p; igObject::release(o); }
-};
-class FlagWorkRef {
-public:
-    igObject *p;
-    FlagWorkRef(igObject *o) : p(o) {}
-    ~FlagWorkRef() { igObject *o = p; igObject::release(o); }
-};
-/* Releases an object reference, used for the old list during the list install. */
-struct ReleaseRef { static inline void Apply(igObject *object) {
-    igObject::release(object);
-} };
-extern "C" int beNDMWLoadCtrl2_OnMessage(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram, beBaseInfo *info);
 
 void TextOrder_Configure(beNDMWLoadIntf2TextOrder *order, const char *line, const char *font, const char *text, int align, int color) {
     switch (align) {
     case 0:
-        beMessenger_SelectReceivers((beMessenger *)order->_messenger, "TEXTCTL", 0, -1);
-        beMessenger_AppendString((beMessenger *)order->_messenger, line);
-        beMessenger_AppendString((beMessenger *)order->_messenger, font);
-        beMessenger_AppendString((beMessenger *)order->_messenger, "LEFT");
-        beMessenger_DispatchSelected((beMessenger *)order->_messenger, "ALIGN");
+        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString("LEFT");
+        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("ALIGN");
         break;
     case 1:
-        beMessenger_SelectReceivers((beMessenger *)order->_messenger, "TEXTCTL", 0, -1);
-        beMessenger_AppendString((beMessenger *)order->_messenger, line);
-        beMessenger_AppendString((beMessenger *)order->_messenger, font);
-        beMessenger_AppendString((beMessenger *)order->_messenger, "CENTER");
-        beMessenger_DispatchSelected((beMessenger *)order->_messenger, "ALIGN");
+        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString("CENTER");
+        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("ALIGN");
         break;
     case 2:
-        beMessenger_SelectReceivers((beMessenger *)order->_messenger, "TEXTCTL", 0, -1);
-        beMessenger_AppendString((beMessenger *)order->_messenger, line);
-        beMessenger_AppendString((beMessenger *)order->_messenger, font);
-        beMessenger_AppendString((beMessenger *)order->_messenger, "RIGHT");
-        beMessenger_DispatchSelected((beMessenger *)order->_messenger, "ALIGN");
+        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString("RIGHT");
+        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("ALIGN");
         break;
     }
     switch (color) {
     case 0:
-        beMessenger_SelectReceivers((beMessenger *)order->_messenger, "TEXTCTL", 0, -1);
-        beMessenger_AppendString((beMessenger *)order->_messenger, line);
-        beMessenger_AppendString((beMessenger *)order->_messenger, font);
-        beMessenger_DispatchSelected((beMessenger *)order->_messenger, "DEFAULTCOLOR");
+        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
+        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("DEFAULTCOLOR");
         break;
     case 1:
-        beMessenger_SelectReceivers((beMessenger *)order->_messenger, "TEXTCTL", 0, -1);
-        beMessenger_AppendString((beMessenger *)order->_messenger, line);
-        beMessenger_AppendString((beMessenger *)order->_messenger, font);
-        beMessenger_DispatchSelected((beMessenger *)order->_messenger, "CANCELCOLOR");
+        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
+        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("CANCELCOLOR");
         break;
     case 2:
         break;
     }
-    beMessenger_SelectReceivers((beMessenger *)order->_messenger, "TEXTCTL", 0, -1);
-    beMessenger_AppendString((beMessenger *)order->_messenger, line);
-    beMessenger_AppendString((beMessenger *)order->_messenger, font);
-    beMessenger_AppendString((beMessenger *)order->_messenger, text);
-    beMessenger_DispatchSelected((beMessenger *)order->_messenger, "TEXTSET");
-    beMessenger_SelectReceivers((beMessenger *)order->_messenger, "TEXTCTL", 0, -1);
-    beMessenger_AppendString((beMessenger *)order->_messenger, line);
-    beMessenger_AppendString((beMessenger *)order->_messenger, font);
-    beMessenger_AppendString((beMessenger *)order->_messenger, "SET");
-    beMessenger_DispatchSelected((beMessenger *)order->_messenger, "SWITCH");
+    ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(text);
+    ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("TEXTSET");
+    ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendString("SET");
+    ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("SWITCH");
 }
 
 void TextOrder_PublishLine(beNDMWLoadIntf2TextOrder *order, const char *line, const char *font) {
-    beMessenger_SelectReceivers((beMessenger *)order->_messenger, "TEXTCTL", 0, -1);
-    beMessenger_AppendString((beMessenger *)order->_messenger, line);
-    beMessenger_AppendString((beMessenger *)order->_messenger, font);
-    beMessenger_AppendString((beMessenger *)order->_messenger, "CLR");
-    beMessenger_DispatchSelected((beMessenger *)order->_messenger, "SWITCH");
+    ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendString("CLR");
+    ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("SWITCH");
 }
 
 void TextOrder_ConfigureFont(beNDMWLoadIntf2TextOrder *order, const char *line, int player, int fontIndex, const char *text, int align, int color) {
@@ -766,56 +706,56 @@ void TextOrder_PublishLineListOnly(beNDMWLoadIntf2TextOrder *order, int messageI
 void TextOrder_ConfigureUnicode(beNDMWLoadIntf2TextOrder *order, const char *line, int player, int fontIndex, beUnicodeObj *unicodeText, int align, int color) {
     const char *font;
 
-    beMessenger_SelectGroup((beMessenger *)order->_messenger, "TEXTCTL");
-    beMessenger_AppendObject((beMessenger *)order->_messenger, unicodeText);
-    beMessenger_AppendInt((beMessenger *)order->_messenger, 0x3F);
-    beMessenger_DispatchSelected((beMessenger *)order->_messenger, "REPLACEUNKNOWN");
+    ((Gap::Bec::beMessenger *)order->_messenger)->selectGroup("TEXTCTL");
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendObject((Gap::Core::igObject *)unicodeText);
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendInt(0x3F);
+    ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("REPLACEUNKNOWN");
     font = g_loadFontNames[player][fontIndex];
     switch (align) {
     case 0:
-        beMessenger_SelectReceivers((beMessenger *)order->_messenger, "TEXTCTL", 0, -1);
-        beMessenger_AppendString((beMessenger *)order->_messenger, line);
-        beMessenger_AppendString((beMessenger *)order->_messenger, font);
-        beMessenger_AppendString((beMessenger *)order->_messenger, "LEFT");
-        beMessenger_DispatchSelected((beMessenger *)order->_messenger, "ALIGN");
+        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString("LEFT");
+        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("ALIGN");
         break;
     case 1:
-        beMessenger_SelectReceivers((beMessenger *)order->_messenger, "TEXTCTL", 0, -1);
-        beMessenger_AppendString((beMessenger *)order->_messenger, line);
-        beMessenger_AppendString((beMessenger *)order->_messenger, font);
-        beMessenger_AppendString((beMessenger *)order->_messenger, "CENTER");
-        beMessenger_DispatchSelected((beMessenger *)order->_messenger, "ALIGN");
+        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString("CENTER");
+        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("ALIGN");
         break;
     case 2:
-        beMessenger_SelectReceivers((beMessenger *)order->_messenger, "TEXTCTL", 0, -1);
-        beMessenger_AppendString((beMessenger *)order->_messenger, line);
-        beMessenger_AppendString((beMessenger *)order->_messenger, font);
-        beMessenger_AppendString((beMessenger *)order->_messenger, "RIGHT");
-        beMessenger_DispatchSelected((beMessenger *)order->_messenger, "ALIGN");
+        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString("RIGHT");
+        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("ALIGN");
         break;
     }
-    beMessenger_SelectGroup((beMessenger *)order->_messenger, "TEXTCTL");
-    beMessenger_AppendString((beMessenger *)order->_messenger, line);
-    beMessenger_AppendString((beMessenger *)order->_messenger, font);
-    beMessenger_AppendObject((beMessenger *)order->_messenger, unicodeText);
-    beMessenger_DispatchSelected((beMessenger *)order->_messenger, "TEXTSET");
-    beMessenger_SelectReceivers((beMessenger *)order->_messenger, "TEXTCTL", 0, -1);
-    beMessenger_AppendString((beMessenger *)order->_messenger, line);
-    beMessenger_AppendString((beMessenger *)order->_messenger, font);
-    beMessenger_AppendString((beMessenger *)order->_messenger, "SET");
-    beMessenger_DispatchSelected((beMessenger *)order->_messenger, "SWITCH");
+    ((Gap::Bec::beMessenger *)order->_messenger)->selectGroup("TEXTCTL");
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendObject((Gap::Core::igObject *)unicodeText);
+    ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("TEXTSET");
+    ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
+    ((Gap::Bec::beMessenger *)order->_messenger)->appendString("SET");
+    ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("SWITCH");
     switch (color) {
     case 0:
-        beMessenger_SelectReceivers((beMessenger *)order->_messenger, "TEXTCTL", 0, -1);
-        beMessenger_AppendString((beMessenger *)order->_messenger, line);
-        beMessenger_AppendString((beMessenger *)order->_messenger, font);
-        beMessenger_DispatchSelected((beMessenger *)order->_messenger, "DEFAULTCOLOR");
+        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
+        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("DEFAULTCOLOR");
         return;
     case 1:
-        beMessenger_SelectReceivers((beMessenger *)order->_messenger, "TEXTCTL", 0, -1);
-        beMessenger_AppendString((beMessenger *)order->_messenger, line);
-        beMessenger_AppendString((beMessenger *)order->_messenger, font);
-        beMessenger_DispatchSelected((beMessenger *)order->_messenger, "CANCELCOLOR");
+        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
+        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
+        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("CANCELCOLOR");
     case 2:
         ;
     }
@@ -831,14 +771,14 @@ void beNDMWLoadIntf2MesWin__Update(beNDMWLoadIntf2MesWin *win) {
                     switch (win->_statCtrl) {
                     case 0:
                         if (win->_curPoint == 0) {
-                            beMessenger_SendNamed((beMessenger *)win->_messenger, "MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINESL00");
+                            ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINESL00");
                         } else {
-                            beMessenger_SendNamed((beMessenger *)win->_messenger, "MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINESL01");
+                            ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINESL01");
                         }
                         win->_statCtrl = win->_statCtrl + 1;
                         break;
                     case 1: {
-                        bePadData *pad = bePadManager_GetPadForPlayer((bePadManager *)win->_padManager, win->_ramNo);
+                        bePadData *pad = (::bePadData *)((Gap::Bec::bePadManager *)win->_padManager)->getPadForPlayer(win->_ramNo);
                         int trigger = pad->_trigger;
                         int repeat = pad->_repeat;
                         int stick = pad->_lTrg | pad->_lRpt;
@@ -849,20 +789,20 @@ void beNDMWLoadIntf2MesWin__Update(beNDMWLoadIntf2MesWin *win) {
                         if (up) {
                             if (win->_curPoint == 1) {
                                 win->_curPoint = 0;
-                                beMessenger_SendNamed((beMessenger *)win->_messenger, "MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINEUP00");
+                                ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINEUP00");
                                 win->_statCtrl = 2;
                             }
                         } else if (down) {
                             if (win->_curPoint == 0) {
                                 win->_curPoint = 1;
-                                beMessenger_SendNamed((beMessenger *)win->_messenger, "MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINEDW01");
+                                ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINEDW01");
                                 win->_statCtrl = 3;
                             }
                         } else if (trigger & 0x4000) {
                             if (win->_curPoint == 0) {
-                                beMessenger_SendNamed((beMessenger *)win->_messenger, "MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINEON00");
+                                ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINEON00");
                             } else {
-                                beMessenger_SendNamed((beMessenger *)win->_messenger, "MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINEON01");
+                                ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINEON01");
                             }
                             win->_statCtrl = 4;
                         }
@@ -892,12 +832,12 @@ void beNDMWLoadIntf2MesWin__Update(beNDMWLoadIntf2MesWin *win) {
                 case 1:
                     switch (win->_statCtrl) {
                     case 0:
-                        beMessenger_SendNamed((beMessenger *)win->_messenger, "MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_NEXTSL00");
+                        ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_NEXTSL00");
                         win->_statCtrl = win->_statCtrl + 1;
                         break;
                     case 1:
-                        if (bePadManager_GetPadForPlayer((bePadManager *)win->_padManager, win->_ramNo)->_trigger & 0x4000) {
-                            beMessenger_SendNamed((beMessenger *)win->_messenger, "MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_NEXTON00");
+                        if (((Gap::Bec::bePadManager *)win->_padManager)->getPadForPlayer(win->_ramNo)->_trigger & 0x4000) {
+                            ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_NEXTON00");
                             win->_statCtrl = win->_statCtrl + 1;
                         }
                         break;
@@ -915,7 +855,7 @@ void beNDMWLoadIntf2MesWin__Update(beNDMWLoadIntf2MesWin *win) {
         } else {
             switch (win->_sysStat) {
             case 0:
-                beMessenger_SendNamed((beMessenger *)win->_messenger, "MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_WAIT");
+                ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_WAIT");
                 win->_sysStat = win->_sysStat + 1;
                 break;
             case 1:
@@ -951,10 +891,10 @@ void beNDMWLoadIntf2MesWin__Update(beNDMWLoadIntf2MesWin *win) {
 }
 
 unsigned char beNDMWLoadIntf2MesWin__IsSequencePlaying(beNDMWLoadIntf2MesWin *win, int player, const char *target, const char *sequence) {
-    beMessenger_SelectReceivers((beMessenger *)win->_messenger, "MODELCTRL", target, player);
-    beMessenger_AppendString((beMessenger *)win->_messenger, sequence);
-    beMessenger_DispatchSelected((beMessenger *)win->_messenger, "ISSEQNAME");
-    return beMessenger_GetBool((beMessenger *)win->_messenger, 0);
+    ((Gap::Bec::beMessenger *)win->_messenger)->selectReceivers("MODELCTRL", target, player);
+    ((Gap::Bec::beMessenger *)win->_messenger)->appendString(sequence);
+    ((Gap::Bec::beMessenger *)win->_messenger)->dispatchSelected("ISSEQNAME");
+    return ((Gap::Bec::beMessenger *)win->_messenger)->getBool(0);
 }
 
 void beNDMWLoadIntf2MesWin__RequestOpen(beNDMWLoadIntf2MesWin *win) {
@@ -996,7 +936,7 @@ void beNDMWLoadIntf2MesWin__RequestPrompt(beNDMWLoadIntf2MesWin *win, int messag
 
 void beNDMWLoadIntf2MesWin__Cancel(beNDMWLoadIntf2MesWin *win) {
     win->_isCtrl = 0;
-    beMessenger_SendNamed((beMessenger *)win->_messenger, "MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_WAIT");
+    ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_WAIT");
     beNDMWLoadIntf2MesWin__RequestMesErase(win);
 }
 
@@ -1267,12 +1207,12 @@ int beNDMWLoadCtrl2CommonIntf__StepCreateSaveFile(beNDMWLoadCtrl2CommonIntf *int
         break;
     case 2:
         beNDMWMcUtilCtrl__Request((beNDMWMcUtilCtrl *)intf->_mcUtilCtrl, 0, slot);
-        beBaseInfoRam_StartTimer((beBaseInfoRam *)intf->_inforam, "MakeDataTime", 0xB2D05E00ULL);
+        ((Gap::Bec::beBaseInfoRam *)intf->_inforam)->startTimer("MakeDataTime", 0xB2D05E00ULL);
         state += 1;
         break;
     case 3:
         if (MCSLOT(intf, slot)->_isConnect == 1) {
-            if (beBaseInfoRam_IsTimerExpired((beBaseInfoRam *)intf->_inforam, "MakeDataTime") == 1) {
+            if (((Gap::Bec::beBaseInfoRam *)intf->_inforam)->isTimerExpired("MakeDataTime") == 1) {
                 state += 1;
                 goto waitResult;
             }
@@ -1311,14 +1251,9 @@ int beNDMWLoadCtrl2CommonIntf__StepCreateSaveFile(beNDMWLoadCtrl2CommonIntf *int
     return result;
 }
 
-static inline int countOf(const igIntList *list) { return list->_count; }
-
 int beNDMWLoadCtrl2CommonIntf__StepReadMedia(beNDMWLoadCtrl2CommonIntf *intf, int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int depth) {
     int result;
     int state;
-    void *alloc;
-    int count;
-    igIntList *accessList;
     int i;
     int j;
     beNDMWLoadSavePlWork *work;
@@ -1346,39 +1281,32 @@ int beNDMWLoadCtrl2CommonIntf__StepReadMedia(beNDMWLoadCtrl2CommonIntf *intf, in
             switch (MCU(intf)->_result) {
             case 2: {
                 result = 1;
-                ALLOC(alloc, intf);
-                SlotPlayerRef slotPlayer((igObject *)Gap::Bec::beNDMWLoadSlotPlayer::_instantiateFromPool((igMemoryPoolView *)alloc));
+                igSmartPointer<Gap::Bec::beNDMWLoadSlotPlayer> slotPlayer(Gap::Bec::beNDMWLoadSlotPlayer::_instantiateFromPool(userPool((Gap::Core::igObject *)intf)));
                 for (i = 0; i < 4; i++) {
-                    ALLOC(alloc, intf);
-                    DegiDataRef degi((igObject *)Gap::Bec::beNDMWDegiData::_instantiateFromPool((igMemoryPoolView *)alloc));
-                    ((Gap::Core::igObjectList *)(SLOT_PLAYER(slotPlayer.p)->_saveDataList))->append((Gap::Core::igObject *)degi.p);
+                    igSmartPointer<Gap::Bec::beNDMWDegiData> degi(Gap::Bec::beNDMWDegiData::_instantiateFromPool(userPool((Gap::Core::igObject *)intf)));
+                    slotPlayer->_saveDataList->append(degi);
                 }
                 beNDMWLoadSlotPlayer__ReadFromBuffer((beNDMWLoadSlotPlayer *)slotPlayer.p, (int)(((beSaveDataDeliver *)MCU(intf)->_svData)->_data));
-                SLOT_PLAYER(slotPlayer.p)->_connectNO = slot;
-                accessList = (igIntList *)SLOT_PLAYER(slotPlayer.p)->_accessPlList;
-                count = accessList->_count;
-                if (count < accessList->_capacity) accessList->_count = countOf(accessList) + 1;
-                else ((Gap::Core::igDataList *)accessList)->resizeAndSetCount(count + 1, 4);
-                ((int *)accessList->_data)[count] = player;
+                slotPlayer->_connectNO = slot;
+                slotPlayer->_accessPlList->append(player);
                 ((Gap::Core::igObjectList *)intf->_slotSaveData)->append((Gap::Core::igObject *)slotPlayer.p);
                 for (j = 0; j < 4; j++) {
-                    DegiDataRef degi((igObject *)((beNDMWDegiData **)((igObjectList *)SLOT_PLAYER(slotPlayer.p)->_saveDataList)->_data)[j]);
-                    if (degi.p != 0) REFS(degi.p) = REFS(degi.p) + 1;
-                    if (DEGI(degi.p)->_isUse == 1 && DNAME(DEGI(degi.p))[0] != 0xFFFF) {
-                        digimonName = (unsigned short *)DEGI(degi.p)->_dmName;
+                    igSmartPointer<Gap::Bec::beNDMWDegiData> degi(slotPlayer->_saveDataList->get(j), kRetainReference);
+                    if (degi->_isUse == 1 && degi->_dmNameUni[0] != 0xFFFF) {
+                        digimonName = (unsigned short *)(const char *)degi->_dmName;
                         beFont *font = (beFont *)((Gap::Insight::igInsightCore *)intf->_insight)->getManagerByType(Gap::Bec::beFont::getClassMeta());
                         igSmartPointer<beUnicodeObj> str(beFont_ConvertToUnicode(font, (const char *)digimonName));
                         unicodeText = (unsigned short *)str->_buffer;
                         for (charIndex = 0; ; ) {
-                            ((unsigned short *)DEGI(degi.p) + 5)[charIndex] /* matching construct: object-based index keeps the addu operand order */ = unicodeText[charIndex];
+                            degi->_dmNameUni[charIndex + 1] = unicodeText[charIndex];
                             if (unicodeText[charIndex] == 0) break;
                             charIndex++;
                             if (charIndex >= 8) break;
                         }
                         for (; charIndex < 8; charIndex++) {
-                            ((unsigned short *)DEGI(degi.p) + 5)[charIndex] = 0;
+                            degi->_dmNameUni[charIndex + 1] = 0;
                         }
-                        DNAME(DEGI(degi.p))[0] = 0xFFFF;
+                        degi->_dmNameUni[0] = 0xFFFF;
                     }
                 }
                 PLW(intf, player)->_haveSaveData = (int)slotPlayer.p;
@@ -1438,12 +1366,12 @@ int beNDMWLoadCtrl2CommonIntf__StepWriteSaveData(beNDMWLoadCtrl2CommonIntf *intf
     case 0:
         beNDMWLoadSlotPlayer__WriteToBuffer((beNDMWLoadSlotPlayer *)PLW(intf, player)->_haveSaveData, ((beSaveDataDeliver *)MCU(intf)->_svData)->_data, saveIndex, ((beNDMWDegiData **)((beNDMWDegiDataList *)intf->_gameUseData)->_data)[player]);
         beNDMWMcUtilCtrl__Request((beNDMWMcUtilCtrl *)intf->_mcUtilCtrl, 5, slot);
-        beBaseInfoRam_StartTimer((beBaseInfoRam *)intf->_inforam, "SaveDataTime", 0xB2D05E00ULL);
+        ((Gap::Bec::beBaseInfoRam *)intf->_inforam)->startTimer("SaveDataTime", 0xB2D05E00ULL);
         state += 1;
         break;
     case 1:
         if (MCSLOT(intf, slot)->_isConnect == 1) {
-            if (beBaseInfoRam_IsTimerExpired((beBaseInfoRam *)intf->_inforam, "SaveDataTime") == 1) {
+            if (((Gap::Bec::beBaseInfoRam *)intf->_inforam)->isTimerExpired("SaveDataTime") == 1) {
                 state += 1;
                 goto waitResult;
             }
@@ -1699,7 +1627,7 @@ void beNDMWDegiData__LoadFromProperties(beNDMWDegiData *degi, int props) {
     record->mp = igProperty_GetRecord((igObject *)props, "MP")->_data;
     record->maxMp = igProperty_GetRecord((igObject *)props, "MMP")->_data;
     {
-        igStringObjList *sl = (igStringObjList *)((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "PLAYERNAME")->_data);
+        Gap::Core::igStringObjList *sl = (Gap::Core::igStringObjList *)((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "PLAYERNAME")->_data);
         if (sl->_count != 0) {
             igSmartPointer<beUnicodeObj> s(((beUnicodeObj **)sl->_data)[0], kRetainReference);
             {
@@ -2086,10 +2014,10 @@ void beNDMWMcUtilCtrl__Init(beNDMWMcUtilCtrl *util, int messenger, int kindHard)
 }
 
 void beNDMWMcUtilCtrl__Generate(beNDMWMcUtilCtrl *util) {
-    beMessenger_SelectReceivers((beMessenger *)util->_messenger, "SAVEUTILITY", 0, -1);
-    beMessenger_AppendInt((beMessenger *)util->_messenger, 4);
-    beMessenger_DispatchSelected((beMessenger *)util->_messenger, "GENERATE");
-    if (beMessenger_GetBoolCount((beMessenger *)util->_messenger) > 0) {
+    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
+    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(4);
+    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("GENERATE");
+    if (((Gap::Bec::beMessenger *)util->_messenger)->getBoolCount() > 0) {
         util->_isUseUtil = 1;
     } else {
         util->_isUseUtil = 0;
@@ -2099,8 +2027,8 @@ void beNDMWMcUtilCtrl__Generate(beNDMWMcUtilCtrl *util) {
 unsigned char beNDMWMcUtilCtrl__CheckReady(beNDMWMcUtilCtrl *util) {
     unsigned char ready = 0;
     if (util->_isUseUtil == 1) {
-        beMessenger_SendNamed((beMessenger *)util->_messenger, "SAVEUTILITY", 0, -1, "ISRDY");
-        if (beMessenger_GetBool((beMessenger *)util->_messenger, 0) == 1) {
+        ((Gap::Bec::beMessenger *)util->_messenger)->sendNamed("SAVEUTILITY", 0, -1, "ISRDY");
+        if (((Gap::Bec::beMessenger *)util->_messenger)->getBool(0) == 1) {
             util->_isRdy = 1;
             ready = 1;
         }
@@ -2113,15 +2041,15 @@ unsigned char beNDMWMcUtilCtrl__CheckReady(beNDMWMcUtilCtrl *util) {
 
 void beNDMWMcUtilCtrl__Remove(beNDMWMcUtilCtrl *util) {
     if (util->_isUseUtil == 1) {
-        beMessenger_SendNamed((beMessenger *)util->_messenger, "SAVEUTILITY", 0, -1, "REMOVE");
+        ((Gap::Bec::beMessenger *)util->_messenger)->sendNamed("SAVEUTILITY", 0, -1, "REMOVE");
     }
 }
 
 bool beNDMWMcUtilCtrl__IsRemoved(beNDMWMcUtilCtrl *util) {
     bool removed = false;
     if (util->_isUseUtil == 1) {
-        beMessenger_SendNamed((beMessenger *)util->_messenger, "SAVEUTILITY", 0, -1, "ISRDY");
-        if (beMessenger_GetBool((beMessenger *)util->_messenger, 0) == 0) {
+        ((Gap::Bec::beMessenger *)util->_messenger)->sendNamed("SAVEUTILITY", 0, -1, "ISRDY");
+        if (((Gap::Bec::beMessenger *)util->_messenger)->getBool(0) == 0) {
             removed = true;
         }
     } else {
@@ -2152,8 +2080,8 @@ void beNDMWMcUtilCtrl__Update(beNDMWMcUtilCtrl *util) {
             beNDMWMcSlotList *slots;
             int i;
             int off;
-            beMessenger_SendNamed((beMessenger *)util->_messenger, "SAVEUTILITY", 0, -1, "GETDELIVER");
-            deliver = (beSvDeliver *)beMessenger_GetObject((beMessenger *)util->_messenger, 0);
+            ((Gap::Bec::beMessenger *)util->_messenger)->sendNamed("SAVEUTILITY", 0, -1, "GETDELIVER");
+            deliver = (beSvDeliver *)((Gap::Bec::beMessenger *)util->_messenger)->getObject(0);
             slots = (beNDMWMcSlotList *)util->_slot;
             i = 0;
             if (i < slots->_count) {
@@ -2208,47 +2136,47 @@ void beNDMWMcUtilCtrl__Update(beNDMWMcUtilCtrl *util) {
                 switch (util->_kind) {
                 case 0:
                     memset((void *)((beSaveDataDeliver *)util->_svData)->_data, 0, sizeOf((beSaveDataDeliver *)util->_svData));
-                    beMessenger_SelectReceivers((beMessenger *)util->_messenger, "SAVEUTILITY", 0, -1);
-                    beMessenger_AppendInt((beMessenger *)util->_messenger, util->_tgCon);
-                    beMessenger_AppendObject((beMessenger *)util->_messenger, (igObject *)util->_svData);
-                    beMessenger_DispatchSelected((beMessenger *)util->_messenger, "REQUEST_FILEMAKE");
+                    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(util->_tgCon);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->appendObject((Gap::Core::igObject *)util->_svData);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("REQUEST_FILEMAKE");
                     break;
                 case 1:
-                    beMessenger_SelectReceivers((beMessenger *)util->_messenger, "SAVEUTILITY", 0, -1);
-                    beMessenger_AppendInt((beMessenger *)util->_messenger, util->_tgCon);
-                    beMessenger_DispatchSelected((beMessenger *)util->_messenger, "REQUEST_FILEFIND");
+                    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(util->_tgCon);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("REQUEST_FILEFIND");
                     break;
                 case 2:
-                    beMessenger_SelectReceivers((beMessenger *)util->_messenger, "SAVEUTILITY", 0, -1);
-                    beMessenger_AppendInt((beMessenger *)util->_messenger, util->_tgCon);
-                    beMessenger_DispatchSelected((beMessenger *)util->_messenger, "REQUEST_FORMAT");
+                    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(util->_tgCon);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("REQUEST_FORMAT");
                     break;
                 case 3:
-                    beMessenger_SelectReceivers((beMessenger *)util->_messenger, "SAVEUTILITY", 0, -1);
-                    beMessenger_AppendInt((beMessenger *)util->_messenger, util->_tgCon);
-                    beMessenger_DispatchSelected((beMessenger *)util->_messenger, "REQUEST_USE_CHECK");
+                    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(util->_tgCon);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("REQUEST_USE_CHECK");
                     break;
                 case 4:
-                    beMessenger_SelectReceivers((beMessenger *)util->_messenger, "SAVEUTILITY", 0, -1);
-                    beMessenger_AppendInt((beMessenger *)util->_messenger, util->_tgCon);
-                    beMessenger_AppendObject((beMessenger *)util->_messenger, (igObject *)util->_svData);
-                    beMessenger_DispatchSelected((beMessenger *)util->_messenger, "REQUEST_READ_MEDIA");
+                    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(util->_tgCon);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->appendObject((Gap::Core::igObject *)util->_svData);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("REQUEST_READ_MEDIA");
                     break;
                 case 5:
-                    beMessenger_SelectReceivers((beMessenger *)util->_messenger, "SAVEUTILITY", 0, -1);
-                    beMessenger_AppendInt((beMessenger *)util->_messenger, util->_tgCon);
-                    beMessenger_AppendObject((beMessenger *)util->_messenger, (igObject *)util->_svData);
-                    beMessenger_DispatchSelected((beMessenger *)util->_messenger, "REQUEST_WRITE_MEDIA");
+                    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(util->_tgCon);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->appendObject((Gap::Core::igObject *)util->_svData);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("REQUEST_WRITE_MEDIA");
                     break;
                 case 6:
-                    beMessenger_SelectReceivers((beMessenger *)util->_messenger, "SAVEUTILITY", 0, -1);
-                    beMessenger_AppendInt((beMessenger *)util->_messenger, util->_tgCon);
-                    beMessenger_DispatchSelected((beMessenger *)util->_messenger, "REQUEST_GETFREESIZE");
+                    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(util->_tgCon);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("REQUEST_GETFREESIZE");
                     break;
                 case 7:
-                    beMessenger_SelectReceivers((beMessenger *)util->_messenger, "SAVEUTILITY", 0, -1);
-                    beMessenger_AppendInt((beMessenger *)util->_messenger, util->_tgCon);
-                    beMessenger_DispatchSelected((beMessenger *)util->_messenger, "REPORT_GAMEDATA");
+                    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(util->_tgCon);
+                    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("REPORT_GAMEDATA");
                     break;
                 }
                 util->_st0 = util->_st0 + 1;
@@ -2257,8 +2185,8 @@ void beNDMWMcUtilCtrl__Update(beNDMWMcUtilCtrl *util) {
                 util->_st1 = 0;
                 break;
             case 1:
-                beMessenger_SendNamed((beMessenger *)util->_messenger, "SAVEUTILITY", 0, -1, "ISBUSY");
-                if (beMessenger_GetBool((beMessenger *)util->_messenger, 0) == 0) {
+                ((Gap::Bec::beMessenger *)util->_messenger)->sendNamed("SAVEUTILITY", 0, -1, "ISBUSY");
+                if (((Gap::Bec::beMessenger *)util->_messenger)->getBool(0) == 0) {
                     util->_st0 = util->_st0 + 1;
                     util->_st3 = 0;
                     util->_st2 = 0;
@@ -2266,8 +2194,8 @@ void beNDMWMcUtilCtrl__Update(beNDMWMcUtilCtrl *util) {
                 }
                 break;
             case 2:
-                beMessenger_SendNamed((beMessenger *)util->_messenger, "SAVEUTILITY", 0, -1, "GETRESULT");
-                util->_result = beMessenger_GetInt((beMessenger *)util->_messenger, 0);
+                ((Gap::Bec::beMessenger *)util->_messenger)->sendNamed("SAVEUTILITY", 0, -1, "GETRESULT");
+                util->_result = ((Gap::Bec::beMessenger *)util->_messenger)->getInt(0);
                 util->_isRun = 0;
                 util->_isResult = 1;
                 util->_st0 = util->_st0 + 1;
@@ -2286,21 +2214,23 @@ void beNDMWMcUtilCtrl__Update(beNDMWMcUtilCtrl *util) {
     }
 }
 
-void beNDMWLoadCtrl2_Prepare(beNDMWLoadCtrl2 *self) {
-    igObject *found;
-    igObject *previous;
-    if (self->_padManager == 0) {
-        found = (igObject *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::bePadManager::getClassMeta());
-        igObject::ref(found);
-        previous = (igObject *)self->_padManager;
-        igObject::release(previous);
-        self->_padManager = (int)found;
+namespace Gap {
+namespace Bec {
+
+void beNDMWLoadCtrl2::prepare() {
+    if (_padManager == 0) {
+        _padManager = (bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta());
     }
 }
+}
+}
 
-static inline int st1(const beNDMWLoadCtrl2CtrlData *data) { return data->_st1; }
+static inline int st1(const Gap::Bec::beNDMWLoadCtrl2CtrlData *data) { return data->_st1; }
 
-void beNDMWLoadCtrl2_UpdateRam(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram) {
+namespace Gap {
+namespace Bec {
+
+void beNDMWLoadCtrl2::updateRam(beBaseInfoRam *ram) {
     beNDMWLoadCtrl2CtrlData *ctrl;
     beNDMWLoadCtrl2CommonIntf *intf;
     int i;
@@ -2313,47 +2243,21 @@ void beNDMWLoadCtrl2_UpdateRam(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram) {
 
     if (ram->_dataList == 0) return;
     {
-        if (ram->_dataList == 0) {
-            igObject *o;
-            igObject *old;
-            int base = (int)((Gap::Core::igObject *)ram)->getMemoryPool();
-            int a;
-            if (g_useOwnerAllocator != 0) { a = base; } else { a = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1); }
-            igSmartPointer<igObject> list((igObject *)beBaseInfoDataList_Create(a));
-            o = list.p;
-            if (o != 0) o->_refCount = o->_refCount + 1;
-            old = (igObject *)ram->_dataList;
-            igObject::release(old);
-            ram->_dataList = (int)o;
-        }
-        ctrl = (beNDMWLoadCtrl2CtrlData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "CTRL");
-        if (ram->_dataList == 0) {
-            igObject *o;
-            igObject *old;
-            int base = (int)((Gap::Core::igObject *)ram)->getMemoryPool();
-            int a;
-            if (g_useOwnerAllocator != 0) { a = base; } else { a = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1); }
-            igSmartPointer<igObject> list((igObject *)beBaseInfoDataList_Create(a));
-            o = list.p;
-            if (o != 0) o->_refCount = o->_refCount + 1;
-            old = (igObject *)ram->_dataList;
-            igObject::release(old);
-            ram->_dataList = (int)o;
-        }
-        intf = (beNDMWLoadCtrl2CommonIntf *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "COMMONINTF");
+        ctrl = (beNDMWLoadCtrl2CtrlData *)findData(ram, "CTRL");
+        intf = (beNDMWLoadCtrl2CommonIntf *)findData(ram, "COMMONINTF");
         switch (ctrl->_st0) {
         case 0:
             break;
         case 1:
             switch (ctrl->_st1) {
             case 0:
-                beNDMWMcUtilCtrl__Generate((beNDMWMcUtilCtrl *)intf->_mcUtilCtrl);
+                beNDMWMcUtilCtrl__Generate((::beNDMWMcUtilCtrl *)intf->_mcUtilCtrl.p);
                 ctrl->_st1 = ctrl->_st1 + 1;
                 ctrl->_st3 = 0;
                 ctrl->_st2 = 0;
                 break;
             case 1:
-                if (beNDMWMcUtilCtrl__CheckReady((beNDMWMcUtilCtrl *)intf->_mcUtilCtrl) == 1) {
+                if (beNDMWMcUtilCtrl__CheckReady((::beNDMWMcUtilCtrl *)intf->_mcUtilCtrl.p) == 1) {
                     ctrl->_st0 = 2;
                     ctrl->_st3 = 0;
                     ctrl->_st2 = 0;
@@ -2365,8 +2269,8 @@ void beNDMWLoadCtrl2_UpdateRam(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram) {
         case 2:
             switch (st1(ctrl)) {
             case 0:
-                beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "j_chrselback", 0, "GENERATE");
-                beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "j_chrselback", 0, "SQ_OPEN");
+                _messenger->sendNamed("MODELCTRL", "j_chrselback", 0, "GENERATE");
+                _messenger->sendNamed("MODELCTRL", "j_chrselback", 0, "SQ_OPEN");
                 ctrl->_st1 = ctrl->_st1 + 1;
                 ctrl->_st3 = 0;
                 ctrl->_st2 = 0;
@@ -2374,10 +2278,10 @@ void beNDMWLoadCtrl2_UpdateRam(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram) {
             case 1:
                 switch (ctrl->_st2) {
                 case 0:
-                    beMessenger_SelectReceivers((beMessenger *)self->_messenger, "MODELCTRL", "j_chrselback", 0);
-                    beMessenger_AppendString((beMessenger *)self->_messenger, "SQ_OPEN");
-                    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "ISSEQNAME");
-                    if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == 0) {
+                    _messenger->selectReceivers("MODELCTRL", "j_chrselback", 0);
+                    _messenger->appendString("SQ_OPEN");
+                    _messenger->dispatchSelected("ISSEQNAME");
+                    if (_messenger->getBool(0) == 0) {
                         if (ctrl->_isTitle == 1) {
                             ctrl->_st2 = ctrl->_st2 + 1;
                             ctrl->_st3 = 0;
@@ -2389,16 +2293,16 @@ void beNDMWLoadCtrl2_UpdateRam(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram) {
                     }
                     break;
                 case 1:
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_fadewn01", 0, "ISRUN");
-                    if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == 1) {
-                        beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_fadewn01", 0, "SQ_WTIN60");
+                    _messenger->sendNamed("MODELCTRL", "i_fadewn01", 0, "ISRUN");
+                    if (_messenger->getBool(0) == 1) {
+                        _messenger->sendNamed("MODELCTRL", "i_fadewn01", 0, "SQ_WTIN60");
                     }
                     ctrl->_st2 = ctrl->_st2 + 1;
                     ctrl->_st3 = 0;
                     break;
                 case 2:
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_fadewn01", 0, "ISRUN");
-                    if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == 0) {
+                    _messenger->sendNamed("MODELCTRL", "i_fadewn01", 0, "ISRUN");
+                    if (_messenger->getBool(0) == 0) {
                         ctrl->_st1 = ctrl->_st1 + 1;
                         ctrl->_st3 = 0;
                         ctrl->_st2 = 0;
@@ -2407,7 +2311,7 @@ void beNDMWLoadCtrl2_UpdateRam(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram) {
                 }
                 break;
             case 2:
-                beMessenger_SendNamed((beMessenger *)self->_messenger, "LOADINTF2_ALL", 0, -1, "GENERATE");
+                _messenger->sendNamed("LOADINTF2_ALL", 0, -1, "GENERATE");
                 ctrl->_st1 = ctrl->_st1 + 1;
                 ctrl->_st3 = 0;
                 ctrl->_st2 = 0;
@@ -2415,7 +2319,7 @@ void beNDMWLoadCtrl2_UpdateRam(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram) {
             case 3:
                 switch (intf->_intfStat) {
                 case 0:
-                    beNDMWLoadCtrl2CommonIntf__UpdateCutConnect(intf);
+                    beNDMWLoadCtrl2CommonIntf__UpdateCutConnect((::beNDMWLoadCtrl2CommonIntf *)intf);
                     break;
                 case 2:
                     break;
@@ -2432,8 +2336,8 @@ void beNDMWLoadCtrl2_UpdateRam(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram) {
                     i = 0;
                     do {
                         beNDMWLoadSavePlWork *u;
-                        PLW(intf, i)->_isClose = 0;
-                        u = PLW(intf, i);
+                        intf->_flagWork->get(i)->_isClose = 0;
+                        u = intf->_flagWork->get(i);
                         i++;
                         u->_sysStat0 = 2;
                         u->_sysStat3 = 0;
@@ -2446,11 +2350,11 @@ void beNDMWLoadCtrl2_UpdateRam(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram) {
                 case 1:
                     allClosed = 1;
                     j = 0;
-                    flagWork = (beNDMWLoadSavePlWorkList *)intf->_flagWork;
+                    flagWork = intf->_flagWork;
                     do {
-                        if (((beNDMWLoadSavePlWork **)flagWork->_data)[j]->_isClose != 1) { allClosed = 0; break; }
+                        if (((::beNDMWLoadSavePlWork **)flagWork->_data)[j]->_isClose != 1) { allClosed = 0; break; }
                         j++;
-                        flagWork = (beNDMWLoadSavePlWorkList *)intf->_flagWork;
+                        flagWork = intf->_flagWork;
                     } while (j < 4);
                     if (allClosed == 1) {
                         ctrl->_st2 = ctrl->_st2 + 1;
@@ -2458,15 +2362,15 @@ void beNDMWLoadCtrl2_UpdateRam(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram) {
                     }
                     break;
                 case 2:
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_fadewn01", 0, "GENERATE");
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_fadewn01", 0, "SQ_BLOUT30");
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "j_chrselback", 0, "SQ_CLOSE");
+                    _messenger->sendNamed("MODELCTRL", "i_fadewn01", 0, "GENERATE");
+                    _messenger->sendNamed("MODELCTRL", "i_fadewn01", 0, "SQ_BLOUT30");
+                    _messenger->sendNamed("MODELCTRL", "j_chrselback", 0, "SQ_CLOSE");
                     ctrl->_st2 = ctrl->_st2 + 1;
                     ctrl->_st3 = 0;
                     break;
                 case 3:
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "j_chrselback", 0, "ISRUN");
-                    if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == 0) {
+                    _messenger->sendNamed("MODELCTRL", "j_chrselback", 0, "ISRUN");
+                    if (_messenger->getBool(0) == 0) {
                         ctrl->_st2 = ctrl->_st2 + 1;
                         ctrl->_st3 = 0;
                     }
@@ -2474,28 +2378,28 @@ void beNDMWLoadCtrl2_UpdateRam(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram) {
                 case 4: {
                     int common;
                     int difficulty, cameraMode, lightMode;
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "LOADINTF2_ALL", 0, -1, "SETSELECT_DATA");
+                    _messenger->sendNamed("LOADINTF2_ALL", 0, -1, "SETSELECT_DATA");
                     {
                     readyCount = 0;
                     k = 0;
                     goto cnt_pre;
                 cnt_body:
-                    if (((beNDMWLoadSavePlWork **)flagList->_data)[k]->_isRdy == 1) readyCount++;
+                    if (((::beNDMWLoadSavePlWork **)flagList->_data)[k]->_isRdy == 1) readyCount++;
                     k++;
                 cnt_test:
                     if (k < 4) goto cnt_body;
                     }
-                    beMessenger_SendGroup((beMessenger *)self->_messenger, "GAMERAM", "GETCOMMON");
-                    common = ((int)beMessenger_GetObject((beMessenger *)self->_messenger, 0));
-                    igProperty_GetRecord((igObject *)common, "NINZU")->_data = readyCount;
+                    _messenger->sendGroup("GAMERAM", "GETCOMMON");
+                    common = ((int)_messenger->getObject(0));
+                    igProperty_GetRecord((::igObject *)common, "NINZU")->_data = readyCount;
                     if (ctrl->_isTitle == 1) {
                         difficulty = intf->_difficultMode;
-                        igProperty_GetRecord((igObject *)common, "DIFFICULTY")->_data = difficulty;
-                        cameraMode = self->_cameraMode;
-                        igProperty_GetRecord((igObject *)common, "CAMERAMODE")->_data = cameraMode;
-                        lightMode = self->_lightMode;
-                        igProperty_GetRecord((igObject *)common, "LIGHTMODE")->_data = lightMode;
-                        beMessenger_SendGroup((beMessenger *)self->_messenger, "TITLE2", "GAMESTART");
+                        igProperty_GetRecord((::igObject *)common, "DIFFICULTY")->_data = difficulty;
+                        cameraMode = _cameraMode;
+                        igProperty_GetRecord((::igObject *)common, "CAMERAMODE")->_data = cameraMode;
+                        lightMode = _lightMode;
+                        igProperty_GetRecord((::igObject *)common, "LIGHTMODE")->_data = lightMode;
+                        _messenger->sendGroup("TITLE2", "GAMESTART");
                     }
                     ctrl->_st0 = 3;
                     ctrl->_st3 = 0;
@@ -2510,27 +2414,27 @@ void beNDMWLoadCtrl2_UpdateRam(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram) {
         case 3:
             switch (ctrl->_st1) {
             case 0:
-                beNDMWMcUtilCtrl__Remove((beNDMWMcUtilCtrl *)intf->_mcUtilCtrl);
+                beNDMWMcUtilCtrl__Remove((::beNDMWMcUtilCtrl *)intf->_mcUtilCtrl.p);
                 ctrl->_st1 = ctrl->_st1 + 1;
                 ctrl->_st3 = 0;
                 ctrl->_st2 = 0;
                 break;
             case 1:
-                if (beNDMWMcUtilCtrl__IsRemoved((beNDMWMcUtilCtrl *)intf->_mcUtilCtrl) == 1) {
+                if (beNDMWMcUtilCtrl__IsRemoved((::beNDMWMcUtilCtrl *)intf->_mcUtilCtrl.p) == 1) {
                     if (ctrl->_isTitle == 0) {
-                        beMessenger_SelectReceivers((beMessenger *)self->_messenger, "PLAYERPOINT", 0, -1);
-                        beMessenger_AppendInt((beMessenger *)self->_messenger, 4);
-                        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SETGENERATEPOS");
+                        _messenger->selectReceivers("PLAYERPOINT", 0, -1);
+                        _messenger->appendInt(4);
+                        _messenger->dispatchSelected("SETGENERATEPOS");
                     } else {
                         g_mdlEntity = 0;
-                        beLua__RunNamedChunk((beLua *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject), "gameStart.lua", 0);
-                        beMessenger_SelectReceivers((beMessenger *)self->_messenger, "PLAYERPOINT", 0, -1);
-                        beMessenger_AppendInt((beMessenger *)self->_messenger, 0);
-                        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SETGENERATEPOS");
+                        beLua__RunNamedChunk((beLua *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(g_beLua_metaObject), "gameStart.lua", 0);
+                        _messenger->selectReceivers("PLAYERPOINT", 0, -1);
+                        _messenger->appendInt(0);
+                        _messenger->dispatchSelected("SETGENERATEPOS");
                     }
-                    beMessenger_SelectGroup((beMessenger *)self->_messenger, "STAGECTL");
-                    beMessenger_AppendString((beMessenger *)self->_messenger, "stagML11");
-                    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "NEXTSTAGE");
+                    _messenger->selectGroup("STAGECTL");
+                    _messenger->appendString("stagML11");
+                    _messenger->dispatchSelected("NEXTSTAGE");
                     ctrl->_st0 = ctrl->_st0 + 1;
                     ctrl->_st3 = 0;
                     ctrl->_st2 = 0;
@@ -2543,151 +2447,113 @@ void beNDMWLoadCtrl2_UpdateRam(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram) {
     }
     return;
 cnt_pre:
-    flagList = (beNDMWLoadSavePlWorkList *)intf->_flagWork;
+    flagList = intf->_flagWork;
     goto cnt_test;
 }
 
-int beNDMWLoadCtrl2__GetInfoMeta(void)
+igMetaObject *beNDMWLoadCtrl2::getInfoMeta()
 {
-    return (int)Gap::Bec::beNDMWLoadCtrl2Info::getClassMeta();
+    return beNDMWLoadCtrl2Info::getClassMeta();
 }
 
 /* Registers the load controller with its messenger as the LOADCTRL2 receiver. */
-void beNDMWLoadCtrl2_OnAddRam(beNDMWLoadCtrl2 *self, int info)
+void beNDMWLoadCtrl2::onAddRam(beBaseInfoRam *info)
 {
-    beMessenger_RegisterReceiverFromInfo((beMessenger *)self->_messenger, (beBaseInfoRam *)info, "LOADCTRL2");
+    _messenger->registerReceiverFromInfo(info, "LOADCTRL2");
 }
 
-int beNDMWLoadCtrl2_OnMessage(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram, beBaseInfo *info) {
+int beNDMWLoadCtrl2::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
     int message;
     int j;
     int i;
-    message = beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, LoadCtrl2Message_GetMetaEnum(), (const char *)info->_dataList);
+    message = _messenger->resolveEnumValue((Gap::Core::igMetaEnum *)LoadCtrl2Message_GetMetaEnum(), (const char *)info->_message);
     if (message == 0 || message == 1) {
         if (message == 1) {
-            if (beMessenger_GetIntCount((beMessenger *)self->_messenger) > 0) {
-                self->_cameraMode = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-                self->_lightMode = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
+            if (_messenger->getIntCount() > 0) {
+                _cameraMode = _messenger->getInt(0);
+                _lightMode = _messenger->getInt(1);
             } else {
-                self->_cameraMode = 0;
-                self->_lightMode = 0;
+                _cameraMode = 0;
+                _lightMode = 0;
             }
         }
         if (ram->_dataList == 0) {
-            int a;
-            OWNER_ALLOCATOR(a, self);
+            igSmartPointer<beBaseInfoDataList> list(beBaseInfoDataList::_instantiateFromPool(userPool(this)));
+            ram->_dataList = list;
             {
-            igSmartPointer<igObject> list(((igObject *)beBaseInfoDataList_Create(a)));
-            igObject *t = list.p;
-            if (t != 0) t->_refCount++;
-            ReleaseRef::Apply((igObject *)ram->_dataList);
-            ram->_dataList = (int)t;
-            OWNER_ALLOCATOR(a, self);
-            {
-            CtrlDataRef ctrl((igObject *)Gap::Bec::beNDMWLoadCtrl2CtrlData::_instantiateFromPool((igMemoryPoolView *)a));
-            ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)ctrl.p);
-            beNDMWLoadCtrl2CtrlData *o = (beNDMWLoadCtrl2CtrlData *)ctrl.p;
+            igSmartPointer<beNDMWLoadCtrl2CtrlData> ctrl(beNDMWLoadCtrl2CtrlData::_instantiateFromPool(userPool(this)));
+            ram->_dataList->append(ctrl);
+            beNDMWLoadCtrl2CtrlData *o = ctrl;
             i = 1;
             o->_st0 = i;
             o->_st3 = 0;
             o->_st2 = 0;
             o->_st1 = 0;
             if (message == 1) {
-                ((beNDMWLoadCtrl2CtrlData *)ctrl.p)->_isTitle = i;
+                ctrl->_isTitle = i;
                 j = 0;
                 do {
-                    beMessenger_SelectGroup((beMessenger *)self->_messenger, "GAMERAM");
-                    beMessenger_AppendInt((beMessenger *)self->_messenger, j);
-                    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GAMEDATAINIT");
+                    _messenger->selectGroup("GAMERAM");
+                    _messenger->appendInt(j);
+                    _messenger->dispatchSelected("GAMEDATAINIT");
                     j++;
                 } while (j < 4);
             } else {
                 do {
-                    beMessenger_SelectGroup((beMessenger *)self->_messenger, "GAMERAM");
-                    beMessenger_AppendInt((beMessenger *)self->_messenger, i);
-                    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GETPLAYER");
-                    if (igProperty_GetRecordByte(beMessenger_GetObject((beMessenger *)self->_messenger, 0), "ISUSE")->_data != 1) {
-                        beMessenger_SelectGroup((beMessenger *)self->_messenger, "GAMERAM");
-                        beMessenger_AppendInt((beMessenger *)self->_messenger, i);
-                        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GAMEDATAINIT");
+                    _messenger->selectGroup("GAMERAM");
+                    _messenger->appendInt(i);
+                    _messenger->dispatchSelected("GETPLAYER");
+                    if (igProperty_GetRecordByte((::igObject *)_messenger->getObject(0), "ISUSE")->_data != 1) {
+                        _messenger->selectGroup("GAMERAM");
+                        _messenger->appendInt(i);
+                        _messenger->dispatchSelected("GAMEDATAINIT");
                     }
                     i++;
                 } while (i < 4);
-                ((beNDMWLoadCtrl2CtrlData *)ctrl.p)->_isTitle = 0;
+                ctrl->_isTitle = 0;
             }
             }
-            OWNER_ALLOCATOR(a, self);
             {
-            CommonIntfRef common((igObject *)Gap::Bec::beNDMWLoadCtrl2CommonIntf::_instantiateFromPool((igMemoryPoolView *)a));
-            ((beNDMWLoadCtrl2CommonIntf *)common.p)->_system = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beSystem::getClassMeta());
-            ((beNDMWLoadCtrl2CommonIntf *)common.p)->_inforam = (int)ram;
-            ((beNDMWLoadCtrl2CommonIntf *)common.p)->_insight = self->_insight;
+            igSmartPointer<beNDMWLoadCtrl2CommonIntf> common(beNDMWLoadCtrl2CommonIntf::_instantiateFromPool(userPool(this)));
+            beSystem *system = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
+            common->_system = system;
+            common->_inforam = ram;
+            common->_insight = _insight;
             if (message == 1) {
-                ((beNDMWLoadCtrl2CommonIntf *)common.p)->_isTitle = 1;
+                common->_isTitle = 1;
             }
             i = 0;
             do {
-                OWNER_ALLOCATOR(a, self);
                 {
-                DegiDataRef degi(((igObject *)Gap::Bec::beNDMWDegiData::_instantiateFromPool((igMemoryPoolView *)a)));
-                ((Gap::Core::igObjectList *)(((beNDMWLoadCtrl2CommonIntf *)common.p)->_gameUseData))->append((Gap::Core::igObject *)degi.p);
+                igSmartPointer<beNDMWDegiData> degi(beNDMWDegiData::_instantiateFromPool(userPool(this)));
+                common->_gameUseData->append(degi);
                 }
-                OWNER_ALLOCATOR(a, self);
                 {
-                FlagWorkRef flag((igObject *)Gap::Bec::beNDMWLoadSavePlWork::_instantiateFromPool((igMemoryPoolView *)a));
-                ((Gap::Core::igObjectList *)(((beNDMWLoadCtrl2CommonIntf *)common.p)->_flagWork))->append((Gap::Core::igObject *)flag.p);
+                igSmartPointer<beNDMWLoadSavePlWork> flag(beNDMWLoadSavePlWork::_instantiateFromPool(userPool(this)));
+                common->_flagWork->append(flag);
                 }
                 i++;
             } while (i < 4);
-            ((beNDMWLoadCtrl2CommonIntf *)common.p)->_kindHard = 0;
-            beNDMWMcUtilCtrl__Init((beNDMWMcUtilCtrl *)(((beNDMWLoadCtrl2CommonIntf *)common.p)->_mcUtilCtrl), (int)self->_messenger, 0);
-            ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)common.p);
-            }
+            common->_kindHard = 0;
+            beNDMWMcUtilCtrl__Init((::beNDMWMcUtilCtrl *)common->_mcUtilCtrl.p, (int)_messenger, 0);
+            ram->_dataList->append(common);
             }
         }
         return 1;
     }
-    igObject *p = (igObject *)ram->_dataList;
-    if (p == 0) return 1;
-    if (p == 0) {
-        int a;
-        OWNER_ALLOCATOR(a, ram);
-        {
-        igSmartPointer<igObject> fresh(((igObject *)beBaseInfoDataList_Create(a)));
-        igObject *t = fresh.p;
-        if (t != 0) t->_refCount++;
-        ReleaseRef::Apply((igObject *)ram->_dataList);
-        ram->_dataList = (int)t;
-        }
-    }
-    ((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "CTRL");
+    if (ram->_dataList == 0) return 1;
+    findData(ram, "CTRL");
     switch (message) {
     case 2:
         return 1;
     case 3:
-        if (beMessenger_GetObjectCount((beMessenger *)self->_messenger) == 0) {
-            if (ram->_dataList == 0) {
-                int a;
-                OWNER_ALLOCATOR(a, ram);
-                {
-                igSmartPointer<igObject> fresh(((igObject *)beBaseInfoDataList_Create(a)));
-                igObject *t = fresh.p;
-                if (t != 0) t->_refCount++;
-                ReleaseRef::Apply((igObject *)ram->_dataList);
-                ram->_dataList = (int)t;
-                }
-            }
-            beMessenger_AppendObject((beMessenger *)self->_messenger, (igObject *)((int)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "COMMONINTF")));
+        if (_messenger->getObjectCount() == 0) {
+            _messenger->appendObject((igObject *)findData(ram, "COMMONINTF"));
         }
         return 1;
     default:
         return 0;
     }
 }
-
-int beNDMWLoadCtrl2__GetMeta(void)
-{
-    return (int)g_beNDMWLoadCtrl2_metaObject;
 }
-
-#pragma pop
+}

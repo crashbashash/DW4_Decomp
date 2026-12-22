@@ -1,5 +1,8 @@
+namespace Gap {
+namespace Attrs {
+
 /* The file name at the end of a path, after its last separator. */
-char *igTextureAttr_GetFileName(char *path) {
+static char *getFileName(char *path) {
     char *name;
     char c;
 
@@ -16,9 +19,6 @@ char *igTextureAttr_GetFileName(char *path) {
     return name;
 }
 
-namespace Gap {
-namespace Attrs {
-
 char *igTextureAttr::generateKey(bool stripPath, igMemoryPoolView *mp)
 {
     char text[8204];
@@ -30,7 +30,7 @@ char *igTextureAttr::generateKey(bool stripPath, igMemoryPoolView *mp)
     const char *name = "NO_IMAGE";
     if (image != 0) {
         if (image->getName() != 0) {
-            name = igTextureAttr_GetFileName((char *)image->getName());
+            name = getFileName((char *)image->getName());
         }
     }
     sprintf(text, "%s %d %d %d %d %d %d %d %d", name, _bColor, getMagnificationFilter(), getMinificationFilter(), getWrapS(), getWrapT(), (long long)_mipmapMode, (long long)_source, (long long)_paging);
@@ -60,7 +60,7 @@ bool igTextureAttr::isKeyForAttr(char *key)
     imageName = "NO_IMAGE";
     if (getImage(0) != 0) {
         if (getImage(0)->getName() != 0) {
-            fileName = igTextureAttr_GetFileName((char *)getImage(0)->getName());
+            fileName = getFileName((char *)getImage(0)->getName());
         }
         imageName = fileName;
     }

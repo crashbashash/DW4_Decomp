@@ -50,7 +50,7 @@ CallbackArray *beSaveDataDeliver::arkRegisterInternal()
 
 void beSaveDataDeliver::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igMemoryRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_size", "_data" };
     static igMetaField **enumStorage[] = { &k_size, &k_data };
     static int offsets[] = { 12, 8 };

@@ -7,7 +7,10 @@
 #define DW4_LUA_GAME_STATE_H
 
 #include "lstate.h"
-#include "dw4/core/igMemoryPoolView.h"
+/* Lua is built with `long` as `int`; the engine's headers need the real one. */
+#undef long
+#include "dw4/support/reflected.h"
+#define long int
 
 struct GameLuaState : lua_State {
     igMemoryPoolView *pool;  /* +0x70: where this state's blocks come from; may be NULL */

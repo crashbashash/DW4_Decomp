@@ -68,7 +68,7 @@ CallbackArray *beNDMWStatusInfoWork::arkRegisterInternal()
 
 void beNDMWStatusInfoWork::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_parameter", "_preview", "_weaponSalesList", "_armorSalesList", "_chipSalesList", "_junkSalesList", "_junkGift" };
     static igMetaField **enumStorage[] = { &k_parameter, &k_preview, &k_weaponSalesList, &k_armorSalesList, &k_chipSalesList, &k_junkSalesList, &k_junkGift };
     static int offsets[] = { 8, 12, 16, 20, 24, 28, 32 };

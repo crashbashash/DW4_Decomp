@@ -86,7 +86,6 @@ void sceSifInitCmd(void)
         return;
     }
     _cmd_init_check = 1;
-    /* matching construct: permutation search — field store order */
     _data_table.pktbuf = UNCACHED(_pckt_buffer);
     _data_table.unused = UNCACHED(_send_buffer);
     _data_table.sysCount = SIF_SYS_CMD_MAX;
@@ -235,9 +234,8 @@ static int _sceSifCmdIntrHdlr(int channel)
     volatile sceSifCmdHdr *hdr = _data_table.pktbuf;
     quadword *src;
     sceSifCmdHandler func;
-    /* matching construct: global-alloc trace — one int holds the packet size, its quadword count and
-     * the command index */
-    int n, i;
+    int n; /* the packet size, its quadword count, then the command index */
+    int i;
 
     if ((n = hdr->psize) == 0) {
         return 0;

@@ -48,7 +48,7 @@ CallbackArray *beCameraBoxData::arkRegisterInternal()
 
 void beCameraBoxData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_switch", "_geometryList", "_transformList", "_eyePosList", "_intPosList" };
     static igMetaField **enumStorage[] = { &k_switch, &k_geometryList, &k_transformList, &k_eyePosList, &k_intPosList };
     static int offsets[] = { 8, 12, 16, 20, 24 };

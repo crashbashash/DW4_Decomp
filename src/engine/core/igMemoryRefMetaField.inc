@@ -13,28 +13,21 @@ igMetaField *igMemoryRefMetaField::k_refCounted;
 igMetaField *igMemoryRefMetaField::k_alignmentType;
 igMetaField *igMemoryRefMetaField::k_memTypeRef;
 igMetaField *igMemoryRefMetaField::k_poolName;
-}
-}
 
-igMetaField *igMemoryRefMetaField_Create(igMemoryPoolView *pool) {
-    void **instance;
+igMemoryRefMetaField *igMemoryRefMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    igMemoryRefMetaField *field;
 
     if (g_objectSystem->active != 0) {
-        Gap::Core::igMemoryRefMetaField::arkRegister();
-        instance = (void **)(((void **)igMetaObject_CreateInstance((igMetaObject *)((int)Gap::Core::igMemoryRefMetaField::getClassMeta()), pool)));
+        arkRegister();
+        field = (igMemoryRefMetaField *)igMetaObject_CreateInstance(_Meta, pool);
     } else {
-        instance = (void **)(((void **)Gap::Core::igObject::operator new(0x50, 0, pool)));
-        if (instance != 0) {
-            instance = (void **)(((void **)igMemoryRefMetaField_Construct((igMemoryRefMetaField *)instance, 1)));
-        }
-        ((igObjectDispatchView *)(instance))->InitDefaults();
-        ((igObjectDispatchView *)(instance))->userConstruct((int)(0));
+        field = new (0, pool) igMemoryRefMetaField(true);
+        field->initDefaults();
+        field->userConstruct(0);
     }
-    return (igMetaField *)instance;
+    return field;
 }
-
-namespace Gap {
-namespace Core {
 
 igObject *igMemoryRefMetaField::cloneViaMetadata(int copyMode)
 {
@@ -84,7 +77,7 @@ CallbackArray *igMemoryRefMetaField::arkRegisterInternal()
 
 void igMemoryRefMetaField::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igIntMetaField_Create, igObjectRefMetaField_Create, igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_memSize", "_memType", "_releaseOnCopy", "_releaseOnReset", "_refCounted", "_alignmentType", "_memTypeRef", "_poolName" };
     static igMetaField **enumStorage[] = { &k_memSize, &k_memType, &k_releaseOnCopy, &k_releaseOnReset, &k_refCounted, &k_alignmentType, &k_memTypeRef, &k_poolName };
     static int offsets[] = { 56, 60, 64, 65, 66, 68, 72, 76 };
@@ -122,10 +115,10 @@ void igMemoryRefMetaField::arkRegisterInitialize()
     {
         __internalNonRefCountedObjectList *metaFields = (__internalNonRefCountedObjectList *)metaObject->_metaFields;
         int metaIndex = metaFields->find((igObject *)igMetaObject_FindFieldByName(metaObject, "_resetMethod"));
-        igEnumMetaField *metaField = (igEnumMetaField *)igEnumMetaField_Create(Memory_GetAllocatorBySelector((int)kIGMemoryPoolHandleMetaData));
+        igEnumMetaField *metaField = (igEnumMetaField *)Gap::Core::igEnumMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector((int)kIGMemoryPoolHandleMetaData));
         metaField->setBasicProperties("_resetMethod", &k_resetMethod, 36, metaObject);
         metaField->setDefault(3);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())igMetaField_GetResetTypeMetaEnum;
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())igMetaField::getResetTypeMetaEnum;
         metaField->_externalEnumStorage = (int)&k_resetMethod;
         igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
         metaField->release();

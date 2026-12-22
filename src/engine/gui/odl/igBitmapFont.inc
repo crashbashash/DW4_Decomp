@@ -52,7 +52,7 @@ CallbackArray *igBitmapFont::arkRegisterInternal()
 
 void igBitmapFont::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_charMetricsList", "_textureBind" };
     static igMetaField **enumStorage[] = { &k_charMetricsList, &k_textureBind };
     static int offsets[] = { 28, 32 };

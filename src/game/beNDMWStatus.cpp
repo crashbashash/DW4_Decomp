@@ -19,13 +19,11 @@
 #include "dw4/game/ndmw/beNDMWWindowCtrl.h"
 #include "dw4/game/ndmw/beNDMWWindowList.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igTDataList.h"
 #include <stdio.h>
 #include <string.h>
-#include "dw4/support/list-services.h"
 
 namespace Gap {
 namespace Bec {
@@ -53,7 +51,7 @@ static inline igMemoryPoolView *poolFor(igObject *owner, const igMemoryPoolHandl
 #define REPLACE_WINDOW(create) { \
     igMemoryPoolView *pool = poolFor(this, kIGMemoryPoolHandleUser1); \
     window.release(); \
-    window.p = (beNDMWWindow *)create((int)pool); }
+    window.p = create(pool); }
 /* The 5 and 2 byte copies are the compiler's __memcpy intrinsic, which only the alternate compiler has. */
 #if __MWERKS__ >= 0x3000
 #define COPY_BYTES(d, s, n) __memcpy(d, (void *)(s), n)
@@ -64,15 +62,15 @@ static inline igMemoryPoolView *poolFor(igObject *owner, const igMemoryPoolHandl
 #define PARAMETER(i) PARAMETERS->getArray()[i]
 #define APPEND_PARAMETER(value) PARAMETERS->append(value);
 #define SET_TEXT(font, label, text) { \
-    beMessenger_SelectGroup((::beMessenger *)_messenger, "TEXTCTL"); \
-    beMessenger_AppendString((::beMessenger *)_messenger, (const char *)font); \
-    beMessenger_AppendString((::beMessenger *)_messenger, (const char *)label); \
-    beMessenger_AppendString((::beMessenger *)_messenger, (const char *)text); \
-    beMessenger_DispatchSelected((::beMessenger *)_messenger, "TEXTSET"); }
+    _messenger->selectGroup("TEXTCTL"); \
+    _messenger->appendString((const char *)font); \
+    _messenger->appendString((const char *)label); \
+    _messenger->appendString((const char *)text); \
+    _messenger->dispatchSelected("TEXTSET"); }
 #define SELECT_TEXT_COLOR(label) \
-    beMessenger_SelectGroup((::beMessenger *)_messenger, "TEXTCTL"); \
-    beMessenger_AppendString((::beMessenger *)_messenger, "STWINFONT06"); \
-    beMessenger_AppendString((::beMessenger *)_messenger, label);
+    _messenger->selectGroup("TEXTCTL"); \
+    _messenger->appendString("STWINFONT06"); \
+    _messenger->appendString(label);
 static inline int propertyInt(int player, const char *record) { return igProperty_GetRecord((::igObject *)player, record)->_data; }
 /* Shows a parameter row and records the shown value, the base the preview colours compare against. */
 #define SHOW_PARAMETER(record, label) { \
@@ -94,13 +92,13 @@ static inline int propertyInt(int player, const char *record) { return igPropert
     SET_TEXT("STWINFONT06", label, previewText) \
     SELECT_TEXT_COLOR(label) \
     color[0] = r; color[1] = g; color[2] = b; \
-    beMessenger_AppendVec3((::beMessenger *)_messenger, color); \
-    beMessenger_DispatchSelected((::beMessenger *)_messenger, "COLOR"); }
+    _messenger->appendVec3(*(igVec3f *)color); \
+    _messenger->dispatchSelected("COLOR"); }
 #define RESTORE_PARAMETER(index, label) \
     sprintf(restoreText, "%d", PARAMETER(index)); \
     SET_TEXT("STWINFONT06", label, restoreText) \
     SELECT_TEXT_COLOR(label) \
-    beMessenger_DispatchSelected((::beMessenger *)_messenger, "DEFAULTCOLOR");
+    _messenger->dispatchSelected("DEFAULTCOLOR");
 #define SALES_LIST(field) ((igObjectList *)work->field.p)
 #define STOCK_ITEM(T, holder, list, id) { \
     igSmartPointer<T> holder(T::_instantiateFromPool(poolFor(this, kIGMemoryPoolHandleUser0))); \
@@ -111,9 +109,6 @@ static inline int propertyInt(int player, const char *record) { return igPropert
     beNDMWItemAbilityChip_Set((::beNDMWItemAbilityChip *)holder.p, id); \
     (list)->append(holder); }
 #define COLUMN_KEY(key, column) { key[0] = column / 10 + '0'; key[1] = column % 10 + '0'; key[2] = 0; }
-
-#pragma push
-#pragma readonly_strings on
 
 void beNDMWStatus::prepare() {
     _windowPro = 0;
@@ -126,7 +121,7 @@ igMetaObject *beNDMWStatus::getInfoMeta()
 
 void beNDMWStatus::onAddRam(beBaseInfoRam *ram) {
     if (_infoList->_count == 1) {
-        beMessenger_RegisterReceiverFromInfo((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, "SUBWND");
+        _messenger->registerReceiverFromInfo(ram, "SUBWND");
         ram->_isRun = 0;
     }
 }
@@ -139,95 +134,95 @@ void beNDMWStatus::updateRam(beBaseInfoRam *ram)
     switch (state) {
     case 0:
         prepareWork((beNDMWStatusInfoRam *)ram);
-        beMessenger_SelectGroup((::beMessenger *)_messenger, "STAGECTL");
-        beMessenger_AppendString((::beMessenger *)_messenger, "ENABLE");
-        beMessenger_DispatchSelected((::beMessenger *)_messenger, "PADINPUT");
+        _messenger->selectGroup("STAGECTL");
+        _messenger->appendString("ENABLE");
+        _messenger->dispatchSelected("PADINPUT");
         {
         igSmartPointer<beNDMWWindow> window(0);
         switch (_subWndNo) {
         case SUBWND_STATUS:
-            beMessenger_SelectGroup((::beMessenger *)_messenger, "LAYERCTL");
-            beMessenger_AppendString((::beMessenger *)_messenger, "WN01");
-            beMessenger_AppendString((::beMessenger *)_messenger, "DISPOFF");
-            beMessenger_DispatchSelected((::beMessenger *)_messenger, "SWITCH");
-            beMessenger_SelectGroup((::beMessenger *)_messenger, "LAYERCTL");
-            beMessenger_AppendString((::beMessenger *)_messenger, "WN00");
-            beMessenger_AppendString((::beMessenger *)_messenger, "DISPOFF");
-            beMessenger_DispatchSelected((::beMessenger *)_messenger, "SWITCH");
-            REPLACE_WINDOW(beNDMWStatusCtrl00_Create)
+            _messenger->selectGroup("LAYERCTL");
+            _messenger->appendString("WN01");
+            _messenger->appendString("DISPOFF");
+            _messenger->dispatchSelected("SWITCH");
+            _messenger->selectGroup("LAYERCTL");
+            _messenger->appendString("WN00");
+            _messenger->appendString("DISPOFF");
+            _messenger->dispatchSelected("SWITCH");
+            REPLACE_WINDOW(beNDMWStatusCtrl00::_instantiateFromPool)
             break;
         case SUBWND_XDATA: case SUBWND_BANK: case SUBWND_CNOS: case SUBWND_DISK:
         case SUBWND_WPU: case SUBWND_APU: case SUBWND_CHIP: case SUBWND_JUNK:
-            REPLACE_WINDOW(beNDMWShopCtrl00_Create)
+            REPLACE_WINDOW(beNDMWShopCtrl00::_instantiateFromPool)
             break;
         case SUBWND_LABO:
-            REPLACE_WINDOW(beNDMWShopCtrlDigilabo_Create)
+            REPLACE_WINDOW(beNDMWShopCtrlDigilabo::_instantiateFromPool)
             break;
         case SUBWND_CARD:
-            REPLACE_WINDOW(beNDMWShopCtrlA0_Create)
+            REPLACE_WINDOW(beNDMWShopCtrlA0::_instantiateFromPool)
             break;
         }
-        beNDMWWindow_BindContext((::beNDMWWindow *)window.p, 0, *(int *)&_insight, _whoGenerate, 0);
+        window->bindContext(0, _insight, _whoGenerate, 0);
         window->_entCode = _subWndNo;
         _windowPro = window;
         if (_subWndNo != SUBWND_STATUS) {
-            beMessenger_SendGroup((::beMessenger *)_messenger, "SOUND", "BGMSTOP");
-            beMessenger_SendGroup((::beMessenger *)_messenger, "SOUND", "ENVSTOP");
-            beMessenger_SelectGroup((::beMessenger *)_messenger, "SOUND");
-            beMessenger_AppendString((::beMessenger *)_messenger, "RM_NSHOP");
-            beMessenger_DispatchSelected((::beMessenger *)_messenger, "PLAY");
+            _messenger->sendGroup("SOUND", "BGMSTOP");
+            _messenger->sendGroup("SOUND", "ENVSTOP");
+            _messenger->selectGroup("SOUND");
+            _messenger->appendString("RM_NSHOP");
+            _messenger->dispatchSelected("PLAY");
         }
         }
         NEXT_STATE(ram)
     case 1:
-        if (_windowPro != 0) beNDMWWindow_UpdateTree((::beNDMWWindow *)_windowPro.p);
+        if (_windowPro != 0) _windowPro->updateTree();
         if (_windowPro->_isRun != 0) return;
         NEXT_STATE(ram)
     default:
         {
             int player;
             _windowPro = 0;
-            beMessenger_SendGroup((::beMessenger *)_messenger, "SOUND", "OFFREEZE");
-            beMessenger_SendGroup((::beMessenger *)_messenger, "GENERATER", "OFFREEZE");
-            beMessenger_SendGroup((::beMessenger *)_messenger, "MODELCTRL", "OFFREEZE");
-            beMessenger_SetFreezeTime((::beMessenger *)_messenger, 0);
+            _messenger->sendGroup("SOUND", "OFFREEZE");
+            _messenger->sendGroup("GENERATER", "OFFREEZE");
+            _messenger->sendGroup("MODELCTRL", "OFFREEZE");
+            _messenger->setFreezeTime(0);
             ram->_isRun = 0;
             player = 0;
             do {
-                beMessenger_SelectGroup((::beMessenger *)_messenger, "GAMERAM");
-                beMessenger_AppendInt((::beMessenger *)_messenger, player);
-                beMessenger_DispatchSelected((::beMessenger *)_messenger, "GETPLAYER");
-                if (igProperty_GetRecordByte(beMessenger_GetObject((::beMessenger *)_messenger, 0), "ISUSE")->_data != 0) {
-                    beMessenger_SelectGroup((::beMessenger *)_messenger, "GAMERAM");
-                    beMessenger_AppendInt((::beMessenger *)_messenger, player);
-                    beMessenger_AppendInt((::beMessenger *)_messenger, 0);
-                    beMessenger_DispatchSelected((::beMessenger *)_messenger, "ADDHP");
-                    beMessenger_SelectGroup((::beMessenger *)_messenger, "GAMERAM");
-                    beMessenger_AppendInt((::beMessenger *)_messenger, player);
-                    beMessenger_AppendInt((::beMessenger *)_messenger, 0);
-                    beMessenger_DispatchSelected((::beMessenger *)_messenger, "ADDMP");
+                _messenger->selectGroup("GAMERAM");
+                _messenger->appendInt(player);
+                _messenger->dispatchSelected("GETPLAYER");
+                if (igProperty_GetRecordByte((::igObject *)_messenger->getObject(0), "ISUSE")->_data != 0) {
+                    _messenger->selectGroup("GAMERAM");
+                    _messenger->appendInt(player);
+                    _messenger->appendInt(0);
+                    _messenger->dispatchSelected("ADDHP");
+                    _messenger->selectGroup("GAMERAM");
+                    _messenger->appendInt(player);
+                    _messenger->appendInt(0);
+                    _messenger->dispatchSelected("ADDMP");
                 }
                 player++;
             } while (player < 4);
             if (_subWndNo == SUBWND_CARD) {
-                beMessenger_SendGroup((::beMessenger *)_messenger, "STAGECTL", "ISRESETSTART");
-                if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == 0) {
-                    beMessenger_SelectGroup((::beMessenger *)_messenger, "PLAYERPOINT");
-                    beMessenger_AppendInt((::beMessenger *)_messenger, 4);
-                    beMessenger_DispatchSelected((::beMessenger *)_messenger, "SETGENERATEPOS");
-                    beMessenger_SelectGroup((::beMessenger *)_messenger, "STAGECTL");
-                    beMessenger_AppendString((::beMessenger *)_messenger, "stagML12");
-                    beMessenger_DispatchSelected((::beMessenger *)_messenger, "NEXTSTAGE");
+                _messenger->sendGroup("STAGECTL", "ISRESETSTART");
+                if (_messenger->getBool(0) == 0) {
+                    _messenger->selectGroup("PLAYERPOINT");
+                    _messenger->appendInt(4);
+                    _messenger->dispatchSelected("SETGENERATEPOS");
+                    _messenger->selectGroup("STAGECTL");
+                    _messenger->appendString("stagML12");
+                    _messenger->dispatchSelected("NEXTSTAGE");
                 }
             } else {
-                beMessenger_SelectGroup((::beMessenger *)_messenger, "LAYERCTL");
-                beMessenger_AppendString((::beMessenger *)_messenger, "WN01");
-                beMessenger_AppendString((::beMessenger *)_messenger, "DISPON");
-                beMessenger_DispatchSelected((::beMessenger *)_messenger, "SWITCH");
-                beMessenger_SelectGroup((::beMessenger *)_messenger, "LAYERCTL");
-                beMessenger_AppendString((::beMessenger *)_messenger, "WN00");
-                beMessenger_AppendString((::beMessenger *)_messenger, "DISPON");
-                beMessenger_DispatchSelected((::beMessenger *)_messenger, "SWITCH");
+                _messenger->selectGroup("LAYERCTL");
+                _messenger->appendString("WN01");
+                _messenger->appendString("DISPON");
+                _messenger->dispatchSelected("SWITCH");
+                _messenger->selectGroup("LAYERCTL");
+                _messenger->appendString("WN00");
+                _messenger->appendString("DISPON");
+                _messenger->dispatchSelected("SWITCH");
                 if (_subWndNo != SUBWND_STATUS)
                     beLua__RunNamedChunk((beLua *)_insight->getManagerByType(g_beLua_metaObject), "shopexit.lua", 0);
             }
@@ -236,7 +231,7 @@ void beNDMWStatus::updateRam(beBaseInfoRam *ram)
 }
 
 int beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
-    unsigned int message = beMessenger_ResolveEnumValue((::beMessenger *)_messenger, StatusMessage_GetMetaEnum(), (const char *)info->_message);
+    unsigned int message = _messenger->resolveEnumValue((Gap::Core::igMetaEnum *)StatusMessage_GetMetaEnum(), (const char *)info->_message);
     float maxHpColor[3];
     float maxMpColor[3];
     float strengthColor[3];
@@ -259,13 +254,13 @@ int beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
     int player;
     switch (message) {
     case MESSAGE_ISRUN:
-        beMessenger_AppendBool((::beMessenger *)_messenger, ram->_isRun);
+        _messenger->appendBool(ram->_isRun);
         return 1;
     case MESSAGE_GENERATE:
         if (ram->_isRun == 0) {
-            int whoGenerate = beMessenger_GetInt((::beMessenger *)_messenger, 0);
-            int subWndName = (int)beMessenger_GetString((::beMessenger *)_messenger, 0);
-            unsigned int subWndNo = beMessenger_ResolveEnumValue((::beMessenger *)_messenger, SubWnd_GetMetaEnum(), (const char *)subWndName);
+            int whoGenerate = _messenger->getInt(0);
+            int subWndName = (int)_messenger->getString(0);
+            unsigned int subWndNo = _messenger->resolveEnumValue((Gap::Core::igMetaEnum *)SubWnd_GetMetaEnum(), (const char *)subWndName);
             ram->_isRun = 1;
             ram->_st0 = 0;
             ram->_st3 = 0;
@@ -273,10 +268,10 @@ int beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
             ram->_st1 = 0;
             _subWndNo = subWndNo;
             _whoGenerate = whoGenerate;
-            beMessenger_SendGroup((::beMessenger *)_messenger, "MODELCTRL", "ONFREEZE");
-            beMessenger_SendGroup((::beMessenger *)_messenger, "GENERATER", "ONFREEZE");
-            beMessenger_SetFreezeTime((::beMessenger *)_messenger, 1);
-            beMessenger_SendGroup((::beMessenger *)_messenger, "SOUND", "ONFREEZE");
+            _messenger->sendGroup("MODELCTRL", "ONFREEZE");
+            _messenger->sendGroup("GENERATER", "ONFREEZE");
+            _messenger->setFreezeTime(1);
+            _messenger->sendGroup("SOUND", "ONFREEZE");
         }
         return 1;
     case MESSAGE_REMOVE:
@@ -288,37 +283,37 @@ int beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
                 window->_st2 = 0;
                 window->_st1 = 0;
             } else {
-                beMessenger_SetFreezeTime((::beMessenger *)_messenger, 0);
-                beMessenger_SendDelayedGroup((::beMessenger *)_messenger, "SUBWND", "REMOVE", 1);
+                _messenger->setFreezeTime(0);
+                _messenger->sendDelayedGroup("SUBWND", "REMOVE", 1);
             }
         }
         return 1;
     case MESSAGE_UPDATE: {
         beNDMWStatusInfoRam *statusRam = (beNDMWStatusInfoRam *)ram;
         work = statusRam->_work.p;
-        playerNo = beMessenger_GetInt((::beMessenger *)_messenger, 0);
+        playerNo = _messenger->getInt(0);
         if (work == 0) {
             prepareWork((beNDMWStatusInfoRam *)ram);
             work = statusRam->_work;
         }
         PARAMETERS->_count = 0;
-        beMessenger_SelectGroup((::beMessenger *)_messenger, "GAMERAM");
-        beMessenger_AppendInt((::beMessenger *)_messenger, playerNo);
-        beMessenger_DispatchSelected((::beMessenger *)_messenger, "GETPLAYER");
-        player = (int)beMessenger_GetObject((::beMessenger *)_messenger, 0);
+        _messenger->selectGroup("GAMERAM");
+        _messenger->appendInt(playerNo);
+        _messenger->dispatchSelected("GETPLAYER");
+        player = (int)_messenger->getObject(0);
         igSmartPointer<igObject> name(((igObject **)((igObjectList *)igProperty_GetRecordFolder((::igObject *)player, "PLAYERNAME")->_data)->_data)[0], kRetainReference);
-        beMessenger_SelectGroup((::beMessenger *)_messenger, "TEXTCTL");
-        beMessenger_AppendString((::beMessenger *)_messenger, "STWINFONT02");
-        beMessenger_AppendString((::beMessenger *)_messenger, "font000");
-        beMessenger_AppendObject((::beMessenger *)_messenger, (::igObject *)name.p);
-        beMessenger_DispatchSelected((::beMessenger *)_messenger, "TEXTSET");
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT02");
+        _messenger->appendString("font000");
+        _messenger->appendObject((Gap::Core::igObject *)name.p);
+        _messenger->dispatchSelected("TEXTSET");
         level = igProperty_GetRecord((::igObject *)player, "LEVEL")->_data;
         if (level > 999) level = 999;
         sprintf(text, "%d", level);
         SET_TEXT("STWINFONT04", "font000", text)
-        beMessenger_SendNamed((::beMessenger *)_messenger, "DATABASE", "shinka", 0, "GETDATABASE");
+        _messenger->sendNamed("DATABASE", "shinka", 0, "GETDATABASE");
         {
-            int database = (int)beMessenger_GetObject((::beMessenger *)_messenger, 0);
+            int database = (int)_messenger->getObject(0);
             int *digimonName = (int *)beDataBase_GetRecordString((::beDataBase *)database, igProperty_GetRecord((::igObject *)player, "DIGIMONNO")->_data, "NAME");
             SET_TEXT("STWINFONT04", "font001", digimonName)
         }
@@ -361,12 +356,12 @@ int beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
         int playerNo;
         int player;
         beNDMWStatusInfoWork *work = ((beNDMWStatusInfoRam *)ram)->_work.p;
-        playerNo = beMessenger_GetInt((::beMessenger *)_messenger, 0);
+        playerNo = _messenger->getInt(0);
         float r, g, b;
-        beMessenger_SelectGroup((::beMessenger *)_messenger, "GAMERAM");
-        beMessenger_AppendInt((::beMessenger *)_messenger, playerNo);
-        beMessenger_DispatchSelected((::beMessenger *)_messenger, "GETPLAYER");
-        player = (int)beMessenger_GetObject((::beMessenger *)_messenger, 0);
+        _messenger->selectGroup("GAMERAM");
+        _messenger->appendInt(playerNo);
+        _messenger->dispatchSelected("GETPLAYER");
+        player = (int)_messenger->getObject(0);
         SHOW_PREVIEW("MHP", "font010", 0, maxHpColor)
         SHOW_PREVIEW("MMP", "font011", 1, maxMpColor)
         SHOW_PREVIEW("TSUYOSA", "font040", 2, strengthColor)
@@ -383,7 +378,7 @@ int beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
     case MESSAGE_OFPREVIEW: {
         int playerNo;
         beNDMWStatusInfoWork *work = ((beNDMWStatusInfoRam *)ram)->_work.p;
-        playerNo = beMessenger_GetInt((::beMessenger *)_messenger, 0);
+        playerNo = _messenger->getInt(0);
         const int *parameters;
         int shownHp, shownMp, player;
         RESTORE_PARAMETER(0, "font010")
@@ -400,30 +395,30 @@ int beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
         parameters = PARAMETERS->getArray();
         shownHp = parameters[11];
         shownMp = parameters[12];
-        beMessenger_SelectGroup((::beMessenger *)_messenger, "GAMERAM");
-        beMessenger_AppendInt((::beMessenger *)_messenger, playerNo);
-        beMessenger_DispatchSelected((::beMessenger *)_messenger, "GETPLAYER");
-        player = (int)beMessenger_GetObject((::beMessenger *)_messenger, 0);
+        _messenger->selectGroup("GAMERAM");
+        _messenger->appendInt(playerNo);
+        _messenger->dispatchSelected("GETPLAYER");
+        player = (int)_messenger->getObject(0);
         igProperty_GetRecord((::igObject *)player, "HP")->_data = shownHp;
         igProperty_GetRecord((::igObject *)player, "MP")->_data = shownMp;
         return 1;
     }
     case MESSAGE_GETSHOPDATA: {
         beNDMWStatusInfoWork *work = ((beNDMWStatusInfoRam *)ram)->_work.p;
-        int subWndNo = beMessenger_GetInt((::beMessenger *)_messenger, 0);
+        int subWndNo = _messenger->getInt(0);
         switch (subWndNo) {
         case SUBWND_WPU:
-            beMessenger_AppendObject((::beMessenger *)_messenger, (::igObject *)SALES_LIST(_weaponSalesList));
+            _messenger->appendObject((Gap::Core::igObject *)SALES_LIST(_weaponSalesList));
             break;
         case SUBWND_APU:
-            beMessenger_AppendObject((::beMessenger *)_messenger, (::igObject *)SALES_LIST(_armorSalesList));
+            _messenger->appendObject((Gap::Core::igObject *)SALES_LIST(_armorSalesList));
             break;
         case SUBWND_CHIP:
-            beMessenger_AppendObject((::beMessenger *)_messenger, (::igObject *)SALES_LIST(_chipSalesList));
+            _messenger->appendObject((Gap::Core::igObject *)SALES_LIST(_chipSalesList));
             break;
         case SUBWND_JUNK:
-            beMessenger_AppendObject((::beMessenger *)_messenger, (::igObject *)SALES_LIST(_junkSalesList));
-            beMessenger_AppendInt((::beMessenger *)_messenger, work->_junkGift);
+            _messenger->appendObject((Gap::Core::igObject *)SALES_LIST(_junkSalesList));
+            _messenger->appendInt(work->_junkGift);
             break;
         }
         return 1;
@@ -465,10 +460,10 @@ void beNDMWStatus::prepareWork(beNDMWStatusInfoRam *ram) {
     partySize = 0;
     playerNo = 0;
     do {
-        beMessenger_SelectGroup((::beMessenger *)_messenger, "GAMERAM");
-        beMessenger_AppendInt((::beMessenger *)_messenger, playerNo);
-        beMessenger_DispatchSelected((::beMessenger *)_messenger, "GETPLAYER");
-        player = (int)beMessenger_GetObject((::beMessenger *)_messenger, 0);
+        _messenger->selectGroup("GAMERAM");
+        _messenger->appendInt(playerNo);
+        _messenger->dispatchSelected("GETPLAYER");
+        player = (int)_messenger->getObject(0);
         if (igProperty_GetRecordByte((::igObject *)player, "ISUSE")->_data != 0) {
             partySize += 1;
             if (igProperty_GetRecord((::igObject *)player, "BIT")->_data > 9999999) {
@@ -482,10 +477,10 @@ void beNDMWStatus::prepareWork(beNDMWStatusInfoRam *ram) {
         }
         playerNo += 1;
     } while (playerNo < 4);
-    beMessenger_SelectGroup((::beMessenger *)_messenger, "GAMERAM");
-    beMessenger_AppendInt((::beMessenger *)_messenger, 0);
-    beMessenger_DispatchSelected((::beMessenger *)_messenger, "GETPLAYER");
-    player = (int)beMessenger_GetObject((::beMessenger *)_messenger, 0);
+    _messenger->selectGroup("GAMERAM");
+    _messenger->appendInt(0);
+    _messenger->dispatchSelected("GETPLAYER");
+    player = (int)_messenger->getObject(0);
     level = igProperty_GetRecord((::igObject *)player, "LEVEL")->_data;
     switch (_subWndNo) {
     case SUBWND_WPU:
@@ -529,8 +524,8 @@ void beNDMWStatus::prepareWork(beNDMWStatusInfoRam *ram) {
             else if (level < 138) row = 22;
             else if (level < 148) row = 23;
             else row = 24;
-            beMessenger_SendNamed((::beMessenger *)_messenger, "DATABASE", "shopWeapon", 0, "GETDATABASE");
-            database = (int)beMessenger_GetObject((::beMessenger *)_messenger, 0);
+            _messenger->sendNamed("DATABASE", "shopWeapon", 0, "GETDATABASE");
+            database = (int)_messenger->getObject(0);
             weaponRow = baseRow + row;
             weaponColumn = 0;
             do {
@@ -579,8 +574,8 @@ void beNDMWStatus::prepareWork(beNDMWStatusInfoRam *ram) {
             else if (level < 188) row = 27;
             else if (level < 198) row = 28;
             else row = 29;
-            beMessenger_SendNamed((::beMessenger *)_messenger, "DATABASE", "shopArmor", 0, "GETDATABASE");
-            database = (int)beMessenger_GetObject((::beMessenger *)_messenger, 0);
+            _messenger->sendNamed("DATABASE", "shopArmor", 0, "GETDATABASE");
+            database = (int)_messenger->getObject(0);
             blueColumn = 0;
             do {
                 COLUMN_KEY(armorKey, blueColumn)
@@ -635,8 +630,8 @@ void beNDMWStatus::prepareWork(beNDMWStatusInfoRam *ram) {
             else if (level < 188) chipRow = 27;
             else if (level < 198) chipRow = 28;
             else chipRow = 29;
-            beMessenger_SendNamed((::beMessenger *)_messenger, "DATABASE", "shopChip", 0, "GETDATABASE");
-            database = (int)beMessenger_GetObject((::beMessenger *)_messenger, 0);
+            _messenger->sendNamed("DATABASE", "shopChip", 0, "GETDATABASE");
+            database = (int)_messenger->getObject(0);
             chipColumn = 0;
             do {
                 COLUMN_KEY(chipKey, chipColumn)
@@ -651,8 +646,8 @@ void beNDMWStatus::prepareWork(beNDMWStatusInfoRam *ram) {
         }
         break;
     case SUBWND_JUNK:
-        beMessenger_SendGroup((::beMessenger *)_messenger, "GAMERAM", "GETCOMMON");
-        common = (int)beMessenger_GetObject((::beMessenger *)_messenger, 0);
+        _messenger->sendGroup("GAMERAM", "GETCOMMON");
+        common = (int)_messenger->getObject(0);
         counters = (beDataObjIntList *)igProperty_GetRecordIntList((::igObject *)common, "COUNTER");
         junkCounter = ((int *)((igIntList *)counters->_data)->_data)[1];
         if (junkCounter >= 3956000) junkRow = 8;
@@ -670,8 +665,8 @@ void beNDMWStatus::prepareWork(beNDMWStatusInfoRam *ram) {
             SALES_LIST(_junkSalesList)->setCapacity(36);
             SALES_LIST(_junkSalesList)->setAll(0);
             if (junkRow != -1) {
-                beMessenger_SendNamed((::beMessenger *)_messenger, "DATABASE", "shopJunk", 0, "GETDATABASE");
-                database = (int)beMessenger_GetObject((::beMessenger *)_messenger, 0);
+                _messenger->sendNamed("DATABASE", "shopJunk", 0, "GETDATABASE");
+                database = (int)_messenger->getObject(0);
                 junkColumn = 0;
                 do {
                     COLUMN_KEY(junkKey, junkColumn)
@@ -700,5 +695,3 @@ void beNDMWStatus::prepareWork(beNDMWStatusInfoRam *ram) {
 }
 }
 }
-
-#pragma pop

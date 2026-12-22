@@ -1,6 +1,9 @@
 static inline bool isUnitLength(float length) { return igAbsf(igAbsf(length) - 1.0f) < 1e-6; }
 
-void igBillboard_BuildRotation(float *matrix, const float *upVector, const float *direction) {
+namespace Gap {
+namespace Sg {
+
+void buildRotation(float *matrix, const float *upVector, const float *direction) {
     igVec3f right;
     igVec3f forward;
     igVec3f up;
@@ -47,9 +50,6 @@ void igBillboard_BuildRotation(float *matrix, const float *upVector, const float
     matrix[15] = 1.0f;
 }
 
-namespace Gap {
-namespace Sg {
-
 /* Turns the billboard to face the camera: `matrix` gets the billboard's rotation for its mode and the
  * model-view position moved by the billboard's origin. */
 void igBillboard::computeTransform(igMatrix44f *matrix, const igMatrix44f *modelMat, const igMatrix44f *viewMatInv) {
@@ -95,7 +95,7 @@ void igBillboard::computeTransform(igMatrix44f *matrix, const igMatrix44f *model
         up[2] = 0.0f;
         break;
     }
-    igBillboard_BuildRotation(matrix->m, up.vec, direction.vec);
+    buildRotation(matrix->m, up.vec, direction.vec);
     matrix->setTranslation(position);
 }
 }

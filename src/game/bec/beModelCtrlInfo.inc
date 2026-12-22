@@ -42,7 +42,7 @@ CallbackArray *beModelCtrlInfo::arkRegisterInternal()
 
 void beModelCtrlInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_kindString" };
     static igMetaField **enumStorage[] = { &k_kindString };
     static int offsets[] = { 28 };

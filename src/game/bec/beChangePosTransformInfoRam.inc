@@ -44,7 +44,7 @@ CallbackArray *beChangePosTransformInfoRam::arkRegisterInternal()
 
 void beChangePosTransformInfoRam::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_transform" };
     static igMetaField **enumStorage[] = { &k_transform };
     static int offsets[] = { 44 };

@@ -50,7 +50,7 @@ CallbackArray *beDataObjFloatList::arkRegisterInternal()
 
 void beDataObjFloatList::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_data" };
     static igMetaField **enumStorage[] = { &k_data };
     static int offsets[] = { 12 };

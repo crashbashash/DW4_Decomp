@@ -3,16 +3,12 @@ namespace Core {
 
 igMetaObject *igIntList::_Meta;
 igMetaField *igIntList::k_data;
-}
-}
 
-igIntList *igIntList_Create(int allocator) {
-    Gap::Core::igIntList::arkRegister();
-    return (igIntList *)igMetaObject_CreateInstance(Gap::Core::igIntList::getClassMeta(), (igMemoryPoolView *)allocator);
+igIntList *igIntList::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igIntList *)igMetaObject_CreateInstance(_Meta, pool);
 }
-
-namespace Gap {
-namespace Core {
 
 /* Created with allocation only when missing. */
 igMetaObject *igIntList::getClassTypeLazy()

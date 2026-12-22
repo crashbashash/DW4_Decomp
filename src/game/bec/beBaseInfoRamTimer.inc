@@ -1,109 +1,76 @@
-igMetaObject *g_beBaseInfoRamTimer_metaObject;
-igMetaField *g_beBaseInfoRamTimer_timeScaleMetaField;
-igMetaField *g_beBaseInfoRamTimer_timeBiasMetaField;
-igMetaField *g_beBaseInfoRamTimer_endTimeMetaField;
-igMetaField *g_beBaseInfoRamTimer_svWorldTimeMetaField;
-igMetaField *g_beBaseInfoRamTimer_svBeforTimeMetaField;
-igMetaField *g_beBaseInfoRamTimer_keikaFrameMetaField;
+namespace Gap {
+namespace Bec {
 
-beBaseInfoRamTimer *beBaseInfoRamTimer_Create(int allocator) {
-    beBaseInfoRamTimer_EnsureRegistered();
-    return (beBaseInfoRamTimer *)igMetaObject_CreateInstance(g_beBaseInfoRamTimer_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beBaseInfoRamTimer::_Meta;
+igMetaField *beBaseInfoRamTimer::k_timeScale;
+igMetaField *beBaseInfoRamTimer::k_timeBias;
+igMetaField *beBaseInfoRamTimer::k_endTime;
+igMetaField *beBaseInfoRamTimer::k_svWorldTime;
+igMetaField *beBaseInfoRamTimer::k_svBeforTime;
+igMetaField *beBaseInfoRamTimer::k_keikaFrame;
 
-void *beBaseInfoRamTimer_GetMetaObject(void) {
-    igMetaObject *g = g_beBaseInfoRamTimer_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beBaseInfoRamTimer_EnsureRegistered();
-    }
-    return g_beBaseInfoRamTimer_metaObject;
-}
-
-int beBaseInfoRamTimer_GetVTable(void) {
-    beBaseInfoRamTimer obj;
-    int vtable;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    obj._vtable = (int)&g_beBaseInfoRamTimer_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beBaseInfoRamTimer_EnsureRegistered(void)
+beBaseInfoRamTimer *beBaseInfoRamTimer::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beBaseInfoRamTimer_Register);
+    arkRegister();
+    return (beBaseInfoRamTimer *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beBaseInfoRamTimer_Register(void) {
+igMetaObject *beBaseInfoRamTimer::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beBaseInfoRamTimer::retrieveVTablePointer()
+{
+    beBaseInfoRamTimer temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beBaseInfoRamTimer::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beBaseInfoRamTimer::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beBaseInfoRamTimer_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beBaseInfoRamTimer_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beBaseInfoRamTimer",
-        0x40, /* instance size */
-        beBaseInfoRamTimer_GetVTable,
-        beBaseInfoRamTimer_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beBaseInfoRamTimer),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beBaseInfoRamTimer_GetMetaObjectFunction(void)
+void beBaseInfoRamTimer::arkRegisterInitialize()
 {
-    beBaseInfoRamTimer_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static const char *names[] = { "_timeScale", "_timeBias", "_endTime", "_svWorldTime", "_svBeforTime", "_keikaFrame" };
+    static igMetaField **enumStorage[] = { &k_timeScale, &k_timeBias, &k_endTime, &k_svWorldTime, &k_svBeforTime, &k_keikaFrame };
+    static int offsets[] = { 16, 24, 32, 40, 48, 56 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 6);
+    {
+        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(1.0f);
+    }
+    {
+        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->setDefault(0.0f);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beBaseInfoRamTimer_ctorTable[] = {
-    igFloatMetaField_Create,
-    igLongMetaField_Create,
-    igLongMetaField_Create,
-    igLongMetaField_Create,
-    igLongMetaField_Create,
-    igFloatMetaField_Create,
-};
-static const char *g_beBaseInfoRamTimer_fieldTable[] = {
-    "_timeScale",
-    "_timeBias",
-    "_endTime",
-    "_svWorldTime",
-    "_svBeforTime",
-    "_keikaFrame",
-};
-static igMetaField **g_beBaseInfoRamTimer_fieldHandles[] = {
-    &g_beBaseInfoRamTimer_timeScaleMetaField,
-    &g_beBaseInfoRamTimer_timeBiasMetaField,
-    &g_beBaseInfoRamTimer_endTimeMetaField,
-    &g_beBaseInfoRamTimer_svWorldTimeMetaField,
-    &g_beBaseInfoRamTimer_svBeforTimeMetaField,
-    &g_beBaseInfoRamTimer_keikaFrameMetaField,
-};
-static int g_beBaseInfoRamTimer_fieldOffsets[] = {
-    16,
-    24,
-    32,
-    40,
-    48,
-    56,
-};
-
-void beBaseInfoRamTimer_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beBaseInfoRamTimer_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beBaseInfoRamTimer_ctorTable, 6);
-    ((Gap::Core::igFloatMetaField *)(igMetaObject_GetFieldAt(meta, base)))->setDefault(1.0f);
-    ((Gap::Core::igFloatMetaField *)(igMetaObject_GetFieldAt(meta, base + 5)))->setDefault(0.0f);
-    igMetaObject_NameFields(meta, g_beBaseInfoRamTimer_fieldTable, g_beBaseInfoRamTimer_fieldHandles, g_beBaseInfoRamTimer_fieldOffsets, base);
+}
 }
 

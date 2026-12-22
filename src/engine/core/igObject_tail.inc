@@ -1,35 +1,49 @@
-void igMemoryPool_Destruct(igObject *self)
+namespace Gap {
+namespace Core {
+
+void igMemoryPool::__bootstrapDestruct()
 {
-    igObject_Destruct(self);
+    igObject::__bootstrapDestruct();
 }
 
-void * igObject_OperatorNew(int a0, int a1, int extra2) {
-    return malloc(a1 + a0);
-}
-
-void igObject_OperatorDelete(void *block)
+void *igMemoryPool::operator new(unsigned int cSize, unsigned int allocSize, igMemoryPool *mp)
 {
-    free(block);
+    return ::malloc(allocSize + cSize);
 }
 
-int (*g_outOfMemoryHandler)();
+void igMemoryPool::operator delete(void *mem)
+{
+    ::free(mem);
+}
+}
+}
 
-int igMemoryPool_HandleOutOfMemory(int pool, int size, int attempt) {
-    if (g_outOfMemoryHandler != 0) {
-        return g_outOfMemoryHandler();
+Gap::Core::igAllocationFailureCallback Gap::Core::igMemoryPool::_allocationFailureCallback;
+
+namespace Gap {
+namespace Core {
+
+int igMemoryPool::allocationFailure(unsigned int requestSize, int retryCount)
+{
+    if (_allocationFailureCallback != 0) {
+        return _allocationFailureCallback();
     }
-    return attempt == 4;
+    return retryCount == 4;
 }
 
-unsigned char g_igMemoryPool_defaultUpdateStatistics = 1;
+unsigned char igMemoryPool::_defaultUpdateStatistics = 1;
 
-void igMemoryPool_InitDefaults(void *pool) {
-    ((igMemoryPool *)pool)->_updateStatistics = (unsigned char) g_igMemoryPool_defaultUpdateStatistics;
-    igMemoryPool_RegisterPool((void **)pool);
+void igMemoryPool::initDefaults()
+{
+    _updateStatistics = _defaultUpdateStatistics;
+    addMemoryPool(this);
 }
 
-void igMemoryPool_ReleaseDefaults(igMemoryPoolView *pool) {
-    igMemoryPool_UnregisterPool((void **)pool);
+void igMemoryPool::releaseDefaults()
+{
+    removeMemoryPool(this);
+}
+}
 }
 
 igMemoryPoolView *Memory_GetDefaultHandleAllocator(void) {
@@ -44,137 +58,150 @@ int Memory_GetNonTrackedAllocator(void) {
     return ((int)Memory_GetAllocatorBySelector(3));
 }
 
-igMemoryDictionaryView *g_memoryDictionary;
+namespace Gap {
+namespace Core {
 
-void igMemoryDictionary_SetCurrent(void *dictionary) {
-    void *current;
+igMemoryDictionary *igMemoryPool::_memoryDictionary;
 
-    current = (void *)((*(void * *)&g_memoryDictionary));
-    if (current != dictionary) {
+void igMemoryPool::setMemoryDictionary(igMemoryDictionary *memoryDictionary)
+{
+    igMemoryDictionary *current = _memoryDictionary;
+    if (current != memoryDictionary) {
         if (current != 0) {
-            (*(void * *)&g_memoryDictionary) = (void *)(0);
-            ((igMemoryDictionaryView *)current)->Clear();
-            ((igObject *)current)->release();
+            _memoryDictionary = 0;
+            current->deactivate();
+            current->release();
         }
-        (*(void * *)&g_memoryDictionary) = (void *)(dictionary);
+        _memoryDictionary = memoryDictionary;
     }
 }
 
-igResult Memory_LookupAllocation(int address, int *poolOut) {
+igResult igMemoryPool::findMemoryDirectoryEntry(void *address, igMemoryPool *&pool)
+{
     int poolIndex;
-    igMemoryDictionaryView *o = g_memoryDictionary;
-    if (o != 0) {
-        int x = o->GetValue(address, &poolIndex).get(); if (x == g_resultSuccess.v) {
-            *poolOut = (int)igAllocator_ResolveEncodedIndex(poolIndex);
-            if (*poolOut != 0) {
-                return igResult(g_resultSuccess.v);
+    if (_memoryDictionary != 0) {
+        if (_memoryDictionary->find(address, poolIndex) == g_resultSuccess) {
+            pool = getMemoryPoolByIndex(poolIndex);
+            if (pool != 0) {
+                return g_resultSuccess;
             }
         }
     }
-    *poolOut = 0;
-    return igResult(g_resultFailure.v);
+    pool = 0;
+    return g_resultFailure;
 }
 
-igResult Memory_RegisterAllocation(int address, igMemoryPoolView *pool) {
+/* The directory is made with its first entry, sized by the registry's `memoryDictionarySize`. */
+igResult igMemoryPool::addMemoryDirectoryEntry(void *address, igMemoryPool *pool)
+{
     int dictionarySize;
-    if (g_memoryDictionary == 0) {
+    if (_memoryDictionary == 0) {
         dictionarySize = 0x1000;
-        ((Gap::Core::igRegistry *)g_objectSystem->configRegistry)->getValue(2,"memoryDictionarySize", dictionarySize, 0x1000, 0);
-        g_memoryDictionary = (igMemoryDictionaryView *)igMemoryDictionary_Create((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleNonTracked));
-        g_memoryDictionary->SetCapacity(dictionarySize);
-        g_memoryDictionary->InitEntries();
-        igMemoryDictionary_SetCurrent(g_memoryDictionary);
+        ((igRegistry *)g_objectSystem->configRegistry)->getValue(2, "memoryDictionarySize", dictionarySize, 0x1000, 0);
+        _memoryDictionary = igMemoryDictionary::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleNonTracked));
+        _memoryDictionary->setCapacity(dictionarySize);
+        _memoryDictionary->activate();
+        setMemoryDictionary(_memoryDictionary);
     }
-    return g_memoryDictionary->Insert(address, pool->getMemoryPoolIndex());
+    return _memoryDictionary->add(address, pool->getMemoryPoolIndex());
 }
 
-igResult Memory_UnregisterAllocation(int address, igMemoryPoolView *pool) {
-    igMemoryDictionaryView *p = g_memoryDictionary;
-    if (p != 0) {
-        return p->Remove(address);
+igResult igMemoryPool::removeMemoryDirectoryEntry(void *address, igMemoryPool *pool)
+{
+    if (_memoryDictionary != 0) {
+        return _memoryDictionary->remove(address);
     }
-    return igResult(g_resultFailure.v);
+    return g_resultFailure;
 }
 
-void igMemoryPool_RegisterPool(void **pool) {
-    Gap::Core::igInternalMemoryPoolList *list;
-    int idx;
-    int flag;
+/* A pool goes at the end of its list until that holds 31, then into the first slot a removed pool left. Its index is
+ * the position in the list times two, plus one for a pool of raw memory. */
+void igMemoryPool::addMemoryPool(igMemoryPool *memPool)
+{
+    igInternalMemoryPoolList *list;
+    int position;
+    int isRaw;
 
-    if (((igMemoryPoolView *)pool)->usesRawMemory() == 0) {
-        list = g_primaryAllocatorList;
-        idx = list->getCount();
-        flag = 0;
+    if (!memPool->usesRawMemory()) {
+        list = _MemoryPools;
+        position = list->getCount();
+        isRaw = 0;
     } else {
-        flag = 1;
-        list = g_secondaryAllocatorList;
-        idx = list->getCount();
+        isRaw = 1;
+        list = _RawMemoryPools;
+        position = list->getCount();
     }
-    if (idx < 0x1F) {
-        list->append((igMemoryPoolView *)pool);
+    if (position < 31) {
+        list->append(memPool);
     } else {
-        idx = list->find(0);
-        if (idx == -1) {
-            idx = list->getCount();
-            list->append((igMemoryPoolView *)pool);
+        position = list->find(0);
+        if (position == -1) {
+            position = list->getCount();
+            list->append(memPool);
         } else {
-            list->set(idx, (igMemoryPoolView *)pool);
+            list->set(position, memPool);
         }
     }
-    flag = flag + (idx * 2);
-    ((igMemoryPoolView *)pool)->setMemoryPoolIndex(flag);
+    isRaw = isRaw + (position * 2);
+    memPool->setMemoryPoolIndex(isRaw);
 }
 
-void igMemoryPool_UnregisterPool(void **pool) {
-    int index;
+void igMemoryPool::removeMemoryPool(igMemoryPool *memPool)
+{
+    int position;
 
-    if (((igMemoryPoolView *)pool)->usesRawMemory() == 0) {
-        index = g_primaryAllocatorList->find((igMemoryPoolView *)pool);
-        if (index >= 0) {
-            g_primaryAllocatorList->set(index, 0);
+    if (!memPool->usesRawMemory()) {
+        position = _MemoryPools->find(memPool);
+        if (position >= 0) {
+            _MemoryPools->set(position, 0);
         }
     } else {
-        index = g_secondaryAllocatorList->find((igMemoryPoolView *)pool);
-        if (index >= 0) {
-            g_secondaryAllocatorList->set(index, 0);
+        position = _RawMemoryPools->find(memPool);
+        if (position >= 0) {
+            _RawMemoryPools->set(position, 0);
         }
     }
 }
 
-void *Memory_FindOwningAllocator(int address) {
-    int secondaryIndex;
-    igMemoryPoolView *secondary;
-    igMemoryPoolView *primary;
-    int primaryIndex;
-
-    secondaryIndex = g_secondaryAllocatorList->getCount() - 1;
-    while (secondaryIndex >= 0) {
-        secondary = (igMemoryPoolView *)g_secondaryAllocatorList->get(secondaryIndex);
-        if ((secondary != 0) && (secondary->isActive() != 0) && (secondary->contains((void *)address) != 0)) {
-            return secondary;
+/* The active pool holding `mem`: the pools of raw memory are asked first, the newest of each list first. */
+igMemoryPool *igMemoryPool::getContainingMemoryPool(const void *mem)
+{
+    int i;
+    igMemoryPool *pool;
+    for (i = _RawMemoryPools->getCount() - 1; i >= 0; i--) {
+        pool = _RawMemoryPools->get(i);
+        if (pool != 0 && pool->isActive() && pool->contains(mem)) {
+            return pool;
         }
-        secondaryIndex -= 1;
     }
-    primaryIndex = g_primaryAllocatorList->getCount() - 1;
-    while (primaryIndex >= 0) {
-        primary = (igMemoryPoolView *)g_primaryAllocatorList->get(primaryIndex);
-        if ((primary != 0) && (primary->isActive() != 0) && (primary->contains((void *)address) != 0)) {
-            return primary;
+    for (i = _MemoryPools->getCount() - 1; i >= 0; i--) {
+        pool = _MemoryPools->get(i);
+        if (pool != 0 && pool->isActive() && pool->contains(mem)) {
+            return pool;
         }
-        primaryIndex -= 1;
     }
     return 0;
 }
-
-void igMemoryPool_TransferAllocation(int *result) {
-    *result = g_resultFailure.v;
+}
 }
 
-int igMemoryPool_CanTransferTo(void) {
+namespace Gap {
+namespace Core {
+
+igResult igMemoryPool::setContainingMemoryPool(const void *mem, igMemoryPool *pool)
+{
+    return g_resultFailure;
+}
+
+bool igMemoryPool::isReassignable(igMemoryPool *pool)
+{
     return 0;
 }
 
-int igMemoryPool_GetAllocationPoolIndex(void) {
+int igMemoryPool::getMemoryBlockMemoryPoolIndex(const void *mem)
+{
     return -1;
+}
+}
 }
 

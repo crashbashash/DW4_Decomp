@@ -51,7 +51,7 @@ CallbackArray *igGuiComponentNode::arkRegisterInternal()
 
 void igGuiComponentNode::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_component" };
     static igMetaField **enumStorage[] = { &k_component };
     static int offsets[] = { 32 };

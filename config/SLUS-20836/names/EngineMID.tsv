@@ -1,10 +1,9 @@
 # Alchemy engine functions of the attrs, maths, base, core, lua and scenesearch libraries, named from their bodies,
 # callers, strings, reflection and the Alchemy 5.0 kit (cited by archive.org item and header).
 # Columns: <va>	<name>	<module>	<confidence>	<evidence>. tools/split.py reads the first three.
-0x00131f80	igTextureCubeAttr_GetApplyTypeMetaEnum	engine	high	creates g_igTextureCubeAttr_applyTypeMetaEnum once with igMetaEnum_Create("ApplyType", ...) and returns it; convention <Class>_Get<Enum>MetaEnum (igThread_GetPriorityMetaEnum)
+0x00131f80	igTextureCubeAttr_GetApplyTypeMetaEnum	engine	high	creates g_igTextureCubeAttr_applyTypeMetaEnum once with igMetaEnum_CreateMetaEnum("ApplyType", ...) and returns it; convention <Class>_Get<Enum>MetaEnum (igThread_GetPriorityMetaEnum)
 0x001340f0	igRenderDestinationAttr_GetTextureCreateModeMetaEnum	engine	high	creates the "RENDERDESTINATION_TEXTURE_CREATE_MODE" meta enum once and returns it; convention <Class>_Get<Enum>MetaEnum
 0x00134150	igRenderDestinationAttr_GetCreateModeMetaEnum	engine	high	creates the "RENDERDESTINATION_CREATE_MODE" meta enum once and returns it; convention <Class>_Get<Enum>MetaEnum
-0x00136c80	igGeometrySetAttr_GetAttrFlagsMetaEnum	engine	high	creates the "ATTR_FLAGS" meta enum once and returns it; convention <Class>_Get<Enum>MetaEnum
 0x001388f0	igCopyRenderDestinationAttr_GetCopyTypeMetaEnum	engine	high	creates the "CopyType" meta enum once and returns it; convention <Class>_Get<Enum>MetaEnum
 0x00139e10	igBlendFunctionAttr_GetBlendingFunctionAlphaPsx2MetaEnum	engine	high	creates the "BLENDING_FUNCTION_ALPHA_PSX2" meta enum once and returns it; alchemy-kit_202309 include/igAttrs/igBlendFunctionAttr.h declares getBLENDING_FUNCTION_ALPHA_PSX2MetaEnum
 0x00139e70	igBlendFunctionAttr_GetBlendingFunctionColorPsx2MetaEnum	engine	high	creates the "BLENDING_FUNCTION_COLOR_PSX2" meta enum once and returns it; alchemy-kit_202309 include/igAttrs/igBlendFunctionAttr.h declares getBLENDING_FUNCTION_COLOR_PSX2MetaEnum
@@ -29,7 +28,6 @@
 0x0013c1b0	igAttrPool_AddNonSharableType	engine	medium	appends a meta object once to the pool's _nonSharableMetaList (+12); alchemy-kit_202309 include/igAttrs/igAttrPool.h igAttrPool::addNonSharableType(igMetaObject *)
 0x0013f730	igModelViewMatrixAttr_UserUnregister	engine	medium	releases g_igModelViewMatrixAttr_instance; alchemy-kit_202309 include/igAttrs/igModelViewMatrixAttr.h static igModelViewMatrixAttr::userUnregister
 0x0013d030	igGeometryAttr_GetPrimLength	engine	medium	returns element i of the reflected _primLengths list (+32), 0 without one; behaviour
-0x001405a0	igTextureAttr_GetFileName	engine	medium	returns the part of a path after its last '/' or '\' (the image name written by the igTextureAttr key functions); behaviour. Alternative: StripPath
 0x00140e90	igTextureBindAttr_SetFastApply	engine	medium	swaps igTextureBindAttr's apply slot (+96 of the class vtable) between the default and the fast entry cached on first use and records g_igTextureBindAttr_fastApplyEnabled; behaviour
 0x00140f40	igTextureBindAttr_ConfigureFastApply	engine	medium	reads the registry value "enableIgTextureAttrFastApply" (section 7) and passes it to igTextureBindAttr_SetFastApply; DW4 string. Alternative: UserRegister
 0x0022aac0	igIterateGraph_Begin	engine	high	kit member igIterateGraph::begin(igNode *node) (alchemy-kit_202309 igSg/igIterateGraph.h): empties _currentPath and _currentIndices, appends the root to the path and returns it

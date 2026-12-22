@@ -58,7 +58,7 @@ void igMetaField::__bootstrapDestruct() {
 
     storage = _default;
     if (storage != 0) {
-        igObject_FreeStorage((int)(::igMetaField *)this, storage);
+        igObject_FreeStorage(this, (void *)storage);
     }
     igObject::__bootstrapDestruct();
 }
@@ -122,7 +122,7 @@ void igMetaField::initDefaultMemory(){
     else {
         int size=_size;
         if(((int)Memory_GetBufferSize((void *)_default))<size){
-            igObject_FreeStorage((int)(::igMetaField *)this, (int)((void *)_default));
+            igObject_FreeStorage(this, (void *)_default);
             _default=(int)calloc((int)_size, 1);
         }
     }
@@ -256,15 +256,10 @@ void igMetaField::copyShallow(igObject *dst, const igObject *src) {
 void igMetaField::copyDeep(igObject *dst, const igObject *src) {
     copy(dst, src, _deepCopyMethod);
 }
-}
-}
 
-void igMetaField_ConstructCopy(igMetaField *self, igObject *dst, const igObject *src) {
-    igMetaField_CopyByTechnique((igMetaFieldView *)self, dst, src, self->_constructCopyMethod);
+void igMetaField::copyConstruct(igObject *dst, const igObject *src) {
+    copy(dst, src, _constructCopyMethod);
 }
-
-namespace Gap {
-namespace Core {
 
 void igMetaField::copyByValue(igObject *dst, const igObject *src) {
     memcpy((char *)dst + _offset, (const char *)src + _offset, _size);
@@ -511,31 +506,35 @@ int igMetaField::constructPerformsReset() const {
 char *g_metaFieldNamePrefix = "__MF_";
 char *g_metaFieldScopeSeparator = "::";
 
-int igMetaField_GetMangledName(igMetaField *self, void **pool) {
-    int fieldName;
+namespace Gap {
+namespace Core {
+
+char *igMetaField::getMangledName(igMemoryPoolView *pool) const {
+    const char *fieldName;
     int prefixLength;
     int withField;
     int withSeparator;
-    int className;
-    int mangled;
-    int result;
+    const char *className;
+    int length;
+    char *mangled;
+    char *result;
 
     mangled = 0;
-    if (self != 0) {
+    if (this != 0) {
         result = 0;
         if (pool != 0) {
-            fieldName = self->_fieldName;
-            className = ((igMetaObject *)self->_parentMetaObject)->_name;
+            fieldName = _fieldName.p;
+            className = (const char *)((igMetaObject *)_parentMetaObject)->_name;
             prefixLength = strlen(g_metaFieldNamePrefix);
-            withField = prefixLength + strlen((const char *)fieldName);
+            withField = prefixLength + strlen(fieldName);
             withSeparator = strlen(g_metaFieldScopeSeparator);
             withSeparator = withSeparator + withField;
-            mangled = strlen((const char *)className);
-            mangled = (int)((igMemoryPoolView *)(pool))->malloc(mangled + withSeparator + 1);
-            strcpy((char *)mangled, g_metaFieldNamePrefix);
-            strcat((char *)mangled, (const char *)className);
-            strcat((char *)mangled, g_metaFieldScopeSeparator);
-            strcat((char *)mangled, (const char *)fieldName);
+            length = strlen(className);
+            mangled = (char *)pool->malloc(length + withSeparator + 1);
+            strcpy(mangled, g_metaFieldNamePrefix);
+            strcat(mangled, className);
+            strcat(mangled, g_metaFieldScopeSeparator);
+            strcat(mangled, fieldName);
             goto done;
         }
     } else {
@@ -543,6 +542,8 @@ done:
         result = mangled;
     }
     return result;
+}
+}
 }
 
 static inline Gap::Core::igMetaField *cast0(Gap::Core::igMetaField *o) { if (o != 0 && o->isOfType(Gap::Core::igMetaField::getClassMeta()) != 0) { return o; } return 0; }

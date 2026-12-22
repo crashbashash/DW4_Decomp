@@ -1,5 +1,3 @@
-#pragma push
-#pragma readonly_strings on
 #include <stdio.h>
 #include "dw4/sony/libkernl.h"
 #include "dw4/p2/p2core.h"
@@ -1688,4 +1686,3 @@ void p2FreeTexture(P2Texture *texture) {
         p2FreeTextureRecord(texture);
     }
 }
-#pragma pop

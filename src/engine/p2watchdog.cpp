@@ -11,9 +11,6 @@
 #include "dw4/p2/p2watchdog.h"
 #include "dw4/p2/renderState.h"
 
-#pragma push
-#pragma readonly_strings on
-
 extern "C" {
 void p2PrintWatchdogReport(void);
 void p2RunWatchdog(void *arg);
@@ -109,4 +106,3 @@ void p2RunWatchdog(void *arg) {
         exit(1);
     }
 }
-#pragma pop

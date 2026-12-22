@@ -1,88 +1,63 @@
-igMetaObject *g_beNDMWShopCtrl40_metaObject;
-igMetaField *g_beNDMWShopCtrl40_selectCursorMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWShopCtrl40 *beNDMWShopCtrl40_Create(int allocator) {
-    beNDMWShopCtrl40_EnsureRegistered();
-    return (beNDMWShopCtrl40 *)igMetaObject_CreateInstance(g_beNDMWShopCtrl40_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWShopCtrl40::_Meta;
+igMetaField *beNDMWShopCtrl40::k_selectCursor;
 
-void *beNDMWShopCtrl40_GetMetaObject(void) {
-    bool ok;
-    if (g_beNDMWShopCtrl40_metaObject == 0) goto make;
-    ok = !!(g_beNDMWShopCtrl40_metaObject->_validity & 4);
-    if (ok != false) goto done;
-make:
-    beNDMWShopCtrl40_EnsureRegistered();
-done:;
-    return g_beNDMWShopCtrl40_metaObject;
-}
-
-int beNDMWShopCtrl40_GetVTable(void) {
-    beNDMWShopCtrl40 obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    *(int **)&obj._vtable = &g_beNDMWShopCtrl40_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWShopCtrl40_vtable[0];
-    beNDMWWindowCtrl_Destroy((beNDMWWindowCtrl *)&obj, (long long)0);
-    return vtable;
-}
-
-void beNDMWShopCtrl40_EnsureRegistered(void)
+beNDMWShopCtrl40 *beNDMWShopCtrl40::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWShopCtrl40_Register);
+    arkRegister();
+    return (beNDMWShopCtrl40 *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWShopCtrl40_Register(void) {
+igMetaObject *beNDMWShopCtrl40::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWShopCtrl40::retrieveVTablePointer()
+{
+    beNDMWShopCtrl40 temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWShopCtrl40::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWShopCtrl40::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWShopCtrl40_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
         Gap::Bec::beNDMWWindowCtrl::getClassMeta,
-        beNDMWShopCtrl40_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWShopCtrl40",
-        0x58, /* instance size */
-        beNDMWShopCtrl40_GetVTable,
-        beNDMWShopCtrl40_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beNDMWShopCtrl40),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beNDMWShopCtrl40_GetMetaObjectFunction(void)
+void beNDMWShopCtrl40::arkRegisterInitialize()
 {
-    beNDMWShopCtrl40_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_selectCursor" };
+    static igMetaField **enumStorage[] = { &k_selectCursor };
+    static int offsets[] = { 84 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWShopCtrl40_ctorTable[] = {
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWShopCtrl40_fieldTable[] = {
-    "_selectCursor",
-};
-static igMetaField **g_beNDMWShopCtrl40_fieldHandles[] = {
-    &g_beNDMWShopCtrl40_selectCursorMetaField,
-};
-static int g_beNDMWShopCtrl40_fieldOffsets[] = {
-    84,
-};
-
-void beNDMWShopCtrl40_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beNDMWShopCtrl40_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWShopCtrl40_ctorTable, 1);
-    igMetaObject_NameFields(meta, g_beNDMWShopCtrl40_fieldTable, g_beNDMWShopCtrl40_fieldHandles, g_beNDMWShopCtrl40_fieldOffsets, base);
+}
 }
 

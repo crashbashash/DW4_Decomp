@@ -34,7 +34,6 @@
 #include "dw4/game/ndmw/beNDMWMdlPEBaseInfoWork.h"
 #include "dw4/game/beUnicodeObj.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igMemoryPoolContext.h"
@@ -44,8 +43,6 @@
 #include "dw4/core/igTDataList.h"
 #include <string.h>
 #include "dw4/core/igStringRef.h"
-#include "dw4/core/igStringRefList.h"
-#include "dw4/support/list-services.h"
 #include "dw4/core/igMetaEnum.h"
 #define RELEASE_REF(T, q) { T *rr = (q); if (rr) { --rr->_refCount; if (!(rr->_refCount & 0x7fffff)) igObject_Destroy(rr); } }
 #define ALLOC(owner, var) { void *got = ((void *)((Gap::Core::igObject *)(owner))->getMemoryPool()); if (g_useOwnerAllocator) var = got; else var = ((void *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0)); }
@@ -116,8 +113,6 @@ enum DataObjType {
     DATA_FLOAT_LIST
 };
 struct DataLayoutEntry { int type; int count; const char *name; };
-#pragma push
-#pragma readonly_strings on
 
 extern "C" {
 DataLayoutEntry g_commonDataLayout[] = {
@@ -330,8 +325,8 @@ struct StatHelpers {
     {
         if (!g->_dBShinka) {
             Ref *fetched;
-            beMessenger_SendNamed((beMessenger *)g->_messenger, ((char *)DATABASE_3), ((char *)shinka_2), 0, ((char *)GETDATABASE_3));
-            fetched = ((Ref *)beMessenger_GetObject((beMessenger *)g->_messenger, 0));
+            ((Gap::Bec::beMessenger *)g->_messenger)->sendNamed(((char *)DATABASE_3), ((char *)shinka_2), 0, ((char *)GETDATABASE_3));
+            fetched = ((Ref *)((Gap::Bec::beMessenger *)g->_messenger)->getObject(0));
             if (fetched) ++fetched->_refCount;
             release_ref((Ref *)g->_dBShinka);
             g->_dBShinka = (int)fetched;
@@ -348,8 +343,8 @@ struct AttributeHelpers {
     {
         if (!g->_dBShinka) {
             igObject *fetched;
-            beMessenger_SendNamed((beMessenger *)g->_messenger, ((char *)DATABASE_3), ((char *)shinka_2), 0, ((char *)GETDATABASE_3));
-            fetched = beMessenger_GetObject((beMessenger *)g->_messenger, 0);
+            ((Gap::Bec::beMessenger *)g->_messenger)->sendNamed(((char *)DATABASE_3), ((char *)shinka_2), 0, ((char *)GETDATABASE_3));
+            fetched = (::igObject *)((Gap::Bec::beMessenger *)g->_messenger)->getObject(0);
             if (fetched) ++fetched->_refCount;
             release_ref((igObject *)g->_dBShinka);
             g->_dBShinka = (int)fetched;
@@ -411,8 +406,8 @@ struct RecomputeHelpers {
     {
         if (!g->_dBShinka) {
             igObject *fetched;
-            beMessenger_SendNamed((beMessenger *)g->_messenger, ((char *)DATABASE_3), ((char *)shinka_2), 0, ((char *)GETDATABASE_3));
-            fetched = beMessenger_GetObject((beMessenger *)g->_messenger, 0);
+            ((Gap::Bec::beMessenger *)g->_messenger)->sendNamed(((char *)DATABASE_3), ((char *)shinka_2), 0, ((char *)GETDATABASE_3));
+            fetched = (::igObject *)((Gap::Bec::beMessenger *)g->_messenger)->getObject(0);
             if (fetched) ++fetched->_refCount;
             release_ref((igObject *)g->_dBShinka);
             g->_dBShinka = (int)fetched;
@@ -424,8 +419,8 @@ struct RecomputeHelpers {
     {
         if (!g->_dBPcTech) {
             igObject *fetched;
-            beMessenger_SendNamed((beMessenger *)g->_messenger, DATABASE_4, pcTech_2, 0, GETDATABASE_4);
-            fetched = beMessenger_GetObject((beMessenger *)g->_messenger, 0);
+            ((Gap::Bec::beMessenger *)g->_messenger)->sendNamed(DATABASE_4, pcTech_2, 0, GETDATABASE_4);
+            fetched = (::igObject *)((Gap::Bec::beMessenger *)g->_messenger)->getObject(0);
             if (fetched) ++fetched->_refCount;
             release_ref((igObject *)g->_dBPcTech);
             g->_dBPcTech = (int)fetched;
@@ -778,7 +773,7 @@ int beNDMWGameRam_AddInfo(beNDMWGameRam *self) {
         rams = (beBaseInfoRamList *)info.p->_ramList;
         ((Gap::Core::igObjectList *)((unsigned)rams))->append((Gap::Core::igObject *)ram.p);
         ((Gap::Core::igObjectList *)((unsigned)self->_infoList))->append((Gap::Core::igObject *)info.p);
-        beMessenger_RegisterReceiverFromInfo((beMessenger *)self->_messenger, (beBaseInfoRam *)ram.p, "GAMERAM");
+        ((Gap::Bec::beMessenger *)self->_messenger)->registerReceiverFromInfo((Gap::Bec::beBaseInfoRam *)ram.p, "GAMERAM");
     }
     return 0;
 }
@@ -986,8 +981,8 @@ void beNDMWGameRam_GiveInitialWeapons(beNDMWGameRam *self, int index) {
         RecoveryRef<1> weaponRef((igObject *)Gap::Bec::beNDMWItemWeapon::_instantiateFromPool((igMemoryPoolView *)allocator), false);
         weapon = weaponRef.value;
         if (self->_dBShinka == 0) {
-            beMessenger_SendNamed((beMessenger *)self->_messenger, DATABASE_3, shinka_2, 0, GETDATABASE_3);
-            fetched = (RefCountedHeader *)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
+            ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed(DATABASE_3, shinka_2, 0, GETDATABASE_3);
+            fetched = (RefCountedHeader *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0);
             if (fetched != 0) {
                 fetched->refs++;
             }
@@ -1294,12 +1289,12 @@ int beNDMWGameRam_ChangeHp(beNDMWGameRam *self, int player_index, int delta, int
     if (hp > max_hp)
         hp = max_hp;
     (igProperty_GetRecord((igObject *)player, "HP"))->_data = hp;
-    beMessenger_SelectReceivers((beMessenger *)self->_messenger, "METERCTRL", "hpmt", player_index);
-    beMessenger_AppendFloat((beMessenger *)self->_messenger, 100.0f * (float)hp / (float)max_hp);
-    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SETPERCENT");
-    beMessenger_SelectReceivers((beMessenger *)self->_messenger, "NUMBERCTRL", "hpnm", player_index);
-    beMessenger_AppendInt((beMessenger *)self->_messenger, hp);
-    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SETVALUE");
+    ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("METERCTRL", "hpmt", player_index);
+    ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(100.0f * (float)hp / (float)max_hp);
+    ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("SETPERCENT");
+    ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("NUMBERCTRL", "hpnm", player_index);
+    ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(hp);
+    ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("SETVALUE");
     return 1;
 }
 
@@ -1319,12 +1314,12 @@ void beNDMWGameRam_ChangeMp(beNDMWGameRam *self, int player_index, int delta)
     if (mp > max_mp)
         mp = max_mp;
     (igProperty_GetRecord((igObject *)player, "MP"))->_data = mp;
-    beMessenger_SelectReceivers((beMessenger *)self->_messenger, "METERCTRL", "mpmt", player_index);
-    beMessenger_AppendFloat((beMessenger *)self->_messenger, 100.0f * (float)mp / (float)max_mp);
-    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SETPERCENT");
-    beMessenger_SelectReceivers((beMessenger *)self->_messenger, "NUMBERCTRL", "mpnm", player_index);
-    beMessenger_AppendInt((beMessenger *)self->_messenger, mp);
-    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SETVALUE");
+    ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("METERCTRL", "mpmt", player_index);
+    ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(100.0f * (float)mp / (float)max_mp);
+    ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("SETPERCENT");
+    ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("NUMBERCTRL", "mpnm", player_index);
+    ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(mp);
+    ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("SETVALUE");
 }
 
 void beNDMWGameRam_AddPowerSocketBonus(int self, int player, int *total, const char *name, int withRevision) {
@@ -1780,32 +1775,31 @@ NearbyListRef beNDMWGameRam_CollectNearbyNonzeroHp(beNDMWGameRam *self,const cha
     int append_index;
     IntList *list;
     int selfAllocator=(int)((Gap::Core::igObject *)self)->getMemoryPool();
-    NearbyListRef result(((IntList *)igIntList_Create(g_useOwnerAllocator ? selfAllocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1))));
-    beMessenger_SendGroup((beMessenger *)self->_messenger,group,GETMATRIX);
-    int count=beMessenger_GetIntCount((beMessenger *)self->_messenger);
+    NearbyListRef result(((IntList *)Gap::Core::igIntList::_instantiateFromPool((igMemoryPoolView *)(g_useOwnerAllocator ? selfAllocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1)))));
+    ((Gap::Bec::beMessenger *)self->_messenger)->sendGroup(group,GETMATRIX);
+    int count=((Gap::Bec::beMessenger *)self->_messenger)->getIntCount();
     Vector3 delta;
-    Matrix44 matrix;
     for(entry_index=0;entry_index<count;++entry_index) {
-        member_id=beMessenger_GetInt((beMessenger *)self->_messenger,entry_index);
+        member_id=((Gap::Bec::beMessenger *)self->_messenger)->getInt(entry_index);
         if(member_id!=excluded) {
-            beMessenger_GetMatrix(&matrix,(beMessenger *)self->_messenger,entry_index);
+            igMatrix44f matrix = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrix(entry_index);
             igMatrix44f_GetTranslation((const float *)&matrix,(float *)&delta);
             delta.x-=center->x;
             delta.y-=center->y;
             delta.z-=center->z;
             if((delta.x*delta.x+delta.y*delta.y+delta.z*delta.z)<NEARBY_RADIUS_SQUARED) {
-                beMessenger_PushArgContext((beMessenger *)self->_messenger);
-                beMessenger_SelectReceivers((beMessenger *)self->_messenger,group,0,member_id);
-                beMessenger_SetRunCheck((beMessenger *)self->_messenger,1);
-                beMessenger_DispatchSelected((beMessenger *)self->_messenger,GETHP);
-                if(beMessenger_GetInt((beMessenger *)self->_messenger,0)) {
+                ((Gap::Bec::beMessenger *)self->_messenger)->pushArgContext();
+                ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers(group,0,member_id);
+                ((Gap::Bec::beMessenger *)self->_messenger)->setRunCheck(1);
+                ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected(GETHP);
+                if(((Gap::Bec::beMessenger *)self->_messenger)->getInt(0)) {
                     list=result.value;
                     append_index=list->getCount();
                     if(append_index<list->capacity) ++list->count;
                     else ((Gap::Core::igDataList *)list)->resizeAndSetCount(append_index+1,4);
                     list->data[append_index]=member_id;
                 }
-                beMessenger_PopArgContext((beMessenger *)self->_messenger);
+                ((Gap::Bec::beMessenger *)self->_messenger)->popArgContext();
             }
         }
     }
@@ -1854,8 +1848,8 @@ struct MessageDatabases {
     static inline void *PcTech(beNDMWGameRam *self)
     {
         if (beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBPcTech) == 0) {
-            beMessenger_SendNamed((beMessenger *)self->_messenger, DATABASE_4, pcTech_2, 0, GETDATABASE_4);
-            beNDMWGameRam_igSmartPointer_beDataBase_Assign((ObjectRefTarget **)&self->_dBPcTech, (ObjectRefTarget *)beMessenger_GetObject((beMessenger *)self->_messenger, 0));
+            ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed(DATABASE_4, pcTech_2, 0, GETDATABASE_4);
+            beNDMWGameRam_igSmartPointer_beDataBase_Assign((ObjectRefTarget **)&self->_dBPcTech, (ObjectRefTarget *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
         }
         return (void *)beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBPcTech);
     }
@@ -1863,24 +1857,24 @@ struct MessageDatabases {
     static inline void *Enemy(beNDMWGameRam *self, const char *name)
     {
         if (beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBEnemy) == 0) {
-            beMessenger_SendNamed((beMessenger *)self->_messenger, &DATABASE_5[0], name, 0, &GETDATABASE_5[0]);
-            beNDMWGameRam_igSmartPointer_beDataBase_Assign((ObjectRefTarget **)&self->_dBEnemy, (ObjectRefTarget *)beMessenger_GetObject((beMessenger *)self->_messenger, 0));
+            ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed(&DATABASE_5[0], name, 0, &GETDATABASE_5[0]);
+            beNDMWGameRam_igSmartPointer_beDataBase_Assign((ObjectRefTarget **)&self->_dBEnemy, (ObjectRefTarget *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
         }
         return (void *)beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBEnemy);
     }
     static inline void *Eneatk(beNDMWGameRam *self, const char *name)
     {
         if (beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBEneatk) == 0) {
-            beMessenger_SendNamed((beMessenger *)self->_messenger, &DATABASE_6[0], name, 0, &GETDATABASE_6[0]);
-            beNDMWGameRam_igSmartPointer_beDataBase_Assign((ObjectRefTarget **)&self->_dBEneatk, (ObjectRefTarget *)beMessenger_GetObject((beMessenger *)self->_messenger, 0));
+            ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed(&DATABASE_6[0], name, 0, &GETDATABASE_6[0]);
+            beNDMWGameRam_igSmartPointer_beDataBase_Assign((ObjectRefTarget **)&self->_dBEneatk, (ObjectRefTarget *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
         }
         return (void *)beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBEneatk);
     }
     static inline void *Shinka(beNDMWGameRam *self)
     {
         if (beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBShinka) == 0) {
-            beMessenger_SendNamed((beMessenger *)self->_messenger, DATABASE_3, shinka_2, 0, GETDATABASE_3);
-            beNDMWGameRam_igSmartPointer_beDataBase_Assign((ObjectRefTarget **)&self->_dBShinka, (ObjectRefTarget *)beMessenger_GetObject((beMessenger *)self->_messenger, 0));
+            ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed(DATABASE_3, shinka_2, 0, GETDATABASE_3);
+            beNDMWGameRam_igSmartPointer_beDataBase_Assign((ObjectRefTarget **)&self->_dBShinka, (ObjectRefTarget *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
         }
         return (void *)beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBShinka);
     }
@@ -1990,12 +1984,6 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
     Vector3 powerEffectOffset;
     Vector3 refractEffectOffset;
     Matrix44 raiseMatrix;
-    Matrix44 healMatrix;
-    Matrix44 cureMatrix;
-    Matrix44 raiseSourceMatrix;
-    Matrix44 speedMatrix;
-    Matrix44 powerMatrix;
-    Matrix44 refractMatrix;
     int isCritical;
     int skillGainMode;
     int killerExp;
@@ -2475,94 +2463,94 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
     void *atkDownPlayer;
     const char *messageName = (const char *)beNDMWGameRam_igStringRef_Get(&message->_message);
     void *messageEnum = GameRamMessage_GetMetaEnum();
-    unsigned int messageId = beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, (igMetaEnum *)messageEnum, messageName);
+    unsigned int messageId = ((Gap::Bec::beMessenger *)self->_messenger)->resolveEnumValue((Gap::Core::igMetaEnum *)messageEnum, messageName);
     switch (messageId) {
     case GAMERAM_GETCOMMON: {
         void *commonData = (void *)(beNDMWGameRam_igSmartPointer_beDataObjList_Get(&self->_commonDataList));
-        beMessenger_AppendObject((beMessenger *)self->_messenger, (igObject *)commonData);
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendObject((Gap::Core::igObject *)commonData);
         return 1;
     }
     case GAMERAM_GETPLAYER: {
-        int playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
+        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
         int player = MessageAccess::Player(self, playerIndex);
-        beMessenger_AppendObject((beMessenger *)self->_messenger, (igObject *)player);
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendObject((Gap::Core::igObject *)player);
         return 1;
     }
     case GAMERAM_GETPLAYER1: {
         int player = MessageAccess::Player(self, 0);
-        beMessenger_AppendObject((beMessenger *)self->_messenger, (igObject *)player);
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendObject((Gap::Core::igObject *)player);
         return 1;
     }
     case GAMERAM_GETPLAYER2: {
         int player = MessageAccess::Player(self, 1);
-        beMessenger_AppendObject((beMessenger *)self->_messenger, (igObject *)player);
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendObject((Gap::Core::igObject *)player);
         return 1;
     }
     case GAMERAM_GETPLAYER3: {
         int player = MessageAccess::Player(self, 2);
-        beMessenger_AppendObject((beMessenger *)self->_messenger, (igObject *)player);
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendObject((Gap::Core::igObject *)player);
         return 1;
     }
     case GAMERAM_GETPLAYER4: {
         int player = MessageAccess::Player(self, 3);
-        beMessenger_AppendObject((beMessenger *)self->_messenger, (igObject *)player);
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendObject((Gap::Core::igObject *)player);
         return 1;
     }
     case GAMERAM_RECALCPLAYER: {
-        int playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
+        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
         unsigned char apply = 1;
-        if (beMessenger_GetBoolCount((beMessenger *)self->_messenger) != 0) {
-            apply = beMessenger_GetBool((beMessenger *)self->_messenger, 0);
+        if (((Gap::Bec::beMessenger *)self->_messenger)->getBoolCount() != 0) {
+            apply = ((Gap::Bec::beMessenger *)self->_messenger)->getBool(0);
         }
         beNDMWGameRam_RecomputeStats(self, playerIndex, apply);
         return 1;
     }
     case GAMERAM_BASE2CURRENT: {
-        int playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-        const char *speciesName = beMessenger_GetString((beMessenger *)self->_messenger, 0);
+        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+        const char *speciesName = ((Gap::Bec::beMessenger *)self->_messenger)->getString(0);
         int species = beNDMWGameRam_FindSpecies(self, speciesName);
         beNDMWGameRam_SelectSpecies(self, playerIndex, species);
         return 1;
     }
     case GAMERAM_CURRENT2BASE: {
-        int playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
+        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
         beNDMWGameRam_StoreSpecies(self, playerIndex);
         return 1;
     }
     case GAMERAM_WEAPONEQUIPCHECK: {
-        int playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-        int weaponIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-        beMessenger_AppendBool((beMessenger *)self->_messenger, beNDMWGameRam_HasUsableWeapon(self, playerIndex, weaponIndex));
+        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+        int weaponIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(beNDMWGameRam_HasUsableWeapon(self, playerIndex, weaponIndex));
         return 1;
     }
     case GAMERAM_WEAPONEQUIPSTRONG: {
-        int playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
+        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
         beNDMWGameRam_EquipWeapon(self, playerIndex, 1);
         return 1;
     }
     case GAMERAM_GAMEDATAINIT: {
-        int playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
+        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
         beNDMWGameRam_ResetPlayer(self, playerIndex);
         return 1;
     }
     case GAMERAM_GAMESTART: {
-        int playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-        const char *playerName = beMessenger_GetString((beMessenger *)self->_messenger, 0);
-        if (beMessenger_GetObjectCount((beMessenger *)self->_messenger) == 1) {
-            void *unicodeName = (void *)(beMessenger_GetObject((beMessenger *)self->_messenger, 0));
+        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+        const char *playerName = ((Gap::Bec::beMessenger *)self->_messenger)->getString(0);
+        if (((Gap::Bec::beMessenger *)self->_messenger)->getObjectCount() == 1) {
+            void *unicodeName = (void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
             { RecoveryRef<0> unicodeNameRef((void *)(unicodeName), true);
             beNDMWGameRam_JoinPlayerWithUnicodeName(self, playerIndex, (char *)playerName, unicodeNameRef);
             }
         } else {
-            if (beMessenger_GetStringCount((beMessenger *)self->_messenger) == 2) {
-                char *displayName = (char *)beMessenger_GetString((beMessenger *)self->_messenger, 1);
+            if (((Gap::Bec::beMessenger *)self->_messenger)->getStringCount() == 2) {
+                char *displayName = (char *)((Gap::Bec::beMessenger *)self->_messenger)->getString(1);
                 beNDMWGameRam_JoinPlayerWithName(self, playerIndex, (char *)playerName, displayName);
             }
         }
         return 1;
     }
     case GAMERAM_GAMEREMOVE: {
-        int playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
+        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
         beNDMWGameRam_LeavePlayer(self, playerIndex);
         return 1;
     }
@@ -2581,56 +2569,56 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
         return 1;
     }
     case GAMERAM_ADDHP: {
-        int playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-        int delta = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-        int showEffect = beMessenger_GetIntCount((beMessenger *)self->_messenger) < 3 ? 0 : beMessenger_GetInt((beMessenger *)self->_messenger, 2);
-        int absoluteHp = beMessenger_GetIntCount((beMessenger *)self->_messenger) < 4 ? -1 : beMessenger_GetInt((beMessenger *)self->_messenger, 3);
+        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+        int delta = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+        int showEffect = ((Gap::Bec::beMessenger *)self->_messenger)->getIntCount() < 3 ? 0 : ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
+        int absoluteHp = ((Gap::Bec::beMessenger *)self->_messenger)->getIntCount() < 4 ? -1 : ((Gap::Bec::beMessenger *)self->_messenger)->getInt(3);
         int changed = beNDMWGameRam_ChangeHp(self, playerIndex, delta, absoluteHp);
         if ((changed != 0) && (showEffect != 0)) {
             int player = MessageAccess::Player(self, playerIndex);
             const char *digimonName = (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)player, "DIGIMONNAME"))->_data);
-            beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "PLAYER", digimonName, playerIndex);
-            beMessenger_AppendString((beMessenger *)self->_messenger, "x_250healhit00");
-            beMessenger_AppendString((beMessenger *)self->_messenger, "SQ_HEALEFONLY");
-            beMessenger_AppendFloat((beMessenger *)self->_messenger, 1.0f);
+            ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("PLAYER", digimonName, playerIndex);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendString("x_250healhit00");
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_HEALEFONLY");
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
             Vec3f_Copy(&hpEffectOffset, &g_vec3Zero);
-            beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)&hpEffectOffset);
-            beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
-            beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
-            beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETEFFECT", 1);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&hpEffectOffset);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
+            ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
         }
         return 1;
     }
     case GAMERAM_ADDMP: {
-        int playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-        int delta = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
+        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+        int delta = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
         int showEffect = 0;
-        if (beMessenger_GetIntCount((beMessenger *)self->_messenger) == 3) {
-            showEffect = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
+        if (((Gap::Bec::beMessenger *)self->_messenger)->getIntCount() == 3) {
+            showEffect = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
         }
         beNDMWGameRam_ChangeMp(self, playerIndex, delta);
         if (showEffect != 0) {
             int player = MessageAccess::Player(self, playerIndex);
             const char *digimonName = (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)player, "DIGIMONNAME"))->_data);
-            beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "PLAYER", digimonName, playerIndex);
-            beMessenger_AppendString((beMessenger *)self->_messenger, "x_250healhit00");
-            beMessenger_AppendString((beMessenger *)self->_messenger, "SQ_HEALEFONLY");
-            beMessenger_AppendFloat((beMessenger *)self->_messenger, 1.0f);
+            ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("PLAYER", digimonName, playerIndex);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendString("x_250healhit00");
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_HEALEFONLY");
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
             Vec3f_Copy(&mpEffectOffset, &g_vec3Zero);
-            beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)&mpEffectOffset);
-            beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
-            beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
-            beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETEFFECT", 1);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&mpEffectOffset);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
+            ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
         }
         return 1;
     }
     case GAMERAM_CTRLPLAYER: {
-        const char *field = beMessenger_GetString((beMessenger *)self->_messenger, 0);
+        const char *field = ((Gap::Bec::beMessenger *)self->_messenger)->getString(0);
         int result = 0;
         if (strcmp(field, "EXP") == 0) {
-            const char *operation = beMessenger_GetString((beMessenger *)self->_messenger, 1);
-            int playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            int value = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
+            const char *operation = ((Gap::Bec::beMessenger *)self->_messenger)->getString(1);
+            int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            int value = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
             beDataObjInt *exp = (igProperty_GetRecord((igObject *)((void *)MessageAccess::Player(self, playerIndex)), "EXP"));
             if (strcmp(operation, "SET") == 0) {
                 exp->_data = value;
@@ -2641,8 +2629,8 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
             }
         } else {
             if (strcmp(field, "HP") == 0) {
-                const char *query = beMessenger_GetString((beMessenger *)self->_messenger, 1);
-                int playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
+                const char *query = ((Gap::Bec::beMessenger *)self->_messenger)->getString(1);
+                int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
                 int player = MessageAccess::Player(self, playerIndex);
                 if (strcmp(query, GETHP) == 0) {
                     result = (igProperty_GetRecord((igObject *)player, "HP"))->_data;
@@ -2653,8 +2641,8 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                 }
             } else {
                 if (strcmp(field, "MP") == 0) {
-                    const char *query = beMessenger_GetString((beMessenger *)self->_messenger, 1);
-                    int playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
+                    const char *query = ((Gap::Bec::beMessenger *)self->_messenger)->getString(1);
+                    int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
                     int player = MessageAccess::Player(self, playerIndex);
                     if (strcmp(query, "GETMP") == 0) {
                         result = (igProperty_GetRecord((igObject *)player, "MP"))->_data;
@@ -2666,18 +2654,18 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                 }
             }
         }
-        beMessenger_ClearInt((beMessenger *)self->_messenger);
-        beMessenger_AppendInt((beMessenger *)self->_messenger, result);
+        ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(result);
         return 1;
     }
     case GAMERAM_CTRLITEM: {
-        char *category = (char *)beMessenger_GetString((beMessenger *)self->_messenger, 0);
-        const char *operationName = beMessenger_GetString((beMessenger *)self->_messenger, 1);
-        char *slotName = (char *)beMessenger_GetString((beMessenger *)self->_messenger, 2);
-        int playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-        int recNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-        int revision = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
-        int pocketOrAmount = beMessenger_GetInt((beMessenger *)self->_messenger, 3);
+        char *category = (char *)((Gap::Bec::beMessenger *)self->_messenger)->getString(0);
+        const char *operationName = ((Gap::Bec::beMessenger *)self->_messenger)->getString(1);
+        char *slotName = (char *)((Gap::Bec::beMessenger *)self->_messenger)->getString(2);
+        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+        int recNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+        int revision = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
+        int pocketOrAmount = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(3);
         /* matching construct: the loop counters and flags are separate case-level variables, declared
          * before the block locals, as the register allocation requires */
         unsigned char removed;
@@ -2727,7 +2715,7 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                 switch (operation) {
                 case ITEMOP_SET:
                     if (items->_count == 0x24) {
-                        beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
+                        ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
                     } else {
                         switch (slotKind) {
                         case ITEMSLOT_WEAPON: {
@@ -2771,7 +2759,7 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                             break;
                         }
                         }
-                        beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
+                        ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
                     }
                     goto done;
                 case ITEMOP_CLR:
@@ -2790,7 +2778,7 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                             break;
                         }
                     }
-                    beMessenger_AppendBool((beMessenger *)self->_messenger, removed);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(removed);
                     }
                     goto done;
                 case ITEMOP_IS:
@@ -2801,18 +2789,18 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                         item = ((beNDMWItemBase **)items->_data)[findIndex];
                         if ((slotKind == item->_kindNo) && (recNo == item->_recNo)) {
 
-                            beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
                             return 1;
                         }
                     }
                     }
-                    beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
                     goto done;
                 case ITEMOP_ISMAX:
                     if (items->_count == 0x24) {
-                        beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
+                        ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
                     } else {
-                        beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
+                        ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
                     }
                     goto done;
                 case ITEMOP_ISEQUIP:
@@ -2828,7 +2816,7 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                             break;
                         }
                     }
-                    beMessenger_AppendBool((beMessenger *)self->_messenger, equipped);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(equipped);
                     }
                     goto done;
                 }
@@ -2842,7 +2830,7 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                         beNDMWItemDisk *disk = (beNDMWItemDisk *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)disks, beNDMWItemBase_IndexOfRecNo((igObjectList *)disks, recNo));
                         int owned = disk->_kazu;
                         if (owned == 9) {
-                            beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
                         } else {
                             int total = owned + pocketOrAmount;
                             if (total < 0xA) {
@@ -2850,7 +2838,7 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                             } else {
                                 disk->_kazu = 9;
                             }
-                            beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
                         }
                         break;
                     }
@@ -2858,7 +2846,7 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                         beNDMWItemDisk *disk = (beNDMWItemDisk *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)disks, beNDMWItemBase_IndexOfRecNo((igObjectList *)disks, recNo));
                         int owned = disk->_kazu;
                         if (owned == 0) {
-                            beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
                         } else {
                             int remaining = owned - pocketOrAmount;
                             if (remaining >= 0) {
@@ -2866,22 +2854,22 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                             } else {
                                 disk->_kazu = 0;
                             }
-                            beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
                         }
                         break;
                     }
                     case ITEMOP_IS:
                         if (((beNDMWItemDisk *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)disks, beNDMWItemBase_IndexOfRecNo((igObjectList *)disks, recNo)))->_kazu != 0) {
-                            beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
                         } else {
-                            beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
                         }
                         break;
                     case ITEMOP_ISMAX:
                         if (((beNDMWItemDisk *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)disks, beNDMWItemBase_IndexOfRecNo((igObjectList *)disks, recNo)))->_kazu == 9) {
-                            beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
                         } else {
-                            beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
                         }
                         break;
                     }
@@ -2896,32 +2884,32 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                     case ITEMOP_SET:
                         flagBytes = (unsigned char *)beNDMWGameRam_igBoolList_GetData((igUnsignedCharList *)flags);
                         if (*(flagBytes + recNo) != 0) {
-                            beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
                         } else {
                             int flagCount = ((igBoolList *)flags)->_count;
                             if ((flagCount != 0) && (recNo >= 0) && (recNo < flagCount)) {
                                 unsigned char setValue = g_boolListSetValue;
                                 *(unsigned char *)(recNo + (int)beNDMWGameRam_igBoolList_GetData((igUnsignedCharList *)flags)) = setValue;
                             }
-                            beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
                         }
                         break;
                     case ITEMOP_CLR:
                         flagBytes = (unsigned char *)beNDMWGameRam_igBoolList_GetData((igUnsignedCharList *)flags);
                         if (*(flagBytes + recNo) == 0) {
-                            beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
                         } else {
                             int flagCount = ((igBoolList *)flags)->_count;
                             if ((flagCount != 0) && (recNo >= 0) && (recNo < flagCount)) {
                                 unsigned char clearValue = g_boolListClearValue;
                                 *(unsigned char *)(recNo + (int)beNDMWGameRam_igBoolList_GetData((igUnsignedCharList *)flags)) = clearValue;
                             }
-                            beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
                         }
                         break;
                     case ITEMOP_IS:
                         flagBytes = (unsigned char *)beNDMWGameRam_igBoolList_GetData((igUnsignedCharList *)flags);
-                        beMessenger_AppendBool((beMessenger *)self->_messenger, *(flagBytes + recNo));
+                        ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(*(flagBytes + recNo));
                         break;
                     }
                     goto done;
@@ -2933,8 +2921,8 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                         (igProperty_GetRecord((igObject *)player, "BIT"))->_data = recNo;
                         break;
                     case ITEMOP_GET:
-                        beMessenger_ClearInt((beMessenger *)self->_messenger);
-                        beMessenger_AppendInt((beMessenger *)self->_messenger, (igProperty_GetRecord((igObject *)player, "BIT"))->_data);
+                        ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt((igProperty_GetRecord((igObject *)player, "BIT"))->_data);
                         break;
                     case ITEMOP_ADD: {
                         bit = recNo + (igProperty_GetRecord((igObject *)player, "BIT"))->_data;
@@ -2956,10 +2944,10 @@ done:
         return 1;
     }
     case GAMERAM_DISPFIGHTDATA:
-        self->_isDispFightData = beMessenger_GetBool((beMessenger *)self->_messenger, 0);
+        self->_isDispFightData = ((Gap::Bec::beMessenger *)self->_messenger)->getBool(0);
         return 1;
     case GAMERAM_FIGHTCALC: {
-        const char *commandText = beMessenger_GetString((beMessenger *)self->_messenger, 0);
+        const char *commandText = ((Gap::Bec::beMessenger *)self->_messenger)->getString(0);
         { igStringRef commandName(commandText);
         void *fightComEnum = (void *)(FightCom_GetMetaEnum());
         const char *commandString = (const char *)beNDMWGameRam_igStringRef_Get((int *)&commandName.p);
@@ -2968,13 +2956,13 @@ done:
         ((Gap::Core::igMetaEnum *)fightComEnum)->getEnumValue(commandString, (int &)fightCommand);
         switch (fightCommand) {
         case FIGHTCOM_P2EISHITCHECK: {
-            hitPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            hitEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            hitAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
-            hitEnemy = (beNDMWMdlPEBaseInfoWork *)(void *)(beMessenger_GetObject((beMessenger *)self->_messenger, 0));
+            hitPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            hitEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            hitAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
+            hitEnemy = (beNDMWMdlPEBaseInfoWork *)(void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
             switch (hitAttackId / 10000) {
             case 4:
-                beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
                             break;
             default: {
                 void *player = (void *)MessageAccess::Player(self, hitPlayerIndex);
@@ -2994,9 +2982,9 @@ done:
                 }
                 unsigned int roll = MessageAccess::Random(self)->genrand() % 10000U;
                 if ((int) roll < ((int) (hitAccuracy * ((hitAgility * 0x1E) + (hitWeaponSkill * 0x14) + 0x1770)) / (int) ((int) (hitEnemyAgility * (0x64 - hitDownEvasion)) / 100))) {
-                    beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
                 } else {
-                    beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
                 }
                             break;
             }
@@ -3004,9 +2992,9 @@ done:
             break;
         }
         case FIGHTCOM_P2EISCRITICAL: {
-            int playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            int enemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            int attackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
+            int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            int enemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            int attackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
             void *player = (void *)MessageAccess::Player(self, playerIndex);
             unsigned char isCritical;
             if ((attackId / 10000) != 4) {
@@ -3067,15 +3055,15 @@ done:
                     }
                 }
             }
-            beMessenger_AppendBool((beMessenger *)self->_messenger, isCritical);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(isCritical);
             break;
         }
         case FIGHTCOM_P2EDAMAGE: {
-            playerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            enemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            attackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
-            isCritical = beMessenger_GetInt((beMessenger *)self->_messenger, 3);
-            enemy = (beNDMWMdlPEBaseInfoWork *)(void *)(beMessenger_GetObject((beMessenger *)self->_messenger, 0));
+            playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            enemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            attackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
+            isCritical = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(3);
+            enemy = (beNDMWMdlPEBaseInfoWork *)(void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
             player = (void *)MessageAccess::Player(self, playerIndex);
             element = -1;
             switch (attackId / 10000) {
@@ -3222,15 +3210,15 @@ done:
                 case 4: break;
                 }
             }
-            beMessenger_ClearInt((beMessenger *)self->_messenger);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, damage);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, element);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, isHighRoll);
+            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(damage);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(element);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(isHighRoll);
             break;
         }
         case FIGHTCOM_GETPATKZOKUSEI:
-            patkPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            patkAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
+            patkPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            patkAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
             patkPlayer = (void *)MessageAccess::Player(self, patkPlayerIndex);
             switch (patkAttackId / 10000) {
             default: {
@@ -3264,8 +3252,8 @@ done:
                 }
             break; }
             }
-            beMessenger_ClearInt((beMessenger *)self->_messenger);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, patkElement);
+            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(patkElement);
             break;
         case FIGHTCOM_P2ESKILLUP:
             int levelBand;
@@ -3276,10 +3264,10 @@ done:
             int levelGroup;
             int gainMode;
             short *bandThreshold;
-            skillPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            skillAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            beMessenger_GetInt((beMessenger *)self->_messenger, 2);
-            skillGainMode = beMessenger_GetInt((beMessenger *)self->_messenger, 3);
+            skillPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            skillAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
+            skillGainMode = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(3);
             skillPlayer = (void *)MessageAccess::Player(self, skillPlayerIndex);
             level = (igProperty_GetRecord((igObject *)skillPlayer, "LEVEL"))->_data;
             /* Ternary chain rather than if/else: only this form copies each next compare into the
@@ -3331,8 +3319,8 @@ done:
                 default: {
                     digimonNo = (igProperty_GetRecord((igObject *)skillPlayer, "DIGIMONNO"))->_data;
                     if (beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBShinka) == 0) {
-                        beMessenger_SendNamed((beMessenger *)self->_messenger, DATABASE_3, shinka_2, 0, GETDATABASE_3);
-                        beNDMWGameRam_igSmartPointer_beDataBase_Assign((ObjectRefTarget **)&self->_dBShinka, (ObjectRefTarget *)beMessenger_GetObject((beMessenger *)self->_messenger, 0));
+                        ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed(DATABASE_3, shinka_2, 0, GETDATABASE_3);
+                        beNDMWGameRam_igSmartPointer_beDataBase_Assign((ObjectRefTarget **)&self->_dBShinka, (ObjectRefTarget *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
                     }
                     growRate = beDataBase_GetRecordInt((beDataBase *)(void *)beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBShinka), digimonNo, g_weaponGrowFields[skillNo]);
                     gainChance = (int)((int) (gainRate * growRate * 0x1F4) / 1000);
@@ -3354,15 +3342,15 @@ done:
                     beNDMWGameRam_RecomputeStats(self, skillPlayerIndex, 1);
                     beNDMWGameRam_StoreSpecies(self, skillPlayerIndex);
                     digimonName = (char *)(beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)skillPlayer, "DIGIMONNAME"))->_data));
-                    beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "MODELCTRL", digimonName, skillPlayerIndex);
-                    beMessenger_AppendString((beMessenger *)self->_messenger, "i_getitempnl01");
-                    beMessenger_AppendString((beMessenger *)self->_messenger, "SQ_TECUP");
-                    beMessenger_AppendFloat((beMessenger *)self->_messenger, 1.0f);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("MODELCTRL", digimonName, skillPlayerIndex);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->appendString("i_getitempnl01");
+                    ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_TECUP");
+                    ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
                     Vec3f_Copy(&skillEffectOffset, &g_vec3Zero);
-                    beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)&skillEffectOffset);
-                    beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
-                    beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
-                    beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETEFFECT", 1);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&skillEffectOffset);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
                 }
             }
             break;
@@ -3373,8 +3361,8 @@ done:
             void *expup_player;
             int expup_level;
             int expup_exp;
-            killerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            expEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
+            killerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            expEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
             commonData = (void *)(beNDMWGameRam_igSmartPointer_beDataObjList_Get(&self->_commonDataList));
             partySize = (igProperty_GetRecord((igObject *)commonData, "NINZU"))->_data;
             expup_idx = 0;
@@ -3435,47 +3423,47 @@ loop_449:
                                 maxHp = (igProperty_GetRecord((igObject *)expup_player, "MHP"))->_data;
                                 maxMp = (igProperty_GetRecord((igObject *)expup_player, "MMP"))->_data;
                                 levelUpName = (char *)(beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)expup_player, "DIGIMONNAME"))->_data));
-                                beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "MODELCTRL", levelUpName, expup_idx);
-                                beMessenger_AppendString((beMessenger *)self->_messenger, "i_getitempnl01");
-                                beMessenger_AppendString((beMessenger *)self->_messenger, "SQ_LVUP");
-                                beMessenger_AppendFloat((beMessenger *)self->_messenger, 1.0f);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("MODELCTRL", levelUpName, expup_idx);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("i_getitempnl01");
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_LVUP");
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
                                 Vec3f_Copy(&levelUpEffectOffset, &g_vec3Zero);
-                                beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)&levelUpEffectOffset);
-                                beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
-                                beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
-                                beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETEFFECT", 1);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&levelUpEffectOffset);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
                                 (igProperty_GetRecord((igObject *)expup_player, "HP"))->_data = maxHp;
                                 (igProperty_GetRecord((igObject *)expup_player, "MP"))->_data = maxMp;
-                                beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "NUMBERCTRL", "lvnm", expup_idx);
-                                beMessenger_AppendInt((beMessenger *)self->_messenger, expup_level);
-                                beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETVALUE", 1);
-                                beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "METERCTRL", "hpmt", expup_idx);
-                                beMessenger_AppendFloat((beMessenger *)self->_messenger, 100.0f);
-                                beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETPERCENT", 1);
-                                beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "NUMBERCTRL", "hpnm", expup_idx);
-                                beMessenger_AppendInt((beMessenger *)self->_messenger, maxHp);
-                                beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETVALUE", 1);
-                                beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "METERCTRL", "mpmt", expup_idx);
-                                beMessenger_AppendFloat((beMessenger *)self->_messenger, 100.0f);
-                                beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETPERCENT", 1);
-                                beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "NUMBERCTRL", "mpnm", expup_idx);
-                                beMessenger_AppendInt((beMessenger *)self->_messenger, maxMp);
-                                beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETVALUE", 1);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("NUMBERCTRL", "lvnm", expup_idx);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(expup_level);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETVALUE", 1);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("METERCTRL", "hpmt", expup_idx);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(100.0f);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETPERCENT", 1);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("NUMBERCTRL", "hpnm", expup_idx);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(maxHp);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETVALUE", 1);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("METERCTRL", "mpmt", expup_idx);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(100.0f);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETPERCENT", 1);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("NUMBERCTRL", "mpnm", expup_idx);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(maxMp);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETVALUE", 1);
                             }
                         }
                     }
                 }
                 expup_idx += 1;
             } while (expup_idx < 4);
-            beMessenger_ClearInt((beMessenger *)self->_messenger);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, killerExp);
+            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(killerExp);
             break;
         case FIGHTCOM_P2ESTUNTIME: {
-            stunPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            stunEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            stunScale = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
-            stunPower = beMessenger_GetInt((beMessenger *)self->_messenger, 3);
-            beMessenger_GetInt((beMessenger *)self->_messenger, 4);
+            stunPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            stunEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            stunScale = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
+            stunPower = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(3);
+            ((Gap::Bec::beMessenger *)self->_messenger)->getInt(4);
             int stunBase = (igProperty_GetRecord((igObject *)((void *)MessageAccess::Player(self, stunPlayerIndex)), "MAHIRITSU"))->_data;
             stunResist = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), stunEnemyRecNo, "RES_STUN");
             stunRoll = MessageAccess::Random(self)->genrand() % 100U;
@@ -3485,15 +3473,15 @@ loop_449:
             if ((int) stunRoll < stunChance) {
                 stunTime = (int)((int) ((0xC8 - stunResist) * (((int) (stunPower * 0x1E) / stunScale) + (stunBase * 3))) / 400);
             }
-            beMessenger_ClearInt((beMessenger *)self->_messenger);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, stunTime);
+            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(stunTime);
             break; }
         case FIGHTCOM_P2EPOISONTIME:
-            poisonMode = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 1));
+            poisonMode = (char *)(((Gap::Bec::beMessenger *)self->_messenger)->getString(1));
             { igStringRef mode(poisonMode);
-            poisonPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            poisonEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            poisonAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
+            poisonPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            poisonEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            poisonAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
             poisonPlayer = (void *)MessageAccess::Player(self, poisonPlayerIndex);
             if (strcmp(mode.p, "TIME") == 0) {
                 int techniqueRow;
@@ -3530,23 +3518,23 @@ loop_449:
                 if (poisonResult == 0) {
                     poisonResult = -1;
                 }
-                beMessenger_ClearInt((beMessenger *)self->_messenger);
-                beMessenger_AppendInt((beMessenger *)self->_messenger, poisonResult);
+                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(poisonResult);
             } else {
                 poisonDamageTechniqueNo = poisonAttackId % 10000;
                 int techniqueRow;
                 beNDMWGameRam_FindTechniqueRow(self, poisonPlayer, poisonDamageTechniqueNo, &techniqueRow);
                 poisonResult = -(beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "HP") / 5);
 
-                beMessenger_ClearInt((beMessenger *)self->_messenger);
-                beMessenger_AppendInt((beMessenger *)self->_messenger, poisonResult);
+                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(poisonResult);
             }
             }
             break;
         case FIGHTCOM_P2ESLEEPTIME:
-            sleepPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            sleepEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            sleepAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
+            sleepPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            sleepEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            sleepAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
             sleepPlayer = (void *)MessageAccess::Player(self, sleepPlayerIndex);
             int sleepTechniqueRow;
             sleepTechniqueRow = 0;
@@ -3581,13 +3569,13 @@ loop_449:
             if (sleepResult == 0) {
                 sleepResult = -1;
             }
-            beMessenger_ClearInt((beMessenger *)self->_messenger);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, sleepResult);
+            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(sleepResult);
             break;
         case FIGHTCOM_P2EBINDTIME:
-            bindPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            bindEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            bindAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
+            bindPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            bindEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            bindAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
             bindPlayer = (void *)MessageAccess::Player(self, bindPlayerIndex);
             int bindTechniqueRow;
             bindTechniqueRow = 0;
@@ -3623,15 +3611,15 @@ loop_449:
             if (bindResult == 0) {
                 bindResult = -1;
             }
-            beMessenger_ClearInt((beMessenger *)self->_messenger);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, bindResult);
+            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(bindResult);
             break;
         case FIGHTCOM_P2EATKDWNTIME:
-            atkDownMode = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 1));
+            atkDownMode = (char *)(((Gap::Bec::beMessenger *)self->_messenger)->getString(1));
             { igStringRef mode(atkDownMode);
-            atkDownPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            atkDownEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            atkDownAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
+            atkDownPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            atkDownEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            atkDownAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
             atkDownPlayer = (void *)MessageAccess::Player(self, atkDownPlayerIndex);
             if (strcmp(mode.p, "TIME") == 0) {
                 int techniqueRow;
@@ -3668,8 +3656,8 @@ loop_449:
                 if (atkDownTime == 0) {
                     atkDownTime = -1;
                 }
-                beMessenger_ClearInt((beMessenger *)self->_messenger);
-                beMessenger_AppendInt((beMessenger *)self->_messenger, atkDownTime);
+                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(atkDownTime);
             } else {
                 if (strcmp(mode.p, "SUBAYASA") == 0) {
                     atkDownSpeedTechNo = atkDownAttackId % 10000;
@@ -3688,32 +3676,32 @@ loop_449:
                     if (atkDownSpeedPenalty < atkDownSpeedFloor) {
                         atkDownSpeedPenalty = atkDownSpeedFloor;
                     }
-                    beMessenger_ClearInt((beMessenger *)self->_messenger);
-                    beMessenger_AppendInt((beMessenger *)self->_messenger, -atkDownSpeedPenalty);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                    ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(-atkDownSpeedPenalty);
                 } else {
                     if (strcmp(mode.p, "CHIMEIRITSU") == 0) {
                         atkDownCritTechNo = atkDownAttackId % 10000;
                         int techniqueRow;
                         beNDMWGameRam_FindTechniqueRow(self, atkDownPlayer, atkDownCritTechNo, &techniqueRow);
                         atkDownCritRate = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "CHIMEIRITSU");
-                        beMessenger_ClearInt((beMessenger *)self->_messenger);
-                        beMessenger_AppendInt((beMessenger *)self->_messenger, -atkDownCritRate);
+                        ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(-atkDownCritRate);
                     } else {
                         if (strcmp(mode.p, "MAHIRITSU") == 0) {
                             atkDownParalysisTechNo = atkDownAttackId % 10000;
                             int techniqueRow;
                             beNDMWGameRam_FindTechniqueRow(self, atkDownPlayer, atkDownParalysisTechNo, &techniqueRow);
                             atkDownParalysisRate = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "MHIRITSU");
-                            beMessenger_ClearInt((beMessenger *)self->_messenger);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, -atkDownParalysisRate);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(-atkDownParalysisRate);
                         } else {
                             if (strcmp(mode.p, "KAIHIRITSU") == 0) {
                                 atkDownEvadeTechNo = atkDownAttackId % 10000;
                                 int techniqueRow;
                                 beNDMWGameRam_FindTechniqueRow(self, atkDownPlayer, atkDownEvadeTechNo, &techniqueRow);
                                 atkDownEvadeRate = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "KAIHIRITSU");
-                                beMessenger_ClearInt((beMessenger *)self->_messenger);
-                                beMessenger_AppendInt((beMessenger *)self->_messenger, -atkDownEvadeRate);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(-atkDownEvadeRate);
                             }
                         }
                     }
@@ -3722,11 +3710,11 @@ loop_449:
             }
             break;
         case FIGHTCOM_P2EPOWDWNTIME:
-            powDownMode = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 1));
+            powDownMode = (char *)(((Gap::Bec::beMessenger *)self->_messenger)->getString(1));
             { igStringRef mode(powDownMode);
-            powDownPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            powDownEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            powDownAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
+            powDownPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            powDownEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            powDownAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
             powDownPlayer = (void *)MessageAccess::Player(self, powDownPlayerIndex);
             if (strcmp(mode.p, "TIME") == 0) {
                 int techniqueRow;
@@ -3763,8 +3751,8 @@ loop_449:
                 if (powDownTime == 0) {
                     powDownTime = -1;
                 }
-                beMessenger_ClearInt((beMessenger *)self->_messenger);
-                beMessenger_AppendInt((beMessenger *)self->_messenger, powDownTime);
+                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(powDownTime);
             } else {
                 if (strcmp(mode.p, "TSUYOSA") == 0) {
                     powDownStrengthTechNo = powDownAttackId % 10000;
@@ -3783,8 +3771,8 @@ loop_449:
                     if (powDownStrPenalty < powDownStrFloor) {
                         powDownStrPenalty = powDownStrFloor;
                     }
-                    beMessenger_ClearInt((beMessenger *)self->_messenger);
-                    beMessenger_AppendInt((beMessenger *)self->_messenger, -powDownStrPenalty);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                    ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(-powDownStrPenalty);
                 } else {
                     if (strcmp(mode.p, "MAMORI") == 0) {
                         powDownDefTechNo = powDownAttackId % 10000;
@@ -3803,17 +3791,17 @@ loop_449:
                         if (powDownDefPenalty < powDownDefFloor) {
                             powDownDefPenalty = powDownDefFloor;
                         }
-                        beMessenger_ClearInt((beMessenger *)self->_messenger);
-                        beMessenger_AppendInt((beMessenger *)self->_messenger, -powDownDefPenalty);
+                        ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(-powDownDefPenalty);
                     }
                 }
             }
             }
             break;
         case FIGHTCOM_E2PISHITCHECK:
-            e2pHitPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            e2pHitEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            e2pHitAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
+            e2pHitPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            e2pHitEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            e2pHitAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
             e2pHitPlayer = (void *)MessageAccess::Player(self, e2pHitPlayerIndex);
             e2pHitAttackNo = e2pHitAttackId % 10000;
             e2pHit = 0;
@@ -3837,14 +3825,14 @@ loop_449:
                 e2pHit = 1;
                 break;
             }
-            beMessenger_ClearBool((beMessenger *)self->_messenger);
-            beMessenger_AppendBool((beMessenger *)self->_messenger, e2pHit);
+            ((Gap::Bec::beMessenger *)self->_messenger)->clearBool();
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(e2pHit);
             break;
         case FIGHTCOM_E2PDAMAGE:
-            e2pDmgPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            e2pDmgEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            e2pDmgAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
-            e2pDmgEnemy = (beNDMWMdlPEBaseInfoWork *)(void *)(beMessenger_GetObject((beMessenger *)self->_messenger, 0));
+            e2pDmgPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            e2pDmgEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            e2pDmgAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
+            e2pDmgEnemy = (beNDMWMdlPEBaseInfoWork *)(void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
             e2pDmgPlayer = (void *)MessageAccess::Player(self, e2pDmgPlayerIndex);
             e2pDmgAttackNo = e2pDmgAttackId % 10000;
             e2pDmgAttackType = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), e2pDmgAttackNo, "TYPE");
@@ -4059,18 +4047,18 @@ loop_449:
             } else if (e2pDmgDamage > 0x1869F) {
                 e2pDmgDamage = 0x1869F;
             }
-            beMessenger_ClearInt((beMessenger *)self->_messenger);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, e2pDmgDamage);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, e2pDmgElement);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, e2pDmgIsHighRoll);
+            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(e2pDmgDamage);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(e2pDmgElement);
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(e2pDmgIsHighRoll);
             break;
         case FIGHTCOM_E2PDAMAGERANK:
             int rank;
-            rankPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            rankAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            rankHitCount = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
-            rankDamage = beMessenger_GetInt((beMessenger *)self->_messenger, 3);
-            rankEnemy = (beBaseInfoRam *)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
+            rankPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            rankAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            rankHitCount = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
+            rankDamage = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(3);
+            rankEnemy = (beBaseInfoRam *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0);
             rank = 0;
             if (rankHitCount <= 0) {
                 rank = 3;
@@ -4121,16 +4109,16 @@ loop_449:
                     }
                 }
             }
-            beMessenger_ClearInt((beMessenger *)self->_messenger);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, rank);
+            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(rank);
             break;
         case FIGHTCOM_E2PSTUNTIME: {
-            e2pStunPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            e2pStunEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            e2pStunAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
-            e2pStunDamage = beMessenger_GetInt((beMessenger *)self->_messenger, 3);
-            e2pStunHitKind = beMessenger_GetInt((beMessenger *)self->_messenger, 4);
-            e2pStunEnemy = (beNDMWMdlPEBaseInfoWork *)(void *)(beMessenger_GetObject((beMessenger *)self->_messenger, 0));
+            e2pStunPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            e2pStunEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            e2pStunAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
+            e2pStunDamage = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(3);
+            e2pStunHitKind = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(4);
+            e2pStunEnemy = (beNDMWMdlPEBaseInfoWork *)(void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
             e2pStunPlayer = (void *)MessageAccess::Player(self, e2pStunPlayerIndex);
             e2pStunAttackNo = e2pStunAttackId % 10000;
             e2pStunAttackType = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), e2pStunAttackNo, "TYPE");
@@ -4182,14 +4170,14 @@ loop_449:
                     e2pStunTime = -1;
                 }
             }
-            beMessenger_ClearInt((beMessenger *)self->_messenger);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, e2pStunTime);
+            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(e2pStunTime);
             break; }
         case FIGHTCOM_E2PPOISONTIME:
-            ePoisonMode = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 1));
+            ePoisonMode = (char *)(((Gap::Bec::beMessenger *)self->_messenger)->getString(1));
             { igStringRef mode(ePoisonMode);
-            ePoisonPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            ePoisonAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
+            ePoisonPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            ePoisonAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
             ePoisonPlayer = (void *)MessageAccess::Player(self, ePoisonPlayerIndex);
             ePoisonAttackNo = ePoisonAttackId % 10000;
             if (strcmp(mode.p, "TIME") == 0) {
@@ -4207,28 +4195,28 @@ loop_449:
                         ePoisonTime = -1;
                     }
                 }
-                beMessenger_ClearInt((beMessenger *)self->_messenger);
-                beMessenger_AppendInt((beMessenger *)self->_messenger, ePoisonTime);
+                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(ePoisonTime);
             } else {
                 if (strcmp(mode.p, "DAMAGE") == 0) {
                     ePoisonMaxHp = (igProperty_GetRecord((igObject *)ePoisonPlayer, "MHP"))->_data;
                     ePoisonRate = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), ePoisonAttackNo, "KOUKARANK");
-                    beMessenger_ClearInt((beMessenger *)self->_messenger);
-                    beMessenger_AppendInt((beMessenger *)self->_messenger, (int) (ePoisonMaxHp * ePoisonRate) / 100);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                    ((Gap::Bec::beMessenger *)self->_messenger)->appendInt((int) (ePoisonMaxHp * ePoisonRate) / 100);
                 } else {
                     if (strcmp(mode.p, "GEDOKU") == 0) {
                         ePoisonCure = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), ePoisonAttackNo, "GEDOKU");
-                        beMessenger_ClearInt((beMessenger *)self->_messenger);
-                        beMessenger_AppendInt((beMessenger *)self->_messenger, ePoisonCure);
+                        ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(ePoisonCure);
                     }
                 }
             }
             }
             break;
         case FIGHTCOM_E2PSLEEPTIME: {
-            eSleepPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            eSleepEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            eSleepAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
+            eSleepPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            eSleepEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            eSleepAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
             /* matching construct: this lookup stays written out (and its result declared here); through
              * MessageAccess::Player the player and the modulo result swap callee-saved registers */
             eSleepPlayerList = (void *)(beNDMWGameRam_igSmartPointer_beDataObjListList_Get(&self->_playerDataListList));
@@ -4251,13 +4239,13 @@ loop_449:
                     eSleepTime = -1;
                 }
             }
-            beMessenger_ClearInt((beMessenger *)self->_messenger);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, eSleepTime);
+            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(eSleepTime);
             break; }
         case FIGHTCOM_E2PBINDTIME: {
-            eBindPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            eBindEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            eBindAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
+            eBindPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            eBindEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            eBindAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
             eBindPlayer = (void *)MessageAccess::Player(self, eBindPlayerIndex);
             eBindAttackNo = eBindAttackId % 10000;
             eBindEffectName = (char *)(beDataBase_GetRecordString((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), eBindAttackNo, "KOUKA"));
@@ -4289,15 +4277,15 @@ loop_449:
                     eBindTime = -1;
                 }
             }
-            beMessenger_ClearInt((beMessenger *)self->_messenger);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, eBindTime);
+            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(eBindTime);
             break; }
         case FIGHTCOM_E2PATKDWNTIME: {
-            eAtkMode = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 1));
+            eAtkMode = (char *)(((Gap::Bec::beMessenger *)self->_messenger)->getString(1));
             { igStringRef mode(eAtkMode);
-            eAtkPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            eAtkEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            eAtkAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
+            eAtkPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            eAtkEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            eAtkAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
             eAtkPlayer = (void *)MessageAccess::Player(self, eAtkPlayerIndex);
             eAtkAttackNo = eAtkAttackId % 10000;
             if (strcmp(mode.p, "TIME") == 0) {
@@ -4318,8 +4306,8 @@ loop_449:
                         eAtkTime = -1;
                     }
                 }
-                beMessenger_ClearInt((beMessenger *)self->_messenger);
-                beMessenger_AppendInt((beMessenger *)self->_messenger, eAtkTime);
+                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(eAtkTime);
             } else {
                 if (strcmp(mode.p, "SUBAYASA") == 0) {
                     eAtkDownList = (void *)(beNDMWGameRam_beDataObjIntList_GetData((int *)igProperty_GetRecordIntList((igObject *)eAtkPlayer, "DOWNDATA")));
@@ -4337,8 +4325,8 @@ loop_449:
                         eAtkSpeedPenalty = 0x50;
                     }
                     int eAtkSpeed = (igProperty_GetRecord((igObject *)eAtkPlayer, "SUBAYASA"))->_data;
-                    beMessenger_ClearInt((beMessenger *)self->_messenger);
-                    beMessenger_AppendInt((beMessenger *)self->_messenger, (int) (eAtkSpeed * eAtkSpeedPenalty) / 100);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                    ((Gap::Bec::beMessenger *)self->_messenger)->appendInt((int) (eAtkSpeed * eAtkSpeedPenalty) / 100);
                 } else {
                     if (strcmp(mode.p, "MEICHURITSU") == 0) {
                         eAtkAccList = (void *)(beNDMWGameRam_beDataObjIntList_GetData((int *)igProperty_GetRecordIntList((igObject *)eAtkPlayer, "DOWNDATA")));
@@ -4356,19 +4344,19 @@ loop_449:
                             eAtkAccPenalty = 0x50;
                         }
                         int eAtkAccuracy = (igProperty_GetRecord((igObject *)eAtkPlayer, "MEICHURITSU"))->_data;
-                        beMessenger_ClearInt((beMessenger *)self->_messenger);
-                        beMessenger_AppendInt((beMessenger *)self->_messenger, (int) (eAtkAccuracy * eAtkAccPenalty) / 100);
+                        ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt((int) (eAtkAccuracy * eAtkAccPenalty) / 100);
                     }
                 }
             }
             }
             break; }
         case FIGHTCOM_E2PPOWDWNTIME: {
-            ePowMode = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 1));
+            ePowMode = (char *)(((Gap::Bec::beMessenger *)self->_messenger)->getString(1));
             { igStringRef mode(ePowMode);
-            ePowPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            ePowEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            ePowAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
+            ePowPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            ePowEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            ePowAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
             ePowPlayer = (void *)MessageAccess::Player(self, ePowPlayerIndex);
             ePowAttackNo = ePowAttackId % 10000;
             if (strcmp(mode.p, "TIME") == 0) {
@@ -4389,8 +4377,8 @@ loop_449:
                         ePowTime = -1;
                     }
                 }
-                beMessenger_ClearInt((beMessenger *)self->_messenger);
-                beMessenger_AppendInt((beMessenger *)self->_messenger, ePowTime);
+                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(ePowTime);
             } else {
                 if (strcmp(mode.p, "TSUYOSA") == 0) {
                     ePowStrList = (void *)(beNDMWGameRam_beDataObjIntList_GetData((int *)igProperty_GetRecordIntList((igObject *)ePowPlayer, "DOWNDATA")));
@@ -4408,8 +4396,8 @@ loop_449:
                         ePowStrPenalty = 0x50;
                     }
                     int ePowStrength = (igProperty_GetRecord((igObject *)ePowPlayer, "TSUYOSA"))->_data;
-                    beMessenger_ClearInt((beMessenger *)self->_messenger);
-                    beMessenger_AppendInt((beMessenger *)self->_messenger, (int) (ePowStrength * ePowStrPenalty) / 100);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                    ((Gap::Bec::beMessenger *)self->_messenger)->appendInt((int) (ePowStrength * ePowStrPenalty) / 100);
                 } else {
                     if (strcmp(mode.p, "MAMORI") == 0) {
                         ePowDefList = (void *)(beNDMWGameRam_beDataObjIntList_GetData((int *)igProperty_GetRecordIntList((igObject *)ePowPlayer, "DOWNDATA")));
@@ -4427,17 +4415,17 @@ loop_449:
                             ePowDefPenalty = 0x50;
                         }
                         int ePowDefense = (igProperty_GetRecord((igObject *)ePowPlayer, "MAMORI"))->_data;
-                        beMessenger_ClearInt((beMessenger *)self->_messenger);
-                        beMessenger_AppendInt((beMessenger *)self->_messenger, (int) (ePowDefense * ePowDefPenalty) / 100);
+                        ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt((int) (ePowDefense * ePowDefPenalty) / 100);
                     }
                 }
             }
             }
             break; }
         case FIGHTCOM_P2PKOUKAMAGIC:
-            casterIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
-            targetIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
-            attackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
+            casterIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
+            targetIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+            attackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
             magicPlayer = (void *)MessageAccess::Player(self, casterIndex);
             if (casterIndex == targetIndex) {
                 techniqueNo = attackId % 10000;
@@ -4468,8 +4456,8 @@ loop_449:
                     healAmount = pre_sum + (igProperty_GetRecord((igObject *)magicPlayer, "KASHIKOSA"))->_data;
                     beNDMWGameRam_ChangeHp(self, casterIndex, healAmount, -1);
                     if (techniqueNo == 0x2D) {
-                        beMessenger_SendNamed((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
-                        beMessenger_GetMatrix(&healMatrix, (beMessenger *)self->_messenger, 0);
+                        ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
+                        igMatrix44f healMatrix = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrix(0);
                         igMatrix44f_GetTranslation((const float *)&healMatrix, (float *)&healCenter);
                         { NearbyListRef nearby = beNDMWGameRam_CollectNearbyNonzeroHp(self, "PLAYER", casterIndex, &healCenter);
                         healCount = ((igIntList *)nearby.value)->_count;
@@ -4477,15 +4465,15 @@ loop_449:
                                 healListData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)nearby.value);
                                 healTarget = ((int *)healListData)[healLoop];
                                 beNDMWGameRam_ChangeHp(self, healTarget, healAmount, -1);
-                                beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)((void *)MessageAccess::Player(self, healTarget)), "DIGIMONNAME"))->_data), healTarget);
-                                beMessenger_AppendString((beMessenger *)self->_messenger, "x_250healhit00");
-                                beMessenger_AppendString((beMessenger *)self->_messenger, "SQ_HEALEFONLY");
-                                beMessenger_AppendFloat((beMessenger *)self->_messenger, 1.0f);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)((void *)MessageAccess::Player(self, healTarget)), "DIGIMONNAME"))->_data), healTarget);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("x_250healhit00");
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_HEALEFONLY");
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
                                 Vec3f_Copy(&healEffectOffset, &g_vec3Zero);
-                                beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)&healEffectOffset);
-                                beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
-                                beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
-                                beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETEFFECT", 1);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&healEffectOffset);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
                         }
                         }
                     }
@@ -4494,19 +4482,19 @@ loop_449:
                     beNDMWGameRam_FindTechniqueRow(self, magicPlayer, techniqueNo, &techniqueRow);
                     cureSkillNo = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "SKILL");
                     switch (cureSkillNo) { default: beNDMWLoadIntf2_igIntList_GetData((igDataList *)(void *)beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)igProperty_GetRecordIntList((igObject *)magicPlayer, "SKILL"))->_data)); break; case 7: beNDMWLoadIntf2_igIntList_GetData((igDataList *)(void *)beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)igProperty_GetRecordIntList((igObject *)magicPlayer, "SKILL"))->_data)); break; case 8: beNDMWLoadIntf2_igIntList_GetData((igDataList *)(void *)beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)igProperty_GetRecordIntList((igObject *)magicPlayer, "SKILL"))->_data)); break; }
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, "GETPEBASEWORK");
-                    cureOwner = (void *)(beMessenger_GetObject((beMessenger *)self->_messenger, 0));
-                    cureWork = (void *)(beMessenger_GetObject((beMessenger *)self->_messenger, 1));
-                    if (beNDMWMdlPEBaseInfoWork_IsPoisoned((beNDMWMdlPEBaseInfoWork *)cureWork) != 0) {
+                    ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, "GETPEBASEWORK");
+                    cureOwner = (void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
+                    cureWork = (void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(1));
+                    if (((Gap::Bec::beNDMWMdlPEBaseInfoWork *)cureWork)->isPoisoned()) {
                         cureChance = ((techniqueRow - techniqueNo) + 5) - ((beNDMWMdlPEBaseInfoWork *)cureWork)->_poisonEndurance;
                         cureRoll = MessageAccess::Random(self)->genrand() % 10U;
                         if (cureChance >= (int) cureRoll) {
-                            beNDMWMdlPEBaseInfoWork_CurePoison((beNDMWMdlPEBaseInfoWork *)cureWork, (beBaseInfoRam *)cureOwner);
+                            ((Gap::Bec::beNDMWMdlPEBaseInfoWork *)cureWork)->curePoison((Gap::Bec::beBaseInfoRam *)cureOwner);
                         }
                     }
                     if (techniqueNo == 0x3C) {
-                        beMessenger_SendNamed((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
-                        beMessenger_GetMatrix(&cureMatrix, (beMessenger *)self->_messenger, 0);
+                        ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
+                        igMatrix44f cureMatrix = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrix(0);
                         igMatrix44f_GetTranslation((const float *)&cureMatrix, (float *)&cureCenter);
                         { NearbyListRef nearby = beNDMWGameRam_CollectNearbyNonzeroHp(self, "PLAYER", casterIndex, &cureCenter);
                         cureCount = ((igIntList *)nearby.value)->_count;
@@ -4515,25 +4503,25 @@ loop_449:
                                 cureListData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)nearby.value);
                                 cureTarget = ((int *)cureListData)[cureLoop];
                                 cureLoopPlayer = (void *)MessageAccess::Player(self, cureTarget);
-                                beMessenger_SendNamed((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)cureLoopPlayer, "DIGIMONNAME"))->_data), cureTarget, "GETPEBASEWORK");
-                                cureLoopOwner = (void *)(beMessenger_GetObject((beMessenger *)self->_messenger, 0));
-                                cureLoopWork = (void *)(beMessenger_GetObject((beMessenger *)self->_messenger, 1));
-                                if (beNDMWMdlPEBaseInfoWork_IsPoisoned((beNDMWMdlPEBaseInfoWork *)cureLoopWork) != 0) {
+                                ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)cureLoopPlayer, "DIGIMONNAME"))->_data), cureTarget, "GETPEBASEWORK");
+                                cureLoopOwner = (void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
+                                cureLoopWork = (void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(1));
+                                if (((Gap::Bec::beNDMWMdlPEBaseInfoWork *)cureLoopWork)->isPoisoned()) {
                                     cureLoopChance = ((techniqueRow - techniqueNo) + 5) - ((beNDMWMdlPEBaseInfoWork *)cureLoopWork)->_poisonEndurance;
                                     cureLoopRoll = MessageAccess::Random(self)->genrand() % 10U;
                                     if (cureLoopChance >= (int) cureLoopRoll) {
-                                        beNDMWMdlPEBaseInfoWork_CurePoison((beNDMWMdlPEBaseInfoWork *)cureLoopWork, (beBaseInfoRam *)cureLoopOwner);
+                                        ((Gap::Bec::beNDMWMdlPEBaseInfoWork *)cureLoopWork)->curePoison((Gap::Bec::beBaseInfoRam *)cureLoopOwner);
                                     }
                                 }
-                                beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)cureLoopPlayer, "DIGIMONNAME"))->_data), cureTarget);
-                                beMessenger_AppendString((beMessenger *)self->_messenger, "x_250curehit00");
-                                beMessenger_AppendString((beMessenger *)self->_messenger, "SQ_CUREEFONLY");
-                                beMessenger_AppendFloat((beMessenger *)self->_messenger, 1.0f);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)cureLoopPlayer, "DIGIMONNAME"))->_data), cureTarget);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("x_250curehit00");
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_CUREEFONLY");
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
                                 Vec3f_Copy(&cureEffectOffset, &g_vec3Zero);
-                                beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)&cureEffectOffset);
-                                beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
-                                beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
-                                beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETEFFECT", 1);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&cureEffectOffset);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
                         }
                         }
                     }
@@ -4549,19 +4537,19 @@ loop_449:
                         raiseSecondValue = g_raiseSecondValue[0];
                     }
                     igMatrix44f_MakeIdentity((float *)&raiseMatrix);
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
-                    beMessenger_GetMatrix(&raiseSourceMatrix, (beMessenger *)self->_messenger, 0);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
+                    igMatrix44f raiseSourceMatrix = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrix(0);
                     igMatrix44f_CopyMatrix((float *)&raiseMatrix, (const float *)&raiseSourceMatrix);
                     igMatrix44f_GetTranslation((const float *)&raiseMatrix, (float *)&raiseCenter);
                     { NearbyListRef nearby = beNDMWGameRam_CollectNearbyNonzeroHp(self, "PLAYER2", -1, &raiseCenter);
                     raiseCount = ((igIntList *)nearby.value)->_count;
                     for (raiseLoop = 0; raiseLoop < raiseCount; ++raiseLoop) {
                             raiseListData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)nearby.value);
-                            beMessenger_SelectReceivers((beMessenger *)self->_messenger, "PLAYER2", 0, ((int *)raiseListData)[raiseLoop]);
-                            beMessenger_AppendMatrix((beMessenger *)self->_messenger, &raiseMatrix);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, raiseFirst);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, raiseSecondValue);
-                            beMessenger_DispatchSelected((beMessenger *)self->_messenger, (const char *)"RAISE");
+                            ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("PLAYER2", 0, ((int *)raiseListData)[raiseLoop]);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendMatrix(*(igMatrix44f *)&raiseMatrix);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(raiseFirst);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(raiseSecondValue);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected((const char *)"RAISE");
                     }
                     }
                 } else if (techniqueNo == 65) {
@@ -4577,8 +4565,8 @@ loop_449:
                     speedSkill = *(int *)(speedSkillData + (speedSkillNo * 4));
                     speedTechSpeed = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "SUBAYASA");
                     int speedBoost = ((int) speedSkill / 5) + speedTechSpeed;
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
-                    beMessenger_GetMatrix(&speedMatrix, (beMessenger *)self->_messenger, 0);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
+                    igMatrix44f speedMatrix = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrix(0);
                     igMatrix44f_GetTranslation((const float *)&speedMatrix, (float *)&speedCenter);
                     { NearbyListRef nearby = beNDMWGameRam_CollectNearbyNonzeroHp(self, "PLAYER", casterIndex, &speedCenter);
                     speedTargetList = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Deref((int *)&nearby.value));
@@ -4592,26 +4580,26 @@ loop_449:
                             speedCrit = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "CHIMEIRITSU");
                             speedParalysis = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "MHIRITSU");
                             speedEvade = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "KAIHIRITSU");
-                            beMessenger_PushArgContext((beMessenger *)self->_messenger);
-                            beMessenger_SelectReceivers((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)speedTargetPlayer, "DIGIMONNAME"))->_data), speedTarget);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, speedDuration);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, speedBoost);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, speedCrit);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, speedParalysis);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, speedEvade);
-                            beMessenger_DispatchSelected((beMessenger *)self->_messenger, (const char *)"SETSPEEDUP");
+                            ((Gap::Bec::beMessenger *)self->_messenger)->pushArgContext();
+                            ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)speedTargetPlayer, "DIGIMONNAME"))->_data), speedTarget);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(speedDuration);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(speedBoost);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(speedCrit);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(speedParalysis);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(speedEvade);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected((const char *)"SETSPEEDUP");
                             if (speedTarget != casterIndex) {
-                                beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)speedTargetPlayer, "DIGIMONNAME"))->_data), speedTarget);
-                                beMessenger_AppendString((beMessenger *)self->_messenger, "x_250uphit00");
-                                beMessenger_AppendString((beMessenger *)self->_messenger, "SQ_UPEFONLY");
-                                beMessenger_AppendFloat((beMessenger *)self->_messenger, 1.0f);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)speedTargetPlayer, "DIGIMONNAME"))->_data), speedTarget);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("x_250uphit00");
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_UPEFONLY");
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
                                 Vec3f_Copy(&speedEffectOffset, &g_vec3Zero);
-                                beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)&speedEffectOffset);
-                                beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
-                                beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
-                                beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETEFFECT", 1);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&speedEffectOffset);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
                             }
-                            beMessenger_PopArgContext((beMessenger *)self->_messenger);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->popArgContext();
                     }
                     }
                 } else if (techniqueNo == 80) {
@@ -4633,8 +4621,8 @@ loop_449:
                     int powerStrengthBonus = powerSkillBonus + powerStrength;
                     powerDefense = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "MAMORI");
                     int powerDefenseBonus = powerSkillBonus + powerDefense;
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
-                    beMessenger_GetMatrix(&powerMatrix, (beMessenger *)self->_messenger, 0);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
+                    igMatrix44f powerMatrix = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrix(0);
                     igMatrix44f_GetTranslation((const float *)&powerMatrix, (float *)&powerCenter);
                     { NearbyListRef nearby = beNDMWGameRam_CollectNearbyNonzeroHp(self, "PLAYER", casterIndex, &powerCenter);
                     powerTargetList = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Deref((int *)&nearby.value));
@@ -4644,25 +4632,25 @@ loop_449:
                             powerListData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)nearby.value);
                             powerTarget = ((int *)powerListData)[powerLoop];
                             powerTargetPlayer = (void *)MessageAccess::Player(self, powerTarget);
-                            beMessenger_PushArgContext((beMessenger *)self->_messenger);
-                            beMessenger_SelectReceivers((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)powerTargetPlayer, "DIGIMONNAME"))->_data), powerTarget);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, powerDuration);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, powerStrengthBonus);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, powerDefenseBonus);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, powerMaxHpBonus);
-                            beMessenger_DispatchSelected((beMessenger *)self->_messenger, (const char *)"SETPOWERUP");
+                            ((Gap::Bec::beMessenger *)self->_messenger)->pushArgContext();
+                            ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)powerTargetPlayer, "DIGIMONNAME"))->_data), powerTarget);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(powerDuration);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(powerStrengthBonus);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(powerDefenseBonus);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(powerMaxHpBonus);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected((const char *)"SETPOWERUP");
                             if (powerTarget != casterIndex) {
-                                beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)powerTargetPlayer, "DIGIMONNAME"))->_data), powerTarget);
-                                beMessenger_AppendString((beMessenger *)self->_messenger, "x_250uphit00");
-                                beMessenger_AppendString((beMessenger *)self->_messenger, "SQ_UPEFONLY");
-                                beMessenger_AppendFloat((beMessenger *)self->_messenger, 1.0f);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)powerTargetPlayer, "DIGIMONNAME"))->_data), powerTarget);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("x_250uphit00");
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_UPEFONLY");
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
                                 Vec3f_Copy(&powerEffectOffset, &g_vec3Zero);
-                                beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)&powerEffectOffset);
-                                beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
-                                beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
-                                beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETEFFECT", 1);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&powerEffectOffset);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
                             }
-                            beMessenger_PopArgContext((beMessenger *)self->_messenger);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->popArgContext();
                     }
                     }
                 } else if (techniqueNo == 75) {
@@ -4673,8 +4661,8 @@ loop_449:
                     int refractIce = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "ICE");
                     int refractThunder = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "THUNDER");
                     refractDark = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "DARK");
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
-                    beMessenger_GetMatrix(&refractMatrix, (beMessenger *)self->_messenger, 0);
+                    ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
+                    igMatrix44f refractMatrix = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrix(0);
                     igMatrix44f_GetTranslation((const float *)&refractMatrix, (float *)&refractCenter);
                     { NearbyListRef nearby = beNDMWGameRam_CollectNearbyNonzeroHp(self, "PLAYER", casterIndex, &refractCenter);
                     refractTargetList = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Deref((int *)&nearby.value));
@@ -4684,31 +4672,31 @@ loop_449:
                             refractListData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)nearby.value);
                             refractTarget = ((int *)refractListData)[refractLoop];
                             refractTargetPlayer = (void *)MessageAccess::Player(self, refractTarget);
-                            beMessenger_PushArgContext((beMessenger *)self->_messenger);
-                            beMessenger_SelectReceivers((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)refractTargetPlayer, "DIGIMONNAME"))->_data), refractTarget);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, refractTime);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, refractFire);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, refractIce);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, refractThunder);
-                            beMessenger_AppendInt((beMessenger *)self->_messenger, refractDark);
-                            beMessenger_DispatchSelected((beMessenger *)self->_messenger, (const char *)"SETREFRACT");
+                            ((Gap::Bec::beMessenger *)self->_messenger)->pushArgContext();
+                            ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)refractTargetPlayer, "DIGIMONNAME"))->_data), refractTarget);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(refractTime);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(refractFire);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(refractIce);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(refractThunder);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(refractDark);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected((const char *)"SETREFRACT");
                             if (refractTarget != casterIndex) {
-                                beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)refractTargetPlayer, "DIGIMONNAME"))->_data), refractTarget);
-                                beMessenger_AppendString((beMessenger *)self->_messenger, "x_250uphit00");
-                                beMessenger_AppendString((beMessenger *)self->_messenger, "SQ_UPEFONLY");
-                                beMessenger_AppendFloat((beMessenger *)self->_messenger, 1.0f);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)refractTargetPlayer, "DIGIMONNAME"))->_data), refractTarget);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("x_250uphit00");
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_UPEFONLY");
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
                                 Vec3f_Copy(&refractEffectOffset, &g_vec3Zero);
-                                beMessenger_AppendVec3((beMessenger *)self->_messenger, (float *)&refractEffectOffset);
-                                beMessenger_AppendBool((beMessenger *)self->_messenger, 0U);
-                                beMessenger_AppendBool((beMessenger *)self->_messenger, 1U);
-                                beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETEFFECT", 1);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&refractEffectOffset);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
+                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
                             }
-                            beMessenger_PopArgContext((beMessenger *)self->_messenger);
+                            ((Gap::Bec::beMessenger *)self->_messenger)->popArgContext();
                     }
                     }
                 }
-                beMessenger_ClearInt((beMessenger *)self->_messenger);
-                beMessenger_AppendInt((beMessenger *)self->_messenger, 1);
+                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
+                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(1);
             }
             break;
         }
@@ -4724,7 +4712,7 @@ loop_449:
         void *bkCommon;
         void *bkPlayer;
         int bkLevel;
-        chipIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
+        chipIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
                 bkCommon = (void *)(beNDMWGameRam_igSmartPointer_beDataObjList_Get(&self->_commonDataList));
                 playerList = (void *)(beNDMWGameRam_igSmartPointer_beDataObjListList_Get(&self->_playerDataListList));
         bkPlayer = (void *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)playerList, chipIndex);
@@ -4904,5 +4892,3 @@ int beNDMWGameRam_GetMeta(void)
 int beNDMWGameRam_GetInfoMeta(void) {
     return 0;
 }
-
-#pragma pop

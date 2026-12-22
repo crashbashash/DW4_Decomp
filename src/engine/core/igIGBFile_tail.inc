@@ -170,7 +170,7 @@ igResult igIGBFile::writeCreateMetaObjectBuffer() {
     _metaObjectCount = _metaObjectListInFile->_count;
     _metaObjectBufferSize = _metaObjectCount * 24;
     {
-    igSmartPointer< ::igTDataList<int> > inherited((::igTDataList<int> *)igIntList_Create((int)_temporaryMemoryPool.p));
+    igSmartPointer< ::igTDataList<int> > inherited((::igTDataList<int> *)Gap::Core::igIntList::_instantiateFromPool((igMemoryPoolView *)_temporaryMemoryPool.p));
     fillWords(inherited.p, _metaObjectCount, 0);
     {
         int n = inherited.p->_count;
@@ -179,7 +179,7 @@ igResult igIGBFile::writeCreateMetaObjectBuffer() {
         for (k = 0; k < n; k++) { d[k] = g_igIGBFile_inheritedFieldCountFill[0]; }
     }
     {
-    igSmartPointer< ::igTDataList<int> > persistent((::igTDataList<int> *)igIntList_Create((int)_temporaryMemoryPool.p));
+    igSmartPointer< ::igTDataList<int> > persistent((::igTDataList<int> *)Gap::Core::igIntList::_instantiateFromPool((igMemoryPoolView *)_temporaryMemoryPool.p));
     fillWords(persistent.p, _metaObjectCount, 0);
     {
         int n = persistent.p->_count;
@@ -314,10 +314,8 @@ igResult igIGBFile::writeCreateMetaFieldBuffer() {
 }
 }
 
-static inline char *nameOf(const igSmartPointer<igTDataList< ::igStringObj *> > &r, int i) {
-    char *n = (char *)r.p->_data[i]->_buffer;
-    n = (n == 0) ? (g_stringObjEmptyText) : n;
-    return n;
+static inline const char *nameOf(const igSmartPointer<igTDataList< Gap::Core::igStringObj *> > &r, int i) {
+    return r.p->_data[i]->getBuffer();
 }
 
 namespace Gap {
@@ -326,7 +324,7 @@ namespace Core {
 /* The alignment names the global resource knows: the buffer's size, a version word and the count, each name's
  * length, then the names. */
 igResult igIGBFile::writeCreateMemoryAlignmentBuffer() {
-    igSmartPointer< ::igTDataList< ::igStringObj *> > names((::igTDataList< ::igStringObj *> *)g_globalContext->_alignmentStrings.p, kRetainReference);
+    igSmartPointer< ::igTDataList< igStringObj *> > names((::igTDataList< igStringObj *> *)g_globalContext->_alignmentStrings.p, kRetainReference);
     int i;
     int *lengths;
     char *out;
@@ -399,12 +397,12 @@ igResult igIGBFile::writeCreateAndFillSharedEntryBuffer() {
     _entryBufferSize = 0;
     _entryCount = _uniqueEntryList->_count;
     for (i = 0; i < _entryCount; i++) {
-        _entryBufferSize = _entryBufferSize + ((igObject *)igDirectory_GetEntryAlias((int *)_uniqueEntryList.p, i))->getIoSize();
+        _entryBufferSize = _entryBufferSize + _uniqueEntryList->getShared(i)->getIoSize();
     }
     _dirBuf = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->mallocAligned(_entryBufferSize, 16);
     cursor = _dirBuf;
     for (i = 0; i < _entryCount; i++) {
-        cursor += igObject_WritePersistentFields((igObjectDispatchView *)igDirectory_GetEntryAlias((int *)_uniqueEntryList.p, i), (int *)cursor, 0, (::igTDataList<igMetaObject *> *)_metaObjectListInFile.p, _endianSwap);
+        cursor += _uniqueEntryList->getShared(i)->writeToMemory(cursor, 0, _metaObjectListInFile, _endianSwap);
     }
     return g_resultSuccess;
 }
@@ -434,9 +432,9 @@ igResult igIGBFile::writeShareEntries() {
     int i;
     if (_sharedEntries != 0) { return g_resultSuccess; }
     {
-        int pool = (int)_temporaryMemoryPool.p;
+        igMemoryPoolView *pool = (igMemoryPoolView *)_temporaryMemoryPool.p;
         _refList.release();
-        _refList.p = (igPointerList *)igPointerList_Create(pool);
+        _refList.p = igPointerList::_instantiateFromPool(pool);
     }
     _refList->setCount(_count);
     {
@@ -453,7 +451,8 @@ igResult igIGBFile::writeShareEntries() {
     for (i = 0; i < n; i++) {
         igDirEntry *entry = ((igDirEntry **)_data)[i];
         if (entry == entry->share(this)) {
-            insertObjectSorted((::igObjectList *)_uniqueEntryList.p, entry);
+            Gap::Core::igObjectList *entries = (Gap::Core::igObjectList *)_uniqueEntryList.p;
+            entries->sortedAdd((Gap::Core::igObject *)entry);
         }
         _refList->set(i, entry->getRef());
         entry->refEntry(entry->getRef());
@@ -477,7 +476,7 @@ igResult igIGBFile::writeCreateAndFillEntryBuffer() {
     _dirBuf = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->mallocAligned(_entryBufferSize, 16);
     cursor = _dirBuf;
     for (i = 0; i < _entryCount; i++) {
-        cursor += igObject_WritePersistentFields((igObjectDispatchView *)getNonShared(i), (int *)cursor, 0, (::igTDataList<igMetaObject *> *)_metaObjectListInFile.p, _endianSwap);
+        cursor += getNonShared(i)->writeToMemory(cursor, 0, _metaObjectListInFile, _endianSwap);
     }
     return g_resultSuccess;
 }
@@ -761,7 +760,7 @@ igResult igIGBFile::processMetaObjectList() {
         {
             igMemoryPoolView *pool = (igMemoryPoolView *)_temporaryMemoryPool.p;
             slotShifts.release();
-            slotShifts.p = igShortList_Create(pool);
+            slotShifts.p = (igShortListData *)igShortList::_instantiateFromPool(pool);
         }
         ::setCapacity(slotShifts.p, _metaObjectCount);
     }
@@ -781,7 +780,7 @@ igResult igIGBFile::processMetaObjectList() {
             if (majorVersion == meta->_majorVersion && record->minorVersion == meta->_minorVersion) {
                 ((igObjectList *)_metaObjectListInFile.p)->append((igObject *)meta);
                 if (hasFields) {
-                    igSmartPointer<igShortListData> slots(igShortList_Create((igMemoryPoolView *)_temporaryMemoryPool.p));
+                    igSmartPointer<igShortListData> slots((igShortListData *)igShortList::_instantiateFromPool((igMemoryPoolView *)_temporaryMemoryPool.p));
                     MetaTableField *field;
                     int j;
                     ::setCapacity(slots.p, record->fieldCount);
@@ -845,7 +844,7 @@ igResult igIGBFile::processMetaObjectList() {
                 }
                 target = field->slot + (*slotShifts.p)[parentIndex] - inherited;
                 while (slot < target) {
-                    created = (::igMetaField *)igCharMetaField_Create((igMemoryPoolView *)_temporaryMemoryPool.p);
+                    created = (::igMetaField *)igCharMetaField::_instantiateFromPool((igMemoryPoolView *)_temporaryMemoryPool.p);
                     created->_persistent = 0;
                     ((igMetaField *)created)->setBasicProperties("fakeField", 0, -1, blind);
                     created->_internalIndex = slot;
@@ -870,7 +869,7 @@ igResult igIGBFile::processMetaObjectList() {
             igObjectSystem_RunRegistrationCallbacks((int *)g_objectSystem, (int)blind);
             field = (MetaTableField *)(name + record->nameSize);
             {
-                igSmartPointer<igShortListData> slots(igShortList_Create((igMemoryPoolView *)_temporaryMemoryPool.p));
+                igSmartPointer<igShortListData> slots((igShortListData *)igShortList::_instantiateFromPool((igMemoryPoolView *)_temporaryMemoryPool.p));
                 ((igObjectList *)_metaFieldPerObjectIndices.p)->append((igObject *)slots.p);
                 for (j = 0; j < record->fieldCount; j++) {
                     int firstOwnSlot = record->persistCount;
@@ -986,9 +985,9 @@ igSmartPointer<igDirEntry> igIGBFile::readNextDirEntry() {
     igObject_RegisterInstance((void **)object.p, 0);
     int read;
     if (_magicVersion < 4) {
-        read = igObject_ReadFields((igObjectDispatchView *)object.p, (FieldRecordHead *)record, this, (::igTDataList<igMetaObject *> *)_metaObjectListInFile.p, _endianSwap);
+        read = ((igObject *)object.p)->readFromMemoryVersion3(record, this, _metaObjectListInFile, _endianSwap);
     } else {
-        read = igObject_ReadPersistentFields((igObjectDispatchView *)object.p, (FieldRecordHead *)record, this, (::igTDataList<igMetaObject *> *)_metaObjectListInFile.p, _endianSwap);
+        read = ((igObject *)object.p)->readFromMemory(record, this, _metaObjectListInFile, _endianSwap);
     }
     _chunkPlace = _chunkPlace + read;
     _bufferPlace = _bufferPlace + read;
@@ -1062,7 +1061,7 @@ igResult igIGBFile::readReadSharedIndexes() {
         if (_endianSwap != 0) { smf->endianSwapMemory(_chunk, words); }
         base = (unsigned int)(pos - 8) >> 1;
         for (i = 0; i < words; i++) {
-            set(i + base, (igDirEntry *)igDirectory_GetEntryAlias((int *)_uniqueEntryList.p, ((short *)_chunk)[i]));
+            set(i + base, _uniqueEntryList->getShared(((short *)_chunk)[i]));
         }
     }
     return g_resultSuccess;
@@ -1077,7 +1076,7 @@ igResult igIGBFile::readProcessSharedDirectory() {
         count = _count;
         pool = (int)_temporaryMemoryPool.p;
         igObject::release(previous);
-        _refList.p = (igPointerList *)igPointerList_Create(pool);
+        _refList.p = (igPointerList *)Gap::Core::igPointerList::_instantiateFromPool((igMemoryPoolView *)pool);
     }
     _refList->setCount(count);
     for (i = 0; i < count; i++) {
@@ -1095,9 +1094,9 @@ igResult igIGBFile::readProcessDirectory() {
     if (_sharingState != 0) {
         {
             igPointerList *previous = _refList;
-            int pool = (int)_temporaryMemoryPool.p;
+            igMemoryPoolView *pool = (igMemoryPoolView *)_temporaryMemoryPool.p;
             igObject::release(previous);
-            _refList.p = (igPointerList *)igPointerList_Create(pool);
+            _refList.p = igPointerList::_instantiateFromPool(pool);
         }
         _refList->setCount(_entryCount);
         {
@@ -1257,19 +1256,18 @@ igResult igIGBFile::readAlignmentList() {
     if (_endianSwap != 0) { imf->endianSwapMemory(sizes, _alignmentCount); }
     name = (char *)sizes + _alignmentCount * 4;
     {
-    igSmartPointer< ::igTDataList< ::igStringObj *> > names((::igTDataList< ::igStringObj *> *)g_globalContext->_alignmentStrings.p, kRetainReference);
+    igSmartPointer< ::igTDataList< igStringObj *> > names((::igTDataList< igStringObj *> *)g_globalContext->_alignmentStrings.p, kRetainReference);
     igSmartPointer< ::igTDataList<int> > values((::igTDataList<int> *)g_globalContext->_alignmentValues.p, kRetainReference);
     nameCount = 0;
     if (names.p != 0) { nameCount = names.p->_count; }
-    _alignmentListInFile = igSmartPointer<igIntList>((igIntList *)igIntList_Create((int)_temporaryMemoryPool.p));
+    _alignmentListInFile = igSmartPointer<igIntList>((igIntList *)Gap::Core::igIntList::_instantiateFromPool((igMemoryPoolView *)_temporaryMemoryPool.p));
     ::setCapacity((::igTDataList<int> *)_alignmentListInFile.p, _alignmentCount);
     for (i = 0; i < _alignmentCount; i++) {
         bool found = false;
         value = 16;
         int j;
         for (j = 0; j < nameCount; j++) {
-            char *n = (char *)names.p->_data[j]->_buffer;
-            n = (n == 0) ? (g_stringObjEmptyText) : n;
+            const char *n = names.p->_data[j]->getBuffer();
             if (strcmp(n, name) == 0) { found = true; break; }
         }
         if (found) { value = values.p->_data[j]; }
@@ -1491,7 +1489,7 @@ igResult igIGBFile::readMemoryPoolNames() {
         igIntList *previous = _memoryPoolHandles;
         igMemoryPoolView *pool = (igMemoryPoolView *)_temporaryMemoryPool.p;
         igObject::release(previous);
-        _memoryPoolHandles.p = (igIntList *)igIntList_Create((int)pool);
+        _memoryPoolHandles.p = (igIntList *)Gap::Core::igIntList::_instantiateFromPool(pool);
     }
     name = buffer;
     i = 0;

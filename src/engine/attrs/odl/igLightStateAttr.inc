@@ -64,7 +64,7 @@ CallbackArray *igLightStateAttr::arkRegisterInternal()
 
 void igLightStateAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igBoolMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_light", "_enabled", "_internal" };
     static igMetaField **enumStorage[] = { &k_light, &k_enabled, &k_internal };
     static int offsets[] = { 16, 20, 12 };

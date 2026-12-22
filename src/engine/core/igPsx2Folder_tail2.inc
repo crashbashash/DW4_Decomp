@@ -23,10 +23,7 @@ void igPsx2Folder::trimPath(igStringObj *path) {
     char *s;
     int c;
 
-    s = (char *)path->_buffer;
-    if (s == 0) {
-        s = g_stringObjEmptyText;
-    }
+    s = (char *)path->getBuffer();
     i = strlen(s) - 1;
     while ((c = s[i]) == 0x20 || c == 9) {
         i--;
@@ -56,16 +53,15 @@ char *igPsx2_ResolveModulePath(char *name, int kind) {
     } else {
         char *dirs[3];
         const char *key;
-        igSmartPointer<igObject> path((igObject *)igStringObj_Create((int)currentAllocator()));
+        igStringObjRef path(Gap::Core::igStringObj::_instantiateFromPool(currentAllocator()));
         if (kind == 1) {
             key ="sonyModulePath";
         } else {
             key ="intrinsicModulePath";
         }
-        if (((Gap::Core::igRegistry *)g_objectSystem->configRegistry)->getValue(2, key, *(igStringObjRef *)&path, (const char *)"", 0)) {
-            Gap::Core::igPsx2Folder::trimPath((igStringObj *)path.p);
-            char *dir = (char *)((igStringObj *)path.p)->_buffer;
-            dir = (dir == 0) ? g_stringObjEmptyText : dir;
+        if (((Gap::Core::igRegistry *)g_objectSystem->configRegistry)->getValue(2, key, path, (const char *)"", 0)) {
+            Gap::Core::igPsx2Folder::trimPath(path);
+            const char *dir = path->getBuffer();
             igMemoryPoolView *allocator = currentAllocator();
             joined = (char *)allocator->malloc(strlen(dir) + strlen(name) + 2);
             sprintf(joined, (const char *)"%s/%s", dir, name);

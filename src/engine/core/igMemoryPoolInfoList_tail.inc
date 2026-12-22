@@ -27,7 +27,6 @@ int igInternalMemoryPoolList::find(igMemoryPoolView *pool) const
     return -1;
 }
 
-/* A full list grows by four slots; every slot past the count is null. */
 void igInternalMemoryPoolList::append(igMemoryPoolView *pool)
 {
     if (_count >= _size) {

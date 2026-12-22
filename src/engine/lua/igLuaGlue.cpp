@@ -1,8 +1,6 @@
 /* The binding between C++ and Lua: what a binding generator describes, made reachable from scripts. */
 #include "src/engine/lua/LuaLibrary.h"
 
-#pragma push
-#pragma readonly_strings on
 int g_luaObjectTag = LUA_UNMADETAG;
 int g_luaMetaObjectTag = LUA_UNMADETAG;
 int g_luaReservedTag = LUA_UNMADETAG;
@@ -1926,4 +1924,3 @@ int igLuaGlue::cast(lua_State *L) {
 }
 }
 }
-#pragma pop

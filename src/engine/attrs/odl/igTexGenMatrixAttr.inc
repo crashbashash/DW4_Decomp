@@ -56,7 +56,7 @@ CallbackArray *igTexGenMatrixAttr::arkRegisterInternal()
 
 void igTexGenMatrixAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "m", "_unitID" };
     static igMetaField **enumStorage[] = { &kM, &k_unitID };
     static int offsets[] = { 12, 76 };

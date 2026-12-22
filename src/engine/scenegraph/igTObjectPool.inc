@@ -20,7 +20,7 @@ void igObjectPool::deallocate(igObject *obj)
     const int index = find(obj, 0);
     if (index >= 0) {
         if (_resetMode) {
-            igObject_ResetFields((igObjectDispatchView *)obj);
+            ((igObject *)obj)->resetFields();
         }
         _freeIndex--;
         const int last = _freeIndex;

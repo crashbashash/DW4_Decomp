@@ -49,7 +49,7 @@ CallbackArray *igBitMask::arkRegisterInternal()
 
 void igBitMask::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_bitCount" };
     static igMetaField **enumStorage[] = { &k_bitCount };
     static int offsets[] = { 20 };

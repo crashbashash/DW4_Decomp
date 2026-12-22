@@ -2,16 +2,12 @@ namespace Gap {
 namespace Core {
 
 igMetaObject *igUnsignedIntListNoClean::_Meta;
-}
-}
 
-void * igUnsignedIntListNoClean_Create(int pool) {
-    Gap::Core::igUnsignedIntListNoClean::arkRegister();
-    return (void *)(igMetaObject_CreateInstance(Gap::Core::igUnsignedIntListNoClean::getClassMeta(), (igMemoryPoolView *)pool));
+igUnsignedIntListNoClean *igUnsignedIntListNoClean::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igUnsignedIntListNoClean *)igMetaObject_CreateInstance(_Meta, pool);
 }
-
-namespace Gap {
-namespace Core {
 
 igMetaObject *igUnsignedIntListNoClean::getClassTypeLazy()
 {

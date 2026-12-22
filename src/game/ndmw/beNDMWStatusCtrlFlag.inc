@@ -1,95 +1,70 @@
-igMetaObject *g_beNDMWStatusCtrlFlag_metaObject;
-igMetaField *g_beNDMWStatusCtrlFlag_impItemsMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWStatusCtrlFlag *beNDMWStatusCtrlFlag_Create(int allocator) {
-    beNDMWStatusCtrlFlag_EnsureRegistered();
-    return (beNDMWStatusCtrlFlag *)igMetaObject_CreateInstance(g_beNDMWStatusCtrlFlag_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWStatusCtrlFlag::_Meta;
+igMetaField *beNDMWStatusCtrlFlag::k_impItems;
 
-igMetaObject *beNDMWStatusCtrlFlag_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWStatusCtrlFlag_metaObject;
-    int t;
-    if (!g || !(t = (g->_validity & 4) != 0))
-        beNDMWStatusCtrlFlag_EnsureRegistered();
-    return g_beNDMWStatusCtrlFlag_metaObject;
-}
-
-int beNDMWStatusCtrlFlag_GetVTable(void) {
-    beNDMWStatusCtrlFlag obj;
-    int vtable;
-    int *impItemsRef;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    *(int **)&obj._vtable = &g_beNDMWStatusCtrlFlag_vtable[0];
-    impItemsRef = &obj._impItems;
-    *impItemsRef = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWStatusCtrlFlag_vtable[0];
-    igSmartPointer_igIntList_Destruct((igSmartPointer<igObject> *)impItemsRef, -1);
-    beNDMWWindowCtrl_Destroy((beNDMWWindowCtrl *)&obj, (long long)0);
-    return vtable;
-}
-
-void beNDMWStatusCtrlFlag_EnsureRegistered(void)
+beNDMWStatusCtrlFlag *beNDMWStatusCtrlFlag::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWStatusCtrlFlag_Register);
+    arkRegister();
+    return (beNDMWStatusCtrlFlag *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beNDMWStatusCtrlFlag_callbackList[] = { Gap::Core::igIntList::arkRegister, 0 };
+igMetaObject *beNDMWStatusCtrlFlag::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWStatusCtrlFlag_Register(void) {
+void *beNDMWStatusCtrlFlag::retrieveVTablePointer()
+{
+    beNDMWStatusCtrlFlag temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWStatusCtrlFlag::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWStatusCtrlFlag::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igIntList::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWStatusCtrlFlag_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
         Gap::Bec::beNDMWWindowCtrl::getClassMeta,
-        beNDMWStatusCtrlFlag_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWStatusCtrlFlag",
-        0x58, /* instance size */
-        beNDMWStatusCtrlFlag_GetVTable,
-        beNDMWStatusCtrlFlag_InitFields,
-        0, /* extra callback item */
-        g_beNDMWStatusCtrlFlag_callbackList /* callback list */
+        sizeof(beNDMWStatusCtrlFlag),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWStatusCtrlFlag_GetMetaObjectFunction(void)
+void beNDMWStatusCtrlFlag::arkRegisterInitialize()
 {
-    beNDMWStatusCtrlFlag_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_impItems" };
+    static igMetaField **enumStorage[] = { &k_impItems };
+    static int offsets[] = { 84 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWStatusCtrlFlag_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWStatusCtrlFlag_fieldTable[] = {
-    "_impItems",
-};
-static igMetaField **g_beNDMWStatusCtrlFlag_fieldHandles[] = {
-    &g_beNDMWStatusCtrlFlag_impItemsMetaField,
-};
-static int g_beNDMWStatusCtrlFlag_fieldOffsets[] = {
-    84,
-};
-
-void beNDMWStatusCtrlFlag_InitFields(void) {
-    int base;
-    void *impItems;
-    igMetaObject *meta;
-
-    meta = g_beNDMWStatusCtrlFlag_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWStatusCtrlFlag_ctorTable, 1);
-    impItems = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)impItems)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
-    ((igRefMetaField *)impItems)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beNDMWStatusCtrlFlag_fieldTable, g_beNDMWStatusCtrlFlag_fieldHandles, g_beNDMWStatusCtrlFlag_fieldOffsets, base);
+}
 }
 

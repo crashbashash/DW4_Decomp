@@ -6,7 +6,7 @@ namespace Attrs {
 
 int igTextureBindAttr::getUnitCount(igCapabilityManager *capabilityManager)
 {
-    return ((igCapabilityManagerDispatchView *)capabilityManager)->getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES_PSX2);
+    return capabilityManager->getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES_PSX2);
 }
 
 /* Empty leaf in igTextureBindAttr vtable slot 26 (+0x68): a do-nothing default for a virtual this
@@ -82,17 +82,20 @@ struct MemberFunctionWords {
     void *address;
 };
 
+namespace Gap {
+namespace Attrs {
+
 /* Puts applyFast in the place of apply in igTextureBindAttr's virtual table, or apply back. */
-void igTextureBindAttr_SetFastApply(int enable) {
-    BindApplyFunction apply = &Gap::Attrs::igTextureBindAttr::apply;
+void igTextureBindAttr::setFastApply(int enable) {
+    BindApplyFunction apply = &igTextureBindAttr::apply;
     int slot;
     int offset;
     int vtable;
-    vtable = Gap::Attrs::igTextureBindAttr::getClassMeta()->_vTablePointer;
+    vtable = igTextureBindAttr::getClassMeta()->_vTablePointer;
     offset = ((MemberFunctionWords *)&apply)->slotOffset;
     if (g_igTextureBindAttr_slotsCached == 0) {
         g_igTextureBindAttr_applySlotDefault = *(int *)(vtable + offset);
-        BindApplyFunction applyFast = &Gap::Attrs::igTextureBindAttr::applyFast;
+        BindApplyFunction applyFast = &igTextureBindAttr::applyFast;
         g_igTextureBindAttr_applySlotFast = *(int *)(vtable + ((MemberFunctionWords *)&applyFast)->slotOffset);
         g_igTextureBindAttr_slotsCached = 1;
     }
@@ -105,16 +108,13 @@ void igTextureBindAttr_SetFastApply(int enable) {
     g_igTextureBindAttr_fastApplyEnabled = enable;
 }
 
-namespace Gap {
-namespace Attrs {
-
 void igTextureBindAttr::userRegister()
 {
     unsigned char enable;
 
     enable = 0;
     ((igRegistry *)g_objectSystem->configRegistry)->getValue(7, "enableIgTextureAttrFastApply", enable, 0, 0);
-    igTextureBindAttr_SetFastApply(enable);
+    setFastApply(enable);
 }
 }
 }

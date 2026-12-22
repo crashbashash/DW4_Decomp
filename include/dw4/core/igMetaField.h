@@ -20,7 +20,6 @@ extern "C" {
 
 #ifdef __cplusplus
 /* Allocates `count` elements of the memory field for `object` from a pool; elements that are references start zeroed. */
-igResult igMetaField_AllocateArray(struct igMemoryRefMetaField *field, void *object, int count, igMemoryPoolView *allocator);
 #endif
 
 #ifdef __cplusplus

@@ -106,8 +106,7 @@ void _initSeq(sceMpeg *mp)
     _setPictureSize(&dec->pictures[8], width, height / 2);
 }
 
-/* matching construct: decomp-permuter — an inline helper rather than a macro keeps the three bottom-field
-   offsets as separate multiplies */
+/* the uncached alias of an address */
 static __inline__ char *_uncached(char *p)
 {
     return (char *)(((unsigned int)p & 0x0FFFFFFF) | 0x20000000);

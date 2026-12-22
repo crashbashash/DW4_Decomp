@@ -57,7 +57,7 @@ CallbackArray *be::arkRegisterInternal()
 
 void be::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_stringRefList" };
     static igMetaField **enumStorage[] = { &k_stringRefList };
     static int offsets[] = { 16 };

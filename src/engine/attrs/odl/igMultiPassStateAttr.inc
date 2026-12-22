@@ -55,7 +55,7 @@ CallbackArray *igMultiPassStateAttr::arkRegisterInternal()
 
 void igMultiPassStateAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_numPasses" };
     static igMetaField **enumStorage[] = { &k_numPasses };
     static int offsets[] = { 12 };

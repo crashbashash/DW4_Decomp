@@ -1,108 +1,83 @@
-igMetaObject *g_beNDMWSaveIntf_metaObject;
-igMetaField *g_beNDMWSaveIntf_padManagerMetaField;
-igMetaField *g_beNDMWSaveIntf_systemMetaField;
-igMetaField *g_beNDMWSaveIntf_kindHardMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWSaveIntf *beNDMWSaveIntf_CreateInstance(int allocator) {
-    beNDMWSaveIntf_EnsureRegistered();
-    return (beNDMWSaveIntf *)igMetaObject_CreateInstance(g_beNDMWSaveIntf_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWSaveIntf::_Meta;
+igMetaField *beNDMWSaveIntf::k_padManager;
+igMetaField *beNDMWSaveIntf::k_system;
+igMetaField *beNDMWSaveIntf::k_kindHard;
 
-igMetaObject *beNDMWSaveIntf_GetOrCreateMetaObject(void) {
-    if (g_beNDMWSaveIntf_metaObject == 0) {
-        g_beNDMWSaveIntf_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beNDMWSaveIntf_metaObject;
-}
-
-void *beNDMWSaveIntf_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWSaveIntf_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWSaveIntf_EnsureRegistered();
-    }
-    return g_beNDMWSaveIntf_metaObject;
-}
-
-int beNDMWSaveIntf_GetVTable(void) {
-    beNDMWSaveIntf obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._infoList = 0;
-    *(int **)&obj._vtable = &g_beNDMWSaveIntf_vtable[0];
-    obj._padManager = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWSaveIntf_vtable[0];
-    igSmartPointer_bePadManager_Destruct((igSmartPointer<igObject> *)&obj._padManager, -1);
-    beBaseInfoManager_Destroy((beBaseInfoManager *)&obj, 0);
-    return vtable;
-}
-
-void beNDMWSaveIntf_EnsureRegistered(void)
+beNDMWSaveIntf *beNDMWSaveIntf::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWSaveIntf_Register);
+    arkRegister();
+    return (beNDMWSaveIntf *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beNDMWSaveIntf_callbackList[] = { Gap::Bec::bePadManager::arkRegister, Gap::Bec::beSystem::arkRegister, 0 };
+igMetaObject *beNDMWSaveIntf::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beNDMWSaveIntf_Register(void) {
+igMetaObject *beNDMWSaveIntf::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWSaveIntf::retrieveVTablePointer()
+{
+    beNDMWSaveIntf temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWSaveIntf::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWSaveIntf::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::bePadManager::arkRegister, Gap::Bec::beSystem::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWSaveIntf_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        beBaseInfoManager_GetPublishedMetaObject,
-        beNDMWSaveIntf_GetMetaObjectFunction,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWSaveIntf",
-        0x2c, /* instance size */
-        beNDMWSaveIntf_GetVTable,
-        beNDMWSaveIntf_InitFields,
-        0, /* extra callback item */
-        g_beNDMWSaveIntf_callbackList /* callback list */
+        sizeof(beNDMWSaveIntf),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWSaveIntf_GetMetaObjectFunction(void)
+void beNDMWSaveIntf::arkRegisterInitialize()
 {
-    beNDMWSaveIntf_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_padManager", "_system", "_kindHard" };
+    static igMetaField **enumStorage[] = { &k_padManager, &k_system, &k_kindHard };
+    static int offsets[] = { 36, 32, 40 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::bePadManager::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beSystem::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWSaveIntf_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWSaveIntf_fieldTable[] = {
-    "_padManager",
-    "_system",
-    "_kindHard",
-};
-static igMetaField **g_beNDMWSaveIntf_fieldHandles[] = {
-    &g_beNDMWSaveIntf_padManagerMetaField,
-    &g_beNDMWSaveIntf_systemMetaField,
-    &g_beNDMWSaveIntf_kindHardMetaField,
-};
-static int g_beNDMWSaveIntf_fieldOffsets[] = {
-    36,
-    32,
-    40,
-};
-
-void beNDMWSaveIntf_InitFields(void) {
-    int base;
-    void *system;
-    void *padManager;
-    igMetaObject *meta;
-
-    meta = g_beNDMWSaveIntf_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWSaveIntf_ctorTable, 3);
-    padManager = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)padManager)->_metaObject = (int)Gap::Bec::bePadManager::getClassTypeLazy();
-    system = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)system)->_metaObject = (int)Gap::Bec::beSystem::getClassTypeLazy();
-    ((igObjectRefMetaField *)system)->_refCounted = 0;
-    igMetaObject_NameFields(meta, g_beNDMWSaveIntf_fieldTable, g_beNDMWSaveIntf_fieldHandles, g_beNDMWSaveIntf_fieldOffsets, base);
+}
 }
 

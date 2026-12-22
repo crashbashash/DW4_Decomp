@@ -81,7 +81,7 @@ void igCharMetricsMetaField::initDefaults()
 void igCharMetricsMetaField::arkRegisterCompoundFields(igMetaFieldList *fieldList)
 {
     {
-        igMetaField *field = (igMetaField *)igUnsignedShortMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igMetaField *field = (igMetaField *)Gap::Core::igUnsignedShortMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("charNumber");
             field->setFieldName((void **)&name.p);
@@ -92,7 +92,7 @@ void igCharMetricsMetaField::arkRegisterCompoundFields(igMetaFieldList *fieldLis
         field->release();
     }
     {
-        igMetaField *field = (igMetaField *)igFloatMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igMetaField *field = (igMetaField *)Gap::Core::igFloatMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("step");
             field->setFieldName((void **)&name.p);

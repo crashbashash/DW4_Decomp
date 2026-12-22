@@ -50,7 +50,7 @@ CallbackArray *igLod::arkRegisterInternal()
 
 void igLod::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igIntMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_rangeList", "_lastRange", "_lastIndex", "_lastLower", "_lastUpper", "_center", "_hysteresisList" };
     static igMetaField **enumStorage[] = { &k_rangeList, &k_lastRange, &k_lastIndex, &k_lastLower, &k_lastUpper, &k_center, &k_hysteresisList };
     static int offsets[] = { 32, 36, 40, 44, 48, 52, 64 };

@@ -54,7 +54,7 @@ CallbackArray *beDemoKeepMes::arkRegisterInternal()
 
 void beDemoKeepMes::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, igStringMetaField_Create, igStringMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igStringMetaField_Create, igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_kind", "_sendTime", "_groupName", "_infoName", "_ramNo", "_message", "_mesParam" };
     static igMetaField **enumStorage[] = { &k_kind, &k_sendTime, &k_groupName, &k_infoName, &k_ramNo, &k_message, &k_mesParam };
     static int offsets[] = { 8, 16, 24, 28, 32, 36, 40 };

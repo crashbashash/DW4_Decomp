@@ -5,7 +5,6 @@
 #include "dw4/game/beStaticInfo.h"
 #include "dw4/game/beStaticInfoCtl.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igObject.h"
 #include "dw4/support/emptyString.h"
 
@@ -43,14 +42,14 @@ void beStaticInfoCtl::onAddRam(beBaseInfoRam *ram) {
     }
     beMessenger *messenger = _messenger;
     int ramNo = ram->_ramNo;
-    beMessenger_RegisterReceiver((::beMessenger *)messenger, (::beBaseInfoRam *)ram, STATICINFO_2, info->getName(), ramNo);
+    ((beMessenger *)messenger)->registerReceiver((beBaseInfoRam *)ram, STATICINFO_2, info->getName(), ramNo);
     _staticInfoList->append(info);
 }
 
 int beStaticInfoCtl::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
-    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beStaticInfoCtl_GetMessageEnum(), (const char *)work->_message)) {
+    switch (_messenger->resolveEnumValue((igMetaEnum *)(beStaticInfoCtl_GetMessageEnum()), (const char *)work->_message)) {
     case 0:
-        beMessenger_AppendObject((::beMessenger *)_messenger, (::igObject *)_staticInfoList.get());
+        _messenger->appendObject((igObject *)_staticInfoList.get());
         break;
     default:
         return 0;

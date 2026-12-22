@@ -58,7 +58,7 @@ CallbackArray *beParticleCtrl2InfoWork::arkRegisterInternal()
 
 void beParticleCtrl2InfoWork::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
     static const char *names[] = { "_positionLockNode", "_positionLockOffset" };
     static igMetaField **enumStorage[] = { &k_positionLockNode, &k_positionLockOffset };
     static int offsets[] = { 8, 12 };

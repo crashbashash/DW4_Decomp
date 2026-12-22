@@ -3,28 +3,21 @@ namespace Core {
 
 igMetaObject *igShortMetaField::_Meta;
 igShortMetaField *igShortMetaField::_MetaField;
-}
-}
 
-igMetaField *igShortMetaField_Create(igMemoryPoolView *pool) {
-    void **instance;
+igShortMetaField *igShortMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    igShortMetaField *field;
 
     if (g_objectSystem->active != 0) {
-        Gap::Core::igShortMetaField::arkRegister();
-        instance = (void **)(((void **)igMetaObject_CreateInstance((igMetaObject *)Gap::Core::igShortMetaField::getClassMeta(), pool)));
+        arkRegister();
+        field = (igShortMetaField *)igMetaObject_CreateInstance(_Meta, pool);
     } else {
-        instance = (void **)(((void **)Gap::Core::igObject::operator new(0x34, 0, pool)));
-        if (instance != 0) {
-            instance = (void **)(((void **)igShortMetaField_Construct((int **)instance, 1)));
-        }
-        ((igObjectDispatchView *)(instance))->InitDefaults();
-        ((igObjectDispatchView *)(instance))->userConstruct((int)(0));
+        field = new (0, pool) igShortMetaField(true);
+        field->initDefaults();
+        field->userConstruct(0);
     }
-    return (igMetaField *)instance;
+    return field;
 }
-
-namespace Gap {
-namespace Core {
 
 igObject *igShortMetaField::cloneViaMetadata(int copyMode)
 {

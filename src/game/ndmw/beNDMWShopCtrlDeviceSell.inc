@@ -1,93 +1,70 @@
-igMetaObject *g_beNDMWShopCtrlDeviceSell_metaObject;
-igMetaField *g_beNDMWShopCtrlDeviceSell_decideListMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWShopCtrlDeviceSell *beNDMWShopCtrlDeviceSell_Create(int allocator) {
-    beNDMWShopCtrlDeviceSell_EnsureRegistered();
-    return (beNDMWShopCtrlDeviceSell *)igMetaObject_CreateInstance(g_beNDMWShopCtrlDeviceSell_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWShopCtrlDeviceSell::_Meta;
+igMetaField *beNDMWShopCtrlDeviceSell::k_decideList;
 
-void *beNDMWShopCtrlDeviceSell_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWShopCtrlDeviceSell_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWShopCtrlDeviceSell_EnsureRegistered();
-    }
-    return g_beNDMWShopCtrlDeviceSell_metaObject;
-}
-
-int beNDMWShopCtrlDeviceSell_GetVTable(void) {
-    beNDMWShopCtrlDeviceSell obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    *(int **)&obj._vtable = &g_beNDMWShopCtrlDeviceSell_vtable[0];
-    obj._decideList = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWShopCtrlDeviceSell_vtable[0];
-    igSmartPointer_igBoolList_Destruct((igSmartPointer<igObject> *)&obj._decideList, -1);
-    beNDMWListCtrl_Destroy((beNDMWListCtrl *)&obj, 0);
-    return vtable;
-}
-
-void beNDMWShopCtrlDeviceSell_EnsureRegistered(void)
+beNDMWShopCtrlDeviceSell *beNDMWShopCtrlDeviceSell::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWShopCtrlDeviceSell_Register);
+    arkRegister();
+    return (beNDMWShopCtrlDeviceSell *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beNDMWShopCtrlDeviceSell_callbackList[] = { Gap::Core::igBoolList::arkRegister, 0 };
+igMetaObject *beNDMWShopCtrlDeviceSell::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWShopCtrlDeviceSell_Register(void) {
+void *beNDMWShopCtrlDeviceSell::retrieveVTablePointer()
+{
+    beNDMWShopCtrlDeviceSell temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWShopCtrlDeviceSell::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWShopCtrlDeviceSell::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igBoolList::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWShopCtrlDeviceSell_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWListCtrl::arkRegisterInternal,
         Gap::Bec::beNDMWListCtrl::getClassMeta,
-        beNDMWShopCtrlDeviceSell_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWShopCtrlDeviceSell",
-        0x64, /* instance size */
-        beNDMWShopCtrlDeviceSell_GetVTable,
-        beNDMWShopCtrlDeviceSell_InitFields,
-        0, /* extra callback item */
-        g_beNDMWShopCtrlDeviceSell_callbackList /* callback list */
+        sizeof(beNDMWShopCtrlDeviceSell),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWShopCtrlDeviceSell_GetMetaObjectFunction(void)
+void beNDMWShopCtrlDeviceSell::arkRegisterInitialize()
 {
-    beNDMWShopCtrlDeviceSell_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_decideList" };
+    static igMetaField **enumStorage[] = { &k_decideList };
+    static int offsets[] = { 96 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Core::igBoolList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWShopCtrlDeviceSell_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWShopCtrlDeviceSell_fieldTable[] = {
-    "_decideList",
-};
-static igMetaField **g_beNDMWShopCtrlDeviceSell_fieldHandles[] = {
-    &g_beNDMWShopCtrlDeviceSell_decideListMetaField,
-};
-static int g_beNDMWShopCtrlDeviceSell_fieldOffsets[] = {
-    96,
-};
-
-void beNDMWShopCtrlDeviceSell_InitFields(void) {
-    int base;
-    void *decideList;
-    igMetaObject *meta;
-
-    meta = g_beNDMWShopCtrlDeviceSell_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWShopCtrlDeviceSell_ctorTable, 1);
-    decideList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)decideList)->_metaObject = (int)Gap::Core::igBoolList::getClassTypeLazy();
-    ((igRefMetaField *)decideList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beNDMWShopCtrlDeviceSell_fieldTable, g_beNDMWShopCtrlDeviceSell_fieldHandles, g_beNDMWShopCtrlDeviceSell_fieldOffsets, base);
+}
 }
 

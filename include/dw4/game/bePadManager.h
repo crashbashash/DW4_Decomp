@@ -9,7 +9,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct bePadData *bePadManager_GetPadForPlayer(struct bePadManager *self, int player);
 
 
 #ifdef __cplusplus

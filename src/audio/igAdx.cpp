@@ -26,9 +26,6 @@ extern "C" {
 #include "dw4/sony/libsdr.h"
 }
 
-#pragma push
-#pragma readonly_strings on
-
 /* The CRI file-system parameters igAdx::setupIop hands ADXPS2: the host root and the two file-info caches. */
 extern "C" {
 AdxHstFsPrm g_adxHostFsParams;
@@ -45,7 +42,7 @@ char g_adxUnusedFlag;
 
 /* The scratch string, the per-partition file names and the AFS files, each released when the program exits. */
 extern "C" {
-igSmartPointer<igStringObj> g_adxScratchString(0, kRetainReference);
+igSmartPointer<Gap::Core::igStringObj> g_adxScratchString(0, kRetainReference);
 int g_adxPartitionCount;
 void **g_adxPartitionBuffers;
 igSmartPointer<Gap::Core::igStringRefList> g_adxPartitionNames;
@@ -192,7 +189,7 @@ int igAdxAudio::getStatus() {
 void igAdx::createScratchString() {
     igMemoryPoolView *pool = Memory_GetAllocatorByName("User0");
     g_adxScratchString.release();
-    g_adxScratchString.p = (::igStringObj *)igStringObj_Create((int)pool);
+    g_adxScratchString.p = (igStringObj *)Gap::Core::igStringObj::_instantiateFromPool(pool);
 }
 
 void igAdx::shutdown() {
@@ -478,11 +475,11 @@ int igAdx::findAfsFile(const char *name) {
                 igAdxAfsFile *entry;
                 memset(digits, 0, 16);
                 strncpy(digits, name + 1, 1);
-                igStringObj_Set(g_adxScratchString.p, digits);
-                igStringObj_ToInt(g_adxScratchString.p, &partition);
+                g_adxScratchString->set(digits);
+                g_adxScratchString->asInt(partition);
                 strncpy(digits, name + 3, close - 4);
-                igStringObj_Set(g_adxScratchString.p, digits);
-                igStringObj_ToInt(g_adxScratchString.p, &fileNumber);
+                g_adxScratchString->set(digits);
+                g_adxScratchString->asInt(fileNumber);
                 entry = g_adxAfsFileList->get(0);
                 ((Gap::Core::igNamedObject *)entry)->setName(name);
                 entry->_ptNumber = partition;
@@ -491,12 +488,11 @@ int igAdx::findAfsFile(const char *name) {
             }
         }
         n = g_adxAfsFileList->getCount();
-        igStringObj_Set(g_adxScratchString.p, name);
-        igStringObj_ToLower(g_adxScratchString.p);
+        g_adxScratchString->set(name);
+        g_adxScratchString->toLower();
         for (k = 1; k < n; k++) {
             g_adxAfsFileList->get(k)->getPath(path);
-            const char *text = (const char *)g_adxScratchString.p->_buffer;
-            text = (text == 0) ? g_stringObjEmptyText : text;
+            const char *text = g_adxScratchString->getBuffer();
             if (strcmp(text, path) == 0) {
                 return k;
             }
@@ -522,5 +518,3 @@ void igAdxAfsFile::getPath(char *path) {
     }
 }
 }
-
-#pragma pop

@@ -3,8 +3,5 @@
 
 struct beNDMWMdlItemInfoWork;
 
-extern "C" {
-beNDMWMdlItemInfoWork *beNDMWMdlItemInfoWork_Create(int allocator);
-}
 
 #endif

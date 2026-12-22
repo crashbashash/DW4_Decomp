@@ -58,7 +58,7 @@ CallbackArray *igMessageFilter::arkRegisterInternal()
 
 void igMessageFilter::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_msgType", "_receivers" };
     static igMetaField **enumStorage[] = { &k_msgType, &k_receivers };
     static int offsets[] = { 8, 12 };

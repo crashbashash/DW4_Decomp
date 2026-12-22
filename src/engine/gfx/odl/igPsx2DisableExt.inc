@@ -44,7 +44,7 @@ CallbackArray *igPsx2DisableExt::arkRegisterInternal()
 
 void igPsx2DisableExt::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_context" };
     static igMetaField **enumStorage[] = { &k_context };
     static int offsets[] = { 20 };

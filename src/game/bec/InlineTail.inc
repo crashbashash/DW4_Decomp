@@ -11,11 +11,6 @@ void ParticleInfo::resetFields(int flag) {
 }
 }
 
-igMetaObject *beBaseInfoRamTimer_GetMeta(void)
-{
-    return g_beBaseInfoRamTimer_metaObject;
-}
-
 namespace Gap {
 namespace Bec {
 
@@ -48,20 +43,6 @@ void beLuaDataObject::userDestruct() {
     Gap__Core__igObject__userDestruct((::beLuaDataObject *)this);
 }
 }
-}
-
-igMetaObject *beModelCtrlInfoRideOn_GetMeta(void)
-{
-    return g_beModelCtrlInfoRideOn_metaObject;
-}
-
-void beModelCtrlInfoRideOn_Move(void)
-{
-}
-
-igMetaObject *beModelCtrlInfoWork_GetMeta(void)
-{
-    return g_beModelCtrlInfoWork_metaObject;
 }
 
 namespace Gap {

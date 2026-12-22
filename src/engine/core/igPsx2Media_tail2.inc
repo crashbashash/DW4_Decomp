@@ -128,9 +128,9 @@ void igPsx2Media::deleteFile(int fileHandle)
 }
 }
 
-static inline void appendPath(const char *text, igStringObj *buffer) {
+static inline void appendPath(const char *text, Gap::Core::igStringObj *buffer) {
     int length = buffer->_length;
-    igStringObj_Insert(buffer, (char *)text, (unsigned int)length, (unsigned int)(strlen(text)));
+    buffer->insertBefore((char *)text, (unsigned int)length, (unsigned int)(strlen(text)));
 }
 
 namespace Gap {
@@ -167,7 +167,7 @@ void igPsx2Media::setHandlePath(int fileHandle, igStringRef name)
     }
     if (usePrefix) {
         if (isDisc) {
-            igStringObj_Set(_conversionString, _devicePrefix);
+            _conversionString->set(_devicePrefix);
             if (*name.p != '\\' && *name.p != '/') {
                 appendPath("\\", _conversionString.p);
             }
@@ -183,12 +183,12 @@ void igPsx2Media::setHandlePath(int fileHandle, igStringRef name)
             }
             appendPath(";1", _conversionString.p);
         } else {
-            igStringObj_Set(_conversionString, _devicePrefix);
+            _conversionString->set(_devicePrefix);
             appendPath(name.p, _conversionString.p);
         }
-        text = igStringObj_Text(_conversionString);
+        text = _conversionString->getBuffer();
     } else if (isDisc && strchr(name.p, ';') == 0) {
-        igStringObj_Set(_conversionString, name.p);
+        _conversionString->set(name.p);
         stop = strlen(name.p);
         for (j = 6; j < stop; j++) {
             p = (char *)_conversionString->_buffer + j;
@@ -199,12 +199,12 @@ void igPsx2Media::setHandlePath(int fileHandle, igStringRef name)
             }
         }
         appendPath(";1", _conversionString.p);
-        text = igStringObj_Text(_conversionString);
+        text = _conversionString->getBuffer();
     } else {
         text = name.p;
     }
     _handlePool->getElement(fileHandle)->name = text;
-    igStringObj_Clear(_conversionString);
+    _conversionString->removeAll();
 }
 
 /* Opens handle `slot` of the media on the IOP: names it, sends the open command with the mode's

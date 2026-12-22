@@ -39,7 +39,7 @@ CallbackArray *igOptBase::arkRegisterInternal()
 
 void igOptBase::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_registry", "_configuration" };
     static igMetaField **enumStorage[] = { &k_registry, &k_configuration };
     static int offsets[] = { 32, 36 };

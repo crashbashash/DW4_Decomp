@@ -59,7 +59,7 @@ CallbackArray *beTargetObj::arkRegisterInternal()
 
 void beTargetObj::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_playerPosList", "_playerRamNoList", "_enemyPosList" };
     static igMetaField **enumStorage[] = { &k_playerPosList, &k_playerRamNoList, &k_enemyPosList };
     static int offsets[] = { 16, 20, 24 };

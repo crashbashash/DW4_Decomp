@@ -64,7 +64,7 @@ CallbackArray *igActorManager::arkRegisterInternal()
 
 void igActorManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_skelOnlys", "_skelAndSkins", "_actors", "_params", "_travFuncs", "_actorMetas", "_viewport", "_skelViewport", "_vsim", "_references" };
     static igMetaField **enumStorage[] = { &k_skelOnlys, &k_skelAndSkins, &k_actors, &k_params, &k_travFuncs, &k_actorMetas, &k_viewport, &k_skelViewport, &k_vsim, &k_references };
     static int offsets[] = { 16, 20, 24, 28, 32, 36, 40, 44, 48, 52 };

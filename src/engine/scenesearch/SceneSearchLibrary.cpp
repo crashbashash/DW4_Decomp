@@ -1,9 +1,6 @@
 #include "src/engine/scenesearch/SceneSearchLibrary.h"
 #include "dw4/maths/igMath.h"
 
-#pragma push
-#pragma readonly_strings on
-
 unsigned char g_SceneSearchLibrary_registered;
 
 /* SceneSearch's register list: the library has one registrar. */
@@ -17,21 +14,21 @@ void SceneSearchLibrary_MarkRegistered(void) {
     }
 }
 
+namespace Gap {
+
 static const char *g_igSearchSceneGraph_applicationFindTypeNames[] = {
     "IG_APPLICATION_FIND_ALL", "IG_APPLICATION_FIND_OFTYPE", "IG_APPLICATION_FIND_OFEXACTTYPE",
 };
 static int g_igSearchSceneGraph_applicationFindTypeValues[] = {
     0, 1, 2,
 };
-igMetaEnum *g_igSearchSceneGraph_applicationFindTypeMetaEnum;
-int igSearchSceneGraph_GetApplicationFindTypeMetaEnum(void) {
+Gap::Core::igMetaEnum *g_igSearchSceneGraph_applicationFindTypeMetaEnum;
+igMetaEnum *igSearchSceneGraph::getIG_APPLICATION_FIND_TYPEMetaEnum() {
     if (g_igSearchSceneGraph_applicationFindTypeMetaEnum == 0) {
         g_igSearchSceneGraph_applicationFindTypeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_APPLICATION_FIND_TYPE", g_igSearchSceneGraph_applicationFindTypeNames, g_igSearchSceneGraph_applicationFindTypeValues, 3);
     }
-    return (int)g_igSearchSceneGraph_applicationFindTypeMetaEnum;
+    return g_igSearchSceneGraph_applicationFindTypeMetaEnum;
 }
-
-namespace Gap {
 
 igMetaObject *igSearchSceneGraph::_Meta;
 igMetaField *igSearchSceneGraph::k_iterateGraph;
@@ -79,7 +76,7 @@ CallbackArray *igSearchSceneGraph::arkRegisterInternal()
 
 void igSearchSceneGraph::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igStringMetaField_Create, igObjectRefMetaField_Create, igEnumMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_iterateGraph", "_searchString", "_searchMeta", "_nextOfTypeCode" };
     static igMetaField **enumStorage[] = { &k_iterateGraph, &k_searchString, &k_searchMeta, &k_nextOfTypeCode };
     static int offsets[] = { 12, 16, 20, 24 };
@@ -103,18 +100,15 @@ void igSearchSceneGraph::arkRegisterInitialize()
     {
         igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())igSearchSceneGraph_GetApplicationFindTypeMetaEnum;
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())getIG_APPLICATION_FIND_TYPEMetaEnum;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-}
 
-/* Sets the actor's animation combiner and reallocates its two matrix caches, filled with identities, to the bone and
- * joint counts of the combiner's hierarchy. */
-void igActor_SetAnimationSystem(igActor *self, igAnimationCombiner *combiner) {
-    Gap::Sg::igActor *actor = (Gap::Sg::igActor *)self;
-
-    actor->_animationSystem = (Gap::Sg::igAnimationSystem *)combiner;
+/* Sets the actor's animation system and reallocates its two matrix caches, filled with identities, to the bone and
+ * joint counts of the system's hierarchy. */
+void setAnimationSystem(Sg::igActor *actor, Sg::igAnimationSystem *animationSystem) {
+    actor->_animationSystem = animationSystem;
     int boneCount = actor->_animationSystem->_animHierarchy->getBoneCount();
     int jointCount = actor->_animationSystem->_animHierarchy->getJointCount();
     if (actor->_boneMatrixCacheArray != 0) {
@@ -125,8 +119,8 @@ void igActor_SetAnimationSystem(igActor *self, igAnimationCombiner *combiner) {
         Memory_FreeBuffer((void *)actor->_blendMatrixCacheArray);
         actor->_blendMatrixCacheArray = 0;
     }
-    igMetaField_AllocateArray((igMemoryRefMetaField *)Gap::Sg::igActor::k_boneMatrixCacheArray, self, boneCount, actor->getMemoryPool());
-    igMetaField_AllocateArray((igMemoryRefMetaField *)Gap::Sg::igActor::k_blendMatrixCacheArray, self, jointCount, actor->getMemoryPool());
+    ((Gap::Core::igMemoryRefMetaField *)Gap::Sg::igActor::k_boneMatrixCacheArray)->allocateFieldMemory(actor, boneCount, actor->getMemoryPool());
+    ((Gap::Core::igMemoryRefMetaField *)Gap::Sg::igActor::k_blendMatrixCacheArray)->allocateFieldMemory(actor, jointCount, actor->getMemoryPool());
     int i;
     igMatrix44f *boneMatrix = (igMatrix44f *)actor->_boneMatrixCacheArray;
     for (i = 0; i < boneCount; i++) {
@@ -138,6 +132,7 @@ void igActor_SetAnimationSystem(igActor *self, igAnimationCombiner *combiner) {
         blendMatrix->makeIdentity();
         blendMatrix++;
     }
+}
 }
 
 igSmartPointer<igObject> *igSmartPointer_igLightingStateAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
@@ -186,5 +181,3 @@ const igVec4f g_colorPalette[16] = {
     igVec4f(0.0, 0.0, 1.0, 1),
     igVec4f(1.0, 0.0, 1.0, 1),
 };
-
-#pragma pop

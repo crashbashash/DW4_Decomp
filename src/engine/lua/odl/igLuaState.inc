@@ -25,7 +25,7 @@ void igLuaState::arkRegister()
 
 CallbackArray *igLuaState::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igMemoryPool_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igMemoryPool::arkRegister, 0 };
 
     LuaLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -45,7 +45,7 @@ CallbackArray *igLuaState::arkRegisterInternal()
 
 void igLuaState::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igRawRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_luaState", "_memPool" };
     static igMetaField **enumStorage[] = { &k_luaState, &k_memPool };
     static int offsets[] = { 12, 16 };
@@ -55,7 +55,7 @@ void igLuaState::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 2);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)igMemoryPool_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igMemoryPool::getClassTypeLazy();
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }

@@ -46,7 +46,7 @@ CallbackArray *igBlendMatrixSelect::arkRegisterInternal()
 
 void igBlendMatrixSelect::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool };
     static const char *names[] = { "_blendMatrixIndices", "_skeletonTransform", "_skeletonInverseTransform" };
     static igMetaField **enumStorage[] = { &k_blendMatrixIndices, &k_skeletonTransform, &k_skeletonInverseTransform };
     static int offsets[] = { 40, 44, 108 };

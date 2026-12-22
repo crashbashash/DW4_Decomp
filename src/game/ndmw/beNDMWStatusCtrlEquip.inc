@@ -1,85 +1,63 @@
-igMetaObject *g_beNDMWStatusCtrlEquip_metaObject;
-igMetaField *g_beNDMWStatusCtrlEquip_equipMenuMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWStatusCtrlEquip *beNDMWStatusCtrlEquip_Create(int allocator) {
-    beNDMWStatusCtrlEquip_EnsureRegistered();
-    return (beNDMWStatusCtrlEquip *)igMetaObject_CreateInstance(g_beNDMWStatusCtrlEquip_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWStatusCtrlEquip::_Meta;
+igMetaField *beNDMWStatusCtrlEquip::k_equipMenu;
 
-void *beNDMWStatusCtrlEquip_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWStatusCtrlEquip_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWStatusCtrlEquip_EnsureRegistered();
-    }
-    return g_beNDMWStatusCtrlEquip_metaObject;
-}
-
-int beNDMWStatusCtrlEquip_GetVTable(void) {
-    beNDMWStatusCtrlEquip obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    *(int **)&obj._vtable = &g_beNDMWStatusCtrlEquip_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWStatusCtrlEquip_vtable[0];
-    beNDMWWindowCtrl_Destroy((beNDMWWindowCtrl *)&obj, (long long)0);
-    return vtable;
-}
-
-void beNDMWStatusCtrlEquip_EnsureRegistered(void)
+beNDMWStatusCtrlEquip *beNDMWStatusCtrlEquip::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWStatusCtrlEquip_Register);
+    arkRegister();
+    return (beNDMWStatusCtrlEquip *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWStatusCtrlEquip_Register(void) {
+igMetaObject *beNDMWStatusCtrlEquip::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWStatusCtrlEquip::retrieveVTablePointer()
+{
+    beNDMWStatusCtrlEquip temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWStatusCtrlEquip::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWStatusCtrlEquip::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWStatusCtrlEquip_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
         Gap::Bec::beNDMWWindowCtrl::getClassMeta,
-        beNDMWStatusCtrlEquip_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWStatusCtrlEquip",
-        0x58, /* instance size */
-        beNDMWStatusCtrlEquip_GetVTable,
-        beNDMWStatusCtrlEquip_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beNDMWStatusCtrlEquip),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beNDMWStatusCtrlEquip_GetMetaObjectFunction(void)
+void beNDMWStatusCtrlEquip::arkRegisterInitialize()
 {
-    beNDMWStatusCtrlEquip_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_equipMenu" };
+    static igMetaField **enumStorage[] = { &k_equipMenu };
+    static int offsets[] = { 84 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWStatusCtrlEquip_ctorTable[] = {
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWStatusCtrlEquip_fieldTable[] = {
-    "_equipMenu",
-};
-static igMetaField **g_beNDMWStatusCtrlEquip_fieldHandles[] = {
-    &g_beNDMWStatusCtrlEquip_equipMenuMetaField,
-};
-static int g_beNDMWStatusCtrlEquip_fieldOffsets[] = {
-    84,
-};
-
-void beNDMWStatusCtrlEquip_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beNDMWStatusCtrlEquip_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWStatusCtrlEquip_ctorTable, 1);
-    igMetaObject_NameFields(meta, g_beNDMWStatusCtrlEquip_fieldTable, g_beNDMWStatusCtrlEquip_fieldHandles, g_beNDMWStatusCtrlEquip_fieldOffsets, base);
+}
 }
 

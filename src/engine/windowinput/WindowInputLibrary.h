@@ -16,14 +16,12 @@
 #include "dw4/core/igStringMetaField.h"
 #include "dw4/core/igUnsignedCharArrayMetaField.h"
 #include "dw4/core/igUnsignedShortMetaField.h"
-#include "dw4/gfx/igVisualContext.h"
 #include "dw4/core/igMemoryPoolType.h"
 extern "C" unsigned char g_WindowInputLibrary_registered;
 extern "C" void WindowInputLibrary_MarkRegistered(void);
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igObjectSystem.h"
-#include "dw4/core/igObjectList.h"
 extern "C" igMetaObject *igNonRefCountedObjectStack_GetPublishedMetaObject(void);
 extern "C" igMetaObject *igNonRefCountedObjectStack_GetMeta(void);
 #include "dw4/sony/libpad.h"
@@ -34,7 +32,6 @@ struct PadActAlign {
     unsigned char data[6];
 };
 #include "dw4/core/igResult.h"
-#include "dw4/core/igMemoryPoolView.h"
 #include <string.h>
 #include "dw4/core/igStringObj.h"
 #include "dw4/core/igRegistry.h"

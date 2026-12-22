@@ -56,7 +56,7 @@ namespace Attrs {
 
 void igShadeModelAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igEnumMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_mode" };
     static igMetaField **enumStorage[] = { &k_mode };
     static int offsets[] = { 12 };

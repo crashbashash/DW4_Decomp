@@ -21,7 +21,7 @@ igResult igMemoryPoolInfo::loadFromRegistry(igRegistry *registry, const char *se
         if (!registry->getValue(defaults, getName(), value, "", false)) {
             return g_resultFailure;
         }
-        sectionName = igStringObj_Text(value.p);
+        sectionName = value->getBuffer();
     }
     if (sectionName != 0 && *sectionName != 0) {
         sectionHandle = registry->findSection(sectionName, false);

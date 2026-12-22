@@ -44,7 +44,7 @@ CallbackArray *igAttr::arkRegisterInternal()
 
 void igAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igShortMetaField_Create, igShortMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool };
     static const char *names[] = { "_cachedUnitID", "_cachedAttrIndex" };
     static igMetaField **enumStorage[] = { &k_cachedUnitID, &k_cachedAttrIndex };
     static int offsets[] = { 10, 8 };

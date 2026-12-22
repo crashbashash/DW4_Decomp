@@ -55,7 +55,7 @@ CallbackArray *beMemory::arkRegisterInternal()
 
 void beMemory::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_messenger", "_padManager", "_isDisp", "_colorIndex", "_updateCount" };
     static igMetaField **enumStorage[] = { &k_messenger, &k_padManager, &k_isDisp, &k_colorIndex, &k_updateCount };
     static int offsets[] = { 16, 20, 24, 28, 32 };

@@ -43,7 +43,7 @@ CallbackArray *beResetNode::arkRegisterInternal()
 
 void beResetNode::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_isResetTime", "_isResetRotAndScale" };
     static igMetaField **enumStorage[] = { &k_isResetTime, &k_isResetRotAndScale };
     static int offsets[] = { 32, 33 };

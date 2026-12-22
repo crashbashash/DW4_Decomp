@@ -37,7 +37,6 @@ extern "C" {
 }
 #include <math.h>
 #include "dw4/core/igResult.h"
-#include "dw4/core/igMemoryPoolView.h"
 extern "C" {
 #include "dw4/core/igBoolMetaField.h"
 #include "dw4/core/igIntMetaField.h"

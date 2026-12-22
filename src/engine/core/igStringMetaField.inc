@@ -6,32 +6,25 @@ igStringMetaField *igStringMetaField::_MetaField;
 igMetaField *igStringMetaField::k_shallowCopyMethod;
 igMetaField *igStringMetaField::k_destruct;
 igMetaField *igStringMetaField::k_refCounted;
-}
-}
 
 /* Factory for an igStringMetaField (60-byte instance). Once the object system is live, ensure the
  * class is registered and let its MetaObject create the instance with the given allocator. Before
  * that, allocate by hand, construct in place (second argument 1 is the flag retail passes) and run
  * the post-construction hooks, vfunc_09 then vfunc_07(0). */
-igMetaField *igStringMetaField_Create(igMemoryPoolView *pool) {
-    void **field;
+igStringMetaField *igStringMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    igStringMetaField *field;
 
     if (g_objectSystem->active != 0) {
-        Gap::Core::igStringMetaField::arkRegister();
-        field = ((void **)igMetaObject_CreateInstance((igMetaObject *)((int)Gap::Core::igStringMetaField::getClassMeta()), pool));
+        arkRegister();
+        field = (igStringMetaField *)igMetaObject_CreateInstance(_Meta, pool);
     } else {
-        field = ((void **)Gap::Core::igObject::operator new(0x3C, 0, pool));
-        if (field != 0) {
-            field = ((void **)igStringMetaField_Construct((igStringMetaField *)field, 1));
-        }
-        ((igObjectDispatchView *)field)->InitDefaults();
-        ((igObjectDispatchView *)field)->userConstruct(0);
+        field = new (0, pool) igStringMetaField(true);
+        field->initDefaults();
+        field->userConstruct(0);
     }
-    return (igMetaField *)field;
+    return field;
 }
-
-namespace Gap {
-namespace Core {
 
 igObject *igStringMetaField::cloneViaMetadata(int copyMode)
 {
@@ -86,7 +79,7 @@ igMetaField *igRefMetaField::k_destruct;
 
 void igStringMetaField::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_refCounted" };
     static igMetaField **enumStorage[] = { &k_refCounted };
     static int offsets[] = { 56 };

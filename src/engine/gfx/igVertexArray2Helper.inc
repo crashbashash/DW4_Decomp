@@ -780,13 +780,11 @@ void igVertexArray2Helper::getMaxValue(IG_VERTEX_COMPONENT_TYPE type, float &max
         break;
     }
 }
-}
-}
 
 /* `value` as a fixed-point word with `fractionBits` fraction bits: the integer part shifted up, joined by the
  * mantissa bits below the binary point, read through the float's bit fields (the union is read back through the
  * stack; the exponent bias is subtracted after the join, not inside the condition). */
-int igVertexArray2Helper_FloatToFixedPoint(float value, unsigned int fractionBits) {
+static int floatToFixedPoint(float value, unsigned int fractionBits) {
     union { float f; unsigned u; struct { unsigned mantissa:23; } bits; } word;
     int exponent, power;
     unsigned int pointShift, fraction, fixedFraction, mantissa;
@@ -815,12 +813,9 @@ int igVertexArray2Helper_FloatToFixedPoint(float value, unsigned int fractionBit
 }
 
 /* The integer part of a fixed-point word with `fractionBits` fraction bits, as a float. */
-float igVertexArray2Helper_FixedPointToFloat(int value, int fractionBits) {
+static float fixedPointToFloat(int value, int fractionBits) {
     return (float)(value >> fractionBits);
 }
-
-namespace Gap {
-namespace Gfx {
 
 /* A fresh, empty list for the quantised values; its creation reference is adopted. */
 template <class List> static inline void createQuantizedList(igSmartPointer<List> &holder, AdoptReference)
@@ -838,7 +833,7 @@ static inline float quantizeMagnitude(float x) { return x < 0.0f ? -x : x; }
         int q;                                                                        \
         float error;                                                                  \
         if (useFixedPoint) {                                                          \
-            q = igVertexArray2Helper_FloatToFixedPoint(value, fraction);              \
+            q = floatToFixedPoint(value, fraction);              \
         } else {                                                                      \
             q = (int)((float)(1 << fraction) * (value + (float)(1 << range)));        \
         }                                                                             \
@@ -852,7 +847,7 @@ static inline float quantizeMagnitude(float x) { return x < 0.0f ? -x : x; }
             ushorts->append(q);                                                       \
         }                                                                             \
         if (useFixedPoint) {                                                          \
-            error = value - igVertexArray2Helper_FixedPointToFloat(q, fraction);      \
+            error = value - fixedPointToFloat(q, fraction);      \
         } else {                                                                      \
             bits.i = q + exponent;                                                    \
             error = value - (bits.f - (float)bias);                                   \
@@ -931,7 +926,7 @@ float igVertexArray2Helper::compressVertexData(IG_VERTEX_COMPONENT_TYPE type, in
             int q;
             float error;
             if (useFixedPoint) {
-                q = igVertexArray2Helper_FloatToFixedPoint(value, fraction);
+                q = floatToFixedPoint(value, fraction);
             } else {
                 q = (int)((float)(1 << fraction) * (value + (float)(1 << range)));
             }
@@ -947,7 +942,7 @@ float igVertexArray2Helper::compressVertexData(IG_VERTEX_COMPONENT_TYPE type, in
                 q &= 0xFFFF;
             }
             if (useFixedPoint) {
-                error = value - igVertexArray2Helper_FixedPointToFloat(q, fraction);
+                error = value - fixedPointToFloat(q, fraction);
             } else {
                 bits.i = q + exponent;
                 error = value - (bits.f - (float)bias);

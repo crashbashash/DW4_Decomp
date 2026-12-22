@@ -50,7 +50,7 @@ CallbackArray *beNDMWAfsSetupInfo::arkRegisterInternal()
 
 void beNDMWAfsSetupInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_insideFiles", "_dataList" };
     static igMetaField **enumStorage[] = { &k_insideFiles, &k_dataList };
     static int offsets[] = { 20, 24 };

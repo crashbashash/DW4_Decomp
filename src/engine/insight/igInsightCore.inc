@@ -12,14 +12,14 @@ void igInsightCore::userRegister()
 static inline void describeBits(const igSmartPointer<igStringObj> &text, int bits)
 {
     if (bits < 0)
-        igStringObj_Set(text, "default");
+        text->set("default");
     else
-        igStringObj_SetInt((int)text.p, bits, "%d");
+        text->formatInt(bits, "%d");
 }
 
 igRenderDestinationFormat igInsightCore::createRenderDestinationFormat(igViewerDefaults *vd)
 {
-    igSmartPointer<igStringObj> text((igStringObj *)igStringObj_Create((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString)));
+    igSmartPointer<igStringObj> text(igStringObj::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString)));
     igRenderDestinationFormat format;
     format._iType = IG_GFX_RENDERDESTINATION_DOUBLE_BUFFERED_VISUAL;
     format._iWidth = vd->width;
@@ -28,16 +28,16 @@ igRenderDestinationFormat igInsightCore::createRenderDestinationFormat(igViewerD
         printf("Requested format: ");
     describeBits(text, vd->colorBits);
     if (vd->reportVideoFormat)
-        printf("color=%s, ", getText(text));
+        printf("color=%s, ", text->getBuffer());
     describeBits(text, vd->alphaBits);
     if (vd->reportVideoFormat)
-        printf("alpha=%s, ", getText(text));
+        printf("alpha=%s, ", text->getBuffer());
     describeBits(text, vd->depthBits);
     if (vd->reportVideoFormat)
-        printf("depth=%s, ", getText(text));
+        printf("depth=%s, ", text->getBuffer());
     describeBits(text, vd->stencilBits);
     if (vd->reportVideoFormat)
-        printf("stencil=%s\n", getText(text));
+        printf("stencil=%s\n", text->getBuffer());
     format._iColorBitsPerPixel = vd->colorBits;
     format._iAlphaBitsPerPixel = vd->alphaBits;
     format._iDepthBitsPerPixel = vd->depthBits;

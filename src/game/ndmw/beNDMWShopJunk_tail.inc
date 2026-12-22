@@ -1,34 +1,35 @@
-igMetaObject *g_beNDMWShopJunk_metaObject;
-igMetaField *g_beNDMWShopJunk_junkMenuMetaField;
-igMetaField *g_beNDMWShopJunk_totalGiftMetaField;
-igMetaField *g_beNDMWShopJunk_junkItemListMetaField;
+namespace Gap {
+namespace Bec {
 
-void beNDMWShopJunk_EnsureRegistered(void)
+igMetaObject *beNDMWShopJunk::_Meta;
+igMetaField *beNDMWShopJunk::k_junkMenu;
+igMetaField *beNDMWShopJunk::k_totalGift;
+igMetaField *beNDMWShopJunk::k_junkItemList;
+
+void beNDMWShopJunk::arkRegister()
 {
-    igMetaObject_RunStaticInit(beNDMWShopJunk_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-static igMetaObjectCallback g_beNDMWShopJunk_callbackList[] = { Gap::Bec::beNDMWItemBaseList::arkRegister, 0 };
+CallbackArray *beNDMWShopJunk::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWItemBaseList::arkRegister, 0 };
 
-CallbackArray *beNDMWShopJunk_Register(void) {
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWShopJunk_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
         Gap::Bec::beNDMWWindowCtrl::getClassMeta,
-        beNDMWShopJunk_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWShopJunk",
-        0x60, /* instance size */
-        beNDMWShopJunk_GetVTable,
-        beNDMWShopJunk_InitFields,
-        0, /* extra callback item */
-        g_beNDMWShopJunk_callbackList /* callback list */
+        sizeof(beNDMWShopJunk),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
-
-void beNDMWShopJunk_GetMetaObjectFunction(void)
-{
-    beNDMWShopJunk_GetMetaObject();
+}
 }
 

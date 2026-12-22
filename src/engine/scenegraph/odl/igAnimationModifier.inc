@@ -68,7 +68,7 @@ CallbackArray *igAnimationModifier::arkRegisterInternal()
 
 void igAnimationModifier::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create, igObjectRefMetaField_Create, igEnumMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_boneIndex", "_transform", "_type" };
     static igMetaField **enumStorage[] = { &k_boneIndex, &k_transform, &k_type };
     static int offsets[] = { 8, 12, 16 };

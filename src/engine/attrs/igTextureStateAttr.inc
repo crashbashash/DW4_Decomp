@@ -39,7 +39,7 @@ void igTextureStateAttr::setState(bool enb)
 
 int igTextureStateAttr::getUnitCount(igCapabilityManager *capabilityManager)
 {
-    return ((igCapabilityManagerDispatchView *)capabilityManager)->getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES_PSX2);
+    return capabilityManager->getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES_PSX2);
 }
 }
 }

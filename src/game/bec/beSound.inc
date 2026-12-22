@@ -64,7 +64,7 @@ CallbackArray *beSound::arkRegisterInternal()
 
 void beSound::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igStringMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_cri", "_currentBGM", "_playSEs" };
     static igMetaField **enumStorage[] = { &k_cri, &k_currentBGM, &k_playSEs };
     static int offsets[] = { 32, 36, 40 };

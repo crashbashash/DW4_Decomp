@@ -44,7 +44,7 @@ CallbackArray *igObjectPool::arkRegisterInternal()
 
 void igObjectPool::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_freeIndex", "_capabilityIncrease", "_resetMode" };
     static igMetaField **enumStorage[] = { &k_freeIndex, &k_capabilityIncrease, &k_resetMode };
     static int offsets[] = { 20, 24, 28 };

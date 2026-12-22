@@ -11,7 +11,6 @@
 #include "dw4/game/ndmw/beNDMWTitle2Option.h"
 #include "dw4/game/bePadManager.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
@@ -63,16 +62,14 @@ enum OptionRow { OptionRowCamera = 0, OptionRowLight = 1, OptionRowCountry = 2, 
  * camera and light modes are read back from the GAMERAM GETCOMMON property group (property record
  * value at +12); otherwise the defaults are camera 0 and light 1. The language selector always
  * starts at 0. */
-#pragma push
-#pragma readonly_strings on
 
 void beNDMWTitle2Option::initSettings(beMessenger *messenger) {
     ::igObject *commonSettings;
 
     _messenger = messenger;
     if (g_commonSettingsValid == 1) {
-        beMessenger_SendGroup((::beMessenger *)_messenger, "GAMERAM", "GETCOMMON");
-        commonSettings = beMessenger_GetObject((::beMessenger *)_messenger, 0);
+        _messenger->sendGroup("GAMERAM", "GETCOMMON");
+        commonSettings = (::igObject *)_messenger->getObject(0);
         _comConf = igProperty_GetRecord((::igObject *)commonSettings, "CAMERAMODE")->_data;
         _lightConf = igProperty_GetRecord((::igObject *)commonSettings, "LIGHTMODE")->_data;
         _selLang = 0;
@@ -169,7 +166,7 @@ void beNDMWTitle2::updateRam(beBaseInfoRam *infoRam) {
     ensureDataList(infoRam);
     text = (beNDMWLoadIntf2TextOrder *)infoRam->_dataList->search((igStringMetaField *)igNamedObject::k_name, "TEXTORDER");
     beNDMWLoadIntf2ComMdlCtrl__Poll((::beNDMWLoadIntf2ComMdlCtrl *)models);
-    pad = (bePadData *)(bePadManager_GetPadForPlayer((::bePadManager *)_padManager.p, 0));
+    pad = (bePadData *)(((bePadManager *)_padManager.p)->getPadForPlayer(0));
     pressed = pad->_trigger;
     left = 1;
     stickDirs = pad->_lTrg | pad->_lRpt;
@@ -250,34 +247,34 @@ void beNDMWTitle2::updateRam(beBaseInfoRam *infoRam) {
                         ctrl->_st3 = 0;
                         goto done;
                     }
-                    beMessenger_SelectReceivers((::beMessenger *)_messenger, "MODELCTRL",
+                    _messenger->selectReceivers("MODELCTRL",
                                                 "j_startmenu01", 0);
-                    beMessenger_AppendString((::beMessenger *)_messenger, "SQ_LINESL00");
-                    beMessenger_DispatchSelected((::beMessenger *)_messenger, "ISSEQNAME");
-                    if (beMessenger_GetBool((::beMessenger *)_messenger, 0) != 1) {
+                    _messenger->appendString("SQ_LINESL00");
+                    _messenger->dispatchSelected("ISSEQNAME");
+                    if (_messenger->getBool(0) != 1) {
                         ctrl->_st3 = 0x3E8;
                         goto done;
                     }
                     break;
                 case 0x3E8:
                     ctrl->_st3 = 0x3E9;
-                    beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_fadewn01", 0,
+                    _messenger->sendNamed("MODELCTRL", "i_fadewn01", 0,
                                           "GENERATE");
-                    beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_fadewn01", 0,
+                    _messenger->sendNamed("MODELCTRL", "i_fadewn01", 0,
                                           "SQ_BLOUT30");
                     goto done;
                 case 0x3E9:
-                    beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "j_startmenu01", 0,
+                    _messenger->sendNamed("MODELCTRL", "j_startmenu01", 0,
                                           "ISRUN");
-                    if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == 0) {
+                    if (_messenger->getBool(0) == 0) {
                         ctrl->_st3 = 0x3EA;
                         goto done;
                     }
                     break;
                 case 0x3EA:
-                    beMessenger_SelectGroup((::beMessenger *)_messenger, "STAGECTL");
-                    beMessenger_AppendString((::beMessenger *)_messenger, "stagIS09");
-                    beMessenger_DispatchSelected((::beMessenger *)_messenger, "NEXTSTAGE");
+                    _messenger->selectGroup("STAGECTL");
+                    _messenger->appendString("stagIS09");
+                    _messenger->dispatchSelected("NEXTSTAGE");
                     ctrl->_st3 = 0x3EB;
                     goto done;
                 case 0x3EB:
@@ -866,23 +863,23 @@ void beNDMWTitle2::updateRam(beBaseInfoRam *infoRam) {
             case 0:
                 ctrl->_st2 = 1;
                 ctrl->_st3 = 0;
-                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_fadewn01", 0,
+                _messenger->sendNamed("MODELCTRL", "i_fadewn01", 0,
                                       "GENERATE");
-                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_fadewn01", 0,
+                _messenger->sendNamed("MODELCTRL", "i_fadewn01", 0,
                                       "SQ_BLOUT30");
                 goto done;
             case 1:
-                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "j_startmenu01", 0,
+                _messenger->sendNamed("MODELCTRL", "j_startmenu01", 0,
                                       "ISRUN");
-                if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == 0) {
+                if (_messenger->getBool(0) == 0) {
                     ctrl->_st2 = 2;
                     ctrl->_st3 = 0;
                     goto done;
                 }
                 break;
             case 2:
-                beMessenger_SendGroup((::beMessenger *)_messenger, "GAMERAM", "GETCOMMON");
-                commonSettings = (int)beMessenger_GetObject((::beMessenger *)_messenger, 0);
+                _messenger->sendGroup("GAMERAM", "GETCOMMON");
+                commonSettings = (int)_messenger->getObject(0);
                 savedCameraMode = option->_comConf;
                 savedLightMode = option->_lightConf;
                 /* Write the saved settings back into the GAMERAM common-settings records
@@ -892,12 +889,12 @@ void beNDMWTitle2::updateRam(beBaseInfoRam *infoRam) {
                 *(int *)((char *)(igProperty_GetRecord((::igObject *)commonSettings, "LIGHTMODE")) + 12) =
                     savedLightMode;
                 g_commonSettingsValid = 1;
-                beMessenger_SendNamed((::beMessenger *)_messenger, "SOUND", 0, -1, "BGMSTOP");
-                beMessenger_SendNamed((::beMessenger *)_messenger, "SOUND", 0, -1, "ENVSTOP");
-                beMessenger_SendNamed((::beMessenger *)_messenger, "SOUND", 0, -1, "SESTOP");
-                beMessenger_SelectGroup((::beMessenger *)_messenger, "STAGECTL");
-                beMessenger_AppendString((::beMessenger *)_messenger, "stagIS08");
-                beMessenger_DispatchSelected((::beMessenger *)_messenger, "NEXTSTAGE");
+                _messenger->sendNamed("SOUND", 0, -1, "BGMSTOP");
+                _messenger->sendNamed("SOUND", 0, -1, "ENVSTOP");
+                _messenger->sendNamed("SOUND", 0, -1, "SESTOP");
+                _messenger->selectGroup("STAGECTL");
+                _messenger->appendString("stagIS08");
+                _messenger->dispatchSelected("NEXTSTAGE");
                 ctrl->_st2 = 3;
                 ctrl->_st3 = 0;
                 goto done;
@@ -934,10 +931,10 @@ void beNDMWTitle2::updateRam(beBaseInfoRam *infoRam) {
             option = (beNDMWTitle2Option *)infoRam->_dataList->search((igStringMetaField *)igNamedObject::k_name, "OPTION");
             cameraMode = option->_comConf;
             lightMode = option->_lightConf;
-            beMessenger_SelectReceivers((::beMessenger *)_messenger, "LOADCTRL2", 0, 0);
-            beMessenger_AppendInt((::beMessenger *)_messenger, cameraMode);
-            beMessenger_AppendInt((::beMessenger *)_messenger, lightMode);
-            beMessenger_DispatchSelected((::beMessenger *)_messenger, "GENERATE_TITLE");
+            _messenger->selectReceivers("LOADCTRL2", 0, 0);
+            _messenger->appendInt(cameraMode);
+            _messenger->appendInt(lightMode);
+            _messenger->dispatchSelected("GENERATE_TITLE");
             ctrl->_st1 = ctrl->_st1 + 1;
             ctrl->_st3 = 0;
             ctrl->_st2 = 0;
@@ -966,7 +963,7 @@ igMetaObject *beNDMWTitle2::getInfoMeta()
 /* Slot 29: register the controller as the TITLE2 message receiver. */
 void beNDMWTitle2::onAddRam(beBaseInfoRam *info)
 {
-    beMessenger_RegisterReceiverFromInfo((::beMessenger *)_messenger, (::beBaseInfoRam *)info, "TITLE2");
+    _messenger->registerReceiverFromInfo((beBaseInfoRam *)info, "TITLE2");
 }
 
 int beNDMWTitle2::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
@@ -975,7 +972,7 @@ int beNDMWTitle2::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
     if (ram->_dataList == 0) {
         return 1;
     }
-    command = beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beNDMWTitle2CtrlData_GetMessageEnum(), (const char *)message->_message);
+    command = _messenger->resolveEnumValue((igMetaEnum *)(beNDMWTitle2CtrlData_GetMessageEnum()), (const char *)message->_message);
     switch (command) {
     case 0:
         ram->_st0 = 1;
@@ -991,5 +988,3 @@ int beNDMWTitle2::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
 }
 }
 }
-
-#pragma pop

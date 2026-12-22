@@ -82,8 +82,7 @@ void igObjectDirEntry::setRef(void *ref) {
 /* Write the referenced object's persistent fields at the file's object cursor and move past them. */
 void igObjectDirEntry::writeWrite(igIGBFile *igb) {
     char *cursor = (char *)igb->getObjectBufferPlace();
-    igb->setObjectBufferPlace(cursor + igObject_WritePersistentFields((igObjectDispatchView *)_ref, (int *)cursor, igb,
-                                                                      (::igTDataList<igMetaObject *> *)igb->_metaObjectListInFile.p, igb->_endianSwap));
+    igb->setObjectBufferPlace(cursor + ((igObject *)_ref)->writeToMemory(cursor, igb, igb->_metaObjectListInFile, igb->_endianSwap));
 }
 
 void igObjectDirEntry::writeMakeProxy(igIGBFile *igb) {
@@ -136,8 +135,7 @@ void igObjectDirEntry::readPostRead(igIGBFile *igb)
 /* Read the referenced object's fields from the file's object cursor and move past them. */
 void igObjectDirEntry::readReadVersion3(igIGBFile *igb) {
     igObjectDispatchView *object = (igObjectDispatchView *)_ref;
-    int read = igObject_ReadFields(object, (FieldRecordHead *)igb->getObjectBufferPlace(), igb,
-                            (::igTDataList<igMetaObject *> *)igb->_metaObjectListInFile.p, igb->_endianSwap);
+    int read = ((igObject *)object)->readFromMemoryVersion3((void *)igb->getObjectBufferPlace(), igb, igb->_metaObjectListInFile, igb->_endianSwap);
     char *cursor = (char *)igb->getObjectBufferPlace();
     igb->setObjectBufferPlace(cursor + read);
 }
@@ -145,8 +143,7 @@ void igObjectDirEntry::readReadVersion3(igIGBFile *igb) {
 /* Resolve the referenced object's references to other entries the same way, from the object cursor. */
 void igObjectDirEntry::readRead(igIGBFile *igb) {
     igObjectDispatchView *object = (igObjectDispatchView *)_ref;
-    int read = igObject_ReadPersistentFields(object, (FieldRecordHead *)igb->getObjectBufferPlace(), igb,
-                            (::igTDataList<igMetaObject *> *)igb->_metaObjectListInFile.p, igb->_endianSwap);
+    int read = ((igObject *)object)->readFromMemory((void *)igb->getObjectBufferPlace(), igb, igb->_metaObjectListInFile, igb->_endianSwap);
     char *cursor = (char *)igb->getObjectBufferPlace();
     igb->setObjectBufferPlace(cursor + read);
 }

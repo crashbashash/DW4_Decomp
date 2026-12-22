@@ -134,8 +134,6 @@ static inline float igAbsf(float value) {
 static inline float igAsinf(float a) { return asinf(IGMIN(IGMAX(a, -1.0f), 1.0f)); }
 static inline float igDegreesToRadiansf(float angle) { return 0.017453293f * angle; }
 static inline float degToRad(const float degrees) { return 0.0174532924f * degrees; }
-static inline float radToDeg(const float radians) { return radians * 57.29578f; }
-
 
 #ifdef __cplusplus
 extern "C" {

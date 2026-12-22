@@ -54,7 +54,7 @@ CallbackArray *igViewManager::arkRegisterInternal()
 
 void igViewManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool };
     static const char *names[] = { "_viewMode", "_viewModel", "_synchronizers", "_homeMatrix" };
     static igMetaField **enumStorage[] = { &k_viewMode, &k_viewModel, &k_synchronizers, &k_homeMatrix };
     static int offsets[] = { 8, 12, 16, 20 };

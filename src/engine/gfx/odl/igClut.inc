@@ -68,7 +68,7 @@ namespace Gfx {
 
 void igClut::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igEnumMetaField_Create, igUnsignedIntMetaField_Create, igIntMetaField_Create, igMemoryRefMetaField_Create, igIntMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_fmt", "_numEntries", "_stride", "_pData", "_clutSize", "_clutDirty", "_isAlphaScaled" };
     static igMetaField **enumStorage[] = { &k_fmt, &k_numEntries, &k_stride, &k_pData, &k_clutSize, &k_clutDirty, &k_isAlphaScaled };
     static int offsets[] = { 8, 12, 16, 20, 24, 28, 29 };

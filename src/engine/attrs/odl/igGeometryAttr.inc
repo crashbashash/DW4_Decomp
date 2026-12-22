@@ -11,16 +11,13 @@ igMetaField *igGeometryAttr::k_primLengths;
 igMetaField *igGeometryAttr::k_handle;
 igMetaField *igGeometryAttr::k_dPds;
 igMetaField *igGeometryAttr::k_dPdt;
-}
-}
 
-igGeometryAttr *igGeometryAttr_Create(int allocator) {
-    Gap::Attrs::igGeometryAttr::arkRegister();
-    return (igGeometryAttr *)igMetaObject_CreateInstance(Gap::Attrs::igGeometryAttr::getClassMeta(), (igMemoryPoolView *)allocator);
+/* The class is abstract; what comes of it is the platform's. */
+igGeometryAttr *igGeometryAttr::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igGeometryAttr *)igMetaObject_CreateInstance(_Meta, pool);
 }
-
-namespace Gap {
-namespace Attrs {
 
 igMetaObject *igGeometryAttr::getClassTypeLazy()
 {
@@ -63,7 +60,7 @@ CallbackArray *igGeometryAttr::arkRegisterInternal()
 
 void igGeometryAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igEnumMetaField_Create, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create, igObjectRefMetaField_Create, igIntMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_vertexArray", "_indexArray", "_primType", "_numPrims", "_offset", "_primLengths", "_handle", "_dPds", "_dPdt" };
     static igMetaField **enumStorage[] = { &k_vertexArray, &k_indexArray, &k_primType, &k_numPrims, &k_offset, &k_primLengths, &k_handle, &k_dPds, &k_dPdt };
     static int offsets[] = { 12, 16, 20, 24, 28, 32, 36, 40, 44 };

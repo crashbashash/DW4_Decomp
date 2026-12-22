@@ -61,7 +61,7 @@ CallbackArray *beTimer::arkRegisterInternal()
 
 void beTimer::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
     static const char *names[] = { "_system", "_padManager", "_luaManager", "_dataList", "_oldWorldTime" };
     static igMetaField **enumStorage[] = { &k_system, &k_padManager, &k_luaManager, &k_dataList, &k_oldWorldTime };
     static int offsets[] = { 16, 20, 24, 28, 32 };

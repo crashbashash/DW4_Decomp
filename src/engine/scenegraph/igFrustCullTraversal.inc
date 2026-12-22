@@ -37,10 +37,10 @@ void igFrustCullTraversal::_registerClass(igTraversalFunctionList *tpl, igMetaOb
 {
     igCommonTraversal::_registerClass(tpl, meta);
     if (igMetaObject_IsOfType(meta, igNode::getClassTypeSafe())) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igFrustCullTraversal_TraverseNode);
+        _setFunction(tpl, meta, igFrustCullNode);
     }
     if (igMetaObject_IsOfType(meta, igPlanarShadowShader::getClassTypeSafe())) {
-        _setFunction(tpl, meta, (igTraversalFunction *)igFrustCullTraversal_TraversePlanarShadowShader);
+        _setFunction(tpl, meta, igFrustCullPlanarShadowShader);
     }
 }
 
@@ -53,13 +53,12 @@ void igFrustCullTraversal::computeCompositeMatrix(const igMatrix44f *mat, const 
     _compMat.multiply(*mat, *proj);
     _curMVMat = mat;
     _curProjectionMat = proj;
-}
-}
+
 }
 
 /* Classifies a box against the view frustum: the box corners are transformed to clip space and their
  * clip flags combined. */
-int igFrustCullTraversal_ClassifyBoxAgainstMatrix(const float *matrix, const float *boxMin, const float *boxMax) {
+int igFrustCullTraversal::testBoxAgainstMatrix(const float *matrix, const float *boxMin, const float *boxMax) {
     unsigned int all;
     unsigned int any;
     unsigned char narrow;
@@ -233,53 +232,55 @@ int igFrustCullTraversal_ClassifyBoxAgainstMatrix(const float *matrix, const flo
 }
 
 /* Tests a box where the attribute stacks have the node, against the frustum. */
-int igFrustCullTraversal_ClassifyBound(Gap::Sg::igFrustCullTraversal *traversal, const Gap::Math::igAABox *box) {
-    const igMatrix44f *mat = &((Gap::Attrs::igModelViewMatrixAttr *)traversal->_attrStack->getTopOrDefault(Gap::Attrs::igModelViewMatrixAttr::getClassMeta()))->_m;
-    const igMatrix44f *proj = &((Gap::Attrs::igProjectionMatrixAttr *)traversal->_attrStack->getTopOrDefault(Gap::Attrs::igProjectionMatrixAttr::getClassMeta()))->_m;
-    traversal->updateCompositeMatrix(mat, proj);
-    return igFrustCullTraversal_ClassifyBoxAgainstMatrix(traversal->_compMat.m, box->_min.vec, box->_max.vec);
+int igFrustCullTraversal::testBound(const Gap::Math::igAABox *box) {
+    const igMatrix44f *mat = &((Gap::Attrs::igModelViewMatrixAttr *)_attrStack->getTopOrDefault(Gap::Attrs::igModelViewMatrixAttr::getClassMeta()))->_m;
+    const igMatrix44f *proj = &((Gap::Attrs::igProjectionMatrixAttr *)_attrStack->getTopOrDefault(Gap::Attrs::igProjectionMatrixAttr::getClassMeta()))->_m;
+    updateCompositeMatrix(mat, proj);
+    return testBoxAgainstMatrix(_compMat.m, box->_min.vec, box->_max.vec);
 }
 
 /* Goes on with a node whose bound tested so: an outside one is skipped, one the hardware need not clip is drawn with
  * clipping off, and below one that is wholly inside nothing is tested any more. */
-int igFrustCullTraversal_TraverseClassified(Gap::Sg::igFrustCullTraversal *traversal, Gap::Sg::igNode *node, int result) {
-    int status;
+IG_TRAVERSAL_RETURN igFrustCullTraversal::traverseTested(igNode *node, int result) {
+    IG_TRAVERSAL_RETURN status;
     switch (result) {
     case FRUST_CULL_OUTSIDE:
-        return 0;
+        return IG_TRAVERSAL_CONTINUE;
     case FRUST_CULL_INSIDE_WINDOW:
     case FRUST_CULL_INSIDE: {
-        traversal->_attrStack->fastPushAttr(traversal->_cd);
-        Gap::Sg::igTraversalFunctionList *saved = traversal->_travProcs;
-        traversal->_travProcs = Gap::Sg::igCommonTraversal::_getTraversalFunctions();
-        status = Gap::Sg::igCommonTraversal::_getTraversalFunctions()->get((unsigned)node->_handle)((igTraversal *)traversal, (igObject *)node);
-        traversal->_travProcs = saved;
-        traversal->_attrStack->fastPopAttr(traversal->_cd);
-        if (status == 2) {
-            return 2;
+        _attrStack->fastPushAttr(_cd);
+        igTraversalFunctionList *saved = _travProcs;
+        _travProcs = igCommonTraversal::_getTraversalFunctions();
+        status = igCommonTraversal::_getTraversalFunctions()->get((unsigned)node->_handle)(this, node);
+        _travProcs = saved;
+        _attrStack->fastPopAttr(_cd);
+        if (status == IG_TRAVERSAL_STOP) {
+            return IG_TRAVERSAL_STOP;
         }
-        return 0;
+        return IG_TRAVERSAL_CONTINUE;
     }
     case FRUST_CULL_CLIPPED:
-        if (Gap::Sg::igCommonTraversal::_getTraversalFunctions()->get((unsigned)node->_handle)((igTraversal *)traversal, (igObject *)node) == 2) {
-            return 2;
+        if (igCommonTraversal::_getTraversalFunctions()->get((unsigned)node->_handle)(this, node) == IG_TRAVERSAL_STOP) {
+            return IG_TRAVERSAL_STOP;
         }
-        return 0;
+        return IG_TRAVERSAL_CONTINUE;
     case FRUST_CULL_INSIDE_SCISSOR_WINDOW:
-        traversal->_attrStack->fastPushAttr(traversal->_cd);
-        status = Gap::Sg::igCommonTraversal::_getTraversalFunctions()->get((unsigned)node->_handle)((igTraversal *)traversal, (igObject *)node);
-        traversal->_attrStack->fastPopAttr(traversal->_cd);
-        if (status == 2) {
-            return 2;
+        _attrStack->fastPushAttr(_cd);
+        status = igCommonTraversal::_getTraversalFunctions()->get((unsigned)node->_handle)(this, node);
+        _attrStack->fastPopAttr(_cd);
+        if (status == IG_TRAVERSAL_STOP) {
+            return IG_TRAVERSAL_STOP;
         }
-        return 0;
+        return IG_TRAVERSAL_CONTINUE;
     }
-    return 0;
+    return IG_TRAVERSAL_CONTINUE;
 }
 
 /* Tests the node's bound first, a sphere or another volume by the box around it. */
-int igFrustCullTraversal_TraverseNode(Gap::Sg::igFrustCullTraversal *traversal, Gap::Sg::igNode *node) {
-    if (traversal->_modeMask & Gap::Sg::igFrustCullTraversal::FRUST_CULL) {
+IG_TRAVERSAL_RETURN igFrustCullNode(igTraversal *trav, igObject *object) {
+    igFrustCullTraversal *traversal = (igFrustCullTraversal *)trav;
+    igNode *node = (igNode *)object;
+    if (traversal->_modeMask & igFrustCullTraversal::FRUST_CULL) {
         Gap::Math::igVolume *bound = node->_bound;
         const Gap::Math::igAABox *box = (Gap::Math::igAABox *)bound;
         if (bound != 0) {
@@ -295,19 +296,18 @@ int igFrustCullTraversal_TraverseNode(Gap::Sg::igFrustCullTraversal *traversal, 
                 max[0] = max[1] = max[2] = -3.4028235e38f;
                 around->extendBy(bound);
             }
-            return igFrustCullTraversal_TraverseClassified(traversal, node, igFrustCullTraversal_ClassifyBound(traversal, box));
+            return traversal->traverseTested(node, traversal->testBound(box));
         }
     }
     unsigned int handle = node->_handle;
-    return Gap::Sg::igCommonTraversal::_getTraversalFunctions()->get(handle)((igTraversal *)traversal, (igObject *)node);
+    return igCommonTraversal::_getTraversalFunctions()->get(handle)(traversal, node);
 }
 
-int igFrustCullTraversal_TraversePlanarShadowShader(Gap::Sg::igFrustCullTraversal *traversal, Gap::Sg::igPlanarShadowShader *shader) {
-    return Gap::Sg::igCommonTraversal::_getTraversalFunctions()->get(shader->_handle)((igTraversal *)traversal, (igObject *)shader);
+IG_TRAVERSAL_RETURN igFrustCullPlanarShadowShader(igTraversal *trav, igObject *object) {
+    igFrustCullTraversal *traversal = (igFrustCullTraversal *)trav;
+    igPlanarShadowShader *shader = (igPlanarShadowShader *)object;
+    return igCommonTraversal::_getTraversalFunctions()->get(shader->_handle)(traversal, shader);
 }
-
-namespace Gap {
-namespace Sg {
 
 bool igFrustCullTraversal::setOuterFrustCullScale(float scale) {
     if (scale < _outerScissorWindowScale && !(scale < 1.0f)) {
@@ -316,10 +316,11 @@ bool igFrustCullTraversal::setOuterFrustCullScale(float scale) {
         return true;
     }
     return false;
-}
-}
+
 }
 
-int igFrustCullTraversal_ClassifyBox(const float *boxMin, const float *boxMax, const float *matrix) {
-    return igFrustCullTraversal_ClassifyBoxAgainstMatrix(matrix, boxMin, boxMax);
+int igFrustCullTraversal::testBox(const igVec3f &min, const igVec3f &max, const igMatrix44f &modelViewProj) {
+    return testBoxAgainstMatrix(modelViewProj.m, min.vec, max.vec);
+}
+}
 }

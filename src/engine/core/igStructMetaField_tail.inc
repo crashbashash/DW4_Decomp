@@ -61,11 +61,11 @@ int igStructMetaField::constructPerformsReset() const
 {
     return _cppConstructor != 0;
 }
-}
-}
 
-void igSymbolTable_SetCapacity(int table, int capacity)
+void igSymbolTable::setCapacity(int capacity)
 {
-    ((igSymbolTable *)table)->_capacity = capacity;
+    _capacity = capacity;
+}
+}
 }
 

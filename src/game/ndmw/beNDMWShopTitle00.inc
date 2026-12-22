@@ -1,61 +1,49 @@
-igMetaObject *g_beNDMWShopTitle00_metaObject;
+namespace Gap {
+namespace Bec {
 
-beNDMWShopTitle00 *beNDMWShopTitle00_Create(int allocator) {
-    beNDMWShopTitle00_EnsureRegistered();
-    return (beNDMWShopTitle00 *)igMetaObject_CreateInstance(g_beNDMWShopTitle00_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWShopTitle00::_Meta;
 
-void *beNDMWShopTitle00_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWShopTitle00_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWShopTitle00_EnsureRegistered();
-    }
-    return g_beNDMWShopTitle00_metaObject;
-}
-
-int beNDMWShopTitle00_GetVTable(void) {
-    beNDMWShopTitle00 obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    *(int **)&obj._vtable = &g_beNDMWShopTitle00_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWShopTitle00_vtable[0];
-    beNDMWWindowTitle_Destroy((beNDMWWindowTitle *)&obj, 0);
-    return vtable;
-}
-
-void beNDMWShopTitle00_EnsureRegistered(void)
+beNDMWShopTitle00 *beNDMWShopTitle00::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWShopTitle00_Register);
+    arkRegister();
+    return (beNDMWShopTitle00 *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWShopTitle00_Register(void) {
+igMetaObject *beNDMWShopTitle00::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWShopTitle00::retrieveVTablePointer()
+{
+    beNDMWShopTitle00 temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWShopTitle00::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWShopTitle00::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWShopTitle00_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWWindowTitle::arkRegisterInternal,
         Gap::Bec::beNDMWWindowTitle::getClassMeta,
-        beNDMWShopTitle00_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWShopTitle00",
-        0x50, /* instance size */
-        beNDMWShopTitle00_GetVTable,
+        sizeof(beNDMWShopTitle00),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beNDMWShopTitle00_GetMetaObjectFunction(void)
-{
-    beNDMWShopTitle00_GetMetaObject();
+}
 }
 

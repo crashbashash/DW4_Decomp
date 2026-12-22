@@ -19,7 +19,6 @@
 #include "dw4/game/ndmw/beNDMWStageCtl.h"
 #include "dw4/game/ndmw/beNDMWStatus.h"
 #include "dw4/game/ndmw/beNDMWTitle2.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
 #include "dw4/game/beMemoryPool.h"
@@ -50,48 +49,28 @@ void libNdmwRuntimePlugin::registerPlugin(igInsightCore *insight) {
     _title2 = beNDMWTitle2::_instantiateRefFromPool(pluginPool(this));
     pool = pluginPool(this);
     _loadCtrl2.release();
-    _loadCtrl2.p = (beNDMWLoadCtrl2 *)beNDMWLoadCtrl2_CreateInstance((int)pool);
+    _loadCtrl2.p = (beNDMWLoadCtrl2 *)Gap::Bec::beNDMWLoadCtrl2::_instantiateFromPool(pool);
     pool = pluginPool(this);
     _loadIntf2.release();
-    _loadIntf2.p = (beNDMWLoadIntf2 *)beNDMWLoadIntf2_CreateInstance((int)pool);
+    _loadIntf2.p = (beNDMWLoadIntf2 *)Gap::Bec::beNDMWLoadIntf2::_instantiateFromPool((igMemoryPool *)pool);
     _saveCtrl = beNDMWSaveCtrl::_instantiateRefFromPool(pluginPool(this));
     pool = pluginPool(this);
     _saveIntf.release();
-    _saveIntf.p = (beNDMWSaveIntf *)beNDMWSaveIntf_CreateInstance((int)pool);
+    _saveIntf.p = (beNDMWSaveIntf *)Gap::Bec::beNDMWSaveIntf::_instantiateFromPool(pool);
     pool = pluginPool(this);
     _gameRam.release();
     _gameRam.p = (beNDMWGameRam *)beNDMWGameRam_CreateInstance((int)pool);
     _status = beNDMWStatus::_instantiateRefFromPool(pluginPool(this));
-    pool = pluginPool(this);
-    _mdlPlayer.release();
-    _mdlPlayer.p = (beNDMWMdlPlayer *)beNDMWMdlPlayer_CreateInstance((int)pool);
-    pool = pluginPool(this);
-    _mdlPlayer2.release();
-    _mdlPlayer2.p = (beNDMWMdlPlayer2 *)beNDMWMdlPlayer2_CreateInstance((int)pool);
-    pool = pluginPool(this);
-    _mdlPBullet.release();
-    _mdlPBullet.p = (beNDMWMdlPBullet *)beNDMWMdlPBullet_CreateInstance((int)pool);
-    pool = pluginPool(this);
-    _mdlEnemy.release();
-    _mdlEnemy.p = (beNDMWMdlEnemy *)beNDMWMdlEnemy_CreateInstance((int)pool);
-    pool = pluginPool(this);
-    _mdlEBullet.release();
-    _mdlEBullet.p = (beNDMWMdlEBullet *)beNDMWMdlEBullet_CreateInstance((int)pool);
-    pool = pluginPool(this);
-    _mdlObject.release();
-    _mdlObject.p = (beNDMWMdlObject *)beNDMWMdlObject_CreateInstance((int)pool);
-    pool = pluginPool(this);
-    _mdlItem.release();
-    _mdlItem.p = (beNDMWMdlItem *)beNDMWMdlItem_CreateInstance((int)pool);
-    pool = pluginPool(this);
-    _mdlEffect.release();
-    _mdlEffect.p = (beNDMWMdlEffect *)beNDMWMdlEffect_CreateInstance((int)pool);
-    pool = pluginPool(this);
-    _mdlMapBase.release();
-    _mdlMapBase.p = (beNDMWMdlMapBase *)beNDMWMdlMapBase_CreateInstance((int)pool);
-    pool = pluginPool(this);
-    _mdlMapCursor.release();
-    _mdlMapCursor.p = (beNDMWMdlMapCursor *)beNDMWMdlMapCursor_CreateInstance((int)pool);
+    _mdlPlayer = beNDMWMdlPlayer::_instantiateRefFromPool(pluginPool(this));
+    _mdlPlayer2 = beNDMWMdlPlayer2::_instantiateRefFromPool(pluginPool(this));
+    _mdlPBullet = beNDMWMdlPBullet::_instantiateRefFromPool(pluginPool(this));
+    _mdlEnemy = beNDMWMdlEnemy::_instantiateRefFromPool(pluginPool(this));
+    _mdlEBullet = beNDMWMdlEBullet::_instantiateRefFromPool(pluginPool(this));
+    _mdlObject = beNDMWMdlObject::_instantiateRefFromPool(pluginPool(this));
+    _mdlItem = beNDMWMdlItem::_instantiateRefFromPool(pluginPool(this));
+    _mdlEffect = beNDMWMdlEffect::_instantiateRefFromPool(pluginPool(this));
+    _mdlMapBase = beNDMWMdlMapBase::_instantiateRefFromPool(pluginPool(this));
+    _mdlMapCursor = beNDMWMdlMapCursor::_instantiateRefFromPool(pluginPool(this));
 
     addManager(insight, _afsSetup);
     addManager(insight, _stageCtl);

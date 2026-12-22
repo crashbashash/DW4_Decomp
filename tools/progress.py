@@ -68,7 +68,7 @@ README = os.path.join(ROOT, "README.md")
 
 # The one file-backed section `make link` rebuilds and `tools/linkcheck.py` compares:
 # 0x454B00 = 4,541,184 bytes. The loader also maps a zero-initialised `.bss` tail to
-# 0x58d280, but the link never emits those bytes, so "fully linked" is measured over the
+# 0x58d280, which the link only allocates, so "fully linked" is measured over the
 # section, not over the mapped image.
 SECTION_LO, SECTION_HI = 0x100000, 0x100000 + 0x454B00
 SECTION_BYTES = SECTION_HI - SECTION_LO
@@ -358,7 +358,7 @@ def collect():
     #
     # Two honesty rules. (1) The denominator is the 4,541,184-byte section the link emits
     # and `tools/linkcheck.py` compares, not the 4,772,480-byte mapped image: the `.bss`
-    # tail is never linked from anything. (2) An asm body is linked from `src/`, but it is
+    # tail has no bytes, the link only allocates it. (2) An asm body is linked from `src/`, but it is
     # the retail instructions, not recovered C, so it is reported in its own column and
     # never folded into "from C/C++".
     jtbl_b = 0            # compiler-regenerated jump tables of C/C++ owners
@@ -384,14 +384,25 @@ def collect():
     # tools/linkgen.py places every data section a unit verified, whatever debt its code carries
     # (data/check-data.tsv); only what lies inside the linked section counts here
     unlinked = ("mismatch", "compile", "asm-body")
-    placed = [(lo, hi, align) for lo, hi, _section, kind, align in datamap.check_rows() if kind not in unlinked]
+    # A zeroed datum inside the image has no bytes to place there: the link keeps retail's zeros until its source
+    # compiles into retail's section
+    placed = [(lo, hi, align) for lo, hi, section, kind, align in datamap.check_rows() if kind not in unlinked
+              and not (section in (".bss", ".sbss") and lo < SECTION_HI)]
     linked_data += [(lo, hi) for lo, hi, _align in placed if hi <= SECTION_HI]
     # the alignment between what the link places, which its fill makes (linkgen.leave_alignment); what is left is
     # the retail data `make link` still copies
     linked_functions = {name: kind for name, kind in datamap.categories().items() if kind not in unlinked}
-    alignment_b = sum(hi - lo for lo, hi in datamap.alignment_spans(
-        placed + datamap.owned_functions(linked_functions), datamap.recorded_zeros(), datamap.recorded_starts())
-        if hi <= SECTION_HI)
+    gaps = datamap.alignment_spans(
+        placed + datamap.SECTION_STARTS + datamap.owned_functions(linked_functions),
+        datamap.recorded_zeros(), datamap.recorded_starts())
+    alignment_b = sum(hi - lo for lo, hi in gaps if hi <= SECTION_HI)
+    # behind the section the link allocates the units' zeroed data, up to the end of retail's memory: what neither
+    # a unit's data nor the alignment between them covers there is defined by nobody
+    zeroed_b, reach = datamap.IMG_HI - SECTION_HI, SECTION_HI
+    for lo, hi in sorted([(lo, hi) for lo, hi, _align in placed] + gaps):
+        lo = max(lo, reach)
+        if hi > lo:
+            zeroed_b, reach = zeroed_b - (hi - lo), hi
     data_b, reach = 0, 0
     for lo, hi in sorted(linked_data):
         lo = max(lo, reach)
@@ -415,7 +426,7 @@ def collect():
                 from_asm_body_bytes=from_asm_body, from_asm_body_units=len(asm_body),
                 from_assembly_bytes=assembly_b, from_assembly_units=len(assembly),
                 jtbl_bytes=jtbl_b, jtbl_asm_body_bytes=jtbl_asm_b, data_bytes=data_b,
-                alignment_bytes=alignment_b,
+                alignment_bytes=alignment_b, undefined_zeroed_bytes=zeroed_b,
                 retail_data_bytes=SECTION_BYTES - code_laid_b - data_b - alignment_b - jtbl_asm_b,
                 vu1_microcode_bytes=microcode_bytes(),
                 asm_bytes=total_b - done_b - asm_body_b - assembly_b,
@@ -555,6 +566,8 @@ DEBT_COUNTERS = [
     ("members.offset_named", "struct members still named by offset (`fNN`) in src/ and include/"),
     ("link.retail_data.bytes", "data bytes `make link` still copies from retail: what no unit defines, the VU1 "
                                "microcode included (tools/linkgen.py prints the same number)"),
+    ("link.undefined_zeroed.bytes", "bytes of the `.bss` behind the linked section that no unit's data covers "
+                                    "(tools/linkgen.py prints the same number)"),
     ("strings.externs", "strings declared as `text_…` externs instead of written as literals"),
 ]
 
@@ -575,14 +588,14 @@ CATEGORY_KINDS = (("code-only", "code_only"), ("name-defect", "name_defect"), ("
                   ("compile", "compile"))
 CATEGORY_COUNTERS = frozenset(["%s.%s" % (key, what) for _kind, key in CATEGORY_KINDS for what in ("functions", "bytes")]
                               + ["code_only.%s.%s" % (r, what) for r in EXC_REASONS for what in ("functions", "bytes")]
-                              + ["orphan.bytes", "link.retail_data.bytes"])
+                              + ["orphan.bytes", "link.retail_data.bytes", "link.undefined_zeroed.bytes"])
 
 _DISPATCH_VIEW = re.compile(r"\b(?:struct|class)\s+(?:\w*DispatchView\w*|DW4VC_\w+)\s*(?::[^{;]*)?\{")
 _SLOT_PLACEHOLDER = re.compile(r"\bvirtual\s+[\w\s\*&]+?\b(?:d\d+|vX)\s*\(")
 _BOILERPLATE_DEF = re.compile(r"\b\w+_(?:GetMetaObject|GetOrCreateMetaObject|GetMetaObjectFunction|GetPublishedMetaObject|"
                               r"Register|EnsureRegistered|InitFields|GetVTable|GetMeta)\s*\([^;{)]*\)\s*\{")
 _UNTYPED_REF = re.compile(r"\bint\s+(\w+);\s*/\*\s*\+\d+\s+igObjectRefMetaField")
-_LOCAL_VIEW = re.compile(r"\b(?:struct|class)\s+(?!\w*DispatchView)\w+View\w*\s*(?::[^{;]*)?\{")
+_LOCAL_VIEW = re.compile(r"\b(?:struct|class)\s+(?!\w*DispatchView)\w+View(?![a-z])\w*\s*(?::[^{;]*)?\{")
 _OFFSET_MEMBER = re.compile(r"\bf\d+\s*(?:\[[^\]]*\]\s*)*;")
 _TEXT_EXTERN = re.compile(r"\bextern\b[^;{}]*\bchar\s+text_\w+\s*\[\s*\]")
 
@@ -886,6 +899,7 @@ def debt_summary(d, syms, matched, asm_body, paths, typed, inline):
             method_shaped(syms, paths, classes)
     c.update(source_accuracy())
     c["link.retail_data.bytes"] = d["link"]["retail_data_bytes"] if rec else None      # read from the categories
+    c["link.undefined_zeroed.bytes"] = d["link"]["undefined_zeroed_bytes"] if rec else None
     c["orphan.bytes"] = (exc["extra"]["bytes"] + exc["differ"]["bytes"] + cats["foreign_orphan_bytes"]) if rec else None
     # The function inventory's own debt: code the symbol map does not own, read from the
     # committed scan (`scripts/inventory_scan.py --write`; `make inventory-check` keeps it fresh).
@@ -1517,8 +1531,9 @@ def render_md(d):
     A("**Fully linked** is the sibling number a decompilation is read on, and the bar above measures "
       "bytes built from recovered C/C++ over the **%s-byte "
       "section** that `make link` emits and `tools/linkcheck.py` compares (`0x100000..0x554b00`, "
-      "code + data). The loader also maps a zero-initialised `.bss` tail to `0x58d280`, but the "
-      "link never emits it, so it is not in the denominator. %sElsewhere the two "
+      "code + data). Behind it the link allocates the units' zeroed data (`.bss`), which `tools/linkcheck.py` "
+      "bounds by retail's end at `0x58d280`; it has no bytes in the file, so it is not in the denominator, and "
+      "%s bytes of it are defined by no unit yet. %sElsewhere the two "
       "headlines differ (Twilight Princess: 12.07 %% decompiled, 8.12 %% fully linked) since "
       "a translation-unit build can only drop a unit's asm stub once the *whole* unit is "
       "decompiled. Counting **code alone**, this repo's two numbers are identical, "
@@ -1532,7 +1547,7 @@ def render_md(d):
       "beside **%s bytes of assembly sources**%s; `make link` "
       "prints the same accounting from the link itself, and the section then compares "
       "byte-identical, so nothing decompiled is waiting to be linked."
-      % (format(lk["section_bytes"], ","),
+      % (format(lk["section_bytes"], ","), format(lk["undefined_zeroed_bytes"], ","),
          "The **asm bodies** are not counted: they link from `src/`, but an `asm` body is the retail instructions "
          "wrapped in a function (docs/engine/asm-body-matches.md), not recovered C, so counting it would overstate "
          "the decompilation. " if asm_bodies else "", pct(b["matched"], b["total"]),

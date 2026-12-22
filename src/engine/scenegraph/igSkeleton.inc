@@ -44,7 +44,7 @@ void igSkeleton::update(igCommonTraversal *traversal, igActor *actor, const igMa
             if (i == modifier->_boneIndex) {
                 igTransform *transform = modifier->getTransform();
                 igMatrix44f *source;
-                ((igTransformUpdateView *)transform)->update(((igCommonTraversalDispatchView *)traversal)->getTime());
+                transform->update(traversal->getTimeAsLong());
                 source = modifier->getTransform()->getMatrix();
                 if (modifier->_type == igAnimationModifier::kOverride) {
                     combined = *source;

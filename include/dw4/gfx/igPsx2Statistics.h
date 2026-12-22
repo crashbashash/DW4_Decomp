@@ -4,7 +4,6 @@
 #include "dw4/gfx/GfxMetaEnums.h"
 #include "dw4/p2/p2gs.h"
 
-struct igStringObj;
 
 /* A statistics capture the registry's STATISTICS_CAPTURE_<n> sections configure (numCapture, startCapture,
  * stringCapture); the visual context keeps them in a list and prints each one's report when it completes. */
@@ -12,7 +11,7 @@ struct StatisticsCapture {
     int index;                    /* the n of STATISTICS_CAPTURE_<n> */
     int frameCount;               /* numCapture */
     int startCapture;             /* frames left before the capture starts, counted down past -frameCount */
-    igStringObj *name;            /* stringCapture */
+    Gap::Core::igStringObj *name;            /* stringCapture */
     unsigned char active;
     p2Statistics start;           /* the counters when the capture started */
     p2Statistics end;             /* the counters when it completed */

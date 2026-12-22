@@ -1,367 +1,294 @@
+namespace Gap {
+namespace Core {
+
 /* Read the verbose flag from the configuration registry and give each of the 13 properties an
  * empty value string. */
-void igDriverDatabase_InitDefaults(igDriverDatabase *database) {
-    unsigned char verbose;
-    int i;
-    igObject_InitDefaults((igObject *)database);
-    ((Gap::Core::igRegistry *)g_objectSystem->configRegistry)->getValue(2,"driverDatabaseVerbose", verbose, database->_verbose, 1);
-    database->_verbose = verbose;
-    ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)database->_currentProperties))->setCount(13);
-    ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)database->_subPropertyNames))->setCount(13);
-    ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)database->_subPropertyValues))->setCount(13);
-    i = 0;
-    do {
-        {
-            igSmartPointer<igStringObj> value((igStringObj *)igStringObj_Create((int)((Gap::Core::igObject *)database)->getMemoryPool()));
-            objectListSetRetained(i, value.get(), (igObjectList *)database->_currentProperties);
-        }
-        i++;
-    } while (i < 13);
-}
-
-void igDriverDatabase_ReleaseDefaults(int self) {
-    igDriverDatabase_ClearRawDatabase((int *)self);
-    igObject_ReleaseDefaults((igObject *)self);
-}
-
-void igDriverDatabase_SetProperty(void *self, int property, const char *value) {
-    igStringObj_Set((igStringObj *)(((int *)((igObjectList *)((igDriverDatabase *)self)->_currentProperties)->_data)[property]), value);
-}
-
-char *g_stringObjEmptyText = "";
-
-int igDriverDatabase_GetProperty(void *self, int property) {
-    int text;
-
-    text = ((igStringObj *)((int *)((igObjectList *)((igDriverDatabase *)self)->_currentProperties)->_data)[property])->_buffer;
-    if (text == 0) {
-        text = (*(int *)&g_stringObjEmptyText);
+void igDriverDatabase::initDefaults()
+{
+    bool verbose;
+    igObject::initDefaults();
+    ((igRegistry *)g_objectSystem->configRegistry)->getValue(2, "driverDatabaseVerbose", (unsigned char &)verbose, _verbose, true);
+    _verbose = verbose;
+    _currentProperties->setCount(NUM_PROPERTY_TYPES);
+    _subPropertyNames->setCount(NUM_PROPERTY_TYPES);
+    _subPropertyValues->setCount(NUM_PROPERTY_TYPES);
+    for (int i = 0; i < NUM_PROPERTY_TYPES; i++) {
+        igSmartPointer<igStringObj> property = igStringObj::_instantiateRefFromPool(getMemoryPool());
+        _currentProperties->set(i, property);
     }
-    return text;
+}
+
+void igDriverDatabase::releaseDefaults()
+{
+    unload();
+    igObject::releaseDefaults();
+}
+
+void igDriverDatabase::setProperty(DRIVER_PROPERTY_TYPE propertyType, const char *value)
+{
+    _currentProperties->get(propertyType)->set(value);
+}
+
+const char *igStringObj::EMPTY_STRING = "";
+
+const char *igDriverDatabase::getProperty(DRIVER_PROPERTY_TYPE propertyType)
+{
+    return _currentProperties->get(propertyType)->getBuffer();
+}
+}
 }
 
 typedef igSmartPointer<Gap::Core::igObjectList> igObjectListRef;
 
-/* Sets the value of one sub-type of a property, adding the sub-type when it is new. The property's lists of
- * names and values are made with its first one. */
-void igDriverDatabase_SetSubProperty(igDriverDatabase *self, DRIVER_PROPERTY_TYPE property, const char *subType, const char *value) {
+namespace Gap {
+namespace Core {
+
+/* The lists of a property's sub-types and their values are made with its first one. */
+void igDriverDatabase::setSubProperty(DRIVER_PROPERTY_TYPE propertyType, const char *subType, const char *value)
+{
     igSmartPointer<igStringRefList> names;
     igSmartPointer<igStringRefList> values;
-    igStringRefList *existing = (igStringRefList *)((igObjectListRef &)self->_subPropertyNames)->get(property);
-    if (existing == 0) {
-        int pool = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        names.release();
-        names.p = (igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)pool);
-        pool = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        values.release();
-        values.p = (igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)pool);
-        ((igObjectListRef &)self->_subPropertyNames)->set(property, (Gap::Core::igObject *)names.get());
-        ((igObjectListRef &)self->_subPropertyValues)->set(property, (Gap::Core::igObject *)values.get());
+    if (_subPropertyNames->get(propertyType) == 0) {
+        names = igStringRefList::_instantiateRefFromPool(getMemoryPool());
+        values = igStringRefList::_instantiateRefFromPool(getMemoryPool());
+        _subPropertyNames->set(propertyType, names);
+        _subPropertyValues->set(propertyType, values);
     } else {
-        names = existing;
-        values = (igStringRefList *)((igObjectListRef &)self->_subPropertyValues)->get(property);
+        names = _subPropertyNames->get(propertyType);
+        values = _subPropertyValues->get(propertyType);
     }
-    int index = ((Gap::Core::igStringRefList *)names.p)->find(subType);
+    int index = names->find(subType);
     if (index >= 0) {
-        ((Gap::Core::igTDataList<igStringRef> *)values.get())->set(index, igStringRef(value));
+        values->set(index, value);
     } else {
-        ((Gap::Core::igStringRefList *)names.p)->append(subType);
-        ((Gap::Core::igStringRefList *)values.p)->append(value);
+        names->append(subType);
+        values->append(value);
     }
 }
 
-int igDriverDatabase_GetSubProperty(igDriverDatabase *self, int property, int name) {
+const char *igDriverDatabase::getSubProperty(DRIVER_PROPERTY_TYPE propertyType, const char *subType)
+{
     igSmartPointer<igStringRefList> names;
     igSmartPointer<igStringRefList> values;
-    igStringRefList *existing = (igStringRefList *)((igObjectListRef &)self->_subPropertyNames)->get(property);
-    if (existing == 0) {
+    if (_subPropertyNames->get(propertyType) == 0) {
         return 0;
     }
-    names = existing;
-    values = (igStringRefList *)((igObjectListRef &)self->_subPropertyValues)->get(property);
-    int index = ((Gap::Core::igStringRefList *)names.p)->find((const char *)name);
+    names = _subPropertyNames->get(propertyType);
+    values = _subPropertyValues->get(propertyType);
+    int index = names->find(subType);
     if (index >= 0) {
-        return (int)((Gap::Core::igStringRefList *)values.p)->get(index).p;
+        return values->get(index);
     }
     return 0;
 }
 
-static inline char *textOf(const igSmartPointer<igStringObj> &ref) {
-    char *s = (char *)ref.get()->_buffer;
-    s = (s == 0) ? g_stringObjEmptyText : s;
-    return s;
-}
-
-void igDriverDatabase_GatherProperties(void *self, igTDataList<Gap::Gfx::igVisualContext *> *list) {
-    int i;
-    igSmartPointer<igStringObj> text(((igStringObj *)igStringObj_Create((int)(((void *)((Gap::Core::igObject *)self)->getMemoryPool())))));
-    if (igDriverDatabase_GetOSName((void *)(text.get())) != 0) {
-        igDriverDatabase_SetProperty(self, 0, textOf(text));
+void igDriverDatabase::detectAllProperties(igContextList *contexts)
+{
+    igSmartPointer<igStringObj> property = igStringObj::_instantiateRefFromPool(getMemoryPool());
+    if (detectOperatingSystem(property)) {
+        setProperty(OS, property->getBuffer());
     }
-    if (igDriverDatabase_GetCpuVendor((void *)(text.get())) != 0) {
-        igDriverDatabase_SetProperty(self, 6, textOf(text));
+    if (detectCpuVendor(property)) {
+        setProperty(CPU_VENDOR, property->getBuffer());
     }
-    if (igDriverDatabase_GetCpuType((void *)(text.get())) != 0) {
-        igDriverDatabase_SetProperty(self, 7, textOf(text));
+    if (detectCpuType(property)) {
+        setProperty(CPU_TYPE, property->getBuffer());
     }
-    if (list == 0 || list->_count == 0) {
+    if (contexts == 0 || contexts->getCount() == 0) {
         return;
     }
-    for (i = 0; i < list->_count; i++) {
-        list->_data[i]->detectDriverDatabaseProperties((igDriverDatabase *)self);
+    for (int i = 0; i < contexts->getCount(); i++) {
+        ((Gap::Gfx::igVisualContext *)contexts->get(i))->detectDriverDatabaseProperties(this);
     }
 }
 
-static inline int openPath(igDriverDatabase *database, const igSmartPointer<igStringObj> &path) {
-    Gap::Core::igFile *file = (Gap::Core::igFile *)database->_databaseFile;
-    int text = path.p->_buffer;
-    if (text == 0) text = (*(int *)&g_stringObjEmptyText);
-    return (int)file->fopen((const char *)text, "r");
-}
-
-int igDriverDatabase_Load(igDriverDatabase *self, const char *fileName, const char *rootPath) {
-    int opened;
-    igStringRef name((char *)fileName);
-    const char *p5 = name.p;
-    if (p5 == 0 || strlen(p5) == 0) {
-        name = (char *)"drivers.ini";
-    }
-    {
-        int al = ((int)((Gap::Core::igObject *)self)->getMemoryPool());
-        igObject::release((igObject *)self->_databaseFile);
-        self->_databaseFile = (int)((igObject *)Gap::Core::igFile::_instantiateFromPool((igMemoryPoolView *)al));
-    }
-    opened = (int)((Gap::Core::igFile *)self->_databaseFile)->fopen(name.p, "r");
-    if (opened == 0) {
-        if (rootPath == 0 || strlen(rootPath) == 0) {
-            rootPath = ((const char *)igObjectSystem_GetRootPath((int *)((*(int *)&g_objectSystem))));
-        }
-        if (rootPath != 0 && strlen(rootPath) != 0) {
-            igSmartPointer<Gap::Core::igFolder> folder(Gap::Core::igFolder::_instantiateFromPool(((Gap::Core::igObject *)self)->getMemoryPool()));
-            folder.p->setFolderName(rootPath);
-            opened = openPath(self, folder.p->getPathToFile(name.p));
-        }
-    }
-    if (opened == 0) {
-        igSmartPointer<Gap::Core::igFolder> folder(Gap::Core::igFolder::_instantiateFromPool(((Gap::Core::igObject *)self)->getMemoryPool()));
-        folder.p->setFolderName((char *)igObjectSystem_GetBasePath((int *)((*(int *)&g_objectSystem))));
-        opened = openPath(self, folder.p->getPathToFile(name.p));
-    }
-    if (opened == 0) {
-        igObject::release((igObject *)self->_databaseFile);
-        self->_databaseFile = 0;
-        return 0;
-    }
-    igStringObj_Set((igStringObj *)self->_databaseFileName, ((Gap::Core::igFile *)opened)->_fileName.p);
-    igDriverDatabase_LoadDatabaseFile(self, (Gap::Core::igFile *)self->_databaseFile);
-    ((Gap::Core::igFile *)self->_databaseFile)->fclose();
-    igObject::release((igObject *)self->_databaseFile);
-    self->_databaseFile = 0;
-    return 1;
-}
-
-int igDriverDatabase_LoadFromFile(void *self, int text, int fileName) {
-    if (text == 0) {
-        return 0;
-    }
-    igStringObj_Set((igStringObj *)((igDriverDatabase *)self)->_databaseFileName, (const char *)fileName);
-    igDriverDatabase_LoadFromString(self, text);
-    return 1;
-}
-
-void igDriverDatabase_ClearRawDatabase(int *p)
+/* Looks for the file as named, then under `path` (the object system's root path when it is empty), then under the
+ * object system's base path. */
+bool igDriverDatabase::load(const char *databaseFile, const char *path)
 {
-    igStringObj_Clear((igStringObj *)((igDriverDatabase *)p)->_rawDatabase);
+    igStringRef name(databaseFile);
+    if (name == 0 || strlen(name) == 0) {
+        name = "drivers.ini";
+    }
+    _databaseFile = igFile::_instantiateRefFromPool(getMemoryPool());
+    igFile *opened = _databaseFile->fopen(name, "r");
+    if (opened == 0) {
+        if (path == 0 || strlen(path) == 0) {
+            path = (const char *)igObjectSystem_GetRootPath((int *)g_objectSystem);
+        }
+        if (path != 0 && strlen(path) != 0) {
+            igSmartPointer<igFolder> folder = igFolder::_instantiateRefFromPool(getMemoryPool());
+            folder->setFolderName(path);
+            opened = _databaseFile->fopen(folder->getPathToFile(name)->getBuffer(), "r");
+        }
+    }
+    if (opened == 0) {
+        igSmartPointer<igFolder> folder = igFolder::_instantiateRefFromPool(getMemoryPool());
+        folder->setFolderName((const char *)igObjectSystem_GetBasePath((int *)g_objectSystem));
+        opened = _databaseFile->fopen(folder->getPathToFile(name)->getBuffer(), "r");
+    }
+    if (opened == 0) {
+        _databaseFile = 0;
+        return false;
+    }
+    _databaseFileName->set(opened->_fileName);
+    readDatabase(_databaseFile);
+    _databaseFile->fclose();
+    _databaseFile = 0;
+    return true;
 }
 
-static inline int n_of(const igTDataList<ConfigNode *> *list) { return list->_count; }
-
-igTDataList<ConfigNode *> *igDriverDatabase_ParseDatabase(igDriverDatabase *s) {
-    int cnt;
-    ConfigNode *r;
-    igTDataList<ConfigNode *> *l;
-    int v;
-
-    l = ((igTDataList<ConfigNode *> *)Gap::Core::igDataList::_instantiateFromPool(((Gap::Core::igObject *)s)->getMemoryPool()));
-    s->_currentLine = 1;
-    v = ((igStringObj *)s->_rawDatabase)->_buffer;
-    if (v == 0) {
-        v = (*(int *)&g_stringObjEmptyText);
+bool igDriverDatabase::loadFromMemory(const char *database, const char *description)
+{
+    if (database == 0) {
+        return false;
     }
-    s->_dbIndex = v;
+    _databaseFileName->set(description);
+    readDatabase(database);
+    return true;
+}
+
+void igDriverDatabase::unload()
+{
+    _rawDatabase->removeAll();
+}
+
+igDriverDatabase::TokenList *igDriverDatabase::getTokenStream()
+{
+    Token *token;
+    TokenList *tokenStream = (TokenList *)TokenList::_instantiateFromPool(getMemoryPool());
+    _currentLine = 1;
+    _dbIndex = _rawDatabase->getBuffer();
     do {
-        r = igDriverDatabase_ParseNode(s);
-        if (r != 0) {
-            cnt = l->_count;
-            if (cnt < l->_capacity) {
-                l->_count = n_of(l) + 1;
-            } else {
-                ((Gap::Core::igDataList *)l)->resizeAndSetCount(cnt + 1, 4);
-            }
-            l->_data[cnt] = r;
+        token = parseToken();
+        if (token != 0) {
+            tokenStream->append(token);
         }
-    } while (r != 0);
-    return l;
+    } while (token != 0);
+    return tokenStream;
 }
 
-static inline void clearSlot(igTDataList<ConfigNode *> *l, int i) {
-    if (l->_count != 0 && i >= 0 && i < l->_count) {
-        l->_data[i] = 0;
-    }
-}
-
-void igDriverDatabase_DeleteConfigNodeList(void *self, igTDataList<ConfigNode *> *list) {
-    int i = 0;
-    goto first;
-next:
-    if (list->_data[i] != 0) {
-        list->_data[i]->Delete(1);
-    }
-    clearSlot(list, i);
-    i++;
-test:
-    if (i < list->_count) {
-        goto next;
-    }
-done:
-    list->release();
-    return;
-first:
-    if (0 < list->_count) {
-        goto test;
-    }
-    goto done;
-}
-
-void *igDriverDatabase_ConfigNode_Destruct(void *node, long long deleteFlag) {
-    if (node != 0) {
-        ((ConfigNodeData *)node)->vtable = (int)(&g_ConfigNode_vtable[0]);
-        if (((long long) (deleteFlag << 0x30) >> 0x30) > 0) {
-            Memory_FreeBufferAliasB((void *)node);
-        }
-    }
-    return node;
-}
-
-int igDriverDatabase_ApplyToRegistry(igDriverDatabase *self, int registry, int section, unsigned char mergeMode) {
-    int r;
-    igTDataList<ConfigNode *> *a;
-    int i;
-    igSmartPointer<igRegistry> parsed((igRegistry *)Gap::Core::igRegistry::_instantiateFromPool(((Gap::Core::igObject *)self)->getMemoryPool()));
-    a = igDriverDatabase_ParseDatabase(self);
-    for (i = 0; i < a->_count; i++) {
-        igDriverDatabase_ProcessConfigNode(self, a->_data[i], parsed.p, section);
-    }
-    ((Gap::Core::igRegistry *)registry)->merge((Gap::Core::igRegistry *)parsed.p, mergeMode);
-    r = *(char *)self->_dbIndex == 0;
-    igDriverDatabase_DeleteConfigNodeList((void *)self, a);
-    igDriverDatabase_ClearRawDatabase((int *)self);
-    return r;
-}
-
-int igDriverDatabase_ApplyInternalSettings(igDriverDatabase *self, int registry, int section, int mergeMode)
+void igDriverDatabase::deleteTokenStream(TokenList *tokenStream)
 {
-    return 1;
+    for (int i = 0; i < tokenStream->getCount(); i++) {
+        delete tokenStream->get(i);
+        tokenStream->set(i, 0);
+    }
+    tokenStream->release();
 }
 
-/* Read the database file into the raw text, a line at a time; a ';' ends the line. */
-void igDriverDatabase_LoadDatabaseFile(igDriverDatabase *self, Gap::Core::igFile *file) {
+/* Whether the whole database could be read. */
+bool igDriverDatabase::applySettings(igRegistry *destination, int defaultSectionHandle, bool replaceDuplicates)
+{
+    igSmartPointer<igRegistry> settings = igRegistry::_instantiateRefFromPool(getMemoryPool());
+    TokenList *tokenStream = getTokenStream();
+    for (int i = 0; i < tokenStream->getCount(); i++) {
+        applyToken(tokenStream->get(i), settings, defaultSectionHandle);
+    }
+    destination->merge(settings, replaceDuplicates);
+    bool complete = *_dbIndex == 0;
+    deleteTokenStream(tokenStream);
+    unload();
+    return complete;
+}
+
+bool igDriverDatabase::applyInternalSettings(igRegistry *destination, int defaultSectionHandle, bool replaceDuplicates)
+{
+    return true;
+}
+
+/* A ';' starts a comment that runs to the end of the line. */
+void igDriverDatabase::readDatabase(igFile *file)
+{
     char line[4096];
-    char *p;
-    int c;
-    igStringObj *raw;
-    unsigned int at;
-    igDriverDatabase_ClearRawDatabase((int *)self);
-    while (igDriverDatabase_ReadLineFromFile(self, file, line, 4096)) {
-        p = line;
-        while ((c = *p) != 0) {
-            if (c == ';') {
-                *p = '\n';
-                p[1] = 0;
+    unload();
+    while (readLine(file, line, sizeof(line))) {
+        for (char *c = line; *c != 0; c++) {
+            if (*c == ';') {
+                *c = '\n';
+                c[1] = 0;
                 break;
             }
-            p++;
         }
-        raw = (igStringObj *)self->_rawDatabase;
-        at = raw->_length;
-        igStringObj_Insert(raw, line, at, strlen(line));
+        _rawDatabase->append(line);
     }
 }
 
-void igDriverDatabase_LoadFromString(void *self, int text) {
-    char buf[4096];
-    char *raw;
-    int length;
-    char *p;
-    int c;
-    igDriverDatabase_ClearRawDatabase((int *)self);
-    while (igDriverDatabase_ReadLineFromString((igDriverDatabase *)self, (char **)&text, (char *)buf, 0x1000)) {
-        p = buf;
-        while ((c = *p) != 0) {
-            if (c == 0x3B) {
-                *p = 0xA;
-                p[1] = 0;
+void igDriverDatabase::readDatabase(const char *dbBuffer)
+{
+    char line[4096];
+    unload();
+    while (readLine(&dbBuffer, line, sizeof(line))) {
+        for (char *c = line; *c != 0; c++) {
+            if (*c == ';') {
+                *c = '\n';
+                c[1] = 0;
                 break;
             }
-            p++;
         }
-        raw = (char *)((igDriverDatabase *)self)->_rawDatabase;
-        length = ((igStringObj *)raw)->_length;
-        igStringObj_Insert((igStringObj *)raw, (char *)buf, length, strlen(buf));
+        _rawDatabase->append(line);
     }
 }
 
-int igDriverDatabase_GetOSName(void *text) {
-    igStringObj_Set((igStringObj *)text, "psx2");
-    return 1;
+bool igDriverDatabase::detectOperatingSystem(igStringObj *os)
+{
+    os->set("psx2");
+    return true;
 }
 
-int igDriverDatabase_GetCpuVendor(void *text) {
-    igStringObj_Set((igStringObj *)text, "mips");
-    return 1;
+bool igDriverDatabase::detectCpuVendor(igStringObj *vendor)
+{
+    vendor->set("mips");
+    return true;
 }
 
-int igDriverDatabase_GetCpuType(void *text) {
-    igStringObj_Set((igStringObj *)text, "psx2");
-    return 1;
+bool igDriverDatabase::detectCpuType(igStringObj *cpuType)
+{
+    cpuType->set("psx2");
+    return true;
 }
 
-bool igDriverDatabase_ReadLineFromFile(void *a0, Gap::Core::igFile *s, char *buf, int n) {
-    int c = s->fgetc();
-    int i = 0;
-    while (c != -1 && c != 10 && c != 13 && c != 0) {
-        if (i < n - 2) buf[i] = c;
-        c = s->fgetc();
-        i++;
+/* Reads a line, cut to the buffer's length; false at the end of the file. */
+bool igDriverDatabase::readLine(igFile *file, char *buffer, int bufferLength)
+{
+    int c = file->fgetc();
+    int length = 0;
+    while (c != -1 && c != '\n' && c != '\r' && c != 0) {
+        if (length < bufferLength - 2) {
+            buffer[length] = c;
+        }
+        c = file->fgetc();
+        length++;
     }
-    if (n - 2 < i) i = n - 2;
-    buf[i] = 10;
-    buf[i+1] = 0;
-    return i > 0 || ~c != 0;
+    if (length > bufferLength - 2) {
+        length = bufferLength - 2;
+    }
+    buffer[length] = '\n';
+    buffer[length + 1] = 0;
+    return length > 0 || c != -1;
 }
 
-/* igDriverDatabase_ReadLineFromFile over text in memory: copy one line from `*cursor`, advancing it. */
-bool igDriverDatabase_ReadLineFromString(igDriverDatabase *self, char **cursor, char *out, int size) {
-    int i = 0;
-    int limit;
-    int c = *(*cursor)++;
+/* The same from text in memory, moving `*dbBuffer` past the line. */
+bool igDriverDatabase::readLine(const char **dbBuffer, char *buffer, int bufferLength)
+{
+    int length = 0;
+    int c = *(*dbBuffer)++;
     while (c != '\n' && c != '\r' && c != 0) {
-        if (i < size - 2) {
-            out[i] = c;
+        if (length < bufferLength - 2) {
+            buffer[length] = c;
         }
-        i++;
-        c = *(*cursor)++;
+        length++;
+        c = *(*dbBuffer)++;
     }
-    limit = size - 2;
-    if (i > limit) {
-        i = limit;
+    if (length > bufferLength - 2) {
+        length = bufferLength - 2;
     }
-    out[i] = '\n';
-    out[i + 1] = 0;
-    return i > 0 || c != 0;
+    buffer[length] = '\n';
+    buffer[length + 1] = 0;
+    return length > 0 || c != 0;
 }
 
-const char *const g_driverDatabaseKeywords[13] = {
+const char *const igDriverDatabase::_propertyTypeNames[13] = {
     "OS",
     "PLATFORM",
     "PLATFORM_VERSION",
@@ -377,215 +304,175 @@ const char *const g_driverDatabaseKeywords[13] = {
     "USER_BOOL"
 };
 
-/* Parses the next node of the database text: a SETTINGS block or a section headed by one of the
- * keywords. Returns 0 at the end of the text or on a parse error. */
-ConfigNode *igDriverDatabase_ParseNode(igDriverDatabase *self) {
-    igStringObj *word = 0;
-    ConfigNode *result = 0;
+/* The next settings block or property test, null at the end of the text or where it cannot be read. */
+igDriverDatabase::Token *igDriverDatabase::parseToken()
+{
+    igStringObj *identifier = 0;
+    Token *token = 0;
     int i;
-    int keyword;
-    bool found;
-    igDriverDatabase_SkipWhitespace((int *)self);
-    if (*(char *)self->_dbIndex == 0) {
+    skipSpace();
+    if (*_dbIndex == 0) {
         return 0;
     }
-    if (igDriverDatabase_ParseIdentifier(self, (int *)&word)) {
-        if (strcmp(igStringObj_Text(word),"SETTINGS") == 0) {
-            void *memory = Memory_AllocateBufferDirect(16, (igMemoryPoolView *)((Gap::Core::igObject *)self)->getMemoryPool());
-            ConfigSettingsNode *settings = (ConfigSettingsNode *)memory;
-            if (memory != 0) {
-                settings = (ConfigSettingsNode *)igDriverDatabase_SettingsNode_Construct(memory);
-            }
-            if (igDriverDatabase_ParseSettingsBlock(self, settings)) {
-                result = (ConfigNode *)settings;
-            } else if (settings != 0) {
-                ((ConfigNode *)settings)->Delete(1);
+    if (readIdentifier(identifier)) {
+        if (strcmp(identifier->getBuffer(), "SETTINGS") == 0) {
+            SettingsToken *settings = new (getMemoryPool()) SettingsToken;
+            if (readSettingsBlock(settings)) {
+                token = settings;
+            } else {
+                delete settings;
             }
         } else {
-            keyword = -1;
-            found = false;
-            for (i = 0; i < 13; i++) {
-                const char *name = g_driverDatabaseKeywords[i];
-                if (strcmp(igStringObj_Text(word), name) == 0) {
-                    keyword = i;
+            int propertyType = -1;
+            bool found = false;
+            for (i = 0; i < NUM_PROPERTY_TYPES; i++) {
+                const char *name = _propertyTypeNames[i];
+                if (strcmp(identifier->getBuffer(), name) == 0) {
+                    propertyType = i;
                     found = true;
                     break;
                 }
             }
             if (found) {
-                void *memory = Memory_AllocateBufferDirect(28, (igMemoryPoolView *)((Gap::Core::igObject *)self)->getMemoryPool());
-                ConfigSectionNode *section = (ConfigSectionNode *)memory;
-                if (memory != 0) {
-                    section = (ConfigSectionNode *)igDriverDatabase_PropertyNode_Construct(memory, keyword);
-                }
-                if (igDriverDatabase_ParsePropertyBlock(self, section)) {
-                    result = (ConfigNode *)section;
-                } else if (section != 0) {
-                    ((ConfigNode *)section)->Delete(1);
+                PropertyToken *properties = new (getMemoryPool()) PropertyToken((DRIVER_PROPERTY_TYPE)propertyType);
+                if (readPropertyBlock(properties)) {
+                    token = properties;
+                } else {
+                    delete properties;
                 }
             }
         }
-        {
-            igStringObj *held = word;
-            held->release();
-        }
+        identifier->release();
     }
-    return result;
+    return token;
 }
 
-/* Apply one parsed node to the registry: a settings node writes its pairs into the section it names;
- * a section node applies its children when the property it tests holds. */
-void igDriverDatabase_ProcessConfigNode(igDriverDatabase *self, ConfigNode *node, igRegistry *registry, int section) {
+/* A settings token writes its assignments into the section it names; a property token applies its children when its
+ * test holds. */
+void igDriverDatabase::applyToken(Token *token, igRegistry *destination, int defaultSectionHandle)
+{
     int i;
-    ConfigSectionNode *test;
-    igStringObj *selector;
-    unsigned char matches;
-    char *actual;
-    if (node->kind == 1) {
-        int target;
-        ConfigSettingsNode *settings = (ConfigSettingsNode *)node;
-        target = igDriverDatabase_ResolveSettingsSection(self, ((ConfigSettingsNode *)node)->name, registry, section);
-        if (target != -1) {
-            igDriverDatabase_ApplySettings(self, settings->entries, registry, target);
+    if (token->_tokenType == Token::SETTINGS) {
+        SettingsToken *settings = (SettingsToken *)token;
+        int section = getSectionMapping(settings->_sectionName, destination, defaultSectionHandle);
+        if (section != -1) {
+            applyAssignments(settings->_assignments, destination, section);
         }
     } else {
-        selector = ((ConfigSectionNode *)node)->selector;
-        test = (ConfigSectionNode *)node;
-        if (selector != 0 && selector->_length != 0) {
-            actual = (char *)igDriverDatabase_GetSubProperty(self, test->id, (int)igStringObj_Text(selector));
+        PropertyToken *property = (PropertyToken *)token;
+        const char *value;
+        if (property->_subType != 0 && !property->_subType->isEmpty()) {
+            value = getSubProperty(property->_propertyType, property->_subType->getBuffer());
         } else {
-            actual = (char *)igDriverDatabase_GetProperty(self, test->id);
+            value = getProperty(property->_propertyType);
         }
-        if (actual == 0 || strlen(actual) == 0) {
-            matches = 0;
+        bool holds;
+        if (value == 0 || strlen(value) == 0) {
+            holds = false;
         } else {
-            matches = igDriverDatabase_CompareTyped(self, igDriverDatabase_GetPropertyValueType((int)self, test->id), actual, test->compareMode, igStringObj_Text(test->name));
+            holds = testExpression(getPropertyDataType(property->_propertyType), value, property->_operator,
+                                   property->_property->getBuffer());
         }
-        if (matches) {
-            for (i = 0; i < test->children->_count; i++) {
-                igDriverDatabase_ProcessConfigNode(self, test->children->_data[i], registry, section);
+        if (holds) {
+            for (i = 0; i < property->_children->getCount(); i++) {
+                applyToken(property->_children->get(i), destination, defaultSectionHandle);
             }
         }
     }
 }
 
 /* Write each key/value pair into the registry section, creating the key first. */
-void igDriverDatabase_ApplySettings(igDriverDatabase *self, igTDataList<ConfigPair *> *entries, igRegistry *registry, int section) {
-    char *key;
-    int i;
-    ConfigPair *pair;
-    char *value;
-    igStringObj *scratch = (igStringObj *)igStringObj_Create((int)((Gap::Core::igObject *)self)->getMemoryPool());
-    for (i = 0; i < entries->_count; i++) {
-        pair = entries->_data[i];
-        key = igStringObj_Text(pair->key);
-        ((Gap::Core::igRegistry *)registry)->getValue(section, key, *(igStringObjRef *)&scratch, (const char *)"", 0);
-        key = igStringObj_Text(pair->key);
-        value = igStringObj_Text(pair->value);
-        ((Gap::Core::igRegistry *)registry)->setValue(section, key, value);
+void igDriverDatabase::applyAssignments(AssignmentList *assignments, igRegistry *destination, int defaultSectionHandle)
+{
+    igSmartPointer<igStringObj> present = igStringObj::_instantiateRefFromPool(getMemoryPool());
+    for (int i = 0; i < assignments->getCount(); i++) {
+        Assignment *assignment = assignments->get(i);
+        destination->getValue(defaultSectionHandle, assignment->_id->getBuffer(), present, "", false);
+        destination->setValue(defaultSectionHandle, assignment->_id->getBuffer(), assignment->_value->getBuffer());
     }
-    igObject::release(scratch);
 }
 
-/* The registry section a settings node names, resolved through the override source when there is
- * one; -1 when it cannot be resolved under the override mode, else `fallback` for an unnamed node. */
-int igDriverDatabase_ResolveSettingsSection(igDriverDatabase *self, igStringObj *sectionName, igRegistry *registry, int fallback) {
-    igStringObj *name;
-    int result;
-    if (sectionName->_length == 0) {
-        if (self->_overrideMode == 1) {
+/* The section `sectionName` stands for, by way of the override source when there is one; -1 when the setting is to be
+ * ignored. */
+int igDriverDatabase::getSectionMapping(igStringObj *sectionName, igRegistry *destination, int defaultSectionHandle)
+{
+    if (sectionName->isEmpty()) {
+        if (_overrideMode == IGNORE_SETTING) {
             return -1;
         }
-        return fallback;
+        return defaultSectionHandle;
     }
-    name = (igStringObj *)igStringObj_Create((int)((Gap::Core::igObject *)self)->getMemoryPool());
-    if (self->_overrideSource == 0) {
-        igStringObj *held = name;
-        char *s = (char *)sectionName->_buffer;
-        int length = sectionName->_length;
-        s = (s == 0) ? g_stringObjEmptyText : s;
-        igStringObj_SetN(held, (int)s, length);
-    } else {
-        char *s = (char *)sectionName->_buffer;
-        char *key = (s == 0) ? g_stringObjEmptyText : s;
-        s = (s == 0) ? g_stringObjEmptyText : s;
-        if ((((Gap::Core::igRegistry *)self->_overrideSource)->getValue(self->_overrideSourceSection, key, *(igStringObjRef *)&name, s, 0) & 0xff) == 0 && self->_overrideMode == 1) {
-            igObject::release(name);
-            return -1;
-        }
+    igSmartPointer<igStringObj> mapping = igStringObj::_instantiateRefFromPool(getMemoryPool());
+    if (_overrideSource == 0) {
+        mapping->set(*sectionName);
+    } else if (_overrideSource->getValue(_overrideSourceSection, sectionName->getBuffer(), mapping, sectionName->getBuffer(), false) == false
+               && _overrideMode == IGNORE_SETTING) {
+        return -1;
     }
-    result = ((Gap::Core::igRegistry *)registry)->findSection(igStringObj_Text(name), 1);
-    igObject::release(name);
-    return result;
+    return destination->findSection(mapping->getBuffer(), true);
 }
 
-void igDriverDatabase_SkipWhitespace(int *parser) {
-    igDriverDatabase *database = (igDriverDatabase *)parser;
+void igDriverDatabase::skipSpace()
+{
     char c;
-    while (_ctype_[(c = *(char *)database->_dbIndex) + 1] & 8) {
-        if (c == 10) {
-            database->_currentLine = database->_currentLine + 1;
+    while (isspace(c = *_dbIndex)) {
+        if (c == '\n') {
+            _currentLine++;
         }
-        database->_dbIndex = database->_dbIndex + 1;
+        _dbIndex++;
     }
 }
 
-void igDriverDatabase_TrimTrailingWhitespace(int parser, char *text) {
-    int i;
-
-    i = strlen(text) - 1;
-    while (i >= 0 && (_ctype_[text[i] + 1] & 8)) {
-        text[i] = 0;
+void igDriverDatabase::removeTrailingSpaces(char *str)
+{
+    int i = strlen(str) - 1;
+    while (i >= 0 && isspace(str[i])) {
+        str[i] = 0;
         i--;
     }
 }
 
-bool igDriverDatabase_ParseIdentifier(igDriverDatabase *self, int *out) {
-    char word[4096];
-    bool found;
-
-    found = 0;
-    igDriverDatabase_SkipWhitespace((int *)self);
-    if (sscanf((const char *)self->_dbIndex, "%[_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./\\-]", word) == 1) {
-        self->_dbIndex = self->_dbIndex + strlen(word);
-        *out = ((int)igStringObj_Create(((int)((Gap::Core::igObject *)self)->getMemoryPool())));
-        igStringObj_Set((igStringObj *)*out, word);
-        found = 1;
-    }
-    return found;
-}
-
-bool igDriverDatabase_ReadToken(char *parser, int *out) {
-    igDriverDatabase *database = (igDriverDatabase *)parser;
-    char buf[4096];
-    bool found;
-
-    found = false;
-    igDriverDatabase_SkipWhitespace((int *)parser);
-    if (sscanf((const char *)database->_dbIndex, "%[^\r\n{};]", buf) == 1) {
-        database->_dbIndex = database->_dbIndex + strlen(buf);
-        igDriverDatabase_TrimTrailingWhitespace((int)parser, (char *)buf);
-        *out = ((int)igStringObj_Create(((int)((Gap::Core::igObject *)parser)->getMemoryPool())));
-        igStringObj_Set((igStringObj *)*out, buf);
+bool igDriverDatabase::readIdentifier(igStringObj *&identifier)
+{
+    char text[4096];
+    bool found = false;
+    skipSpace();
+    if (sscanf(_dbIndex, "%[_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./\\-]", text) == 1) {
+        _dbIndex += strlen(text);
+        identifier = igStringObj::_instantiateFromPool(getMemoryPool());
+        identifier->set(text);
         found = true;
     }
     return found;
 }
 
-const char *const g_driverDatabaseOperators[3] = { "=", ">=", "!=" };
+bool igDriverDatabase::readValue(igStringObj *&value)
+{
+    char text[4096];
+    bool found = false;
+    skipSpace();
+    if (sscanf(_dbIndex, "%[^\r\n{};]", text) == 1) {
+        _dbIndex += strlen(text);
+        removeTrailingSpaces(text);
+        value = igStringObj::_instantiateFromPool(getMemoryPool());
+        value->set(text);
+        found = true;
+    }
+    return found;
+}
 
-bool igDriverDatabase_ParseOperator(igDriverDatabase *self, int *out) {
-    char buf[4096];
-    bool found;
-    int i;
+const char *const igDriverDatabase::_operatorStrings[3] = { "=", ">=", "!=" };
 
-    found = false;
-    igDriverDatabase_SkipWhitespace((int *)self);
-    if (sscanf((const char *)self->_dbIndex, "%[=<>!]", buf) == 1) {
-        self->_dbIndex = self->_dbIndex + strlen(buf);
-        for (i = 0; i < 3; i++) {
-            if (strcmp(buf, g_driverDatabaseOperators[i]) == 0) {
-                *out = i;
+bool igDriverDatabase::readOperator(OPERATOR *op)
+{
+    char text[4096];
+    bool found = false;
+    skipSpace();
+    if (sscanf(_dbIndex, "%[=<>!]", text) == 1) {
+        _dbIndex += strlen(text);
+        for (int i = 0; i < OP_NUM_OPERATORS; i++) {
+            if (strcmp(text, _operatorStrings[i]) == 0) {
+                *op = (OPERATOR)i;
                 found = true;
                 break;
             }
@@ -594,376 +481,284 @@ bool igDriverDatabase_ParseOperator(igDriverDatabase *self, int *out) {
     return found;
 }
 
-static inline void append(igTDataList<int> *l, int v) {
-    int i = l->_count;
-    if (i < l->_capacity) {
-        l->_count = l->count() + 1;
-    } else {
-        ((Gap::Core::igDataList *)l)->resizeAndSetCount(i + 1, 4);
-    }
-    l->_data[i] = v;
-}
-
-/* Copy a parsed token's text into a node's string. */
-static inline void storeText(igStringObj *target, igStringObj *token) {
-    char *text = (char *)token->_buffer;
-    int length = token->_length;
-    igStringObj *t = target;
-    text = (text == 0) ? g_stringObjEmptyText : text;
-    igStringObj_SetN(t, (int)text, length);
-}
-
-/* Drop the parser's reference to a token it has used. */
-static inline void dropText(igStringObj *token) {
-    token->release();
-}
-
-/* Parse a settings block: an optional parenthesised section name, then `{ key mode value ... }`. */
-int igDriverDatabase_ParseSettingsBlock(igDriverDatabase *self, ConfigSettingsNode *out) {
-    igTDataList<ConfigPair *> *list;
-    int index;
-    ConfigPair *created;
-    ConfigPair *pair;
-    igStringObj *key = 0;
+/* An optional section name in parentheses, then the assignments between braces. */
+bool igDriverDatabase::readSettingsBlock(SettingsToken *settings)
+{
+    igStringObj *id = 0;
     igStringObj *value = 0;
-    igStringObj *section = 0;
-    int mode = 0;
-    igDriverDatabase_SkipWhitespace((int *)self);
-    if (igDriverDatabase_ParseParenthesizedIdentifier(self, (int *)&section) != 0) {
-        storeText(out->name, section);
-        dropText(section);
-        section = 0;
+    igStringObj *sectionName = 0;
+    OPERATOR op = OP_EQUAL;
+    skipSpace();
+    if (readSubType(sectionName)) {
+        settings->_sectionName->set(*sectionName);
+        sectionName->release();
+        sectionName = 0;
     }
-    igDriverDatabase_SkipWhitespace((int *)self);
-    if (*(char *)self->_dbIndex != '{') {
-        return 0;
+    skipSpace();
+    if (*_dbIndex != '{') {
+        return false;
     }
-    self->_dbIndex++;
-    igDriverDatabase_SkipWhitespace((int *)self);
-    while (*(char *)self->_dbIndex != '}' && *(char *)self->_dbIndex != 0) {
-        if (!igDriverDatabase_ParseIdentifier(self, (int *)&key)) {
-            return 0;
+    _dbIndex++;
+    skipSpace();
+    while (*_dbIndex != '}' && *_dbIndex != 0) {
+        if (!readIdentifier(id)) {
+            return false;
         }
-        if (!igDriverDatabase_ParseOperator(self, &mode)) {
-            dropText(key);
-            key = 0;
-            return 0;
+        if (!readOperator(&op)) {
+            id->release();
+            id = 0;
+            return false;
         }
-        if (!igDriverDatabase_ReadToken((char *)self, (int *)&value)) {
-            dropText(key);
-            key = 0;
-            return 0;
+        if (!readValue(value)) {
+            id->release();
+            id = 0;
+            return false;
         }
-        igDriverDatabase_SkipWhitespace((int *)self);
-        created = (ConfigPair *)Memory_AllocateBufferDirect(sizeof(ConfigPair), ((Gap::Core::igObject *)self)->getMemoryPool());
-        pair = created;
-        if (created != 0) {
-            pair = (ConfigPair *)igDriverDatabase_Setting_Construct(created);
-        }
-        storeText(pair->key, key);
-        storeText(pair->value, value);
-        list = out->entries;
-        index = list->_count;
-        if (index < list->_capacity) {
-            list->_count = list->count() + 1;
-        } else {
-            ((Gap::Core::igDataList *)list)->resizeAndSetCount(index + 1, 4);
-        }
-        list->_data[index] = pair;
-        dropText(key);
-        key = 0;
-        dropText(value);
+        skipSpace();
+        Assignment *assignment = new (getMemoryPool()) Assignment;
+        assignment->_id->set(*id);
+        assignment->_value->set(*value);
+        settings->_assignments->append(assignment);
+        id->release();
+        id = 0;
+        value->release();
         value = 0;
     }
-    if (*(char *)self->_dbIndex != '}') {
-        return 0;
+    if (*_dbIndex != '}') {
+        return false;
     }
-    self->_dbIndex++;
-    return 1;
+    _dbIndex++;
+    return true;
 }
 
-/* Parse a section block: an optional parenthesised selector, the compare mode and the expected value,
- * then `{ child ... }`. */
-int igDriverDatabase_ParsePropertyBlock(igDriverDatabase *self, ConfigSectionNode *out) {
-    int mode = 0;
-    igStringObj *expected = 0;
-    ConfigNode *child;
-    igDriverDatabase_ParseParenthesizedIdentifier(self, (int *)&out->selector);
-    if (!igDriverDatabase_ParseOperator(self, &mode)) {
-        return 0;
+/* An optional sub-type in parentheses, the test's operator and value, then the tokens between braces. */
+bool igDriverDatabase::readPropertyBlock(PropertyToken *properties)
+{
+    OPERATOR op = OP_EQUAL;
+    igStringObj *value = 0;
+    readSubType(properties->_subType);
+    if (!readOperator(&op)) {
+        return false;
     }
-    out->compareMode = mode;
-    if (!igDriverDatabase_ReadToken((char *)self, (int *)&expected)) {
-        return 0;
+    properties->_operator = op;
+    if (!readValue(value)) {
+        return false;
     }
-    storeText(out->name, expected);
-    dropText(expected);
-    expected = 0;
-    igDriverDatabase_SkipWhitespace((int *)self);
-    if (*(char *)self->_dbIndex != '{') {
-        return 0;
+    properties->_property->set(*value);
+    value->release();
+    value = 0;
+    skipSpace();
+    if (*_dbIndex != '{') {
+        return false;
     }
-    self->_dbIndex++;
-    igDriverDatabase_SkipWhitespace((int *)self);
-    while (*(char *)self->_dbIndex != '}' && *(char *)self->_dbIndex != 0) {
-        child = (ConfigNode *)igDriverDatabase_ParseNode(self);
+    _dbIndex++;
+    skipSpace();
+    while (*_dbIndex != '}' && *_dbIndex != 0) {
+        Token *child = parseToken();
         if (child == 0) {
             break;
         }
-        append((igTDataList<int> *)out->children, (int)child);
-        igDriverDatabase_SkipWhitespace((int *)self);
+        properties->_children->append(child);
+        skipSpace();
     }
-    if (*(char *)self->_dbIndex != '}') {
-        return 0;
+    if (*_dbIndex != '}') {
+        return false;
     }
-    self->_dbIndex++;
-    return 1;
+    _dbIndex++;
+    return true;
 }
 
 /* Parse a parenthesised word: `(` then the word, skipping the closing character. */
-int igDriverDatabase_ParseParenthesizedIdentifier(igDriverDatabase *parser, int *out) {
-    char *cursor;
-    igDriverDatabase_SkipWhitespace((int *)parser);
-    cursor = (char *)parser->_dbIndex;
-    if (*cursor != '(') {
-        return 0;
+bool igDriverDatabase::readSubType(igStringObj *&subType)
+{
+    skipSpace();
+    if (*_dbIndex != '(') {
+        return false;
     }
-    parser->_dbIndex = (int)(cursor + 1);
-    if (!igDriverDatabase_ParseIdentifier(parser, out)) {
-        return 0;
+    _dbIndex++;
+    if (!readIdentifier(subType)) {
+        return false;
     }
-    igDriverDatabase_SkipWhitespace((int *)parser);
-    parser->_dbIndex = parser->_dbIndex + 1;
-    return 1;
+    skipSpace();
+    _dbIndex++;
+    return true;
 }
 
-int igDriverDatabase_GetPropertyValueType(int self, int property) {
-    switch (property) {
-    case 8:
-    case 10:
-        return 1;
-    case 11:
-        return 2;
-    case 12:
-        return 3;
-    case 9:
+igDriverDatabase::DATA_TYPE igDriverDatabase::getPropertyDataType(DRIVER_PROPERTY_TYPE propertyType)
+{
+    switch (propertyType) {
+    case GFX_CAPABILITY:
+    case USER_INT:
+        return DT_INT;
+    case USER_FLOAT:
+        return DT_FLOAT;
+    case USER_BOOL:
+        return DT_BOOL;
+    case USER_STRING:
     default:
-        return 0;
+        return DT_STRING;
     }
 }
 
-/* Compare a property's text with the expected text as its value type (string, int, float or bool). */
-unsigned char igDriverDatabase_CompareTyped(igDriverDatabase *self, int valueType, char *actual, int compareMode, char *expected) {
-    unsigned char result;
-    switch (valueType) {
-    case 1: {
-        int first = 0;
-        int second = 0;
-        if (sscanf(actual," %i ", &first) != 1) return 0;
-        if (sscanf(expected," %i ", &second) != 1) return 0;
-        result = igDriverDatabase_CompareValues((int)self, first, compareMode, second);
+/* Both operands are read as the data type first; one that cannot be read makes the test fail. */
+bool igDriverDatabase::testExpression(DATA_TYPE dataType, const char *leftOperandStr, OPERATOR op, const char *rightOperandStr)
+{
+    bool result;
+    switch (dataType) {
+    case DT_INT: {
+        int left = 0;
+        int right = 0;
+        if (sscanf(leftOperandStr, " %i ", &left) != 1) return false;
+        if (sscanf(rightOperandStr, " %i ", &right) != 1) return false;
+        result = testExpression(left, op, right);
         break;
     }
-    case 2: {
-        float first = 0;
-        float second = 0;
-        if (sscanf(actual," %f ", &first) != 1) return 0;
-        if (sscanf(expected," %f ", &second) != 1) return 0;
-        result = igDriverDatabase_CompareFloat((int)self, compareMode, first, second);
+    case DT_FLOAT: {
+        float left = 0;
+        float right = 0;
+        if (sscanf(leftOperandStr, " %f ", &left) != 1) return false;
+        if (sscanf(rightOperandStr, " %f ", &right) != 1) return false;
+        result = testExpression(left, op, right);
         break;
     }
-    case 3: {
-        unsigned char first = 0;
-        unsigned char second = 0;
-        igSmartPointer<igStringObj> text((igStringObj *)igStringObj_Create((int)((Gap::Core::igObject *)self)->getMemoryPool()));
-        igStringObj_Set(text.get(), actual);
-        if (!igStringObj_ParseBool(text.get(), (char *)&first)) return 0;
-        igStringObj_Set(text.get(), expected);
-        if (!igStringObj_ParseBool(text.get(), (char *)&second)) return 0;
-        result = igDriverDatabase_CompareBool((int)self, first, compareMode, second);
+    case DT_BOOL: {
+        bool left = false;
+        bool right = false;
+        igSmartPointer<igStringObj> text = igStringObj::_instantiateRefFromPool(getMemoryPool());
+        text->set(leftOperandStr);
+        if (!text->asBool(left)) return false;
+        text->set(rightOperandStr);
+        if (!text->asBool(right)) return false;
+        result = testExpression(left, op, right);
         break;
     }
+    case DT_STRING:
     default:
-    case 0:
-        result = igDriverDatabase_CompareString((int)self, (int)actual, compareMode, (int)expected);
+        result = testExpression(leftOperandStr, op, rightOperandStr);
+        break;
     }
     return result;
 }
 
-int igDriverDatabase_CompareString(int dummy0, int actual, int mode, int expected) {
-    switch (mode) {
-    case 0:
-        return strcasecmp((const char *)actual, (const char *)expected) == 0;
-    case 1:
-        return strncasecmp((const char *)actual, (const char *)expected, strlen((const char *)expected)) == 0;
-    case 2:
-        return strcasecmp((const char *)actual, (const char *)expected) != 0;
+/* For strings, OP_GREATER_EQUAL holds when the left one begins with the right one. */
+bool igDriverDatabase::testExpression(const char *leftOperand, OPERATOR op, const char *rightOperand)
+{
+    switch (op) {
+    case OP_EQUAL:
+        return strcasecmp(leftOperand, rightOperand) == 0;
+    case OP_GREATER_EQUAL:
+        return strncasecmp(leftOperand, rightOperand, strlen(rightOperand)) == 0;
+    case OP_NOT_EQUAL:
+        return strcasecmp(leftOperand, rightOperand) != 0;
     default:
-        return 0;
+        return false;
     }
 }
 
-int igDriverDatabase_CompareValues(int dummy0, int actual, int mode, int expected) {
-    switch (mode) {
-    case 0:
-        return actual == expected;
-    case 1:
-        return actual >= expected;
-    case 2:
-        return actual != expected;
+bool igDriverDatabase::testExpression(int leftOperand, OPERATOR op, int rightOperand)
+{
+    switch (op) {
+    case OP_EQUAL:
+        return leftOperand == rightOperand;
+    case OP_GREATER_EQUAL:
+        return leftOperand >= rightOperand;
+    case OP_NOT_EQUAL:
+        return leftOperand != rightOperand;
     default:
-        return 0;
+        return false;
     }
 }
 
-bool igDriverDatabase_CompareFloat(int unused, int mode, float a, float b) {
-    switch (mode) {
-    case 0:
-        return a == b;
-    case 1:
-        return a >= b;
-    case 2:
-        return a != b;
+bool igDriverDatabase::testExpression(float leftOperand, OPERATOR op, float rightOperand)
+{
+    switch (op) {
+    case OP_EQUAL:
+        return leftOperand == rightOperand;
+    case OP_GREATER_EQUAL:
+        return leftOperand >= rightOperand;
+    case OP_NOT_EQUAL:
+        return leftOperand != rightOperand;
     }
     return false;
 }
 
-int igDriverDatabase_CompareBool(int p, unsigned char a, int m, unsigned char b) { switch (m) { case 0: return a == b; case 1: goto z; case 2: return a != b; } z: return 0; }
-
-void *igDriverDatabase_Setting_Construct(void *self) {
-    ((ConfigPairData *)self)->vtable = (int)(&g_ConfigPair_vtable[0]);
-    ((ConfigPair *)self)->key = (igStringObj *)igStringObj_Create(((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString)));
-    ((ConfigPair *)self)->value = (igStringObj *)igStringObj_Create(((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString)));
-    return self;
-}
-
-ConfigPair *igDriverDatabase_Setting_Destruct(ConfigPair *self, int delete_storage) {
-    igStringObj *p;
-    igStringObj *q;
-    if (self) {
-        ((ConfigPairData *)self)->vtable = (int)&g_ConfigPair_vtable[0];
-        p = self->key;
-        p->release();
-        self->key = 0;
-        q = self->value;
-        q->release();
-        self->value = 0;
-        if ((short)delete_storage > 0) Memory_FreeBufferAliasB(self);
+bool igDriverDatabase::testExpression(bool leftOperand, OPERATOR op, bool rightOperand)
+{
+    switch (op) {
+    case OP_EQUAL:
+        return leftOperand == rightOperand;
+    case OP_GREATER_EQUAL:
+        break;
+    case OP_NOT_EQUAL:
+        return leftOperand != rightOperand;
     }
-    return self;
+    return false;
 }
 
-void *igDriverDatabase_SettingsNode_Construct(void *self) {
-    igMemoryPoolView *allocator;
-
-    ((ConfigSettingsNode *)self)->vtable = (int)(&g_ConfigNode_vtable[0]);
-    ((ConfigSettingsNode *)self)->kind = 1;
-    ((ConfigSettingsNode *)self)->vtable = (int)(&g_ConfigSettingsNode_vtable[0]);
+/* The pool a token's list comes from. */
+static inline igMemoryPoolView *tokenListPool()
+{
     if (g_useOwnerAllocator != 0) {
-        allocator = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent);
-    } else {
-        allocator = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleList);
+        return Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent);
     }
-    ((ConfigSettingsNode *)self)->entries = (igTDataList<ConfigPair *> *)Gap::Core::igDataList::_instantiateFromPool(allocator);
-    ((ConfigSettingsNode *)self)->name = (igStringObj *)igStringObj_Create(((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString)));
-    return self;
+    return Memory_GetAllocatorBySelector(kIGMemoryPoolHandleList);
 }
 
-void *igDriverDatabase_SettingsNode_Destruct(ConfigSettingsNode *self, long long deleteFlag) {
-    int i;
-    int s3;
-    igObject *a0;
-    igTDataList<ConfigPair *> *v1;
-    int v0;
-    ConfigPair *e;
-    if (self != 0) {
-        self->vtable = (int)&g_ConfigSettingsNode_vtable[0];
-        for (i = 0; i < self->entries->_count; i++) {
-            s3 = i * 4;
-            e = self->entries->_data[i];
-            if (e != 0) {
-                e->Delete(1);
-            }
-            v1 = self->entries;
-            v0 = v1->_count;
-            if (v0 != 0 && i >= 0 && i < v0) {
-                *(int *)((char *)v1->_data + s3) = 0;
-            }
-        }
-        a0 = (igObject *)self->entries;
-        a0->release();
-        self->entries = 0;
-        a0 = self->name;
-        a0->release();
-        self->name = 0;
-        if (self != 0) {
-            self->vtable = (int)&g_ConfigNode_vtable[0];
-        }
-        if ((short)deleteFlag > 0) {
-            Memory_FreeBufferAliasB(self);
-        }
-    }
-    return self;
+igDriverDatabase::Assignment::Assignment()
+{
+    _id = igStringObj::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString));
+    _value = igStringObj::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString));
 }
 
-void *igDriverDatabase_PropertyNode_Construct(void *self, int property) {
-    igMemoryPoolView *allocator;
-
-    ((ConfigSectionNode *)self)->vtable = (int)(&g_ConfigNode_vtable[0]);
-    ((ConfigSectionNode *)self)->kind = 0;
-    ((ConfigSectionNode *)self)->vtable = (int)(&g_ConfigSectionNode_vtable[0]);
-    ((ConfigSectionNode *)self)->id = property;
-    ((ConfigSectionNode *)self)->compareMode = 0;
-    ((ConfigSectionNode *)self)->selector = 0;
-    ((ConfigSectionNode *)self)->name = (igStringObj *)igStringObj_Create(((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString)));
-    if (g_useOwnerAllocator != 0) {
-        allocator = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent);
-    } else {
-        allocator = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleList);
-    }
-    ((ConfigSectionNode *)self)->children = (igTDataList<ConfigNode *> *)Gap::Core::igDataList::_instantiateFromPool(allocator);
-    return self;
+igDriverDatabase::Assignment::~Assignment()
+{
+    _id->release();
+    _id = 0;
+    _value->release();
+    _value = 0;
 }
 
-void *igDriverDatabase_PropertyNode_Destruct(ConfigSectionNode *self, long long deleteFlag) {
-    int i;
-    int s3;
-    igObject *a0;
-    igTDataList<ConfigNode *> *v1;
-    int v0;
-    ConfigNode *e;
-    if (self != 0) {
-        self->vtable = (int)&g_ConfigSectionNode_vtable[0];
-        a0 = self->name;
-        a0->release();
-        self->name = 0;
-        a0 = self->selector;
-        if (a0 != 0) {
-            a0->release();
-            self->selector = 0;
-        }
-        for (i = 0; i < self->children->_count; i++) {
-            s3 = i * 4;
-            e = self->children->_data[i];
-            if (e != 0) {
-                e->Delete(1);
-            }
-            v1 = self->children;
-            v0 = v1->_count;
-            if (v0 != 0 && i >= 0 && i < v0) {
-                *(int *)((char *)v1->_data + s3) = 0;
-            }
-        }
-        a0 = (igObject *)self->children;
-        a0->release();
-        self->children = 0;
-        if (self != 0) {
-            self->vtable = (int)&g_ConfigNode_vtable[0];
-        }
-        if ((short)deleteFlag > 0) {
-            Memory_FreeBufferAliasB(self);
-        }
-    }
-    return self;
+igDriverDatabase::SettingsToken::SettingsToken() : Token(SETTINGS)
+{
+    _assignments = (AssignmentList *)AssignmentList::_instantiateFromPool(tokenListPool());
+    _sectionName = igStringObj::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString));
 }
 
+igDriverDatabase::SettingsToken::~SettingsToken()
+{
+    for (int i = 0; i < _assignments->getCount(); i++) {
+        delete _assignments->get(i);
+        _assignments->set(i, 0);
+    }
+    _assignments->release();
+    _assignments = 0;
+    _sectionName->release();
+    _sectionName = 0;
+}
+
+igDriverDatabase::PropertyToken::PropertyToken(DRIVER_PROPERTY_TYPE propertyType) : Token(PROPERTY)
+{
+    _propertyType = propertyType;
+    _operator = OP_EQUAL;
+    _subType = 0;
+    _property = igStringObj::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString));
+    _children = (TokenList *)TokenList::_instantiateFromPool(tokenListPool());
+}
+
+igDriverDatabase::PropertyToken::~PropertyToken()
+{
+    _property->release();
+    _property = 0;
+    if (_subType != 0) {
+        _subType->release();
+        _subType = 0;
+    }
+    for (int i = 0; i < _children->getCount(); i++) {
+        delete _children->get(i);
+        _children->set(i, 0);
+    }
+    _children->release();
+    _children = 0;
+}
+}
+}

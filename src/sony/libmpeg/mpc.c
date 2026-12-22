@@ -326,7 +326,6 @@ void _getRef0(_sceMpegDecoder *dec, _sceMpegPicture *ref, int refParity, int dst
     luma->pitch = 16 << fieldMode;
     mode = (average << 2) | (hx << 1) | hy;
     /* The chroma fetch reuses the luma coordinates, half-sample flags and (for the row) ly. */
-    /* matching construct: gen.py statement-order search — order of the chroma setup statements */
     cmvy = mvy / 2;
     crows = rows >> 1;
     cmvx = mvx / 2;

@@ -53,7 +53,7 @@ CallbackArray *beNDMWSaveIntfComMdlCtrl::arkRegisterInternal()
 
 void beNDMWSaveIntfComMdlCtrl::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
     static const char *names[] = { "_messenger", "_openDataList", "_closeDataList", "_pos" };
     static igMetaField **enumStorage[] = { &k_messenger, &k_openDataList, &k_closeDataList, &k_pos };
     static int offsets[] = { 16, 20, 24, 28 };

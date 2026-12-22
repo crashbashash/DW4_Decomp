@@ -44,7 +44,7 @@ CallbackArray *igPlane::arkRegisterInternal()
 
 void igPlane::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, igEnumMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_norm", "_offset", "_octant" };
     static igMetaField **enumStorage[] = { &k_norm, &k_offset, &k_octant };
     static int offsets[] = { 8, 20, 24 };

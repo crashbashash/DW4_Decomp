@@ -4,9 +4,5 @@
 struct beNDMWMdlPBullet;
 struct igMetaObject;
 
-extern "C" {
-extern igMetaObject *g_beNDMWMdlPBullet_metaObject;
-beNDMWMdlPBullet *beNDMWMdlPBullet_CreateInstance(int allocator);
-}
 
 #endif

@@ -43,7 +43,7 @@ CallbackArray *beSvPs2McImage128k::arkRegisterInternal()
 
 void beSvPs2McImage128k::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igMemoryRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_dataSize", "_data" };
     static igMetaField **enumStorage[] = { &k_dataSize, &k_data };
     static int offsets[] = { 12, 8 };

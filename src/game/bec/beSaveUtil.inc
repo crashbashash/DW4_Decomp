@@ -63,7 +63,7 @@ CallbackArray *beSaveUtil::arkRegisterInternal()
 
 void beSaveUtil::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_api", "_connectCheck" };
     static igMetaField **enumStorage[] = { &k_api, &k_connectCheck };
     static int offsets[] = { 32, 36 };

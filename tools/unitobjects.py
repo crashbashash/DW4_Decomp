@@ -200,7 +200,8 @@ def load(path=None):
                              % (clash[0], ", ".join(clash[1])))
         names = [symbol for symbol, _ in emitted + duplicates + externals + data] + list(stripped)
         if len(set(names)) != len(names):
-            raise ValueError("compiler symbol is declared twice in one unit")
+            raise ValueError("compiler symbol is declared twice in one unit: row %s, %s"
+                             % (key, ", ".join(sorted({n for n in names if names.count(n) > 1}))))
         owned.update((at, bodies[at][0]) for at in group.addresses)
         groups.append(group)
     return tuple(groups)

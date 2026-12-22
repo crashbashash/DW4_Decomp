@@ -1,6 +1,4 @@
 #include "src/engine/collision/CollisionLibrary.h"
-#pragma push
-#pragma readonly_strings on
 #include "src/engine/collision/odl/CollisionLibrary.inc"
 #include "src/engine/collision/odl/igCreateCollisionDatabase.inc"
 #include "src/engine/collision/odl/igCollisionInfo.inc"
@@ -16,4 +14,3 @@
 #include "src/engine/collision/igCollisionGrid.inc"
 #include "src/engine/collision/igCollisionGroup.inc"
 #include "src/engine/collision/igCreateCollisionDatabase.inc"
-#pragma pop

@@ -11,13 +11,9 @@
 #include "dw4/game/bePadManager.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
-
-#pragma push
-#pragma readonly_strings on
 
 
 namespace Gap {
@@ -205,7 +201,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
         infoRam->_dataList = createdList;
     }
     ctrl = (beNDMWLogoCtrlData *)infoRam->_dataList->search((igStringMetaField *)igNamedObject::k_name, "CTRL");
-    bePadManager_GetPadForPlayer((::bePadManager *)_padManager, 0);
+    _padManager->getPadForPlayer(0);
     switch (ctrl->_st0) {
     case LogoStateCardCheck:
         switch (ctrl->_st1) {
@@ -214,15 +210,15 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
             case 0:
                 switch (ctrl->_st3) {
                 case 0:
-                    beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "GENERATE");
-                    beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "SQ_OPEN");
+                    _messenger->sendNamed("MODELCTRL", "i_messwn", 0, "GENERATE");
+                    _messenger->sendNamed("MODELCTRL", "i_messwn", 0, "SQ_OPEN");
                     ctrl->_st3 = ctrl->_st3 + 1;
                     break;
                 case 1:
-                    beMessenger_SelectReceivers((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0);
-                    beMessenger_AppendString((::beMessenger *)_messenger, "SQ_OPEN");
-                    beMessenger_DispatchSelected((::beMessenger *)_messenger, "ISSEQNAME");
-                    if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == false) {
+                    _messenger->selectReceivers("MODELCTRL", "i_messwn", 0);
+                    _messenger->appendString("SQ_OPEN");
+                    _messenger->dispatchSelected("ISSEQNAME");
+                    if (_messenger->getBool(0) == false) {
                         runMessageScript(91200);
                         NEXT_PHASE(ctrl);
                     }
@@ -392,13 +388,13 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
             case 2:
                 switch (ctrl->_st3) {
                 case 0:
-                    beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "SQ_CLOSE");
+                    _messenger->sendNamed("MODELCTRL", "i_messwn", 0, "SQ_CLOSE");
                     clearMessageText();
                     ctrl->_st3 = ctrl->_st3 + 1;
                     break;
                 case 1:
-                    beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "ISRUN");
-                    if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == false) {
+                    _messenger->sendNamed("MODELCTRL", "i_messwn", 0, "ISRUN");
+                    if (_messenger->getBool(0) == false) {
                         if (_isUseSave == 1) {
                             ENTER_STATE(ctrl, LogoStateRunLogo);
                         } else {
@@ -415,18 +411,18 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
     case LogoStateCardError:
         switch (ctrl->_st1) {
         case CardErrorOpen:
-            beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "GENERATE");
-            beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "SQ_OPEN");
-            beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_memchkwn", 0, "GENERATE");
-            beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_memchkwn", 0, "SQ_OPEN");
+            _messenger->sendNamed("MODELCTRL", "i_messwn", 0, "GENERATE");
+            _messenger->sendNamed("MODELCTRL", "i_messwn", 0, "SQ_OPEN");
+            _messenger->sendNamed("MODELCTRL", "i_memchkwn", 0, "GENERATE");
+            _messenger->sendNamed("MODELCTRL", "i_memchkwn", 0, "SQ_OPEN");
             findCardError(this);
             NEXT_STEP(ctrl);
             break;
         case CardErrorExplain:
-            beMessenger_SelectReceivers((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0);
-            beMessenger_AppendString((::beMessenger *)_messenger, "SQ_OPEN");
-            beMessenger_DispatchSelected((::beMessenger *)_messenger, "ISSEQNAME");
-            if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == false) {
+            _messenger->selectReceivers("MODELCTRL", "i_messwn", 0);
+            _messenger->appendString("SQ_OPEN");
+            _messenger->dispatchSelected("ISSEQNAME");
+            if (_messenger->getBool(0) == false) {
                 switch (_errType) {
                 case CardUnusable:
                     showFlaggedSlots(this, CardUnusable);
@@ -447,24 +443,24 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
         case CardErrorAcknowledge:
             switch (ctrl->_st2) {
             case 0:
-                beMessenger_SendNamed((::beMessenger *)_messenger, "SELECTCTRL", "i_messky", 0, "GENERATE");
+                _messenger->sendNamed("SELECTCTRL", "i_messky", 0, "GENERATE");
                 NEXT_PHASE(ctrl);
                 break;
             case 1:
-                beMessenger_SendNamed((::beMessenger *)_messenger, "SELECTCTRL", "i_messky", 0, "ISEND");
-                if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == true) {
+                _messenger->sendNamed("SELECTCTRL", "i_messky", 0, "ISEND");
+                if (_messenger->getBool(0) == true) {
                     clearMessageText();
                     NEXT_PHASE(ctrl);
                 }
                 break;
             case 2:
-                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_memchkwn", 0, "SQ_CLOSE");
+                _messenger->sendNamed("MODELCTRL", "i_memchkwn", 0, "SQ_CLOSE");
                 clearMessageText();
                 NEXT_PHASE(ctrl);
                 break;
             case 3:
-                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_memchkwn", 0, "ISRUN");
-                if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == false) {
+                _messenger->sendNamed("MODELCTRL", "i_memchkwn", 0, "ISRUN");
+                if (_messenger->getBool(0) == false) {
                     NEXT_STEP(ctrl);
                 }
                 break;
@@ -473,10 +469,10 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
         case CardErrorAsk:
             switch (ctrl->_st2) {
             case 0:
-                beMessenger_SelectReceivers((::beMessenger *)_messenger, "SELECTCTRL", "i_messcr", 0);
-                beMessenger_AppendInt((::beMessenger *)_messenger, 2);
-                beMessenger_AppendString((::beMessenger *)_messenger, "NOCANCEL");
-                beMessenger_DispatchSelected((::beMessenger *)_messenger, "GENERATE");
+                _messenger->selectReceivers("SELECTCTRL", "i_messcr", 0);
+                _messenger->appendInt(2);
+                _messenger->appendString("NOCANCEL");
+                _messenger->dispatchSelected("GENERATE");
                 if (_errType == CardUnusable) {
                     runMessageScript(91021);
                 } else if (_errType == CardFull) {
@@ -487,14 +483,14 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
                 NEXT_PHASE(ctrl);
                 break;
             case 1:
-                beMessenger_SendNamed((::beMessenger *)_messenger, "SELECTCTRL", "i_messcr", 0, "ISEND");
-                if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == true) {
+                _messenger->sendNamed("SELECTCTRL", "i_messcr", 0, "ISEND");
+                if (_messenger->getBool(0) == true) {
                     NEXT_PHASE(ctrl);
                 }
                 break;
             case 2:
-                beMessenger_SendNamed((::beMessenger *)_messenger, "SELECTCTRL", "i_messcr", 0, "GETSELECT");
-                _select = beMessenger_GetInt((::beMessenger *)_messenger, 0);
+                _messenger->sendNamed("SELECTCTRL", "i_messcr", 0, "GETSELECT");
+                _select = _messenger->getInt(0);
                 NEXT_STEP(ctrl);
                 break;
             }
@@ -502,13 +498,13 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
         case CardErrorCloseAsk:
             switch (ctrl->_st2) {
             case 0:
-                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "SQ_CLOSE");
+                _messenger->sendNamed("MODELCTRL", "i_messwn", 0, "SQ_CLOSE");
                 clearMessageText();
                 NEXT_PHASE(ctrl);
                 break;
             case 1:
-                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "ISRUN");
-                if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == false) {
+                _messenger->sendNamed("MODELCTRL", "i_messwn", 0, "ISRUN");
+                if (_messenger->getBool(0) == false) {
                     NEXT_STEP(ctrl);
                 }
                 break;
@@ -524,15 +520,15 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
             }
             break;
         case CardErrorRetryOpen:
-            beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "GENERATE");
-            beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "SQ_OPEN");
+            _messenger->sendNamed("MODELCTRL", "i_messwn", 0, "GENERATE");
+            _messenger->sendNamed("MODELCTRL", "i_messwn", 0, "SQ_OPEN");
             NEXT_STEP(ctrl);
             break;
         case CardErrorRetryExplain:
-            beMessenger_SelectReceivers((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0);
-            beMessenger_AppendString((::beMessenger *)_messenger, "SQ_OPEN");
-            beMessenger_DispatchSelected((::beMessenger *)_messenger, "ISSEQNAME");
-            if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == false) {
+            _messenger->selectReceivers("MODELCTRL", "i_messwn", 0);
+            _messenger->appendString("SQ_OPEN");
+            _messenger->dispatchSelected("ISSEQNAME");
+            if (_messenger->getBool(0) == false) {
                 runMessageScript(91100);
                 NEXT_STEP(ctrl);
             }
@@ -540,14 +536,14 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
         case CardErrorRetryAcknowledge:
             switch (ctrl->_st2) {
             case 0:
-                beMessenger_SelectReceivers((::beMessenger *)_messenger, "SELECTCTRL", "i_messky", 0);
-                beMessenger_AppendString((::beMessenger *)_messenger, "NOCANCEL");
-                beMessenger_DispatchSelected((::beMessenger *)_messenger, "GENERATE");
+                _messenger->selectReceivers("SELECTCTRL", "i_messky", 0);
+                _messenger->appendString("NOCANCEL");
+                _messenger->dispatchSelected("GENERATE");
                 NEXT_PHASE(ctrl);
                 break;
             case 1:
-                beMessenger_SendNamed((::beMessenger *)_messenger, "SELECTCTRL", "i_messky", 0, "ISEND");
-                if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == true) {
+                _messenger->sendNamed("SELECTCTRL", "i_messky", 0, "ISEND");
+                if (_messenger->getBool(0) == true) {
                     NEXT_STEP(ctrl);
                 }
                 break;
@@ -556,13 +552,13 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
         case CardErrorRetryClose:
             switch (ctrl->_st2) {
             case 0:
-                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "SQ_CLOSE");
+                _messenger->sendNamed("MODELCTRL", "i_messwn", 0, "SQ_CLOSE");
                 clearMessageText();
                 NEXT_PHASE(ctrl);
                 break;
             case 1:
-                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "ISRUN");
-                if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == false) {
+                _messenger->sendNamed("MODELCTRL", "i_messwn", 0, "ISRUN");
+                if (_messenger->getBool(0) == false) {
                     ENTER_STATE(ctrl, LogoStateCardCheck);
                 }
                 break;
@@ -592,11 +588,11 @@ void beNDMWLogo::runMessageScript(int callNo) {
 }
 
 static inline void clearTextElement(beNDMWLogo *self, const char *textType, const char *textName) {
-    beMessenger_SelectReceivers((::beMessenger *)self->_messenger, "TEXTCTL", 0, -1);
-    beMessenger_AppendString((::beMessenger *)self->_messenger, textType);
-    beMessenger_AppendString((::beMessenger *)self->_messenger, textName);
-    beMessenger_AppendString((::beMessenger *)self->_messenger, "CLR");
-    beMessenger_DispatchSelected((::beMessenger *)self->_messenger, "SWITCH");
+    ((beMessenger *)self->_messenger)->selectReceivers("TEXTCTL", 0, -1);
+    ((beMessenger *)self->_messenger)->appendString(textType);
+    ((beMessenger *)self->_messenger)->appendString(textName);
+    ((beMessenger *)self->_messenger)->appendString("CLR");
+    ((beMessenger *)self->_messenger)->dispatchSelected("SWITCH");
 }
 
 /* Clears every text element the message scripts write. */
@@ -616,7 +612,7 @@ igMetaObject *beNDMWLogo::getInfoMeta() {
 }
 
 void beNDMWLogo::onAddRam(beBaseInfoRam *info) {
-    beMessenger_RegisterReceiverFromInfo((::beMessenger *)_messenger, (::beBaseInfoRam *)info, "LOGO");
+    _messenger->registerReceiverFromInfo((beBaseInfoRam *)info, "LOGO");
 }
 
 /* The controller's one message is resolved and ignored. */
@@ -624,10 +620,8 @@ int beNDMWLogo::onMessage(beBaseInfoRam *infoRam, beMessengerWork *message) {
     if (infoRam->_dataList == 0) {
         return 1;
     }
-    beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beNDMWLogoCtrlData_GetMessageEnum(), (const char *)message->_message);
+    _messenger->resolveEnumValue((igMetaEnum *)(beNDMWLogoCtrlData_GetMessageEnum()), (const char *)message->_message);
     return 1;
 }
 }
 }
-
-#pragma pop

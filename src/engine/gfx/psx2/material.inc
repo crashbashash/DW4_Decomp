@@ -1,24 +1,24 @@
-void igPsx2VisualContext_ResetMaterial(p2Material *material) {
-    material->diffuse[0] = g_vec4Zero[0];
-    material->diffuse[1] = g_vec4Zero[1];
-    material->diffuse[2] = g_vec4Zero[2];
-    material->diffuse[3] = g_vec4Zero[3];
-    material->ambient[0] = g_vec4Zero[0];
-    material->ambient[1] = g_vec4Zero[1];
-    material->ambient[2] = g_vec4Zero[2];
-    material->ambient[3] = g_vec4Zero[3];
-    material->emission[0] = g_vec4Zero[0];
-    material->emission[1] = g_vec4Zero[1];
-    material->emission[2] = g_vec4Zero[2];
-    material->emission[3] = g_vec4Zero[3];
-    material->specular[0] = g_vec4Zero[0];
-    material->specular[1] = g_vec4Zero[1];
-    material->specular[2] = g_vec4Zero[2];
-    material->specular[3] = g_vec4Zero[3];
-    material->shininess = 0.0f;
-    material->flags = P2_MATERIAL_CHANGED;
-    material->colorMode = 0;
-    material->slot = 0;
+void p2Material::reset() {
+    diffuse[0] = g_vec4Zero[0];
+    diffuse[1] = g_vec4Zero[1];
+    diffuse[2] = g_vec4Zero[2];
+    diffuse[3] = g_vec4Zero[3];
+    ambient[0] = g_vec4Zero[0];
+    ambient[1] = g_vec4Zero[1];
+    ambient[2] = g_vec4Zero[2];
+    ambient[3] = g_vec4Zero[3];
+    emission[0] = g_vec4Zero[0];
+    emission[1] = g_vec4Zero[1];
+    emission[2] = g_vec4Zero[2];
+    emission[3] = g_vec4Zero[3];
+    specular[0] = g_vec4Zero[0];
+    specular[1] = g_vec4Zero[1];
+    specular[2] = g_vec4Zero[2];
+    specular[3] = g_vec4Zero[3];
+    shininess = 0.0f;
+    flags = P2_MATERIAL_CHANGED;
+    colorMode = 0;
+    slot = 0;
 }
 
 /* The material the context's setters edit: a record of its own, handed to p2SetMaterial. A macro for the

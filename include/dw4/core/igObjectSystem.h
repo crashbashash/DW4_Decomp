@@ -12,11 +12,8 @@
 #endif
 
 struct igRegistry;
-struct igDriverDatabase;
-namespace Gap { namespace Core { class igPluginHelper; class igResource; class __internalObjectList; } }
-struct igSymbolTable;
+namespace Gap { namespace Core { class igDriverDatabase; class igPluginHelper; class igResource; class __internalObjectList; class igStringTable; class igSymbolTable; } }
 struct igEventTrackerView;
-struct igStringTableView;
 struct igObject;
 
 /* The object system behind &g_objectSystem: the activity flags, the metadata registry and the
@@ -42,19 +39,19 @@ struct ObjectSystemView {
     igMemoryPoolView *bootstrapPool; /* the allocator of record 0 (Bootstrap) */
     igMemoryPoolView *systemPool;    /* the allocator of record 4 (System) */
     struct igRegistry *configRegistry;
-    struct igDriverDatabase *driverDatabase;
+    Gap::Core::igDriverDatabase *driverDatabase;
     Gap::Core::igResource *resource;     /* the resource manager: named directories and objects */
     igMemoryPoolView *resourceTempPool;   /* the resource manager's temporary pool over a raw buffer */
     unsigned int resourceTempPoolSize;    /* "resourceTempMemoryPoolSize": no temporary pool when zero */
     Gap::Core::igPluginHelper *pluginHelper;
-    struct igSymbolTable *symbolTable;   /* loaded from symbolsFileName at memory set-up */
+    Gap::Core::igSymbolTable *symbolTable;  /* loaded from symbolsFileName at memory set-up */
     struct igEventTrackerView *globalEventTracker; /* useGlobalEventTracker's tracker; receives the "exitPre" and "exitIn" markers */
     igMemoryPoolView *driverDataPool; /* the allocator of record 20 (DriverData) when it is its own pool */
     unsigned char f92;
     char unknown93[3];
     igMemoryPoolView *fastPool;       /* the allocator of record 7 (Fast) when it is its own pool */
     int copyVTables;              /* copy the vtables of the classes listed in CLASSES_TO_VTABLE_CACHE into fastPool */
-    struct igStringTableView *vtableClassNames; /* the class names of that section */
+    Gap::Core::igStringTable *vtableClassNames; /* the class names of that section */
     int f108;
     struct igObject *retainedObject;     /* released at shut-down */
     unsigned char useGlobalEventTracker;

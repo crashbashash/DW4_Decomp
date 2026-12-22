@@ -43,7 +43,7 @@ CallbackArray *igAnimationHierarchy::arkRegisterInternal()
 
 void igAnimationHierarchy::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_boneTranslationArray" };
     static igMetaField **enumStorage[] = { &k_boneTranslationArray };
     static int offsets[] = { 12 };

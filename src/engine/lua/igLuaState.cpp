@@ -1,7 +1,5 @@
 #include "src/engine/lua/LuaLibrary.h"
 
-#pragma push
-#pragma readonly_strings on
 namespace Gap {
 namespace Lua {
 
@@ -182,4 +180,3 @@ void igLuaState::reportError(const char *format, ...) {
 }
 }
 }
-#pragma pop

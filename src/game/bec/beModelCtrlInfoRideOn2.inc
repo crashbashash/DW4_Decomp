@@ -1,82 +1,73 @@
-igMetaObject *g_beModelCtrlInfoRideOn2_metaObject;
-int g_beModelCtrlInfoRideOn2_modelRamNoStorage;
-igMetaField *g_beModelCtrlInfoRideOn2_vectorMetaField;
+namespace Gap {
+namespace Bec {
 
-beModelCtrlInfoRideOn2 *beModelCtrlInfoRideOn2_Create(int allocator) {
-    beModelCtrlInfoRideOn2_EnsureRegistered();
-    return (beModelCtrlInfoRideOn2 *)igMetaObject_CreateInstance(g_beModelCtrlInfoRideOn2_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beModelCtrlInfoRideOn2::_Meta;
+igMetaField *beModelCtrlInfoRideOn2::k_modelRamNo;
+igMetaField *beModelCtrlInfoRideOn2::k_vector;
 
-void *beModelCtrlInfoRideOn2_GetMetaObject(void) {
-    igMetaObject *g = g_beModelCtrlInfoRideOn2_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beModelCtrlInfoRideOn2_EnsureRegistered();
-    }
-    return g_beModelCtrlInfoRideOn2_metaObject;
-}
-
-int beModelCtrlInfoRideOn2_GetVTable(void) {
-    RideOn2View info;
-    return *(int *)((char *)&info + g_objectSystem->vtableProbeOffset);
-}
-
-void beModelCtrlInfoRideOn2_EnsureRegistered(void)
+beModelCtrlInfoRideOn2 *beModelCtrlInfoRideOn2::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beModelCtrlInfoRideOn2_Register);
+    arkRegister();
+    return (beModelCtrlInfoRideOn2 *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beModelCtrlInfoRideOn2_Register(void) {
+igMetaObject *beModelCtrlInfoRideOn2::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beModelCtrlInfoRideOn2::retrieveVTablePointer()
+{
+    beModelCtrlInfoRideOn2 temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beModelCtrlInfoRideOn2::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beModelCtrlInfoRideOn2::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beModelCtrlInfoRideOn2_metaObject,
-        beModelCtrlInfoRideOn_Register,
-        beModelCtrlInfoRideOn_GetPublishedMetaObject,
-        beModelCtrlInfoRideOn2_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beModelCtrlInfoRideOn::arkRegisterInternal,
+        Gap::Bec::beModelCtrlInfoRideOn::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beModelCtrlInfoRideOn2",
-        0x60, /* instance size */
-        beModelCtrlInfoRideOn2_GetVTable,
-        beModelCtrlInfoRideOn2_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beModelCtrlInfoRideOn2),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beModelCtrlInfoRideOn2_GetMetaObjectFunction(void)
+void beModelCtrlInfoRideOn2::arkRegisterInitialize()
 {
-    beModelCtrlInfoRideOn2_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
+    static const char *names[] = { "_vector" };
+    static igMetaField **enumStorage[] = { &k_vector };
+    static int offsets[] = { 84 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_FindFieldByName(metaObject, "_modelRamNo");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igIntMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->setDefault(102);
+        metaField->_externalEnumStorage = (int)&k_modelRamNo;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beModelCtrlInfoRideOn2_ctorTable[] = {
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-};
-static const char *g_beModelCtrlInfoRideOn2_fieldTable[] = {
-    "_vector",
-};
-static igMetaField **g_beModelCtrlInfoRideOn2_fieldHandles[] = {
-    &g_beModelCtrlInfoRideOn2_vectorMetaField,
-};
-static int g_beModelCtrlInfoRideOn2_fieldOffsets[] = {
-    84,
-};
-
-void beModelCtrlInfoRideOn2_InitFields(void) {
-    int base;
-    int index;
-    void **found;
-    void *meta;
-    igIntMetaField *clone;
-
-    meta = (void *)g_beModelCtrlInfoRideOn2_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beModelCtrlInfoRideOn2_ctorTable, 1);
-    found = (void **)(igMetaObject_FindFieldByName((igMetaObject *)meta, "_modelRamNo"));
-    index = ((Gap::Core::__internalNonRefCountedObjectList *)(((igMetaObject *)meta)->_metaFields))->find((Gap::Core::igObject *)found);
-    clone = (igIntMetaField *)(((igObjectDispatchView *)found)->CloneViaMetadata(1));
-    ((Gap::Core::igIntMetaField *)clone)->setDefault(0x66);
-    clone->_externalEnumStorage = (int)(&g_beModelCtrlInfoRideOn2_modelRamNoStorage);
-    igMetaObject_FinalizeAndReplaceField((igMetaObject *)meta, index, (igMetaField *)clone);
-    clone->release();
-    igMetaObject_NameFields((igMetaObject *)meta, g_beModelCtrlInfoRideOn2_fieldTable, g_beModelCtrlInfoRideOn2_fieldHandles, g_beModelCtrlInfoRideOn2_fieldOffsets, base);
+}
 }
 

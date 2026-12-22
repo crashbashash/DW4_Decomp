@@ -19,7 +19,8 @@ public:
     inline T *get(int index) const { return (T *)igObjectList::get(index); }
     inline void set(int index, T *object) { igObjectList::set(index, (igObject *)object); }
     inline void setAll(T *object) { igObjectList::setAll(object); }
-    inline void insert(int index, T *object) { insertReference(index, (igObject *const &)object); }
+    inline void insert(int index, int count, T **objects) { igObjectList::insert(index, count, (igObject **)objects); }
+    inline void insert(int index, T *object) { insert(index, 1, &object); }
     inline void append(T *object) { igObjectList::append(object); }
     inline void concatenate(const igTObjectList<T> *list) { igObjectList::concatenate((const igObjectList *)list); }
     inline igResult removeByValue(const T *obj, int startAt) { return igObjectList::removeByValue(obj, startAt); }

@@ -59,7 +59,7 @@ CallbackArray *beNDMWStatus::arkRegisterInternal()
 
 void beNDMWStatus::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_windowPro", "_whoGenerate", "_subWndNo" };
     static igMetaField **enumStorage[] = { &k_windowPro, &k_whoGenerate, &k_subWndNo };
     static int offsets[] = { 32, 36, 40 };

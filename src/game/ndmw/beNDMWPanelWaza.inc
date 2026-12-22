@@ -57,7 +57,7 @@ CallbackArray *beNDMWPanelWaza::arkRegisterInternal()
 
 void beNDMWPanelWaza::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_padManager" };
     static igMetaField **enumStorage[] = { &k_padManager };
     static int offsets[] = { 32 };

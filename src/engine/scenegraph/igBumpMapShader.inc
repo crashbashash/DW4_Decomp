@@ -223,25 +223,22 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
         }
     }
 }
-}
-}
 
 /* Collects a geometry of the shader being drawn, its matrix and whether a texture is bound where it hangs. */
-int igBumpMapShader_TraverseGeometry(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igGeometry *geometry) {
+IG_TRAVERSAL_RETURN igBumpMapTraverseGeometry(igTraversal *trav, igObject *object) {
+    igCommonTraversal *traversal = (igCommonTraversal *)trav;
+    igGeometry *geometry = (igGeometry *)object;
     Gap::Attrs::igModelViewMatrixAttr *mvm = (Gap::Attrs::igModelViewMatrixAttr *)traversal->_attrStack->getTop(Gap::Attrs::igModelViewMatrixAttr::getClassMeta());
     g_bumpMapShader->appendGeometry(geometry, mvm);
-    Gap::Sg::igAttrStack *textures = traversal->_attrStack->getStack(Gap::Attrs::igTextureBindAttr::getClassTypeSafe());
+    igAttrStack *textures = traversal->_attrStack->getStack(Gap::Attrs::igTextureBindAttr::getClassTypeSafe());
     bool hasTexture = textures != 0 ? !textures->isEmpty() : false;
     Gap::Core::igBitMask *mask = g_bumpMapShader->_geomHasTexture;
     unsigned int index = mask->_bitCount;
     mask->setBitCount(index + 1);
     g_bumpMapShader->_geomHasTexture->setBit(index, hasTexture);
     geometry->updateUsageFlags(IG_GFX_USAGE_UPDATE_AFTER_DRAW, true);
-    return 0;
+    return IG_TRAVERSAL_CONTINUE;
 }
-
-namespace Gap {
-namespace Sg {
 
 /* Draws the children five times: with the bump texture, plain, with the shifted bump texture, plain again and last
  * with their own material. */
@@ -260,7 +257,7 @@ void igBumpMapShader::drawPasses(igCommonTraversal *traversal)
     manager->pushOverride(g_bumpMapLightPassAttr);
     manager->pushOverride(_bumpTextureCoordSource);
     manager->pushOverride(_bumpTex);
-    igTraversal_TraverseChildren(traversal, this);
+    igTraverseGroup(traversal, this);
     manager->popOverride(_bumpTex);
     manager->popOverride(_bumpTextureCoordSource);
     manager->popOverride(g_bumpMapLightPassAttr);
@@ -270,7 +267,7 @@ void igBumpMapShader::drawPasses(igCommonTraversal *traversal)
     manager->pushOverride(g_bumpMapPass2Attr);
     manager->pushOverride(g_bumpMapLightPassAttr);
     manager->pushOverride(g_bumpMapEveryPassAttr);
-    igTraversal_TraverseChildren(traversal, this);
+    igTraverseGroup(traversal, this);
     manager->popOverride(g_bumpMapEveryPassAttr);
     manager->popOverride(g_bumpMapLightPassAttr);
     manager->popOverride(g_bumpMapPass2Attr);
@@ -280,7 +277,7 @@ void igBumpMapShader::drawPasses(igCommonTraversal *traversal)
     manager->pushOverride(g_bumpMapLightPassAttr);
     manager->pushOverride(_shiftedTextureCoordSource);
     manager->pushOverride(_bumpTex);
-    igTraversal_TraverseChildren(traversal, this);
+    igTraverseGroup(traversal, this);
     manager->popOverride(_bumpTex);
     manager->popOverride(_shiftedTextureCoordSource);
     manager->popOverride(g_bumpMapLightPassAttr);
@@ -290,14 +287,14 @@ void igBumpMapShader::drawPasses(igCommonTraversal *traversal)
     manager->pushOverride(g_bumpMapPass4Attr);
     manager->pushOverride(g_bumpMapLightPassAttr);
     manager->pushOverride(g_bumpMapEveryPassAttr);
-    igTraversal_TraverseChildren(traversal, this);
+    igTraverseGroup(traversal, this);
     manager->popOverride(g_bumpMapEveryPassAttr);
     manager->popOverride(g_bumpMapLightPassAttr);
     manager->popOverride(g_bumpMapPass4Attr);
     manager->pushOverride(g_bumpMapLastPassAttr);
     manager->pushOverride(g_bumpMapEveryPassAttr);
     manager->pushOverride(g_bumpMapPass5Attr);
-    igTraversal_TraverseChildren(traversal, this);
+    igTraverseGroup(traversal, this);
     manager->popOverride(g_bumpMapPass5Attr);
     manager->popOverride(g_bumpMapEveryPassAttr);
     manager->popOverride(g_bumpMapLastPassAttr);
@@ -309,7 +306,7 @@ void igBumpMapShader::drawPasses(igCommonTraversal *traversal)
 void igBumpMapShader::shade(igCommonTraversal *traversal)
 {
     if (!isDrawable()) {
-        igTraversal_TraverseChildren(traversal, this);
+        igTraverseGroup(traversal, this);
         return;
     }
     updateLightStates(traversal);
@@ -375,7 +372,7 @@ void igBumpMapShader::updateLightStates(igCommonTraversal *traversal)
     }
 }
 
-/* Traverses the children with igBumpMapShader_TraverseGeometry in the place of every geometry class's function. */
+/* Traverses the children with igBumpMapTraverseGeometry in the place of every geometry class's function. */
 void igBumpMapShader::collectGeometry(igCommonTraversal *traversal)
 {
     igTraversalFunction *saved[32];
@@ -386,12 +383,12 @@ void igBumpMapShader::collectGeometry(igCommonTraversal *traversal)
     for (i = 0; i < count; i++) {
         igMetaObject *geometryMeta = (igMetaObject *)igMetaObject_GetTreeNode(meta, i);
         saved[i] = functions->get(igTraversal::getNodeHandle(geometryMeta));
-        igTraversal::_setFunction(functions, geometryMeta, (igTraversalFunction *)igBumpMapShader_TraverseGeometry);
+        igTraversal::_setFunction(functions, geometryMeta, igBumpMapTraverseGeometry);
     }
     g_bumpMapShader = this;
     _mats->removeAll();
     _geoms->removeAll();
-    igTraversal_TraverseChildren(traversal, this);
+    igTraverseGroup(traversal, this);
     for (i = 0; i < count; i++) {
         igTraversal::_setFunction(functions, (igMetaObject *)igMetaObject_GetTreeNode(meta, i), saved[i]);
     }

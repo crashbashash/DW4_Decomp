@@ -30,21 +30,21 @@ void *igNamedObjectInfo::resolve(const char *key)
     }
     return igInfo::resolve(key);
 }
-}
-}
 
-int igObjectList_FindByIntField(igTDataList<int> *list, igMetaField *field, int value) {
+igObject *igObjectList::search(igIntMetaField *field, int val) const {
     int i;
-    int v;
+    igObject *object;
     if (field == 0) {
         return 0;
     }
-    for (i = 0; i < list->_count; i++) {
-        v = list->_data[i];
-        if (v != 0 && value == *(int *)(v + field->_offset)) {
-            return v;
+    for (i = 0; i < _count; i++) {
+        object = get(i);
+        if (object != 0 && val == *(int *)((char *)object + field->_offset)) {
+            return object;
         }
     }
     return 0;
+}
+}
 }
 

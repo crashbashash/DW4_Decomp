@@ -59,7 +59,7 @@ CallbackArray *beModelCtrlInfoAI::arkRegisterInternal()
 
 void beModelCtrlInfoAI::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_seqName", "_mapNo", "_worldPos", "_hStatus", "_hCount" };
     static igMetaField **enumStorage[] = { &k_seqName, &k_mapNo, &k_worldPos, &k_hStatus, &k_hCount };
     static int offsets[] = { 8, 12, 16, 28, 32 };

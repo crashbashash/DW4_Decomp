@@ -49,7 +49,7 @@ void libNdmwRuntimePlugin::arkRegister()
 
 CallbackArray *libNdmwRuntimePlugin::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWAfsSetup::arkRegister, Gap::Bec::beNDMWStageCtl::arkRegister, Gap::Bec::beNDMWPanelWaza::arkRegister, Gap::Bec::beNDMWLogo::arkRegister, Gap::Bec::beNDMWTitle2::arkRegister, beNDMWLoadCtrl2_EnsureRegistered, beNDMWLoadIntf2_EnsureRegistered, Gap::Bec::beNDMWSaveCtrl::arkRegister, beNDMWSaveIntf_EnsureRegistered, beNDMWGameRam_EnsureRegistered, Gap::Bec::beNDMWStatus::arkRegister, beNDMWMdlPlayer_EnsureRegistered, beNDMWMdlPlayer2_EnsureRegistered, beNDMWMdlPBullet_EnsureRegistered, beNDMWMdlEnemy_EnsureRegistered, beNDMWMdlEBullet_EnsureRegistered, beNDMWMdlObject_EnsureRegistered, beNDMWMdlItem_EnsureRegistered, beNDMWMdlEffect_EnsureRegistered, beNDMWMdlMapBase_EnsureRegistered, beNDMWMdlMapCursor_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWAfsSetup::arkRegister, Gap::Bec::beNDMWStageCtl::arkRegister, Gap::Bec::beNDMWPanelWaza::arkRegister, Gap::Bec::beNDMWLogo::arkRegister, Gap::Bec::beNDMWTitle2::arkRegister, Gap::Bec::beNDMWLoadCtrl2::arkRegister, Gap::Bec::beNDMWLoadIntf2::arkRegister, Gap::Bec::beNDMWSaveCtrl::arkRegister, Gap::Bec::beNDMWSaveIntf::arkRegister, beNDMWGameRam_EnsureRegistered, Gap::Bec::beNDMWStatus::arkRegister, Gap::Bec::beNDMWMdlPlayer::arkRegister, Gap::Bec::beNDMWMdlPlayer2::arkRegister, Gap::Bec::beNDMWMdlPBullet::arkRegister, Gap::Bec::beNDMWMdlEnemy::arkRegister, Gap::Bec::beNDMWMdlEBullet::arkRegister, Gap::Bec::beNDMWMdlObject::arkRegister, Gap::Bec::beNDMWMdlItem::arkRegister, Gap::Bec::beNDMWMdlEffect::arkRegister, Gap::Bec::beNDMWMdlMapBase::arkRegister, Gap::Bec::beNDMWMdlMapCursor::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -69,7 +69,7 @@ CallbackArray *libNdmwRuntimePlugin::arkRegisterInternal()
 
 void libNdmwRuntimePlugin::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_afsSetup", "_stageCtl", "_panelWaza", "_logo", "_title2", "_loadCtrl2", "_loadIntf2", "_saveCtrl", "_saveIntf", "_gameRam", "_status", "_mdlPlayer", "_mdlPlayer2", "_mdlPBullet", "_mdlEnemy", "_mdlEBullet", "_mdlObject", "_mdlItem", "_mdlEffect", "_mdlMapBase", "_mdlMapCursor" };
     static igMetaField **enumStorage[] = { &k_afsSetup, &k_stageCtl, &k_panelWaza, &k_logo, &k_title2, &k_loadCtrl2, &k_loadIntf2, &k_saveCtrl, &k_saveIntf, &k_gameRam, &k_status, &k_mdlPlayer, &k_mdlPlayer2, &k_mdlPBullet, &k_mdlEnemy, &k_mdlEBullet, &k_mdlObject, &k_mdlItem, &k_mdlEffect, &k_mdlMapBase, &k_mdlMapCursor };
     static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88 };
@@ -99,11 +99,11 @@ void libNdmwRuntimePlugin::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->_metaObject = (int)beNDMWLoadCtrl2_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWLoadCtrl2::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_metaObject = (int)beNDMWLoadIntf2_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWLoadIntf2::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
@@ -111,7 +111,7 @@ void libNdmwRuntimePlugin::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
-        metaField->_metaObject = (int)beNDMWSaveIntf_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWSaveIntf::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
@@ -123,43 +123,43 @@ void libNdmwRuntimePlugin::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 11);
-        metaField->_metaObject = (int)beNDMWMdlPlayer_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWMdlPlayer::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 12);
-        metaField->_metaObject = (int)beNDMWMdlPlayer2_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWMdlPlayer2::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 13);
-        metaField->_metaObject = (int)beNDMWMdlPBullet_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWMdlPBullet::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 14);
-        metaField->_metaObject = (int)beNDMWMdlEnemy_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWMdlEnemy::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 15);
-        metaField->_metaObject = (int)beNDMWMdlEBullet_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWMdlEBullet::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 16);
-        metaField->_metaObject = (int)beNDMWMdlObject_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWMdlObject::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 17);
-        metaField->_metaObject = (int)beNDMWMdlItem_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWMdlItem::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 18);
-        metaField->_metaObject = (int)beNDMWMdlEffect_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWMdlEffect::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 19);
-        metaField->_metaObject = (int)beNDMWMdlMapBase_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWMdlMapBase::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 20);
-        metaField->_metaObject = (int)beNDMWMdlMapCursor_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWMdlMapCursor::getClassTypeLazy();
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }

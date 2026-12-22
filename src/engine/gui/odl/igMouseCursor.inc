@@ -52,7 +52,7 @@ CallbackArray *igMouseCursor::arkRegisterInternal()
 
 void igMouseCursor::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Math::igVec2fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec2fMetaField::_instantiateFromPool };
     static const char *names[] = { "_geometryElement", "_offset" };
     static igMetaField **enumStorage[] = { &k_geometryElement, &k_offset };
     static int offsets[] = { 8, 12 };

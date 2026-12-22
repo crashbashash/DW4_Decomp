@@ -113,14 +113,12 @@ KIT_VECTOR = {
 # igCapabilityManager has no reflected record here. igVertexArray's slots take the component lock (the kit's
 # igComponentEditInfo) by reference or pointer, igVertexStream's the kit's igComponentEditInfo2. igPsx2VisualContext's
 # PS2-only members take the pool records and the p2 light and material by pointer (dw4/gfx/igPsx2TextureRecord.h,
-# igPsx2ClutRecord.h, dw4/p2/p2lighting.h, GfxLibrary.h's StatisticsCapture). The shader factories and processors
-# drive their target shader through igSimpleShaderDispatchView (dw4/scenegraph/igSimpleShader.h), a struct since the
-# kit's igSimpleShader has no registered class. igItemBase's slots name the kit's parameter sets, which DW4 has no
+# igPsx2ClutRecord.h, dw4/p2/p2lighting.h, GfxLibrary.h's StatisticsCapture). igItemBase's slots name the kit's parameter sets, which DW4 has no
 # class of.
-FORWARD_TYPES = ("MediaIoRequest", "MediaHandlePool", "MediaRpcCompletion", "_sif_client_data", "MwsfdPly", "AdxtObj", "AdxfHandle", "igMatrix44f", "igParticleRecord", "Psx2ParticleFormat", "igCapabilityManager", "igComponentEditInfo",
+FORWARD_TYPES = ("igArenaState", "igArenaChunk", "MediaIoRequest", "MediaHandlePool", "MediaRpcCompletion", "_sif_client_data", "MwsfdPly", "AdxtObj", "AdxfHandle", "igMatrix44f", "igParticleRecord", "Psx2ParticleFormat", "igCapabilityManager", "igComponentEditInfo",
                  "igComponentEditInfo2", "igPsx2TextureRecord", "igPsx2ClutRecord", "p2Light", "p2Material",
-                 "StatisticsCapture", "igSimpleShaderDispatchView", "igCharMetrics", "igHit",
-                 "ConfigNode", "igPsx2AudioSource", "igWaveFormat", "igParameterSet", "igParameterSetConstraintList", "lua_State")
+                 "StatisticsCapture", "igCharMetrics", "igHit",
+                 "igPsx2AudioSource", "igWaveFormat", "igParameterSet", "igParameterSetConstraintList", "lua_State")
 # Kit headers reflected.h reads under C++ for the types converted classes name: the kit's enums (igGfx/igGfx.h:
 # IG_GFX_ALPHA_FUNCTION, ...) the attributes' accessors take and return while their fields keep the reflected
 # `int` storage (the kit's igEnum), igMatrix44f for a typed matrix field, igVertexComponentFilter, the mask
@@ -130,7 +128,8 @@ FORWARD_TYPES = ("MediaIoRequest", "MediaHandlePool", "MediaRpcCompletion", "_si
 # (png_structp, png_infop, png_color_8p) that igFileImagePng's reader members take, igComponentEditInfo.h, the kit's
 # vertex component enum igGeometryAttr1_5's vector helper takes, and igVisualContextTypes.h, the structures igVisualContext's slots
 # take (igRenderDestinationFormat, igVideoFormat), and igNotifyEvent.h, the event igView's notify slot takes, and
-# dw4/scenegraph/igSg.h, the scene graph library's IG_TRAVERSAL_RETURN that the shader processors' shade slot returns,
+# dw4/scenegraph/igSg.h, the scene graph library's IG_TRAVERSAL_RETURN that the shader processors' shade slot returns and the unregistered
+# igSimpleShader (dw4/scenegraph/igSimpleShader.h) they draw,
 # dw4/windowinput/igInputEnums.h, the key codes the event receivers' handlers take, and
 # dw4/gui/igGui.h, the GUI library's IG_DIRECTION that igGuiSystem moves focus by, and
 # dw4/viewer/igViewerFunction.h, the member function an igViewerAction calls.
@@ -138,7 +137,7 @@ KIT_TYPE_HEADERS = ("dw4/gfx/GfxMetaEnums.h", "dw4/maths/igMatrix44f.h", "dw4/gf
                     "dw4/gfx/igVertexFormat.h", "dw4/gfx/igVertexData.h", "dw4/gfx/png.h",
                     "dw4/gfx/igComponentEditInfo.h", "dw4/gfx/igVisualContextTypes.h",
                     "dw4/gfx/igParticleUpdateFunction.h",
-                    "dw4/core/igThread.h", "dw4/gui/igNotifyEvent.h", "dw4/enbaya/PgAnimationContext.h", "dw4/scenegraph/igHit.h", "dw4/scenegraph/igTraversal.h", "dw4/scenegraph/igSg.h",
+                    "dw4/core/igThread.h", "dw4/core/igElf.h", "dw4/gui/igNotifyEvent.h", "dw4/enbaya/PgAnimationContext.h", "dw4/scenegraph/igHit.h", "dw4/scenegraph/igTraversal.h", "dw4/scenegraph/igSg.h",
                     "dw4/windowinput/igInputEnums.h", "dw4/gui/igGui.h", "dw4/maths/igVec4uc.h",
                     "dw4/sony/sceMcIconSys.h", "dw4/viewer/igViewerFunction.h")
 

@@ -52,7 +52,7 @@ CallbackArray *igRenderListAttr::arkRegisterInternal()
 
 void igRenderListAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_handle", "_vc" };
     static igMetaField **enumStorage[] = { &k_handle, &k_vc };
     static int offsets[] = { 12, 16 };

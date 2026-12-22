@@ -54,7 +54,7 @@ CallbackArray *igDataPump::arkRegisterInternal()
 
 void igDataPump::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igStringMetaField_Create, igStringMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_destObj", "_destMeta", "_destMetaClassName", "_destMetaFieldName", "_dpi" };
     static igMetaField **enumStorage[] = { &k_destObj, &k_destMeta, &k_destMetaClassName, &k_destMetaFieldName, &k_dpi };
     static int offsets[] = { 8, 12, 16, 20, 24 };

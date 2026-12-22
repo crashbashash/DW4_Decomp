@@ -50,7 +50,7 @@ CallbackArray *igShaderInfo::arkRegisterInternal()
 
 void igShaderInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_factoryList" };
     static igMetaField **enumStorage[] = { &k_factoryList };
     static int offsets[] = { 20 };

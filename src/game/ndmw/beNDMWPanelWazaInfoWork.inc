@@ -52,7 +52,7 @@ void beNDMWPanelWazaInfoWork::arkRegister()
 
 CallbackArray *beNDMWPanelWazaInfoWork::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { beNDMWPanelObjectWaza_EnsureRegistered, beNDMWPanelObjectItem_EnsureRegistered, beNDMWPanelObjectStat_EnsureRegistered, beNDMWMdlPlayerInfoWork_EnsureRegistered, Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { beNDMWPanelObjectWaza_EnsureRegistered, beNDMWPanelObjectItem_EnsureRegistered, beNDMWPanelObjectStat_EnsureRegistered, Gap::Bec::beNDMWMdlPlayerInfoWork::arkRegister, Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -72,7 +72,7 @@ CallbackArray *beNDMWPanelWazaInfoWork::arkRegisterInternal()
 
 void beNDMWPanelWazaInfoWork::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, igBoolMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, igStringMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_page", "_isWindowGenerate", "_isCursorGenerate", "_panelWaza", "_panelItem", "_panelStat", "_retIsFire", "_retWazaLabel", "_playerWork", "_textSetList", "_textColorList" };
     static igMetaField **enumStorage[] = { &k_page, &k_isWindowGenerate, &k_isCursorGenerate, &k_panelWaza, &k_panelItem, &k_panelStat, &k_retIsFire, &k_retWazaLabel, &k_playerWork, &k_textSetList, &k_textColorList };
     static int offsets[] = { 8, 12, 13, 16, 20, 24, 28, 32, 36, 40, 44 };
@@ -97,7 +97,7 @@ void beNDMWPanelWazaInfoWork::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
-        metaField->_metaObject = (int)beNDMWMdlPlayerInfoWork_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWMdlPlayerInfoWork::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);

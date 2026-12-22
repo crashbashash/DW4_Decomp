@@ -910,13 +910,13 @@ class LiteralAtTwoEntries(unittest.TestCase):
 
 class ProfileTwin(unittest.TestCase):
     """A duplicate the retail linker kept from a unit of another profile: in the messenger file (-O3,p,
-    exceptions on), beMessenger_RegisterReceiver reaches the igStringRef destructor at 0x130720, an -O4,s
+    exceptions on), beMessenger::registerReceiver reaches the igStringRef destructor at 0x130720, an -O4,s
     copy from the Attrs library. As tools/verify.py checks it, the same source compiled under that unit's
     profile must reproduce it there; the file's own copy cannot. Placed alone, the member also reaches
     the group holder's destructor, a copy the file places at 0x38d7a0 under its own profile."""
-    OWNER, NAME, COPY, DESTRUCTOR = 0x38d560, "beMessenger_RegisterReceiver", 0x130720, "__dt__11igStringRefFv"
-    HOLDER = "__dt__34igSmartPointer<16beMessengerGroup>Fv"
-    LIST_APPEND = "append__Q33Gap4Core15igStringRefListF11igStringRef"     # inline in the class, called by the member
+    OWNER, COPY, DESTRUCTOR = 0x38d560, 0x130720, "__dt__11igStringRefFv"
+    HOLDER = 0x38d7a0           # ~igSmartPointer<beMessengerGroup>
+    LIST_APPEND = 0x1ca620      # igStringRefList::append, inline in the class, called by the member
     SOURCE = Path(verify.ROOT) / "src/game/beMessenger.cpp"
     CONFIG = Path(verify.ROOT) / "config/SLUS-20836"
 
@@ -925,6 +925,8 @@ class ProfileTwin(unittest.TestCase):
         if not all(Path(p).exists() for p in (verify.WIBO_DEFAULT, self.elf, self.SOURCE)):
             self.skipTest("private compiler or retail image unavailable")
         self.profile = unitprofiles.resolve(self.OWNER, verify.FLAGS_DEFAULT, verify.MWCC_DEFAULT).profile
+        symbol = verify.load_symbols(str(self.CONFIG / "symbols.txt"))[1][self.OWNER][0]
+        self.NAME = unitobjects.source_name(symbol)     # beMessenger::registerReceiver under its compiler name
         temp = tempfile.TemporaryDirectory(prefix="dw4-whole-file-twin-")
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
@@ -963,9 +965,7 @@ class ProfileTwin(unittest.TestCase):
     def test_a_twin_is_compiled_under_its_own_units_profile(self):
         found = self.duplicates()
         self.assertEqual(found[self.DESTRUCTOR], self.COPY)
-        emitted = dict(unitobjects.group_for(self.OWNER).emitted)
-        self.assertEqual(found, {self.DESTRUCTOR: self.COPY, self.HOLDER: emitted[self.HOLDER],
-                                 self.LIST_APPEND: 0x1CA620})
+        self.assertEqual(sorted(found.values()), sorted((self.COPY, self.HOLDER, self.LIST_APPEND)))
 
     def test_a_copy_under_the_files_profile_is_not_recompiled(self):
         with self.assertRaisesRegex(SystemExit, "0x130720, which holds other code"):

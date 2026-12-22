@@ -21,8 +21,6 @@ igSmartPointer<igCustomMatrixStateList> g_igMatrixConstantAttr_stateList(0, kRet
 igSmartPointer<Gap::Attrs::igModelViewMatrixAttr> g_igModelViewMatrixAttr_instance(0, kRetainReference);
 igSmartPointer<igCustomVectorStateList> g_igVectorConstantAttr_stateList(0, kRetainReference);
 
-#pragma push
-#pragma readonly_strings on
 #include "src/engine/attrs/odl/AttrsLibrary.inc"
 #include "src/engine/attrs/odl/igVisualContextAttrDefaultManager.inc"
 #include "src/engine/attrs/odl/igVisualAttribute.inc"
@@ -158,4 +156,3 @@ igSmartPointer<igCustomVectorStateList> g_igVectorConstantAttr_stateList(0, kRet
 #include "src/engine/attrs/igViewportAttr.inc"
 #include "src/engine/attrs/igVisualContextAttrDefaultManager.inc"
 #include "src/engine/attrs/HeaderInlines.inc"
-#pragma pop

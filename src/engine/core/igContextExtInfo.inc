@@ -52,7 +52,7 @@ CallbackArray *igContextExtInfo::arkRegisterInternal()
 
 void igContextExtInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igStringMetaField_Create, igMemoryRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_pMeta", "_pName", "_pVendorName" };
     static igMetaField **enumStorage[] = { &k_pMeta, &k_pName, &k_pVendorName };
     static int offsets[] = { 8, 12, 16 };

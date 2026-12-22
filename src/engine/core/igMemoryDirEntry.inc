@@ -56,7 +56,7 @@ CallbackArray *igMemoryDirEntry::arkRegisterInternal()
 
 void igMemoryDirEntry::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create, igIntMetaField_Create, igObjectRefMetaField_Create, igIntMetaField_Create, igBoolMetaField_Create, igIntMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_memSize", "_memTypeSize", "_memType", "_memTypeIndex", "_refCounted", "_alignmentTypeIndex", "_memoryPoolHandle" };
     static igMetaField **enumStorage[] = { &k_memSize, &k_memTypeSize, &k_memType, &k_memTypeIndex, &k_refCounted, &k_alignmentTypeIndex, &k_memoryPoolHandle };
     static int offsets[] = { 28, 32, 36, 40, 52, 44, 48 };

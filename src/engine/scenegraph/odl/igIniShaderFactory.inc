@@ -32,7 +32,7 @@ void igIniShaderFactory::arkRegister()
 
 CallbackArray *igIniShaderFactory::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igObjectStringMap_EnsureRegistered, Gap::Core::igRegistry::arkRegister, igMemoryPool_EnsureRegistered, Gap::Sg::igInterpretedShaderData::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igObjectStringMap::arkRegister, Gap::Core::igRegistry::arkRegister, Gap::Core::igMemoryPool::arkRegister, Gap::Sg::igInterpretedShaderData::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -52,7 +52,7 @@ CallbackArray *igIniShaderFactory::arkRegisterInternal()
 
 void igIniShaderFactory::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igStringMetaField_Create, igIntMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_implementationName", "_fileCache", "_implementation", "_interface", "_interfaceFileName", "_interfaceSection", "_mp", "_data", "_cachedObjects" };
     static igMetaField **enumStorage[] = { &k_implementationName, &k_fileCache, &k_implementation, &k_interface, &k_interfaceFileName, &k_interfaceSection, &k_mp, &k_data, &k_cachedObjects };
     static int offsets[] = { 24, 56, 28, 32, 36, 40, 44, 48, 52 };
@@ -62,7 +62,7 @@ void igIniShaderFactory::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 9);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)igObjectStringMap_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igObjectStringMap::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
@@ -87,7 +87,7 @@ void igIniShaderFactory::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_metaObject = (int)igMemoryPool_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igMemoryPool::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
@@ -97,7 +97,7 @@ void igIniShaderFactory::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
-        metaField->_metaObject = (int)igObjectStringMap_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igObjectStringMap::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
     }

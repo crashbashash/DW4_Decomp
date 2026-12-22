@@ -45,7 +45,7 @@ CallbackArray *beNumVerData::arkRegisterInternal()
 
 void beNumVerData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_disp", "_verDataList" };
     static igMetaField **enumStorage[] = { &k_disp, &k_verDataList };
     static int offsets[] = { 8, 12 };

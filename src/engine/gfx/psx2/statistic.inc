@@ -455,8 +455,7 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     int byPrimitive;
 
     {
-        int text = (int)capture->name->_buffer;
-        if (text == 0) text = (int)g_stringObjEmptyText;
+        const char *text = capture->name->getBuffer();
         REPORT(("\nCapture report for %d (%s)\n--------------------------------\n", capture->index, text))
     }
     frameCount = capture->frameCount;
@@ -647,35 +646,28 @@ void igPsx2VisualContext::loadStatisticCaptures() {
     int index;
     int section;
     StatisticsCapture *capture;
-    int a1;
-    igSmartPointer<igStringObj> sectionName((igStringObj *)igStringObj_Create((int)this->getStatisticsMemoryPool()));
-    igSmartPointer<igStringObj> indexText((igStringObj *)igStringObj_Create((int)this->getStatisticsMemoryPool()));
+    igSmartPointer<igStringObj> sectionName(igStringObj::_instantiateFromPool((igMemoryPoolView *)getStatisticsMemoryPool()));
+    igSmartPointer<igStringObj> indexText(igStringObj::_instantiateFromPool((igMemoryPoolView *)getStatisticsMemoryPool()));
     registry = g_objectSystem->configRegistry;
     index = 0;
-    igStringObj_Set(sectionName, "STATISTICS_CAPTURE_");
-    igStringObj_SetInt((int)indexText.p, 0, "%d");
-    { int y = indexText->_length; int x = sectionName->_length;
-    a1 = indexText->_buffer;
-    if (a1 == 0) a1 = (int)g_stringObjEmptyText;
-    igStringObj_Insert(sectionName, (char *)a1, x, y); }
-    while ((section = ((Gap::Core::igRegistry *)registry)->findSection((char *)(sectionName->_buffer == 0 ? (int)g_stringObjEmptyText : sectionName->_buffer), 0)) != -1) {
+    sectionName->set("STATISTICS_CAPTURE_");
+    indexText->formatInt(0, "%d");
+    sectionName->append(*indexText);
+    while ((section = ((Gap::Core::igRegistry *)registry)->findSection(sectionName->getBuffer(), false)) != -1) {
         capture = (StatisticsCapture *)((igMemoryPoolView *)this->getStatisticsMemoryPool())->malloc(sizeof(StatisticsCapture));
         if (capture == 0) break;
         capture->active = 1;
         capture->index = index;
         igGetRegistryValue_Int(registry, section, "numCapture", &capture->frameCount, 1, 0);
         igGetRegistryValue_Int(registry, section, "startCapture", &capture->startCapture, -1 - capture->frameCount, 0);
-        capture->name = (igStringObj *)igStringObj_Create((int)this->getStatisticsMemoryPool());
+        capture->name = igStringObj::_instantiateFromPool((igMemoryPoolView *)getStatisticsMemoryPool());
         igGetRegistryValue_StringObj(registry, section, "stringCapture", &capture->name, "", 0);
         index += 1;
         capture->next = (StatisticsCapture *)_statisticCaptures;
         _statisticCaptures = (int)capture;
-        igStringObj_SetInt((int)indexText.p, index, "%d");
-        igStringObj_Set(sectionName, "STATISTICS_CAPTURE_");
-        { int y = indexText->_length; int x = sectionName->_length;
-        a1 = indexText->_buffer;
-        if (a1 == 0) a1 = (int)g_stringObjEmptyText;
-        igStringObj_Insert(sectionName, (char *)a1, x, y); }
+        indexText->formatInt(index, "%d");
+        sectionName->set("STATISTICS_CAPTURE_");
+        sectionName->append(*indexText);
     }
 }
 }

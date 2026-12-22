@@ -42,23 +42,18 @@ void *igAnimationDatabase::resolve(const char *key) {
     igSmartPointer<igObject> held = igSmartPointer<igObject>(found, kRetainReference);
     return found;
 }
-}
-}
 
 /* Gives the object's name to the file when the list holds the object. */
-bool igAnimationDatabase_ResolveInList(Gap::Sg::igAnimationDatabase *database, Gap::Core::igObjectList *list, Gap::Core::igDirectory *file, Gap::Core::igObject *object) {
+bool igAnimationDatabase::resolveInList(igObjectList *list, igDirectory *file, igObject *object) {
     igSmartPointer<Gap::Core::igObject> held(object, kRetainReference);
     if (list->find(held.get(), 0) != -1) {
         igSmartPointer<Gap::Core::igNamedObject> named(dw4_cast_or_null<Gap::Core::igNamedObject>(held.get()), kRetainReference);
         if (named.get() != 0) {
-            return igDirectory_AddExternalInfoRef(file, database, named->getName(), object);
+            return igDirectory_AddExternalInfoRef(file, this, named->getName(), object);
         }
     }
     return false;
 }
-
-namespace Gap {
-namespace Sg {
 
 /* The reverse of resolve: gives the file the name of an object the database holds. */
 bool igAnimationDatabase::attemptResolve(igDirectory *file, void *ref) {
@@ -68,19 +63,19 @@ bool igAnimationDatabase::attemptResolve(igDirectory *file, void *ref) {
     if (object == this) {
         return igDirectory_AddExternalInfoRef(file, this, getName(), object);
     }
-    if (igAnimationDatabase_ResolveInList(this, _animationList, file, object) == true) {
+    if (resolveInList(_animationList, file, object) == true) {
         return true;
     }
-    if (igAnimationDatabase_ResolveInList(this, _skeletonList, file, object) == true) {
+    if (resolveInList(_skeletonList, file, object) == true) {
         return true;
     }
-    if (igAnimationDatabase_ResolveInList(this, _skinList, file, object) == true) {
+    if (resolveInList(_skinList, file, object) == true) {
         return true;
     }
-    if (igAnimationDatabase_ResolveInList(this, _appearanceList, file, object) == true) {
+    if (resolveInList(_appearanceList, file, object) == true) {
         return true;
     }
-    if (igAnimationDatabase_ResolveInList(this, _combinerList, file, object) == true) {
+    if (resolveInList(_combinerList, file, object) == true) {
         return true;
     }
     igSmartPointer<igObject> held(object, kRetainReference);

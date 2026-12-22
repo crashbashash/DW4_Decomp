@@ -1,29 +1,29 @@
+namespace Gap {
+namespace Sg {
+
 /* The qsort comparisons of the package indices: farthest first, by sorting key (the texture bind), and by sorting key
  * with the nearest first within one key. */
-int igSorter_ComparePackageDistance(const void *a, const void *b) {
+static int comparePackageDistance(const void *a, const void *b) {
     float diff = g_sortedPackages->get(*(const int *)b)->_distance - g_sortedPackages->get(*(const int *)a)->_distance;
     if (diff > 0.0f) { return 1; }
     return -1;
 }
 
-int igSorter_ComparePackageTexture(const void *a, const void *b) {
-    Gap::Sg::igRenderPackage *const *packages = g_sortedPackages->getArray();
+static int comparePackageTexture(const void *a, const void *b) {
+    igRenderPackage *const *packages = g_sortedPackages->getArray();
     return (packages[*(const int *)a]->_sortingCache - packages[*(const int *)b]->_sortingCache) / 12;
 }
 
-int igSorter_ComparePackageTextureDistance(const void *a, const void *b) {
+static int comparePackageTextureDistance(const void *a, const void *b) {
     int y = *(const int *)b;
     int x = *(const int *)a;
-    Gap::Sg::igRenderPackage *const *packages = g_sortedPackages->getArray();
+    igRenderPackage *const *packages = g_sortedPackages->getArray();
     int n = (packages[y]->_sortingCache - packages[x]->_sortingCache) / 12;
     float diff;
     if (n == 0) { return n; }
     diff = packages[x]->_distance - packages[y]->_distance;
     return (diff > 0.0f) ? 1 : -1;
 }
-
-namespace Gap {
-namespace Sg {
 
 /* Writes one attribute out by adding the empty geometry with it. */
 void igSorter::flushAttr(igAttr *attribute, igAttrStackManager *asmgr)
@@ -289,9 +289,9 @@ igDisplayListAttr *igSorter::getOutput(igAttrStackManager *amgr) {
                 bubbleSortCompareCachedValue();
             }
         } else if (_mode & SORT_OPAQUE_DISTANCE_FTB) {
-            qsort(_opaquePackageIndices->_data, _opaquePackageIndices->getCount(), sizeof(int), igSorter_ComparePackageDistance);
+            qsort(_opaquePackageIndices->_data, _opaquePackageIndices->getCount(), sizeof(int), comparePackageDistance);
         } else if (_mode & SORT_OPAQUE_TEXTURE_DISTANCE_FTB) {
-            qsort(_opaquePackageIndices->_data, _opaquePackageIndices->getCount(), sizeof(int), igSorter_ComparePackageTextureDistance);
+            qsort(_opaquePackageIndices->_data, _opaquePackageIndices->getCount(), sizeof(int), comparePackageTextureDistance);
         }
         sequentialStateReduce(_opaquePackages, _opaquePackageIndices, _opaqueAttrs, amgr);
         _dlist->append(_opaqueAttrs);
@@ -304,9 +304,9 @@ igDisplayListAttr *igSorter::getOutput(igAttrStackManager *amgr) {
         }
         g_sortedPackages = _transpPackages;
         if (_mode & SORT_TRANSPARENT_DISTANCE) {
-            qsort(_transpPackageIndices->_data, _transpPackageIndices->getCount(), sizeof(int), igSorter_ComparePackageDistance);
+            qsort(_transpPackageIndices->_data, _transpPackageIndices->getCount(), sizeof(int), comparePackageDistance);
         } else if (_mode & SORT_TRANSPARENT_TEXTURE) {
-            qsort(_transpPackageIndices->_data, _transpPackageIndices->getCount(), sizeof(int), igSorter_ComparePackageTexture);
+            qsort(_transpPackageIndices->_data, _transpPackageIndices->getCount(), sizeof(int), comparePackageTexture);
         }
         bool noDepthWrite = false;
         switch (_transparencyDrawMode) {

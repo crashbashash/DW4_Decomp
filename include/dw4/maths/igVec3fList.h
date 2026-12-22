@@ -4,7 +4,6 @@
 #include "dw4/core/igMemoryPoolType.h"
 
 struct igMetaObject;
-struct igVec3fList;
 
 #ifdef __cplusplus
 extern "C" {

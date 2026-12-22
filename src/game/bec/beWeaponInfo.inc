@@ -56,7 +56,7 @@ namespace Bec {
 
 void beWeaponInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_nodeList", "_boneNameList", "_seqDataList" };
     static igMetaField **enumStorage[] = { &k_nodeList, &k_boneNameList, &k_seqDataList };
     static int offsets[] = { 28, 32, 36 };

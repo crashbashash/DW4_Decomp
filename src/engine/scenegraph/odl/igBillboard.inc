@@ -47,7 +47,7 @@ CallbackArray *igBillboard::arkRegisterInternal()
 
 void igBillboard::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_mode", "_axis", "_origin", "_mvm" };
     static igMetaField **enumStorage[] = { &k_mode, &k_axis, &k_origin, &k_mvm };
     static int offsets[] = { 32, 36, 48, 60 };

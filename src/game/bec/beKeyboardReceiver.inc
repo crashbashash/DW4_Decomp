@@ -51,7 +51,7 @@ CallbackArray *beKeyboardReceiver::arkRegisterInternal()
 
 void beKeyboardReceiver::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_keyboard" };
     static igMetaField **enumStorage[] = { &k_keyboard };
     static int offsets[] = { 8 };

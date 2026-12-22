@@ -51,7 +51,7 @@ CallbackArray *igMessageInterface::arkRegisterInternal()
 
 void igMessageInterface::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_messages" };
     static igMetaField **enumStorage[] = { &k_messages };
     static int offsets[] = { 32 };

@@ -49,7 +49,7 @@ CallbackArray *beDBManagerInfo::arkRegisterInternal()
 
 void beDBManagerInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_dataBase" };
     static igMetaField **enumStorage[] = { &k_dataBase };
     static int offsets[] = { 28 };

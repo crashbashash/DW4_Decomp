@@ -31,7 +31,7 @@ void beModelCtrlInfoRamData::arkRegister()
 
 CallbackArray *beModelCtrlInfoRamData::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beModelCtrlNode2::arkRegister, beModelCtrlInfoWork_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beModelCtrlNode2::arkRegister, Gap::Bec::beModelCtrlInfoWork::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -51,7 +51,7 @@ CallbackArray *beModelCtrlInfoRamData::arkRegisterInternal()
 
 void beModelCtrlInfoRamData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_node", "_work" };
     static igMetaField **enumStorage[] = { &k_node, &k_work };
     static int offsets[] = { 16, 20 };
@@ -74,7 +74,7 @@ void beModelCtrlInfoRamData::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)beModelCtrlInfoWork_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beModelCtrlInfoWork::getClassTypeLazy();
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }

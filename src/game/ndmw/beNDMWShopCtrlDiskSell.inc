@@ -1,113 +1,74 @@
-igMetaObject *g_beNDMWShopCtrlDiskSell_metaObject;
-igMetaField *g_beNDMWShopCtrlDiskSell_diskIdListMetaField;
-igMetaField *g_beNDMWShopCtrlDiskSell_cursorMetaField;
-igMetaField *g_beNDMWShopCtrlDiskSell_maxSellMetaField;
-igMetaField *g_beNDMWShopCtrlDiskSell_kazuMetaField;
-igMetaField *g_beNDMWShopCtrlDiskSell_tankaMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWShopCtrlDiskSell *beNDMWShopCtrlDiskSell_Create(int allocator) {
-    beNDMWShopCtrlDiskSell_EnsureRegistered();
-    return (beNDMWShopCtrlDiskSell *)igMetaObject_CreateInstance(g_beNDMWShopCtrlDiskSell_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWShopCtrlDiskSell::_Meta;
+igMetaField *beNDMWShopCtrlDiskSell::k_diskIdList;
+igMetaField *beNDMWShopCtrlDiskSell::k_cursor;
+igMetaField *beNDMWShopCtrlDiskSell::k_maxSell;
+igMetaField *beNDMWShopCtrlDiskSell::k_kazu;
+igMetaField *beNDMWShopCtrlDiskSell::k_tanka;
 
-void *beNDMWShopCtrlDiskSell_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWShopCtrlDiskSell_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWShopCtrlDiskSell_EnsureRegistered();
-    }
-    return g_beNDMWShopCtrlDiskSell_metaObject;
-}
-
-int beNDMWShopCtrlDiskSell_GetVTable(void) {
-    beNDMWShopCtrlDiskSell obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    *(int **)&obj._vtable = &g_beNDMWShopCtrlDiskSell_vtable[0];
-    obj._diskIdList = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWShopCtrlDiskSell_vtable[0];
-    igSmartPointer_igIntList_Destruct((igSmartPointer<igObject> *)&obj._diskIdList, -1);
-    beNDMWWindowCtrl_Destroy((beNDMWWindowCtrl *)&obj, (long long)0);
-    return vtable;
-}
-
-void beNDMWShopCtrlDiskSell_EnsureRegistered(void)
+beNDMWShopCtrlDiskSell *beNDMWShopCtrlDiskSell::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWShopCtrlDiskSell_Register);
+    arkRegister();
+    return (beNDMWShopCtrlDiskSell *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beNDMWShopCtrlDiskSell_callbackList[] = { Gap::Core::igIntList::arkRegister, 0 };
+igMetaObject *beNDMWShopCtrlDiskSell::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWShopCtrlDiskSell_Register(void) {
+void *beNDMWShopCtrlDiskSell::retrieveVTablePointer()
+{
+    beNDMWShopCtrlDiskSell temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWShopCtrlDiskSell::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWShopCtrlDiskSell::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igIntList::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWShopCtrlDiskSell_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
         Gap::Bec::beNDMWWindowCtrl::getClassMeta,
-        beNDMWShopCtrlDiskSell_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWShopCtrlDiskSell",
-        0x68, /* instance size */
-        beNDMWShopCtrlDiskSell_GetVTable,
-        beNDMWShopCtrlDiskSell_InitFields,
-        0, /* extra callback item */
-        g_beNDMWShopCtrlDiskSell_callbackList /* callback list */
+        sizeof(beNDMWShopCtrlDiskSell),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWShopCtrlDiskSell_GetMetaObjectFunction(void)
+void beNDMWShopCtrlDiskSell::arkRegisterInitialize()
 {
-    beNDMWShopCtrlDiskSell_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_diskIdList", "_cursor", "_maxSell", "_kazu", "_tanka" };
+    static igMetaField **enumStorage[] = { &k_diskIdList, &k_cursor, &k_maxSell, &k_kazu, &k_tanka };
+    static int offsets[] = { 84, 88, 92, 96, 100 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 5);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWShopCtrlDiskSell_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWShopCtrlDiskSell_fieldTable[] = {
-    "_diskIdList",
-    "_cursor",
-    "_maxSell",
-    "_kazu",
-    "_tanka",
-};
-static igMetaField **g_beNDMWShopCtrlDiskSell_fieldHandles[] = {
-    &g_beNDMWShopCtrlDiskSell_diskIdListMetaField,
-    &g_beNDMWShopCtrlDiskSell_cursorMetaField,
-    &g_beNDMWShopCtrlDiskSell_maxSellMetaField,
-    &g_beNDMWShopCtrlDiskSell_kazuMetaField,
-    &g_beNDMWShopCtrlDiskSell_tankaMetaField,
-};
-static int g_beNDMWShopCtrlDiskSell_fieldOffsets[] = {
-    84,
-    88,
-    92,
-    96,
-    100,
-};
-
-void beNDMWShopCtrlDiskSell_InitFields(void) {
-    int base;
-    void *diskIdList;
-    igMetaObject *meta;
-
-    meta = g_beNDMWShopCtrlDiskSell_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWShopCtrlDiskSell_ctorTable, 5);
-    diskIdList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)diskIdList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
-    ((igRefMetaField *)diskIdList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beNDMWShopCtrlDiskSell_fieldTable, g_beNDMWShopCtrlDiskSell_fieldHandles, g_beNDMWShopCtrlDiskSell_fieldOffsets, base);
+}
 }
 

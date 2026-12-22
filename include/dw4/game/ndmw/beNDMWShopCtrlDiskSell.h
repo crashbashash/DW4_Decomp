@@ -4,9 +4,5 @@
 struct beNDMWShopCtrlDiskSell;
 struct igMetaObject;
 
-extern "C" {
-extern igMetaObject *g_beNDMWShopCtrlDiskSell_metaObject;
-beNDMWShopCtrlDiskSell *beNDMWShopCtrlDiskSell_Create(int allocator);
-}
 
 #endif

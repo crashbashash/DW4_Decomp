@@ -9,9 +9,9 @@ not a claim about the original source.
 
 | Address | Bytes | Function | Source |
 | --- | ---: | --- | --- |
-| `0x002d6790` | 120 | `List_Resize` (grow capacity: min 4, double below 1024, then +1024) | `src/engine/core/igDataList_tail.inc` |
+| `0x002d6790` | 120 | `igDataList_ResizeAndSetCount` (grow capacity: min 4, double below 1024, then +1024) | `src/engine/core/igDataList_tail.inc` |
 | `0x002eaf60` | 172 | `StringPool_Intern` | `src/engine/core/StringPool.inc` |
-| `0x002fba30` | 260 | `igMetaEnum_GetValueByName` | `src/engine/core/igMetaEnum_tail.inc` |
+| `0x002fba30` | 260 | `igMetaEnum_GetEnumValue` | `src/engine/core/igMetaEnum_tail.inc` |
 | `0x0038d860` | 2036 | `beMessenger_SelectReceivers` (calls the work-record holder destructor `0x0038c410`, 128, emitted after `beMessenger_InitializeMemory`) | `src/game/beMessenger.cpp` |
 | `0x0038e6b0` | 576 | `beMessenger_PrepareDelayedSelection` | `src/game/beMessenger.cpp` |
 | `0x0038ed70` | 476 | `beMessenger_PushArgContext` | `src/game/beMessenger.cpp` |

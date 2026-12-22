@@ -46,7 +46,7 @@ CallbackArray *igPsx2ParticleArray::arkRegisterInternal()
 
 void igPsx2ParticleArray::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igUnsignedIntMetaField_Create, igRawRefMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
     static const char *names[] = { "_hardwareSupport", "_currentEditIndex", "_ps2ParticleFormat", "_bSynchronize", "_lSequence" };
     static igMetaField **enumStorage[] = { &k_hardwareSupport, &k_currentEditIndex, &k_ps2ParticleFormat, &k_bSynchronize, &k_lSequence };
     static int offsets[] = { 92, 96, 100, 104, 112 };

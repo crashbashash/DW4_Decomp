@@ -27,7 +27,7 @@ void beActionStarter::prepare()
 
 void beActionStarter::onAddRam(beBaseInfoRam *ram)
 {
-    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, ACTION_BROADCAST_2, 0, -1);
+    _messenger->registerReceiver((beBaseInfoRam *)ram, ACTION_BROADCAST_2, 0, -1);
 }
 
 igMetaObject *beActionStarter::getInfoMeta()
@@ -73,29 +73,29 @@ int beActionStarter::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) 
                 name = name != 0 ? name : (int *)emptyString;
                 if ((int)name == commandName) {
                     int *infoNameString;
-                    beMessenger_SelectReceivers((::beMessenger *)_messenger, (const char *)&MODELCTRL_10[0], (const char *)infoName, ramNo);
+                    _messenger->selectReceivers((const char *)&MODELCTRL_10[0], (const char *)infoName, ramNo);
                     infoNameString = (int *)info->_name;
                     infoNameString = infoNameString != 0 ? infoNameString : (int *)emptyString;
-                    beMessenger_AppendString((::beMessenger *)_messenger, (const char *)infoNameString);
-                    beMessenger_AppendString((::beMessenger *)_messenger, (const char *)command->_message);
-                    beMessenger_AppendFloat((::beMessenger *)_messenger, (float)command->_delay);
+                    _messenger->appendString((const char *)infoNameString);
+                    _messenger->appendString((const char *)command->_message);
+                    _messenger->appendFloat((float)command->_delay);
                     offset[0] = command->_offset[0];
                     offset[1] = command->_offset[1];
                     offset[2] = command->_offset[2];
-                    beMessenger_AppendVec3((::beMessenger *)_messenger, offset);
-                    beMessenger_AppendBool((::beMessenger *)_messenger, command->_isSeqDead);
-                    beMessenger_AppendBool((::beMessenger *)_messenger, command->_isPositionLock);
+                    _messenger->appendVec3(*(igVec3f *)offset);
+                    _messenger->appendBool(command->_isSeqDead);
+                    _messenger->appendBool(command->_isPositionLock);
                     {
                         igMetaObject *rotatedMeta = Gap::Bec::beActionStarterData2::getClassMeta();
                         if (rotatedMeta == ((igObjectDispatchView *)command)->GetMeta()) {
                             rotation[0] = ((float *)&command->_rotation)[0];
                             rotation[1] = ((float *)&command->_rotation)[1];
                             rotation[2] = ((float *)&command->_rotation)[2];
-                            beMessenger_AppendVec3((::beMessenger *)_messenger, rotation);
+                            _messenger->appendVec3(*(igVec3f *)rotation);
                         }
                     }
-                    beMessenger_SetRunCheck((::beMessenger *)_messenger, 1);
-                    beMessenger_DispatchSelected((::beMessenger *)_messenger, (const char *)&SETEFFECT_3[0]);
+                    _messenger->setRunCheck(1);
+                    _messenger->dispatchSelected((const char *)&SETEFFECT_3[0]);
                 }
                 commandIndex += 1;
                 offsetInList += 1;

@@ -43,7 +43,7 @@ CallbackArray *igPsx2Clut::arkRegisterInternal()
 
 void igPsx2Clut::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_id", "_refCount" };
     static igMetaField **enumStorage[] = { &k_id, &k_refCount };
     static int offsets[] = { 32, 36 };

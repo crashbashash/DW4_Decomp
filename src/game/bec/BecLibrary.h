@@ -164,61 +164,25 @@
 #include "dw4/game/beWeaponInfo.h"
 #include "dw4/game/beWeaponSeqData.h"
 #include "dw4/core/StringPool.h"
-#include "dw4/scenegraph/igActorList.h"
-#include "dw4/scenegraph/igAnimationDatabase.h"
-#include "dw4/scenegraph/igAppearanceList.h"
-#include "dw4/attrs/igAttrList.h"
-#include "dw4/scenegraph/igAttrSet.h"
 #include "dw4/gui/igBitmapFont.h"
-#include "dw4/attrs/igBlendFunctionAttr.h"
-#include "dw4/attrs/igBlendStateAttr.h"
 #include "dw4/core/igBoolList.h"
-#include "dw4/scenegraph/igCamera.h"
-#include "dw4/attrs/igColorAttr.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igDirectory.h"
-#include "dw4/scenegraph/igGeometry.h"
-#include "dw4/attrs/igGeometryAttrList.h"
-#include "dw4/scenegraph/igGeometryList.h"
-#include "dw4/scenegraph/igGraphPath.h"
-#include "dw4/scenegraph/igGroup.h"
-#include "dw4/gfx/igImage.h"
 #include "dw4/core/igInfo.h"
-#include "dw4/core/igInfoList.h"
 #include "dw4/insight/igInfoManager.h"
 
-#include "dw4/insight/igInsightCore.h"
-#include "dw4/core/igIntList.h"
 #include "dw4/scenegraph/igIntersectTraversal.h"
-#include "dw4/scenegraph/igLightSet.h"
-#include "dw4/attrs/igLightingStateAttr.h"
 #include "dw4/lua/igLuaGlue.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igNamedObject.h"
-#include "dw4/scenegraph/igNode.h"
-#include "dw4/scenegraph/igNodeList.h"
 #include "dw4/core/igObject.h"
-#include "dw4/core/igObjectList.h"
 #include "dw4/core/igObjectSystem.h"
 #include "dw4/gfx/igParticleArray.h"
-#include "dw4/scenegraph/igProbe.h"
-#include "dw4/scenegraph/igProjectiveShadowShader.h"
-#include "dw4/scenegraph/igSceneInfo.h"
 #include "dw4/core/igStringObj.h"
-#include "dw4/core/igStringRefList.h"
-#include "dw4/scenegraph/igSwitch.h"
-#include "dw4/attrs/igTextureAttr.h"
-#include "dw4/attrs/igTextureStateAttr.h"
-#include "dw4/scenegraph/igTransform.h"
-#include "dw4/scenegraph/igTransformList.h"
-#include "dw4/scenegraph/igTransformRecorder.h"
 #include "dw4/gfx/igVertexArray.h"
-#include "dw4/viewer/igViewMode.h"
-#include "dw4/viewer/igViewerParameters.h"
-#include "dw4/viewer/igViewerSceneInfoManager.h"
 #include <string.h>
 static inline int isValid(igMetaObject *m) { return (m->_validity & 4) != 0; }
 #define RELEASE_OBJ(o) { \
@@ -239,7 +203,6 @@ static inline int isValid(igMetaObject *m) { return (m->_validity & 4) != 0; }
 #include "dw4/core/igIntArrayMetaField.h"
 #include "dw4/core/igIntMetaField.h"
 #include "dw4/core/igLongMetaField.h"
-#include "dw4/maths/igMatrix44fMetaField.h"
 #include "dw4/core/igMemoryRefMetaField.h"
 #include "dw4/core/igMetaEnum.h"
 #include "dw4/core/igObjectRefMetaField.h"
@@ -253,14 +216,9 @@ static inline int isValid(igMetaObject *m) { return (m->_validity & 4) != 0; }
 #include "dw4/support/emptyString.h"
 #include "dw4/maths/igVec3fList.h"
 #include "dw4/core/igFile.h"
-#include "dw4/core/igIntListList.h"
-#include "dw4/core/igDirectoryList.h"
 #include "dw4/core/igCharList.h"
 #include "dw4/core/igShortList.h"
-#include "dw4/core/igNamedObjectList.h"
-#include "dw4/core/igFloatListList.h"
 #include "dw4/core/igFloatList.h"
-#include "dw4/core/igLongList.h"
 
 extern "C" void BecLibrary_MarkRegistered(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beSystem_Destruct(igSmartPointer<igObject> *self, short delete_storage);
@@ -321,8 +279,6 @@ extern "C" void beResetNode_StaticInitCallback(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_ParticleTimer_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beNumVerDataList_Destruct(igSmartPointer<igObject> *self, long long delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beNumberCtrlInfoWork_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" igMetaObject *beModelCtrlInfoWork_GetOrCreateMetaObject(void);
-extern "C" void *beModelCtrlInfoWork_GetMetaObject(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beModelCtrlSubCom_Construct(igSmartPointer<igObject> *self);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beModelCtrlInfoHitBody_Construct(igSmartPointer<igObject> *self);
 extern "C" igSmartPointer<igObject> *igSmartPointer_igGroup_Construct(igSmartPointer<igObject> *self);
@@ -333,39 +289,6 @@ extern "C" igSmartPointer<igObject> *igSmartPointer_beModelCtrlNode2_Construct(i
 extern "C" igSmartPointer<igObject> *igSmartPointer_beModelCtrlInfoAI_Construct(igSmartPointer<igObject> *self);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beModelCtrlData_Construct(igSmartPointer<igObject> *self);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beDataObjInt_Construct(igSmartPointer<igObject> *self);
-extern "C" void beModelCtrlInfoWork_EnsureRegistered(void);
-extern "C" int beModelCtrlInfoWork_GetVTable(void);
-extern "C" void beModelCtrlInfoWork_GetMetaObjectFunction(void);
-extern "C" void beModelCtrlInfoWork_InitFields(void);
-extern "C" void *beModelCtrlInfoRideOn4_GetMetaObject(void);
-extern "C" int beModelCtrlInfoRideOn4_GetVTable(void);
-extern "C" void beModelCtrlInfoRideOn4_EnsureRegistered(void);
-extern "C" CallbackArray *beModelCtrlInfoRideOn4_Register(void);
-extern "C" void beModelCtrlInfoRideOn4_GetMetaObjectFunction(void);
-extern "C" igMetaObject *beModelCtrlInfoRideOn_GetPublishedMetaObject(void);
-extern "C" void beModelCtrlInfoRideOn4_InitFields(void);
-extern "C" void *beModelCtrlInfoRideOn3_GetMetaObject(void);
-extern "C" int beModelCtrlInfoRideOn3_GetVTable(void);
-extern "C" void beModelCtrlInfoRideOn3_EnsureRegistered(void);
-extern "C" CallbackArray *beModelCtrlInfoRideOn3_Register(void);
-extern "C" void beModelCtrlInfoRideOn3_GetMetaObjectFunction(void);
-extern "C" void beModelCtrlInfoRideOn3_InitFields(void);
-extern "C" void *beModelCtrlInfoRideOn2_GetMetaObject(void);
-extern "C" int beModelCtrlInfoRideOn2_GetVTable(void);
-extern "C" void beModelCtrlInfoRideOn2_EnsureRegistered(void);
-extern "C" CallbackArray *beModelCtrlInfoRideOn2_Register(void);
-extern "C" void beModelCtrlInfoRideOn2_GetMetaObjectFunction(void);
-extern "C" void beModelCtrlInfoRideOn2_InitFields(void);
-extern "C" igMetaObject *beModelCtrlInfoRideOn_GetOrCreateMetaObject(void);
-extern "C" void *beModelCtrlInfoRideOn_GetMetaObject(void);
-extern "C" int beModelCtrlInfoRideOn_GetVTable(void);
-extern "C" void beModelCtrlInfoRideOn_EnsureRegistered(void);
-extern "C" CallbackArray *beModelCtrlInfoRideOn_Register(void);
-extern "C" void beModelCtrlInfoRideOn_GetMetaObjectFunction(void);
-extern "C" void beModelCtrlInfoRideOn_InitFields(void);
-extern "C" void beModelCtrl_EnsureRegistered(void);
-extern "C" void beModelCtrl_GetMetaObjectFunction(void);
-extern "C" void beModelCtrl_InitFields(void);
 extern "C" void beMeterCtrlNode_StaticInitCallback(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beMeterCtrlNode_Destruct(igSmartPointer<igObject> *self, long long delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beMessengerGroupList_Destruct(igSmartPointer<igObject> *self, int delete_storage);
@@ -408,9 +331,6 @@ extern "C" int igSmartPointer_igTextureStateAttr_Destruct(char *, int);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beAction2Data_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beAction2InfoWork_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 extern "C" igMetaObject *beCriAudio_GetMeta(void);
-extern "C" igMetaObject *beModelCtrlInfoRideOn_GetMeta(void);
-extern "C" void beModelCtrlInfoRideOn_Move(void);
-extern "C" igMetaObject *beModelCtrlInfoWork_GetMeta(void);
 extern "C" void **igSmartPointer_beNumVerInsideData_Destruct(void **arg0, short arg1);
 extern "C" igMetaObject *igModelViewMatrixBoneSelectList_GetMeta(void);
 extern "C" igMetaObject *beWeaponAttachData_GetMeta(void);
@@ -526,6 +446,7 @@ struct igMatrix44fView { float m[16]; igMatrix44fView(); };
 /* _syncTransformList (igObjectRefMetaField). */
 struct SyncTransformListField { int *p; SyncTransformListField() { p = 0; } ~SyncTransformListField(); };
 /* Stores a derived vtable before the class's first member constructor runs. */
+extern "C" int g_igTransform_vtable[4];
 struct igTransformVtable { igTransformVtable(int **slot) { *slot = g_igTransform_vtable; } };
 struct TransformSyncVtable { TransformSyncVtable(int **slot) { *slot = g_beTransformSync_vtable; } };
 struct igNodeView : igObjectView {
@@ -550,200 +471,15 @@ extern "C" igSmartPointer<igObject> *igSmartPointer_igSwitch_Destruct(igSmartPoi
 extern "C" igSmartPointer<igObject> *igSmartPointer_igProjectiveShadowShader_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beShadow01InfoList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beSelectCtrlInfoWork_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-/* matching construct: the retail unit inlines the release of each string handle (header at -8/-4 of the string) */
-struct SeDataLocal : beSeData {
-    inline void relSound() {
-        char **self = (char **)&_sound;
-        if (self) {
-            char *o = *self;
-            if (o) {
-                int *a1 = (int *)(o - 8);
-                int v0 = *(int *)(o - 4) - 1;
-                *(int *)(o - 4) = v0;
-                if (v0 == 0) {
-                    StringChunk_ReleaseHeader((StringChunk *)*a1, (StringTokenHeader *)a1);
-                }
-            }
-        }
-    }
-    inline void relName() {
-        char **self = (char **)&_name;
-        if (self) {
-            char *o = *self;
-            if (o) {
-                int *a1 = (int *)(o - 8);
-                int v0 = *(int *)(o - 4) - 1;
-                *(int *)(o - 4) = v0;
-                if (v0 == 0) {
-                    StringChunk_ReleaseHeader((StringChunk *)*a1, (StringTokenHeader *)a1);
-                }
-            }
-        }
-    }
-};
 extern "C" igSmartPointer<igObject> *igSmartPointer_beGroupKeepList_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beParticleCtrl2InfoWork_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_bePadDataList_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beKeyboardReceiver_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" int g_beModelCtrlNode2_vtable[4];
-/* _overrideAttrList (igObjectRefMetaField). */
-struct OverrideAttrListField { int *p; OverrideAttrListField() { p = 0; } ~OverrideAttrListField(); };
-struct ModelCtrlNode2Vtable { ModelCtrlNode2Vtable(int **slot) { *slot = g_beModelCtrlNode2_vtable; } };
-struct ModelCtrlNode2View : igTransformView, ModelCtrlNode2Vtable {
-    int pad108;
-    long long time;                         /* +112 _time */
-    float timeScale;                        /* +120 _timeScale */
-    long long timeBias;                     /* +128 _timeBias */
-    OverrideAttrListField overrideAttrList;  /* +136 _overrideAttrList */
-    ModelCtrlNode2View() : ModelCtrlNode2Vtable(&vtable) { }
-    ~ModelCtrlNode2View() { vtable = g_beModelCtrlNode2_vtable; }
-};
-/* The members of beModelCtrlInfoWork whose constructors and destructors are called out of line, one
- * class per member type. */
-/* An igStringMetaField member. */
-struct StringField { int *p; StringField() throw(); ~StringField(); };
-/* _labelOffsetList. */
-struct LabelOffsetListField { int *p; LabelOffsetListField() throw(); ~LabelOffsetListField(); };
-struct HpField { int *p; HpField() throw(); ~HpField(); };
-struct ComDataField { int *p; ComDataField() throw(); ~ComDataField(); };
-struct LabelListField { int *p; LabelListField() throw(); ~LabelListField(); };
-struct MoveDataListField { int *p; MoveDataListField() throw(); ~MoveDataListField(); };
-struct AIField { int *p; AIField() throw(); ~AIField(); };
-struct PosLockNodeField { int *p; PosLockNodeField() throw(); ~PosLockNodeField(); };
-struct PosLockTrcField { int *p; PosLockTrcField() throw(); ~PosLockTrcField(); };
-struct MoveObjectListField { int *p; MoveObjectListField() throw(); ~MoveObjectListField(); };
-struct RideOnDataField { int *p; RideOnDataField() throw(); ~RideOnDataField(); };
-struct DebugHitBoxNodeField { int *p; DebugHitBoxNodeField() throw(); ~DebugHitBoxNodeField(); };
-struct HitBodyField { int *p; HitBodyField() throw(); ~HitBodyField(); };
-struct SubCommandField { int *p; SubCommandField() throw(); ~SubCommandField(); };
-struct BaseAABoxField { int *p; BaseAABoxField() throw(); ~BaseAABoxField(); };
-/* An igVec3fMetaField member. */
-struct Vec3Field { float v[3]; Vec3Field() throw(); };
-/* Stores the beModelCtrlInfoWork vtable before the first member constructor runs. */
-struct ModelCtrlInfoWorkVtable { ModelCtrlInfoWorkVtable(int **slot) { *slot = g_beModelCtrlInfoWork_vtable; } };
-/* matching construct: hand-written view of beModelCtrlInfoWork (the second empty base places the vtable
- * store before the member constructors run) */
-struct ModelCtrlInfoWorkView : igObjectView, ModelCtrlInfoWorkVtable {
-    HpField mHp;                                    /* +8   _mHp */
-    HpField hp;                                     /* +12  _hp */
-    int recNo;                                      /* +16  _recNo */
-    StringField seqCodeName;                          /* +20  _seqCodeName */
-    ComDataField comData;                           /* +24  _comData */
-    int comIndex;                                   /* +28  _comIndex */
-    int comLabelCount;                              /* +32  _comLabelCount */
-    LabelListField labelSeqList;                    /* +36  _labelSeqList */
-    LabelListField labelNameList;                   /* +40  _labelNameList */
-    LabelOffsetListField labelOffsetList;           /* +44  _labelOffsetList */
-    StringField luaBHit;                              /* +48  _luaBHit */
-    StringField luaWHit;                              /* +52  _luaWHit */
-    StringField luaFHit;                              /* +56  _luaFHit */
-    int ctrlSt0;                                    /* +60  _ctrlSt0 */
-    int ctrlSt1;                                    /* +64  _ctrlSt1 */
-    unsigned char isOnCtrl;                         /* +68  _isOnCtrl */
-    unsigned char isOnFreeze;                       /* +69  _isOnFreeze */
-    MoveDataListField pdMoveDataList;               /* +72  _pdMoveDataList */
-    StringField wCheckName;                           /* +76  _wCheckName */
-    AIField aI;                                     /* +80  _aI */
-    float aIHOffsetY;                               /* +84  _aIHOffsetY */
-    StringField targetMode;                           /* +88  _targetMode */
-    StringField targetKind;                           /* +92  _targetKind */
-    StringField targetSpc1;                           /* +96  _targetSpc1 */
-    Vec3Field targetPos;                            /* +100 _targetPos */
-    unsigned char keyInput;                         /* +112 _keyInput */
-    StringField keyEventName;                         /* +116 _keyEventName */
-    unsigned char isHitCheck;                       /* +120 _isHitCheck */
-    float mutekiCount;                              /* +124 _mutekiCount */
-    Vec3Field targetDirection;                      /* +128 _targetDirection */
-    Vec3Field directionLimiter;                     /* +140 _directionLimiter */
-    Vec3Field direction;                            /* +152 _direction */
-    float svLODHighRange;                           /* +164 _svLODHighRange */
-    unsigned char isPosLock;                        /* +168 _isPosLock */
-    PosLockNodeField posLockNode;                   /* +172 _posLockNode */
-    PosLockTrcField posLockTrc;                     /* +176 _posLockTrc */
-    StringField posLockModelName;                     /* +180 _posLockModelName */
-    StringField posLockBoneName;                      /* +184 _posLockBoneName */
-    Vec3Field posLockOffset;                        /* +188 _posLockOffset */
-    MoveObjectListField moveObjectList;             /* +200 _moveObjectList */
-    RideOnDataField rideOnData;                     /* +204 _rideOnData */
-    DebugHitBoxNodeField debugHitBoxNode;           /* +208 _debugHitBoxNode */
-    HitBodyField hitBody;                           /* +212 _hitBody */
-    unsigned char isWallCheck;                      /* +216 _isWallCheck */
-    unsigned char isFloorCheck;                     /* +217 _isFloorCheck */
-    unsigned char isFallCheck;                      /* +218 _isFallCheck */
-    StringField hitParentName;                        /* +220 _hitParentName */
-    int hitParentRamNo;                             /* +224 _hitParentRamNo */
-    SubCommandField subCommand;                     /* +228 _subCommand */
-    BaseAABoxField baseAABox;                       /* +232 _baseAABox */
-    ModelCtrlInfoWorkView() : ModelCtrlInfoWorkVtable(&vtable) { }
-    ~ModelCtrlInfoWorkView() { vtable = g_beModelCtrlInfoWork_vtable; }
-};
-extern "C" int g_beModelCtrlInfoRideOn_vtable[4];
-extern "C" int g_beModelCtrlInfoRideOn4_vtable[4];
-struct RideOnVtable { RideOnVtable(int **slot) { *slot = g_beModelCtrlInfoRideOn_vtable; } };
-struct RideOnView : igObjectView, RideOnVtable {
-    igStringRef modelName;                  /* +8 _modelName */
-    int modelRamNo;                         /* +12 */
-    igSmartPointer<Gap::Bec::beModelCtrlNode2> modelNode;              /* +16 _modelNode */
-    igMatrix44fView oldMatrix;              /* +20 _oldMatrix */
-    RideOnView() : RideOnVtable(&vtable) { }
-    ~RideOnView() { vtable = g_beModelCtrlInfoRideOn_vtable; }
-};
-struct RideOn4Vtable { RideOn4Vtable(int **slot) { *slot = g_beModelCtrlInfoRideOn4_vtable; } };
-struct RideOn4View : RideOnView, RideOn4Vtable {
-    float oldPlayerPos[3];                  /* +84 */
-    float vector[3];                        /* +96 */
-    float scalar, limitter;                 /* +108 */
-    int isFirst;                            /* +116 */
-    RideOn4View() : RideOn4Vtable(&vtable) { }
-    ~RideOn4View() { vtable = g_beModelCtrlInfoRideOn4_vtable; }
-};
-extern "C" int g_beModelCtrlInfoRideOn3_vtable[4];
-struct RideOn3Vtable { RideOn3Vtable(int **slot) { *slot = g_beModelCtrlInfoRideOn3_vtable; } };
-struct RideOn3View : RideOnView, RideOn3Vtable {
-    float worldPosition[3];                 /* +84 */
-    float minSpeed, maxSpeed;               /* +96 */
-    float minKyori, maxKyori;               /* +104 */
-    RideOn3View() : RideOn3Vtable(&vtable) { }
-    ~RideOn3View() { vtable = g_beModelCtrlInfoRideOn3_vtable; }
-};
-extern "C" int g_beModelCtrlInfoRideOn2_vtable[4];
-struct RideOn2Vtable { RideOn2Vtable(int **slot) { *slot = g_beModelCtrlInfoRideOn2_vtable; } };
-struct RideOn2View : RideOnView, RideOn2Vtable {
-    float vector[3];                        /* +84 */
-    RideOn2View() : RideOn2Vtable(&vtable) { }
-    ~RideOn2View() { vtable = g_beModelCtrlInfoRideOn2_vtable; }
-};
-extern "C" igMetaObject *g_beModelCtrlInfoRideOn_metaObject;
 extern "C" igSmartPointer<igObject> *igSmartPointer_beModelCtrlInfoWork_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beModelCtrlAIDataList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igMetaObject *beModelCtrl_GetMetaObject(void);
 /* The insight object's clock (+80, 64 bits). */
 struct Insight {
     static long long Get(igInsightCore *i) { return i->_worldTime; }
-};
-/* Loop helpers: the list base and the element access are separate calls. */
-struct ListOps {
-    static igObject **Data(igObjectList *l) { return (igObject **)l->_data; }
-    static igObject *At(igObject **b, int k) { return b[k]; }
-};
-/* Owning reference to the delay record. */
-struct RowRef {
-    igObject *p;
-    RowRef(igObject *o) { p = o; if (p) ++p->_refCount; }
-    ~RowRef() { igObject *o = p; RELEASE_OBJ(o) }
-};
-/* Owning reference to the old argument object. */
-struct SavedRef {
-    igObject *p;
-    SavedRef(igObject *o) { p = o; }
-    void operator=(igObject *in) {
-        igObject *old;
-        if (in) ++in->_refCount;
-        old = p;
-        RELEASE_OBJ(old)
-        p = in;
-    }
-    ~SavedRef() { igObject *o = p; RELEASE_OBJ(o) }
 };
 struct RowOps {
     static void SetArg(beMessengerDelay *r, igObject *in) {
@@ -752,28 +488,6 @@ struct RowOps {
         old = (igObject *)r->_argData;
         RELEASE_OBJ(old)
         r->_argData = (int)in;
-    }
-};
-/* Reference stored through a pointer (the messenger's own argument slot) and the temporary handed
- * to the list insert. Its constructor reads its stored word back through a laundered pointer and
- * fetches the delay-stack handle between that read and the null test. */
-struct Ref_357a90 {
-    igObject * value;
-    Ref_357a90(igObject *p, beMessenger *m, int &out) : value(p) {
-        Ref_357a90 *s = (Ref_357a90 *)(int)this;
-        igObject *v = s->value;
-        out = m->_delayStack;
-        if (v) ++v->_refCount;
-        Ref_357a90 *r = s;
-        (void)r;
-    }
-    static void release(igObject *o) { RELEASE_OBJ(o) }
-    static void assign(igObject **dest, igObject *incoming) {
-        igObject *outgoing;
-        if (incoming) ++incoming->_refCount;
-        outgoing = *dest;
-        release(outgoing);
-        *dest = incoming;
     }
 };
 extern "C" igSmartPointer<igObject> *igSmartPointer_beMessengerDelayList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
@@ -792,26 +506,6 @@ extern "C" int g_beLua_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_igLuaGlue_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_igLightSetList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beLayerGroupList_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" int g_beHitLandModel_vtable[4];
-struct HitLandOrderField { int *p; HitLandOrderField() { p = 0; } ~HitLandOrderField(); };
-struct HitTraversalField { int *p; HitTraversalField() { p = 0; } ~HitTraversalField(); };
-struct HitLandProbeField { int *p; HitLandProbeField() { p = 0; } ~HitLandProbeField(); };
-struct ControllerBaseView : igObjectView {
-    int name, insight, system, messenger, infoList;
-    unsigned char isUpdateRun;
-    ControllerBaseView() { name = 0; infoList = 0; }
-    ~ControllerBaseView();
-};
-struct HitLandModelVtable { HitLandModelVtable(int **slot) { *slot = g_beHitLandModel_vtable; } };
-struct HitLandModelView : ControllerBaseView, HitLandModelVtable {
-    HitLandOrderField order;                /* +32 _order */
-    HitTraversalField hitTraversal;         /* +36 _hitTraversal */
-    HitLandProbeField probe;                /* +40 _probe */
-    unsigned char isHitWall;                /* +44 */
-    igMatrix44fView mat90;                  /* +48 _mat90 */
-    HitLandModelView() : HitLandModelVtable(&vtable) { }
-    ~HitLandModelView() { vtable = g_beHitLandModel_vtable; }
-};
 extern "C" igSmartPointer<igObject> *igSmartPointer_beGeneraterInfoWork_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beGeneraterPlayerDataList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beUnicodeObjList_Destruct(igSmartPointer<igObject> *self, int delete_storage);
@@ -822,52 +516,6 @@ extern "C" igSmartPointer<igObject> *igSmartPointer_beDemoManagerWorkList_Destru
 extern "C" igMetaObject *g_beCriAudio_metaObject;
 extern "C" int g_beCriAudio_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beCriHandleList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" int g_beCopyTransform_vtable[4];
-/* _srcTransform (igObjectRefMetaField). */
-struct SrcTransformField { int *p; SrcTransformField() { p = 0; } ~SrcTransformField(); };
-struct CopyTransformVtable { CopyTransformVtable(int **slot) { *slot = g_beCopyTransform_vtable; } };
-struct CopyTransformView : igTransformView, CopyTransformVtable {
-    SrcTransformField srcTransform;         /* +108 _srcTransform */
-    CopyTransformView() : CopyTransformVtable(&vtable) { }
-    ~CopyTransformView() { vtable = g_beCopyTransform_vtable; }
-};
-extern "C" int g_beCopyModelCtrl2_vtable[4];
-/* _srcNode (igObjectRefMetaField). */
-struct SrcNodeField { int *p; SrcNodeField() { p = 0; } ~SrcNodeField(); };
-struct CopyModelCtrl2Vtable { CopyModelCtrl2Vtable(int **slot) { *slot = g_beCopyModelCtrl2_vtable; } };
-struct CopyModelCtrl2View : igTransformView, CopyModelCtrl2Vtable {
-    SrcNodeField srcNode;         /* +108 _srcNode */
-    CopyModelCtrl2View() : CopyModelCtrl2Vtable(&vtable) { }
-    ~CopyModelCtrl2View() { vtable = g_beCopyModelCtrl2_vtable; }
-};
-extern "C" int g_beCameraCtrl_vtable[4];
-/* _cameraMode (igObjectRefMetaField). */
-struct CameraModeField { int *p; CameraModeField() { p = 0; } ~CameraModeField(); };
-/* Stores the derived vtable before the first member constructor runs. */
-struct CameraCtrlVtable { CameraCtrlVtable(int **slot) { *slot = g_beCameraCtrl_vtable; } };
-/* matching construct: hand-written view of beCameraCtrl (see beNDMWMdlPlayerInfoWork_GetVTable) */
-struct CameraCtrlView : ControllerBaseView, CameraCtrlVtable {
-    int viewerMang, viewerPara;             /* +32 */
-    CameraModeField cameraMode;             /* +40 _cameraMode */
-    float avgPos[3], savePos[3];            /* +44 */
-    unsigned char isPosChange;              /* +68 */
-    float cameraNowFrame;                   /* +72 */
-    int cameraNow, cameraOld;               /* +76 */
-    igMatrix44fView eyeMatrix;              /* +84 _eyeMatrix */
-    igMatrix44fView intMatrix;              /* +148 _intMatrix */
-    float debugZoom;                        /* +212 */
-    unsigned char isFirst;                  /* +216 */
-    CameraCtrlView() : CameraCtrlVtable(&vtable) { }
-    ~CameraCtrlView() { vtable = g_beCameraCtrl_vtable; }
-};
-extern "C" void *beBaseInfoRamTimer_GetMetaObject(void);
-extern "C" int beBaseInfoRamTimer_GetVTable(void);
-extern "C" void beBaseInfoRamTimer_EnsureRegistered(void);
-extern "C" CallbackArray *beBaseInfoRamTimer_Register(void);
-extern "C" void beBaseInfoRamTimer_GetMetaObjectFunction(void);
-extern "C" void beBaseInfoRamTimer_InitFields(void);
-extern "C" igMetaObject *beBaseInfoRamTimer_GetMeta(void);
-extern "C" int g_beBaseInfoRamTimer_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beAsTargetModelDataList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beAction2DataList_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 // clang-format off

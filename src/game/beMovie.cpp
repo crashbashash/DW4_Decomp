@@ -15,19 +15,13 @@
 #include "dw4/game/beMovieInfoData.h"
 #include "dw4/game/bePadManager.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/scenegraph/igGroup.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
-#include "dw4/scenegraph/igPlanarShadowShader.h"
-#include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/support/softfloat.h"
 #include <string.h>
 #include "dw4/support/emptyString.h"
 #include "dw4/cri/cri_sndf.h"
-#pragma push
-#pragma readonly_strings on
 
 extern "C" char playSfp_REQUESTID[], playSfp_SNDF_SEQ_SET[], playSfp_SNDF_SEQ_PLAY[];
 extern "C" char stop_REQUESTID[], stop_SNDF_SEQ_GETSTATUS[], stop_SNDF_SEQ_STOP[];
@@ -47,8 +41,6 @@ enum { kSilentVolume = -999 };
 
 extern "C" void beCriAudio_ReportError(beCriAudio *self, int code, char *where);
 extern "C" float beCriVolume_StepFade(beCriVolume *self);
-extern "C" long long beBaseInfoRam_GetTimerElapsed(beBaseInfoRam *self, const char *name);
-extern "C" void beBaseInfoRam_SetTimerScale(beBaseInfoRam *self, int name, float scale);
 
 static inline bool isSndfVoice(beCriAudio *s) { return s->_sndf != 0 && s->_audioType == kAudioSndf; }
 static inline bool isAdxFileVoice(beCriAudio *s) { return s->_adxt != 0 && s->_audioType == kAudioAdxFile; }
@@ -399,105 +391,89 @@ int beCriVolume_StepSndfLevel(beCriVolume *self, int baseVolume) {
 /* A timer is a beBaseInfoRamTimer named in the ram's _dataList. Its time is the world clock (ns)
  * with the bits above 18 scaled by _timeScale, plus _timeBias. */
 
-/* The fresh timer, released when the start leaves its scope. */
-struct TimerHolder {
-    igObject *p;
-    TimerHolder(void *timer) { p = (igObject *)timer; }
-    ~TimerHolder() { igObject::release(p); }
-};
-
 /* The allocator new members come from: the owner's own, or the user pool. */
 static inline int allocatorFor(void *owner) {
     int allocator = (int)((Gap::Core::igObject *)owner)->getMemoryPool();
     return g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
 }
 
-/* Creates the ram's timer list on first use. */
-static inline void ensureTimerList(beBaseInfoRam *ram) {
-    if (ram->_dataList == 0) {
-        igSmartPointer<igObject> created(beBaseInfoDataList_Create(allocatorFor(ram)));
-        igObject *list = created.p;
-        if (list != 0) list->_refCount = list->_refCount + 1;
-        igObject::release((igObject *)ram->_dataList);
-        ram->_dataList = (int)list;
-    }
-}
+/* The insight's world time. */
+static inline long long worldTimeOf(Gap::Bec::beBaseInfoRam *ram) { return ram->_parentManager->_insight->_worldTime; }
 
-static inline long long worldTimeOf(beBaseInfoRam *ram) {
-    return ((igInsightCore *)((beBaseInfoManager *)ram->_parentManager)->_insight)->_worldTime;
-}
+/* The number of nanoseconds in a tick of the timers' clock, as a power of two. */
+#define CLOCK_TICK_SHIFT 18
 
-void beBaseInfoRam_StartTimer(beBaseInfoRam *self, const char *name, long long endTime) {
+namespace Gap {
+namespace Bec {
+
+/* Starts a timer at 0, making it on first use. */
+void beBaseInfoRam::startTimer(const char *name, long long endTime)
+{
     beBaseInfoRamTimer *timer;
     long long now;
     unsigned ticks;
     float scaled;
 
-    ensureTimerList(self);
-    timer = (beBaseInfoRamTimer *)((Gap::Core::igObjectList *)self->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, name);
+    timer = (beBaseInfoRamTimer *)getData(name);
     if (timer == 0) {
-        TimerHolder created(beBaseInfoRamTimer_Create(allocatorFor(self)));
-        ((Gap::Core::igNamedObject *)created.p)->setName(name);
-        if (self->_dataList == 0) {
-            igSmartPointer<igObject> list(beBaseInfoDataList_Create(allocatorFor(self)));
-            igObject *retained = list.p;
-            if (retained != 0) retained->_refCount = retained->_refCount + 1;
-            igObject::release((igObject *)self->_dataList);
-            self->_dataList = (int)retained;
+        igSmartPointer<beBaseInfoRamTimer> created(beBaseInfoRamTimer::_instantiateFromPool(userPool(this)));
+        created->setName(name);
+        if (_dataList == 0) {
+            createDataList(this);
         }
-        ((Gap::Core::igObjectList *)self->_dataList)->append((Gap::Core::igObject *)created.p);
-        timer = (beBaseInfoRamTimer *)created.p;
+        _dataList->append(created);
+        timer = created;
     }
-    now = worldTimeOf(self);
-    ticks = (unsigned)(now >> 0x12);
+    now = worldTimeOf(this);
+    ticks = (unsigned)(now >> CLOCK_TICK_SHIFT);
     scaled = (float)ticks;
     scaled = scaled * timer->_timeScale;
-    timer->_timeBias = -(__fixsfdi(scaled) << 0x12);
+    timer->_timeBias = -(__fixsfdi(scaled) << CLOCK_TICK_SHIFT);
     timer->_svWorldTime = now;
     timer->_keikaFrame = 1.0f;
     timer->_endTime = endTime;
 }
 
-unsigned char beBaseInfoRam_HasTimer(beBaseInfoRam *self, const char *name) {
-    ensureTimerList(self);
-    return ((Gap::Core::igObjectList *)self->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, name) != 0;
+bool beBaseInfoRam::hasTimer(const char *name)
+{
+    return getData(name) != 0;
 }
 
-unsigned char beBaseInfoRam_IsTimerExpired(beBaseInfoRam *self, const char *name) {
+/* A timer the row does not have counts as expired. */
+bool beBaseInfoRam::isTimerExpired(const char *name)
+{
     beBaseInfoRamTimer *timer;
     long long endTime;
-    ensureTimerList(self);
-    timer = (beBaseInfoRamTimer *)((Gap::Core::igObjectList *)self->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, name);
+    timer = (beBaseInfoRamTimer *)getData(name);
     if (timer == 0) {
-        return 1;
+        return true;
     }
     endTime = timer->_endTime;
-    return endTime < beBaseInfoRam_GetTimerElapsed(self, name);
+    return endTime < getTimerElapsed(name);
 }
 
-long long beBaseInfoRam_GetTimerElapsed(beBaseInfoRam *self, const char *name) {
-    beBaseInfoRamTimer *timer;
-    ensureTimerList(self);
-    timer = (beBaseInfoRamTimer *)((Gap::Core::igObjectList *)self->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, name);
-    int ticks = (int)(worldTimeOf(self) >> 0x12);
+long long beBaseInfoRam::getTimerElapsed(const char *name)
+{
+    beBaseInfoRamTimer *timer = (beBaseInfoRamTimer *)getData(name);
+    int ticks = (int)(worldTimeOf(this) >> CLOCK_TICK_SHIFT);
     float scaled = (float)(unsigned int)ticks;
     scaled = scaled * timer->_timeScale;
     long long scaledTicks = __fixsfdi(scaled);
-    return (scaledTicks << 0x12) + timer->_timeBias;
+    return (scaledTicks << CLOCK_TICK_SHIFT) + timer->_timeBias;
 }
 
 /* Frames (1/60 s) the timer advanced since the previous world frame, at most 3; computed once per
  * world frame. */
-float beBaseInfoRam_GetTimerFrameDelta(beBaseInfoRam *self, const char *name) {
+float beBaseInfoRam::getTimerFrameDelta(const char *name)
+{
     beBaseInfoRamTimer *timer;
     long long now;
     long long time;
     float frames;
-    ensureTimerList(self);
-    timer = (beBaseInfoRamTimer *)((Gap::Core::igObjectList *)self->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, name);
-    now = worldTimeOf(self);
+    timer = (beBaseInfoRamTimer *)getData(name);
+    now = worldTimeOf(this);
     if (now != timer->_svWorldTime) {
-        time = beBaseInfoRam_GetTimerElapsed(self, name);
+        time = getTimerElapsed(name);
         long long elapsed = time - timer->_svBeforTime;
         if (elapsed != 0) {
             frames = __floatdisf(elapsed) / 1.6666667e7f;
@@ -515,109 +491,69 @@ float beBaseInfoRam_GetTimerFrameDelta(beBaseInfoRam *self, const char *name) {
 }
 
 /* Changes the timer's speed without moving its current time. */
-void beBaseInfoRam_SetTimerScale(beBaseInfoRam *self, int name, float scale) {
+void beBaseInfoRam::setTimerScale(const char *name, float scale)
+{
     beBaseInfoRamTimer *timer;
     float ticks;
     float oldScale;
     long long bias;
     long long time;
 
-    ensureTimerList(self);
-    timer = (beBaseInfoRamTimer *)((Gap::Core::igObjectList *)self->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, (const char *)name);
+    timer = (beBaseInfoRamTimer *)getData(name);
     oldScale = timer->_timeScale;
     if (scale != oldScale) {
-        ticks = (float)(unsigned int)(int)(worldTimeOf(self) >> 0x12);
+        ticks = (float)(unsigned int)(int)(worldTimeOf(this) >> CLOCK_TICK_SHIFT);
         time = __fixsfdi(ticks * oldScale);
-        time <<= 0x12;
+        time <<= CLOCK_TICK_SHIFT;
         time += timer->_timeBias;
         bias = time;
-        bias -= __fixsfdi(ticks * scale) << 0x12;
+        bias -= __fixsfdi(ticks * scale) << CLOCK_TICK_SHIFT;
         timer->_timeBias = bias;
         timer->_timeScale = scale;
         timer->_keikaFrame = 0.0f;
     }
 }
 
-void beBaseInfoRam_SetAllTimerScales(beBaseInfoRam *self, float scale) {
-    int count;
-    int i;
-    igMetaObject *timerMeta;
-    int *name;
-    igObjectDispatchView *entry;
-    if (self->_dataList != 0) {
-        count = ((beBaseInfoDataList *)self->_dataList)->_count;
-        for (i = 0; i < count; i++) {
-            timerMeta = g_beBaseInfoRamTimer_metaObject;
-            entry = ((igObjectDispatchView **)((beBaseInfoDataList *)self->_dataList)->_data)[i];
-            if (timerMeta == entry->GetMeta()) {
-                name = (int *)((beBaseInfoData *)entry)->_name;
-                name = name != 0 ? name : (int *)emptyString;
-                beBaseInfoRam_SetTimerScale(self, (int)name, scale);
+void beBaseInfoRam::setAllTimerScales(float scale)
+{
+    if (_dataList != 0) {
+        int count = _dataList->_count;
+        for (int i = 0; i < count; i++) {
+            igMetaObject *timerMeta = beBaseInfoRamTimer::getClassMeta();
+            beBaseInfoData *entry = _dataList->get(i);
+            if (timerMeta == entry->getMeta()) {
+                setTimerScale(entry->getName(), scale);
             }
         }
     }
 }
 
-void beBaseInfoRam_RemoveTimer(beBaseInfoRam *self, const char *name) {
-    igTDataList<igObject *> *list;
-    int index;
-    igObject *found;
-    if (self->_dataList != 0) {
-        ensureTimerList(self);
-        found = (igObject *)((Gap::Core::igObjectList *)self->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, name);
+void beBaseInfoRam::removeTimer(const char *name)
+{
+    if (_dataList != 0) {
+        beBaseInfoData *found = getData(name);
         if (found != 0) {
-            list = (igTDataList<igObject *> *)self->_dataList;
-            index = list->find(found);
-            list = (igTDataList<igObject *> *)self->_dataList;
-            igObject::release(list->_data[index]);
-            List_RemoveWordAt((igDataList *)list, index);
-            list->_data[list->_count] = 0;
+            _dataList->remove(_dataList->find(found, 0));
         }
     }
 }
 
-static inline int countOf(const igObjectList *l) { return l->_count; }
-
-void beBaseInfoRam_RemoveAllTimers(beBaseInfoRam *self) {
-    igMetaObject *timerMeta;
-    int count;
-    int i;
-    igObjectList *list;
-    int offset;
-    int size;
-    igObjectDispatchView *entry;
-    igObjectList *first;
-
-    first = ((igObjectList *)self->_dataList);
-    if (first != 0) {
-        count = first->_count;
-        i = 0;
-        if (count > 0) {
-            do {
-                offset = i * 4;
-                entry = *(igObjectDispatchView **)(((igObjectList *)self->_dataList)->_data + offset);
-                timerMeta = g_beBaseInfoRamTimer_metaObject;
-                if (timerMeta == entry->GetMeta()) {
-                    list = ((igObjectList *)self->_dataList);
-                    igObject::release(*(igObject **)(list->_data + offset));
-                    List_RemoveWordAt((igDataList *)list, i);
-                    count -= 1;
-                    i -= 1;
-                    ((igObject **)list->_data)[list->_count] = 0;
-                }
-                i += 1;
-            } while (i < count);
+void beBaseInfoRam::removeAllTimers()
+{
+    if (_dataList != 0) {
+        int count = _dataList->_count;
+        for (int i = 0; i < count; i++) {
+            beBaseInfoData *entry = _dataList->get(i);
+            igMetaObject *timerMeta = beBaseInfoRamTimer::getClassMeta();
+            if (timerMeta == entry->getMeta()) {
+                _dataList->remove(i);
+                count--;
+                i--;
+            }
         }
-        list = (igObjectList *)self->_dataList;
-        size = list->_count;
-        if (size >= countOf(list)) {
-            ((Gap::Core::igDataList *)list)->setCapacity(size, 4);
-        }
+        _dataList->setCapacity(_dataList->getCount());
     }
 }
-
-namespace Gap {
-namespace Bec {
 
 /* Takes a reference to the insight's movie manager. */
 void beMovie::prepare() {
@@ -626,7 +562,7 @@ void beMovie::prepare() {
 
 void beMovie::onAddRam(beBaseInfoRam *ram)
 {
-    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, MOVIE, 0, -1);
+    _messenger->registerReceiver((beBaseInfoRam *)ram, MOVIE, 0, -1);
 }
 
 igMetaObject *beMovie::getInfoMeta()
@@ -678,7 +614,7 @@ namespace Bec {
  * beMovieInfoData names runs and the playing name is cleared. */
 void beMovie::updateRam(beBaseInfoRam *ram) {
     if (_playingName != 0) {
-        ::bePadData *pad = bePadManager_GetPadForPlayer((::bePadManager *)_insight->getManagerByType(Gap::Bec::bePadManager::getClassMeta()), 0);
+        ::bePadData *pad = (::bePadData *)((bePadManager *)(_insight->getManagerByType(Gap::Bec::bePadManager::getClassMeta())))->getPadForPlayer(0);
         int pressed = pad->_trigger;
         if ((pressed & kButtonStart) || (pressed & kButtonCross)) {
             igMovieManager *player = _movie;
@@ -709,9 +645,9 @@ void beMovie::updateRam(beBaseInfoRam *ram) {
 /* A message to the movie controller: names a movie of its beMovieInfo and has it played in a layer. */
 int beMovie::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
     beBaseInfo *info = ram->_parentInfo;
-    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beMovie_GetMessageEnum(), (const char *)work->_message)) {
+    switch (_messenger->resolveEnumValue((igMetaEnum *)(beMovie_GetMessageEnum()), (const char *)work->_message)) {
     case 1: {
-        const char *movieName = beMessenger_GetString((::beMessenger *)_messenger, 0);
+        const char *movieName = _messenger->getString(0);
         if (_playingName != 0) return 1;
         beBaseInfoDataList *list = info->_dataList;
         for (int i = 0; i < list->getCount(); i++) {
@@ -724,11 +660,11 @@ int beMovie::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
                 setMovieString(movie, &igMovieInfo::_codecType, "igCriMovieCodec");
                 setMovieString(movie, &igMovieInfo::_path, data->getName());
                 _insight->appendInfo(movie);
-                beMessenger_SelectGroup((::beMessenger *)_messenger, "LAYERCTL");
-                beMessenger_AppendString((::beMessenger *)_messenger, data->_parentLayer.p);
-                beMessenger_DispatchSelected((::beMessenger *)_messenger, "GETLAYERNODE");
-                if (beMessenger_GetBoolCount((::beMessenger *)_messenger) <= 0) return 1;
-                igGroup *layer = igGroup::dynamicCast((igObject *)beMessenger_GetObject((::beMessenger *)_messenger, 0));
+                _messenger->selectGroup("LAYERCTL");
+                _messenger->appendString(data->_parentLayer.p);
+                _messenger->dispatchSelected("GETLAYERNODE");
+                if (_messenger->getBoolCount() <= 0) return 1;
+                igGroup *layer = igGroup::dynamicCast((igObject *)_messenger->getObject(0));
                 if (layer == 0) return 1;
                 igAttrSet *layerNode = igAttrSet::dynamicCast(layer->_childList->get(0));
                 if (layerNode == 0) return 1;
@@ -755,5 +691,3 @@ int beMovie::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
 }
 }
 }
-
-#pragma pop

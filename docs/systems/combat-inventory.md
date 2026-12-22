@@ -82,9 +82,9 @@ their own recovery. Source presence does not substitute for `make check`.
 | `0x00190380` | `igMatrix44f_MakeIdentity` | 72 | [src/engine/maths/MathsLibrary.cpp](../../src/engine/maths/MathsLibrary.cpp) |
 | `0x001908f0` | `igMatrix44f_CopyMatrix` | 188 | [src/engine/maths/MathsLibrary.cpp](../../src/engine/maths/MathsLibrary.cpp) |
 | `0x00190a30` | `igMatrix44f_GetTranslation` | 28 | [src/engine/maths/MathsLibrary.cpp](../../src/engine/maths/MathsLibrary.cpp) |
-| `0x002d6790` | `List_Resize` | 120 | [src/engine/core/CoreLibrary.cpp](../../src/engine/core/CoreLibrary.cpp) |
+| `0x002d6790` | `igDataList_ResizeAndSetCount` | 120 | [src/engine/core/CoreLibrary.cpp](../../src/engine/core/CoreLibrary.cpp) |
 | `0x002eaf60` | `StringPool_Intern` | 172 | [src/engine/core/CoreLibrary.cpp](../../src/engine/core/CoreLibrary.cpp) |
-| `0x002fba30` | `igMetaEnum_GetValueByName` | 260 | [src/engine/core/CoreLibrary.cpp](../../src/engine/core/CoreLibrary.cpp) |
+| `0x002fba30` | `igMetaEnum_GetEnumValue` | 260 | [src/engine/core/CoreLibrary.cpp](../../src/engine/core/CoreLibrary.cpp) |
 | `0x00301000` | `igObject_GetAllocator` | 8 | [src/engine/core/CoreLibrary.cpp](../../src/engine/core/CoreLibrary.cpp) |
 | `0x0033e9c0` | `beWeaponInfoRam_igSmartPointer_igObject_Destruct` | 128 | [src/game/bec/BecLibrary.cpp](../../src/game/bec/BecLibrary.cpp) |
 | `0x0038d860` | `beMessenger_SelectReceivers` | 2036 | [src/game/beMessenger.cpp](../../src/game/beMessenger.cpp) |

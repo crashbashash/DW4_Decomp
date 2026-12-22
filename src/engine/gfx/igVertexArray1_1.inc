@@ -3,8 +3,11 @@ igComponentEditInfo::igComponentEditInfo()
 {
 }
 
-/* Copies vertex `srcIndex` of `src` to vertex `dstIndex` of `dst`, for the arrays `format` names. */
-void igVertexArray1_1_CopyVertex(Gap::Gfx::igVertexArray *dst, unsigned int dstIndex, const Gap::Gfx::igVertexArray *src, unsigned int srcIndex, const igVertexFormat &format) {
+namespace Gap {
+namespace Gfx {
+
+/* Copies vertex `sourceIndex` of the source array to vertex `destIndex` of the other, for the arrays `fieldMask` names. */
+void igVertexArray::copyVertex(igVertexArray *destVertexArray, unsigned int destIndex, const igVertexArray *sourceVertexArray, unsigned int sourceIndex, const igVertexFormat &fieldMask) {
     igVec3f position;
     igVec3f normal;
     igVec2f coord;
@@ -14,60 +17,57 @@ void igVertexArray1_1_CopyVertex(Gap::Gfx::igVertexArray *dst, unsigned int dstI
     unsigned int i;
     int count;
     float total;
-    if (format.hasPositions()) {
-        src->getPosition(srcIndex, position);
-        dst->setPosition(dstIndex, position);
+    if (fieldMask.hasPositions()) {
+        sourceVertexArray->getPosition(sourceIndex, position);
+        destVertexArray->setPosition(destIndex, position);
     }
-    if (format.hasNormals()) {
-        src->getNormal(srcIndex, normal);
-        dst->setNormal(dstIndex, normal);
+    if (fieldMask.hasNormals()) {
+        sourceVertexArray->getNormal(sourceIndex, normal);
+        destVertexArray->setNormal(destIndex, normal);
     }
-    if (format.hasVertexColors()) {
-        dst->setColor(dstIndex, src->getColor(srcIndex));
+    if (fieldMask.hasVertexColors()) {
+        destVertexArray->setColor(destIndex, sourceVertexArray->getColor(sourceIndex));
     }
     total = 0.0f;
-    count = format.getBlendWeightCount();
+    count = fieldMask.getBlendWeightCount();
     for (i = 0; (int)i < count - 1; i++) {
-        float weight = src->getWeight(i, srcIndex);
+        float weight = sourceVertexArray->getWeight(i, sourceIndex);
         total += weight;
-        dst->setWeight(i, dstIndex, weight);
+        destVertexArray->setWeight(i, destIndex, weight);
     }
     if (count > 0) {
         float last = 1.0f - total;
         if (last < 0.0f) {
             last = 0.0f;
         }
-        dst->setWeight(count - 1, dstIndex, last);
+        destVertexArray->setWeight(count - 1, destIndex, last);
     }
-    count = format.getBlendIndexCount();
+    count = fieldMask.getBlendIndexCount();
     for (i = 0; i < count; i++) {
-        unsigned char matrixIndex = src->getBlendMatrixIndex(i, srcIndex);
-        dst->setBlendMatrixIndex(i, dstIndex, matrixIndex);
+        unsigned char matrixIndex = sourceVertexArray->getBlendMatrixIndex(i, sourceIndex);
+        destVertexArray->setBlendMatrixIndex(i, destIndex, matrixIndex);
     }
-    count = format.getTextureCoordCount();
+    count = fieldMask.getTextureCoordCount();
     for (i = 0; i < count; i++) {
-        src->getTextureCoord(i, srcIndex, coord);
-        dst->setTextureCoord(i, dstIndex, coord);
+        sourceVertexArray->getTextureCoord(i, sourceIndex, coord);
+        destVertexArray->setTextureCoord(i, destIndex, coord);
     }
-    if (format.getPointSpriteCoordCount() == 1) {
-        dst->setPointSpriteSize(dstIndex, src->getPointSpriteSize(srcIndex));
+    if (fieldMask.getPointSpriteCoordCount() == 1) {
+        destVertexArray->setPointSpriteSize(destIndex, sourceVertexArray->getPointSpriteSize(sourceIndex));
     }
-    if (format.getPointSpriteCoordCount() == 2) {
-        src->getPointSpriteSize(srcIndex, size);
-        dst->setPointSpriteSize(dstIndex, size);
+    if (fieldMask.getPointSpriteCoordCount() == 2) {
+        sourceVertexArray->getPointSpriteSize(sourceIndex, size);
+        destVertexArray->setPointSpriteSize(destIndex, size);
     }
-    if (format.hasBinormals()) {
-        src->getBinormal(srcIndex, binormal);
-        dst->setBinormal(dstIndex, binormal);
+    if (fieldMask.hasBinormals()) {
+        sourceVertexArray->getBinormal(sourceIndex, binormal);
+        destVertexArray->setBinormal(destIndex, binormal);
     }
-    if (format.hasTangents()) {
-        src->getTangent(srcIndex, tangent);
-        dst->setTangent(dstIndex, tangent);
+    if (fieldMask.hasTangents()) {
+        sourceVertexArray->getTangent(sourceIndex, tangent);
+        destVertexArray->setTangent(destIndex, tangent);
     }
 }
-
-namespace Gap {
-namespace Gfx {
 
 void igVertexArray1_1::resetFields(int flag)
 {
@@ -98,12 +98,9 @@ void igVertexArray1_1::checkVDataSize()
         _memPool = (igMemoryPool *)getMemoryPool();
     }
 }
-}
-}
 
 /* Population count. */
-int igVertexArray1_1_CountBits(unsigned int v)
-{
+int countBits(unsigned int v) {
     int n = 0;
     while (v) {
         if (v & 1)
@@ -115,7 +112,7 @@ int igVertexArray1_1_CountBits(unsigned int v)
 
 /* The vertex format a pre-1.1 vertex array's `_vtype` word describes: two bits each for positions and normals,
  * four for colours, and one bit per texture coordinate set, blend weight and blend index. */
-igVertexFormat igVertexArray1_1_GetFormatFromType(unsigned int vtype) {
+igVertexFormat getFormatFromType(unsigned int vtype) {
     unsigned int flags;
     unsigned int count;
     flags = 0;
@@ -134,17 +131,17 @@ igVertexFormat igVertexArray1_1_GetFormatFromType(unsigned int vtype) {
     } else {
         flags &= ~4;
     }
-    count = igVertexArray1_1_CountBits(vtype & 0xF0000);
+    count = countBits(vtype & 0xF0000);
     count &= 0xFF;
     count <<= 16;
     flags &= 0xFFF0FFFF;
     flags |= count;
-    count = igVertexArray1_1_CountBits(vtype & 0xF00);
+    count = countBits(vtype & 0xF00);
     count &= 0xFF;
     count <<= 4;
     flags &= ~0xF0;
     flags |= count;
-    count = igVertexArray1_1_CountBits(vtype & 0xF000);
+    count = countBits(vtype & 0xF000);
     count &= 0xFF;
     count <<= 8;
     flags &= ~0xF00;
@@ -152,12 +149,9 @@ igVertexFormat igVertexArray1_1_GetFormatFromType(unsigned int vtype) {
     return igVertexFormat(flags);
 }
 
-namespace Gap {
-namespace Gfx {
-
 unsigned int igVertexArray1_1::configure(unsigned int vertexFormatFlags, unsigned int vertexCount, unsigned int usageFlags, igVisualContext *context)
 {
-    igVertexFormat vertexFormat = igVertexArray1_1_GetFormatFromType(vertexFormatFlags);
+    igVertexFormat vertexFormat = getFormatFromType(vertexFormatFlags);
     return configure(vertexFormat, vertexCount, usageFlags, context);
 }
 
@@ -173,7 +167,7 @@ void igVertexArray1_1::userMakeConcrete(igMetaObject *meta)
     void *source;
     unsigned int vertexCount;
     void ***streams;
-    igVertexFormat vertexFormat = igVertexArray1_1_GetFormatFromType(_vtype);
+    igVertexFormat vertexFormat = getFormatFromType(_vtype);
     unsigned int j;
     int offset;
 
@@ -451,7 +445,7 @@ unsigned int igVertexArray1_1::reconfigure(const igVertexFormat &vertexFormat, u
     count = (count < vertexCount) ? count : vertexCount;
     igVertexFormat common = vertexFormat & getVertexFormat();
     for (i = 0; i < count; i++) {
-        igVertexArray1_1_CopyVertex(resized, i, this, i, common);
+        copyVertex(resized, i, this, i, common);
     }
     resized->validateBlendWeights();
     resized->userApplyWriteProxy((int)_Meta);

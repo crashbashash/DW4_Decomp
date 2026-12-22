@@ -2,16 +2,12 @@ namespace Gap {
 namespace Core {
 
 igMetaObject *igErrorHandler::_Meta;
-}
-}
 
-int igErrorHandler_Create(int allocator) {
-    Gap::Core::igErrorHandler::arkRegister();
-    return (int)igMetaObject_CreateInstance(Gap::Core::igErrorHandler::getClassMeta(), (igMemoryPoolView *)allocator);
+igErrorHandler *igErrorHandler::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igErrorHandler *)igMetaObject_CreateInstance(_Meta, pool);
 }
-
-namespace Gap {
-namespace Core {
 
 igMetaObject *igErrorHandler::getClassTypeSafe()
 {

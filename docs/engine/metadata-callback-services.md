@@ -12,7 +12,7 @@ global descriptor `585cd8`, independently identified in reflection as
 `igMetaField::_fieldName` with member offset 12, and passes the metadata field list
 plus selector plus query string to `2ea780`.
 
-The correct role is **`ObjectPointerList_FindByStringField`**. Each list entry is
+The correct role is **`__internalNonRefCountedObjectList_Search`**. Each list entry is
 an object pointer. The selector's `_offset` word at +8 selects a pointer-valued
 string member inside each object. The routine compares that string and returns
 the current matching object pointer, or zero. Count is re-read each iteration and

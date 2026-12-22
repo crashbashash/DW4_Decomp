@@ -57,7 +57,7 @@ CallbackArray *igFrustCullTraversal::arkRegisterInternal()
 
 void igFrustCullTraversal::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, igRawRefMetaField_Create, igRawRefMetaField_Create, igObjectRefMetaField_Create, igFloatMetaField_Create, igFloatMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_compMat", "_curMVMat", "_curProjectionMat", "_cd", "_outerFrustCullScale", "_outerScissorWindowScale", "_boundingBox" };
     static igMetaField **enumStorage[] = { &k_compMat, &k_curMVMat, &k_curProjectionMat, &k_cd, &k_outerFrustCullScale, &k_outerScissorWindowScale, &k_boundingBox };
     static int offsets[] = { 476, 540, 544, 548, 552, 556, 472 };

@@ -15,7 +15,7 @@ igObject::igObject(const igObject &other) {
     new (this, 0) igObject;
     ((igRefCountWord *)&_refAndMemPool)->bytes.flag = ((igRefCountWord *)&other._refAndMemPool)->bytes.flag;
     if (g_objectSystem->active != 0) {
-        ((igRefCountWord *)&_refAndMemPool)->bytes.poolIndex = ((char)igAllocator_EncodeIndex((igMemoryPoolView *)(Memory_FindOwningAllocator((int)(getClassStorage())))));
+        ((igRefCountWord *)&_refAndMemPool)->bytes.poolIndex = ((char)Gap::Core::igMemoryPool::getMemoryPoolIndex((igMemoryPoolView *)(Gap::Core::igMemoryPool::getContainingMemoryPool((const void *)(getClassStorage())))));
     }
 }
 
@@ -24,7 +24,7 @@ igObject::igObject(bool bootstrap) {
 
     new (this, 0) igObject;
     if (g_objectSystem->active != 0) {
-        owner = (void **)(Memory_FindOwningAllocator((int)(getClassStorage())));
+        owner = (void **)(Gap::Core::igMemoryPool::getContainingMemoryPool((const void *)(getClassStorage())));
         if (owner != 0) {
             ((igRefCountWord *)&_refAndMemPool)->bytes.poolIndex = ((igMemoryPoolView *)(owner))->getMemoryPoolIndex();
         } else {
@@ -140,7 +140,7 @@ void igObject::constructDerived(igMetaObject *meta) {
     ((igRefCountWord *)&_refAndMemPool)->word = 0;
     ((igRefCountWord *)&_refAndMemPool)->bits.count = 1;
     ((igRefCountWord *)&_refAndMemPool)->bytes.flag = 0;
-    a = (igMemoryPoolView *)Memory_FindOwningAllocator((int)(getClassStorage()));
+    a = (igMemoryPoolView *)Gap::Core::igMemoryPool::getContainingMemoryPool((const void *)(getClassStorage()));
     if (a != 0) {
         ((igRefCountWord *)&_refAndMemPool)->bytes.poolIndex = a->getMemoryPoolIndex();
     } else {
@@ -166,7 +166,7 @@ void igObject::constructDerivedFromFile(igMetaObject *meta) {
     *(int *)((char *)this + g_objectSystem->vtableProbeOffset) = meta->_vTablePointer;
     ((igRefCountWord *)&_refAndMemPool)->pooled.count = 1;
     ((igRefCountWord *)&_refAndMemPool)->pooled.flag = 0 & 1;
-    g = (igMemoryPoolView *)Memory_FindOwningAllocator((int)(getClassStorage()));
+    g = (igMemoryPoolView *)Gap::Core::igMemoryPool::getContainingMemoryPool((const void *)(getClassStorage()));
     if (g != 0) {
         ((igRefCountWord *)&_refAndMemPool)->pooled.poolIndex = g->getMemoryPoolIndex();
     } else {
@@ -255,7 +255,7 @@ void igObject::arkRegisterInitialize() {
     void *interned;
     void *interned2;
 
-    refCountField = ((igUnsignedIntMetaField *)igUnsignedIntMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData)));
+    refCountField = ((igUnsignedIntMetaField *)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData)));
     refCountField->_offset = 4;
     refCountField->_externalEnumStorage = (int)(&g_igObject_refCountDescriptorCell);
     if ("_refCount" == 0) {
@@ -284,7 +284,7 @@ void igObject::arkRegisterInitialize() {
     refCountField->_resetMethod = 3;
     igMetaObject_FinalizeAndAppendField(_Meta, refCountField);
     refCountField->release();
-    poolIndexField = ((igUnsignedIntMetaField *)igUnsignedIntMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData)));
+    poolIndexField = ((igUnsignedIntMetaField *)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData)));
     poolIndexField->_offset = 4;
     poolIndexField->_externalEnumStorage = (int)(&g_igObject_memPoolIndexDescriptorCell);
     if ("_memPoolIndex" == 0) {
@@ -397,21 +397,16 @@ void igObject::construct() {
     }
     constructFields(1);
 }
-}
-}
 
-void igObject_ResetFields(igObjectDispatchView *object) {
-    __internalObjectList *fields = (__internalObjectList *)object->GetMeta()->_metaFields;
-    int first = ((__internalObjectList *)Gap::Core::igObject::getClassMeta()->_metaFields)->_count;
+void igObject::resetFields() {
+    __internalObjectList *fields = (__internalObjectList *)getMeta()->_metaFields;
+    int first = ((__internalObjectList *)igObject::getClassMeta()->_metaFields)->_count;
     int count = fields->_count;
     for (int i = first; i < count; i++) {
-        ((Gap::Core::igMetaField *)(((igMetaField **)fields->_data)[i]))->reset((Gap::Core::igObject *)object);
+        ((igMetaField *)(((::igMetaField **)fields->_data)[i]))->reset(this);
     }
-    object->resetFields(1);
+    resetFields(1);
 }
-
-namespace Gap {
-namespace Core {
 
 void igObject::internalResetFields() {
     __internalObjectList *fields = (__internalObjectList *)getMeta()->_metaFields;
@@ -467,87 +462,86 @@ int igObject::getIoSize() const {
     for (; i < n; i++) { size += ((igMetaFieldView *)igMetaObject_GetFieldAt(m, i))->GetRawFieldMemSize((int)(igObjectDispatchView *)this); }
     return size;
 }
-}
-}
 
-int igObject_WritePersistentFields(igObjectDispatchView *object, int *buffer, Gap::Core::igIGBFile *file, igTDataList<igMetaObject *> *metaObjectList, bool endianSwap) {
-    igMetaObject *meta = object->GetMeta();
+int igObject::writeToMemory(void *dst, igDirectory *dir, igMetaObjectList *mlist, bool endianSwap) {
+    igMetaObject *meta = getMeta();
     if (meta->_persistent == 0) {
         return 0;
     }
-    object->userPreWrite();
+    userPreWrite();
     int index = 0;
     igMetaObject *writeMeta = (meta->_writeProxy != 0) ? ((igMetaObject *(*)())meta->_writeProxy)() : meta;
-    if (metaObjectList != 0) {
-        index = igMetaObject_AddToMetaObjectList(metaObjectList, writeMeta);
+    if (mlist != 0) {
+        index = igMetaObject_AddToMetaObjectList((::igTDataList<igMetaObject *> *)mlist, writeMeta);
     }
     int count = igMetaObject_GetFieldCount(writeMeta);
-    int i = igMetaObject_GetFieldCount(Gap::Core::igObject::getClassMeta());
-    buffer[0] = index;
-    buffer[1] = ((Gap::Core::igObject *)object)->getIoSize();
+    int i = igMetaObject_GetFieldCount(igObject::getClassMeta());
+    ((int *)dst)[0] = index;
+    ((int *)dst)[1] = getIoSize();
     if (endianSwap) {
-        Gap::Core::igIntMetaField::getMetaField()->endianSwapMemory(buffer, 2);
+        igIntMetaField::getMetaField()->endianSwapMemory(dst, 2);
     }
-    buffer += 2;
+    dst = (int *)dst + 2;
     for (; i < count; i++) {
-        igMetaField *field = (igMetaField *)igMetaObject_GetFieldAt(writeMeta, i);
+        ::igMetaField *field = (::igMetaField *)igMetaObject_GetFieldAt(writeMeta, i);
         if (field->_persistent == 1 && field->_isRunTime == 0) {
-            buffer = (int *)((char *)buffer + ((Gap::Core::igMetaField *)field)->writeToMemory((Gap::Core::igObject *)object, buffer, file, endianSwap));
+            dst = (char *)dst + ((igMetaField *)field)->writeToMemory(this, dst, dir, endianSwap);
         }
     }
-    return ((Gap::Core::igObject *)object)->getIoSize();
+    return getIoSize();
 }
 
-int igObject_ReadFields(igObjectDispatchView *object, FieldRecordHead *head, Gap::Core::igIGBFile *file, igTDataList<igMetaObject *> *metaObjectList, bool endianSwap) {
+int igObject::readFromMemoryVersion3(void *src, igDirectory *dir, igMetaObjectList *mlist, bool endianSwap) {
     igMetaObject *meta;
     char *data;
     int i;
     int count;
     int runTimeFields, readFields;
-    igMetaField *field;
-    meta = object->GetMeta();
+    ::igMetaField *field;
+    meta = getMeta();
     if (meta->_persistent == 0) return 0;
     if (endianSwap) {
-        Gap::Core::igIntMetaField::getMetaField()->endianSwapMemory(head, 3);
+        igIntMetaField::getMetaField()->endianSwapMemory(src, 3);
     }
-    data = (char *)&head[1];
-    i = igMetaObject_GetFieldCount(Gap::Core::igObject::getClassMeta());
+    data = (char *)src + sizeof(FieldRecordHead);
+    i = igMetaObject_GetFieldCount(igObject::getClassMeta());
     count = igMetaObject_GetFieldCount(meta);
     runTimeFields = 0;
     readFields = 0;
     for (; i < count; i++) {
-        field = (igMetaField *)igMetaObject_GetFieldAt(meta, i);
+        field = (::igMetaField *)igMetaObject_GetFieldAt(meta, i);
         if (field->_isRunTime != 0) {
             runTimeFields += 1;
-            ((igMetaFieldView *)field)->ConstructValue((int)object);
-            if (((Gap::Core::igObject *)field)->isOfType((igMetaObject *)Gap::Core::igRefMetaField::getClassMeta()) == 0 || ((igRefMetaField *)field)->_construct == 0) ((Gap::Core::igMetaField *)field)->reset((Gap::Core::igObject *)object);
-        } else if (readFields >= head->fieldCount) {
-            ((igMetaFieldView *)field)->ConstructValue((int)object);
-            if (((Gap::Core::igObject *)field)->isOfType((igMetaObject *)Gap::Core::igRefMetaField::getClassMeta()) == 0 || ((igRefMetaField *)field)->_construct == 0) ((Gap::Core::igMetaField *)field)->reset((Gap::Core::igObject *)object);
+            ((igMetaFieldView *)field)->ConstructValue((int)this);
+            if (((igObject *)field)->isOfType((igMetaObject *)igRefMetaField::getClassMeta()) == 0 || ((::igRefMetaField *)field)->_construct == 0) ((igMetaField *)field)->reset(this);
+        } else if (readFields >= ((FieldRecordHead *)src)->fieldCount) {
+            ((igMetaFieldView *)field)->ConstructValue((int)this);
+            if (((igObject *)field)->isOfType((igMetaObject *)igRefMetaField::getClassMeta()) == 0 || ((::igRefMetaField *)field)->_construct == 0) ((igMetaField *)field)->reset(this);
         } else {
-            if (endianSwap) Gap::Core::igShortMetaField::getMetaField()->endianSwapMemory(data, 2);
+            if (endianSwap) igShortMetaField::getMetaField()->endianSwapMemory(data, 2);
             if (i < *(short *)data + runTimeFields) {
-                ((igMetaFieldView *)field)->ConstructValue((int)object);
-                if (((Gap::Core::igObject *)field)->isOfType((igMetaObject *)Gap::Core::igRefMetaField::getClassMeta()) == 0 || ((igRefMetaField *)field)->_construct == 0) ((Gap::Core::igMetaField *)field)->reset((Gap::Core::igObject *)object);
-                if (endianSwap) Gap::Core::igShortMetaField::getMetaField()->endianSwapMemory(data, 2);
+                ((igMetaFieldView *)field)->ConstructValue((int)this);
+                if (((igObject *)field)->isOfType((igMetaObject *)igRefMetaField::getClassMeta()) == 0 || ((::igRefMetaField *)field)->_construct == 0) ((igMetaField *)field)->reset(this);
+                if (endianSwap) igShortMetaField::getMetaField()->endianSwapMemory(data, 2);
             } else {
                 readFields += 1;
-                data += ((Gap::Core::igMetaField *)field)->readFromMemoryVersion3((Gap::Core::igObject *)object, data, file, endianSwap);
+                data += ((igMetaField *)field)->readFromMemoryVersion3(this, data, dir, endianSwap);
             }
         }
     }
     {
-        int size = head->size;
-        if (endianSwap) Gap::Core::igIntMetaField::getMetaField()->endianSwapMemory(head, 3);
-        object->userPostRead();
+        int size = ((FieldRecordHead *)src)->size;
+        if (endianSwap) igIntMetaField::getMetaField()->endianSwapMemory(src, 3);
+        userPostRead();
         return size;
     }
 }
 
-int igObject_ReadPersistentFields(igObjectDispatchView *object, FieldRecordHead *head, Gap::Core::igDirectory *dir, igTDataList<igMetaObject *> *metaObjectList, bool endianSwap) {
+int igObject::readFromMemory(void *src, igDirectory *dir, igMetaObjectList *mlist, bool endianSwap) {
+    FieldRecordHead *head = (FieldRecordHead *)src;
     igMetaObject *meta;
-    igTDataList<igTDataList<short> *> *lists;
-    igTDataList<short> *offsets;
+    igShortListList *lists;
+    igShortList *offsets;
     char *data;
     int i;
     int first;
@@ -557,52 +551,49 @@ int igObject_ReadPersistentFields(igObjectDispatchView *object, FieldRecordHead 
     short limit;
     igMetaFieldView *field;
     int size;
-    meta = object->GetMeta();
+    meta = getMeta();
     if (meta->_persistent == 0) {
         return 0;
     }
-    lists = (igTDataList<igTDataList<short> *> *)dir->_metaFieldPerObjectIndices.p;
+    lists = dir->_metaFieldPerObjectIndices;
     if (endianSwap) {
-        Gap::Core::igIntMetaField::getMetaField()->endianSwapMemory(head, 2);
+        igIntMetaField::getMetaField()->endianSwapMemory(head, 2);
     }
-    offsets = lists->_data[head->kind];
+    offsets = lists->get(head->kind);
     data = (char *)&head->fieldCount;  /* this record format has no field count: the fields start in its place */
-    first = igMetaObject_GetFieldCount(Gap::Core::igObject::getClassMeta());
+    first = igMetaObject_GetFieldCount(igObject::getClassMeta());
     count = igMetaObject_GetFieldCount(meta);
     done = 0;
     next = 0;
     if (offsets->_count == 0) {
         limit = count;
     } else {
-        limit = offsets->_data[next++];
+        limit = offsets->get(next++);
     }
     for (i = first; i < count; i++) {
         field = (igMetaFieldView *)igMetaObject_GetFieldAt(meta, i);
         if (i < limit) {
-            field->ConstructValue((int)object);
-            if (((Gap::Core::igObject *)field)->isOfType((igMetaObject *)Gap::Core::igRefMetaField::getClassMeta()) == 0 || ((igRefMetaField *)field)->_construct == 0) {
-                ((Gap::Core::igMetaField *)field)->reset((Gap::Core::igObject *)object);
+            field->ConstructValue((int)this);
+            if (((igObject *)field)->isOfType((igMetaObject *)igRefMetaField::getClassMeta()) == 0 || ((::igRefMetaField *)field)->_construct == 0) {
+                ((igMetaField *)field)->reset(this);
             }
         } else {
             done++;
-            data += ((Gap::Core::igMetaField *)field)->readFromMemory((Gap::Core::igObject *)object, data, dir, endianSwap);
+            data += ((igMetaField *)field)->readFromMemory(this, data, dir, endianSwap);
             if (done == offsets->_count) {
                 limit = count;
             } else {
-                limit = offsets->_data[next++];
+                limit = offsets->get(next++);
             }
         }
     }
     size = head->size;
     if (endianSwap) {
-        Gap::Core::igIntMetaField::getMetaField()->endianSwapMemory(head, 2);
+        igIntMetaField::getMetaField()->endianSwapMemory(head, 2);
     }
-    object->userPostRead();
+    userPostRead();
     return size;
 }
-
-namespace Gap {
-namespace Core {
 
 void igObject::printFields(int depth, int indent) {
     void **field;
@@ -632,19 +623,14 @@ void igObject::printFields(int depth, int indent) {
         free((void *)prefix);
     }
 }
-}
-}
 
-void igObject_CopyFields(igObjectDispatchView *self, int source) {
-    __internalObjectList *meta = (__internalObjectList *)self->GetMeta()->_metaFields;
+void igObject::copyConstruct(const igObject *src) {
+    __internalObjectList *meta = (__internalObjectList *)getMeta()->_metaFields;
     int n = meta->_count;
-    for (int i = igMetaObject_GetFieldCount(Gap::Core::igObject::getClassMeta()); i < n; i++) {
-        igMetaField_ConstructCopy(((igMetaField **)meta->_data)[i], (igObject *)self, (const igObject *)source);
+    for (int i = igMetaObject_GetFieldCount(igObject::getClassMeta()); i < n; i++) {
+        ((igMetaField *)meta->_data[i])->copyConstruct(this, src);
     }
 }
-
-namespace Gap {
-namespace Core {
 
 void igObject::copyDeep(igObject *source) {
     igMetaObject *holder;
@@ -750,7 +736,7 @@ void igObject::copy(igObject *source, int copyMode) {
         copyShallow((int)source);
         break;
     case 2:
-        igObject_CopyFields((igObjectDispatchView *)this, (int)source);
+        copyConstruct(source);
         break;
     }
 }
@@ -810,10 +796,10 @@ void *igObject::reallocAligned(void *storage, int size, unsigned short alignment
 }
 
 /* A null storage pointer returns without touching the allocator */
-void igObject_FreeStorage(int object, int storage) {
+void igObject_FreeStorage(const Gap::Core::igObject *object, void *storage) {
     if (storage != 0) {
-        igMemoryPoolView *allocator = ((Gap::Core::igObject *)object)->getMemoryPool();
-        allocator->free((void *)storage);
+        igMemoryPoolView *allocator = object->getMemoryPool();
+        allocator->free(storage);
     }
 }
 
@@ -840,14 +826,14 @@ char *igObject::strdup(const char *string) const {
 }
 
 igMemoryPoolView *igObject::getMemoryPool() const {
-    return ((igMemoryPoolView *)igAllocator_ResolveEncodedIndex(((igRefCountWord *)&_refAndMemPool)->bytes.poolIndex));
-}
-}
+    return ((igMemoryPoolView *)Gap::Core::igMemoryPool::getMemoryPoolByIndex(((igRefCountWord *)&_refAndMemPool)->bytes.poolIndex));
 }
 
-igSmartPointer<igObject> igObject_Clone(igObjectDispatchView *source, int copyMode) {
-    igSmartPointer<igObject> created(source->CloneViaMetadata(copyMode), kRetainReference);
+igSmartPointer<igObject> igObject::createCopyRef(int copyMode) const {
+    igSmartPointer<igObject> created(((igObject *)this)->cloneViaMetadata(copyMode), kRetainReference);
     created.release();
     return created;
+}
+}
 }
 

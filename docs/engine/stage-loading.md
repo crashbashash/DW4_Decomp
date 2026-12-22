@@ -13,7 +13,7 @@ then builds the loading filename in the mutable string at GameInfo `+0x48`:
 2. Erase its first two characters (`igStringObj_Erase`, index 0, count 2).
 3. Insert `ld` at index 0 (`igStringObj_Insert`).
 4. Append `.igb` and prepend `loadingUSA/`.
-5. Request `loadingUSA/ldagML11.igb` through `igResource_LoadDirectory`; retain the
+5. Request `loadingUSA/ldagML11.igb` through `igResource_Load`; retain the
    request in the manager's pending list `+0x2c`, and enter state 1.
 
 The constants are at `0x0050e570` (`ld`), `0x0050e578` (`.igb`) and
@@ -55,7 +55,7 @@ derived `beLoadingNode`; the rest of the file is the [pad record](selectctrl.md#
 
 The registration passes the class's lazy metadata accessor result
 (`beNodeAnim_ResolveMetaObject`, `beLoadingNode_ResolveMetaObject`) to
-`igTraversal_RegisterFunction`, which gives the class a traversal index on first
+`igTraversal_SetFunction`, which gives the class a traversal index on first
 use and stores the callback at that index of the function list in `DAT_00562640`.
 
 The reflected `beNodeAnim` fields are start/loop1/loop2/stop at
@@ -76,16 +76,16 @@ A nonzero stop time returns immediately without advancing play time.
 (`igTimeAttrPool::allocate`), sets the
 traversal time, pushes the attribute on its attribute stack
 (`igAttrStackManager_MarkStackChanged` after the push and after the pop), runs
-`igTraversal_TraverseChildren`, runs the stack's pop procedure on the top entry and
+`igTraverseGroup`, runs the stack's pop procedure on the top entry and
 pops. It returns 2 when the children stopped the traversal, otherwise 0.
 
 The push is the list append written out: the attribute is first copied into an
 addressable local, the count is read once through a `const int &` accessor, the
-list grows (`List_Resize(stack, count + 1, 4)`) or bumps `_count`, and the entry is
+list grows (`igDataList_ResizeAndSetCount(stack, count + 1, 4)`) or bumps `_count`, and the entry is
 stored through the local's address. Because the local's address is taken, MWCC
 gives it the stack slot `156(sp)` (`sw s5,156(sp)` before the count read,
 `lw a3,156(sp)` for the store), which frees `s5` for the count across the
-`List_Resize` call; the accessor keeps the count a declared local and makes the
+`igDataList_ResizeAndSetCount` call; the accessor keeps the count a declared local and makes the
 `_count + 1` branch re-read memory, as retail does.
 
 The USA ML11 asset serializes start 16,666,666 ns, loop1 1,666,666,666 ns,

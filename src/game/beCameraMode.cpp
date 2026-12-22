@@ -1,5 +1,4 @@
 #include "dw4/support/reflected.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMatrix44f.h"
 
 namespace Gap {

@@ -24,28 +24,28 @@ The field vtables are 0x100 bytes: +0x08..+0x54 is the embedded `igObject` inter
 
 | Slot | Role |
 | --- | --- |
-| +0x64 | The field's byte size. `igMetaField_FinalizeDescriptor` (`0x2fc630`) stores its result in `_size` (+0x14) and `igMetaField_AllocateArray` divides an allocation by the same slot on `_memType`. The base returns 0, `igRefMetaField` and `igMemoryRefMetaField` return 4, and `igMemoryRefArrayMetaField` returns `(_num*4) & 0xffff` |
-| +0x6c | GetAlignment: `igMetaField_AllocateArray` passes the result to `AllocateAligned` as the alignment, `igStructMetaField` returns `_alignment` and `igCompoundMetaField` the largest of its members'. The base `0x2fc2a0` returns -1 (no requirement) and refs return 4 |
+| +0x64 | The field's byte size. `igMetaField_Validate` (`0x2fc630`) stores its result in `_size` (+0x14) and `igMemoryRefMetaField_AllocateFieldMemory` divides an allocation by the same slot on `_memType`. The base returns 0, `igRefMetaField` and `igMemoryRefMetaField` return 4, and `igMemoryRefArrayMetaField` returns `(_num*4) & 0xffff` |
+| +0x6c | GetAlignment: `igMemoryRefMetaField_AllocateFieldMemory` passes the result to `AllocateAligned` as the alignment, `igStructMetaField` returns `_alignment` and `igCompoundMetaField` the largest of its members'. The base `0x2fc2a0` returns -1 (no requirement) and refs return 4 |
 | +0x70, +0x74, +0x78 | The reset techniques. `igMetaField_Reset` maps `_resetMethod` 0, 3, 2 to them; the base +0x74 is a no-op |
 | +0x7c, +0x80 | Construct and destruct the value in place |
 | +0x84, +0x88 | Zero the value |
 | +0x8c | SetDefault |
-| +0x90..+0xa0 | The copy techniques `igMetaField_CopyByTechnique` selects by number 0..4 |
+| +0x90..+0xa0 | The copy techniques `igMetaField_Copy` selects by number 0..4 |
 | +0xa4 | Print |
 | +0xa8 | The callback-driven object traversal, despite its `ReleaseElements` name |
 | +0xac | Write (base: 0 when `_persistent`, else -1) |
 | +0xb4..+0xc0 | The alike techniques 0..3 |
 | +0xc8 | WriteRawFieldMem |
 | +0xcc | ReadRawFieldMem |
-| +0xd0 | `igMetaField_SwapBytes` (`0x2fd170`): byte-reverses each `_size`-byte element, the endian conversion the raw-field transfers run on the destination |
-| +0xd4 | `igMetaField_SwapValue`: applies +0xd0 in place at instance + `_offset` |
+| +0xd0 | `igMetaField_EndianSwapMemory` (`0x2fd170`): byte-reverses each `_size`-byte element, the endian conversion the raw-field transfers run on the destination |
+| +0xd4 | `igMetaField_EndianSwap`: applies +0xd0 in place at instance + `_offset` |
 
 ## Entry thunks
 
-`igMetaField_ShallowCopy`/`DeepCopy`/`ConstructCopy` (`0x2fc9a0`/`0x2fc9b0`/`0x2fc9c0`) are 8-byte thunks
+`igMetaField_CopyShallow`/`DeepCopy`/`ConstructCopy` (`0x2fc9a0`/`0x2fc9b0`/`0x2fc9c0`) are 8-byte thunks
 that load `_shallowCopyMethod`/`_deepCopyMethod`/`_constructCopyMethod` (+0x27/+0x28/+0x29) into `a3` and
-jump to `igMetaField_CopyByTechnique`. The `IsAlike` thunks (`0x2fcf60/70/80`) do the same with
-+0x2a/+0x2b/+0x2c and `igMetaField_IsAlikeByTechnique`.
+jump to `igMetaField_Copy`. The `IsAlike` thunks (`0x2fcf60/70/80`) do the same with
++0x2a/+0x2b/+0x2c and `igMetaField_IsAlike`.
 
 `igMemoryRefMetaField_Init` sets `_resetMethod` 3, `_refCounted` 1, `_releaseOnReset` 1, `_releaseOnCopy` 1,
 `_alignmentType` -1 and `_shallowCopyMethod` 2, so its shallow copy selects +0x98 and its deep and
@@ -75,7 +75,7 @@ hook on the destination.
   they store `0x532a50`/`0x52ec50`, then `0x52f230`, and release the class's ref-counted fields. But those
   classes' +0x08 slots go through `0x2fba20` -> `0x305cc0` -> `igMetaField_Destruct` instead. Until that
   discrepancy is resolved they stay unnamed.
-- **The caller of `igMemoryRefMetaField_SetToDefault`** (+0x70, `0x2facc0`) is not identified.
+- **The caller of `igMemoryRefMetaField_ResetByValue`** (+0x70, `0x2facc0`) is not identified.
   `igMemoryRefMetaField_Init` sets `_resetMethod` 3, which `igMetaField_Reset` sends to the no-op +0x74, so
   it must be reached by a direct slot dispatch.
 - **`0x2fa700`**, the array's +0xd0, passes elemSize*_num to the global field `0x585d88`'s own +0xd0, which

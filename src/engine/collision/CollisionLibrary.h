@@ -16,20 +16,13 @@ extern "C" unsigned char g_CollisionLibrary_registered;
 extern "C" void CollisionLibrary_MarkRegistered(void);
 #include "dw4/core/igObject.h"
 #include "dw4/core/igObjectSystem.h"
-#include "dw4/core/igIGBFile.h"
 #include "dw4/core/igDirectory.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igInfo.h"
 #include "dw4/core/igMemoryPoolContext.h"
-#include "dw4/core/igObjectList.h"
-#include "dw4/scenegraph/igGroup.h"
-#include "dw4/scenegraph/igTransform.h"
-#include "dw4/attrs/igGeometryAttr.h"
 #include "dw4/gfx/igVertexArray.h"
 #include "dw4/maths/igVec3f.h"
-#include "dw4/scenegraph/igNode.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/support/list-services.h"
 
 #endif

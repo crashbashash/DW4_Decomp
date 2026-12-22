@@ -1,103 +1,75 @@
-igMetaObject *g_beNDMWShopCtrlSales_metaObject;
-igMetaField *g_beNDMWShopCtrlSales_salesItemListMetaField;
-igMetaField *g_beNDMWShopCtrlSales_decideListMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWShopCtrlSales *beNDMWShopCtrlSales_Create(int allocator) {
-    beNDMWShopCtrlSales_EnsureRegistered();
-    return (beNDMWShopCtrlSales *)igMetaObject_CreateInstance(g_beNDMWShopCtrlSales_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWShopCtrlSales::_Meta;
+igMetaField *beNDMWShopCtrlSales::k_salesItemList;
+igMetaField *beNDMWShopCtrlSales::k_decideList;
 
-void *beNDMWShopCtrlSales_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWShopCtrlSales_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWShopCtrlSales_EnsureRegistered();
-    }
-    return g_beNDMWShopCtrlSales_metaObject;
-}
-
-int beNDMWShopCtrlSales_GetVTable(void) {
-    beNDMWShopCtrlSales obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    *(int **)&obj._vtable = &g_beNDMWShopCtrlSales_vtable[0];
-    obj._salesItemList = 0;
-    obj._decideList = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWShopCtrlSales_vtable[0];
-    igSmartPointer_igBoolList_Destruct((igSmartPointer<igObject> *)&obj._decideList, -1);
-    igSmartPointer_beNDMWItemBaseList_Destruct((igSmartPointer<igObject> *)&obj._salesItemList, -1);
-    beNDMWListCtrl_Destroy((beNDMWListCtrl *)&obj, 0);
-    return vtable;
-}
-
-void beNDMWShopCtrlSales_EnsureRegistered(void)
+beNDMWShopCtrlSales *beNDMWShopCtrlSales::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWShopCtrlSales_Register);
+    arkRegister();
+    return (beNDMWShopCtrlSales *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beNDMWShopCtrlSales_callbackList[] = { Gap::Bec::beNDMWItemBaseList::arkRegister, Gap::Core::igBoolList::arkRegister, 0 };
+igMetaObject *beNDMWShopCtrlSales::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWShopCtrlSales_Register(void) {
+void *beNDMWShopCtrlSales::retrieveVTablePointer()
+{
+    beNDMWShopCtrlSales temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWShopCtrlSales::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWShopCtrlSales::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWItemBaseList::arkRegister, Gap::Core::igBoolList::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWShopCtrlSales_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWListCtrl::arkRegisterInternal,
         Gap::Bec::beNDMWListCtrl::getClassMeta,
-        beNDMWShopCtrlSales_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWShopCtrlSales",
-        0x68, /* instance size */
-        beNDMWShopCtrlSales_GetVTable,
-        beNDMWShopCtrlSales_InitFields,
-        0, /* extra callback item */
-        g_beNDMWShopCtrlSales_callbackList /* callback list */
+        sizeof(beNDMWShopCtrlSales),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWShopCtrlSales_GetMetaObjectFunction(void)
+void beNDMWShopCtrlSales::arkRegisterInitialize()
 {
-    beNDMWShopCtrlSales_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_salesItemList", "_decideList" };
+    static igMetaField **enumStorage[] = { &k_salesItemList, &k_decideList };
+    static int offsets[] = { 96, 100 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Core::igBoolList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWShopCtrlSales_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWShopCtrlSales_fieldTable[] = {
-    "_salesItemList",
-    "_decideList",
-};
-static igMetaField **g_beNDMWShopCtrlSales_fieldHandles[] = {
-    &g_beNDMWShopCtrlSales_salesItemListMetaField,
-    &g_beNDMWShopCtrlSales_decideListMetaField,
-};
-static int g_beNDMWShopCtrlSales_fieldOffsets[] = {
-    96,
-    100,
-};
-
-void beNDMWShopCtrlSales_InitFields(void) {
-    int base;
-    void *decideList;
-    void *salesItemList;
-    igMetaObject *meta;
-
-    meta = g_beNDMWShopCtrlSales_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWShopCtrlSales_ctorTable, 2);
-    salesItemList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)salesItemList)->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
-    decideList = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)decideList)->_metaObject = (int)Gap::Core::igBoolList::getClassTypeLazy();
-    ((igRefMetaField *)decideList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beNDMWShopCtrlSales_fieldTable, g_beNDMWShopCtrlSales_fieldHandles, g_beNDMWShopCtrlSales_fieldOffsets, base);
+}
 }
 

@@ -11,19 +11,14 @@ igDataList *igDataList::_instantiateFromPool(igMemoryPoolView *pool)
     arkRegister();
     return (igDataList *)igMetaObject_CreateInstance(_Meta, pool);
 }
-}
-}
 
 /* Created with allocation only when missing. */
-igMetaObject *igDataList_GetOrCreateMetaObject(void) {
+igMetaObject *igDataList::getClassTypeLazy() {
     if (Gap::Core::igDataList::getClassMeta() == 0) {
         g_igDataList_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
     }
     return Gap::Core::igDataList::getClassMeta();
 }
-
-namespace Gap {
-namespace Core {
 
 igMetaObject *igDataList::getClassTypeSafe()
 {
@@ -63,7 +58,7 @@ CallbackArray *igDataList::arkRegisterInternal()
 
 void igDataList::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create, igIntMetaField_Create, igMemoryRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_count", "_capacity", "_data" };
     static igMetaField **enumStorage[] = { &k_count, &k_capacity, &k_data };
     static int offsets[] = { 8, 12, 16 };

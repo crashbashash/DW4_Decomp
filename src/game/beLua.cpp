@@ -9,10 +9,8 @@
 #include "dw4/game/beSystem.h"
 #include "dw4/scenegraph/igAttrStackManager.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igMemoryPoolContext.h"
-#include "dw4/attrs/igModelViewMatrixAttr.h"
 #include "dw4/core/igObject.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
@@ -176,7 +174,7 @@ int beLOA_Traverse(beLOA *node, igCommonTraversal *traversal)
     for (i = 0; i < ((igObjectList *)node->_overrideAttrList)->_count; i++) {
         ((Gap::Sg::igAttrStackManager *)attrs)->pushOverride((Gap::Attrs::igAttr *)(((igAttr **)OverrideAttrsOf(node)->_data)[i]));
     }
-    result = igTraversal_TraverseChildren((Gap::Sg::igTraversal *)traversal, (Gap::Sg::igNode *)node);
+    result = Gap::Sg::igTraverseGroup((Gap::Sg::igTraversal *)traversal, (Gap::Sg::igNode *)node);
     for (j = ((igObjectList *)node->_overrideAttrList)->_count - 1; j >= 0; j--) {
         ((Gap::Sg::igAttrStackManager *)attrs)->popOverride((Gap::Attrs::igAttr *)(((igAttr **)OverrideAttrsOf(node)->_data)[j]));
     }

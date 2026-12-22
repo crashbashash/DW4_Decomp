@@ -51,7 +51,7 @@ CallbackArray *beShadow01Info::arkRegisterInternal()
 
 void beShadow01Info::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_receiverNode", "_casterNode", "_projShadowShader" };
     static igMetaField **enumStorage[] = { &k_receiverNode, &k_casterNode, &k_projShadowShader };
     static int offsets[] = { 28, 32, 36 };

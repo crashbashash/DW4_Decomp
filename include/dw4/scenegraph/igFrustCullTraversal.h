@@ -3,9 +3,6 @@
 
 #include "dw4/core/igMemoryPoolType.h"
 
-struct igFrustCullTraversal;
-struct igMetaObject;
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -20,10 +17,19 @@ enum igFrustCullResult {
     FRUST_CULL_INSIDE_WINDOW = 5
 };
 
-int igFrustCullTraversal_ClassifyBox(const float *boxMin, const float *boxMax, const float *matrix);
-
 #ifdef __cplusplus
 }
 #endif
+
+#include "dw4/scenegraph/igTraversal.h"
+
+namespace Gap {
+namespace Sg {
+
+/* The functions of a culling traversal (alchemy-kit_202309 igSg/igFrustCullTraversal.h). */
+IG_TRAVERSAL_RETURN igFrustCullNode(igTraversal *traversal, igObject *object);
+IG_TRAVERSAL_RETURN igFrustCullPlanarShadowShader(igTraversal *traversal, igObject *object);
+}
+}
 
 #endif

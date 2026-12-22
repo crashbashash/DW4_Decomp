@@ -92,9 +92,6 @@
 0x00190060	igVolume_ExtendBy	engine
 0x001b12f0	igAttrStackManager_PushOverrideAttr	engine/scenegraph
 0x001b13d0	igAttrStackManager_PopOverrideAttr	engine/scenegraph
-0x001b2600	igGeometry_ExtendBound	engine
-0x001b26f0	igTransform_ExtendBound	engine
-0x001b2790	igTransformSequence_ExtendBound	engine
 0x001b2970	igNode_ComputeBound	engine
 0x001bd270	igAttrSet_ShareCompiledAttrs	engine
 0x001bf440	Gap::Sg::igCompressedAnimationSequenceQS::getTranslationKey	engine
@@ -323,10 +320,6 @@
 0x002a0f98	SFD_SetStmObject	cri
 0x002a9ad0	sfmpvps2_ExecIpu	cri
 0x002ad910	SFD_GetHnStat	cri
-0x002d3be0	Gap::Core::igCallStackTable::addCallStack	engine
-0x002d3d30	Gap::Core::igCallStackTable::findCallStack	engine
-0x002d6f50	igRendererOrderedList_Append	engine
-0x002d7690	igRendererOrderedList_Clear	engine
 0x002f8870	Memory_PrintPoolStatistics	engine
 0x00306510	igRegistry_GetKeyName	engine
 0x003081d0	igReportNotice	engine

@@ -69,7 +69,7 @@ CallbackArray *beMessenger::arkRegisterInternal()
 
 void beMessenger::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_argData", "_groupList", "_workStack", "_delayStack", "_pushPopStack", "_pushPopCount", "_freezeTime", "_isMemoryAssign" };
     static igMetaField **enumStorage[] = { &k_argData, &k_groupList, &k_workStack, &k_delayStack, &k_pushPopStack, &k_pushPopCount, &k_freezeTime, &k_isMemoryAssign };
     static int offsets[] = { 16, 20, 24, 28, 32, 36, 40, 48 };

@@ -22,8 +22,8 @@ each section.
   fragments share, so each class has exactly one definition. Reflected data layouts come from the generated
   `include/dw4/support/reflected.h`; `igTDataList<T>` is `include/dw4/core/igTDataList.h`, and `igSmartPointer<T>` with
   `igVirtualObject` (an `igObject` whose vtable is a real vptr) is `include/dw4/core/igSmartPointer.h`.
-  `igObject_Destroy` and `igObject_IsKindOf` take `igObject *` (`include/dw4/core/igObject.h`); the views with a real
-  vptr (`igVirtualObject`, `igObjectDispatchView` and Gfx's `igObjectSlotView`) have inline overloads next to
+  `igObject_Destroy` and `igObject_IsOfType` take `igObject *` (`include/dw4/core/igObject.h`); the views with a real
+  vptr (`igVirtualObject` and `igObjectDispatchView`) have inline overloads next to
   their class that pass the object on as `igObject *`, and a local view of the object header is cast at the call.
 - **`include/dw4/core/igMemoryPoolView.h`** is the memory-pool vtable (slots 0-96) as a class. It is shared outside
   core: `src/movie/igCriMovieCodec.cpp` and, through `include/dw4/lua/lua_game_state.h`, the Lua units
@@ -161,7 +161,7 @@ warnings and errors (to `g_reportOutputFile` when set); `igErrorHandler` is the 
 
 ## Naming
 
-- **Functions** are `<Class>_<Method>` (`igIGBFile_ReadObjects`), with the reflection pattern names above, and
+- **Functions** are `<Class>_<Method>` (`igIGBFile_ReadProcessObjectEntries`), with the reflection pattern names above, and
   `List_*`, `Memory_*`, `StringPool_*` for the topic runs. A few virtuals keep their mangled
   `Gap__Core__<Class>__<method>` symbol.
 - **Slots** take the name of the implementation the vtable word points to: a view slot is named once a body
@@ -182,7 +182,7 @@ warnings and errors (to `g_reportOutputFile` when set); `igErrorHandler` is the 
   (`0x3236a0`), which matches on PS2 only with a variable its GameCube sibling reuses. The semaphore functions'
   `sltu; xori; xori; andi 0xff` is solved: a `volatile` asm statement reads the interrupt status, and its block
   skips the peephole pass that normally folds the pair (approval `#psx2-semaphore-interrupt-status`).
-- **The thread entry's argument.** `igPsx2Thread_ThreadEntry` (`0x32f7f0`), which `igPsx2Thread_Start` gives the kernel,
+- **The thread entry's argument.** `igPsx2Thread_ThreadEntry` (`0x32f7f0`), which `igPsx2Thread_Activate` gives the kernel,
   runs the thread's function and retires the thread. Retail widens the incoming argument from 32 to 64 bits
   (`dsll32`/`dsrl32`) and uses it as the thread object without narrowing it. The only form found that does so passes
   the 64-bit value through a call without a prototype; the original's is not known.

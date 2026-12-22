@@ -52,7 +52,7 @@ CallbackArray *beCriFxInfo::arkRegisterInternal()
 
 void beCriFxInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_target", "_reverb", "_delay", "_xbFxParam" };
     static igMetaField **enumStorage[] = { &k_target, &k_reverb, &k_delay, &k_xbFxParam };
     static int offsets[] = { 20, 24, 28, 32 };

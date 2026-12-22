@@ -40,7 +40,7 @@ void igVertexBlendMatrixAttr::setMatrix(const igMatrix44f &matrix)
 
 int igVertexBlendMatrixAttr::getUnitCount(igCapabilityManager *capabilityManager)
 {
-    return ((igCapabilityManagerDispatchView *)capabilityManager)->getCapability(IG_GFX_CAPABILITY_MAX_VERTEX_BLEND_MATRICES);
+    return capabilityManager->getCapability(IG_GFX_CAPABILITY_MAX_VERTEX_BLEND_MATRICES);
 }
 }
 }

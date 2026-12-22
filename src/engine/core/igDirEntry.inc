@@ -78,7 +78,7 @@ CallbackArray *igDirEntry::arkRegisterInternal()
 
 void igDirEntry::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igIntMetaField_Create, igEnumMetaField_Create, igEnumMetaField_Create, igRawRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_index", "_resolveMethod", "_refType", "_ref" };
     static igMetaField **enumStorage[] = { &k_index, &k_resolveMethod, &k_refType, &k_ref };
     static int offsets[] = { 12, 16, 20, 24 };

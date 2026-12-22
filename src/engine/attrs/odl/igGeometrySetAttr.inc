@@ -1,4 +1,4 @@
-igMetaEnum *g_igGeometrySetAttr_attrFlagsMetaEnum;
+Gap::Core::igMetaEnum *g_igGeometrySetAttr_attrFlagsMetaEnum;
 
 namespace Gap {
 namespace Attrs {
@@ -24,15 +24,15 @@ static int g_igGeometrySetAttr_attrFlagsValues[] = {
     2,
 };
 
-igMetaEnum *igGeometrySetAttr_GetAttrFlagsMetaEnum(void) {
+namespace Gap {
+namespace Attrs {
+
+igMetaEnum *igGeometrySetAttr::getATTR_FLAGSMetaEnum() {
     if (g_igGeometrySetAttr_attrFlagsMetaEnum == 0) {
         g_igGeometrySetAttr_attrFlagsMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("ATTR_FLAGS", g_igGeometrySetAttr_attrFlagsNames, g_igGeometrySetAttr_attrFlagsValues, 3);
     }
     return g_igGeometrySetAttr_attrFlagsMetaEnum;
 }
-
-namespace Gap {
-namespace Attrs {
 
 igMetaObject *igGeometrySetAttr::getClassTypeSafe()
 {
@@ -74,7 +74,7 @@ CallbackArray *igGeometrySetAttr::arkRegisterInternal()
 
 void igGeometrySetAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igIntMetaField_Create, igObjectRefMetaField_Create, igEnumMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_vc", "_renderListHandle", "_geometryAttrList", "_renderListState", "_drawState" };
     static igMetaField **enumStorage[] = { &k_vc, &k_renderListHandle, &k_geometryAttrList, &k_renderListState, &k_drawState };
     static int offsets[] = { 12, 16, 20, 24, 28 };
@@ -106,7 +106,7 @@ void igGeometrySetAttr::arkRegisterInitialize()
         igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
         metaField->setDefault(0);
         metaField->_persistent = 0;
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())igGeometrySetAttr_GetAttrFlagsMetaEnum;
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())getATTR_FLAGSMetaEnum;
     }
     {
         igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);

@@ -1,111 +1,77 @@
-igMetaObject *g_igMemoryDictionary_metaObject;
-igMetaField *g_igMemoryDictionary_capacityMetaField;
-igMetaField *g_igMemoryDictionary_countMetaField;
-igMetaField *g_igMemoryDictionary_memoryEntriesMetaField;
-igMetaField *g_igMemoryDictionary_cachedIndexMetaField;
+namespace Gap {
+namespace Core {
 
-void * igMemoryDictionary_Create(int pool) {
-    igMemoryDictionary_EnsureRegistered();
-    return (void *)(igMetaObject_CreateInstance(g_igMemoryDictionary_metaObject, (igMemoryPoolView *)pool));
-}
+igMetaObject *igMemoryDictionary::_Meta;
+igMetaField *igMemoryDictionary::k_capacity;
+igMetaField *igMemoryDictionary::k_count;
+igMetaField *igMemoryDictionary::k_memoryEntries;
+igMetaField *igMemoryDictionary::k_cachedIndex;
 
-igMetaObject *igMemoryDictionary_GetMetaObject(void)
+igMemoryDictionary *igMemoryDictionary::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igMemoryDictionary_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igMemoryDictionary_EnsureRegistered();
-    return g_igMemoryDictionary_metaObject;
+    arkRegister();
+    return (igMemoryDictionary *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igMemoryDictionary_GetVTable(void) {
-    igMemoryDictionary dictionary;
-    int **pr;
-    int vtable;
-    int *o;
-
-    igObject_InitHeader((igObject *)&dictionary);
-    dictionary._vtable = (int)&g_igMemoryDictionary_vtable[0];
-    pr = (int **)&dictionary._memoryEntries;
-    *pr = 0;
-    vtable = *(int *)((char *)&dictionary + g_objectSystem->vtableProbeOffset);
-    dictionary._vtable = (int)&g_igMemoryDictionary_vtable[0];
-    if (pr != 0) {
-        if (*pr != 0) {
-            o = *pr;
-            o[1] = o[1] - 1;
-            if ((o[1] & 0x7FFFFF) == 0) {
-                igObject_Destroy((igObject *)o);
-            }
-        }
-    }
-    return vtable;
-}
-
-void igMemoryDictionary_EnsureRegistered(void)
+igMetaObject *igMemoryDictionary::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igMemoryDictionary_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igMemoryDictionary_callbackList[] = { Gap::Core::igUnsignedIntListNoClean::arkRegister, 0 };
+void *igMemoryDictionary::retrieveVTablePointer()
+{
+    igMemoryDictionary temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igMemoryDictionary_Register(void) {
+void igMemoryDictionary::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igMemoryDictionary::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igUnsignedIntListNoClean::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igMemoryDictionary_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igMemoryDictionary_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igMemoryDictionary",
-        0x18,
-        igMemoryDictionary_GetVTable,
-        igMemoryDictionary_InitFields,
+        sizeof(igMemoryDictionary),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
-        g_igMemoryDictionary_callbackList
+        regFunctions
     );
 }
 
-void igMemoryDictionary_GetMetaObjectFunction(void) {
-    igMemoryDictionary_GetMetaObject();
+void igMemoryDictionary::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_capacity", "_count", "_memoryEntries", "_cachedIndex" };
+    static igMetaField **enumStorage[] = { &k_capacity, &k_count, &k_memoryEntries, &k_cachedIndex };
+    static int offsets[] = { 8, 12, 16, 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Core::igUnsignedIntListNoClean::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_persistent = 0;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igMemoryDictionary_ctorTable[] = {
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-};
-static const char *g_igMemoryDictionary_fieldTable[] = {
-    "_capacity",
-    "_count",
-    "_memoryEntries",
-    "_cachedIndex",
-};
-static igMetaField **g_igMemoryDictionary_fieldDescriptors[] = {
-    &g_igMemoryDictionary_capacityMetaField,
-    &g_igMemoryDictionary_countMetaField,
-    &g_igMemoryDictionary_memoryEntriesMetaField,
-    &g_igMemoryDictionary_cachedIndexMetaField,
-};
-static int g_igMemoryDictionary_fieldOffsets[] = {
-    8,
-    12,
-    16,
-    20,
-};
-
-void igMemoryDictionary_InitFields(void) {
-    int base;
-    void *field;
-    void *meta;
-
-    meta = (void *)g_igMemoryDictionary_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igMemoryDictionary_ctorTable, 4);
-    field = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 2)));
-    ((igObjectRefMetaField *)field)->_metaObject = (int)Gap::Core::igUnsignedIntListNoClean::getClassTypeLazy();
-    ((igObjectRefMetaField *)field)->_construct = 1;
-    *(char *)((char *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 3))) + 38) = 0;
-    igMetaObject_NameFields((igMetaObject *)meta, g_igMemoryDictionary_fieldTable, g_igMemoryDictionary_fieldDescriptors, g_igMemoryDictionary_fieldOffsets, base);
+}
 }
 

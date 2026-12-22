@@ -568,7 +568,7 @@ CallbackArray *igMetaObject_RegisterClass(bool abstract, igMetaObject **metaObje
                 meta->release();
                 ObjectSystemView *system = g_objectSystem;
                 if (system->copyVTables != 0 && system->fastPool != 0 && system->vtableClassNames != 0 &&
-                    igStringTable_Find(system->vtableClassNames, (unsigned int)className) != -1) {
+                    system->vtableClassNames->find(className) != -1) {
                     igMetaObject_CopyVTable(meta, g_objectSystem->fastPool);
                 }
             }

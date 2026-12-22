@@ -1,69 +1,104 @@
-void igAllocator_EncodeIndexAlias(int extra0) {
-    igAllocator_EncodeIndex((igMemoryPoolView *)extra0);
+namespace Gap {
+namespace Core {
+
+int igMemoryPool::getMemoryPoolIndex()
+{
+    return getMemoryPoolIndex(this);
 }
 
-void igMemoryPool_SetPoolIndex(void) {
+void igMemoryPool::setMemoryPoolIndex(int index)
+{
 
 }
-
-/* Encode an allocator as its registry index: usesRawMemory() == 0 allocators live in the
- * primary list (code = index << 1), the rest in the secondary one (code =
- * index << 1 | 1); 0 when the object system is inactive.  An absent allocator
- * is not rejected, it encodes the -1 from IndexOf. */
-int igAllocator_EncodeIndex(igMemoryPoolView *allocator){
-    if(g_objectSystem->active&&!allocator->usesRawMemory())return (unsigned)g_primaryAllocatorList->find(allocator)<<1;
-    unsigned char result=0;
-    if(g_objectSystem->active)return ((unsigned)g_secondaryAllocatorList->find(allocator)<<1)|1;
-    return result;
+}
 }
 
-/* Decode igAllocator_EncodeIndex: the low bit picks the registry, the rest is the index into it. */
-igMemoryPoolView *igAllocator_ResolveEncodedIndex(int index) {
+namespace Gap {
+namespace Core {
+
+/* A pool's index: its position in its list times two, plus one for a pool of raw memory (an odd index). While the
+ * object system is down it is 0. */
+int igMemoryPool::getMemoryPoolIndex(igMemoryPool *memPool)
+{
+    if (g_objectSystem->active && !memPool->usesRawMemory()) {
+        return (unsigned int)_MemoryPools->find(memPool) << 1;
+    }
+    unsigned char none = 0;
+    if (g_objectSystem->active) {
+        return ((unsigned int)_RawMemoryPools->find(memPool) << 1) | 1;
+    }
+    return none;
+}
+
+igMemoryPool *igMemoryPool::getMemoryPoolByIndex(int index)
+{
     if (index & 1) {
-        return g_secondaryAllocatorList->get(index >> 1);
+        return _RawMemoryPools->get(index >> 1);
     }
-    return g_primaryAllocatorList->get(index >> 1);
+    return _MemoryPools->get(index >> 1);
+}
+}
 }
 
-void igMemoryPool_CollectMemoryRegions(void) {
+namespace Gap {
+namespace Core {
+
+void igMemoryPool::loadPoolMemoryMap(igPointerList *memoryMap)
+{
 
 }
+}
+}
 
-void igMemoryPool_CollectAllMemoryRegions(int regions, int unused) {
+namespace Gap {
+namespace Core {
+
+void igMemoryPool::loadAllPoolMemoryMap(igPointerList *memoryMap)
+{
     int i;
-    igMemoryPoolView *pool;
+    igMemoryPool *pool;
 
-    for (i = g_secondaryAllocatorList->getCount() - 1; i >= 0; i--) {
-        pool = g_secondaryAllocatorList->get(i);
-        if (pool != 0 && pool->isActive() != 0) {
-            pool->loadPoolMemoryMap(regions);
+    for (i = _RawMemoryPools->getCount() - 1; i >= 0; i--) {
+        pool = _RawMemoryPools->get(i);
+        if (pool != 0 && pool->isActive()) {
+            pool->loadPoolMemoryMap(memoryMap);
         }
     }
-    for (i = g_primaryAllocatorList->getCount() - 1; i >= 0; i--) {
-        pool = g_primaryAllocatorList->get(i);
-        if (pool != 0 && pool->isActive() != 0) {
-            pool->loadPoolMemoryMap(regions);
+    for (i = _MemoryPools->getCount() - 1; i >= 0; i--) {
+        pool = _MemoryPools->get(i);
+        if (pool != 0 && pool->isActive()) {
+            pool->loadPoolMemoryMap(memoryMap);
         }
     }
 }
-
-void igMemoryPool_SetPreSize(int *status) {
-    *status = g_resultFailure.v;
+}
 }
 
-int igMemoryPool_GetPreSize(void) {
+namespace Gap {
+namespace Core {
+
+igResult igMemoryPool::setPreSize(unsigned int bytes)
+{
+    return g_resultFailure;
+}
+
+unsigned int igMemoryPool::getPreSize() const
+{
     return 0;
 }
 
-igResult igMemoryPool_Configure(void **pool, void *object) {
-    Gap::Core::igMemoryPoolInfo *info = (Gap::Core::igMemoryPoolInfo *)object;
+igResult igMemoryPool::configureFromInfo(igMemoryPoolInfo *memoryPoolInfo)
+{
+    Gap::Core::igMemoryPoolInfo *info = (Gap::Core::igMemoryPoolInfo *)(void *)memoryPoolInfo;
     igResult discarded;
     int maxSize;
 
     maxSize = info->_maxSize;
     if (maxSize != 0) {
-        discarded = ((igMemoryPoolView *)pool)->setMaxSize((long long)maxSize);
+        discarded = setMaxSize((long long)maxSize);
     }
     return g_resultSuccess;
+}
+}
 }
 

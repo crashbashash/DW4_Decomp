@@ -187,7 +187,7 @@ void beNumberCtrl::onAddRam(beBaseInfoRam *ramArg) {
     int ramNo = ram->_ramNo;
     int *name = (int *)((::beNumberCtrlInfo *)ram->_parentInfo)->_name;
     name = name != 0 ? name : (int *)emptyString;
-    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, NUMBERCTRL_4, (const char *)name, ramNo);
+    _messenger->registerReceiver((beBaseInfoRam *)ram, NUMBERCTRL_4, (const char *)name, ramNo);
 }
 
 /* GETVALUE answers the real number; SETVALUE shows a number at once, ADDVALUE adds to the real
@@ -196,11 +196,11 @@ int beNumberCtrl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
     ::beNumberCtrlInfoRam *ram = (::beNumberCtrlInfoRam *)ramArg;
     ::beMessengerWork *work = (::beMessengerWork *)workArg;
     int value = work->_message;
-    beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beNumberCtrl_GetMessageEnum(), (const char *)value);
+    _messenger->resolveEnumValue((igMetaEnum *)(beNumberCtrl_GetMessageEnum()), (const char *)value);
     ::beNumberCtrlInfoWork *counter = (::beNumberCtrlInfoWork *)ram->_work;
-    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beNumberCtrl_GetMessageEnum(), (const char *)value)) {
+    switch (_messenger->resolveEnumValue((igMetaEnum *)(beNumberCtrl_GetMessageEnum()), (const char *)value)) {
     case kGetValue:
-        if (counter != 0) beMessenger_AppendInt((::beMessenger *)_messenger, counter->_realNum);
+        if (counter != 0) _messenger->appendInt(counter->_realNum);
         return 1;
     case kSetValue:
         if (counter == 0) {
@@ -208,8 +208,8 @@ int beNumberCtrl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
             setWork(ram, (::igObject *)created.p);
             counter = created.p;
         }
-        if (beMessenger_GetIntCount((::beMessenger *)_messenger) == 0) return 1;
-        value = beMessenger_GetInt((::beMessenger *)_messenger, 0);
+        if (_messenger->getIntCount() == 0) return 1;
+        value = _messenger->getInt(0);
         if (value < 0) value = 0;
         if (ram->_maxValue < value) value = ram->_maxValue;
         beNumberCtrl_DisplayNumber((::beNumberCtrl *)this, ram, value, 0);
@@ -223,9 +223,9 @@ int beNumberCtrl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
             setWork(ram, (::igObject *)created.p);
             counter = created.p;
         }
-        if (beMessenger_GetIntCount((::beMessenger *)_messenger) == 0) return 1;
+        if (_messenger->getIntCount() == 0) return 1;
         value = counter->_realNum;
-        counter->_realNum = value + beMessenger_GetInt((::beMessenger *)_messenger, 0);
+        counter->_realNum = value + _messenger->getInt(0);
         if (counter->_realNum < 0) counter->_realNum = 0;
         if (ram->_maxValue < counter->_realNum) counter->_realNum = ram->_maxValue;
         counter->_changeNum = beNumberCtrl_CalcChangeNum((::beNumberCtrl *)this, counter->_realNum - counter->_dispNum);

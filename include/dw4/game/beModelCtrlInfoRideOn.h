@@ -7,7 +7,6 @@ struct beModelCtrlInfoRideOn;
 extern "C" {
 #endif
 
-struct beModelCtrlInfoRideOn *beModelCtrlInfoRideOn_Create(int allocator);
 
 #ifdef __cplusplus
 }

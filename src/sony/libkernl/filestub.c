@@ -740,7 +740,7 @@ int sceLseek(int fd, int offset, int whence)
         DeleteSema(sema);
         return SCE_EAGAIN;
     }
-    /* matching construct: manual spelling search — keeps gcse from reusing the first test's result */
+    /* matching construct: without the cast the compiler takes the result of the test above */
     if ((short)mode & SCE_NOWAIT) {
         DeleteSema(sema);
         return 0;
@@ -796,7 +796,7 @@ int sceRead(int fd, void *buf, int size)
         DeleteSema(sema);
         return SCE_EAGAIN;
     }
-    /* matching construct: manual spelling search — keeps gcse from reusing the first test's result */
+    /* matching construct: without the cast the compiler takes the result of the test above */
     if ((short)mode & SCE_NOWAIT) {
         DeleteSema(sema);
         return 0;
@@ -866,7 +866,7 @@ int sceWrite(int fd, const void *buf, int size)
         DeleteSema(sema);
         return SCE_EAGAIN;
     }
-    /* matching construct: manual spelling search — keeps gcse from reusing the first test's result */
+    /* matching construct: without the cast the compiler takes the result of the test above */
     if ((short)mode & SCE_NOWAIT) {
         DeleteSema(sema);
         return 0;
@@ -886,9 +886,7 @@ int sceIoctl(int fd, int cmd, void *arg)
     int sema;
     int sent;
     int i;
-    /* sceIoctl has no SCE_NOWAIT form: unlike the read and write calls it always waits for the reply.
-     * matching construct: manual spelling search — the flag's 1 is the register the switch compares
-     * the request against */
+    /* sceIoctl has no SCE_NOWAIT form: unlike the read and write calls it always waits for the reply. */
     int wait = 1;
     _sceFsWaitS(FS_IOCTL);
     ip0 = arg;
@@ -1640,7 +1638,7 @@ long long sceLseek64(int fd, long long offset, int whence)
         DeleteSema(sema);
         return SCE_EAGAIN;
     }
-    /* matching construct: manual spelling search — keeps gcse from reusing the first test's result */
+    /* matching construct: without the cast the compiler takes the result of the test above */
     if ((short)mode & SCE_NOWAIT) {
         DeleteSema(sema);
         return 0;

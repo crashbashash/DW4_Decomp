@@ -570,10 +570,10 @@ const char *igPsx2File::generateFilename(const char *name)
 }
 }
 
-static inline void appendText(const igSmartPointer<igStringObj> &ref, char *chars) {
-    igStringObj *text = ref.p;
+static inline void appendText(const igSmartPointer<Gap::Core::igStringObj> &ref, char *chars) {
+    Gap::Core::igStringObj *text = ref.p;
     int length = text->_length;
-    igStringObj_Insert(text, chars, (unsigned int)length, (unsigned int)(strlen(chars)));
+    text->insertBefore(chars, (unsigned int)length, (unsigned int)(strlen(chars)));
 }
 
 namespace Gap {
@@ -583,11 +583,11 @@ igStringRef igPsx2File::joinPrefix(char *prefix, char *path) {
     char *chars;
     int limit, i;
     char c;
-    igSmartPointer<igStringObj> text(((igStringObj *)igStringObj_Create(((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString)))));
+    igSmartPointer<igStringObj> text(((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString)))));
     if (prefix == 0) {
-        igStringObj_Set(text.get(), path);
+        ((igStringObj *)(text.get()))->set(path);
     } else if (*prefix == 0x63) {
-        igStringObj_Set(text.get(), prefix);
+        ((igStringObj *)(text.get()))->set(prefix);
         c = *path;
         if (c != 0x5C && c != 0x2F) {
             appendText(text,"\\");
@@ -604,14 +604,10 @@ igStringRef igPsx2File::joinPrefix(char *prefix, char *path) {
             }
         }
     } else {
-        igStringObj_Set(text.get(), prefix);
+        ((igStringObj *)(text.get()))->set(prefix);
         appendText(text, path);
     }
-    chars = (char *)text.get()->_buffer;
-    if (chars == 0) {
-        chars = g_stringObjEmptyText;
-    }
-    igStringRef result(chars);
+    igStringRef result(text->getBuffer());
     return result;
 }
 
@@ -625,13 +621,12 @@ igSmartPointer<igStringRefList> igPsx2Folder::getFiles() const
         return igSmartPointer<igStringRefList>((igStringRefList *)0, kRetainReference);
     }
     igSmartPointer<igStringRefList> list((igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
-    igStringObjRef path((igStringObj *)igStringObj_Create((int)getMemoryPool()));
+    igStringObjRef path((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
     while (sceDread(handle, &entry) != 0) {
         /* matching construct: the name is addressed as the byte after the stat here and as entry.name below; one
          * spelling for both is common-subexpression-eliminated into a saved register retail does not use */
-        igStringObj_Format(path.get(), "%s/%s", _folderName.p, (char *)(&entry.stat + 1));
-        char *full = (char *)path.get()->_buffer;
-        full = (full == 0) ? g_stringObjEmptyText : full;
+        path->printf("%s/%s", _folderName.p, (char *)(&entry.stat + 1));
+        const char *full = path->getBuffer();
         if (sceGetstat(full, &stat) != 0) {
             continue;
         }
@@ -654,13 +649,12 @@ igSmartPointer<igStringRefList> igPsx2Folder::getSubFolders() const
         return igSmartPointer<igStringRefList>((igStringRefList *)0, kRetainReference);
     }
     igSmartPointer<igStringRefList> list((igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
-    igStringObjRef path((igStringObj *)igStringObj_Create((int)getMemoryPool()));
+    igStringObjRef path((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
     while (sceDread(handle, &entry) != 0) {
         /* matching construct: the name is addressed as the byte after the stat here and as entry.name below; one
          * spelling for both is common-subexpression-eliminated into a saved register retail does not use */
-        igStringObj_Format(path.get(), "%s/%s", _folderName.p, (char *)(&entry.stat + 1));
-        char *full = (char *)path.get()->_buffer;
-        full = (full == 0) ? g_stringObjEmptyText : full;
+        path->printf("%s/%s", _folderName.p, (char *)(&entry.stat + 1));
+        const char *full = path->getBuffer();
         if (sceGetstat(full, &stat) != 0) {
             continue;
         }

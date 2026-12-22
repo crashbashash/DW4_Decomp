@@ -59,6 +59,9 @@ typedef struct p2Light {
 #endif
     int lightType;           /* IG_GFX_LIGHT_TYPE the light was created with */
     char f156[4];
+#ifdef __cplusplus
+    void reset(); /* to a white directional light, switched off */
+#endif
 } p2Light;
 
 /* The visual context's current material: one 112-byte record. */
@@ -74,6 +77,9 @@ typedef struct p2Material {
     int colorMode;           /* the mode setMaterialColorMode set (IG color material mode) */
     float color[4];          /* the scene ambient, handed to p2SetLightingColor */
     char f104[8];
+#ifdef __cplusplus
+    void reset(); /* to black */
+#endif
 } p2Material;
 
 #ifdef __cplusplus

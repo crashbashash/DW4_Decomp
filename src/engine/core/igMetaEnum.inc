@@ -52,7 +52,7 @@ CallbackArray *igMetaEnum::arkRegisterInternal()
 
 void igMetaEnum::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_name", "_names", "_values" };
     static igMetaField **enumStorage[] = { &k_name, &k_names, &k_values };
     static int offsets[] = { 8, 12, 16 };

@@ -4,7 +4,6 @@
 #include "dw4/game/bePadData.h"
 #include "dw4/core/igObject.h"
 #include "dw4/support/softfloat.h"
-#include "dw4/attrs/igTimeAttr.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/scenegraph/igAttrStackManager.h"
 #include "dw4/scenegraph/igTObjectPool.h"
@@ -21,7 +20,7 @@ namespace Bec {
 #define CLOCK_TICK_SHIFT 18
 #define NODE_ANIM_MAX_STEP_NS 33333333
 
-int beNodeAnim::traversalFunction(igTraversal *traversal, igObject *node)
+Gap::Sg::IG_TRAVERSAL_RETURN beNodeAnim::traversalFunction(igTraversal *traversal, igObject *node)
 {
     return ((beNodeAnim *)node)->traverse((igCommonTraversal *)traversal);
 }
@@ -78,7 +77,7 @@ long long beNodeAnim::updateTime(long long now)
 #undef NODE_ANIM_MAX_STEP_NS
 #undef CLOCK_TICK_SHIFT
 
-int beNodeAnim::traverse(igCommonTraversal *traversal)
+Gap::Sg::IG_TRAVERSAL_RETURN beNodeAnim::traverse(igCommonTraversal *traversal)
 {
     igAttrStackManager *manager = traversal->_attrStack;
     long long now = traversal->getTime();
@@ -93,22 +92,22 @@ int beNodeAnim::traverse(igCommonTraversal *traversal)
     attr->_time = time;
     traversal->pushTime(time);
     manager->fastPushAttr(attr);
-    int result = igTraversal_TraverseChildren(traversal, this);
+    const Gap::Sg::IG_TRAVERSAL_RETURN result = Gap::Sg::igTraverseGroup(traversal, this);
     manager->fastPopAttr(attr);
     traversal->popTime();
-    if (result == 2) {
-        return 2;
+    if (result == Gap::Sg::IG_TRAVERSAL_STOP) {
+        return Gap::Sg::IG_TRAVERSAL_STOP;
     }
-    return 0;
+    return Gap::Sg::IG_TRAVERSAL_CONTINUE;
 }
 
 void beNodeAnim::userRegister()
 {
     igMetaObject *meta = getClassTypeSafe();
-    igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)traversalFunction);
+    igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, traversalFunction);
 }
 
-int beLoadingNode::traversalFunction(igTraversal *traversal, igObject *node)
+Gap::Sg::IG_TRAVERSAL_RETURN beLoadingNode::traversalFunction(igTraversal *traversal, igObject *node)
 {
     return ((beNodeAnim *)node)->traverse((igCommonTraversal *)traversal);
 }
@@ -126,7 +125,7 @@ bool beLoadingNode::isPastPlayLimit() const
 void beLoadingNode::userRegister()
 {
     igMetaObject *meta = getClassTypeSafe();
-    igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)traversalFunction);
+    igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, traversalFunction);
 }
 
 void bePadData::userConstruct(int flag)

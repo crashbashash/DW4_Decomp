@@ -45,7 +45,7 @@ CallbackArray *igPsx2DecalExt::arkRegisterInternal()
 
 void igPsx2DecalExt::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_context", "_offsetUnits" };
     static igMetaField **enumStorage[] = { &k_context, &k_offsetUnits };
     static int offsets[] = { 24, 28 };

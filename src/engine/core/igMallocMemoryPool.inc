@@ -5,180 +5,138 @@ static int g_igMallocMemoryPool_messageLevelValues[] = {
     0, 1, 2, 3,
 };
 
-int igMallocMemoryPool_GetMessageLevelMetaEnum(void) {
-    if (g_igMallocMemoryPool_messageLevelMetaEnum == 0) {
-        g_igMallocMemoryPool_messageLevelMetaEnum = ((int)Gap::Core::igMetaEnum::createMetaEnum((char *)"MessageLevel", g_igMallocMemoryPool_messageLevelNames, g_igMallocMemoryPool_messageLevelValues, 4));
+namespace Gap {
+namespace Core {
+
+igMetaEnum *igMallocMemoryPool::getMessageLevelMetaEnum() {
+    if (MessageLevel_Meta == 0) {
+        MessageLevel_Meta = igMetaEnum::createMetaEnum("MessageLevel", g_igMallocMemoryPool_messageLevelNames, g_igMallocMemoryPool_messageLevelValues, 4);
     }
-    return g_igMallocMemoryPool_messageLevelMetaEnum;
+    return MessageLevel_Meta;
 }
 
-unsigned char g_igMallocMemoryPool_instanceCount;
+unsigned char igMallocMemoryPool::_instanceCount;
 
-void igMallocMemoryPool_InitDefaults(int extra0) {
-    g_igMallocMemoryPool_instanceCount = (g_igMallocMemoryPool_instanceCount + 1);
-    igMemoryPool_InitDefaults((void *)extra0);
+void igMallocMemoryPool::initDefaults()
+{
+    _instanceCount++;
+    igMemoryPool::initDefaults();
+}
+}
 }
 
-void *igMallocMemoryPool_Clone(void *self, void *src) {
-    void *o;
+namespace Gap {
+namespace Core {
+
+igObject *igMallocMemoryPool::cloneViaMetadata(int copyMode)
+{
     if (g_objectSystem->active != 0) {
-        igMallocMemoryPool_EnsureRegistered();
-        return ((void *)igObject_CloneViaMetadata((void **)self, (int)src));
+        arkRegister();
+        return igObject::cloneViaMetadata(copyMode);
     }
-    o = igObject_OperatorNew(0xA0, 0, (int)(Memory_GetDefaultAllocator()));
-    if (o != 0) {
-        o = igMallocMemoryPool_CopyConstruct((igMallocMemoryPool *)o, (int)self);
-    }
-    return o;
+    return new (0, (igMemoryPool *)Memory_GetDefaultAllocator()) igMallocMemoryPool(*this);
+}
+}
 }
 
-igMetaObject *g_igMallocMemoryPool_metaObject;
-igMetaField *g_igMallocMemoryPool_poolIndexMetaField;
-igMetaField *g_igMallocMemoryPool_elementSizeMetaField;
-igMetaField *g_igMallocMemoryPool_maxSizeMetaField;
-igMetaField *g_igMallocMemoryPool_sizeMetaField;
-igMetaField *g_igMallocMemoryPool_alignmentMetaField;
-igMetaField *g_igMallocMemoryPool_eventTrackerMetaField;
-igMetaField *g_igMallocMemoryPool_isActiveMetaField;
-igMetaField *g_igMallocMemoryPool_allocationLockMetaField;
-igMetaField *g_igMallocMemoryPool_messageLevelMetaField;
-igMetaField *g_igMallocMemoryPool_poolOptionFlagsMetaField;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igMallocMemoryPool_GetMetaObject(void)
+igMetaObject *igMallocMemoryPool::_Meta;
+igMetaField *igMallocMemoryPool::k_poolIndex;
+igMetaField *igMallocMemoryPool::k_elementSize;
+igMetaField *igMallocMemoryPool::k_maxSize;
+igMetaField *igMallocMemoryPool::k_size;
+igMetaField *igMallocMemoryPool::k_alignment;
+igMetaField *igMallocMemoryPool::k_eventTracker;
+igMetaField *igMallocMemoryPool::k_isActive;
+igMetaField *igMallocMemoryPool::k_allocationLock;
+igMetaField *igMallocMemoryPool::k_messageLevel;
+igMetaField *igMallocMemoryPool::k_poolOptionFlags;
+
+igMetaObject *igMallocMemoryPool::getClassTypeSafe()
 {
-    unsigned char ready;
-    if (g_igMallocMemoryPool_metaObject != 0) {
-        ready = (g_igMallocMemoryPool_metaObject->_validity & 4) != 0;
-        if (ready != 0) goto done;
-    }
-    igMallocMemoryPool_EnsureRegistered();
-done:
-    return g_igMallocMemoryPool_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igMallocMemoryPool_GetVTable(void) {
-    igMallocMemoryPool pool;
-    int vtable;
-    igObject *q0;
-    igObject *q1;
-    igMallocMemoryPool_Initialize(&pool);
-    vtable = *(int *)((char *)&pool + g_objectSystem->vtableProbeOffset);
-    pool._vtable = (int)&g_igMallocMemoryPool_vtable[0];
-    q0 = (igObject *)&pool._eventTracker;
-    if (q0 != 0) {
-        q0 = *(igObject **)q0;
-        igObject::release(q0);
-    }
-    q1 = (igObject *)&pool._allocationLock;
-    if (q1 != 0) {
-        q1 = *(igObject **)q1;
-        igObject::release(q1);
-    }
-
-    return vtable;
-}
-
-void igMallocMemoryPool_EnsureRegistered(void)
+void *igMallocMemoryPool::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igMallocMemoryPool_Register);
+    igMallocMemoryPool temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_igMallocMemoryPool_callbackList[] = { igEventTracker_EnsureRegistered, Gap::Core::igSemaphore::arkRegister, 0 };
+void igMallocMemoryPool::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *igMallocMemoryPool_Register(void) {
+CallbackArray *igMallocMemoryPool::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { igEventTracker_EnsureRegistered, Gap::Core::igSemaphore::arkRegister, 0 };
+
     return igMetaObject_RegisterClass(
-        0,
-        &g_igMallocMemoryPool_metaObject,
-        igMemoryPool_Register,
-        igMemoryPool_GetPublishedMetaObject,
-        igMallocMemoryPool_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Core::igMemoryPool::arkRegisterInternal,
+        Gap::Core::igMemoryPool::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igMallocMemoryPool",
-        0xA0,
-        igMallocMemoryPool_GetVTable,
-        igMallocMemoryPool_InitFields,
+        sizeof(igMallocMemoryPool),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
-        g_igMallocMemoryPool_callbackList
+        regFunctions
     );
 }
 
-void igMallocMemoryPool_GetMetaObjectFunction(void) {
-    igMallocMemoryPool_GetMetaObject();
+int igMallocMemoryPool::_defaultPoolOptionFlags = 0xc;
+
+int igMallocMemoryPool::_defaultMessageLevel = 1;
+
+void igMallocMemoryPool::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedShortMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_poolIndex", "_elementSize", "_maxSize", "_size", "_alignment", "_eventTracker", "_isActive", "_allocationLock", "_messageLevel", "_poolOptionFlags" };
+    static igMetaField **enumStorage[] = { &k_poolIndex, &k_elementSize, &k_maxSize, &k_size, &k_alignment, &k_eventTracker, &k_isActive, &k_allocationLock, &k_messageLevel, &k_poolOptionFlags };
+    static int offsets[] = { 120, 124, 128, 136, 144, 148, 112, 116, 152, 156 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 10);
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(-1);
+    }
+    {
+        igUnsignedLongMetaField *metaField = (igUnsignedLongMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->setDefault(0xFFFFFFFFFFFFFFFFULL);
+    }
+    {
+        igUnsignedShortMetaField *metaField = (igUnsignedShortMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->setDefault(4);
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->_metaObject = (int)igEventTracker_GetOrCreateMetaObject();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
+        metaField->_metaObject = (int)Gap::Core::igSemaphore::getClassTypeLazy();
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
+        metaField->setDefault((int)_defaultMessageLevel);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Core::igMallocMemoryPool::getMessageLevelMetaEnum;
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
+        metaField->setDefault((int)_defaultPoolOptionFlags);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    *(void (**)())&_Meta->_writeProxy = (void (*)())Gap::Core::igMemoryPool::getClassMetaSafe;
 }
-
-static FieldFactory g_igMallocMemoryPool_ctorTable[] = {
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igUnsignedIntMetaField_Create,
-    (FieldFactory)igUnsignedLongMetaField_Create,
-    (FieldFactory)igUnsignedLongMetaField_Create,
-    (FieldFactory)igUnsignedShortMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igEnumMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-};
-static const char *g_igMallocMemoryPool_fieldTable[] = {
-    "_poolIndex",
-    "_elementSize",
-    "_maxSize",
-    "_size",
-    "_alignment",
-    "_eventTracker",
-    "_isActive",
-    "_allocationLock",
-    "_messageLevel",
-    "_poolOptionFlags",
-};
-static igMetaField **g_igMallocMemoryPool_fieldDescriptors[] = {
-    &g_igMallocMemoryPool_poolIndexMetaField,
-    &g_igMallocMemoryPool_elementSizeMetaField,
-    &g_igMallocMemoryPool_maxSizeMetaField,
-    &g_igMallocMemoryPool_sizeMetaField,
-    &g_igMallocMemoryPool_alignmentMetaField,
-    &g_igMallocMemoryPool_eventTrackerMetaField,
-    &g_igMallocMemoryPool_isActiveMetaField,
-    &g_igMallocMemoryPool_allocationLockMetaField,
-    &g_igMallocMemoryPool_messageLevelMetaField,
-    &g_igMallocMemoryPool_poolOptionFlagsMetaField,
-};
-static int g_igMallocMemoryPool_fieldOffsets[] = {
-    120,
-    124,
-    128,
-    136,
-    144,
-    148,
-    112,
-    116,
-    152,
-    156,
-};
-
-int g_igMallocMemoryPool_defaultPoolOptionFlags = 0xc;
-
-int g_igMallocMemoryPool_defaultMessageLevel = 1;
-
-void igMallocMemoryPool_InitFields(void) {
-    igMetaObject *meta = g_igMallocMemoryPool_metaObject;
-    int base = igMetaObject_GetFieldCount(meta);
-    igObjectRefMetaField *eventTracker;
-    igObjectRefMetaField *allocationLock;
-    igEnumMetaField *messageLevel;
-    int defaultMessageLevel;
-    igMetaObject_CreateFields(meta, g_igMallocMemoryPool_ctorTable, 10);
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base)))->setDefault(-1);
-    ((Gap::Core::igUnsignedLongMetaField *)(igMetaObject_GetFieldAt(meta, base + 2)))->setDefault(0xFFFFFFFFFFFFFFFFULL);
-    ((Gap::Core::igUnsignedShortMetaField *)(igMetaObject_GetFieldAt(meta, base + 4)))->setDefault(4);
-    eventTracker = (igObjectRefMetaField *)igMetaObject_GetFieldAt(meta, base + 5);
-    eventTracker->_metaObject = (int)igEventTracker_GetOrCreateMetaObject();
-    allocationLock = (igObjectRefMetaField *)igMetaObject_GetFieldAt(meta, base + 7);
-    allocationLock->_metaObject = (int)Gap::Core::igSemaphore::getClassTypeLazy();
-    messageLevel = (igEnumMetaField *)igMetaObject_GetFieldAt(meta, base + 8);
-    defaultMessageLevel = g_igMallocMemoryPool_defaultMessageLevel;
-    ((Gap::Core::igEnumMetaField *)messageLevel)->setDefault(defaultMessageLevel);
-    messageLevel->_getMetaEnumFunction = (int)igMallocMemoryPool_GetMessageLevelMetaEnum;
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 9)))->setDefault(g_igMallocMemoryPool_defaultPoolOptionFlags);
-    igMetaObject_NameFields(meta, g_igMallocMemoryPool_fieldTable, g_igMallocMemoryPool_fieldDescriptors, g_igMallocMemoryPool_fieldOffsets, base);
-    g_igMallocMemoryPool_metaObject->_writeProxy = (int)igMemoryPool_GetMetaObjectFunction;
+}
 }
 

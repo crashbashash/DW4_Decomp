@@ -50,7 +50,7 @@ CallbackArray *igBlendMatricesAttr::arkRegisterInternal()
 
 void igBlendMatricesAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_matrixCache", "_currentMatrixCount", "_matrixCacheCapacity" };
     static igMetaField **enumStorage[] = { &k_matrixCache, &k_currentMatrixCount, &k_matrixCacheCapacity };
     static int offsets[] = { 12, 16, 20 };

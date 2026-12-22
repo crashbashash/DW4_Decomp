@@ -36,7 +36,7 @@ CallbackArray *igDecalExt::arkRegisterInternal()
 
 void igDecalExt::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_decalOffset" };
     static igMetaField **enumStorage[] = { &k_decalOffset };
     static int offsets[] = { 20 };

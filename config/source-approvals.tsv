@@ -319,8 +319,8 @@ asm	p2SoftwareBlendTwoWeights	1	#alchemy-vu0-macro
 asm	p2SoftwareBlendOneWeight	1	#alchemy-vu0-macro
 asm	igMatrix44f_MultiplyAlignedPs2	1	#alchemy-vu0-macro
 volatile	igMatrix44f_MultiplyAlignedPs2	1	#alchemy-vu0-macro
-asm	igFrustCullTraversal_ClassifyBoxAgainstMatrix	3	#alchemy-vu0-macro
-volatile	igFrustCullTraversal_ClassifyBoxAgainstMatrix	3	#alchemy-vu0-macro
+asm	igFrustCullTraversal_TestBoxAgainstMatrix	3	#alchemy-vu0-macro
+volatile	igFrustCullTraversal_TestBoxAgainstMatrix	3	#alchemy-vu0-macro
 asm	igVectorMorphing_MorphVu0	3	#alchemy-vu0-macro
 volatile	igVectorMorphing_MorphVu0	3	#alchemy-vu0-macro
 asm	p2WriteLights	2	#alchemy-vu0-macro
@@ -389,10 +389,10 @@ volatile	ADXT_Init	2	#adxt-ready-count
 asm-function	__throw	1	#metrowerks-runtime-asm-functions
 asm	_sceMpegDispatchMpegCallback	2	#sony-gp-and-syscall-asm
 volatile	_sceMpegDispatchMpegCallback	1	#sony-gp-and-syscall-asm
-asm	igPsx2Semaphore_Signal	1	#psx2-semaphore-interrupt-status
-volatile	igPsx2Semaphore_Signal	1	#psx2-semaphore-interrupt-status
-asm	igPsx2Semaphore_Wait	1	#psx2-semaphore-interrupt-status
-volatile	igPsx2Semaphore_Wait	1	#psx2-semaphore-interrupt-status
+asm	igPsx2Semaphore_ReleaseResource	1	#psx2-semaphore-interrupt-status
+volatile	igPsx2Semaphore_ReleaseResource	1	#psx2-semaphore-interrupt-status
+asm	igPsx2Semaphore_ObtainResource	1	#psx2-semaphore-interrupt-status
+volatile	igPsx2Semaphore_ObtainResource	1	#psx2-semaphore-interrupt-status
 volatile	CRICFG_Init	1	#build-string-stores
 volatile	CFT_Init	1	#build-string-stores
 volatile	SFX_Init	1	#build-string-stores

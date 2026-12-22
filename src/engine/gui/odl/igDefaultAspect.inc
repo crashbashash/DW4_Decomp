@@ -51,7 +51,7 @@ CallbackArray *igDefaultAspect::arkRegisterInternal()
 
 void igDefaultAspect::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_elementList" };
     static igMetaField **enumStorage[] = { &k_elementList };
     static int offsets[] = { 40 };

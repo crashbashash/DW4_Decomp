@@ -48,7 +48,7 @@ CallbackArray *beUnicodeObj::arkRegisterInternal()
 
 void beUnicodeObj::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_buffer" };
     static igMetaField **enumStorage[] = { &k_buffer };
     static int offsets[] = { 12 };

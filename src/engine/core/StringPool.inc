@@ -81,8 +81,3 @@ void StringPool_OperatorDelete(int pool) {
     ((igMemoryPoolView *)(allocator))->free((void *)pool);
 }
 
-void StringPool_SetBlockSize(int pool, int chunkSize)
-{
-    ((StringPool *)pool)->chunkSize = chunkSize;
-}
-

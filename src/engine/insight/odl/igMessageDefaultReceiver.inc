@@ -51,7 +51,7 @@ CallbackArray *igMessageDefaultReceiver::arkRegisterInternal()
 
 void igMessageDefaultReceiver::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool };
     static const char *names[] = { "_msgHandler", "_msgHandlerFunc" };
     static igMetaField **enumStorage[] = { &k_msgHandler, &k_msgHandlerFunc };
     static int offsets[] = { 8, 12 };

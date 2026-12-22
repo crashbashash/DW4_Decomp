@@ -1,6 +1,4 @@
 #include "src/game/ndmw/NdmwLibrary.h"
-#pragma push
-#pragma readonly_strings on
 int g_beNDMWPanelWazaInfoWork_textColorNoneReset = -1;
 int g_beNDMWPanelWazaInfoWork_textColorNone = -1;
 unsigned char g_NdmwLibrary_registered;
@@ -40,7 +38,6 @@ unsigned char g_NdmwLibrary_registered;
 #include "src/game/ndmw/beNDMWStatusInfoRam.inc"
 #include "src/game/ndmw/beNDMWStatusInfoWork.inc"
 #include "src/game/ndmw/beNDMWShopJunk.inc"
-#include "src/game/ndmw/beNDMWWindowCtrl.inc"
 #include "src/game/ndmw/beNDMWShopJunk_tail.inc"
 #include "src/game/ndmw/beNDMWWindowCtrl_tail.inc"
 #include "src/game/ndmw/beNDMWShopJunk_tail2.inc"
@@ -69,7 +66,6 @@ unsigned char g_NdmwLibrary_registered;
 #include "src/game/ndmw/beNDMWStatusCtrlFlag.inc"
 #include "src/game/ndmw/beNDMWStatusCtrlFolder.inc"
 #include "src/game/ndmw/beNDMWStatusSubSlot.inc"
-#include "src/game/ndmw/beNDMWStatusCtrlBaseEquip.inc"
 #include "src/game/ndmw/beNDMWStatusSubSlot_tail.inc"
 #include "src/game/ndmw/beNDMWStatusMainSlot.inc"
 #include "src/game/ndmw/beNDMWStatusPowerSocket.inc"
@@ -176,4 +172,3 @@ unsigned char g_NdmwLibrary_registered;
 #include "src/game/ndmw/beNDMWAfsStageLoad.inc"
 #include "src/game/ndmw/beNDMWAfsSetup.inc"
 #include "src/game/ndmw/InlineTail.inc"
-#pragma pop

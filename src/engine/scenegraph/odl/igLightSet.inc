@@ -51,7 +51,7 @@ CallbackArray *igLightSet::arkRegisterInternal()
 
 void igLightSet::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_lights" };
     static igMetaField **enumStorage[] = { &k_lights };
     static int offsets[] = { 28 };
@@ -72,6 +72,6 @@ void igLightSet::arkRegisterInitialize()
 }
 
 /* Retail's out-of-line copy of the inline getClassMeta, here for the registrars that name it in other units. */
-igMetaObject *igTransform_GetPublishedMetaObject(void) {
+extern "C" igMetaObject *igTransform_GetPublishedMetaObject(void) {
     return Gap::Sg::igTransform::getClassMeta();
 }

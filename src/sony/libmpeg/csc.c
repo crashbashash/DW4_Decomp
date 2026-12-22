@@ -136,7 +136,7 @@ void _doCSC2(_sceMpegDecoder *dec, unsigned int addr, int count)
     CscDmaState state;
     int handler;
     int intr;
-    unsigned int qwc = 1023 * 64; /* matching construct: decomp-permuter — the first chunk's size set up before the wait */
+    unsigned int qwc = 1023 * 64;
 
     state.total = count / 1023 + 1;
     state.done = 0;

@@ -58,7 +58,7 @@ CallbackArray *igBoundingBoxRenderer::arkRegisterInternal()
 
 void igBoundingBoxRenderer::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_parameters", "_displayList", "_attrList", "_modelViewAttr", "_box", "_border", "_path", "_draw" };
     static igMetaField **enumStorage[] = { &k_parameters, &k_displayList, &k_attrList, &k_modelViewAttr, &k_box, &k_border, &k_path, &k_draw };
     static int offsets[] = { 12, 16, 20, 24, 28, 32, 36, 40 };

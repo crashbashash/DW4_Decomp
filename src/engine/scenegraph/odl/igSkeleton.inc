@@ -46,7 +46,7 @@ CallbackArray *igSkeleton::arkRegisterInternal()
 
 void igSkeleton::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igMemoryRefMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_boneInfoList", "_invJointArray", "_jointCount" };
     static igMetaField **enumStorage[] = { &k_boneInfoList, &k_invJointArray, &k_jointCount };
     static int offsets[] = { 16, 20, 24 };

@@ -15,20 +15,16 @@
 #include "dw4/support/softfloat.h"
 #include "dw4/support/emptyString.h"
 #include "dw4/game/beMemoryPool.h"
-#pragma push
-#pragma readonly_strings on
-
-extern "C" int beModelCtrlNode2_TraversalFunction(Gap::Sg::igCommonTraversal *trav, Gap::Bec::beModelCtrlNode2 *node);
 
 #define CLOCK_TICK_SHIFT 18
 
-int beModelCtrlNode2_TraversalFunction(Gap::Sg::igCommonTraversal *trav, Gap::Bec::beModelCtrlNode2 *node)
-{
-    return node->traverse(trav);
-}
-
 namespace Gap {
 namespace Bec {
+
+Gap::Sg::IG_TRAVERSAL_RETURN beModelCtrlNode2TraversalFunction(igTraversal *trav, igObject *object)
+{
+    return ((beModelCtrlNode2 *)object)->traverse((igCommonTraversal *)trav);
+}
 
 /* The node's clock: the traversal time scaled by _timeScale, in units of 2^18 ns, plus _timeBias. */
 long long beModelCtrlNode2::localTime(long long now)
@@ -47,7 +43,7 @@ static inline igAttrList *overrides(const beModelCtrlNode2 *node) { return node-
 
 /* Pushes the node's matrix (times the current model-view top) and its local time, then the
  * override attributes, traverses the children and pops everything in reverse. */
-int beModelCtrlNode2::traverse(igCommonTraversal *trav)
+Gap::Sg::IG_TRAVERSAL_RETURN beModelCtrlNode2::traverse(igCommonTraversal *trav)
 {
     igAttrStackManager *manager = trav->_attrStack;
     igAttrStack *stack = manager->getStack(igModelViewMatrixAttr::getClassMeta());
@@ -76,23 +72,23 @@ int beModelCtrlNode2::traverse(igCommonTraversal *trav)
             i++;
         } while (i < _overrideAttrList->_count);
     }
-    int result = igTraversal_TraverseChildren(trav, this);
+    const Gap::Sg::IG_TRAVERSAL_RETURN result = Gap::Sg::igTraverseGroup(trav, this);
     for (int j = _overrideAttrList->_count - 1; j >= 0; j--) {
         manager->popOverride(_overrideAttrList->get(j));
     }
     manager->fastPopAttr(timeAttr);
     manager->fastPopAttr(matrixAttr);
     trav->popTime();
-    if (result == 2) {
-        return 2;
+    if (result == Gap::Sg::IG_TRAVERSAL_STOP) {
+        return Gap::Sg::IG_TRAVERSAL_STOP;
     }
-    return 0;
+    return Gap::Sg::IG_TRAVERSAL_CONTINUE;
 }
 
 void beModelCtrlNode2::userRegister()
 {
     igMetaObject *meta = getClassTypeSafe();
-    igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)beModelCtrlNode2_TraversalFunction);
+    igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, beModelCtrlNode2TraversalFunction);
 }
 
 /* Builds the hit box around the owner's node (offset, sized by _boxSize, moved into the node's
@@ -125,41 +121,41 @@ toNodeSpace:
     goto sizeAroundCenter;
 send:
     if (ctrl->_isDebugHitBox && work != 0) {
-        ::igNode *debugNode = (::igNode *)work->_debugHitBoxNode;
+        ::igNode *debugNode = (::igNode *)work->_debugHitBoxNode.p;
         if (debugNode != 0) {
             /* RGBA for each bullet mode */
             static igVec4f debugColors[3] = { igVec4f(0.0f, 0.0f, 1.0f, 0.5f), igVec4f(1.0f, 1.0f, 0.0f, 0.5f), igVec4f(1.0f, 0.0f, 0.0f, 0.5f) };
             igVec4f color = debugColors[_bulletMode];
-            beModelCtrl_DrawDebugHitBox(ctrl, debugNode, (::igAABox *)hitBox.p, color.vec);
+            ((beModelCtrl *)ctrl)->drawDebugHitBox((igNode *)debugNode, (igAABox *)hitBox.p, color.vec);
         }
     }
     switch (_bulletMode) {
     case 0:
-        beMessenger_SelectGroup((::beMessenger *)ctrl->_messenger, "HITPLAYERBULLET");
+        ((beMessenger *)ctrl->_messenger)->selectGroup("HITPLAYERBULLET");
         break;
     case 1:
-        beMessenger_SelectGroup((::beMessenger *)ctrl->_messenger, "HITPLAYERTALK");
+        ((beMessenger *)ctrl->_messenger)->selectGroup("HITPLAYERTALK");
         break;
     default:
-        beMessenger_SelectGroup((::beMessenger *)ctrl->_messenger, "HITENEMYBULLET");
+        ((beMessenger *)ctrl->_messenger)->selectGroup("HITENEMYBULLET");
         break;
     }
-    beMessenger_AppendInt((::beMessenger *)ctrl->_messenger, _kind);
-    beMessenger_AppendObject((::beMessenger *)ctrl->_messenger, (::igObject *)hitBox.p);
-    beMessenger_AppendMatrix((::beMessenger *)ctrl->_messenger, ramData->_node->_m.m);
+    ((beMessenger *)ctrl->_messenger)->appendInt(_kind);
+    ((beMessenger *)ctrl->_messenger)->appendObject((igObject *)hitBox.p);
+    ((beMessenger *)ctrl->_messenger)->appendMatrix(ramData->_node->_m);
     if (work->_hitParentName == 0) {
-        beMessenger_AppendString((::beMessenger *)ctrl->_messenger, info->getName());
-        beMessenger_AppendInt((::beMessenger *)ctrl->_messenger, ram->_ramNo);
+        ((beMessenger *)ctrl->_messenger)->appendString(info->getName());
+        ((beMessenger *)ctrl->_messenger)->appendInt(ram->_ramNo);
     } else {
-        beMessenger_AppendString((::beMessenger *)ctrl->_messenger, (const char *)work->_hitParentName);
-        beMessenger_AppendInt((::beMessenger *)ctrl->_messenger, work->_hitParentRamNo);
+        ((beMessenger *)ctrl->_messenger)->appendString((const char *)work->_hitParentName);
+        ((beMessenger *)ctrl->_messenger)->appendInt(work->_hitParentRamNo);
     }
-    beMessenger_SetRunCheck((::beMessenger *)ctrl->_messenger, 1);
-    beMessenger_DispatchSelected((::beMessenger *)ctrl->_messenger, "CHKBULLET");
-    if (beMessenger_GetBoolCount((::beMessenger *)ctrl->_messenger) != 0) {
+    ((beMessenger *)ctrl->_messenger)->setRunCheck(1);
+    ((beMessenger *)ctrl->_messenger)->dispatchSelected("CHKBULLET");
+    if (((beMessenger *)ctrl->_messenger)->getBoolCount() != 0) {
         const char *luaBHit = (const char *)ramData->_work->_luaBHit;
         if (luaBHit != 0) {
-            beModelCtrl_CallLua(ctrl, (::beBaseInfoRam *)ram, luaBHit, "BHit", info->getName(), 0, 0, 0, 0, 0);
+            ((beModelCtrl *)ctrl)->callLua((beBaseInfoRam *)ram, luaBHit, "BHit", info->getName(), 0, 0, 0, 0, 0);
         }
     }
     return true;
@@ -199,28 +195,28 @@ bool beModelCtrlSCEffect::start(beBaseInfoRam *ram, int frames)
     beBaseInfoManager *manager;
     manager = ram->_parentManager;
     info = ram->_parentInfo;
-    beMessenger_SendNamed((::beMessenger *)manager->_messenger, "MODELCTRL", _modelName, -1, "FIND_SPACE");
-    if (beMessenger_GetObjectCount((::beMessenger *)manager->_messenger) != 0) {
-        _geneRamNo = ((beBaseInfoRam *)beMessenger_GetObject((::beMessenger *)manager->_messenger, 0))->_ramNo;
-        beMessenger_SelectReceivers((::beMessenger *)manager->_messenger, "MODELCTRL", _modelName, _geneRamNo);
-        beMessenger_AppendInt((::beMessenger *)manager->_messenger, ram->_ramNo);
-        beMessenger_AppendString((::beMessenger *)manager->_messenger, info->getName());
-        beMessenger_AppendString((::beMessenger *)manager->_messenger, _seqName);
+    ((beMessenger *)manager->_messenger)->sendNamed("MODELCTRL", _modelName, -1, "FIND_SPACE");
+    if (((beMessenger *)manager->_messenger)->getObjectCount() != 0) {
+        _geneRamNo = ((beBaseInfoRam *)((beMessenger *)manager->_messenger)->getObject(0))->_ramNo;
+        ((beMessenger *)manager->_messenger)->selectReceivers("MODELCTRL", _modelName, _geneRamNo);
+        ((beMessenger *)manager->_messenger)->appendInt(ram->_ramNo);
+        ((beMessenger *)manager->_messenger)->appendString(info->getName());
+        ((beMessenger *)manager->_messenger)->appendString(_seqName);
         if (ram->_dataList == 0) {
             createDataList(ram);
         }
         beModelCtrlInfoWork *work = ((beModelCtrlInfoRamData *)ram->_dataList->search((igStringMetaField *)igNamedObject::k_name, "ONE"))->_work;
         if (work->_hitParentName == 0) {
-            beMessenger_AppendString((::beMessenger *)manager->_messenger, info->getName());
-            beMessenger_AppendInt((::beMessenger *)manager->_messenger, ram->_ramNo);
+            ((beMessenger *)manager->_messenger)->appendString(info->getName());
+            ((beMessenger *)manager->_messenger)->appendInt(ram->_ramNo);
         } else {
-            beMessenger_AppendString((::beMessenger *)manager->_messenger, (const char *)work->_hitParentName);
-            beMessenger_AppendInt((::beMessenger *)manager->_messenger, work->_hitParentRamNo);
+            ((beMessenger *)manager->_messenger)->appendString((const char *)work->_hitParentName);
+            ((beMessenger *)manager->_messenger)->appendInt(work->_hitParentRamNo);
         }
-        beMessenger_AppendVec3((::beMessenger *)manager->_messenger, igVec3f(_offset).vec);
-        beMessenger_AppendVec3((::beMessenger *)manager->_messenger, igVec3f(_rotation).vec);
-        beMessenger_AppendBool((::beMessenger *)manager->_messenger, _isPositionLock);
-        beMessenger_DispatchSelected((::beMessenger *)manager->_messenger, "GENERATE");
+        ((beMessenger *)manager->_messenger)->appendVec3(igVec3f(_offset));
+        ((beMessenger *)manager->_messenger)->appendVec3(igVec3f(_rotation));
+        ((beMessenger *)manager->_messenger)->appendBool(_isPositionLock);
+        ((beMessenger *)manager->_messenger)->dispatchSelected("GENERATE");
     } else {
         return false;
     }
@@ -231,7 +227,7 @@ bool beModelCtrlSCEffect::start(beBaseInfoRam *ram, int frames)
 void beModelCtrlSCEffect::stop(beBaseInfoRam *ram)
 {
     if (_isOneSet && _geneRamNo != -1) {
-        beMessenger_SendNamed((::beMessenger *)ram->_parentManager->_messenger, "MODELCTRL", _modelName, _geneRamNo, "SQ_ERAS");
+        ((beMessenger *)ram->_parentManager->_messenger)->sendNamed("MODELCTRL", _modelName, _geneRamNo, "SQ_ERAS");
     }
 }
 
@@ -239,17 +235,17 @@ void beModelCtrlSCEffect::stop(beBaseInfoRam *ram)
 bool beModelCtrlSCSound::start(beBaseInfoRam *ram, int frames)
 {
     beBaseInfoManager *manager = ram->_parentManager;
-    beMessenger_SelectGroup((::beMessenger *)manager->_messenger, "SOUND");
-    beMessenger_AppendString((::beMessenger *)manager->_messenger, _sndName);
-    beMessenger_DispatchSelected((::beMessenger *)manager->_messenger, "PLAY");
-    long long handle = beMessenger_GetLong((::beMessenger *)manager->_messenger, 0);
+    ((beMessenger *)manager->_messenger)->selectGroup("SOUND");
+    ((beMessenger *)manager->_messenger)->appendString(_sndName);
+    ((beMessenger *)manager->_messenger)->dispatchSelected("PLAY");
+    long long handle = ((beMessenger *)manager->_messenger)->getLong(0);
     if (handle == -1) {
         return false;
     }
     if (handle == 0) {
         return false;
     }
-    if (beMessenger_GetInt((::beMessenger *)manager->_messenger, 0) != 4) {
+    if (((beMessenger *)manager->_messenger)->getInt(0) != 4) {
         return false;
     }
     _sndHandle = handle;
@@ -261,10 +257,10 @@ void beModelCtrlSCSound::stop(beBaseInfoRam *ram)
 {
     beBaseInfoManager *manager = ram->_parentManager;
     if (_sndHandle != 0) {
-        beMessenger_SelectGroup((::beMessenger *)manager->_messenger, "SOUND");
-        beMessenger_AppendString((::beMessenger *)manager->_messenger, "DOWN");
-        beMessenger_AppendLong((::beMessenger *)manager->_messenger, _sndHandle);
-        beMessenger_DispatchSelected((::beMessenger *)manager->_messenger, "VOLUMECTL");
+        ((beMessenger *)manager->_messenger)->selectGroup("SOUND");
+        ((beMessenger *)manager->_messenger)->appendString("DOWN");
+        ((beMessenger *)manager->_messenger)->appendLong(_sndHandle);
+        ((beMessenger *)manager->_messenger)->dispatchSelected("VOLUMECTL");
     }
 }
 
@@ -394,5 +390,3 @@ void beModelCtrlSubCom::addSound(const char *sndName, float startFrame)
 }
 }
 }
-
-#pragma pop

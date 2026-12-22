@@ -21,11 +21,11 @@ class CheckVtableSlots(unittest.TestCase):
     def test_dummies_count_as_slots(self):
         # 29 dummies place the next declared virtual at slot 29 (vtable +0x08 + 4*29 = +124)
         dummies = "".join("    virtual void d%d();\n" % i for i in range(29))
-        text = "class igObjectSlotView {\npublic:\n" + dummies + "    virtual void vfunc_31();\n};\n"
+        text = "class SlotView {\npublic:\n" + dummies + "    virtual void vfunc_31();\n};\n"
         hits, _ = cvs.check_text(text, "pool.hpp")
         self.assertEqual(len(hits), 1)
         path, line, cls, name, declared, actual = hits[0]
-        self.assertEqual((cls, name, declared, actual), ("igObjectSlotView", "vfunc_31", 31, 29))
+        self.assertEqual((cls, name, declared, actual), ("SlotView", "vfunc_31", 31, 29))
         self.assertEqual(path, "pool.hpp")
         self.assertEqual(line, 1)
 

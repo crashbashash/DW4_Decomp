@@ -80,35 +80,6 @@ int igVec3fList_GetElementSize(void) {
     return 0xC;
 }
 
-/* igTDataList::binaryInsert for a list sorted by its objects' addresses. */
-int igObjectList_BinaryInsert(igObjectList *list, igObject *const *key) {
-    int middle;
-    int left;
-    int right;
-    unsigned int wanted;
-    unsigned int current;
-    int count;
-    left = 0;
-    count = list->_count;
-    right = count - 1;
-    while (left < right) {
-        wanted = (unsigned int)*key;
-        middle = (left + right) >> 1;
-        current = ((unsigned int *)list->_data)[middle];
-        if (current < wanted) {
-            left = middle + 1;
-        } else if (wanted < current) {
-            right = middle - 1;
-        } else {
-            return middle;
-        }
-    }
-    if (!count) {
-        return 0;
-    }
-    return ((unsigned int *)list->_data)[left] < (unsigned int)*key ? 1 + left : left;
-}
-
 void igVec3fList_TrimCapacity(Gap::Math::igVec3fList *list) {
     list->setCapacityToCount();
 }

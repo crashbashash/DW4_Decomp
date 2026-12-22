@@ -168,7 +168,7 @@ int igCompiledGraph::compile(igVisualContext *vc)
     }
     traversal->setViewMatrix(&viewMatrix);
     traversal->apply(group);
-    output = (igDisplayListAttr *)((igCommonTraversalDispatchView *)traversal)->getOutput();
+    output = traversal->getOutput();
     group->release();
     if (traversal->_containsShader) {
         traversal->release();

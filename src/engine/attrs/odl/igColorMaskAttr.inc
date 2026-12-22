@@ -52,7 +52,7 @@ CallbackArray *igColorMaskAttr::arkRegisterInternal()
 
 void igColorMaskAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_red", "_green", "_blue", "_alpha", "_unused" };
     static igMetaField **enumStorage[] = { &k_red, &k_green, &k_blue, &k_alpha, &k_unused };
     static int offsets[] = { 12, 13, 14, 15, 16 };

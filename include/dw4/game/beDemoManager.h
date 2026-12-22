@@ -14,15 +14,5 @@ enum DemoKeepMesKind {
     DEMO_MES_LUA               /* run the Lua chunk named by _mesParam */
 };
 
-extern "C" {
-void beDemoManager_AddKeepMes(beDemoManager *self, int kind, const char *group, const char *infoName, int ramNo, const char *message, const char *param, long long sendTime);
-void beDemoManager_SwitchSD(beDemoManager *self, const char *group, const char *infoName, int ramNo, const char *message, const char *param);
-void beDemoManager_SwitchEnd(beDemoManager *self);
-void beDemoManager_Case(beDemoManager *self, int ramNo);
-void beDemoManager_SetLua(beDemoManager *self, const char *chunk);
-void beDemoManager_MsgBox(beDemoManager *self, const char *text, int ramNo);
-void beDemoManager_Run(beDemoManager *self);
-
-}
 
 #endif

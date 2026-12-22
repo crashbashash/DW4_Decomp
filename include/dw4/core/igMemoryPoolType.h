@@ -3,7 +3,8 @@
 
 /* The memory pool's type, for the headers that only pass a pool along. */
 #ifdef __cplusplus
-class igMemoryPoolView;
+namespace Gap { namespace Core { class igMemoryPool; } }
+typedef Gap::Core::igMemoryPool igMemoryPoolView;
 #else
 typedef struct igMemoryPoolView igMemoryPoolView;
 #endif

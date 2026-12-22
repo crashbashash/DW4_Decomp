@@ -1,64 +1,56 @@
-igMetaObject *g_beNDMWMdlMapBase_metaObject;
+namespace Gap {
+namespace Bec {
 
-beNDMWMdlMapBase *beNDMWMdlMapBase_CreateInstance(int allocator) {
-    beNDMWMdlMapBase_EnsureRegistered();
-    return (beNDMWMdlMapBase *)igMetaObject_CreateInstance(g_beNDMWMdlMapBase_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWMdlMapBase::_Meta;
 
-igMetaObject *beNDMWMdlMapBase_GetOrCreateMetaObject(void) {
-    if (g_beNDMWMdlMapBase_metaObject == 0) {
-        g_beNDMWMdlMapBase_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beNDMWMdlMapBase_metaObject;
-}
-
-igMetaObject *beNDMWMdlMapBase_GetReadyMetaObject(void)
+beNDMWMdlMapBase *beNDMWMdlMapBase::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_beNDMWMdlMapBase_metaObject;
-    bool t;
-    if (!g || (t = g->_validity & 4) == 0)
-        beNDMWMdlMapBase_EnsureRegistered();
-    return g_beNDMWMdlMapBase_metaObject;
+    arkRegister();
+    return (beNDMWMdlMapBase *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int beNDMWMdlMapBase_GetVTable(void) {
-    beNDMWMdlMapBase obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._infoList = 0;
-    *(int **)&obj._vtable = &g_beNDMWMdlMapBase_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWMdlMapBase_vtable[0];
-    beModelCtrl_Destroy((beModelCtrl *)&obj, 0);
-    return vtable;
-}
-
-void beNDMWMdlMapBase_EnsureRegistered(void)
+igMetaObject *beNDMWMdlMapBase::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beNDMWMdlMapBase_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-CallbackArray *beNDMWMdlMapBase_Register(void) {
+igMetaObject *beNDMWMdlMapBase::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWMdlMapBase::retrieveVTablePointer()
+{
+    beNDMWMdlMapBase temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWMdlMapBase::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWMdlMapBase::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWMdlMapBase_metaObject,
-        beModelCtrl_Register,
-        beModelCtrl_GetPublishedMetaObject,
-        beNDMWMdlMapBase_GetMetaObject,
+        false,
+        &_Meta,
+        Gap::Bec::beModelCtrl::arkRegisterInternal,
+        Gap::Bec::beModelCtrl::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWMdlMapBase",
-        0x2c, /* instance size */
-        beNDMWMdlMapBase_GetVTable,
+        sizeof(beNDMWMdlMapBase),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beNDMWMdlMapBase_GetMetaObject(void)
-{
-    beNDMWMdlMapBase_GetReadyMetaObject();
+}
 }
 

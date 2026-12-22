@@ -1,34 +1,24 @@
-beNDMWShopJunk *beNDMWShopJunk_Create(int allocator) {
-    beNDMWShopJunk_EnsureRegistered();
-    return (beNDMWShopJunk *)igMetaObject_CreateInstance(g_beNDMWShopJunk_metaObject, (igMemoryPoolView *)allocator);
+namespace Gap {
+namespace Bec {
+
+beNDMWShopJunk *beNDMWShopJunk::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (beNDMWShopJunk *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-void *beNDMWShopJunk_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWShopJunk_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWShopJunk_EnsureRegistered();
-    }
-    return g_beNDMWShopJunk_metaObject;
+igMetaObject *beNDMWShopJunk::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int beNDMWShopJunk_GetVTable(void) {
-    beNDMWShopJunk obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    *(int **)&obj._vtable = &g_beNDMWShopJunk_vtable[0];
-    obj._junkItemList = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWShopJunk_vtable[0];
-    igSmartPointer_beNDMWItemBaseList_Destruct((igSmartPointer<igObject> *)&obj._junkItemList, -1);
-    beNDMWWindowCtrl_Destroy((beNDMWWindowCtrl *)&obj, (long long)0);
-    return vtable;
+void *beNDMWShopJunk::retrieveVTablePointer()
+{
+    beNDMWShopJunk temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
 }
 

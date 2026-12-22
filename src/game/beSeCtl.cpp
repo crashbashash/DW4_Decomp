@@ -7,11 +7,8 @@
 #include "dw4/game/beSeInfo.h"
 #include "dw4/game/beSound.h"
 #include "dw4/scenegraph/igAttrStackManager.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/attrs/igModelViewMatrixAttr.h"
 #include "dw4/scenegraph/igTObjectPool.h"
-#include "dw4/attrs/igTimeAttr.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
 #include <string.h>
@@ -66,7 +63,7 @@ int beResetNode_Traverse(beResetNode *node, igCommonTraversal *trav) {
     if (node->_isResetRotAndScale) {
         ((Gap::Sg::igAttrStackManager *)mgr)->fastPushAttr((Gap::Attrs::igAttr *)matAttr);
     }
-    int r = igTraversal_TraverseChildren((Gap::Sg::igTraversal *)trav, (Gap::Sg::igNode *)node);
+    int r = Gap::Sg::igTraverseGroup((Gap::Sg::igTraversal *)trav, (Gap::Sg::igNode *)node);
     if (node->_isResetRotAndScale) {
         ((Gap::Sg::igAttrStackManager *)mgr)->fastPopAttr((Gap::Attrs::igAttr *)matAttr);
     }
@@ -96,7 +93,7 @@ void beSeCtl::prepare() {
 
 void beSeCtl::onAddRam(beBaseInfoRam *ram)
 {
-    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, ACTION_BROADCAST_3, 0, -1);
+    _messenger->registerReceiver((beBaseInfoRam *)ram, ACTION_BROADCAST_3, 0, -1);
 }
 
 igMetaObject *beSeCtl::getInfoMeta()
@@ -158,10 +155,10 @@ int beSeCtl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
             p = (const char *)action->_name;
             if (strcmp(p != 0 ? p : emptyString, (const char *)actionName) == 0) {
                 delay = action->_delay;
-                beMessenger_SelectReceivers((::beMessenger *)_messenger, (const char *)MODELCTRL_13, (const char *)modelName, ramNo);
-                beMessenger_AppendString((::beMessenger *)_messenger, (const char *)action->_sound);
-                beMessenger_AppendFloat((::beMessenger *)_messenger, (float)delay);
-                beMessenger_DispatchSelected((::beMessenger *)_messenger, (const char *)SETSOUND);
+                _messenger->selectReceivers((const char *)MODELCTRL_13, (const char *)modelName, ramNo);
+                _messenger->appendString((const char *)action->_sound);
+                _messenger->appendFloat((float)delay);
+                _messenger->dispatchSelected((const char *)SETSOUND);
             }
             j += 1;
             off += 4;

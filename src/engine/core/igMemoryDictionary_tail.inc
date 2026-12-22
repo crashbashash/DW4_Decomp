@@ -1,269 +1,195 @@
-/* Accessor: number of entry slots allocated (`_capacity`, +8). */
+namespace Gap {
+namespace Core {
 
-int igMemoryDictionary_GetCapacity(igMemoryDictionary *self) {
-    return self->_capacity;
+int igMemoryDictionary::getCapacity()
+{
+    return _capacity;
 }
 
-/* Setter for the dictionary capacity (`_capacity`, +8). */
-
-void igMemoryDictionary_SetCapacity(igMemoryDictionary *self, int capacity) {
-    self->_capacity = capacity;
+void igMemoryDictionary::setCapacity(int capacity)
+{
+    _capacity = capacity;
 }
 
-void igMemoryDictionary_InitEntries(igMemoryDictionaryView *self) {
-    int a;
-    int b;
-    igTDataList<MemoryDictionaryEntry> *l;
-
-    a = self->_capacity * 2;
-    l = self->_memoryEntries;
-    if (a >= l->_count) {
-        ((Gap::Core::igDataList *)l)->setCapacity(a, 4);
-    }
-    b = self->_capacity * 2;
-    l = self->_memoryEntries;
-    if (b >= 0) {
-        if (b <= l->_capacity) {
-            l->_count = b;
-        } else {
-            ((Gap::Core::igDataList *)l)->resizeAndSetCount(b, 4);
-        }
-    }
-    self->ResetEntries();
+void igMemoryDictionary::activate()
+{
+    _memoryEntries->setCapacity(_capacity * 2);
+    _memoryEntries->setCount(_capacity * 2);
+    reset();
 }
 
-void igMemoryDictionary_Clear(igMemoryDictionaryView *self) {
-    igTDataList<MemoryDictionaryEntry> *entries;
-    igTDataList<MemoryDictionaryEntry> *entries2;
-
-    entries = self->_memoryEntries;
-    if (0 <= entries->_capacity) {
-        entries->_count = 0;
-    } else {
-        ((Gap::Core::igDataList *)entries)->resizeAndSetCount(0, 4);
-    }
-    entries2 = self->_memoryEntries;
-    if (!(0 < entries2->_count)) {
-        ((Gap::Core::igDataList *)entries2)->setCapacity(0, 4);
-    }
-    self->_count = 0;
-    self->_cachedIndex = 0;
+void igMemoryDictionary::deactivate()
+{
+    _memoryEntries->setCount(0);
+    _memoryEntries->setCapacity(0);
+    _count = 0;
+    _cachedIndex = 0;
 }
 
-/* Predicate: true once the dictionary has storage allocated, i.e. its `_capacity` (+8) is non-
- * zero. */
-
-int igMemoryDictionary_IsEnabled(igMemoryDictionary *self) {
-    return self->_capacity != 0;
+bool igMemoryDictionary::isActive() const
+{
+    return _capacity != 0;
 }
 
-void igMemoryDictionary_ResetEntries(igMemoryDictionaryView *self) {
-    igTDataList<MemoryDictionaryEntry> *t; int half; int j; MemoryDictionaryEntry *pp; int n; int i;
-    t = self->_memoryEntries;
-    half = *(int *)&t->_count / 2;
-    pp = t->_data;
-    n = t->_count;
-    for (i = 0; i < n; i++) {
-        ((int *)pp)[i] = g_igMemoryDictionary_resetFill[0];
-    }
-    self->_count = 0;
-    self->_cachedIndex = 0;
-    for (j = 0; j < half; j++) {
-        pp->value = -1;
-        pp++;
+void igMemoryDictionary::reset()
+{
+    int size = _memoryEntries->getCount() / 2;
+    MemoryEntry *entry = (MemoryEntry *)_memoryEntries->getArray();
+    _memoryEntries->setAll(0);
+    _count = 0;
+    _cachedIndex = 0;
+    for (int i = 0; i < size; i++) {
+        entry->poolIndex = kUnusedEntry;
+        entry++;
     }
 }
 
-/* Accessor: number of entries in use (`_count`, +12). */
-
-int igMemoryDictionary_GetCount(igMemoryDictionary *self) {
-    return self->_count;
+int igMemoryDictionary::getCount() const
+{
+    return _count;
 }
 
-void igMemoryDictionary_GetValue(igResult *result, igMemoryDictionaryView *self, int key, int *value) {
-    MemoryDictionaryEntry *e;
-    int idx;
-    int n;
-    int i;
-    int res;
-    igTDataList<MemoryDictionaryEntry> *s;
-    e = &self->_memoryEntries->_data[self->_cachedIndex];
-    if (e->key == key) {
-        *value = e->value;
-        result->v = g_resultSuccess.v;
-        return;
+/* The pool the block at `address` came from; the entry found last is looked at first. */
+igResult igMemoryDictionary::find(const void *address, int &poolIndex)
+{
+    const MemoryEntry *entry = &((const MemoryEntry *)_memoryEntries->getArray())[_cachedIndex];
+    if (entry->address == address) {
+        poolIndex = entry->poolIndex;
+        return g_resultSuccess;
     }
-    idx = self->HashKey(key);
-    s = self->_memoryEntries;
-    n = s->_count / 2;
-    res = g_resultFailure.v;
-    i = 0;
-    e = &s->_data[idx];
+    int index = hash(address);
+    int size = _memoryEntries->getCount() / 2;
+    int tries = 0;
+    igResult result = g_resultFailure;
+    entry = &((const MemoryEntry *)_memoryEntries->getArray())[index];
     do {
-        if (e->key == key) {
-            *value = e->value;
-            res = g_resultSuccess.v;
-            self->_cachedIndex = idx;
+        if (entry->address == address) {
+            poolIndex = entry->poolIndex;
+            result = g_resultSuccess;
+            _cachedIndex = index;
             break;
         }
-        if (e->value == -1) {
+        if (entry->poolIndex == kUnusedEntry) {
             break;
         }
-        idx++;
-        if (idx >= n) {
-            e = *(MemoryDictionaryEntry **)&s->_data;
-            idx = 0;
+        index++;
+        if (index >= size) {
+            entry = (const MemoryEntry *)_memoryEntries->getArray();
+            index = 0;
         } else {
-            e++;
+            entry++;
         }
-        i++;
-    } while (i < n);
-    result->v = res;
+        tries++;
+    } while (tries < size);
+    return result;
 }
 
-igResult igMemoryDictionary_Insert(igMemoryDictionaryView *self, int key, int val) {
-    int probes = 0;
-    int cap = self->_memoryEntries->_count / 2;
-    int half = cap / 2;
-    int idx;
-    igTDataList<MemoryDictionaryEntry> *s;
-    MemoryDictionaryEntry *e;
-    if (cap != 0) {
-        idx = self->HashKey(key);
-        s = self->_memoryEntries;
-        e = &s->_data[idx];
+igResult igMemoryDictionary::add(const void *address, int poolIndex)
+{
+    int tries = 0;
+    int size = _memoryEntries->getCount() / 2;
+    int maxTries = size / 2;
+    if (size != 0) {
+        int index = hash(address);
+        igUnsignedIntListNoClean *entries = _memoryEntries;
+        MemoryEntry *entry = &((MemoryEntry *)entries->getArray())[index];
         do {
-            if (e->key == key) {
-                e->value = val;
-                return igResult(g_resultSuccess.v);
+            if (entry->address == address) {
+                entry->poolIndex = poolIndex;
+                return g_resultSuccess;
             }
-            if (e->key == 0) {
-                e->key = key;
-                e->value = val;
-                self->_count = self->_count + 1;
-                if (probes >= half) {
-                    return self->Resize(cap * 2);
+            if (entry->address == 0) {
+                entry->address = address;
+                entry->poolIndex = poolIndex;
+                _count++;
+                if (tries >= maxTries) {
+                    return rehash(size * 2);
                 }
-                return igResult(g_resultSuccess.v);
+                return g_resultSuccess;
             }
-            idx++;
-            if (idx >= cap) {
-                e = *(MemoryDictionaryEntry **)&s->_data;
-                idx = 0;
+            index++;
+            if (index >= size) {
+                entry = (MemoryEntry *)entries->getArray();
+                index = 0;
             } else {
-                e++;
+                entry++;
             }
-            probes++;
-        } while (probes < cap);
+            tries++;
+        } while (tries < size);
     }
-    return igResult(g_resultFailure.v);
+    return g_resultFailure;
 }
 
-igResult igMemoryDictionary_Remove(igMemoryDictionaryView *self, int key) {
-    int i;
-    int half;
-    int idx;
-    MemoryDictionaryEntry *e;
-    MemoryDictionaryEntry *next;
-    igTDataList<MemoryDictionaryEntry> *t;
-
-    i = 0;
-    half = self->_memoryEntries->_count / 2;
-    if (half != 0) {
-        idx = self->HashKey(key);
-        t = self->_memoryEntries;
-        e = t->_data + idx;
-        do {
-            idx += 1;
-            next = e + 1;
-            if (idx >= half) {
-                next = *(MemoryDictionaryEntry **)&t->_data;
-                idx = 0;
+igResult igMemoryDictionary::remove(const void *address)
+{
+    int tries = 0;
+    int size = _memoryEntries->getCount() / 2;
+    if (size != 0) {
+        int index = hash(address);
+        MemoryEntry *entry = (MemoryEntry *)_memoryEntries->getArray() + index;
+        MemoryEntry *next;
+        for (;;) {
+            index++;
+            next = entry + 1;
+            if (index >= size) {
+                next = (MemoryEntry *)_memoryEntries->getArray();
+                index = 0;
             }
-            if (e->key == key) {
-                e->key = 0;
-                self->_count = self->_count - 1;
-                if (next->value == -1) {
-                    e->value = -1;
+            if (entry->address == address) {
+                entry->address = 0;
+                _count--;
+                if (next->poolIndex == kUnusedEntry) {
+                    entry->poolIndex = kUnusedEntry;
                 } else {
-                    e->value = -2;
+                    entry->poolIndex = kRemovedEntry;
                 }
-                goto ok;
+                break;
             }
-            if (e->value == -1) {
-                return igResult(g_resultFailure.v);
+            if (entry->poolIndex == kUnusedEntry) {
+                return g_resultFailure;
             }
-            i += 1;
-            e = next;
-        } while (i < half);
-        return igResult(g_resultFailure.v);
+            tries++;
+            entry = next;
+            if (tries >= size) {
+                return g_resultFailure;
+            }
+        }
     }
-ok:
-    return igResult(g_resultSuccess.v);
+    return g_resultSuccess;
 }
 
-/* Hash-bucket index for `key`: key modulo the table capacity (`_capacity`), or 0 for an empty
- * table. */
-
-unsigned int igMemoryDictionary_HashKey(igMemoryDictionary *self, unsigned int key) {
-    unsigned int capacity;
-
-    capacity = self->_capacity;
+int igMemoryDictionary::hash(const void *address) const
+{
+    unsigned int capacity = _capacity;
     if (capacity != 0) {
-        return key % capacity;
+        return (unsigned int)address % capacity;
     }
-    return 0U;
-}
-
-int igMemoryDictionary_Resize(igResult *result, igMemoryDictionaryView *self, int capacity) {
-    igSmartPointer<igIntList> previous((igIntList *)self->_memoryEntries, kRetainReference);
-    int count = previous.get()->_count;
-    int *entry = (int *)previous.get()->_data;
-    int allocator;
-    igTDataList<MemoryDictionaryEntry> *table;
-    int words;
-    int i;
-    self->_capacity = capacity;
-    self->_cachedIndex = 0;
-    allocator = ((int)((Gap::Core::igObject *)self)->getMemoryPool());
-    table = self->_memoryEntries;
-    igObject::release(table);
-    self->_memoryEntries = (igTDataList<MemoryDictionaryEntry> *)igUnsignedIntListNoClean_Create(allocator);
-    words = self->_capacity * 2;
-    if (words >= self->_memoryEntries->_count) {
-        ((Gap::Core::igDataList *)self->_memoryEntries)->setCapacity(words, 4);
-    }
-    table = self->_memoryEntries;
-    if (table->_data == 0) {
-        result->v = g_resultFailure.v;
-        return 0;
-    }
-    words = self->_capacity * 2;
-    if (words >= 0) {
-        if (words <= table->_capacity) {
-            table->_count = words;
-        } else {
-            ((Gap::Core::igDataList *)table)->resizeAndSetCount(words, 4);
-        }
-    }
-    table = self->_memoryEntries;
-    int size = table->_count;
-    int *data = (int *)table->_data;
-    for (int slot = 0; slot < size; slot++) {
-        data[slot] = *(int *)g_igMemoryDictionary_resizeFill;
-    }
-    self->_count = 0;
-    for (i = 0; i < count; i += 2, entry += 2) {
-        if (entry[0] != 0) {
-            self->Insert(entry[0], entry[1]);
-        }
-    }
-    result->v = g_resultSuccess.v;
     return 0;
 }
 
-namespace Gap {
-namespace Core {
+/* Gives the dictionary `size` entries and enters the present ones again. */
+igResult igMemoryDictionary::rehash(int size)
+{
+    igSmartPointer<igUnsignedIntListNoClean> previous(_memoryEntries.p, kRetainReference);
+    int count = previous->getCount();
+    const MemoryEntry *entry = (const MemoryEntry *)previous->getArray();
+    _capacity = size;
+    _cachedIndex = 0;
+    _memoryEntries = igUnsignedIntListNoClean::_instantiateRefFromPool(getMemoryPool());
+    _memoryEntries->setCapacity(_capacity * 2);
+    if (_memoryEntries->getArray() == 0) {
+        return g_resultFailure;
+    }
+    _memoryEntries->setCount(_capacity * 2);
+    _memoryEntries->setAll(0);
+    _count = 0;
+    for (int i = 0; i < count; i += 2, entry++) {
+        if (entry->address != 0) {
+            add(entry->address, entry->poolIndex);
+        }
+    }
+    return g_resultSuccess;
+}
 
 void igMemoryDirEntry::setMemType(igMetaField *type)
 {

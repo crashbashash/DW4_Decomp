@@ -63,7 +63,7 @@ CallbackArray *beShadow01::arkRegisterInternal()
 
 void beShadow01::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
     static const char *names[] = { "_svInfoList", "_savePos" };
     static igMetaField **enumStorage[] = { &k_svInfoList, &k_savePos };
     static int offsets[] = { 32, 36 };

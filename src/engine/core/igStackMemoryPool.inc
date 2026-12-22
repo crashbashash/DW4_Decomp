@@ -1,141 +1,87 @@
-igMetaObject *g_igStackMemoryPool_metaObject;
-igMetaField *g_igStackMemoryPool_poolIndexMetaField;
-igMetaField *g_igStackMemoryPool_alignmentMetaField;
-igMetaField *g_igStackMemoryPool_rawMemoryMetaField;
-igMetaField *g_igStackMemoryPool_totalSizeMetaField;
-igMetaField *g_igStackMemoryPool_elementSizeMetaField;
-igMetaField *g_igStackMemoryPool_stackPtrMetaField;
-igMetaField *g_igStackMemoryPool_nextIntMetaField;
-igMetaField *g_igStackMemoryPool_isActiveMetaField;
-igMetaField *g_igStackMemoryPool_isAlchemyMemoryMetaField;
-igMetaField *g_igStackMemoryPool_eventTrackerMetaField;
-int g_igMallocMemoryPool_messageLevelMetaEnum;
+namespace Gap {
+namespace Core {
 
-void *igStackMemoryPool_Create(int pool) {
-    igStackMemoryPool_EnsureRegistered();
-    return (void *)igMetaObject_CreateInstance(g_igStackMemoryPool_metaObject, (igMemoryPoolView *)pool);
-}
+igMetaObject *igStackMemoryPool::_Meta;
+igMetaField *igStackMemoryPool::k_poolIndex;
+igMetaField *igStackMemoryPool::k_alignment;
+igMetaField *igStackMemoryPool::k_rawMemory;
+igMetaField *igStackMemoryPool::k_totalSize;
+igMetaField *igStackMemoryPool::k_elementSize;
+igMetaField *igStackMemoryPool::k_stackPtr;
+igMetaField *igStackMemoryPool::k_nextInt;
+igMetaField *igStackMemoryPool::k_isActive;
+igMetaField *igStackMemoryPool::k_isAlchemyMemory;
+igMetaField *igStackMemoryPool::k_eventTracker;
+igMetaEnum *igMallocMemoryPool::MessageLevel_Meta;
 
-igMetaObject *igStackMemoryPool_GetMetaObject(void)
+igStackMemoryPool *igStackMemoryPool::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igStackMemoryPool_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igStackMemoryPool_EnsureRegistered();
-    return g_igStackMemoryPool_metaObject;
+    arkRegister();
+    return (igStackMemoryPool *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igStackMemoryPool_GetVTable(void) {
-    igStackMemoryPool pool;
-    int r;
-    igObject **tracker;
-    igObject *object;
-
-    igMemoryPool_Initialize((int **)&pool);
-    pool._vtable = (int)&g_igStackMemoryPool_vtable[0];
-    pool._eventTracker = 0;
-    r = *(int *)((char *)&pool + g_objectSystem->vtableProbeOffset);
-    pool._vtable = (int)&g_igStackMemoryPool_vtable[0];
-    tracker = (igObject **)&pool._eventTracker;
-    if (tracker) {
-        object = *tracker;
-        if (object) {
-            --*(int *)&object->_refCount;
-            if (((unsigned long long)(long long)*(int *)&object->_refCount & 0x7fffffULL) == 0)
-                igObject_Destroy((igObject *)object);
-        }
-    }
-    return r;
-}
-
-void igStackMemoryPool_EnsureRegistered(void)
+igMetaObject *igStackMemoryPool::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igStackMemoryPool_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igStackMemoryPool_callbackList[] = { igEventTracker_EnsureRegistered, 0 };
+void *igStackMemoryPool::retrieveVTablePointer()
+{
+    igStackMemoryPool temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igStackMemoryPool_Register(void) {
+void igStackMemoryPool::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igStackMemoryPool::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { igEventTracker_EnsureRegistered, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igStackMemoryPool_metaObject,
-        igMemoryPool_Register,
-        igMemoryPool_GetPublishedMetaObject,
-        igStackMemoryPool_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Core::igMemoryPool::arkRegisterInternal,
+        Gap::Core::igMemoryPool::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igStackMemoryPool",
-        0x98,
-        igStackMemoryPool_GetVTable,
-        igStackMemoryPool_InitFields,
+        sizeof(igStackMemoryPool),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
-        g_igStackMemoryPool_callbackList
+        regFunctions
     );
 }
 
-void igStackMemoryPool_GetMetaObjectFunction(void) {
-    igStackMemoryPool_GetMetaObject();
+void igStackMemoryPool::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedShortMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_poolIndex", "_alignment", "_rawMemory", "_totalSize", "_elementSize", "_stackPtr", "_nextInt", "_isActive", "_isAlchemyMemory", "_eventTracker" };
+    static igMetaField **enumStorage[] = { &k_poolIndex, &k_alignment, &k_rawMemory, &k_totalSize, &k_elementSize, &k_stackPtr, &k_nextInt, &k_isActive, &k_isAlchemyMemory, &k_eventTracker };
+    static int offsets[] = { 144, 112, 116, 120, 128, 132, 136, 140, 141, 148 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 10);
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(-1);
+    }
+    {
+        igUnsignedShortMetaField *metaField = (igUnsignedShortMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->setDefault(4);
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
+        metaField->_metaObject = (int)igEventTracker_GetOrCreateMetaObject();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igStackMemoryPool_ctorTable[] = {
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igUnsignedShortMetaField_Create,
-    (FieldFactory)igRawRefMetaField_Create,
-    (FieldFactory)igUnsignedLongMetaField_Create,
-    (FieldFactory)igUnsignedIntMetaField_Create,
-    (FieldFactory)igUnsignedIntMetaField_Create,
-    (FieldFactory)igUnsignedIntMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-};
-static const char *g_igStackMemoryPool_fieldTable[] = {
-    "_poolIndex",
-    "_alignment",
-    "_rawMemory",
-    "_totalSize",
-    "_elementSize",
-    "_stackPtr",
-    "_nextInt",
-    "_isActive",
-    "_isAlchemyMemory",
-    "_eventTracker",
-};
-static igMetaField **g_igStackMemoryPool_fieldDescriptors[] = {
-    &g_igStackMemoryPool_poolIndexMetaField,
-    &g_igStackMemoryPool_alignmentMetaField,
-    &g_igStackMemoryPool_rawMemoryMetaField,
-    &g_igStackMemoryPool_totalSizeMetaField,
-    &g_igStackMemoryPool_elementSizeMetaField,
-    &g_igStackMemoryPool_stackPtrMetaField,
-    &g_igStackMemoryPool_nextIntMetaField,
-    &g_igStackMemoryPool_isActiveMetaField,
-    &g_igStackMemoryPool_isAlchemyMemoryMetaField,
-    &g_igStackMemoryPool_eventTrackerMetaField,
-};
-static int g_igStackMemoryPool_fieldOffsets[] = {
-    144,
-    112,
-    116,
-    120,
-    128,
-    132,
-    136,
-    140,
-    141,
-    148,
-};
-
-void igStackMemoryPool_InitFields(void) {
-    int base;
-    void *field;
-    void *meta;
-
-    meta = (void *)g_igStackMemoryPool_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igStackMemoryPool_ctorTable, 0xA);
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base)))->setDefault(-1);
-    ((Gap::Core::igUnsignedShortMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1)))->setDefault(4);
-    field = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 9)));
-    ((igObjectRefMetaField *)field)->_metaObject = (int)igEventTracker_GetOrCreateMetaObject();
-    igMetaObject_NameFields((igMetaObject *)meta, g_igStackMemoryPool_fieldTable, g_igStackMemoryPool_fieldDescriptors, g_igStackMemoryPool_fieldOffsets, base);
+}
 }
 

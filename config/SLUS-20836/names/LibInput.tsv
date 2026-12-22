@@ -25,8 +25,6 @@
 0x00144f30	igPsx2AudioContext_PauseSource	engine	medium	sets the paused flag of a playing source and its partner and sends the pause command; play clears the flag
 0x00145040	igPsx2AudioContext_SetSourceBufferSize	engine	medium	stores a multiple of 64 as the buffer size the load commands carry
 0x00145080	igPsx2AudioContext_StartStreamingThread	engine	medium	creates the semaphore and _streamingThread, starts it on the callback and installs the SIF handler
-0x001451d0	igPsx2Thread_SetArg	engine	high	writes _arg (+28), which igPsx2Thread_GetArg reads
-0x00145240	igPsx2Thread_SetFunction	engine	high	writes _function (+40), which igPsx2Thread_GetFunction reads
 0x001452b0	igPsx2AudioContext_AllocateStreamMemory	engine	medium	allocates memory of the source data alignment and returns its uncached address
 0x00145300	igPsx2AudioContext_GetSourceDataAlignment	engine	medium	returns 16, the alignment allocateStreamMemory passes to the allocator
 0x00145310	igPsx2AudioContext_FreeStreamMemory	engine	medium	frees an address allocateStreamMemory returned, after masking the uncached bit

@@ -48,7 +48,7 @@ CallbackArray *igGeometryMaskAttr::arkRegisterInternal()
 
 void igGeometryMaskAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_mask" };
     static igMetaField **enumStorage[] = { &k_mask };
     static int offsets[] = { 12 };

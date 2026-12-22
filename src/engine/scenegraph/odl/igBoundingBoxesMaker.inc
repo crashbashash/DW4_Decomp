@@ -37,7 +37,7 @@ void igBoundingBoxesMaker::arkRegister()
 
 CallbackArray *igBoundingBoxesMaker::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Math::igAABox::arkRegister, igObjectStringMap_EnsureRegistered, igStringObj_EnsureRegistered, Gap::Core::igMetaObjectList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Math::igAABox::arkRegister, Gap::Core::igObjectStringMap::arkRegister, Gap::Core::igStringObj::arkRegister, Gap::Core::igMetaObjectList::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -57,7 +57,7 @@ CallbackArray *igBoundingBoxesMaker::arkRegisterInternal()
 
 void igBoundingBoxesMaker::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, igBoolMetaField_Create, igBoolMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_time", "_useWholeAnimation", "_setBoundingBoxes", "_skinnedBox", "_bboxList", "_preserveActorBoxes", "_exclusionList", "_metaObjectList" };
     static igMetaField **enumStorage[] = { &k_time, &k_useWholeAnimation, &k_setBoundingBoxes, &k_skinnedBox, &k_bboxList, &k_preserveActorBoxes, &k_exclusionList, &k_metaObjectList };
     static int offsets[] = { 8, 16, 17, 20, 24, 28, 32, 36 };
@@ -84,7 +84,7 @@ void igBoundingBoxesMaker::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)igObjectStringMap_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igObjectStringMap::getClassTypeLazy();
     }
     {
         igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
@@ -92,7 +92,7 @@ void igBoundingBoxesMaker::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_metaObject = (int)igStringObj_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igStringObj::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);

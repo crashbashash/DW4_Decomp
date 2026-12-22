@@ -62,7 +62,7 @@ CallbackArray *beWeapon::arkRegisterInternal()
 
 void beWeapon::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_attachDataList" };
     static igMetaField **enumStorage[] = { &k_attachDataList };
     static int offsets[] = { 32 };

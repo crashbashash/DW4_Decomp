@@ -7,19 +7,19 @@ selectors' `Setup` overrides, their `GetMeta` overrides and two digit-display he
 
 | Original entry | Body | Bytes |
 | --- | --- | ---: |
-| `0x0043d1d0` | `beNDMWShopSelect00_Setup` | 636 |
-| `0x0043d450` | `beNDMWShopSelect01_Setup` | 1,976 |
-| `0x0043dc10` | `beNDMWShopSelect02_Setup` | 3,736 |
-| `0x0043eab0` | `beNDMWShopSelect03_Setup` | 524 |
-| `0x0043ecc0` | `beNDMWShopSelect11_Setup` | 3,752 |
-| `0x0043fb70` | `beNDMWShopSelect11_RefreshStatCosts` | 696 |
-| `0x0043fe30` | `beNDMWShopSelect34_Setup` | 732 |
-| `0x00440110` | `beNDMWShopCtrlEditBit_ShowValueDigits` | 460 |
-| `0x004402e0` | `beNDMWWindow_ShowPaddedDigits` | 724 |
-| `0x004405c0` | `beNDMWShopSelect52_Setup` | 176 |
-| `0x00440670` | `beNDMWShopSelectA0_Setup` | 932 |
-| `0x00440a20` | `beNDMWShopSelectB0_Setup` | 1,300 |
-| `0x00440f40`..`0x00440fc0` | `beNDMWShopSelectB0_GetMeta`, `beNDMWShopSelectA0_GetMeta`, `beNDMWShopSelect52_GetMeta`, `beNDMWShopSelect34_GetMeta`, `beNDMWShopSelect11_GetMeta`, `beNDMWShopSelect03_GetMeta`, `beNDMWShopSelect02_GetMeta`, `beNDMWShopSelect01_GetMeta`, `beNDMWShopSelect00_GetMeta` | 12 each |
+| `0x0043d1d0` | `beNDMWShopSelect00::setup` | 636 |
+| `0x0043d450` | `beNDMWShopSelect01::setup` | 1,976 |
+| `0x0043dc10` | `beNDMWShopSelect02::setup` | 3,736 |
+| `0x0043eab0` | `beNDMWShopSelect03::setup` | 524 |
+| `0x0043ecc0` | `beNDMWShopSelect11::setup` | 3,752 |
+| `0x0043fb70` | `beNDMWShopSelect11::refreshStatCosts` | 696 |
+| `0x0043fe30` | `beNDMWShopSelect34::setup` | 732 |
+| `0x00440110` | `beNDMWShopSelect34::showValueDigits` | 460 |
+| `0x004402e0` | `beNDMWShopSelect34::showPaddedDigits` | 724 |
+| `0x004405c0` | `beNDMWShopSelect52::setup` | 176 |
+| `0x00440670` | `beNDMWShopSelectA0::setup` | 932 |
+| `0x00440a20` | `beNDMWShopSelectB0::setup` | 1,300 |
+| `0x00440f40`..`0x00440fc0` | `beNDMWShopSelectB0::getMeta`, `beNDMWShopSelectA0::getMeta`, `beNDMWShopSelect52::getMeta`, `beNDMWShopSelect34::getMeta`, `beNDMWShopSelect11::getMeta`, `beNDMWShopSelect03::getMeta`, `beNDMWShopSelect02::getMeta`, `beNDMWShopSelect01::getMeta`, `beNDMWShopSelect00::getMeta` | 12 each |
 
 Each `Setup` is the virtual the shared update calls in state0; each `GetMeta` returns the class
 metaobject. Receiver/input, pool/list, lookup/recalculation, formatting, text/model and Lua
@@ -86,17 +86,17 @@ five classes' `GetMeta` overrides, which return the class metaobject.
 
 | Original entry | Body | Bytes |
 | --- | --- | ---: |
-| `0x00423760` | `beNDMWStatusSelect00_Setup` | 1,160 |
-| `0x00423bf0` | `beNDMWStatusSelect01_Setup` | 776 |
-| `0x00423f00` | `beNDMWStatusSelectE0_Setup` | 356 |
-| `0x00424070` | `beNDMWStatusSelectE1_Setup` | 156 |
+| `0x00423760` | `beNDMWStatusSelect00::setup` | 1,160 |
+| `0x00423bf0` | `beNDMWStatusSelect01::setup` | 776 |
+| `0x00423f00` | `beNDMWStatusSelectE0::setup` | 356 |
+| `0x00424070` | `beNDMWStatusSelectE1::setup` | 156 |
 
 - **00** presents `i_stmenu01` with `SQ_3LINEUPOPEN`/`SQ_CLOSE`, queues `STWINFONT08` with
   `font000`..`font002` on the text-close lists, runs `txt_status.lua` with code 15, and selects the
   `i_stcursor02` receiver with three choices at offset (-83, 209, 0), cancel allowed.
 - **01** picks the open sequence from the entry code (31/91: `SQ_3LINEDOWNOPEN`, three choices; 61:
   `SQ_4LINEOPEN`, four; otherwise none), presents `i_stmenu01`, queues `STWINFONT29`/`font100`
-  and `STWINFONT09` `font000`..`font003` through `beNDMWWindow_QueueText` (blank text, `LEFT`),
+  and `STWINFONT09` `font000`..`font003` through `beNDMWWindow::queueText` (blank text, `LEFT`),
   runs `txt_status.lua` for a positive entry code, and selects `i_stcursor02` at (-83, 172, 0).
 - **E0** queues `STWINFONT29` `font100`, `font000`..`font002`, runs the script for a positive entry
   code and selects `i_stmesscr` at the origin with start point 0.
@@ -186,10 +186,10 @@ Both helpers first switch seven digit slots off (TEXTCTL ... DISPOFF, SWITCH), f
 then write its characters from the last one backwards so that slot 0 holds the units digit, each
 followed by DISPON.
 
-- `beNDMWShopCtrlEditBit_ShowValueDigits(editBit, mode, value)` uses STWINFONT25 slots
+- `beNDMWShopSelect34::showValueDigits(editBit, mode, value)` uses STWINFONT25 slots
   `font%03d` for mode 1 and `font01%d` otherwise, and formats with `%d`. The
   [shop controller](shop-windows.md) calls it.
-- `beNDMWWindow_ShowPaddedDigits(window, value, digits, slotFormat)` uses STWINFONT28 when the
+- `beNDMWShopSelect34::showPaddedDigits(window, value, digits, slotFormat)` uses STWINFONT28 when the
   window's entry code is 3 and STWINFONT25 otherwise. `digits` 1..7 selects `%d`, `%02d` ..
   `%07d`; 0 or any larger value leaves every slot off. The shop and list controllers call it.
 

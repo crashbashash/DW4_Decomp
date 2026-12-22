@@ -3,16 +3,12 @@ namespace Core {
 
 igMetaObject *igUnsignedShortList::_Meta;
 igMetaField *igUnsignedShortList::k_data;
-}
-}
 
-igUnsignedShortList *igUnsignedShortList_Create(int pool) {
-    Gap::Core::igUnsignedShortList::arkRegister();
-    return (igUnsignedShortList *)igMetaObject_CreateInstance(Gap::Core::igUnsignedShortList::getClassMeta(), (igMemoryPoolView *)pool);
+igUnsignedShortList *igUnsignedShortList::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igUnsignedShortList *)igMetaObject_CreateInstance(_Meta, pool);
 }
-
-namespace Gap {
-namespace Core {
 
 igMetaObject *igUnsignedShortList::getClassTypeLazy()
 {

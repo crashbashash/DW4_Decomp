@@ -1,12 +1,12 @@
 namespace Gap {
 namespace Sg {
 
-int igSkin::traverse(igTraversal *traversal)
+IG_TRAVERSAL_RETURN igSkin::traverse(igTraversal *traversal)
 {
-    int result = 0;
+    IG_TRAVERSAL_RETURN result = IG_TRAVERSAL_CONTINUE;
 
     if (_skinnedGraph != 0) {
-        result = ((Gap::Sg::igTraversal *)traversal)->dispatch((Gap::Core::igObject *)_skinnedGraph);
+        result = traversal->dispatch(_skinnedGraph);
     }
     return result;
 }

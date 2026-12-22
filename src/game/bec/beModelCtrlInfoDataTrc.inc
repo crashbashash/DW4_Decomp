@@ -52,7 +52,7 @@ CallbackArray *beModelCtrlInfoDataTrc::arkRegisterInternal()
 
 void beModelCtrlInfoDataTrc::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_recorderNode" };
     static igMetaField **enumStorage[] = { &k_recorderNode };
     static int offsets[] = { 16 };

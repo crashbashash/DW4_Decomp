@@ -76,7 +76,7 @@ void igMemoryPoolContextInfo_GetMetaObjectFunction(void) {
 }
 
 static FieldFactory g_igMemoryPoolContextInfo_ctorTable[] = {
-    (FieldFactory)igObjectRefMetaField_Create,
+    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
 };
 static const char *g_igMemoryPoolContextInfo_fieldTable[] = {
     "_memoryPoolInfos",

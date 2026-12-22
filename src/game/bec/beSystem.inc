@@ -67,7 +67,7 @@ void beSystem::arkRegister()
 
 CallbackArray *beSystem::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Utils::igRandomNumber::arkRegister, Gap::Core::igStringRefList::arkRegister, Gap::Core::igDirectory::arkRegister, igStringObj_EnsureRegistered, Gap::Core::igInfoList::arkRegister, Gap::Sg::igGroup::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Utils::igRandomNumber::arkRegister, Gap::Core::igStringRefList::arkRegister, Gap::Core::igDirectory::arkRegister, Gap::Core::igStringObj::arkRegister, Gap::Core::igInfoList::arkRegister, Gap::Sg::igGroup::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -87,7 +87,7 @@ CallbackArray *beSystem::arkRegisterInternal()
 
 void beSystem::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igStringMetaField_Create, igStringMetaField_Create, igBoolMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_isShutDown", "_svWorldTimeL", "_frameTimeL", "_frameTimeF", "_isActive", "_isFirstTime", "_isFrameSkip", "_random", "_readFileList", "_stageName", "_nextStage", "_isStageLoop", "_bootDirectory", "_globalStrObj", "_discErrInfos", "_viewerScene", "_dvdStat", "_execDvdErr", "_isDvdErr", "_isNowFreeze", "_isNowPadEnable", "_isResetEnable", "_isResetNow", "_isResetLast", "_isResetRelease", "_isSResetEnable" };
     static igMetaField **enumStorage[] = { &k_isShutDown, &k_svWorldTimeL, &k_frameTimeL, &k_frameTimeF, &k_isActive, &k_isFirstTime, &k_isFrameSkip, &k_random, &k_readFileList, &k_stageName, &k_nextStage, &k_isStageLoop, &k_bootDirectory, &k_globalStrObj, &k_discErrInfos, &k_viewerScene, &k_dvdStat, &k_execDvdErr, &k_isDvdErr, &k_isNowFreeze, &k_isNowPadEnable, &k_isResetEnable, &k_isResetNow, &k_isResetLast, &k_isResetRelease, &k_isSResetEnable };
     static int offsets[] = { 16, 24, 32, 40, 44, 45, 46, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 93, 94, 95, 96, 97, 98, 99 };
@@ -123,7 +123,7 @@ void beSystem::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 13);
-        metaField->_metaObject = (int)igStringObj_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igStringObj::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {

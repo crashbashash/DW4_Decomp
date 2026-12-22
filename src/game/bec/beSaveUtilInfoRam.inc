@@ -45,7 +45,7 @@ CallbackArray *beSaveUtilInfoRam::arkRegisterInternal()
 
 void beSaveUtilInfoRam::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_isRdy", "_deliver" };
     static igMetaField **enumStorage[] = { &k_isRdy, &k_deliver };
     static int offsets[] = { 44, 48 };

@@ -432,11 +432,11 @@ void igRotateMode::transform(float deltaTime)
 /* The mode whose traversal is running, for its hit function. */
 static igPickMode *pickMode = 0;
 
-static int hitFunction(Sg::igTraversal *trav, Sg::igNode *node, igHit *hit)
+static Sg::IG_TRAVERSAL_RETURN hitFunction(Sg::igTraversal *trav, Sg::igNode *node, igHit *hit)
 {
     if (pickMode)
         pickMode->hit(hit);
-    return 0;
+    return Sg::IG_TRAVERSAL_CONTINUE;
 }
 
 void igPickMode::transform(float deltaTime)

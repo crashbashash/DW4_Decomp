@@ -12,8 +12,6 @@ namespace Sg {
  * hold a matrix, a blend palette or an attribute equal to the traversal's default. */
 class igCompiledGraph : public Gap::Sg::igGroup {
 public:
-    virtual void d27();
-    virtual void d28();
     virtual void reset();                                                                  /* slot 29 */
     igSmartPointer<Gap::Attrs::igNonRefCountedAttrList> _attributes;                       /* +32 */
     igSmartPointer<Gap::Core::igIntList> _matrixIndices;                                   /* +36 */

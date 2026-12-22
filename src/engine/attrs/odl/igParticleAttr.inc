@@ -50,7 +50,7 @@ CallbackArray *igParticleAttr::arkRegisterInternal()
 
 void igParticleAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igObjectRefMetaField_Create, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
     static const char *names[] = { "_bUseCurrentTime", "_particleArray", "_particleNum", "_particleOffset", "_startTime", "_time", "_offset" };
     static igMetaField **enumStorage[] = { &k_bUseCurrentTime, &k_particleArray, &k_particleNum, &k_particleOffset, &k_startTime, &k_time, &k_offset };
     static int offsets[] = { 12, 16, 20, 24, 32, 40, 44 };

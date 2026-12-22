@@ -76,7 +76,7 @@ CallbackArray *igShaderFactory::arkRegisterInternal()
 
 void igShaderFactory::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igEnumMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_attrNames", "_attrTypes", "_fileCachingMode" };
     static igMetaField **enumStorage[] = { &k_attrNames, &k_attrTypes, &k_fileCachingMode };
     static int offsets[] = { 12, 16, 20 };

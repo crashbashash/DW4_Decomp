@@ -1,133 +1,88 @@
-igMetaObject *g_beNDMWStatusSubMenu_metaObject;
-igMetaField *g_beNDMWStatusSubMenu_selectDeviceMetaField;
-igMetaField *g_beNDMWStatusSubMenu_deviceFolderListMetaField;
-igMetaField *g_beNDMWStatusSubMenu_receiptMetaField;
-igMetaField *g_beNDMWStatusSubMenu_playerNoListMetaField;
-igMetaField *g_beNDMWStatusSubMenu_playerDeviceCntMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWStatusSubMenu *beNDMWStatusSubMenu_Create(int allocator) {
-    beNDMWStatusSubMenu_EnsureRegistered();
-    return (beNDMWStatusSubMenu *)igMetaObject_CreateInstance(g_beNDMWStatusSubMenu_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWStatusSubMenu::_Meta;
+igMetaField *beNDMWStatusSubMenu::k_selectDevice;
+igMetaField *beNDMWStatusSubMenu::k_deviceFolderList;
+igMetaField *beNDMWStatusSubMenu::k_receipt;
+igMetaField *beNDMWStatusSubMenu::k_playerNoList;
+igMetaField *beNDMWStatusSubMenu::k_playerDeviceCnt;
 
-void *beNDMWStatusSubMenu_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWStatusSubMenu_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWStatusSubMenu_EnsureRegistered();
-    }
-    return g_beNDMWStatusSubMenu_metaObject;
-}
-
-int beNDMWStatusSubMenu_GetVTable(void) {
-    beNDMWStatusSubMenu obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._subWindow = 0;
-    obj._mother = 0;
-    obj._textCloseTypeList = 0;
-    obj._textCloseNameList = 0;
-    obj._modelCloseInfoNameList = 0;
-    obj._modelCloseRamNoList = 0;
-    obj._modelCloseSeqNameList = 0;
-    *(int **)&obj._vtable = &g_beNDMWStatusSubMenu_vtable[0];
-    obj._deviceFolderList = 0;
-    obj._playerNoList = 0;
-    obj._playerDeviceCnt = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWStatusSubMenu_vtable[0];
-    igSmartPointer_igIntList_Destruct((igSmartPointer<igObject> *)&obj._playerDeviceCnt, -1);
-    igSmartPointer_igIntList_Destruct((igSmartPointer<igObject> *)&obj._playerNoList, -1);
-    beNDMWStatusSubMenu_igSmartPointer_beNDMWWindow_Destruct((igSmartPointer<igObject> *)&obj._deviceFolderList, -1);
-    beNDMWWindowCtrl_Destroy((beNDMWWindowCtrl *)&obj, (long long)0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *beNDMWStatusSubMenu_igSmartPointer_beNDMWWindow_Destruct(igSmartPointer<igObject> *self,int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beNDMWStatusSubMenu_EnsureRegistered(void)
+beNDMWStatusSubMenu *beNDMWStatusSubMenu::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWStatusSubMenu_Register);
+    arkRegister();
+    return (beNDMWStatusSubMenu *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beNDMWStatusSubMenu_callbackList[] = { Gap::Bec::beNDMWWindowCtrl::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
+igMetaObject *beNDMWStatusSubMenu::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWStatusSubMenu_Register(void) {
+void *beNDMWStatusSubMenu::retrieveVTablePointer()
+{
+    beNDMWStatusSubMenu temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
+
+namespace Gap {
+namespace Bec {
+
+void beNDMWStatusSubMenu::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWStatusSubMenu::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWWindowCtrl::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWStatusSubMenu_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
         Gap::Bec::beNDMWWindowCtrl::getClassMeta,
-        beNDMWStatusSubMenu_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWStatusSubMenu",
-        0x68, /* instance size */
-        beNDMWStatusSubMenu_GetVTable,
-        beNDMWStatusSubMenu_InitFields,
-        0, /* extra callback item */
-        g_beNDMWStatusSubMenu_callbackList /* callback list */
+        sizeof(beNDMWStatusSubMenu),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWStatusSubMenu_GetMetaObjectFunction(void)
+void beNDMWStatusSubMenu::arkRegisterInitialize()
 {
-    beNDMWStatusSubMenu_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_selectDevice", "_deviceFolderList", "_receipt", "_playerNoList", "_playerDeviceCnt" };
+    static igMetaField **enumStorage[] = { &k_selectDevice, &k_deviceFolderList, &k_receipt, &k_playerNoList, &k_playerDeviceCnt };
+    static int offsets[] = { 84, 88, 92, 96, 100 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 5);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beNDMWWindowCtrl::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWStatusSubMenu_ctorTable[] = {
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWStatusSubMenu_fieldTable[] = {
-    "_selectDevice",
-    "_deviceFolderList",
-    "_receipt",
-    "_playerNoList",
-    "_playerDeviceCnt",
-};
-static igMetaField **g_beNDMWStatusSubMenu_fieldHandles[] = {
-    &g_beNDMWStatusSubMenu_selectDeviceMetaField,
-    &g_beNDMWStatusSubMenu_deviceFolderListMetaField,
-    &g_beNDMWStatusSubMenu_receiptMetaField,
-    &g_beNDMWStatusSubMenu_playerNoListMetaField,
-    &g_beNDMWStatusSubMenu_playerDeviceCntMetaField,
-};
-static int g_beNDMWStatusSubMenu_fieldOffsets[] = {
-    84,
-    88,
-    92,
-    96,
-    100,
-};
-
-void beNDMWStatusSubMenu_InitFields(void) {
-    int base;
-    void *deviceFolderList;
-    void *playerNoList;
-    void *playerDeviceCnt;
-    igMetaObject *meta;
-
-    meta = g_beNDMWStatusSubMenu_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWStatusSubMenu_ctorTable, 5);
-    deviceFolderList = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)deviceFolderList)->_metaObject = (int)Gap::Bec::beNDMWWindowCtrl::getClassTypeLazy();
-    playerNoList = (void *)(igMetaObject_GetFieldAt(meta, base + 3));
-    ((igObjectRefMetaField *)playerNoList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
-    ((igRefMetaField *)playerNoList)->_construct = 1;
-    playerDeviceCnt = (void *)(igMetaObject_GetFieldAt(meta, base + 4));
-    ((igObjectRefMetaField *)playerDeviceCnt)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
-    ((igRefMetaField *)playerDeviceCnt)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beNDMWStatusSubMenu_fieldTable, g_beNDMWStatusSubMenu_fieldHandles, g_beNDMWStatusSubMenu_fieldOffsets, base);
+}
 }
 

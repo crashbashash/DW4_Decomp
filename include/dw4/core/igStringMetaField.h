@@ -12,7 +12,6 @@ extern "C" {
 #endif
 
 int igStrcasecmp(const char *s1, const char *s2);
-struct igMetaField *igStringMetaField_Create(igMemoryPoolView *pool);
 
 #ifdef __cplusplus
 }

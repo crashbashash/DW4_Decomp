@@ -4,7 +4,6 @@
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/scenegraph/igCommonTraversalDispatchView.h"
 #include "dw4/viewer/igViewerWrapper.h"
-#include "dw4/core/igMemoryPoolView.h"
 #include "dw4/support/ClassRegistration.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObjectSystem.h"
@@ -13,24 +12,15 @@
 #include "dw4/core/igReport.h"
 #include "dw4/core/igPsx2File.h"
 #include "dw4/core/igTimer.h"
-#include "dw4/core/igFolder.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igStringObj.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/core/igStringRef.h"
-#include "dw4/gfx/igVisualContext.h"
-#include "dw4/insight/igInsightCore.h"
-#include "dw4/viewer/igViewerLoadingFileMessage.h"
-#include "dw4/viewer/igViewerParameters.h"
-#include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/support/softfloat.h"
 #include "dw4/sony/sifdev.h"
 #include <string.h>
-#include "dw4/support/list-services.h"
 
-#pragma push
-#pragma readonly_strings on
 #define RELEASE_SHIFTED(v) { igObject *t_ = (igObject *)(v); if (t_ != 0) { t_->_refCount = t_->_refCount - 1; if (((unsigned long long) ((long long) (int) t_->_refCount << 0x29) >> 0x29) == 0) { igObject_Destroy(t_); } } }
 struct Guard { ~Guard() { igObjectSystem_Release(); } };
 /* The allocator a new pool comes from: the owner's, or the user-0 pool when the owner allocator is off. */
@@ -117,7 +107,7 @@ extern "C" void GameMain_RegisterEngineClasses(void) {
     Gap::Core::igStringArrayMetaField::arkRegister();
     Gap::Core::igShortArrayMetaField::arkRegister();
     Gap::Core::igRawRefArrayMetaField::arkRegister();
-    igObjectStringMap_EnsureRegistered();
+    Gap::Core::igObjectStringMap::arkRegister();
     Gap::Core::igNamedObjectList::arkRegister();
     Gap::Core::igObjectRefArrayMetaField::arkRegister();
     Gap::Core::igNamedObjectInfo::arkRegister();
@@ -291,7 +281,7 @@ extern "C" int main(int argc, char **argv) {
     Gap::Insight::igCommandLine commandLine;
     commandLine.parse(argc, argv);
     allocator = PoolAllocator(((int)Memory_GetCurrentAllocator()));
-    Gap::Gfx::igVisualContext::setImageMemoryPool((igMemoryPool *)allocator);
+    Gap::Gfx::igVisualContext::setImageMemoryPool((igMemoryPoolView *)allocator);
     ReleaseObject((igObject **)&Gap::Sg::igEnbayaAnimationState::_contextPool.p);
     Gap::Sg::igEnbayaAnimationState::_contextPool.p = 0;
     allocator = PoolAllocator(((int)Memory_GetCurrentAllocator()));
@@ -581,7 +571,7 @@ void GameMain_ListIgbFiles(Blk *app) {
         if (app->fileNames) {
             for (int i = app->fileNames->getCount() - 1; i >= 0; i--) {
                 igStringRef name = app->fileNames->get(i);
-                if (igStringObj_HasFileExtensionText(name.p, "igb") == 0) {
+                if (Gap::Core::igStringObj::checkFileExtension(name.p, "igb") == 0) {
                     app->fileNames->remove(i);
                 }
             }
@@ -618,4 +608,3 @@ void GameMain_ClearScene(Blk *app) {
         userPool->trim(0);
     }
 }
-#pragma pop

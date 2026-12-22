@@ -58,7 +58,7 @@ CallbackArray *beMatCtrlInfoWork::arkRegisterInternal()
 
 void beMatCtrlInfoWork::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_runFlagList", "_matOnPlLists" };
     static igMetaField **enumStorage[] = { &k_runFlagList, &k_matOnPlLists };
     static int offsets[] = { 8, 12 };

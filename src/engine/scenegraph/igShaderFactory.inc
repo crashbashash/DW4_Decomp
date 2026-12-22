@@ -1,7 +1,7 @@
 namespace Gap {
 namespace Sg {
 
-bool igShaderFactory::configureShader(igSimpleShaderDispatchView *toConfigure, igInterpretedShaderData *configuration, igCapabilityManager *platformCapabilities)
+bool igShaderFactory::configureShader(igSimpleShader *toConfigure, igInterpretedShaderData *configuration, igCapabilityManager *platformCapabilities)
 {
     igShaderData *shaderData = toConfigure->_shaderData;
     igSmartPointer<igAttrList> emptyList = igAttrList::_instantiateRefFromPool(getMemoryPool());

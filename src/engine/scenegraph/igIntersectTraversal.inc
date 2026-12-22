@@ -45,7 +45,7 @@ bool igIntersectTraversal::intersectRay(igAttr *geoAttr, const igRay *ray, igVec
         }
         lengths = geometry->getPrimLengthArray();
     } else if (geometry2 != 0) {
-        const igSmartPointer<igVertexArray2> vertices = igGeometryAttr2_GetVertexArray(geometry2);
+        const igSmartPointer<igVertexArray2> vertices = geometry2->getVertexArray();
         if (vertices->findVertexData(IG_VERTEX_COMPONENT_INDEX, 0) != 0 || vertices->findVertexData(IG_VERTEX_COMPONENT_WEIGHT, 0) != 0) {
             return false;
         }
@@ -56,9 +56,9 @@ bool igIntersectTraversal::intersectRay(igAttr *geoAttr, const igRay *ray, igVec
         Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)vertices->findVertexData(IG_VERTEX_COMPONENT_POSITION, 0)->_data.p, &g_igVec3fList_metaObject);
         positions = (char *)list->getArray();
         stride = sizeof(igVec3f);
-        if (igGeometryAttr2_GetIndexArray(geometry2).get()) {
-            indices = igGeometryAttr2_GetIndexArray(geometry2)->getEditableIndices16(0, 0, -1);
-            indexArray = igGeometryAttr2_GetIndexArray(geometry2);
+        if (geometry2->getIndexArray().get()) {
+            indices = geometry2->getIndexArray()->getEditableIndices16(0, 0, -1);
+            indexArray = geometry2->getIndexArray();
         }
         /* Retail asks the igGeometryAttr1_5 pointer here too, which is null on this path. */
         lengths = geometry->getPrimLengthArray();
@@ -178,18 +178,18 @@ void igIntersectTraversal::_registerClass(igTraversalFunctionList *tpl, igMetaOb
     igTraversal::_registerClass(tpl, meta);
     if (igMetaObject_IsOfType(meta, igNode::getClassTypeSafe())) {
         if (igMetaObject_IsOfType(meta, igGeometry::getClassTypeSafe())) {
-            _setFunction(tpl, meta, (igTraversalFunction *)igIntersectTraversal_TraverseGeometry);
+            _setFunction(tpl, meta, igIntersectGeometry);
             return;
         }
         if (igMetaObject_IsOfType(meta, igTransform::getClassTypeSafe())) {
-            _setFunction(tpl, meta, (igTraversalFunction *)igIntersectTraversal_TraverseTransform);
+            _setFunction(tpl, meta, igIntersectTransform);
             return;
         }
         if (igMetaObject_IsOfType(meta, igGroup::getClassTypeSafe())) {
-            _setFunction(tpl, meta, (igTraversalFunction *)igIntersectTraversal_TraverseGroup);
+            _setFunction(tpl, meta, igIntersectGroup);
             return;
         }
-        _setFunction(tpl, meta, (igTraversalFunction *)igIntersectTraversal_TraverseNode);
+        _setFunction(tpl, meta, igIntersectNode);
     }
 }
 
@@ -218,7 +218,7 @@ void igIntersectTraversal::end(igNode *root)
 
 /* Tests the node's bound with the probe's volume and rays and a geometry's polygons with the rays, as the mode asks,
  * and calls the hit function for each hit. A bound that is missed ends the test of the node with IG_TRAVERSAL_PRUNE. */
-int igIntersectTraversal::intersect(igNode *node)
+IG_TRAVERSAL_RETURN igIntersectTraversal::intersect(igNode *node)
 {
     igHit volumeHit;
     igHit boundHit;
@@ -226,7 +226,7 @@ int igIntersectTraversal::intersect(igNode *node)
     igHit polygonHit;
     igVolume *bound = node->_bound;
     if (bound == 0) {
-        return 0;
+        return IG_TRAVERSAL_CONTINUE;
     }
     if (_matStack->_count > 1) {
         igVolume *own = bound;
@@ -244,12 +244,12 @@ int igIntersectTraversal::intersect(igNode *node)
             volumeHit._ray = 0;
             volumeHit._modelMat = matrix;
             volumeHit._probe = _probe;
-            const int result = _hitProc(this, node, &volumeHit);
-            if (result != 0) {
+            const IG_TRAVERSAL_RETURN result = _hitProc(this, node, &volumeHit);
+            if (result != IG_TRAVERSAL_CONTINUE) {
                 return result;
             }
         } else {
-            return 1;
+            return IG_TRAVERSAL_PRUNE;
         }
     }
     if (_mode & RAYS_VOLUME) {
@@ -271,14 +271,14 @@ int igIntersectTraversal::intersect(igNode *node)
                     boundHit._modelMat = matrix;
                     boundHit._probe = _probe;
                     hit = true;
-                    const int result = _hitProc(this, node, &boundHit);
-                    if (result != 0) {
+                    const IG_TRAVERSAL_RETURN result = _hitProc(this, node, &boundHit);
+                    if (result != IG_TRAVERSAL_CONTINUE) {
                         return result;
                     }
                 }
             }
             if (!hit) {
-                return 1;
+                return IG_TRAVERSAL_PRUNE;
             }
         }
     }
@@ -330,8 +330,8 @@ int igIntersectTraversal::intersect(igNode *node)
                                 float dz = own->_pos[2] - polygonHit._pos[2];
                                 polygonHit._len = sqrtf(dx * dx + dy * dy + dz * dz);
                             }
-                            const int result = _hitProc(this, node, &polygonHit);
-                            if (result != 0) {
+                            const IG_TRAVERSAL_RETURN result = _hitProc(this, node, &polygonHit);
+                            if (result != IG_TRAVERSAL_CONTINUE) {
                                 return result;
                             }
                         }
@@ -340,75 +340,80 @@ int igIntersectTraversal::intersect(igNode *node)
             }
         }
     }
-    return 0;
+    return IG_TRAVERSAL_CONTINUE;
 }
 }
 }
 
-igSmartPointer<Gap::Gfx::igIndexArray> igGeometryAttr2_GetIndexArray(igGeometryAttr2 *attr) {
-    return attr->_indexArray;
+namespace Gap {
+namespace Sg {
+
+IG_TRAVERSAL_RETURN igIntersectNode(igTraversal *traversal, igObject *object) {
+    return IG_TRAVERSAL_CONTINUE;
 }
 
-int igIntersectTraversal_TraverseNode(Gap::Sg::igTraversal *traversal, Gap::Core::igObject *object) {
-    return 0;
-}
-
-int igIntersectTraversal_TraverseGroup(Gap::Sg::igIntersectTraversal *traversal, Gap::Sg::igGroup *group) {
-    int result;
+IG_TRAVERSAL_RETURN igIntersectGroup(igTraversal *trav, igObject *object) {
+    igIntersectTraversal *traversal = (igIntersectTraversal *)trav;
+    igGroup *group = (igGroup *)object;
+    IG_TRAVERSAL_RETURN result;
     if (group->getChildCount() == 0) {
-        return 0;
+        return IG_TRAVERSAL_CONTINUE;
     }
     traversal->_nodeStack->append(group);
     result = traversal->intersect(group);
-    if (result == 0) {
-        result = igTraversal_TraverseChildren(traversal, group);
+    if (result == IG_TRAVERSAL_CONTINUE) {
+        result = igTraverseGroup(traversal, group);
     }
-    Gap::Sg::igNodeList *stack = traversal->_nodeStack;
+    igNodeList *stack = traversal->_nodeStack;
     stack->remove(stack->_count - 1);
-    if (result == 2) {
-        return 2;
+    if (result == IG_TRAVERSAL_STOP) {
+        return IG_TRAVERSAL_STOP;
     }
-    return 0;
+    return IG_TRAVERSAL_CONTINUE;
 }
 
-int igIntersectTraversal_TraverseTransform(Gap::Sg::igIntersectTraversal *traversal, Gap::Sg::igTransform *transform) {
-    int result;
+IG_TRAVERSAL_RETURN igIntersectTransform(igTraversal *trav, igObject *object) {
+    igIntersectTraversal *traversal = (igIntersectTraversal *)trav;
+    igTransform *transform = (igTransform *)object;
+    IG_TRAVERSAL_RETURN result;
     if (traversal->_nodeSelectProcEnabled) {
-        const int selection = traversal->_nodeSelectProc((igTraversal *)traversal, (igNode *)transform);
-        if (selection == 1) {
-            return 0;
+        const IG_TRAVERSAL_SELECT_NODE_RETURN selection = traversal->_nodeSelectProc(traversal, transform);
+        if (selection == IG_SELECT_NODE_IGNORE) {
+            return IG_TRAVERSAL_CONTINUE;
         }
-        if (selection == 2) {
-            igMetaObject *meta = Gap::Sg::igNode::getClassMeta();
+        if (selection == IG_SELECT_NODE_PASS_THROUGH) {
+            igMetaObject *meta = igNode::getClassMeta();
             if (transform->getMeta() != meta) {
-                return passStop(igTraversal_TraverseChildren(traversal, transform));
+                return passStop(igTraverseGroup(traversal, transform));
             }
         }
     }
     transform->update(traversal->getTime());
     traversal->_nodeStack->append(transform);
     result = traversal->intersect(transform);
-    if (result == 0) {
+    if (result == IG_TRAVERSAL_CONTINUE) {
         traversal->_matStack->pushPreMultiply(transform->_m);
-        result = igTraversal_TraverseChildren(traversal, transform);
+        result = igTraverseGroup(traversal, transform);
         traversal->_matStack->pop();
     }
-    Gap::Sg::igNodeList *stack = traversal->_nodeStack;
+    igNodeList *stack = traversal->_nodeStack;
     stack->remove(stack->_count - 1);
     return passStop(result);
 }
 
 /* Selects the geometry, gives it a bounding box from its attributes when it has none, and tests it with itself on
  * the node stack. */
-int igIntersectTraversal_TraverseGeometry(Gap::Sg::igIntersectTraversal *self, Gap::Sg::igGeometry *geometry) {
+IG_TRAVERSAL_RETURN igIntersectGeometry(igTraversal *trav, igObject *object) {
+    igIntersectTraversal *self = (igIntersectTraversal *)trav;
+    igGeometry *geometry = (igGeometry *)object;
     if (self->_nodeSelectProcEnabled) {
-        int selection = self->_nodeSelectProc((::igTraversal *)self, (::igNode *)geometry);
-        if (selection == 1) {
-            return 0;
+        IG_TRAVERSAL_SELECT_NODE_RETURN selection = self->_nodeSelectProc(self, geometry);
+        if (selection == IG_SELECT_NODE_IGNORE) {
+            return IG_TRAVERSAL_CONTINUE;
         }
-        if (selection == 2) {
-            if (geometry->getMeta() != Gap::Sg::igNode::getClassMeta()) {
-                return passStop(igTraversal_TraverseChildren(self, geometry));
+        if (selection == IG_SELECT_NODE_PASS_THROUGH) {
+            if (geometry->getMeta() != igNode::getClassMeta()) {
+                return passStop(igTraverseGroup(self, geometry));
             }
         }
     }
@@ -430,7 +435,7 @@ int igIntersectTraversal_TraverseGeometry(Gap::Sg::igIntersectTraversal *self, G
                     continue;
                 }
                 found = true;
-                igGeometryAttr_GetBound((Gap::Attrs::igGeometryAttr *)attr, &min, &max);
+                getGeometryBound((Gap::Attrs::igGeometryAttr *)attr, &min, &max);
                 if (min[0] < boundMin[0]) {
                     boundMin[0] = min[0];
                 }
@@ -450,13 +455,13 @@ int igIntersectTraversal_TraverseGeometry(Gap::Sg::igIntersectTraversal *self, G
                     boundMax[2] = max[2];
                 }
             } else if (attr->isOfType(igGeometryAttr2::getClassMeta())) {
-                Gap::Gfx::igVertexData *weights = igGeometryAttr2_GetVertexArray((igGeometryAttr2 *)attr)->findVertexData(IG_VERTEX_COMPONENT_WEIGHT, 0);
+                Gap::Gfx::igVertexData *weights = ((igGeometryAttr2 *)attr)->getVertexArray()->findVertexData(IG_VERTEX_COMPONENT_WEIGHT, 0);
                 /* Retail skips an attribute with no weight stream, the reverse of the test above. */
                 if (weights == 0) {
                     continue;
                 }
                 found = true;
-                igGeometryAttr2_GetBound((igGeometryAttr2 *)attr, &min, &max);
+                getGeometryBound((igGeometryAttr2 *)attr, &min, &max);
                 if (min[0] < boundMin[0]) {
                     boundMin[0] = min[0];
                 }
@@ -485,12 +490,14 @@ int igIntersectTraversal_TraverseGeometry(Gap::Sg::igIntersectTraversal *self, G
             bound = (Gap::Math::igVolume *)box.p;
         }
     }
-    int result = 0;
+    IG_TRAVERSAL_RETURN result = IG_TRAVERSAL_CONTINUE;
     if (bound != 0) {
         self->_nodeStack->append(geometry);
         result = self->intersect(geometry);
-        Gap::Sg::igNodeList *stack = self->_nodeStack;
+        igNodeList *stack = self->_nodeStack;
         stack->remove(stack->getCount() - 1);
     }
     return passStop(result);
+}
+}
 }

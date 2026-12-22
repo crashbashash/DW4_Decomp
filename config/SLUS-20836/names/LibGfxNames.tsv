@@ -46,7 +46,6 @@
 0x00155330	igGenericCapabilityManager_GetCapability	engine	high	defined as igGenericCapabilityManager::getCapability in the converted class (vtable word 23); alchemy-kit_202309 include/igGfx/igGenericCapabilityManager.h declares it
 0x00155340	igVisualContext_GetShaderConstantMeta	engine	medium	defined as igVisualContext::getShaderConstantMeta in the converted class; 0-39 answer igVec4fMetaField, 40-46 igMatrix44fMetaField, 47 and up the field of _customFields: the constant numbers getShaderConstantIndex gives the names "material.diffuse", "matrix.mvp"; alt GetStateFieldMeta
 0x00155490	igMetaField_GetMeta	engine	high	returns igMetaField::_Meta from the getMeta slot (word 0x52f288) of igMetaField's vtable
-0x001554a0	igVisualContext_NormalizeStateName	engine	medium	returns the name in lower case without its underscores; createCustomStateCollection, findCustomStateCollection and getShaderConstantIndex look names up by it; alt GetLookupName
 0x00155b90	igVisualContext_GetCustomState	engine	medium	defined as igVisualContext::getCustomState in the converted class; returns object `index` of _customStates[collection], both range-checked
 0x00155c00	igVisualContext_DeleteCustomStateCollection	engine	medium	defined as igVisualContext::deleteCustomStateCollection in the converted class; releases collection `collection` of _customStates and every _customFields entry whose _stateCollectionHandle names it
 0x00155db0	igVisualContext_ClearCustomStates	engine	medium	defined as igVisualContext::clearCustomStates in the converted class; releases every element of _customFields and _customStates and sets both counts to 0
@@ -56,7 +55,6 @@
 0x00156340	igImage_SetName	engine	high	defined as igImage::setName in the converted class; alchemy-kit_202309 include/igGfx/igImage.h declares it
 0x001563b0	igImage_Copy	engine	high	defined as igImage::copy in the converted class; alchemy-kit_202309 include/igGfx/igImage.h declares it
 0x001566c0	igImage_CopySubImage	engine	high	defined as igImage::copySubImage in the converted class; alchemy-kit_202309 include/igGfx/igImage.h declares it
-0x00156ae0	igImage_ScaleCoordinate	engine	medium	the source row or column of a scaled one, (int)(0.5 + index * scale) limited to the last; igImage::scale calls it for both axes; alt NearestSourceIndex
 0x00156b20	igImage_SetClut	engine	high	defined as igImage::setClut in the converted class; alchemy-kit_202309 include/igGfx/igImage.h declares it
 0x00156ba0	igImage_Scale	engine	high	defined as igImage::scale in the converted class; alchemy-kit_202309 include/igGfx/igImage.h declares it
 0x00157140	igImage_CanConvert	engine	high	defined as igImage::canConvert in the converted class; alchemy-kit_202309 include/igGfx/igImage.h declares it
@@ -116,8 +114,6 @@
 0x0015b1d0	igIndexArray_CommitIndexEdits32	engine	high	defined as igIndexArray::commitIndexEdits in the converted class; alchemy-kit_202309 include/igGfx/igIndexArray.h declares it
 0x0015e010	igVertexArray1_1_UserRegister	engine	high	defined as igVertexArray1_1::userRegister in the converted class, an override of igObject's virtual of that name
 0x0015e050	igVertexArray1_1_CheckVDataSize	engine	high	defined as igVertexArray1_1::checkVDataSize in the converted class; alchemy-kit_202309 include/igGfx/igVertexArray1_1.h declares it
-0x0015e130	igVertexArray1_1_CountBits	engine	high	counts the set bits of its argument; GetFormatFromType counts the per-set bits of a _vtype word with it
-0x0015e160	igVertexArray1_1_GetFormatFromType	engine	medium	returns the igVertexFormat a pre-1.1 _vtype word describes; configure(unsigned int vertexFormatFlags) and userMakeConcrete convert with it; alt VertexFormatFromFlags
 0x0015e2b0	igVertexArray1_1_UserMakeConcrete	engine	high	defined as igVertexArray1_1::userMakeConcrete in the converted class, an override of igObject's virtual of that name
 0x0015e4e0	igVertexArray1_1_AllocateAbstractVertexArrayMemory	engine	high	defined as igVertexArray1_1::allocateAbstractVertexArrayMemory in the converted class; alchemy-kit_202309 include/igGfx/igVertexArray1_1.h declares it
 0x0015e7b0	igVertexArray1_1_FreeAbstractVertexArrayMemory	engine	high	defined as igVertexArray1_1::freeAbstractVertexArrayMemory in the converted class; alchemy-kit_202309 include/igGfx/igVertexArray1_1.h declares it
@@ -171,16 +167,6 @@
 0x00162d50	igVertexArray2Helper_GetMinValue	engine	high	defined as igVertexArray2Helper::getMinValue in the converted class (vtable word 59); alchemy-kit_202309 include/igGfx/igVertexArray2Helper.h declares it
 0x00163260	igVertexArray2Helper_GetMaxValue	engine	high	defined as igVertexArray2Helper::getMaxValue in the converted class (vtable word 60); alchemy-kit_202309 include/igGfx/igVertexArray2Helper.h declares it
 0x00164870	igSmartPointer_igUnsignedShortList_Destruct	engine	high	the smart pointer destructor the scene graph object emits as __dt__48igSmartPointer<Q33Gap4Core19igUnsignedShortList>Fv; igCompressedTransformSequence1_5Data destroys its four igUnsignedShortList fields with it
-0x001649f0	igVertexArray2_GetPositionListMetas	engine	medium	returns the zero-ended table of the list classes a component of type 1 (IG_VERTEX_COMPONENT_POSITION) may hold; isVertexDataSupported picks it by _componentType; alt GetPositionDataTypes
-0x00164a60	igVertexArray2_GetColorListMetas	engine	medium	returns the zero-ended table of the list classes a component of type 2 (IG_VERTEX_COMPONENT_COLOR) may hold; isVertexDataSupported picks it by _componentType; alt GetColorDataTypes
-0x00164aa0	igVertexArray2_GetNormalListMetas	engine	medium	returns the zero-ended table of the list classes a component of type 3 (IG_VERTEX_COMPONENT_NORMAL) may hold; isVertexDataSupported picks it by _componentType; alt GetNormalDataTypes
-0x00164b10	igVertexArray2_GetTexCoordListMetas	engine	medium	returns the zero-ended table of the list classes a component of type 4 (IG_VERTEX_COMPONENT_TEXCOORD) may hold; isVertexDataSupported picks it by _componentType; alt GetTexCoordDataTypes
-0x00164b80	igVertexArray2_GetWeightListMetas	engine	medium	returns the zero-ended table of the list classes a component of type 5 (IG_VERTEX_COMPONENT_WEIGHT) may hold; isVertexDataSupported picks it by _componentType; alt GetWeightDataTypes
-0x00164c20	igVertexArray2_GetIndexListMetas	engine	medium	returns the zero-ended table of the list classes a component of type 6 (IG_VERTEX_COMPONENT_INDEX) may hold; isVertexDataSupported picks it by _componentType; alt GetIndexDataTypes
-0x00164c70	igVertexArray2_GetBinormalListMetas	engine	medium	returns the zero-ended table of the list classes a component of type 7 (IG_VERTEX_COMPONENT_BINORMAL) may hold; isVertexDataSupported picks it by _componentType; alt GetBinormalDataTypes
-0x00164ca0	igVertexArray2_GetTangentListMetas	engine	medium	returns the zero-ended table of the list classes a component of type 8 (IG_VERTEX_COMPONENT_TANGENT) may hold; isVertexDataSupported picks it by _componentType; alt GetTangentDataTypes
-0x00164cd0	igVertexArray2_GetSizeListMetas	engine	medium	returns the zero-ended table of the list classes a component of type 9 (IG_VERTEX_COMPONENT_SIZE) may hold; isVertexDataSupported picks it by _componentType; alt GetSizeDataTypes
-0x00164d50	igVertexArray2_GetCustomListMetas	engine	medium	returns the zero-ended table of the list classes a component of type 10 (IG_VERTEX_COMPONENT_CUSTOM) may hold; isVertexDataSupported picks it by _componentType; alt GetCustomDataTypes
 0x00164d60	igVertexArray2_IsVertexDataSupported	engine	high	defined as igVertexArray2::isVertexDataSupported in the converted class; alchemy-kit_202309 include/igGfx/igVertexArray2.h declares it
 0x00164e90	igVertexFormat_And	engine	medium	defined as igVertexFormat::operator& in the converted class; the format holding what both hold, with the smaller counts
 0x00165a80	igVisualContext_UserConstruct	engine	high	defined as igVisualContext::userConstruct in the converted class, an override of igObject's virtual of that name
@@ -276,7 +262,6 @@
 0x0017f2b0	igPsx2VertexArray2_Configure	engine	high	defined as igPsx2VertexArray2::configure in the converted class (vtable word 23); alchemy-kit_202309 include/igGfx/igVertexArray2.h declares it
 0x0017f570	igPsx2VertexArray2_Reset	engine	high	defined as igPsx2VertexArray2::reset in the converted class (vtable word 24); alchemy-kit_202309 include/igGfx/igVertexArray2.h declares it
 0x0017f5a0	igPsx2VertexStream_UserRegister	engine	high	defined as igPsx2VertexStream::userRegister in the converted class, an override of igObject's virtual of that name
-0x0017fd80	igPsx2VertexStream_ScaleAlpha	engine	medium	copies a colour list with each alpha rescaled to 0-128 or 0-255; configure calls it when the reflected _scaleAlphaState is set; alt ConvertColorAlpha
 0x0017fe50	igPsx2VertexStream_GetEditableComponent	engine	high	defined as igPsx2VertexStream::getEditableComponent in the converted class (vtable word 24); alchemy-kit_202309 include/igGfx/igVertexStream.h declares it
 0x0017ff60	igPsx2VertexStream_Reset	engine	high	defined as igPsx2VertexStream::reset in the converted class (vtable word 27); alchemy-kit_202309 include/igGfx/igVertexStream.h declares it
 0x00180010	igVertexStream_GetRawVertexStream	engine	high	defined as igVertexStream::getRawVertexStream in the converted class (vtable word 23); alchemy-kit_202309 include/igGfx/igVertexStream.h declares it
@@ -291,35 +276,5 @@
 0x00180ee0	igVertexArray1_1_GetMeta	engine	high	defined as igVertexArray1_1::getMeta in the converted class, written by the kit's object macros and igen's registration
 0x00180f60	igIndexArray_GetMeta	engine	high	defined as igIndexArray::getMeta in the converted class, written by the kit's object macros and igen's registration
 0x00180ff0	igFileImage_GetMeta	engine	high	defined as igFileImage::getMeta in the converted class, written by the kit's object macros and igen's registration
-0x00181140	igParticleArray_UpdateLinearConstantConstantFloat	engine	high	the updateParticles<position linear, color constant, size constant, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x00181350	igParticleArray_UpdateLinearConstantLinearFloat	engine	high	the updateParticles<position linear, color constant, size linear, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x001815b0	igParticleArray_UpdateLinearConstantLinearVec2	engine	high	the updateParticles<position linear, color constant, size linear, igVec2f> instance igParticleArray_SelectUpdateFunction's table holds
-0x001818c0	igParticleArray_UpdateLinearConstantQuadraticFloat	engine	high	the updateParticles<position linear, color constant, size quadratic, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x00181b60	igParticleArray_UpdateLinearConstantQuadraticVec2	engine	high	the updateParticles<position linear, color constant, size quadratic, igVec2f> instance igParticleArray_SelectUpdateFunction's table holds
-0x00181e30	igParticleArray_UpdateLinearLinearConstantFloat	engine	high	the updateParticles<position linear, color linear, size constant, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x00182110	igParticleArray_UpdateLinearLinearLinearFloat	engine	high	the updateParticles<position linear, color linear, size linear, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x001824d0	igParticleArray_UpdateLinearLinearLinearVec2	engine	high	the updateParticles<position linear, color linear, size linear, igVec2f> instance igParticleArray_SelectUpdateFunction's table holds
-0x00182800	igParticleArray_UpdateLinearLinearQuadraticFloat	engine	high	the updateParticles<position linear, color linear, size quadratic, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x00182b00	igParticleArray_UpdateLinearLinearQuadraticVec2	engine	high	the updateParticles<position linear, color linear, size quadratic, igVec2f> instance igParticleArray_SelectUpdateFunction's table holds
-0x00182e20	igParticleArray_UpdateLinearQuadraticConstantFloat	engine	high	the updateParticles<position linear, color quadratic, size constant, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x001830b0	igParticleArray_UpdateLinearQuadraticLinearFloat	engine	high	the updateParticles<position linear, color quadratic, size linear, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x001833c0	igParticleArray_UpdateLinearQuadraticLinearVec2	engine	high	the updateParticles<position linear, color quadratic, size linear, igVec2f> instance igParticleArray_SelectUpdateFunction's table holds
-0x001836f0	igParticleArray_UpdateLinearQuadraticQuadraticFloat	engine	high	the updateParticles<position linear, color quadratic, size quadratic, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x00183a20	igParticleArray_UpdateLinearQuadraticQuadraticVec2	engine	high	the updateParticles<position linear, color quadratic, size quadratic, igVec2f> instance igParticleArray_SelectUpdateFunction's table holds
-0x00183d70	igParticleArray_UpdateQuadraticConstantConstantFloat	engine	high	the updateParticles<position quadratic, color constant, size constant, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x00183fd0	igParticleArray_UpdateQuadraticConstantLinearFloat	engine	high	the updateParticles<position quadratic, color constant, size linear, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x00184240	igParticleArray_UpdateQuadraticConstantLinearVec2	engine	high	the updateParticles<position quadratic, color constant, size linear, igVec2f> instance igParticleArray_SelectUpdateFunction's table holds
-0x001844d0	igParticleArray_UpdateQuadraticConstantQuadraticFloat	engine	high	the updateParticles<position quadratic, color constant, size quadratic, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x00184770	igParticleArray_UpdateQuadraticConstantQuadraticVec2	engine	high	the updateParticles<position quadratic, color constant, size quadratic, igVec2f> instance igParticleArray_SelectUpdateFunction's table holds
-0x00184a30	igParticleArray_UpdateQuadraticLinearConstantFloat	engine	high	the updateParticles<position quadratic, color linear, size constant, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x00184cc0	igParticleArray_UpdateQuadraticLinearLinearFloat	engine	high	the updateParticles<position quadratic, color linear, size linear, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x00184ff0	igParticleArray_UpdateQuadraticLinearLinearVec2	engine	high	the updateParticles<position quadratic, color linear, size linear, igVec2f> instance igParticleArray_SelectUpdateFunction's table holds
-0x00185340	igParticleArray_UpdateQuadraticLinearQuadraticFloat	engine	high	the updateParticles<position quadratic, color linear, size quadratic, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x00185670	igParticleArray_UpdateQuadraticLinearQuadraticVec2	engine	high	the updateParticles<position quadratic, color linear, size quadratic, igVec2f> instance igParticleArray_SelectUpdateFunction's table holds
-0x001859c0	igParticleArray_UpdateQuadraticQuadraticConstantFloat	engine	high	the updateParticles<position quadratic, color quadratic, size constant, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x00185c80	igParticleArray_UpdateQuadraticQuadraticLinearFloat	engine	high	the updateParticles<position quadratic, color quadratic, size linear, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x00185fb0	igParticleArray_UpdateQuadraticQuadraticLinearVec2	engine	high	the updateParticles<position quadratic, color quadratic, size linear, igVec2f> instance igParticleArray_SelectUpdateFunction's table holds
-0x00186300	igParticleArray_UpdateQuadraticQuadraticQuadraticFloat	engine	high	the updateParticles<position quadratic, color quadratic, size quadratic, float> instance igParticleArray_SelectUpdateFunction's table holds
-0x00186660	igParticleArray_UpdateQuadraticQuadraticQuadraticVec2	engine	high	the updateParticles<position quadratic, color quadratic, size quadratic, igVec2f> instance igParticleArray_SelectUpdateFunction's table holds
 0x001903d0	igMatrix44f_Transpose	engine	high	transposes the matrix in place through a copy; alchemy-kit_202309 include/igMath/igMatrix44f.h igMatrix44f::transpose; the normal matrices are inverted and then transposed with it
 0x0020bb20	p2BindTexture	engine	medium	binds a list of textures (a texture, its palette, its chain) to program `program` in p2TextureStages: fences what was bound, uploads what is not in VRAM and selects the texture with p2SetTexture; the visual context's setTexture ends with it; alt p2BindTextureList

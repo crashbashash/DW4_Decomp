@@ -52,6 +52,11 @@ extern Gap::Attrs::igTextureStateAttr *g_cartoonOutlineTextureStateAttr;
 extern Gap::Attrs::igAttr *g_cartoonOutlinePassAttr0;
 extern Gap::Attrs::igAttr *g_cartoonOutlinePassAttr1;
 
-extern "C" int igCartoonShader_TraverseGeometry(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igGeometry *geometry);
+namespace Gap {
+namespace Sg {
+
+IG_TRAVERSAL_RETURN igCartoonTraverseGeometry(igTraversal *traversal, igObject *object);
+}
+}
 
 #endif

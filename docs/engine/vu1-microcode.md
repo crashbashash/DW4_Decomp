@@ -24,70 +24,8 @@ Every one of the 557 branches stays inside its own program, so a program can be 
 ends by jumping to the next address in the function table (`p2BuildFunctionTables`), which is how a draw's features are
 chained.
 
-## Variations of a few programs
-
-Most programs are variations of another. Compared by instruction names, 112 of the 175 ranges of code share at least
-70 % with an earlier one; that leaves 63 families, 28 of them with one program. Byte for byte, 55 % of the pairs lie in
-runs of eight or more that already stood earlier in the image. `CLIP_TRIANGLEFAN` and `CLIP_TRIANGLESTRIP` are the same
-throughout.
-
-The suffix `_MC_` names the material colour the vertex colour replaces (`p2SetLightingMode`): `A` ambient, `D` diffuse,
-`AD` both, `S` specular, `E` emission. The five `LIGHT_N_SPOTLIGHT_MC` programs differ in nothing else. Each reads the
-material's colours from the lighting block, and the replaced one from the vertex colours instead:
-
-| quadword of the lighting block | holds | read from the vertex by |
-| --- | --- | --- |
-| 2 | ambient | `_MC_A`, `_MC_AD` |
-| 3 | diffuse | `_MC_D`, `_MC_AD` |
-| 4 | specular, and the shininess | `_MC_S` |
-| 5 | emission | `_MC_E` |
-
-`p2UpdateLights` writes the block in that order, behind the light count (0) and the lighting colour (1).
-
-## VU1 data memory
-
-Addresses are in quadwords.
-
-| address | holds | written by |
-| --- | --- | --- |
-| `0x00` | model-view matrix, four rows | `p2SetMatrix`, slot 0 |
-| `0x04` | model-view times projection | `CALC_MVP` |
-| `0x0c` | projection matrix | `p2SetMatrix`, slot 3 |
-| `0x10`, `0x14` | the matrices of slots 4 and 5 | `p2SetMatrix` |
-| `0x18`, `0x19` | GIF tags | `p2SendGifTags` |
-| `0x1b` | the current colour | `p2SetColour` |
-| `0x1c` | x: half the sprite size | `p2SetSpriteHalfSize` |
-| `0x1d` | colour scale | `p2SetColorScaler` |
-| `0x1e` | component scales | `p2UploadComponentScales` |
-| `0x1f` | fog scale, offset and enable | `p2UploadFog` |
-| `0x20` | clip result (below) | the `TRANS` programs |
-| `0x21` | function table 1 | `p2SendRenderState` |
-| `0x27` | the lighting functions' table | `p2SendRenderState` |
-| `0x2b` | x: program to run ahead of the draw's | `p2CallDisplayList` |
-| `0x2c`, `0x2d` | viewport scale and offset | `p2UploadViewport` |
-| `0x4a` | positions, normals, colours, texture coordinates: offsets in a batch buffer | `p2SendVuBufferLayout` |
-| `0x4b` | x, y: blend weights and indices, offsets in a batch buffer; z, w: addresses of the lighting block and the blend matrices | `p2SendVuBufferLayout` |
-| `0x4c` | x: the output's offset; y, z: addresses of the two batch buffers | `p2SendVuBufferLayout` |
-| `0x4d` | x: the place in the function table, while a program needs its register | the programs |
-| `0x4e` | function table 0, twelve quadwords or more | `p2SendRenderState` |
-| behind it | the lighting block, the blend matrices, the two batch buffers | placed by `p2LayoutVuBuffers` |
-
-The first quadword of a batch buffer holds the vertex count (x) and the strip count (y). `EXECUTE_PATH` writes the
-addresses of the four main arrays into the second. The arrays start at quadword 18, one quadword a vertex.
-
-Three programs, one of each kind:
-
-* **`TRANS_MVP`** reads the positions, the colours and the matrix at `0x04`. It writes the clip-space positions over the
-  positions and sets each texture coordinate's z to 1/w and its w to 0; the colours go back unchanged. At `0x20` it leaves
-  the clip result: x is not zero when some vertex lies outside a plane, and y has a bit for each plane all vertices lie
-  outside of. It works on two vertices a turn. When the count is odd it computes one vertex too many and keeps its flags out of
-  x, but not out of y.
-* **`LIGHT_INFINITE_4`** reads the normals and the lighting block: quadwords 0 to 2 hold the x, y and z of the four lights'
-  directions, 6 to 9 their colours with the material's diffuse multiplied in, and 14 the ambient light and emission. The
-  colour it writes is `min(255, ambient + sum of max(0, normal . direction i) * colour i)`, as floats, with the alpha of the
-  first light's quadword. Four vertices are in its loop at once, so a batch of fewer still gets four colours.
-* **`BLEND_W4`** reads the positions, four weights and four matrix indices a vertex, and the blend matrices, four rows
-  each. It writes the sum of `weight k * (position * matrix k)` over the positions.
+What the programs compute, how they vary and the VU1 data memory they work on are in
+[`vu1-programs.md`](vu1-programs.md).
 
 ## A slip in the program list
 

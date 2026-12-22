@@ -63,7 +63,7 @@ CallbackArray *igPsx2ControllerManager::arkRegisterInternal()
 
 void igPsx2ControllerManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igEnumMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_multitap", "_validControllerManager", "_loadIRXs" };
     static igMetaField **enumStorage[] = { &k_multitap, &k_validControllerManager, &k_loadIRXs };
     static int offsets[] = { 12, 16, 17 };

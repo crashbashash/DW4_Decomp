@@ -58,7 +58,7 @@ CallbackArray *igGeometry::arkRegisterInternal()
 
 void igGeometry::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_renderList" };
     static igMetaField **enumStorage[] = { &k_renderList };
     static int offsets[] = { 40 };
@@ -69,7 +69,7 @@ void igGeometry::arkRegisterInitialize()
     {
         igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_FindFieldByName(metaObject, "_trigger");
         int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igBoolMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField = (igBoolMetaField *)metaField->cloneViaMetadata(1);
         metaField->setDefault(1);
         metaField->_externalEnumStorage = (int)&k_trigger;
         igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);

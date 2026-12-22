@@ -21,6 +21,17 @@ public:
         return (_before == other._before && _after == other._after);
     }
 };
+/* Asked when a pool cannot serve a request: nonzero when there is room now and the pool shall try again. */
+typedef int (*igAllocationFailureCallback)();
+class igInternalMemoryPoolList;
+/* A block of a pool (the kit's igMemoryRef is a pointer to it), and a memory event as the tracker records it. */
+class igMemory;
+class igEventData;
+/* A code address, and a call stack: return addresses ended by a zero (alchemy-kit_202309
+ * igCore/igCallStackTracer.h). */
+typedef unsigned int igCodeAddress;
+typedef const igCodeAddress *igCallStack;
+
 class igExternalDirEntry;
 /* An external entry's load callback (alchemy-kit_202309 igCore/igExternalDirEntry.h). */
 typedef bool igResolveFunction(igExternalDirEntry *externalEntry);

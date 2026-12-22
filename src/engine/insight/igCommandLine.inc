@@ -151,7 +151,7 @@ igCommandLine::igCommandLine()
     :
 #include "dw4/insight/DefaultFields.h"
 #undef DEFAULT_FIELD
-      instanceNumberList((Gap::Core::igIntList *)igIntList_Create((int)getTemporaryPool())),
+      instanceNumberList((Gap::Core::igIntList *)Gap::Core::igIntList::_instantiateFromPool((igMemoryPoolView *)getTemporaryPool())),
       fileList(igStringRefList::_instantiateFromPool(getTemporaryPool()))
 {
     vd = igViewerDefaults::getInstance();
@@ -172,12 +172,6 @@ void igCommandLine::parse(int argc, char **argv)
     setup(args);
 }
 
-static inline const char *getText(const igStringObj *string)
-{
-    const char *text = (const char *)string->_buffer;
-    return (text == 0) ? g_stringObjEmptyText : text;
-}
-
 /* Splits the line at blanks (a double quote groups blanks, a backslash escapes the quote after it and otherwise stands
  * for itself), puts an empty program name first and reads the options from the list. */
 void igCommandLine::parse(const char *line)
@@ -186,7 +180,7 @@ void igCommandLine::parse(const char *line)
         return;
     igSmartPointer<igStringRefList> list(igStringRefList::_instantiateFromPool(getTemporaryPool()));
     list->append("");
-    igSmartPointer<igStringObj> token((igStringObj *)igStringObj_Create((int)getTemporaryPool()));
+    igSmartPointer<igStringObj> token((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getTemporaryPool()));
     bool inToken = false;
     bool escaped = false;
     bool quoted = false;
@@ -197,7 +191,7 @@ void igCommandLine::parse(const char *line)
         case '\t':
             if (!quoted) {
                 if (inToken) {
-                    list->append(getText(token));
+                    list->append(token->getBuffer());
                     token.clear();
                     inToken = false;
                 }
@@ -221,20 +215,20 @@ void igCommandLine::parse(const char *line)
             inToken = true;
             igMemoryPoolView *pool = getTemporaryPool();
             token.release();
-            token.p = (igStringObj *)igStringObj_Create((int)pool);
+            token.p = (igStringObj *)Gap::Core::igStringObj::_instantiateFromPool(pool);
         }
         if (escaped) {
             escaped = false;
             if (*line != '"') {
                 char backslash = '\\';
-                igStringObj_Insert(token, &backslash, token->_length, 1);
+                token->insertBefore(&backslash, token->_length, 1);
             }
         }
         char ch = *line;
-        igStringObj_Insert(token, &ch, token->_length, 1);
+        token->insertBefore(&ch, token->_length, 1);
     }
     if (inToken)
-        list->append(getText(token));
+        list->append(token->getBuffer());
     setup(list);
 }
 

@@ -32,38 +32,30 @@ igMetaObject *igVisualContext::getShaderConstantMeta(unsigned int constant)
 }
 }
 
-/* The characters of `string`, never null. */
-static inline const char *textOf(const igStringObj *string) {
-    const char *text = (const char *)string->_buffer;
-    if (text == 0) {
-        text = g_stringObjEmptyText;
-    }
-    return text;
-}
-
-static inline char &charAt(igStringObj *string, int index) {
+static inline char &charAt(Gap::Core::igStringObj *string, int index) {
     return ((char *)string->_buffer)[index];
-}
-
-igStringRef igVisualContext_NormalizeStateName(const char *name) {
-    igSmartPointer<igStringObj> text((igStringObj *)igStringObj_Create((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString)));
-    igStringObj_Set(text, (char *)name);
-    igStringObj_ToLower(text);
-    for (int i = text->_length - 1; i >= 0; i--) {
-        if (charAt(text, i) == '_') {
-            igStringObj_Erase(text, i, 1);
-        }
-    }
-    return igStringRef(textOf(text));
 }
 
 namespace Gap {
 namespace Gfx {
 
+/* The name as the lists of custom states hold it: lower case, without underscores. */
+static igStringRef normalizeStateName(const char *name) {
+    igSmartPointer<Gap::Core::igStringObj> text((Gap::Core::igStringObj *)Gap::Core::igStringObj::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString)));
+    text->set(name);
+    text->toLower();
+    for (int i = text->_length - 1; i >= 0; i--) {
+        if (charAt(text, i) == '_') {
+            text->removeSub(i, 1);
+        }
+    }
+    return igStringRef(text->getBuffer());
+}
+
 static inline void appendText(igStringObj *string, const char *text)
 {
     unsigned int at = string->_length;
-    igStringObj_Insert(string, (char *)text, at, strlen(text));
+    string->insertBefore((char *)text, at, strlen(text));
 }
 
 /* Registers a custom state collection named `name` holding `count` state objects, then one custom
@@ -72,7 +64,7 @@ static inline void appendText(igStringObj *string, const char *text)
  * collection's handle. */
 int igVisualContext::createCustomStateCollection(igCustomState **states, unsigned int count, const char *name)
 {
-    igStringRef stateName = igVisualContext_NormalizeStateName(name);
+    igStringRef stateName = normalizeStateName(name);
     igSmartPointer<igCustomStateCollection> collection(igCustomStateCollection::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
     unsigned int i;
     int handle;
@@ -99,15 +91,15 @@ int igVisualContext::createCustomStateCollection(igCustomState **states, unsigne
             igSmartPointer<igCustomStateField> stateField(igCustomStateField::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
             stateField->_stateCollectionHandle = handle;
             stateField->_stateField = field;
-            igSmartPointer<igStringObj> fullName((igStringObj *)igStringObj_Create((int)getMemoryPool()));
-            igStringObj_Set(fullName, stateName.p);
+            igSmartPointer<igStringObj> fullName((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+            fullName->set(stateName.p);
             char dot = '.';
-            igStringObj_Insert(fullName, &dot, fullName->_length, 1);
+            fullName->insertBefore(&dot, fullName->_length, 1);
             {
-                igStringRef fieldName = igVisualContext_NormalizeStateName(field->_fieldName.p);
+                igStringRef fieldName = normalizeStateName(field->_fieldName.p);
                 appendText(fullName, fieldName);
             }
-            stateField->setName(textOf(fullName));
+            stateField->setName(fullName->getBuffer());
             int slot = _customFields->find(0, 0);
             if (slot < 0) {
                 _customFields->append(stateField.p);
@@ -154,7 +146,7 @@ void igVisualContext::clearCustomStates()
 
 int igVisualContext::findCustomStateCollection(const char *name)
 {
-    igStringRef interned = igVisualContext_NormalizeStateName(name);
+    igStringRef interned = normalizeStateName(name);
     int i = 0;
     if (_customStates->getCount() > 0) {
         for (; i < _customStates->getCount(); i++) {
@@ -231,7 +223,7 @@ namespace Gfx {
 
 int igVisualContext::getShaderConstantIndex(const char *name)
 {
-    igStringRef interned = igVisualContext_NormalizeStateName(name);
+    igStringRef interned = normalizeStateName(name);
     int i = 0;
     if (_customFields->getCount() > 0) {
         for (i = 0; i < _customFields->getCount(); i++) {

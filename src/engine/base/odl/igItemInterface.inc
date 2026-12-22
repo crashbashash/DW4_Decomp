@@ -55,7 +55,7 @@ CallbackArray *igItemInterface::arkRegisterInternal()
 
 void igItemInterface::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_itemDataBaseList", "_metaList", "_itemList", "_itemNameList", "_currentKnownItem" };
     static igMetaField **enumStorage[] = { &k_itemDataBaseList, &k_metaList, &k_itemList, &k_itemNameList, &k_currentKnownItem };
     static int offsets[] = { 32, 36, 40, 44, 48 };

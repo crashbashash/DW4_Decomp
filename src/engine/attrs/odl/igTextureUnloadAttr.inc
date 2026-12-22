@@ -52,7 +52,7 @@ CallbackArray *igTextureUnloadAttr::arkRegisterInternal()
 
 void igTextureUnloadAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_texture", "_unitID" };
     static igMetaField **enumStorage[] = { &k_texture, &k_unitID };
     static int offsets[] = { 12, 16 };

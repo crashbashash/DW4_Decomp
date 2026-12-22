@@ -11,7 +11,6 @@ struct igMetaField;
 extern "C" {
 #endif
 
-struct igMetaField *igBoolArrayMetaField_Create(igMemoryPoolView *pool);
 
 #ifdef __cplusplus
 }

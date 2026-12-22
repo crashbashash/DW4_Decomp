@@ -53,7 +53,7 @@ CallbackArray *igTextElement::arkRegisterInternal()
 
 void igTextElement::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_font", "_geometryAttr", "_text" };
     static igMetaField **enumStorage[] = { &k_font, &k_geometryAttr, &k_text };
     static int offsets[] = { 44, 48, 52 };

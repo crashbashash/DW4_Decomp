@@ -58,7 +58,7 @@ CallbackArray *beModelCtrlAIMap::arkRegisterInternal()
 
 void beModelCtrlAIMap::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igStringMetaField_Create, igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_x1Square", "_x2Square", "_x3Square", "_rotLimiter", "_zoneA", "_zoneB", "_zoneC", "_zoneD", "_targetType", "_targetMode" };
     static igMetaField **enumStorage[] = { &k_x1Square, &k_x2Square, &k_x3Square, &k_rotLimiter, &k_zoneA, &k_zoneB, &k_zoneC, &k_zoneD, &k_targetType, &k_targetMode };
     static int offsets[] = { 12, 16, 20, 24, 28, 32, 36, 40, 44, 48 };

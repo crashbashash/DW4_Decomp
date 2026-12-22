@@ -1,13 +1,8 @@
 #ifndef DW4_IGATTRSTACKMANAGER_H
 #define DW4_IGATTRSTACKMANAGER_H
 
-struct igAttr;
-struct igAttrDefaultManager;
 struct igAttrStack;
 struct igAttrStackManager;
-struct igLightStateAttr;
-struct igMetaObject;
-struct igVisualContextCapabilityManager;
 
 #ifdef __cplusplus
 extern "C" {

@@ -1,130 +1,85 @@
-igMetaObject *g_beNDMWMdlItemInfoWork_metaObject;
-igMetaField *g_beNDMWMdlItemInfoWork_dbIdMetaField;
-igMetaField *g_beNDMWMdlItemInfoWork_itemObjectMetaField;
-igMetaField *g_beNDMWMdlItemInfoWork_kindMetaField;
-igMetaField *g_beNDMWMdlItemInfoWork_isNamedMetaField;
-igMetaField *g_beNDMWMdlItemInfoWork_dispPlayerRamNoMetaField;
-igMetaField *g_beNDMWMdlItemInfoWork_isDispNameMetaField;
-igMetaField *g_beNDMWMdlItemInfoWork_fontTypeMetaField;
-igMetaField *g_beNDMWMdlItemInfoWork_isColorLightMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWMdlItemInfoWork *beNDMWMdlItemInfoWork_Create(int allocator) {
-    beNDMWMdlItemInfoWork_EnsureRegistered();
-    return (beNDMWMdlItemInfoWork *)igMetaObject_CreateInstance(g_beNDMWMdlItemInfoWork_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWMdlItemInfoWork::_Meta;
+igMetaField *beNDMWMdlItemInfoWork::k_dbId;
+igMetaField *beNDMWMdlItemInfoWork::k_itemObject;
+igMetaField *beNDMWMdlItemInfoWork::k_kind;
+igMetaField *beNDMWMdlItemInfoWork::k_isNamed;
+igMetaField *beNDMWMdlItemInfoWork::k_dispPlayerRamNo;
+igMetaField *beNDMWMdlItemInfoWork::k_isDispName;
+igMetaField *beNDMWMdlItemInfoWork::k_fontType;
+igMetaField *beNDMWMdlItemInfoWork::k_isColorLight;
 
-igMetaObject *beNDMWMdlItemInfoWork_GetReadyMetaObject(void) {
-    igMetaObject *g = g_beNDMWMdlItemInfoWork_metaObject;
-    if (g != 0) {
-        int b = !!(g->_validity & 4);
-        if (b) goto done;
-    }
-    beNDMWMdlItemInfoWork_EnsureRegistered();
-done:
-    return g_beNDMWMdlItemInfoWork_metaObject;
-}
-
-int beNDMWMdlItemInfoWork_GetVTable(void) {
-    ItemInfoWork work;
-    return *(int *)((char *)&work + g_objectSystem->vtableProbeOffset);
-}
-
-igSmartPointer<igObject> *igSmartPointer_beNDMWItemBase_Destruct(igSmartPointer<igObject> *self,int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beNDMWItemBase_Construct(igSmartPointer<igObject> *self)
+beNDMWMdlItemInfoWork *beNDMWMdlItemInfoWork::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    self->p = 0;
-    return self;
+    arkRegister();
+    return (beNDMWMdlItemInfoWork *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-void beNDMWMdlItemInfoWork_EnsureRegistered(void)
+igMetaObject *beNDMWMdlItemInfoWork::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beNDMWMdlItemInfoWork_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beNDMWMdlItemInfoWork_callbackList[] = { Gap::Bec::beNDMWItemBase::arkRegister, 0 };
+void *beNDMWMdlItemInfoWork::retrieveVTablePointer()
+{
+    beNDMWMdlItemInfoWork temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
 
-CallbackArray *beNDMWMdlItemInfoWork_Register(void) {
+namespace Gap {
+namespace Bec {
+
+void beNDMWMdlItemInfoWork::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWMdlItemInfoWork::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWItemBase::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWMdlItemInfoWork_metaObject,
-        beModelCtrlInfoWork_Register,
-        beModelCtrlInfoWork_GetPublishedMetaObject,
-        beNDMWMdlItemInfoWork_GetMetaObject,
+        false,
+        &_Meta,
+        Gap::Bec::beModelCtrlInfoWork::arkRegisterInternal,
+        Gap::Bec::beModelCtrlInfoWork::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWMdlItemInfoWork",
-        0x10c, /* instance size */
-        beNDMWMdlItemInfoWork_GetVTable,
-        beNDMWMdlItemInfoWork_InitFields,
-        0, /* extra callback item */
-        g_beNDMWMdlItemInfoWork_callbackList /* callback list */
+        sizeof(beNDMWMdlItemInfoWork),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWMdlItemInfoWork_GetMetaObject(void)
+void beNDMWMdlItemInfoWork::arkRegisterInitialize()
 {
-    beNDMWMdlItemInfoWork_GetReadyMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static const char *names[] = { "_dbId", "_itemObject", "_kind", "_isNamed", "_dispPlayerRamNo", "_isDispName", "_fontType", "_isColorLight" };
+    static igMetaField **enumStorage[] = { &k_dbId, &k_itemObject, &k_kind, &k_isNamed, &k_dispPlayerRamNo, &k_isDispName, &k_fontType, &k_isColorLight };
+    static int offsets[] = { 236, 240, 244, 248, 252, 256, 260, 264 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 8);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beNDMWItemBase::getClassTypeLazy();
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->setDefault(-1);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWMdlItemInfoWork_ctorTable[] = {
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-    igBoolMetaField_Create,
-    igIntMetaField_Create,
-    igBoolMetaField_Create,
-    igStringMetaField_Create,
-    igBoolMetaField_Create,
-};
-static const char *g_beNDMWMdlItemInfoWork_fieldTable[] = {
-    "_dbId",
-    "_itemObject",
-    "_kind",
-    "_isNamed",
-    "_dispPlayerRamNo",
-    "_isDispName",
-    "_fontType",
-    "_isColorLight",
-};
-static igMetaField **g_beNDMWMdlItemInfoWork_fieldHandles[] = {
-    &g_beNDMWMdlItemInfoWork_dbIdMetaField,
-    &g_beNDMWMdlItemInfoWork_itemObjectMetaField,
-    &g_beNDMWMdlItemInfoWork_kindMetaField,
-    &g_beNDMWMdlItemInfoWork_isNamedMetaField,
-    &g_beNDMWMdlItemInfoWork_dispPlayerRamNoMetaField,
-    &g_beNDMWMdlItemInfoWork_isDispNameMetaField,
-    &g_beNDMWMdlItemInfoWork_fontTypeMetaField,
-    &g_beNDMWMdlItemInfoWork_isColorLightMetaField,
-};
-static int g_beNDMWMdlItemInfoWork_fieldOffsets[] = {
-    236,
-    240,
-    244,
-    248,
-    252,
-    256,
-    260,
-    264,
-};
-
-void beNDMWMdlItemInfoWork_InitFields(void) {
-    int base;
-    void *itemObject;
-    igMetaObject *meta;
-
-    meta = g_beNDMWMdlItemInfoWork_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWMdlItemInfoWork_ctorTable, 8);
-    itemObject = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)itemObject)->_metaObject = (int)Gap::Bec::beNDMWItemBase::getClassTypeLazy();
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 4)))->setDefault(-1);
-    igMetaObject_NameFields(meta, g_beNDMWMdlItemInfoWork_fieldTable, g_beNDMWMdlItemInfoWork_fieldHandles, g_beNDMWMdlItemInfoWork_fieldOffsets, base);
+}
 }
 

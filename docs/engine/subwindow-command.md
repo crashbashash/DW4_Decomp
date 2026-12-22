@@ -63,7 +63,7 @@ XDATA (font049) and BIT (font070) are shown without entering the snapshot. font0
 experience to the next level, NEXTEXP minus EXP as a wrapping 32-bit subtraction: `----` at level
 999, `0` when the difference is negative, otherwise the number formatted with `%d`. The HP and MP
 read earlier are appended last, at indices 11 and 12. Each append reloads the list, since
-`List_Resize` can move its storage.
+`igDataList_ResizeAndSetCount` can move its storage.
 
 ## Preview and restoration
 

@@ -4,16 +4,12 @@ namespace Viewer {
 igMetaObject *igViewerAction::_Meta;
 igMetaField *igViewerAction::k_ref;
 igMetaField *igViewerAction::k_function;
-}
-}
 
-igViewerAction *igViewerAction_Create(int allocator) {
-    Gap::Viewer::igViewerAction::arkRegister();
-    return (igViewerAction *)igMetaObject_CreateInstance(Gap::Viewer::igViewerAction::getClassMeta(), (igMemoryPoolView *)allocator);
+igViewerAction *igViewerAction::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igViewerAction *)igMetaObject_CreateInstance(_Meta, pool);
 }
-
-namespace Gap {
-namespace Viewer {
 
 igMetaObject *igViewerAction::getClassTypeSafe()
 {
@@ -55,7 +51,7 @@ CallbackArray *igViewerAction::arkRegisterInternal()
 
 void igViewerAction::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool };
     static const char *names[] = { "_ref", "_function" };
     static igMetaField **enumStorage[] = { &k_ref, &k_function };
     static int offsets[] = { 8, 12 };

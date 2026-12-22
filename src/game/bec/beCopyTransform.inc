@@ -44,7 +44,7 @@ CallbackArray *beCopyTransform::arkRegisterInternal()
 
 void beCopyTransform::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_srcTransform" };
     static igMetaField **enumStorage[] = { &k_srcTransform };
     static int offsets[] = { 108 };

@@ -66,7 +66,7 @@ void igDOFShader::shade(igCommonTraversal *ct)
                 ct->_sorter->closeDisplayList(manager);
                 manager->pushOverride(g_depthOfFieldClearAttr);
                 manager->pushOverride(g_depthOfFieldFarProjectionAttr);
-                igTraversal_TraverseChildren(ct, this);
+                igTraverseGroup(ct, this);
                 manager->popOverride(g_depthOfFieldFarProjectionAttr);
                 manager->popOverride(g_depthOfFieldClearAttr);
                 manager->popOverride(g_depthOfFieldFarPassAttr1);
@@ -102,7 +102,7 @@ void igDOFShader::shade(igCommonTraversal *ct)
                 manager->popOverride(g_depthOfFieldNearPassAttr1);
                 ct->_sorter->closeDisplayList(manager);
                 manager->pushOverride(g_depthOfFieldNearProjectionAttr);
-                igTraversal_TraverseChildren(ct, this);
+                igTraverseGroup(ct, this);
                 manager->popOverride(g_depthOfFieldNearProjectionAttr);
                 ct->_sorter->closeDisplayList(manager);
                 ct->_sorter->endCompoundRenderPackage();
@@ -110,7 +110,7 @@ void igDOFShader::shade(igCommonTraversal *ct)
             }
         }
         ct->_sorter->beginCompoundRenderPackage(false);
-        igTraversal_TraverseChildren(ct, this);
+        igTraverseGroup(ct, this);
         ct->_sorter->endCompoundRenderPackage();
     }
 }

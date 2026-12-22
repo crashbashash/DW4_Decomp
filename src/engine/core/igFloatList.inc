@@ -3,16 +3,12 @@ namespace Core {
 
 igMetaObject *igFloatList::_Meta;
 igMetaField *igFloatList::k_data;
-}
-}
 
-igFloatList *igFloatList_Create(int pool) {
-    Gap::Core::igFloatList::arkRegister();
-    return (igFloatList *)igMetaObject_CreateInstance(Gap::Core::igFloatList::getClassMeta(), (igMemoryPoolView *)pool);
+igFloatList *igFloatList::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igFloatList *)igMetaObject_CreateInstance(_Meta, pool);
 }
-
-namespace Gap {
-namespace Core {
 
 igMetaObject *igFloatList::getClassTypeLazy()
 {

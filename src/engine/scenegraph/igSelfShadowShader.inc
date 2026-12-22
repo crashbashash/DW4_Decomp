@@ -5,7 +5,7 @@ int g_maxLightStateCount = -1;
 /* Two triangles over the whole viewport. */
 int igSelfShadowShader_BuildQuad(Gap::Attrs::igGeometryAttr **out) {
     float positions[18];
-    igSmartPointer<Gap::Attrs::igGeometryAttr> quad((Gap::Attrs::igGeometryAttr *)igGeometryAttr_Create((int)Memory_GetCurrentAllocator()));
+    igSmartPointer<Gap::Attrs::igGeometryAttr> quad(Gap::Attrs::igGeometryAttr::_instantiateFromPool(Memory_GetCurrentAllocator()));
     igVertexFormat format;
     int i;
     format.setHasPositions(true);
@@ -185,9 +185,9 @@ void igSelfShadowShader::initAttrs()
     _pShadowTex->setWrapT(IG_GFX_TEXTURE_WRAP_CLAMP);
     _pShadowTex->setImage(_shadowCopyBackImage, 0);
     _pShadowTex->setSource(IG_GFX_TEXTURE_SOURCE_BUFFER);
-    if (igVisualContext_FindFirst() != 0) {
+    if (Gap::Gfx::igVisualContext::findFirst() != 0) {
         igTextureAttr *texture = _pShadowTex;
-        texture->apply((igVisualContext *)igVisualContext_FindFirst());
+        texture->apply(Gap::Gfx::igVisualContext::findFirst());
     }
     _pShadowTexRD->setState(true);
     _pShadowTexRD->setHandle(-1);
@@ -282,17 +282,17 @@ void igSelfShadowShader::initTraversalFunctions()
         igMetaObject **meta = &skipped[i];
         count = igMetaObject_CountTree(*meta);
         for (child = 0; child < count; child++) {
-            igTraversal::_setFunction(_casterFunctions, (igMetaObject *)igMetaObject_GetTreeNode(*meta, child), (igTraversalFunction *)igTraversal_TraverseChildren);
+            igTraversal::_setFunction(_casterFunctions, (igMetaObject *)igMetaObject_GetTreeNode(*meta, child), igTraverseGroup);
         }
     }
     struct TraversalEntry {
         igMetaObject *meta;
         igTraversalFunction *function;
     } functions[] = {
-        { g_igMultiTextureShader_metaObject, (igTraversalFunction *)igTraversal_TraverseChildren },
-        { g_igCartoonShader_metaObject, (igTraversalFunction *)igTraversal_TraverseChildren },
-        { g_igBumpMapShader_metaObject, (igTraversalFunction *)igTraversal_TraverseChildren },
-        { igEnvironmentMapShader2::getClassMeta(), (igTraversalFunction *)igSelfShadowShader_TraverseEnvironmentMapShader2 },
+        { g_igMultiTextureShader_metaObject, igTraverseGroup },
+        { g_igCartoonShader_metaObject, igTraverseGroup },
+        { g_igBumpMapShader_metaObject, igTraverseGroup },
+        { igEnvironmentMapShader2::getClassMeta(), igSelfShadowTraverseEnvironmentMapShader2 },
     };
     for (i = 0; i < 4; i++) {
         const TraversalEntry &entry = functions[i];
@@ -448,8 +448,11 @@ int getSgMaxLightStateCount(void) {
     return g_maxLightStateCount;
 }
 
+namespace Gap {
+namespace Sg {
+
 /* The stacks the attribute stack manager keeps for a light class, or 0 for another one, which has one per unit. */
-int igAttrStackManager_GetLightStackCount(igMetaObject *meta) {
+int getLightStackCount(igMetaObject *meta) {
     if (meta == Gap::Attrs::igLightAttr::getClassMeta()) {
         return 1;
     }
@@ -457,4 +460,6 @@ int igAttrStackManager_GetLightStackCount(igMetaObject *meta) {
         return getSgMaxLightStateCount();
     }
     return 0;
+}
+}
 }

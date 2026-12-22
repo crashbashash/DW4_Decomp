@@ -52,7 +52,7 @@ CallbackArray *beFontGeomAttrPair::arkRegisterInternal()
 
 void beFontGeomAttrPair::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, igStringMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_category", "_panel", "_geomAttrs" };
     static igMetaField **enumStorage[] = { &k_category, &k_panel, &k_geomAttrs };
     static int offsets[] = { 8, 12, 16 };

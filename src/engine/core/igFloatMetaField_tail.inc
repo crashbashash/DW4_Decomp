@@ -16,10 +16,7 @@ int igFloatMetaField::computeRequiredAlignment() {
 
 void igFolder::appendRelativePath(const char *subdir)
 {
-    igStringObjRef path = getPathToFile(subdir);
-    char *text = (char *)path.p->_buffer;
-    text = (text == 0) ? g_stringObjEmptyText : text;
-    _folderName = text;
+    _folderName = getPathToFile(subdir)->getBuffer();
 }
 }
 }

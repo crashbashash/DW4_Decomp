@@ -49,7 +49,7 @@ CallbackArray *igLogInterface::arkRegisterInternal()
 
 void igLogInterface::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_verbose" };
     static igMetaField **enumStorage[] = { &k_verbose };
     static int offsets[] = { 32 };

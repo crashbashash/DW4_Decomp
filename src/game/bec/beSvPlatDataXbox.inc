@@ -48,7 +48,7 @@ CallbackArray *beSvPlatDataXbox::arkRegisterInternal()
 
 void beSvPlatDataXbox::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igUnsignedIntMetaField_Create, (FieldFactory)Gap::Core::igIntArrayMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntArrayMetaField::_instantiateFromPool };
     static const char *names[] = { "_imageSize", "_image", "_saveDataSize", "_dataOffSet" };
     static igMetaField **enumStorage[] = { &k_imageSize, &k_image, &k_saveDataSize, &k_dataOffSet };
     static int offsets[] = { 32, 36, 40, 24 };

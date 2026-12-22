@@ -46,7 +46,7 @@ CallbackArray *beMovieInfoData::arkRegisterInternal()
 
 void beMovieInfoData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, igStringMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_parentLayer", "_callLuaName", "_sceneInfo" };
     static igMetaField **enumStorage[] = { &k_parentLayer, &k_callLuaName, &k_sceneInfo };
     static int offsets[] = { 16, 20, 24 };

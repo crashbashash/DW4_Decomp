@@ -57,7 +57,7 @@ CallbackArray *igGuiComponentModel::arkRegisterInternal()
 
 void igGuiComponentModel::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_component", "_enabled", "_hasFocus", "_mouseOver", "_pushed", "_size", "_childHasFocus" };
     static igMetaField **enumStorage[] = { &k_component, &k_enabled, &k_hasFocus, &k_mouseOver, &k_pushed, &k_size, &k_childHasFocus };
     static int offsets[] = { 32, 12, 13, 14, 15, 16, 28 };

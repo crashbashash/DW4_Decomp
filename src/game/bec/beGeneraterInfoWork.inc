@@ -65,7 +65,7 @@ CallbackArray *beGeneraterInfoWork::arkRegisterInternal()
 
 void beGeneraterInfoWork::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igStringMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_isSystemFreeze", "_isFreeze", "_playerCount", "_nokoriKazu", "_enemyRamList", "_genePoint", "_geneEnemyName", "_geneEnemyRecNo", "_geneEnemyMHp" };
     static igMetaField **enumStorage[] = { &k_isSystemFreeze, &k_isFreeze, &k_playerCount, &k_nokoriKazu, &k_enemyRamList, &k_genePoint, &k_geneEnemyName, &k_geneEnemyRecNo, &k_geneEnemyMHp };
     static int offsets[] = { 8, 9, 12, 16, 20, 24, 28, 32, 36 };

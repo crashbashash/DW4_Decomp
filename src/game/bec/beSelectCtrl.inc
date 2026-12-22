@@ -58,7 +58,7 @@ CallbackArray *beSelectCtrl::arkRegisterInternal()
 
 void beSelectCtrl::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_padManager", "_isEnableCtrl" };
     static igMetaField **enumStorage[] = { &k_padManager, &k_isEnableCtrl };
     static int offsets[] = { 32, 36 };

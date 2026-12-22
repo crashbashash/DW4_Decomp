@@ -50,7 +50,7 @@ CallbackArray *beLuaDataObject::arkRegisterInternal()
 
 void beLuaDataObject::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igMemoryRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_dataSize", "_data" };
     static igMetaField **enumStorage[] = { &k_dataSize, &k_data };
     static int offsets[] = { 8, 12 };

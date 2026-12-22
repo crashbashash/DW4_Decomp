@@ -47,7 +47,7 @@ the `INSIGHT` properties `igViewerDefaults_Construct` reads (`extraCommandLine`,
 - `OnModelChange` (igView slot 24), `igViewerAction::Execute` (igAction slot 23) and the empty handlers
   (`OnPlaybackChanged`, `OnSelectionChanged`, `OnDisablesChanged`, `OnCamerasChanged`, `OnSceneClipped`,
   `OnGuiShown`, `OnHotKey<key>`, `OnButton<n>`) are named from their caller or binding only.
-- The slot-22 accessors (each class's metaobject) and the igView slot 23 overrides (an `igObject_IsKindOf` test of
+- The slot-22 accessors (each class's metaobject) and the igView slot 23 overrides (an `igObject_IsOfType` test of
   the model whose result is returned) keep their numbers.
 - The member at `+236` of the shared viewer options is an interned string released with the object; what it holds
   is not traced. The options type duplicates `ViewerOptions_2382e0` in `src/engine/insight/InsightLibrary.h` and

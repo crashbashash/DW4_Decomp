@@ -56,7 +56,7 @@ CallbackArray *beNDMWShinkaCtrl::arkRegisterInternal()
 
 void beNDMWShinkaCtrl::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_messenger", "_gameRam", "_playerNo", "_playerParameter", "_dBShinka", "_list" };
     static igMetaField **enumStorage[] = { &k_messenger, &k_gameRam, &k_playerNo, &k_playerParameter, &k_dBShinka, &k_list };
     static int offsets[] = { 8, 12, 16, 20, 24, 28 };

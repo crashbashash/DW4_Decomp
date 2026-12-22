@@ -52,7 +52,7 @@ CallbackArray *igVertexArray::arkRegisterInternal()
 
 void igVertexArray::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_vdata", "_numVerts", "_vtype", "_usageFlags" };
     static igMetaField **enumStorage[] = { &k_vdata, &k_numVerts, &k_vtype, &k_usageFlags };
     static int offsets[] = { 8, 12, 16, 20 };

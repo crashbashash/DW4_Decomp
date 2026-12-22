@@ -5,16 +5,12 @@
 #include "dw4/game/beLua.h"
 #include "dw4/game/beMessenger.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/scenegraph/igGroup.h"
-#include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igObject.h"
-#include "dw4/scenegraph/igSceneInfo.h"
 #include "dw4/core/igStringObj.h"
 #include <stdio.h>
 #include <string.h>
 #include "dw4/core/igResource.h"
 #include "dw4/support/emptyString.h"
-#include "dw4/support/list-services.h"
 extern char text_notDefined[];
 extern char text_ld[];
 extern char text_igb_3[];
@@ -43,11 +39,6 @@ extern char text_stagIS09[];
 extern char text_stagIS10[];
 extern char text_stagIS12[];
 
-/* Retained share of the stage-name string object. */
-
-
-static inline unsigned int igStringObj_Length(const igStringObj *s) { return s->_length; }
-static inline const char *igStringObj_Text(const igStringObj *s) { return (char *)s->_buffer == 0 ? (char *)g_stringObjEmptyText : (char *)s->_buffer; }
 #define EMPTY ((int *)emptyString)
 #define REL_STR(p) { \
     int *q = (int *)(p); \
@@ -105,7 +96,6 @@ void beFileListInfoManager::update() {
         case -1:
             break;
         case 0: {
-            int *t0;
             int *v;
             int *s1;
             int x0;
@@ -141,18 +131,15 @@ void beFileListInfoManager::update() {
             }
             g_globalContext->enableAsynchronousLoading();
             {
-            igSmartPointer< ::igStringObj> stageObj((::igStringObj *)((::beSystem *)self->_system)->_globalStrObj, kRetainReference);
-            igStringObj_Set(stageObj.p, (const char *)((::beSystem *)self->_system)->_stageName);
-            igStringObj_Erase(stageObj.p, 0, 2);
-            t0 = (int *)stageObj.p; igStringObj_Insert((::igStringObj *)t0, text_ld, 0, strlen(text_ld));
-            { int *ta = (int *)stageObj.p; int xa = ta[3]; igStringObj_Insert((::igStringObj *)ta, text_igb_3, (unsigned int)xa, strlen(text_igb_3)); }
-            t0 = (int *)stageObj.p; igStringObj_Insert((::igStringObj *)t0, text_loadingUSA, 0, strlen(text_loadingUSA));
+            igStringObjRef stageObj((Gap::Core::igStringObj *)((::beSystem *)self->_system)->_globalStrObj, kRetainReference);
+            stageObj->set((const char *)((::beSystem *)self->_system)->_stageName);
+            stageObj->removeSub(0, 2);
+            stageObj->prepend(text_ld);
+            stageObj->append(text_igb_3);
+            stageObj->prepend(text_loadingUSA);
             {
-                int a1 = ((int *)stageObj.p)[2];
                 int r;
-                int a2;
-                if (a1 == 0) { a2 = (int)g_stringObjEmptyText; } else { a2 = a1; }
-                r = (int)g_globalContext->load((const char *)a2);
+                r = (int)g_globalContext->load(stageObj->getBuffer());
                 ((Gap::Core::igObjectList *)self->_dirList)->append((Gap::Core::igObject *)r);
             }
             }
@@ -187,7 +174,7 @@ void beFileListInfoManager::update() {
                 self->_isReadOnetime = 1;
                 self->_onetimeCount = 2;
             }
-            igSmartPointer< ::igStringObj> stageObj((::igStringObj *)((::beSystem *)self->_system)->_globalStrObj, kRetainReference);
+            igStringObjRef stageObj((Gap::Core::igStringObj *)((::beSystem *)self->_system)->_globalStrObj, kRetainReference);
             found = 0;
             i = 0;
             if (0 < s5->_count) {
@@ -199,9 +186,9 @@ void beFileListInfoManager::update() {
                     {
                     igStringRef entryName((const char *)s4n);
                     idx = -1;
-                    igStringObj_Set(stageObj.p, entryName.p);
-                    for (j = 0; (unsigned int)j < igStringObj_Length(stageObj); j++) {
-                        const char *text = igStringObj_Text(stageObj);
+                    stageObj->set(entryName.p);
+                    for (j = 0; (unsigned int)j < stageObj->getLength(); j++) {
+                        const char *text = stageObj->getBuffer();
                         if (text[j] == '/') { idx = j; break; }
                     }
                     if (idx == -1) { idx = 0; }
@@ -228,10 +215,10 @@ void beFileListInfoManager::update() {
             ::igStringRefList *s6;
             int n;
             int k;
-            if (!beFileListInfoManager_LoadNextFile(self, (::igStringRefList *)self->_fnames)) {
+            if (!((beFileListInfoManager *)self)->loadNextFile((igStringRefList *)self->_fnames)) {
                 break;
             }
-            beFileListInfoManager_AddReadInfos(self);
+            ((beFileListInfoManager *)self)->addReadInfos();
             CLEAR(igInfoList, self->_readInfoList)
             self->_loaded = 0;
             s6 = (::igStringRefList *)self->_fnames;
@@ -255,18 +242,18 @@ void beFileListInfoManager::update() {
                 } while (k < n);
             }
             s6->_count = 0;
-            beMessenger_SendGroup((::beMessenger *)self->_messenger, SOUND_11, SEARCH_2);
-            if (beMessenger_GetBool((::beMessenger *)self->_messenger, 0)) {
+            ((beMessenger *)self->_messenger)->sendGroup(SOUND_11, SEARCH_2);
+            if (((beMessenger *)self->_messenger)->getBool(0)) {
                 self->_proc = 0x65;
-                beMessenger_SendGroup((::beMessenger *)self->_messenger, SOUND_11, MAKEBINLIST);
+                ((beMessenger *)self->_messenger)->sendGroup(SOUND_11, MAKEBINLIST);
                 break;
             }
             self->_proc = 0x66;
             break;
         }
         case 101:
-            beMessenger_SendGroup((::beMessenger *)self->_messenger, SOUND_11, ISDONETRANS);
-            if (beMessenger_GetBool((::beMessenger *)self->_messenger, 0) == 1) {
+            ((beMessenger *)self->_messenger)->sendGroup(SOUND_11, ISDONETRANS);
+            if (((beMessenger *)self->_messenger)->getBool(0) == 1) {
                 self->_proc = 0x66;
                 break;
             }
@@ -292,7 +279,7 @@ void beFileListInfoManager::update() {
             break;
         }
         case 2:
-            if (beFileListInfoManager_LoadNextFile(self, (::igStringRefList *)self->_fnames)) {
+            if (((beFileListInfoManager *)self)->loadNextFile((igStringRefList *)self->_fnames)) {
                 self->_loaded = 0;
                 self->_proc = 3;
                 break;
@@ -329,7 +316,7 @@ void beFileListInfoManager::update() {
             } else {
                 s3 = 1;
             }
-            v1 = beFileListInfoManager_LoadNextFile(self, (::igStringRefList *)s0);
+            v1 = ((beFileListInfoManager *)self)->loadNextFile((igStringRefList *)s0);
             if (s3 && v1) {
                 self->_loaded = 0;
                 self->_proc = 0x14;
@@ -359,7 +346,7 @@ void beFileListInfoManager::update() {
             self->_proc = 5;
             break;
         case 5:
-            if (beFileListInfoManager_AddReadInfos(self) != 0) {
+            if (((beFileListInfoManager *)self)->addReadInfos() != 0) {
                 CLEAR(igInfoList, self->_readInfoList)
                 self->_proc = 6;
                 break;
@@ -368,12 +355,12 @@ void beFileListInfoManager::update() {
         case 6: {
             int i;
             ::igInfoList *il;
-            beMessenger_SendGroup((::beMessenger *)self->_messenger, LAYERCTL_6, ORDER);
-            if (beMessenger_GetBoolCount((::beMessenger *)self->_messenger) > 0) {
-                beMessenger_SelectGroup((::beMessenger *)self->_messenger, LAYERCTL_6);
-                beMessenger_AppendString((::beMessenger *)self->_messenger, LOADING);
-                beMessenger_AppendString((::beMessenger *)self->_messenger, SET_3);
-                beMessenger_DispatchSelected((::beMessenger *)self->_messenger, SWITCH_11);
+            ((beMessenger *)self->_messenger)->sendGroup(LAYERCTL_6, ORDER);
+            if (((beMessenger *)self->_messenger)->getBoolCount() > 0) {
+                ((beMessenger *)self->_messenger)->selectGroup(LAYERCTL_6);
+                ((beMessenger *)self->_messenger)->appendString(LOADING);
+                ((beMessenger *)self->_messenger)->appendString(SET_3);
+                ((beMessenger *)self->_messenger)->dispatchSelected(SWITCH_11);
                 if (((::igInfoList *)self->_infoList)->_count > 1) {
                     for (i = 1; i < ((::igInfoList *)self->_infoList)->_count; i++) {
                         int *obj;
@@ -384,13 +371,13 @@ void beFileListInfoManager::update() {
                         s4 = ((int **)((::igInfoList *)self->_infoList)->_data)[i];
                         if (sceneInfoMeta == ((::igObjectDispatchView *)s4)->GetMeta()) {
                             obj = (int *)s4[5];
-                            beMessenger_SelectGroup((::beMessenger *)self->_messenger, LAYERCTL_6);
+                            ((beMessenger *)self->_messenger)->selectGroup(LAYERCTL_6);
                             nm = (int *)obj[2];
                             nm = nm ? nm : EMPTY;
-                            beMessenger_AppendString((::beMessenger *)self->_messenger, (const char *)nm);
-                            beMessenger_DispatchSelected((::beMessenger *)self->_messenger, GETLAYERNODE_2);
-                            if (beMessenger_GetObjectCount((::beMessenger *)self->_messenger) > 0) {
-                                ((Gap::Sg::igGroup *)(beMessenger_GetObject((::beMessenger *)self->_messenger, 0)))->appendChild((Gap::Sg::igNode *)obj);
+                            ((beMessenger *)self->_messenger)->appendString((const char *)nm);
+                            ((beMessenger *)self->_messenger)->dispatchSelected(GETLAYERNODE_2);
+                            if (((beMessenger *)self->_messenger)->getObjectCount() > 0) {
+                                ((Gap::Sg::igGroup *)(((beMessenger *)self->_messenger)->getObject(0)))->appendChild((Gap::Sg::igNode *)obj);
                             }
                         }
                     }
@@ -401,7 +388,7 @@ void beFileListInfoManager::update() {
         }
         case 7: {
             int s0;
-            beMessenger_SendGroup((::beMessenger *)self->_messenger, TEXTCTL_11, INITIALIZE);
+            ((beMessenger *)self->_messenger)->sendGroup(TEXTCTL_11, INITIALIZE);
             s0 = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject);
             if (s0 != 0) {
                 sprintf((char *)startScriptPath, text_s_lua_2, ((::beSystem *)self->_system)->_stageName);

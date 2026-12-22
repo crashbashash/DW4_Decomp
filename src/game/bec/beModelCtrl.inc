@@ -1,78 +1,65 @@
-igMetaObject *g_beModelCtrl_metaObject;
-igMetaField *g_beModelCtrl_luaManagerMetaField;
-igMetaField *g_beModelCtrl_targetObjMetaField;
-igMetaField *g_beModelCtrl_isDebugHitBoxMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beModelCtrl_GetMetaObject(void) {
-    if (g_beModelCtrl_metaObject == 0 || !isValid(g_beModelCtrl_metaObject)) beModelCtrl_EnsureRegistered();
-    return g_beModelCtrl_metaObject;
-}
+igMetaObject *beModelCtrl::_Meta;
+igMetaField *beModelCtrl::k_luaManager;
+igMetaField *beModelCtrl::k_targetObj;
+igMetaField *beModelCtrl::k_isDebugHitBox;
 
-void beModelCtrl_EnsureRegistered(void)
+igMetaObject *beModelCtrl::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beModelCtrl_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beModelCtrl_callbackList[] = { beLua_EnsureRegistered, Gap::Bec::beTargetObj::arkRegister, 0 };
+void beModelCtrl::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *beModelCtrl_Register(void) {
+CallbackArray *beModelCtrl::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { beLua_EnsureRegistered, Gap::Bec::beTargetObj::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_beModelCtrl_metaObject,
+        true,
+        &_Meta,
         Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        beBaseInfoManager_GetPublishedMetaObject,
-        beModelCtrl_GetMetaObjectFunction,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beModelCtrl",
-        0x2c, /* instance size */
+        sizeof(beModelCtrl),
         0,
-        beModelCtrl_InitFields,
-        0, /* extra callback item */
-        g_beModelCtrl_callbackList /* callback list */
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beModelCtrl_GetMetaObjectFunction(void)
+void beModelCtrl::arkRegisterInitialize()
 {
-    beModelCtrl_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static const char *names[] = { "_luaManager", "_targetObj", "_isDebugHitBox" };
+    static igMetaField **enumStorage[] = { &k_luaManager, &k_targetObj, &k_isDebugHitBox };
+    static int offsets[] = { 32, 36, 40 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)beLua_GetOrCreateMetaObject();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beTargetObj::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beModelCtrl_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igBoolMetaField_Create,
-};
-static const char *g_beModelCtrl_fieldTable[] = {
-    "_luaManager",
-    "_targetObj",
-    "_isDebugHitBox",
-};
-static igMetaField **g_beModelCtrl_fieldHandles[] = {
-    &g_beModelCtrl_luaManagerMetaField,
-    &g_beModelCtrl_targetObjMetaField,
-    &g_beModelCtrl_isDebugHitBoxMetaField,
-};
-static int g_beModelCtrl_fieldOffsets[] = {
-    32,
-    36,
-    40,
-};
-
-void beModelCtrl_InitFields(void) {
-    int base;
-    void *targetObj;
-    void *luaManager;
-    igMetaObject *meta;
-
-    meta = g_beModelCtrl_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beModelCtrl_ctorTable, 3);
-    luaManager = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)luaManager)->_metaObject = (int)beLua_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)luaManager)->_refCounted = 0;
-    targetObj = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)targetObj)->_metaObject = (int)Gap::Bec::beTargetObj::getClassTypeLazy();
-    ((igObjectRefMetaField *)targetObj)->_refCounted = 0;
-    igMetaObject_NameFields(meta, g_beModelCtrl_fieldTable, g_beModelCtrl_fieldHandles, g_beModelCtrl_fieldOffsets, base);
+}
 }
 

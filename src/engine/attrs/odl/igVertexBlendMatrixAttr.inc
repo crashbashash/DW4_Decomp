@@ -49,7 +49,7 @@ CallbackArray *igVertexBlendMatrixAttr::arkRegisterInternal()
 
 void igVertexBlendMatrixAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, igUnsignedShortMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedShortMetaField::_instantiateFromPool };
     static const char *names[] = { "_m", "_blendMatID" };
     static igMetaField **enumStorage[] = { &k_m, &k_blendMatID };
     static int offsets[] = { 12, 76 };

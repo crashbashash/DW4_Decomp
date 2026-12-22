@@ -52,7 +52,7 @@ void igTransientShaderData::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_attrPushLists");
         int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igObjectRefMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField = (igObjectRefMetaField *)metaField->cloneViaMetadata(1);
         metaField->_metaObject = (int)Gap::Attrs::igAttrListList::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
@@ -63,7 +63,7 @@ void igTransientShaderData::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_attrPopLists");
         int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igObjectRefMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField = (igObjectRefMetaField *)metaField->cloneViaMetadata(1);
         metaField->_metaObject = (int)Gap::Attrs::igAttrListList::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
@@ -74,7 +74,7 @@ void igTransientShaderData::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_dataPumps");
         int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igObjectRefMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField = (igObjectRefMetaField *)metaField->cloneViaMetadata(1);
         metaField->_metaObject = (int)Gap::Utils::igDataPumpInfo::getClassTypeLazy();
         metaField->setDefault(0);
         metaField->_persistent = 0;
@@ -85,7 +85,7 @@ void igTransientShaderData::arkRegisterInitialize()
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_childLists");
         int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igObjectRefMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField = (igObjectRefMetaField *)metaField->cloneViaMetadata(1);
         metaField->_metaObject = (int)Gap::Sg::igNodeListList::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;

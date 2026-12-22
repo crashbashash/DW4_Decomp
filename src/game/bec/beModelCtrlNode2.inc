@@ -60,7 +60,7 @@ CallbackArray *beModelCtrlNode2::arkRegisterInternal()
 
 void beModelCtrlNode2::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_time", "_timeScale", "_timeBias", "_overrideAttrList" };
     static igMetaField **enumStorage[] = { &k_time, &k_timeScale, &k_timeBias, &k_overrideAttrList };
     static int offsets[] = { 112, 120, 128, 136 };

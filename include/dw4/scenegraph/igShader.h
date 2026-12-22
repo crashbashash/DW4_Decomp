@@ -54,7 +54,7 @@ public:
     virtual bool configureRequired();                                                      /* slot 35 */
     virtual bool configure(igCapabilityManager *capabilityManager) = 0;
     virtual void update(igCommonTraversal *ct);
-    virtual int shade(igCommonTraversal *ct) = 0;
+    virtual IG_TRAVERSAL_RETURN shade(igCommonTraversal *ct) = 0;
     virtual bool isTransparent() const;
     virtual void setRenderPackageState(bool enable);
     virtual bool getRenderPackageState() const;                                            /* slot 41 */

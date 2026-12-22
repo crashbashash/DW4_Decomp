@@ -16,7 +16,7 @@ void igDataList::setCapacity(int newCapacity, unsigned int itemSize)
         ::igMemoryRefMetaField *field =
             (::igMemoryRefMetaField *)igMetaObject_GetFieldAt(getMeta(), k_data->_internalIndex);
         unsigned int elementCount = newCapacity * itemSize / ((igMetaField *)field->_memType)->computeSize();
-        igMetaField_AllocateArray(field, this, elementCount, getMemoryPool());
+        ((igMemoryRefMetaField *)field)->allocateFieldMemory(this, elementCount, getMemoryPool());
         if (oldData != 0) {
             int oldCapacity = _capacity;
             int copyCount = (oldCapacity < newCapacity) ? oldCapacity : newCapacity;

@@ -137,7 +137,7 @@ void igPlanarShadowShader::shade(igCommonTraversal *ct)
             igProjectionMatrixAttr *attr = ct->_projectionMatrixPool->allocate();
             attr->_m.multiply(shadow, current->_m);
             manager->pushAttr(attr);
-            igTraversal_TraverseChildren(ct, this);
+            igTraverseGroup(ct, this);
             manager->popAttr(attr);
         }
     }

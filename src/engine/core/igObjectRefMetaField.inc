@@ -6,29 +6,22 @@ igObjectRefMetaField *igObjectRefMetaField::_MetaField;
 igMetaField *igObjectRefMetaField::k_metaObject;
 igMetaField *igObjectRefMetaField::k_refCounted;
 igMetaField *igObjectRefMetaField::k_poolName;
-}
-}
 
 /* Same factory shape for an igObjectRefMetaField (68-byte instance). */
-igMetaField *igObjectRefMetaField_Create(igMemoryPoolView *pool) {
-    void **field;
+igObjectRefMetaField *igObjectRefMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    igObjectRefMetaField *field;
 
     if (g_objectSystem->active != 0) {
-        Gap::Core::igObjectRefMetaField::arkRegister();
-        field = ((void **)igMetaObject_CreateInstance((igMetaObject *)((int)Gap::Core::igObjectRefMetaField::getClassMeta()), pool));
+        arkRegister();
+        field = (igObjectRefMetaField *)igMetaObject_CreateInstance(_Meta, pool);
     } else {
-        field = ((void **)Gap::Core::igObject::operator new(0x44, 0, pool));
-        if (field != 0) {
-            field = ((void **)igObjectRefMetaField_Construct((igObjectRefMetaField *)field, 1));
-        }
-        ((igObjectDispatchView *)field)->InitDefaults();
-        ((igObjectDispatchView *)field)->userConstruct(0);
+        field = new (0, pool) igObjectRefMetaField(true);
+        field->initDefaults();
+        field->userConstruct(0);
     }
-    return (igMetaField *)field;
+    return field;
 }
-
-namespace Gap {
-namespace Core {
 
 igObject *igObjectRefMetaField::cloneViaMetadata(int copyMode)
 {
@@ -78,7 +71,7 @@ CallbackArray *igObjectRefMetaField::arkRegisterInternal()
 
 void igObjectRefMetaField::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igBoolMetaField_Create, igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_metaObject", "_refCounted", "_poolName" };
     static igMetaField **enumStorage[] = { &k_metaObject, &k_refCounted, &k_poolName };
     static int offsets[] = { 56, 60, 64 };

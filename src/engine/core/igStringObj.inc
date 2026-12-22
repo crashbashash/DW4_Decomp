@@ -1,91 +1,78 @@
-igMetaObject *g_igStringObj_metaObject;
-igMetaField *g_igStringObj_bufferMetaField;
-igMetaField *g_igStringObj_lengthMetaField;
+namespace Gap {
+namespace Core {
 
-void * igStringObj_Create(int pool) {
-    igStringObj_EnsureRegistered();
-    return (void *)(igMetaObject_CreateInstance(g_igStringObj_metaObject, (igMemoryPoolView *)pool));
-}
+igMetaObject *igStringObj::_Meta;
+igMetaField *igStringObj::k_buffer;
+igMetaField *igStringObj::k_length;
 
-igMetaObject *igStringObj_GetOrCreateMetaObject(void) {
-    if (g_igStringObj_metaObject == 0) {
-        g_igStringObj_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igStringObj_metaObject;
-}
-
-igMetaObject *igStringObj_GetMetaObject(void)
+igStringObj *igStringObj::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igStringObj_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igStringObj_EnsureRegistered();
-    return g_igStringObj_metaObject;
+    arkRegister();
+    return (igStringObj *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igStringObj_GetVTable(void) {
-    igStringObj string;
-
-    igObject_InitHeader((igObject *)&string);
-    string._vtable = (int)(&g_igStringObj_vtable[0]);
-    return *(int *)((char *)&string + g_objectSystem->vtableProbeOffset);
-}
-
-void igStringObj_EnsureRegistered(void)
+igMetaObject *igStringObj::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(igStringObj_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-CallbackArray *igStringObj_Register(void) {
+igMetaObject *igStringObj::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *igStringObj::retrieveVTablePointer()
+{
+    igStringObj temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igStringObj::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igStringObj::arkRegisterInternal()
+{
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igStringObj_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igStringObj_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igStringObj",
-        0x10,
-        igStringObj_GetVTable,
-        igStringObj_InitFields,
+        sizeof(igStringObj),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
         0
     );
 }
 
-void igStringObj_GetMetaObjectFunction(void) {
-    igStringObj_GetMetaObject();
+void igStringObj::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_buffer", "_length" };
+    static igMetaField **enumStorage[] = { &k_buffer, &k_length };
+    static int offsets[] = { 8, 12 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_memType = (int)Gap::Core::igCharMetaField::getMetaField();
+        metaField->_destruct = 1;
+        metaField->_releaseOnCopy = 1;
+        metaField->_releaseOnReset = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igStringObj_ctorTable[] = {
-    (FieldFactory)igMemoryRefMetaField_Create,
-    (FieldFactory)igUnsignedIntMetaField_Create,
-};
-static const char *g_igStringObj_fieldTable[] = {
-    "_buffer",
-    "_length",
-};
-static igMetaField **g_igStringObj_fieldDescriptors[] = {
-    &g_igStringObj_bufferMetaField,
-    &g_igStringObj_lengthMetaField,
-};
-static int g_igStringObj_fieldOffsets[] = {
-    8,
-    12,
-};
-
-void igStringObj_InitFields(void) {
-    int first;
-    void *field;
-    void *meta;
-
-    meta = (void *)g_igStringObj_metaObject;
-    first = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igStringObj_ctorTable, 2);
-    field = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, first)));
-    ((igMemoryRefMetaField *)field)->_memType = (int)Gap::Core::igCharMetaField::getMetaField();
-    ((igRefMetaField *)field)->_destruct = 1;
-    ((igMemoryRefMetaField *)field)->_releaseOnCopy = 1;
-    ((igMemoryRefMetaField *)field)->_releaseOnReset = 1;
-    igMetaObject_NameFields((igMetaObject *)meta, g_igStringObj_fieldTable, g_igStringObj_fieldDescriptors, g_igStringObj_fieldOffsets, first);
+}
 }
 

@@ -1,284 +1,249 @@
-void igLocationTable_SetHashCapacity(int table, int capacity)
+namespace Gap {
+namespace Core {
+
+void igLocationTable::setCapacity(int capacity)
 {
-    ((igLocationTable *)table)->_hashCapacity = capacity;
+    _capacity = capacity;
 }
 
-void igLocationTable_Allocate(igLocationTableView *self) {
-    igTDataList<unsigned int> *locations;
-    int size;
-    size = self->_capacity * 5;
-    locations = self->_locations;
-    if (size >= locations->_count) {
-        ((Gap::Core::igDataList *)locations)->setCapacity(size, 4);
-    }
-    self->Rehash(self->_hashCapacity);
-    igStringTable_SetCapacity(self->_symbolNames, self->_capacity * 4);
-    igStringTable_SetHashCapacity(self->_symbolNames, self->_capacity);
-    igStringTable_Reserve((void *)self->_symbolNames);
-    igStringTable_SetCapacity(self->_sourceFileNames, 0x1000);
-    igStringTable_SetHashCapacity(self->_sourceFileNames, 0x100);
-    igStringTable_Reserve((void *)self->_sourceFileNames);
-}
-
-void igLocationTable_Clear(igLocationTableView *table) {
-    igTDataList<unsigned int> *locations;
-    igTDataList<int> *hashIndex;
-    locations = table->_locations;
-    if (0 <= locations->_capacity) {
-        locations->_count = 0;
-    } else {
-        ((Gap::Core::igDataList *)locations)->resizeAndSetCount(0, 4);
-    }
-    locations = table->_locations;
-    if (!(0 < locations->_count)) {
-        ((Gap::Core::igDataList *)locations)->setCapacity(0, 4);
-    }
-    if (table->_hashIndex != 0) {
-        hashIndex = table->_hashIndex;
-        if (0 <= hashIndex->_capacity) {
-            hashIndex->_count = 0;
-        } else {
-            ((Gap::Core::igDataList *)hashIndex)->resizeAndSetCount(0, 4);
-        }
-        hashIndex = table->_hashIndex;
-        if (!(0 < hashIndex->_count)) {
-            ((Gap::Core::igDataList *)hashIndex)->setCapacity(0, 4);
-        }
-    }
-    igStringTable_Clear((igStringTableView *)table->_symbolNames);
-    igStringTable_Clear((igStringTableView *)table->_sourceFileNames);
-}
-
-int igLocationTable_IsInitialized(void *table) {
-    return ((igLocationTable *)table)->_capacity != 0;
-}
-
-/* Number of locations in the table. The locations list stores five ints per location, so the count
- * is the list length divided by five (the resize sibling vfunc_24 sets the length to count * 5). */
-
-int igLocationTable_GetCount(igLocationTable *self) {
-    return ((igDataList *)(self->_locations))->_count / 5;
-}
-
-void igLocationTable_Resize(int *result, igLocationTable *self, int count)
+void igLocationTable::setHashCapacity(int capacity)
 {
-  int size;
-  igTDataList<unsigned int> *locations;
-  locations = (igTDataList<unsigned int> *)self->_locations;
-  size = count * 5;
-  if (size >= 0)
-  {
-    if (size <= locations->_capacity)
-    {
-      locations->_count = size;
-    }
-    else
-    {
-      ((Gap::Core::igDataList *)locations)->resizeAndSetCount(size, 4);
-    }
-  }
-  *result = g_resultSuccess.v;
+    _hashCapacity = capacity;
 }
 
-void igLocationTable_GetLocationByIndex(int *result, igLocationTableView *self, int index, int *address, char *name, int nameSize, int *offset, char *file, int fileSize, int *line) {
-    int status;
-    igTDataList<unsigned int> *locations;
-    LocationRecord *record;
-    int text;
-    status = g_resultFailure.v;
-    if (index >= 0) {
-        locations = self->_locations;
-        if (index * 5 < locations->_count) {
-            record = (LocationRecord *)((char *)locations->_data + index * 0x14);
-            *address = record->address;
-            if (name != 0) {
-                if ((text = ((int)igStringTable_GetString((int *)self->_symbolNames, record->name))) != 0) {
-                    strncpy(name, (const char *)text, nameSize);
-                } else {
-                    *name = 0;
-                }
+void igLocationTable::activate()
+{
+    _locations->setCapacity(_capacity * 5);
+    rehash(_hashCapacity);
+    _symbolNames->setCapacity(_capacity * 4);
+    _symbolNames->setHashCapacity(_capacity);
+    _symbolNames->activate();
+    _sourceFileNames->setCapacity(0x1000);
+    _sourceFileNames->setHashCapacity(0x100);
+    _sourceFileNames->activate();
+}
+
+void igLocationTable::deactivate()
+{
+    _locations->setCount(0);
+    _locations->setCapacity(0);
+    if (_hashIndex != 0) {
+        _hashIndex->setCount(0);
+        _hashIndex->setCapacity(0);
+    }
+    _symbolNames->deactivate();
+    _sourceFileNames->deactivate();
+}
+
+bool igLocationTable::isActive() const
+{
+    return _capacity != 0;
+}
+
+int igLocationTable::getCount() const
+{
+    return _locations->getCount() / 5;
+}
+
+igResult igLocationTable::setCount(int count)
+{
+    _locations->setCount(count * 5);
+    return g_resultSuccess;
+}
+
+igResult igLocationTable::get(int index, igCodeAddress &address, char *symbolName, int symbolNameMaxLen, int &symbolOffset,
+                              char *sourceFileName, int sourceFileNameMaxLen, int &sourceLine)
+{
+    igResult result = g_resultFailure;
+    if (index >= 0 && index * 5 < _locations->getCount()) {
+        const LocationRecord *location = &((const LocationRecord *)_locations->getArray())[index];
+        address = location->address;
+        if (symbolName != 0) {
+            const char *name;
+            if ((name = _symbolNames->get(location->name)) != 0) {
+                strncpy(symbolName, name, symbolNameMaxLen);
+            } else {
+                *symbolName = 0;
             }
-            *offset = record->offset;
-            if (file != 0) {
-                if ((text = ((int)igStringTable_GetString((int *)self->_sourceFileNames, record->file))) != 0) {
-                    strncpy(file, (const char *)text, fileSize);
-                } else {
-                    *file = 0;
-                }
-            }
-            *line = record->line;
-            status = g_resultSuccess.v;
         }
+        symbolOffset = location->offset;
+        if (sourceFileName != 0) {
+            const char *file;
+            if ((file = _sourceFileNames->get(location->file)) != 0) {
+                strncpy(sourceFileName, file, sourceFileNameMaxLen);
+            } else {
+                *sourceFileName = 0;
+            }
+        }
+        sourceLine = location->line;
+        result = g_resultSuccess;
     }
-    *result = status;
+    return result;
 }
 
-int igLocationTable_FindLocationIndex(igLocationTableView *o, int key) {
-int i = o->Hash(key);
-igTDataList<int> *l = o->_hashIndex;
-int e;
-int n = l->_count;
-int j = 0;
-int r = -1;
-for (;;) { e = l->_data[i]; if (e == -1) { return r; } { int kk = ((LocationRecord *)o->_locations->_data)[e].address; if (kk == key) { r = e; break; } } i++; if (i >= n) i = 0; j++; if (!(j < n)) break; } return r;}
-
-void igLocationTable_GetLocation(int *result, igLocationTableView *self, int address, char *name, int nameSize, int *offset, char *file, int fileSize, int *line) {
-    int h; 
-    int n; 
-    int i; 
-    int res; 
-    int *idx;
-    igTDataList<int> *d;
-    LocationRecord *e;
-    char *s;
-    char *s2;
-
-    h = self->Hash(address);
-    d = self->_hashIndex;
-    res = g_resultFailure.v;
-    n = d->_count;
-    idx = d->_data;
-    i = 0;
+/* The index of the location at `address`, -1 when there is none. */
+int igLocationTable::find(igCodeAddress address)
+{
+    int index = hash(address);
+    int entry;
+    int size = _hashIndex->getCount();
+    int tries = 0;
+    int found = -1;
     do {
-        if (idx[h] == -1) {
-            *result = res;
-            return;
+        entry = _hashIndex->get(index);
+        if (entry == -1) {
+            return found;
         }
-        e = &((LocationRecord *)self->_locations->_data)[idx[h]];
-        if (e->address == address) {
-            if (name != 0) {
-                if ((s = igStringTable_GetString((int *)self->_symbolNames, e->name)) != 0) {
-                    strncpy(name, s, nameSize);
-                } else {
-                    *name = 0;
-                }
-            }
-            *offset = e->offset;
-            if (file != 0) {
-                if ((s2 = igStringTable_GetString((int *)self->_sourceFileNames, e->file)) != 0) {
-                    strncpy(file, s2, fileSize);
-                } else {
-                    *file = 0;
-                }
-            }
-            *line = e->line;
-            res = g_resultSuccess.v;
+        const LocationRecord *location = &((const LocationRecord *)_locations->getArray())[entry];
+        if (location->address == address) {
+            found = entry;
             break;
         }
-        h++;
-        if (h >= n) {
-            h = 0;
+        index++;
+        if (index >= size) {
+            index = 0;
         }
-        i++;
-    } while (i < n);
-    *result = res;
+        tries++;
+    } while (tries < size);
+    return found;
 }
 
-void igLocationTable_AddLocationIfMissing(igLocationTableView *o, int a1, char *a2, int a3, char *a4, int a5) {
-    switch (o->FindLocationIndex(a1)) { case -1: o->AddLocation(a1,a2,a3,a4,a5); break; default: break; }
+igResult igLocationTable::find(igCodeAddress address, char *symbolName, int symbolNameMaxLen, int &symbolOffset,
+                               char *sourceFileName, int sourceFileNameMaxLen, int &sourceLine)
+{
+    int index = hash(address);
+    int size = _hashIndex->getCount();
+    int tries = 0;
+    igResult result = g_resultFailure;
+    do {
+        int entry = _hashIndex->get(index);
+        if (entry == -1) {
+            return result;
+        }
+        const LocationRecord *location = &((const LocationRecord *)_locations->getArray())[entry];
+        if (location->address == address) {
+            if (symbolName != 0) {
+                const char *name;
+                if ((name = _symbolNames->get(location->name)) != 0) {
+                    strncpy(symbolName, name, symbolNameMaxLen);
+                } else {
+                    *symbolName = 0;
+                }
+            }
+            symbolOffset = location->offset;
+            if (sourceFileName != 0) {
+                const char *file;
+                if ((file = _sourceFileNames->get(location->file)) != 0) {
+                    strncpy(sourceFileName, file, sourceFileNameMaxLen);
+                } else {
+                    *sourceFileName = 0;
+                }
+            }
+            sourceLine = location->line;
+            result = g_resultSuccess;
+            break;
+        }
+        index++;
+        if (index >= size) {
+            index = 0;
+        }
+        tries++;
+    } while (tries < size);
+    return result;
 }
 
-typedef igSmartPointer<igTDataList<unsigned int> > igUnsignedIntListRef;
-
-/* Appends a location record unless the address already has one, doubling the record list when it is
- * full, enters it in the hash index and returns its index. The function name and the source file go
- * to the two string tables; -1 stands for none. */
-extern "C" int igLocationTable_AddLocation(igLocationTableView *self, int address, const char *name, int offset, const char *sourceFile, int line);
-int igLocationTable_AddLocation(igLocationTableView *self, int address, const char *name, int offset, const char *sourceFile, int line) {
-    int nameIndex;
-    int fileIndex;
-    int index;
-    LocationRecord record;
-    index = self->FindLocationIndex(address);
+int igLocationTable::appendUnique(igCodeAddress address, const char *symbolName, int symbolOffset, const char *sourceFileName,
+                                  int sourceLine)
+{
+    int index = find(address);
     if (index != -1) {
         return index;
     }
-    fileIndex = nameIndex = -1;
-    index = self->_locations->_count / 5;
-    if (name != 0 && *name != 0) {
-        nameIndex = igStringTable_FindOrAddString(self->_symbolNames, (int)name);
+    return append(address, symbolName, symbolOffset, sourceFileName, sourceLine);
+}
+
+/* The index the location is stored at, or the one its address has already. Its symbol name and source file are
+ * offsets into their tables, -1 for none. */
+int igLocationTable::append(igCodeAddress address, const char *symbolName, int symbolOffset, const char *sourceFileName, int sourceLine)
+{
+    int index = find(address);
+    if (index != -1) {
+        return index;
     }
-    if (sourceFile != 0 && *sourceFile != 0) {
-        fileIndex = igStringTable_FindOrAddString(self->_sourceFileNames, (int)sourceFile);
+    int name = -1;
+    int file = -1;
+    index = _locations->getCount() / 5;
+    if (symbolName != 0 && *symbolName != 0) {
+        name = _symbolNames->appendUnique(symbolName);
     }
-    record.name = nameIndex;
-    record.offset = offset;
-    record.file = fileIndex;
-    record.line = line;
-    record.address = address;
-    if (((igUnsignedIntListRef &)self->_locations)->count() + 5 > ((igUnsignedIntListRef &)self->_locations)->capacity()) {
-        setCapacity(((igUnsignedIntListRef &)self->_locations).get(), ((igUnsignedIntListRef &)self->_locations)->capacity() * 2);
+    if (sourceFileName != 0 && *sourceFileName != 0) {
+        file = _sourceFileNames->appendUnique(sourceFileName);
     }
-    List_AppendWords((igDataList *)self->_locations, 5, (const int *)&record);
-    self->InsertHash(address, index);
+    LocationRecord location;
+    location.name = name;
+    location.offset = symbolOffset;
+    location.file = file;
+    location.line = sourceLine;
+    location.address = address;
+    if (_locations->getCount() + 5 > _locations->getCapacity()) {
+        _locations->setCapacity(_locations->getCapacity() * 2);
+    }
+    _locations->append(5, (const unsigned int *)&location);
+    addHashLocation(address, index);
     return index;
 }
 
-/* Hash-bucket index for `key`: key modulo the hash-table size (`_hashCapacity`), or 0 when there
- * is none. */
-
-unsigned int igLocationTable_Hash(igLocationTable *self, unsigned int key) {
-    unsigned int hash_capacity;
-
-    hash_capacity = self->_hashCapacity;
-    if (hash_capacity != 0) {
-        return key % hash_capacity;
+int igLocationTable::hash(igCodeAddress address) const
+{
+    unsigned int hashCapacity = _hashCapacity;
+    if (hashCapacity != 0) {
+        return address % hashCapacity;
     }
-    return 0U;
+    return 0;
 }
 
-int igLocationTable_InsertHash(igLocationTableView *self, int address, int index) {
-    int probes = 0;
-    int size = self->_hashIndex->_count;
-    int limit = size / 2;
-    int i;
-    igTDataList<int> *t;
-    int *data;
+bool igLocationTable::addHashLocation(igCodeAddress address, int locationOffset)
+{
+    int tries = 0;
+    int size = _hashIndex->getCount();
+    int maxTries = size / 2;
     if (size != 0) {
-        i = self->Hash(address);
-        t = self->_hashIndex;
-        data = t->_data;
-        do {
-            if (data[i] == -1) {
-                int n = t->_count;
-                if (n != 0 && i >= 0 && n > i) { ((int *)((igIntList *)t)->_data)[i] = index; }
-                goto done;
+        int index = hash(address);
+        igIntListNoClean *hashIndex = _hashIndex;
+        for (;;) {
+            if (hashIndex->get(index) == -1) {
+                hashIndex->set(index, locationOffset);
+                break;
             }
-            i++;
-            if (i >= size) { i = 0; }
-            probes++;
-        } while (probes < limit);
-        self->Rehash(size * 2);
-        return 0;
+            index++;
+            if (index >= size) {
+                index = 0;
+            }
+            tries++;
+            if (tries >= maxTries) {
+                rehash(size * 2);
+                return false;
+            }
+        }
     }
-done:
-    return 1;
+    return true;
 }
 
-int g_locationTableEmptySlot = -1;
-
-void igLocationTable_Rehash(igLocationTableView *self, int capacity) {
-    igTDataList<int> *l; int n; int *a; int i; LocationRecord *s1; LocationRecord *s0; LocationRecord *s3;
-    igLocationTable_SetHashCapacity((int)self, capacity);
-    l = self->_hashIndex;
-    if (!(capacity < l->_count)) ((Gap::Core::igDataList *)l)->setCapacity(capacity, 4);
-    l = self->_hashIndex;
-    if (capacity >= 0) {
-        if (!(capacity > l->_capacity)) { l->_count = capacity; } else { ((Gap::Core::igDataList *)l)->resizeAndSetCount(capacity, 4); }
+/* Gives the hash index `size` buckets and enters every location. */
+void igLocationTable::rehash(int size)
+{
+    setHashCapacity(size);
+    _hashIndex->setCapacity(size);
+    _hashIndex->setCount(size);
+    _hashIndex->setAll(-1);
+    const LocationRecord *start = (const LocationRecord *)_locations->getArray();
+    const LocationRecord *end = start + _locations->getCount() / 5;
+    for (const LocationRecord *location = start; location < end; location++) {
+        if (!addHashLocation(location->address, location - start)) {
+            break;
+        }
     }
-    l = self->_hashIndex;
-    n = l->_count;
-    a = l->_data;
-    for (i = 0; i < n; i++) {
-        a[i] = g_locationTableEmptySlot;
-    }
-    igTDataList<unsigned int> *e = self->_locations;
-    s1 = (LocationRecord *)e->_data;
-    s0 = s1;
-    s3 = s1 + e->_count / 5;
-    while (s0 < s3) {
-        if (self->InsertHash(s0->address, s0 - s1) == 0) break;
-        s0++;
-    }
+}
+}
 }
 

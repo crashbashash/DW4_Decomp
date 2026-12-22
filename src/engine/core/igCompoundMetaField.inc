@@ -39,7 +39,7 @@ CallbackArray *igCompoundMetaField::arkRegisterInternal()
 
 void igCompoundMetaField::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_fieldList" };
     static igMetaField **enumStorage[] = { &k_fieldList };
     static int offsets[] = { 52 };

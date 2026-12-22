@@ -14,27 +14,12 @@ enum { kMacroblockSize = 16 };
 #include <string.h>
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igReport.h"
-#include "dw4/insight/igInsightCore.h"
-#include "dw4/scenegraph/igAttrSet.h"
-#include "dw4/scenegraph/igGeometry.h"
-#include "dw4/scenegraph/igCamera.h"
-#include "dw4/scenegraph/igTransform.h"
-#include "dw4/scenegraph/igSceneInfo.h"
-#include "dw4/gfx/igImage.h"
-#include "dw4/attrs/igTextureAttr.h"
-#include "dw4/attrs/igTextureBindAttr.h"
-#include "dw4/attrs/igTextureList.h"
-#include "dw4/attrs/igBlendStateAttr.h"
-#include "dw4/attrs/igTextureStateAttr.h"
-#include "dw4/attrs/igGeometryAttr.h"
 #include "dw4/gfx/igVertexArray.h"
 #include "dw4/core/igNamedObject.h"
-#include "dw4/scenegraph/igGroup.h"
 #include <stdio.h>
 #include "dw4/cri/cri_adxt.h"
 
 #include "dw4/movie/igMovieRenderer.h"
-#include "dw4/scenegraph/igPlanarShadowShader.h"
 
 /* The pool the manager creates objects in: its own, unless the user pool is selected. */
 static inline igMemoryPoolView *MovieAllocator(Gap::igMovieManager *self) {

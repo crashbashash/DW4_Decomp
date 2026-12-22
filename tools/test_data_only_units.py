@@ -29,7 +29,7 @@ def image_with(blobs, end):
     for va, blob in blobs.items():
         start = va - verify.VADDR_BASE + verify.FILE_BASE
         image[start:start + len(blob)] = blob
-    image[:6] = b"\x7fELF\x01\x01"
+    image[:verify.FILE_BASE] = b"\x7fELF\x01\x01".ljust(verify.FILE_BASE, b"\0")
     reginfo = len(image)
     image.extend(struct.pack("<6I", 0, 0, 0, 0, 0, 0x210000))
     strings = b"\0.shstrtab\0.reginfo\0"

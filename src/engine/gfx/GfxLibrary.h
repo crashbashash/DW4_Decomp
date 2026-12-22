@@ -9,10 +9,8 @@
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/support/ClassRegistration.h"
-#include "dw4/gfx/igVisualContext.h"
 #include "dw4/core/igDirEntry.h"
 #include "dw4/gfx/png.h"
-#include "dw4/gfx/igImage.h"
 #include "dw4/gfx/igParticleArray.h"
 #include "dw4/gfx/igPsx2VisualContext.h"
 #include "dw4/gfx/igVertexArray.h"
@@ -27,7 +25,6 @@
 #include "dw4/p2/p2pool.h"
 #include "dw4/p2/p2multipass.h"
 #include "dw4/p2/p2lighting.h"
-#include "dw4/core/igMemoryPoolView.h"
 #include "dw4/gfx/igPsx2StateTables.h"
 #include "dw4/gfx/igPsx2Statistics.h"
 #include "dw4/gfx/igPsx2HandlePool.h"
@@ -40,12 +37,10 @@ typedef igPsx2HandlePool<p2Light> igPsx2LightPool;
 #include "dw4/p2/p2draw.h"
 #include "dw4/p2/p2core.h"
 #include "dw4/core/igTimer.h"
-#include "dw4/core/igTimerDispatchView.h"
 #include "dw4/core/igStringObj.h"
 #include "dw4/core/igResult.h"
 #include "dw4/core/igRegistry.h"
 #include "dw4/core/igObjectSystem.h"
-#include "dw4/core/igObjectList.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igMetaObject.h"
@@ -60,9 +55,7 @@ typedef igPsx2HandlePool<p2Light> igPsx2LightPool;
 #include "dw4/core/igStringRef.h"
 #include <math.h>
 #include "dw4/core/igMemoryRefMetaField.h"
-#include "dw4/maths/igMatrix44fMetaField.h"
 #include "dw4/maths/igMathConstants.h"
-#include "dw4/core/igIntList.h"
 #include "dw4/core/igCompoundMetaField.h"
 #include "dw4/maths/igVec3f.h"
 
@@ -87,7 +80,6 @@ typedef void (*igMetaObjectCallback)();
 #include "dw4/core/igUnsignedIntMetaField.h"
 #include "dw4/core/igUnsignedLongMetaField.h"
 #include "dw4/support/emptyString.h"
-#include "dw4/support/list-services.h"
 #include "dw4/maths/igVec4f.h"
 #include "dw4/core/igCharList.h"
 #include "dw4/core/igFile.h"
@@ -106,12 +98,9 @@ typedef void (*igMetaObjectCallback)();
 #include "dw4/core/igMemoryPool.h"
 #include "dw4/core/igPointerList.h"
 #include "dw4/core/igReport.h"
-#include "dw4/core/igContextList.h"
 #include "dw4/core/igDriverDatabase.h"
 #include "dw4/runtime/New.h"
 #include "dw4/p2/p2textureCalls.h"
-#include "dw4/gfx/igVisualContextCapabilityManager.h"
-#include "dw4/gfx/igPrimLengthArray.h"
 #include "dw4/gfx/igTrackedElement.h"
 #include "dw4/support/eekernel.h"
 #include "dw4/newlib/newlib_mallinfo.h"
@@ -153,9 +142,7 @@ extern "C" int IG_GFX_CLIPPING_TYPE_PSX2_GetMetaEnum(void);
 extern "C" int text_igImageDirectory[4];
 
 /* `name` in lower case without its underscores, as the custom states are looked up. */
-extern "C" igStringRef igVisualContext_NormalizeStateName(const char *name);
 struct NamedValue { const char *name; int value; };
-extern "C" int igImage_ScaleCoordinate(int index, int sourceSize, float scale);
 static inline igMemoryPoolView *poolOf(igObject *object, const igMemoryPoolHandle &handle) {
     igMemoryPoolView *pool = ((Gap::Core::igObject *)object)->getMemoryPool();
     return (g_useOwnerAllocator != 0) ? pool : Memory_GetAllocatorBySelector(handle);
@@ -166,32 +153,11 @@ static inline igMemoryPoolView *poolOf(const Gap::Core::igObject *object, const 
 }
 
 struct ImageBlock16 { long long low; long long high; };
-/* Copies a compressed image's 16-byte blocks into tile order (2x2 groups of blocks), for igImage::makeTiledFormat. */
-extern "C" void igImage_MakeTiledCompressedFormat(const Gap::Gfx::igImage *self, ImageBlock16 *out);
 
 /* Clears `record`; the second corner's texture coordinates become (1, 1). */
 
-extern "C" int igVertexArray1_1_CountBits(unsigned int v);
-extern "C" igVertexFormat igVertexArray1_1_GetFormatFromType(unsigned int vtype);
-/* Copies vertex `srcIndex` of `src` to vertex `dstIndex` of `dst`, for the arrays `format` names. */
-extern "C" void igVertexArray1_1_CopyVertex(Gap::Gfx::igVertexArray *dst, unsigned int dstIndex, const Gap::Gfx::igVertexArray *src, unsigned int srcIndex, const igVertexFormat &format);
-/* Vertex-data lookups: by component type and index, and with a user ID. */
-
-/* compressVertexData's fixed-point conversions: `value` with `fractionBits` fraction bits, and back (integer part). */
-extern "C" int igVertexArray2Helper_FloatToFixedPoint(float value, unsigned int fractionBits);
-extern "C" float igVertexArray2Helper_FixedPointToFloat(int value, int fractionBits);
-extern "C" int *igVertexArray2_GetPositionListMetas(void);
-extern "C" int *igVertexArray2_GetColorListMetas(void);
-extern "C" int *igVertexArray2_GetNormalListMetas(void);
-extern "C" int *igVertexArray2_GetTexCoordListMetas(void);
-extern "C" int *igVertexArray2_GetWeightListMetas(void);
-extern "C" int *igVertexArray2_GetIndexListMetas(void);
-extern "C" int *igVertexArray2_GetBinormalListMetas(void);
-extern "C" int *igVertexArray2_GetTangentListMetas(void);
-extern "C" int *igVertexArray2_GetSizeListMetas(void);
-extern "C" int *igVertexArray2_GetCustomListMetas(void);
 /* The metaobjects custom vertex data may hold: none. */
-extern "C" int g_customListMetaObjects[4];
+extern "C" igMetaObject *g_customListMetaObjects[4];
 typedef igTDataList<Gap::Gfx::igVisualContext *> LiveContextList;
 /* The visual contexts alive, whose index in the list is their _contextIndex. */
 extern "C" LiveContextList *g_visualContexts;
@@ -231,10 +197,8 @@ typedef struct ImagePalette {
     char pad18[4];
     unsigned char used;
 } ImagePalette;
-extern "C" void igPsx2VisualContext_ResetLight(p2Light *light);
 extern igMatrix44f g_gfxIdentityMatrix;
 
-extern "C" void igPsx2VisualContext_ResetMaterial(p2Material *material);
 #include "dw4/p2/psx2ParticleFormat.h"
 
 /* The particle igPsx2ParticleArray's getParticle hands out, decoded from the PS2 block. */
@@ -243,6 +207,5 @@ extern "C" igParticleRecord g_decodedParticle;
 #define TICKS_PER_SECOND 9216000
 
 extern "C" int igPsx2TextureFormat_GetP2Format(int format);
-extern "C" void igPsx2VertexStream_ScaleAlpha(igSmartPointer<Gap::Core::igUnsignedIntList> colors, igSmartPointer<Gap::Core::igUnsignedIntList> converted, int alphaRange);
 
 #endif

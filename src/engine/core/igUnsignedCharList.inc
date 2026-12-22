@@ -3,16 +3,12 @@ namespace Core {
 
 igMetaObject *igUnsignedCharList::_Meta;
 igMetaField *igUnsignedCharList::k_data;
-}
-}
 
-igUnsignedCharList *igUnsignedCharList_Create(int allocator) {
-    Gap::Core::igUnsignedCharList::arkRegister();
-    return (igUnsignedCharList *)igMetaObject_CreateInstance(Gap::Core::igUnsignedCharList::getClassMeta(), (igMemoryPoolView *)allocator);
+igUnsignedCharList *igUnsignedCharList::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igUnsignedCharList *)igMetaObject_CreateInstance(_Meta, pool);
 }
-
-namespace Gap {
-namespace Core {
 
 igMetaObject *igUnsignedCharList::getClassTypeSafe()
 {

@@ -58,7 +58,7 @@ CallbackArray *igTextureMatrixAttr::arkRegisterInternal()
 
 void igTextureMatrixAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, igIntMetaField_Create, igShortMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_m", "_unitID", "_outputElementCount", "_isProjective" };
     static igMetaField **enumStorage[] = { &k_m, &k_unitID, &k_outputElementCount, &k_isProjective };
     static int offsets[] = { 12, 76, 80, 82 };

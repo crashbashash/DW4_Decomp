@@ -2,7 +2,6 @@
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igMetaObject.h"
-#include "dw4/attrs/igAttrPool.h"
 #include "dw4/insight/igCommandLine.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/viewer/DisableInfo.h"
@@ -11,13 +10,13 @@ namespace Gap {
 namespace Viewer {
 
 /* Traverses the nodes that hold lights, but not a transform or a light set itself. */
-static int ObjectsTraverseNodeSelectFunction(Sg::igTraversal *trav, Sg::igNode *node)
+static Sg::IG_TRAVERSAL_SELECT_NODE_RETURN ObjectsTraverseNodeSelectFunction(Sg::igTraversal *trav, Sg::igNode *node)
 {
     if (node->_flags & Sg::igNode::HAS_LIGHT) {
-        if (node->getMeta() == Sg::igTransform::getClassMeta() || node->getMeta() == Sg::igLightSet::getClassMeta()) return 0;
-        if (node->isOfType(Sg::igGroup::getClassMeta())) return 2;
+        if (node->getMeta() == Sg::igTransform::getClassMeta() || node->getMeta() == Sg::igLightSet::getClassMeta()) return Sg::IG_SELECT_NODE_TRAVERSE;
+        if (node->isOfType(Sg::igGroup::getClassMeta())) return Sg::IG_SELECT_NODE_PASS_THROUGH;
     }
-    return 1;
+    return Sg::IG_SELECT_NODE_IGNORE;
 }
 
 void igViewerRenderer::pushLightStates() {
@@ -191,7 +190,7 @@ void igViewerRenderer::resetFields(int persistent) {
     _attrSet->appendChild(_attrSetOverride);
 
     _lightTraversal->setNodeSelectFunctionState(true);
-    _lightTraversal->setNodeSelectFunction((igTravNodeSelectFunction *)ObjectsTraverseNodeSelectFunction);
+    _lightTraversal->setNodeSelectFunction(ObjectsTraverseNodeSelectFunction);
     _lightTraversal->setUserTimeState(true);
 
     igSmartPointer<Sg::igFrustCullTraversal> sceneTraversal = Sg::igFrustCullTraversal::_instantiateRef();

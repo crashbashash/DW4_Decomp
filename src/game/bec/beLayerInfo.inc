@@ -49,7 +49,7 @@ CallbackArray *beLayerInfo::arkRegisterInternal()
 
 void beLayerInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_groups" };
     static igMetaField **enumStorage[] = { &k_groups };
     static int offsets[] = { 28 };

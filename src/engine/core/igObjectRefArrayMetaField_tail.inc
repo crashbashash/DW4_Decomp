@@ -104,7 +104,7 @@ void igObjectRefArrayMetaField::resetByValue(igObject *src)
     for (i = 0; i < getNum(); i++) {
         element = ((igObject **)((char *)src + _offset))[i];
         if (element != 0) {
-            igObject_ResetFields((igObjectDispatchView *)element);
+            ((igObject *)element)->resetFields();
         }
     }
 }
@@ -192,7 +192,7 @@ void igObjectRefArrayMetaField::copyByReset(igObject *dst, const igObject *src)
         igObject *element = ((igObject **)((char *)dst + _offset))[i];
 
         if (element != 0) {
-            igObject_ResetFields((igObjectDispatchView *)element);
+            ((igObject *)element)->resetFields();
         }
     }
 }

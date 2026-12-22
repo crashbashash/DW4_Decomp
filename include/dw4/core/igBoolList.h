@@ -9,7 +9,6 @@ struct igBoolList;
 extern "C" {
 #endif
 
-struct igBoolList *igBoolList_Create(int pool);
 
 #ifdef __cplusplus
 }

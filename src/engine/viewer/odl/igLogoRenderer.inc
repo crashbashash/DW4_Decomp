@@ -53,7 +53,7 @@ CallbackArray *igLogoRenderer::arkRegisterInternal()
 
 void igLogoRenderer::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_time", "_geometryAttr", "_colorAttr", "_attrList" };
     static igMetaField **enumStorage[] = { &k_time, &k_geometryAttr, &k_colorAttr, &k_attrList };
     static int offsets[] = { 16, 24, 28, 32 };

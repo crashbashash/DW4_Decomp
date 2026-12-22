@@ -56,7 +56,7 @@ CallbackArray *igCullFaceAttr::arkRegisterInternal()
 
 void igCullFaceAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igEnumMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_enabled", "_mode" };
     static igMetaField **enumStorage[] = { &k_enabled, &k_mode };
     static int offsets[] = { 12, 16 };

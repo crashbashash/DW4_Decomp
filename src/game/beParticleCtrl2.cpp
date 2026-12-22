@@ -11,7 +11,6 @@
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
-#include "dw4/scenegraph/igSwitch.h"
 #include "dw4/support/emptyString.h"
 
 extern "C" int MODELCTRL_12[4];
@@ -153,7 +152,7 @@ void beParticleCtrl2::onAddRam(beBaseInfoRam *ramArg) {
     ramNo = ram->_ramNo;
     name = (int *)((::beParticleCtrl2Info *)ram->_parentInfo)->_name;
     name = (name != 0) ? name : (int *)(&emptyString[0]);
-    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, (const char *)&MODELCTRL_12[0], (const char *)name, ramNo);
+    _messenger->registerReceiver((beBaseInfoRam *)ram, (const char *)&MODELCTRL_12[0], (const char *)name, ramNo);
     ram->_isRun = 0;
     work = (::igObject *)ram->_work;
     ::igObject::release(work);
@@ -163,17 +162,16 @@ void beParticleCtrl2::onAddRam(beBaseInfoRam *ramArg) {
 int beParticleCtrl2::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
     ::beParticleCtrl2InfoRam *ram = (::beParticleCtrl2InfoRam *)ramArg;
     ::beMessengerWork *work = (::beMessengerWork *)workArg;
-    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beParticleCtrl2_GetMessageEnum(), (const char *)work->_message)) {
+    switch (_messenger->resolveEnumValue((igMetaEnum *)(beParticleCtrl2_GetMessageEnum()), (const char *)work->_message)) {
     case 0:
-        if (beMessenger_GetStringCount((::beMessenger *)_messenger) != 0) {
-            float matrix[16];
+        if (_messenger->getStringCount() != 0) {
             float rotationX, rotationY, rotationZ;
-            int modelName = (int)(beMessenger_GetString((::beMessenger *)_messenger, 0));
-            int ramNo = beMessenger_GetInt((::beMessenger *)_messenger, 0);
-            igVec3f offset = beMessenger_GetVec3((::beMessenger *)_messenger, 0);
-            unsigned char lockToNode = beMessenger_GetBool((::beMessenger *)_messenger, 0);
-            if (beMessenger_GetVec3Count((::beMessenger *)_messenger) == 2) {
-                igVec3f rotation = beMessenger_GetVec3((::beMessenger *)_messenger, 1);
+            int modelName = (int)(_messenger->getString(0));
+            int ramNo = _messenger->getInt(0);
+            igVec3f offset = _messenger->getVec3(0);
+            unsigned char lockToNode = _messenger->getBool(0);
+            if (_messenger->getVec3Count() == 2) {
+                igVec3f rotation = _messenger->getVec3(1);
                 rotationY = rotation[1];
                 rotationX = rotation[0];
                 rotationZ = rotation[2];
@@ -185,8 +183,8 @@ int beParticleCtrl2::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) 
                 rotationY = g_vec3Zero[1];
                 rotationZ = g_vec3Zero[2];
             }
-            beMessenger_SendNamed((::beMessenger *)_messenger, (const char *)MODELCTRL_12, (const char *)modelName, ramNo, (const char *)GETMATRIX_5);
-            beMessenger_GetMatrix(matrix, (::beMessenger *)_messenger, 0);
+            _messenger->sendNamed((const char *)MODELCTRL_12, (const char *)modelName, ramNo, (const char *)GETMATRIX_5);
+            igMatrix44f matrix = _messenger->getMatrix(0);
             if (lockToNode) {
                 int alloc = (int)getMemoryPool();
                 int a;
@@ -196,7 +194,7 @@ int beParticleCtrl2::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) 
                     a = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
                 }
                 igSmartPointer< ::beParticleCtrl2InfoWork> lockWork((::beParticleCtrl2InfoWork *)Gap::Bec::beParticleCtrl2InfoWork::_instantiateFromPool((igMemoryPoolView *)a));
-                ::igObject *node = (::igObject *)beMessenger_GetObject((::beMessenger *)_messenger, 0);
+                ::igObject *node = (::igObject *)_messenger->getObject(0);
                 ::beParticleCtrl2InfoWork *held = lockWork.p;
                 ::igObject::ref(node);
                 Rel::go((::igObject *)held->_positionLockNode);
@@ -207,17 +205,17 @@ int beParticleCtrl2::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) 
                 Rel::go((::igObject *)ram->_work);
                 ram->_work = (int)held;
             }
-            ((igMatrix44f *)matrix)->preTranslation(offset);
+            matrix.preTranslation(offset);
             if (rotationX != 0.0f) {
-                ((igMatrix44f *)matrix)->preRotationRadians(rotationX, g_vec3XAxis);
+                matrix.preRotationRadians(rotationX, g_vec3XAxis);
             }
             if (rotationY != 0.0f) {
-                ((igMatrix44f *)matrix)->preRotationRadians(rotationY, g_vec3YAxis);
+                matrix.preRotationRadians(rotationY, g_vec3YAxis);
             }
             if (rotationZ != 0.0f) {
-                ((igMatrix44f *)matrix)->preRotationRadians(rotationZ, g_vec3ZAxis);
+                matrix.preRotationRadians(rotationZ, g_vec3ZAxis);
             }
-            ((igTransformDispatchView *)ram->_transform)->SetMatrix(matrix);
+            ((igTransformDispatchView *)ram->_transform)->SetMatrix(matrix.m);
         } else {
             float identity[16];
             igMatrix44f_MakeIdentity(identity);
@@ -236,7 +234,7 @@ int beParticleCtrl2::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) 
         ram->_st1 = 0;
         break;
     case 1:
-        beMessenger_AppendBool((::beMessenger *)_messenger, ram->_isRun);
+        _messenger->appendBool(ram->_isRun);
         break;
     case 6:
         if (ram->_isRun != 0) {
@@ -249,9 +247,9 @@ int beParticleCtrl2::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) 
         }
         break;
     case 3:
-        beMessenger_AppendString((::beMessenger *)_messenger, (const char *)GENERATE_9);
-        beMessenger_AppendString((::beMessenger *)_messenger, (const char *)GENERATE_9);
-        beMessenger_AppendString((::beMessenger *)_messenger, (const char *)SQ_ERAS_3);
+        _messenger->appendString((const char *)GENERATE_9);
+        _messenger->appendString((const char *)GENERATE_9);
+        _messenger->appendString((const char *)SQ_ERAS_3);
         break;
     }
     return 1;

@@ -58,7 +58,7 @@ CallbackArray *beGeneraterInfoRam::arkRegisterInternal()
 
 void beGeneraterInfoRam::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_work" };
     static igMetaField **enumStorage[] = { &k_work };
     static int offsets[] = { 44 };

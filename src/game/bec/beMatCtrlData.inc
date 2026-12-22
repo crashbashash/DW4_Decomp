@@ -44,7 +44,7 @@ CallbackArray *beMatCtrlData::arkRegisterInternal()
 
 void beMatCtrlData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_chkBox" };
     static igMetaField **enumStorage[] = { &k_chkBox };
     static int offsets[] = { 12 };

@@ -52,7 +52,7 @@ CallbackArray *igHotKeyBinding::arkRegisterInternal()
 
 void igHotKeyBinding::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igEnumMetaField_Create, igEnumMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_key", "_button", "_action" };
     static igMetaField **enumStorage[] = { &k_key, &k_button, &k_action };
     static int offsets[] = { 8, 12, 16 };

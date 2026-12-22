@@ -11,9 +11,6 @@
 #include "dw4/cri/cri_adxf.h"
 #include "dw4/cri/sndf.h"
 
-#pragma push
-#pragma readonly_strings on
-
 /* ADXF_Seek's origins. */
 enum { ADXF_SEEK_SET, ADXF_SEEK_CUR, ADXF_SEEK_END };
 
@@ -360,4 +357,3 @@ int igAdxFile::getFileSize()
     return 0;
 }
 }
-#pragma pop

@@ -184,6 +184,8 @@ bool igCompressedAnimationSequenceQS::evaluateRotation(float *quaternion, long l
 }
 }
 
+/* igDoubleList's virtual members, which retail has here with the class's vtable; no code left in this library makes such
+ * a list, so the class does not bring them and they stay written out. */
 int igDoubleList_GetMeta(void) {
     return (int)Gap::Core::igDoubleList::getClassMeta();
 }
@@ -192,33 +194,8 @@ int igDoubleList_GetElementSize(void) {
     return 8;
 }
 
-int igIntList_BinaryInsert(igIntList *list, int *value) {
-    int lo;
-    int hi;
-    int mid;
-    int key;
-    int count;
-    int entry;
-    count = list->_count;
-    hi = count - 1;
-    lo = 0;
-    while (lo < hi) {
-        key = *value;
-        mid = (lo + hi) >> 1;
-        entry = ((int *)list->_data)[mid];
-        if (entry < key) {
-            lo = mid + 1;
-        } else if (key < entry) {
-            hi = mid - 1;
-        } else {
-            return mid;
-        }
-    }
-    if (!count) {
-        return 0;
-    }
-    return ((int *)list->_data)[lo] < *value ? 1 + lo : lo;
-}
+/* Asks for the list's binaryInsert, which retail has here though nothing in the library calls it. */
+template class Gap::Core::igTDataList<int>;
 
 void igDoubleList_TrimCapacity(Gap::Core::igDoubleList *list) {
     list->setCapacityToCount();

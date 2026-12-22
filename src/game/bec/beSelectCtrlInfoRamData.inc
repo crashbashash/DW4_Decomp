@@ -62,7 +62,7 @@ CallbackArray *beSelectCtrlInfoRamData::arkRegisterInternal()
 
 void beSelectCtrlInfoRamData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_isTateSelect", "_maxSelect", "_selectNo", "_work" };
     static igMetaField **enumStorage[] = { &k_isTateSelect, &k_maxSelect, &k_selectNo, &k_work };
     static int offsets[] = { 16, 20, 24, 28 };

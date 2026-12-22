@@ -58,7 +58,7 @@ CallbackArray *beNDMWLoadIntf2DegiStateCtrl::arkRegisterInternal()
 
 void beNDMWLoadIntf2DegiStateCtrl::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_statDataList" };
     static igMetaField **enumStorage[] = { &k_statDataList };
     static int offsets[] = { 16 };

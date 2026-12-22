@@ -103,6 +103,12 @@ REGIONS = ((0x481C00, ".data"), (0x4D1C00, ".rodata"), (0x522440, ".ctor"), (0x5
 # The retail linker starts a datum at the previous one's end rounded up to its own alignment, and to 8 at
 # least, except in the regions of single words, where 4 is enough
 WORD_REGIONS = (".ctor", ".exception", ".exceptix", "literal", ".sdata", ".sbss")
+# Each output section starts at the previous one's end rounded up to its own alignment: (start, start, alignment),
+# neighbours without bytes for `alignment_spans`. 0x51fd00 starts the static-initializer code; `.sdata` follows
+# the literal pool directly.
+SECTION_STARTS = [(start, start, alignment) for start, alignment in (
+    (0x481C00, 128), (0x4D1C00, 128), (0x51FD00, 128), (0x522440, 64), (0x522480, 128), (0x542AE0, 16),
+    (0x546FB0, 16), (0x554880, 128), (0x554B00, 128), (0x554F00, 128))]
 
 
 def region_kind(address):
@@ -169,7 +175,7 @@ def owned_functions(names):
             lo = int(p[0], 16)
             unit = unitprofiles.unit_for(lo, table)
             out.append((lo, lo + int(p[1], 16), function_alignment(
-                lo, bool(unit) and cc.is_eegcc(unit.compiler), names[p[3]] == "assembly")))
+                lo, bool(unit) and cc.is_eegcc(table.compilers[unit.compiler][0]), names[p[3]] == "assembly")))
     return out
 
 
@@ -294,7 +300,7 @@ def known_intervals():
                              [va for va, _s, kind in rows if kind == "ptr"],
                              sorted((va, va + size) for va, size, kind in rows if kind == "zeros"))
     out += [(lo, hi, "align") for lo, hi in alignment_spans(
-        source + owned_functions(matched), recorded_zeros(), recorded_starts())]
+        source + SECTION_STARTS + owned_functions(matched), recorded_zeros(), recorded_starts())]
     return out
 
 

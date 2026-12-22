@@ -111,7 +111,7 @@ counter 2, 6-7 counter 3, 8-11 counter 0, then two records per counter from 4 to
 The database's twelve fields at 8..52 are reflected pairs of column lists and value storage for
 char, short, int, float, bool and string. `beDataBase_FindRecordValueIndex` captures the initial
 column count as the record stride; zero stride returns -1. It finds the column with
-`igProperty_FindByName` and the supplied key, returns -1 when that search returns null, and
+`igObjectList_SearchByString` and the supplied key, returns -1 when that search returns null, and
 otherwise re-reads the column count and data and finds the column by pointer equality. The result is
 `capturedStride * record + column`; a column missing from the re-read array leaves -1 and the
 multiplication is still added.

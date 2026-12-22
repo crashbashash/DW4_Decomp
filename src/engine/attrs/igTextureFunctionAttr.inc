@@ -53,7 +53,7 @@ void igTextureFunctionAttr::synchronizeDefault(igVisualContext *vc)
 
 int igTextureFunctionAttr::getUnitCount(igCapabilityManager *capabilityManager)
 {
-    return ((igCapabilityManagerDispatchView *)capabilityManager)->getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES_PSX2);
+    return capabilityManager->getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES_PSX2);
 }
 
 /* Setter for `_type`; it also clears `_call_state`, the attribute's per-call state byte, so the

@@ -82,7 +82,7 @@ CallbackArray *igFile::arkRegisterInternal()
 
 void igFile::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igStringMetaField_Create, igEnumMetaField_Create, igEnumMetaField_Create, igRawRefMetaField_Create, igIntMetaField_Create, igIntMetaField_Create, igIntMetaField_Create, igStringMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_fileName", "_readMode", "_openMode", "_fileHandle", "_optimalReadChunkSize", "_optimalWriteChunkSize", "_pageSize", "_completeFilename" };
     static igMetaField **enumStorage[] = { &k_fileName, &k_readMode, &k_openMode, &k_fileHandle, &k_optimalReadChunkSize, &k_optimalWriteChunkSize, &k_pageSize, &k_completeFilename };
     static int offsets[] = { 12, 16, 20, 24, 28, 32, 36, 40 };

@@ -1,8 +1,6 @@
 #include "src/engine/base/BaseLibrary.h"
 #include "dw4/support/unregisteredClasses.h"
 
-#pragma push
-#pragma readonly_strings on
 #include "src/engine/base/odl/BaseLibrary.inc"
 #include "src/engine/base/odl/igCompoundList.inc"
 #include "src/engine/base/odl/igOptInterface.inc"
@@ -38,4 +36,3 @@ igSmartPointer<igNodeUsageObjectDefinitionList> g_igStatisticsNodeUsage_definiti
 igSmartPointer<igIntList> g_igStatisticsNodeUsage_intList;
 
 #include "src/engine/base/HeaderInlines.inc"
-#pragma pop

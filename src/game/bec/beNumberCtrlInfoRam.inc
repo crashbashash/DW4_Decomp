@@ -54,7 +54,7 @@ CallbackArray *beNumberCtrlInfoRam::arkRegisterInternal()
 
 void beNumberCtrlInfoRam::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_geometry", "_offsetNext", "_maxValue", "_mode", "_numList", "_work" };
     static igMetaField **enumStorage[] = { &k_geometry, &k_offsetNext, &k_maxValue, &k_mode, &k_numList, &k_work };
     static int offsets[] = { 44, 48, 52, 56, 60, 64 };

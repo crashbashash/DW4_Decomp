@@ -58,7 +58,7 @@ CallbackArray *beGenerater::arkRegisterInternal()
 
 void beGenerater::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_luaManager", "_isPerfectDrop" };
     static igMetaField **enumStorage[] = { &k_luaManager, &k_isPerfectDrop };
     static int offsets[] = { 32, 36 };

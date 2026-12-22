@@ -8,13 +8,10 @@ struct PlayerModelRow {
     const char *openSequence;
     const char *faceSequence;
 };
-struct beNDMWLoadCtrl2;
 struct igMetaObject;
 
 extern "C" {
-extern igMetaObject *g_beNDMWLoadCtrl2_metaObject;
 extern PlayerModelRow g_playerModelRow[17];
-beNDMWLoadCtrl2 *beNDMWLoadCtrl2_CreateInstance(int allocator);
 }
 
 #endif

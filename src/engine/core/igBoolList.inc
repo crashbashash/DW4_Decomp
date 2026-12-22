@@ -3,16 +3,12 @@ namespace Core {
 
 igMetaObject *igBoolList::_Meta;
 igMetaField *igBoolList::k_data;
-}
-}
 
-igBoolList *igBoolList_Create(int pool) {
-    Gap::Core::igBoolList::arkRegister();
-    return (igBoolList *)igMetaObject_CreateInstance(Gap::Core::igBoolList::getClassMeta(), (igMemoryPoolView *)pool);
+igBoolList *igBoolList::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igBoolList *)igMetaObject_CreateInstance(_Meta, pool);
 }
-
-namespace Gap {
-namespace Core {
 
 igMetaObject *igBoolList::getClassTypeLazy()
 {

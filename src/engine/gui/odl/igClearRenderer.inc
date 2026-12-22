@@ -49,7 +49,7 @@ CallbackArray *igClearRenderer::arkRegisterInternal()
 
 void igClearRenderer::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igUnsignedIntMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_buffersToClear" };
     static igMetaField **enumStorage[] = { &k_buffersToClear };
     static int offsets[] = { 12 };

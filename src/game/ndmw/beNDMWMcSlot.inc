@@ -40,7 +40,7 @@ CallbackArray *beNDMWMcSlot::arkRegisterInternal()
 
 void beNDMWMcSlot::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_isConnect", "_isFile", "_totalSize", "_freeSize", "_isFormat" };
     static igMetaField **enumStorage[] = { &k_isConnect, &k_isFile, &k_totalSize, &k_freeSize, &k_isFormat };
     static int offsets[] = { 8, 9, 12, 16, 20 };

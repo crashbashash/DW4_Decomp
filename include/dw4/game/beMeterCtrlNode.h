@@ -7,7 +7,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-void beMeterCtrlNode_RegisterTraversalFunction(void);
 
 #ifdef __cplusplus
 }

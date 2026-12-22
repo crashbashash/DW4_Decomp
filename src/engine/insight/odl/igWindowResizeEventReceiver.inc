@@ -51,7 +51,7 @@ CallbackArray *igWindowResizeEventReceiver::arkRegisterInternal()
 
 void igWindowResizeEventReceiver::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_insightCore" };
     static igMetaField **enumStorage[] = { &k_insightCore };
     static int offsets[] = { 8 };
