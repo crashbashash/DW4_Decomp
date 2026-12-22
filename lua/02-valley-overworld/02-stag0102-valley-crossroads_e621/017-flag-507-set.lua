@@ -1,3 +1,6 @@
+-- matx01.lua
+-- Gate Disk pad: switches on when all living players stand on it and off otherwise, and records this stage as the
+-- gate's place. The first time, while flag 507 is off, it also shows a two-page message and sets the flag.
 local count = 0
 local count2 = 0
 local count3 = 0

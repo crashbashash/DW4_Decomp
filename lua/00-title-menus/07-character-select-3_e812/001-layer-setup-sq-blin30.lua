@@ -1,3 +1,6 @@
+-- first.lua
+-- Runs when the stage begins: plays the entry camera scene and then sets the usual camera, makes all picture layers
+-- visible, lightens the dark screen and switches the players' input on.
 be:DMsetSD("CAMERA", nil, -1, "SETDEMOCAMERA", "entry", 0)
 be:DMchkSD("CAMERA", nil, -1, "ISDEMOCAMERA", "!=0")
 be:DMsetSD("CAMERA", nil, -1, "SETBOXCAMERA", 0)

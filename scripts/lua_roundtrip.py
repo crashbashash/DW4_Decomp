@@ -159,7 +159,7 @@ def show_diff(args, out):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--afs", default=os.environ.get("DW4_NDMW", os.path.join(ROOT, "..", "local", "extracted", "NDMW.AFS")))
+    ap.add_argument("--afs", default=lua_tree.PACK)
     ap.add_argument("--luac", default=os.environ.get("DW4_LUAC", os.path.join(ROOT, "local", "lua-4.0.1", "bin", "luac")))
     ap.add_argument("--diff", nargs=2, type=int, metavar=("ENTRY", "CHUNK"))
     args = ap.parse_args(argv)

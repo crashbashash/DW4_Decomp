@@ -1,3 +1,7 @@
+-- hit_g_lever01z02.lua
+-- Runs when the lever behind the breakable wall is hit: switches it on and, in this stage, moves the passage
+-- g_movepass02z02 and lets players through (flag 48). Flags 46 and 47 select a passage or a lift instead; the one for
+-- flag 46 also sets flag 493.
 be:MDLsetDMGTurn(0)
 if be:MDLgetHp() > 0 then
     local shootRamNo = be:BLTgetShootRamNo()

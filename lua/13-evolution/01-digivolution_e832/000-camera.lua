@@ -1,3 +1,7 @@
+-- boot.lua
+-- Runs first in the digivolution stage: for each player it compares the Digimon kept in a counter with the current
+-- one, and where they differ lists both models for loading. It also counts these changes and keeps the old and new
+-- names for the later scripts.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

@@ -1,16 +1,24 @@
-; VIEWPORT_KICK_END_CLIP: brings one clipped polygon to the screen, builds its packet and sends it.
+; VIEWPORT_KICK_END_CLIP: draws one polygon the clipper has left, whole or cut: brings it to the screen, builds its packet and
+; sends it.
+; How the programs of a draw work together: docs/engine/vu1-programs.md.
 ;
-; In:   from the clipper: the vertex count, the addresses of clip-space positions, colours (floats) and texture
-;       coordinates (z 1/w, w fog), the viewport in VF04 and VF05; TABLE_1.z where to build, w the polygons left before
-;       the building starts over.
-; Out:  the packet: the tag, then (s*q, t*q, q), colour and position with fog a vertex. It returns to the clipper.
+; Place: the last program of function table 1, whose programs run once for each polygon CLIP_SHARED has left. Those ahead of
+;       it add the fog and cull.
+; In:   in registers: `batch`; VI04 0x8000, the bit in a GIF tag that ends the packet; VI07 the vertices, 0 for no polygon;
+;       VI14 the address of the positions in clip space, VI09 of the colours (floats, 0 to 255), VI10 and VI12 of the texture
+;       coordinates (s, t, 1/w, fog); VI15 the way back; VF04 and VF05 the viewport's scale and offset.
+;       In memory: GIF_TAG_CLIPPED; FOG.z, 1 when fog is on; TABLE_1.z, the address where to build, and TABLE_1.w, how many
+;       polygons are built from there on before the place is used again. The clipper sets both for a batch.
+; Out:  the packet, sent: the tag, then three quadwords a vertex: (s*q, t*q, q) with q = 1/w; the colour as integers; x, y
+;       and z on the screen with the fog in w, all with four bits of fraction. TABLE_1.z and w for the next polygon.
+; Run by: CLIP_SHARED, by way of the programs ahead in table 1. It returns to CLIP_SHARED by VI15, not to a next program.
 ;
 ; Option: LINES puts the first vertex at the end once more, for a closed outline (VIEWPORT_KICK_END_CLIP_LINES).
 #include "vumem.inc"
 
 #define batch           VI03
-#define polygonsLeft    VI01
-#define packet          VI04        /* first the tag word */
+#define polygonsLeft    VI01        /* TABLE_1.w */
+#define packet          VI04        /* first the tag's first word: 0x8000 and the vertex count */
 #define count           VI07
 #define write           VI08
 #define readColour      VI09
@@ -22,7 +30,7 @@
 #define scale           VF04
 #define offset          VF05
 #define fog             VF18
-#define q0              VF22
+#define q0              VF22        /* z 1/w, called q; w the fog */
 #define st0             VF06
 #define position0       VF09
 #define colour0         VF02
@@ -34,6 +42,8 @@
 #define firstColour     VF25
 #define firstPosition   VF26
 
+    ; The first vertex, and half of the second. ACC keeps the viewport's offset, so that each MADD gives scale * position +
+    ; offset. FTOI4 makes an integer of a number times 16.
     NOP                                     LQI.xyzw q0, (readTexture1++)
     NOP                                     LQI.xyzw st0, (readTexture++)
     NOP                                     LQI.xyzw position0, (readPosition++)
@@ -55,7 +65,7 @@
 #if !LINES
     FTOI0.xyzw colour1, colour1             MFIR.x tag, packet
 #else
-    FTOI0.xyzw colour1, colour1             IADDIU packet, packet, 1
+    FTOI0.xyzw colour1, colour1             IADDIU packet, packet, 1        ; one vertex more in the tag
     FTOI4.xyzw firstPosition, position0     MFIR.x tag, packet
 #endif
     FTOI4.xyzw position0, position0         ISUBIU polygonsLeft, polygonsLeft, 1
@@ -70,6 +80,7 @@
     NOP                                     SQI.xyzw colour0, (write++)
     NOP                                     SQI.xyzw position0, (write++)
 
+    ; Two vertices a turn: the one begun before the turn is stored, two are loaded, and the second is begun.
 twoVertices:
     NOP                                     LQI.xyzw q0, (readTexture1++)
     NOP                                     LQI.xyzw st0, (readTexture++)
@@ -92,7 +103,8 @@ twoVertices:
     NOP                                     IBGTZ count, twoVertices
     NOP                                     SQI.xyzw position0, (write++)
 
-    ; An odd number of vertices left makes the loop build one too many: go back over it.
+    ; An even count of vertices makes the loop store one too many. The tag's count leaves it out; only the outline has to go
+    ; back over it, by its three quadwords.
 #if LINES
     NOP                                     IBLTZ count, closeOutline
     NOP                                     ISUBIU write, write, 3
@@ -104,7 +116,7 @@ closeOutline:
     NOP                                     SQI.xyzw firstPosition, (write++)
 #endif
 
-    ; Send it. The next polygon goes 36 quadwords behind it, or to the start again after two.
+    ; Send it. The next polygon goes 36 (0x24) quadwords behind it. After two it goes to the start of the output again.
     NOP                                     IADDIU write, write, 0x24
     NOP                                     IBGTZ polygonsLeft, done
     NOP                                     XGKICK packet

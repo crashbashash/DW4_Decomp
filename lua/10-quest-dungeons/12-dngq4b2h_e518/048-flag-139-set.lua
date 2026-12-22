@@ -1,3 +1,6 @@
+-- ded_g_d2bkwall.lua
+-- When one of the four breakable walls is destroyed, breaks the g_dcap objects that belong to it and sets the wall's
+-- flag (139, 140, 143 or 144), so that wall and objects are not put into the stage again.
 local local_0
 if be:MDLgetRamNo() == 0 then
     be:FLGset(139, 1)

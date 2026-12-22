@@ -1,3 +1,7 @@
+-- first.lua
+-- When the stage begins, starts its sounds, marks healing and the Gate Disk as not allowed on the panel, and resets
+-- the variables for areas and falls. Then the picture lights up, the players walk in and the layers of the display
+-- are shown.
 mswkNPC028 = "TALKFONT03/font00/I<0>"
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")

@@ -1,3 +1,6 @@
+-- chipshop.lua
+-- Opens the chip shop for the player who was talking to the Digi-Elf: closes the talk window and his picture, lets
+-- players and enemies act again, then brings up the shop's window.
 be:DMsetSD("MODELCTRL", "i_talkwn", 0, "SQ_CLOSEL")
 be:DMsetSD("MODELCTRL", "n_digilfmic", 0, "SQ_CLOSEL")
 be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "TALKFONT03/font00/CLR")

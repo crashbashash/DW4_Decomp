@@ -1,3 +1,6 @@
+-- mate03.lua
+-- Junction on track section 4: when a player enters, shows the straight and right switches and a panel, with straight
+-- preset. When the area is left, removes them and sends the trolley on to section 5 (straight) or 1 (right).
 if be:MATisPlayer() == 1 then
     if g_IFLG03 ~= 1 then
         if g_IFLG00 == 4 then

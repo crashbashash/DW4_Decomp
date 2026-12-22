@@ -16,6 +16,11 @@ lua/
 Tool: `scripts/lua_decompile.py` (custom Lua 4.0.1 decompiler).
 Tree builder: `scripts/build_lua_tree.py` (index: [lua-tree-layout](lua-tree-layout.md)).
 
+The first line of a script has the developers' names for it, which the tree builder reads from the pack. What it is for
+stands below as a comment. It comes from `data/script-notes.tsv` (entry, chunk, note; ASCII, in
+order), which the tree builder refuses when a row names no script or says nothing; after a change to it, run the builder and then
+`python3 scripts/flag_meanings.py lua docs/systems/flags`, whose table cites the scripts' lines.
+
 ## Bytecode facts (verified against reference Lua 4.0.1 source)
 
 - Instruction layout: `OP(6) | B(9 bits @6) | A(17 bits @15)`.

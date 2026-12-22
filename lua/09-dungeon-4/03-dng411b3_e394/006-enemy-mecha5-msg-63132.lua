@@ -1,3 +1,7 @@
+-- matg23.lua
+-- Boss scene when all players are in the area and not all are at 0 HP: door 17 shuts, the music changes, and enemy
+-- group 23 brings the boss e_mecha5 with its info window and HP bar. Skipped once flag 156 (set when e_mecha5 dies)
+-- is on.
 if be:MATisAllPlayer() == 1 then
     local local_0
     local total = 0

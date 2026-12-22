@@ -1,7 +1,15 @@
-; TRANS_MT_PROJECTIVE: moves the texture coordinates with a matrix and divides by the w it gives.
+; TRANS_MT_PROJECTIVE: multiplies the texture coordinates of a batch by the texture matrix and divides by the w it gives.
+; How the programs of a draw work together: docs/engine/vu1-programs.md.
 ;
-; In:   texture coordinates (x, y, z; w is taken as 1), TEXTURE_MATRIX.
-; Out:  s / w and t / w in place; z and w stay.
+; Place: in function table 0 behind the lighting and the programs that make texture coordinates, ahead of the transform to
+;       clip space.
+; In:   `chain` and `batch`; the texture coordinates, BATCH_ARRAYS.w: x, y and z, with w taken as 1; TEXTURE_MATRIX, four rows
+;       (p2SetMatrix, slot 4). A coordinate is a row and is multiplied from the left.
+; Out:  s / w and t / w over x and y. z and w stay as they were; the transform behind puts 1/w and the fog there.
+; Run by: the program ahead in the table, or EXECUTE_PATH. p2BuildFunctionTables chooses it with the capabilities
+;       P2_CAP_TEXTURE_MATRIX and P2_CAP_PROJECTIVE_TEXTURE; without the second it is TRANS_MT_NONPROJECTIVE.
+;
+; The loop works on two vertices a turn. For an odd count it writes x and y of one entry behind the batch's last, too.
 #include "vumem.inc"
 
 #define chain           VI01
@@ -15,11 +23,12 @@
 #define row1            VF10
 #define row2            VF11
 #define row3            VF12
-#define in0             VF13
+#define in0             VF13        /* two vertices in turn: as they came, */
 #define in1             VF21
-#define moved0          VF25
+#define moved0          VF25        /* and times the matrix */
 #define moved1          VF26
 
+    ; Load the matrix and multiply the first two vertices.
     NOP                                     ILW.w read, BATCH_ARRAYS(batch)
     NOP                                     IADDIU matrix, VI00, TEXTURE_MATRIX
     NOP                                     ILW.x left, BATCH_COUNTS(batch)
@@ -48,6 +57,8 @@
 
 #define out             VF08
 
+    ; DIV takes seven pairs. So MULq takes the quotient of the DIV eight pairs before, and the DIV beside it is for the other
+    ; vertex.
 twoVertices:
     MULq.xy out, moved0, Q                  DIV Q, VF00w, moved1[w]
     MULAx.xyzw ACC, row0, in0               NOP

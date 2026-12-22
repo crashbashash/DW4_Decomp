@@ -1,3 +1,6 @@
+-- bML02012.lua
+-- Opening question of the HP and MP staff member (n_digilff) in the lobby: the first answer leads to the choice of
+-- topics in bML02013, the second shows a last page and closes the talk.
 mswk20191 = "TALKFONT02/font01/I<0>"
 mswk20192 = "TALKFONT02/font02/I<1>"
 mswk20193 = "TALKFONT02/font00/I<2>"

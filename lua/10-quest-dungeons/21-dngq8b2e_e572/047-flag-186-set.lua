@@ -1,3 +1,7 @@
+-- matg09.lua
+-- When a player first enters the area, sets flag 186 and plays SQ_DDMG on the g_dcap objects whose wall still stands
+-- (flags 178, 179). Each entry removes enemy groups 7, 10 and 11 and starts group 9 unless flag 152 is set; it stops
+-- when the area is empty.
 if be:MATisPlayer() == 1 then
     local local_0
     if be:FLGisOn(186) ~= 1 then

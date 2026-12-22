@@ -1,3 +1,6 @@
+-- hit_g_dbutton1.lua
+-- When one of the two door buttons is hit for the first time, opens its doors and removes their invisible walls:
+-- button 0 opens door 5 and sets flag 183, button 1 opens doors 6 and 7 and sets flag 184.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 and be:FLGisOn(183) == 0 then
     be:sd("MODELCTRL", "g_d4door", 5, "SQ_SWON", 30)

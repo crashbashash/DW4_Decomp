@@ -1,3 +1,6 @@
+-- n_digilfm_02.lua
+-- Talk with the Digi-Elf who gives the quest Undead Yard: by difficulty, player 1 needs 2, 5 or 8 digivolutions. Only
+-- player 1 can take or stop it; once flag 385 (middle of the quest) is on, he gets the reward and flag 416 is set.
 be:FLGset(931, 0)
 be:FLGset(932, 0)
 be:FLGset(933, 0)

@@ -1,3 +1,7 @@
+-- matg16.lua
+-- Once all players are in the area, shuts door 14 and starts enemy group 16, unless flag 202 shows it was finished;
+-- the door shuts either way. Any player inside makes groups 7, 8, 9, 11, 13 and 19 go away; with nobody inside, no
+-- more of group 16 come.
 if be:MATisAllPlayer() == 1 then
     if g_door15 ~= 1 then
         be:sd("MODELCTRL", "g_d4door", 14, "SQ_SWOF")

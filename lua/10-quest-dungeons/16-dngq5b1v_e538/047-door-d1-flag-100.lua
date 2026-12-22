@@ -1,3 +1,7 @@
+-- hit_g_dbutton1.lua
+-- When a floor button (g_dbutton1) is hit, opens its door: buttons 0 and 1 open doors 2 and 3, buttons 2 and 3 open
+-- doors 5 and 7 and shut doors 4 and 6. Sets flag 100, 101, 111 or 112, which keeps the doors that way on the next
+-- visit.
 local local_0
 if be:MDLgetRamNo() == 0 then
     be:sd("MODELCTRL", "g_d1door", 2, "SQ_SWON", 30)

@@ -1,3 +1,6 @@
+-- hit_g_sbutton.lua
+-- Runs when one of the four buttons is hit and marks it as pressed. When all four count as pressed, the boss gate
+-- opens and flag 41 is set, which keeps the gate open on later visits.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 then
     g_sbutton00 = 1

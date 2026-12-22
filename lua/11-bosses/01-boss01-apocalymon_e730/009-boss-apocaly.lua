@@ -1,3 +1,6 @@
+-- hit_g_b01cpole.lua
+-- A blow against one of the five stone balls around Apocalymon. A broken one lets the ring strike where its
+-- neighbours are gone too, and the last one starts his second half.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

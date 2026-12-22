@@ -1,3 +1,7 @@
+-- ded_e_mammos.lua
+-- When the boss Mammos dies and not all players are dead, plays the victory scene and opens doors 8 and 9. Sets flag
+-- 150, so that the boss does not come again, clears flag 508 (first death still brings an explanation) and sets flag
+-- 599 above the lowest difficulty.
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

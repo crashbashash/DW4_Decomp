@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: light, players, objects, falling rocks not yet used, lift and fortress
+-- gate as the flags left them. Floor buttons without a player count as pressed, so fewer than four players can open
+-- the gate.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.2,1.15,1.2>/V<1.2,1.15,1.2>")

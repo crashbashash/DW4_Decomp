@@ -1,3 +1,9 @@
+-- hit_p_dukecrim.lua, hit_p_girumon.lua, hit_p_hekabut.lua, hit_p_impdrafm.lua, hit_p_impdrapm.lua,
+-- hit_p_metalgaru.lua, hit_p_susanoo.lua, hit_p_wargrey.lua, hit_p_weregaru.lua, hit_p_angelr.lua, hit_p_beelzeb.lua,
+-- hit_p_bwargrey.lua, hit_p_dorumon.lua, hit_p_alpha.lua, hit_p_agumon.lua, hit_p_vmon.lua
+-- Runs when a playable Digimon is hit by an enemy: works out guard, damage, stun, poison and other effects, and
+-- updates the HP display. If the hit is fatal, it clears flag 409 (quest/act in-progress marker) among others, shows
+-- the game over and goes to stagML11.
 local bulletKind = be:MDLgetBulletKind()
 if 80000 <= bulletKind and bulletKind < 90000 then
     be:MDLsetDMGTurn(0)

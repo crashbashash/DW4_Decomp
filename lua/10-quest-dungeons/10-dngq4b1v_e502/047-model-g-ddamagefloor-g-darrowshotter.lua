@@ -1,3 +1,6 @@
+-- matt12.lua
+-- Turns damage floors 13 to 16 and arrow shooters 13 to 15 on while a player is in the area, and off when nobody is
+-- left in it.
 local local_0
 if be:MATisPlayer() == 1 then
     for ramNo = 13, 16 do

@@ -1,3 +1,6 @@
+-- rot_e_torta.lua
+-- Called by sequences of the enemy Torta: notes for each of up to four Tortas whether its special state is on (swon)
+-- or off (swof), in the variables g_RNo0 to g_RNo3 that its hit script reads.
 if not g_RNo0 then
     g_RNo0 = 0
 elseif not g_RN01 then

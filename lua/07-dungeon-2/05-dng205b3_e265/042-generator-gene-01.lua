@@ -1,3 +1,6 @@
+-- matg01.lua
+-- When a player is in the area, takes away the enemies of groups 3 to 13 and 16 to 18 and starts group 1, unless flag
+-- 175 shows that group 1 was already finished.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-03")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-04")

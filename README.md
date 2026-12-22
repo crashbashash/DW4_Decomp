@@ -1,7 +1,8 @@
 # Digimon World 4 decompilation
 
 The source code of *Digimon World 4* for the PS2, worked back from the finished game: C++ and C you can read, which the
-original compilers turn into the original program (USA, `SLUS-20836`), byte for byte.
+original compilers turn into the original program, byte for byte: the American one (`SLUS-20836`), the European (`SLES-53405`) and the
+Japanese (`SLPS-25453`). What stands below without a version is about the American one.
 
 <!-- progress:start -->
 Matched with the original: **100.0 %** of the 20,576 functions and **100.0 %** of the 3,472,700 bytes of code. 20,576 functions pass the test for readable source.
@@ -29,7 +30,7 @@ The build makes `build/SLUS-20836/main.bin`, the game as it lies in memory (4,54
 | how the game is put together | [architecture](docs/engine/architecture.md), then [`src/README.md`](src/README.md) for the folders |
 | what happens when it starts | [engine boot](docs/engine/engine-boot.md) beside [`src/game/GameMain.cpp`](src/game/GameMain.cpp) |
 | how a game rule works: damage, drops, saves, enemies | [game data and mechanics](docs/systems/README.md) |
-| what the scripts do | [`lua/`](lua), and [the functions the game gives them](docs/engine/script-engine-lua.md) |
+| what the scripts do | [`lua/`](lua/README.md), and [the functions the game gives them](docs/engine/script-engine-lua.md) |
 | how a picture is drawn | [drawing](docs/engine/drawing.md) |
 | how to read the game's files | [the .igb format](docs/engine/igbinary-format.md) |
 | what a port has to replace | [the platform boundary](docs/engine/platform-boundary.md) |
@@ -188,7 +189,7 @@ See [build system](docs/build-system.md) for how the build works, and for [the E
 in the game ([source layout](src/README.md)).
 
 Names come from the game's own class information and strings, from the public headers of the engine, or describe what the code does
-([naming](docs/engine/naming.md)). `PROGRESS.md`, `lua/` and most of `data/` are generated: change what they are built from.
+([naming](docs/engine/naming.md)). `PROGRESS.md`, the scripts in `lua/` and most of `data/` are generated: change what they are built from.
 For programs that read the game's class data, `data/classes.tsv` lists every registered class with its base, size and header, and
 `data/class-fields.tsv` its fields with offset, type, array length and enum.
 

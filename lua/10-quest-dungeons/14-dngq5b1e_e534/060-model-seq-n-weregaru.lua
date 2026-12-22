@@ -1,3 +1,7 @@
+-- hit_n_weregaru.lua
+-- Runs when a player hits WereGarurumon, which is how one talks to him: hides the players' displays, halts players
+-- and enemies, and starts the talk for his number and the difficulty. Afterwards he turns back; during a scene
+-- nothing starts.
 local local_0
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)

@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: light, players, security gate, doors, buttons, recorders and boxes.
+-- Stage flags decide which boxes and cell wall still appear and which doors are already open; with flag 292 on, the
+-- map is shown too.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

@@ -1,3 +1,6 @@
+-- brk_g_darktower.lua
+-- When a dark tower breaks, stops its enemy group from making more (group 47 for tower 0, 29 for tower 1) and sets
+-- flag 499 or flag 500, so that the tower is not placed again on the next visit.
 if be:MDLgetRamNo() == 0 and g_IFLG10 ~= 1 then
     be:sd("GENERATER", nil, -1, "STOP", "GENE-47")
     g_IFLG10 = 1

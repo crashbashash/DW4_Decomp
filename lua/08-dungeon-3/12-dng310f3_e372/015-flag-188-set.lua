@@ -1,3 +1,7 @@
+-- matt05.lua
+-- When all players stand in the area, the moving cell is ready and flag 188 is off, plays the cell's move with
+-- everybody frozen and a camera shake at its end. Then closes the cell's left side, opens its right side and sets
+-- flag 188.
 if be:MATisAllPlayer() == 1 and g_cellMovable == 1 and be:FLGisOn(188) ~= 1 then
     be:DMsetSD("ENEMY", nil, -1, "ONFREEZE")
     be:DMsetSD("PLAYER", nil, -1, "ONFREEZE")

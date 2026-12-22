@@ -1,3 +1,7 @@
+-- matg05.lua
+-- The first time all players stand in this area, shuts door 2 behind an invisible wall, opens door 3 and sets flag
+-- 143. With anybody inside it also takes enemy groups 3 and 14 away and starts group 5 unless flag 104 (group 5
+-- finished) is on; with nobody inside, group 5 stops.
 if be:MATisAllPlayer() == 1 and be:FLGisOn(143) ~= 1 then
     be:sd("MODELCTRL", "g_d4door", 2, "SQ_SWOF")
     be:sd("HITLANDMODEL", "doorwall03", 0, "ONHIT")

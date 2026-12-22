@@ -1,3 +1,7 @@
+-- n_agumon_00.lua
+-- Talk with Agumon in the lobby shops, started when a player hits him. His lines follow the story chapter (flags 1 to
+-- 6), change within chapter 2 once flag 20 (Leomon is free, Goblin Fortress is done) is on, and end with flag 86
+-- (final boss beaten).
 if be:FLGisOn(1) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_agumon", "アグモン")

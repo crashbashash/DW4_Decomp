@@ -1,3 +1,6 @@
+-- gbox27.lua
+-- When box group 27 is finished, sets flag 214 and raises the quest number on the screen (counter 3) by 1, or by 2 on
+-- difficulty 2. Enemy groups 13, 14 and 15 are taken away, living ones too, and group 18 comes.
 be:FLGset(214, 1)
 local local_0
 if be:SYSgetDifficulty() == 2 then

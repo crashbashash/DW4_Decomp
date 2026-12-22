@@ -1,3 +1,7 @@
+-- ded_g_d4bkwall.lua
+-- When one of the four breakable walls is destroyed, sets its flag (177 to 180) so that it is not there on the next
+-- visit. Also plays the destruction sequence on the g_dcap objects behind it, unless flag 186 or the flag of the
+-- other wall to them is already on.
 if be:MDLgetRamNo() == 0 then
     be:FLGset(177, 1)
     if be:FLGisOn(180) ~= 1 then

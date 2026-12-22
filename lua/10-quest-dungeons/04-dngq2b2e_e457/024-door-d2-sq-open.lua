@@ -1,3 +1,6 @@
+-- gene05.lua
+-- When enemy group 5 is finished, opens door 1 with its invisible wall and sets flag 124, so that it stays open. If
+-- the players' counters reach the quest's total, also sets flag 144, shows a message and stops the timer.
 be:sd("MODELCTRL", "g_d2door", 1, "SQ_SWON", 30)
 be:sd("HITLANDMODEL", "doorwall02", 0, "OFFHIT", 45)
 be:FLGset(124, 1)

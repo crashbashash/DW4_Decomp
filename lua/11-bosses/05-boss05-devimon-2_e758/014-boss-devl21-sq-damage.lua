@@ -1,3 +1,7 @@
+-- hit_f_devl22.lua
+-- Runs when Devimon (f_devl22) is hit: works out damage, capped at 12% of his maximum HP, and status effects, and
+-- changes his parts as HP falls through three phases. At 0 HP it gives experience and plays the death scene, in which
+-- the boss gate appears.
 be:MDLsetDMGTurn(0)
 local sendTime = 60
 if not g_dev2mode then

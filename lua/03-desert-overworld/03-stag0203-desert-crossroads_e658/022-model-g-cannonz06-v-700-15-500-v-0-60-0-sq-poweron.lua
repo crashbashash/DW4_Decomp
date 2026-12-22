@@ -1,3 +1,6 @@
+-- matf01.lua
+-- When a player enters the area on track section 4, not coming from section 1, sets up cannons 2 and 3 beside the
+-- track. Unlike the similar cannon scripts, it does so only if cannon 2 already exists.
 if be:MATisPlayer() == 1 then
     if g_matf01on ~= 1 then
         if g_IFLG00 == 4 and g_IFLG02 ~= 1 and be:MDLisLive("g_cannonz06", 2) == 1 then

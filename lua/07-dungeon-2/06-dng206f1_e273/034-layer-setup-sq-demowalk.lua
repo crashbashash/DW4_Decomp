@@ -1,3 +1,6 @@
+-- first.lua
+-- When the stage begins, fades the picture in, starts the tower music and lets the players walk in. At entrance 0
+-- this is a short scene with its own camera; at any other entrance it happens without one.
 funcPlayerStatusSet()
 if be:PLAYERgetPos() == 0 then
     be:DMsetSD("SOUND", nil, -1, "BGMSTOP")

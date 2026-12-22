@@ -1,3 +1,7 @@
+-- ahp_e_minotaru.lua
+-- Handles the self-healing of the Minotaurmon enemies, with a separate state for each of up to four copies: depending
+-- on the call it resets the state, marks the healing as begun, or gives back half of the maximum HP and marks it as
+-- done.
 if not g_lifeaid0 then
     g_lifeaid0 = 0
 end

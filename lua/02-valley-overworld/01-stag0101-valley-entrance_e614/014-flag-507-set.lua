@@ -1,3 +1,6 @@
+-- matx01.lua
+-- Pad for the Gate Disk: switches on and allows the gate while all living players stand on it, and off otherwise. The
+-- first time it switches on, a two-page message is shown and flag 507 is set so that it does not come again.
 local count = 0
 local count2 = 0
 local count3 = 0

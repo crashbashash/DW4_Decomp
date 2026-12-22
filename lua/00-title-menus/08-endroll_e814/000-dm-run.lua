@@ -1,3 +1,7 @@
+-- gatedisc.lua
+-- Runs when the Gate Disk is used: stops players and enemies, clears the players' status effects, and stores or
+-- switches off the gate to return to. A scene then lets each player vanish, plays the stage-change effect and goes to
+-- stage stagML11 at entrance 3.
 if be:DMgetCount() == -1 then
     be:sd("SUBWND", nil, -1, "REMOVE")
     be:DMchkSD("SUBWND", nil, -1, "ISRUN", "!=0")

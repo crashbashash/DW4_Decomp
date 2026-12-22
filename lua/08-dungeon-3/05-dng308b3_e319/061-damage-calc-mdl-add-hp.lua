@@ -1,3 +1,7 @@
+-- hit_g_d3bkwall.lua
+-- Works out a hit on the breakable wall of dungeon 3: techniques do nothing, an ordinary blow takes 34 HP, and a hit
+-- that funcTameWazaHitCheck recognises takes all the HP it has left. Plays the small-hit sequence, or another one
+-- when no HP remain.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

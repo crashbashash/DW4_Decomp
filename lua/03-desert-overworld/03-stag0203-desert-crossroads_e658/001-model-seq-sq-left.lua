@@ -1,3 +1,6 @@
+-- hit_g_turnleft.lua
+-- When a left-turn sign is hit, switches it on, turns off the straight-on sign paired with it and shows left on the
+-- panel. Sets g_IFLG01 to 2, so that the train turns off at the junction.
 be:MDLsetDMGTurn(0)
 be:MDLsetSeq("SQ_SWON")
 g_IFLG01 = 2

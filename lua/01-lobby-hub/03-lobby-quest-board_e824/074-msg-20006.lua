@@ -1,3 +1,6 @@
+-- bML01003.lua
+-- Asks the player in the talk with the Digi-Elf (n_digilfm) to choose between two answers: the first runs the X-data
+-- shop script, the second shows one more line and ends the talk.
 mswk20006 = "TALKFONT02/font01/I<6>"
 mswk20007 = "TALKFONT02/font02/I<7>"
 mswk20008 = "TALKFONT02/font00/I<8>"

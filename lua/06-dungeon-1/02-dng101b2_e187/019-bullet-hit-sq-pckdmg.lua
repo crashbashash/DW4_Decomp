@@ -1,3 +1,7 @@
+-- hit_e_scum.lua
+-- When Scumon is hit by a player, works out the damage: takes off HP, shows the number, plays the fitting reaction
+-- and gives experience if it dies. Also handles guarding and effects such as sleep, bind, stun, poison and lowered
+-- attack or power.
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetSeq("SQ_PUSHED")
 elseif be:BLTisHitCheck() == 0 then

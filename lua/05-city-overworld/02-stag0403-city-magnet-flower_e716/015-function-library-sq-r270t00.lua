@@ -1,3 +1,7 @@
+-- first.lua
+-- When the stage begins, resets the ten magnet flowers and flag 492 and brings the players in. Also defines the
+-- scenes after each flower switch: the right sum turns and opens the main core and sets flag 492, a wrong one turns
+-- it back and clears the flag.
 g_bluemagnet00 = -1
 g_bluemagnet01 = -1
 g_bluemagnet02 = -1

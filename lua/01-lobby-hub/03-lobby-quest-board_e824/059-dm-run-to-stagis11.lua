@@ -1,3 +1,6 @@
+-- cardshop.lua
+-- Leaves the lobby for the card shop, stage stagIS11: closes the talk window with the female Digi-Elf, stops the
+-- players, darkens the picture and changes the stage.
 be:DMsetSD("MODELCTRL", "i_talkwn", 0, "SQ_CLOSEL")
 be:DMsetSD("MODELCTRL", "n_digilffic", 0, "SQ_CLOSEL")
 be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "TALKFONT03/font00/CLR")

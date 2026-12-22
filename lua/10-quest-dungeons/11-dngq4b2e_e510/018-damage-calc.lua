@@ -1,3 +1,6 @@
+-- hit_g_d2bkstone.lua
+-- Works out a hit on the breakable stone: a normal blow takes 20 HP, a charged attack all that is left, and
+-- techniques do nothing. Then plays the small-hit sequence, or the destruction sequence when no HP remain.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

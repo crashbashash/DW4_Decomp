@@ -1,3 +1,5 @@
+-- n_recorder_01.lua
+-- Shows the four-page message of a recorder, one of the three that stand in this stage, and closes the window again.
 if 1 == 1 then
     if 1 == 1 then
         funcOpenMessage("mess", "n_recorder")

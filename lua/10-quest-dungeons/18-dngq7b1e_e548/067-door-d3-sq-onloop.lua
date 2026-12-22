@@ -1,3 +1,7 @@
+-- hit_g_dbutton2.lua
+-- When one of four buttons is hit, marks it as on; with up to three players it switches off after 90 frames unless
+-- its partner (0 with 3, 1 with 2) is on too. Once all four are on, opens door 4 and sets flag 161, which keeps it
+-- open.
 local local_0
 if be:SYSgetPlayerNinzu() <= 3 then
     if be:MDLgetRamNo() == 0 then

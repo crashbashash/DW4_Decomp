@@ -1,3 +1,7 @@
+-- n_digilff_00.lua
+-- Talk of the first Digi-Elf (copy 0) in the lobby, which leads on to a further dialogue script unless flag 571
+-- (quest act in progress) is on; then she only speaks two lines. Flag 33 records that her first talk during the
+-- opening lessons has been held.
 if be:FLGisOn(1) == 1 then
     if be:FLGisOn(571) == 0 and be:FLGisOn(33) == 0 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")

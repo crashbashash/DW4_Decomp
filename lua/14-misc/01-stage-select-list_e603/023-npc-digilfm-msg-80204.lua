@@ -1,3 +1,6 @@
+-- n_digilfm_03.lua
+-- Talk with the Digi-Elf (n_digilfm) number 3: one message, then two choices. The first closes the talk, brings up
+-- the i_stback picture and runs stchg01; the second only ends the talk.
 funcOpenMessage("talk", "n_digilfm", "デジルフ")
 mswk80204 = "TALKFONT02/font00/I<81>"
 funcOneMessage(mswk80204)

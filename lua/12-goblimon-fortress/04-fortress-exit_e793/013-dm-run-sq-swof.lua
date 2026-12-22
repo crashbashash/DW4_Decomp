@@ -1,3 +1,6 @@
+-- mate00.lua
+-- The first time all players stand in the area, a scene shuts both breaking gates, makes their invisible walls solid
+-- and starts enemy group 0, so the players are locked in for a fight.
 if be:MATisAllPlayer() == 1 and g_IFLG02 ~= 1 and be:DMgetCount() == 0 then
     g_IFLG02 = 1
     be:sd("PLAYER", nil, -1, "OFCTRL")

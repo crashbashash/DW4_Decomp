@@ -1,3 +1,6 @@
+-- ahp_e_minotaru.lua
+-- Keeps the state of the self-healing of up to four Minotaru enemies, one variable for each: 'setaid' resets it to 0,
+-- 'switch' makes it 1, and 'aid' gives back half of the maximum HP and turns a 1 into 2.
 if not g_lifeaid0 then
     g_lifeaid0 = 0
 end

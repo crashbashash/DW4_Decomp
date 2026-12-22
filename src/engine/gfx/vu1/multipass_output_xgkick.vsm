@@ -1,9 +1,17 @@
-; MULTIPASS_OUTPUT_XGKICK: draws the packet of the last pass again, with this pass's tag.
+; MULTIPASS_OUTPUT_XGKICK: draws a batch once more for the next pass, from the packet the pass before made. The positions and
+; colours stay, the GIF tag and the texture coordinates are the pass's own.
+; How the programs of a draw work together: docs/engine/vu1-programs.md.
 ;
-; In:   the packet of the other batch buffer, the pass number (PASS.w).
-; Out:  the packet: the tag with the pass's PRIM word, then the old packet's colour and position a vertex. It is sent, and
-;       the chain ends here; what follows the end bit is not reached.
-; Option: TEXTURE puts (s*q, t*q, q) ahead of them, with this pass's texture coordinates and the old packet's q
+; Place: in function table 0 behind EXECUTE_ENDSTAGE, which ends the first pass, in draws that do not keep their vertices
+;       with MULTIPASS_SAVE. With three passes and more it stands there once for each, with EXECUTE_SWITCHCONTEXT between.
+; In:   `chain` and `batch`, with the batch's vertex count and, with TEXTURE, the pass's texture coordinates; PASS.w, the
+;       pass's number, whose PRIM word is y of PASSES; the packet of the pass before, in the other batch buffer
+;       (LAYOUT_OUTPUT: x where a packet starts in a buffer, y and z the two buffers).
+; Out:  a packet in this buffer: the tag with the pass's PRIM word, then the old colour and position a vertex. It is sent,
+;       and the VU stops. When it is started again, the next program of the table runs.
+; Run by: EXECUTE_ENDSTAGE and EXECUTE_SWITCHCONTEXT, when the VU starts again with the pass's texture coordinates.
+;
+; Option: TEXTURE puts (s*q, t*q, q) ahead of them, with this pass's texture coordinates and the old packet's q, which is 1/w
 ;       (MULTIPASS_OUTPUT_XGKICK; without it MULTIPASS_OUTPUT_XGKICK_NOTEXTURE).
 ;
 ; No draw of the game runs in passes.
@@ -21,6 +29,7 @@
 #define pass            VI12
 #define prim            VF05
 
+    ; The other buffer is the one of the two that is not this one.
     NOP                                     ILW.w pass, PASS(VI00)
     NOP                                     ILW.y otherBuffer, LAYOUT_OUTPUT(VI00)
     NOP                                     ILW.x write, LAYOUT_OUTPUT(VI00)
@@ -42,6 +51,8 @@
 #define position        VF04
 #define texCoord        VF06
 
+    ; The old packet starts at the same distance in its buffer: a tag, then the vertices, three quadwords each with TEXTURE
+    ; and two without. The first vertex is loaded ahead of the loop, and only y of the tag, the PRIM word, is replaced.
 copy:
     NOP                                     NOP
     NOP                                     ILW.x left, BATCH_COUNTS(batch)
@@ -64,6 +75,7 @@ copy:
     NOP                                     IADD packet, VI00, write
     NOP                                     SQI.xyzw tag, (write++)
 
+    ; Store a vertex and load the next: its texture coordinates from the array, q, colour and position from the old packet.
 vertex:
 #if TEXTURE
     MULz.xy texCoord, texCoord, q           ISUBIU left, left, 1
@@ -86,9 +98,10 @@ vertex:
 #endif
     NOP                                     XGKICK packet
     NOP                                     NOP
-    NOP[E]                                  NOP
+    NOP[E]                                  NOP                             ; the VU stops here
     NOP                                     NOP
 
+    ; The VU starts here again: go on in the table.
     NOP                                     NOP
     NOP                                     JR next
     NOP                                     IADDIU chain, chain, 1

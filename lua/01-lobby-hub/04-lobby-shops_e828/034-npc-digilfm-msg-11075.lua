@@ -1,3 +1,7 @@
+-- n_digilfm_00.lua
+-- Talk with the Digi-Elf of the weapon shop. During flag 1 (chapter: the lessons at the beginning) he only talks and
+-- sets flag 27 (shop NPC dialogue); later he offers the shop, but only talks once flag 573 (quest board chain
+-- progress 2) is on.
 if be:FLGisOn(1) == 1 then
     if be:FLGisOn(27) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")

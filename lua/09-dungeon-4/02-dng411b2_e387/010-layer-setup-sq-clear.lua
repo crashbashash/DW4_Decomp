@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the block when the stage begins: light, players, doors, damage floors, recorders, boxes, the breakable wall
+-- and the security gate. The stage's flags decide which doors are already open, what is already broken and whether
+-- the map is shown.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

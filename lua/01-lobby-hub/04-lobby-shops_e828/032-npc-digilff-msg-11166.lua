@@ -1,3 +1,7 @@
+-- n_digilff_03.lua
+-- Talk with the female Digi-Elf number 3, whose lines follow the story chapter (flags 1 to 6), flag 20 (Leomon is
+-- free, Goblin Fortress is done) and flag 86 (final boss beaten). In chapter 2, while flag 20 is off, the talk also
+-- sets flag 0.
 if be:FLGisOn(1) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")

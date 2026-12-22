@@ -1,3 +1,6 @@
+-- matf00.lua
+-- When a player enters the area, sets up cannons 0 and 1 beside the track if cannon 0 is not there yet. They come on
+-- track section 4 reached from section 1, or on section 5, and face according to the section.
 if be:MATisPlayer() == 1 then
     if g_matf00on ~= 1 then
         if g_IFLG00 == 4 and g_IFLG02 == 1 then

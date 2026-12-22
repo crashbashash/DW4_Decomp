@@ -1,3 +1,7 @@
+-- first.lua
+-- Starts the lobby: plays the first-visit scene with a Digi-Elf (sets flag 502), Ofanimon's scene (sets flag 322) or
+-- Seraphimon's, which sets flag 4 (Dry Land is open), or else just brings the players in. Also defines PintmessOpen
+-- and the speakers' names.
 mswkNPC001 = "TALKFONT03/font00/I<258>"
 mswkNPC002 = "TALKFONT03/font00/I<259>"
 mswkNPC003 = "TALKFONT03/font00/I<260>"

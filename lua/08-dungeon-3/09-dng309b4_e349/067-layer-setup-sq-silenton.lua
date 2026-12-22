@@ -1,3 +1,7 @@
+-- start.lua
+-- Prepares the stage once its files are loaded: places players, doors, buttons, damage floors, healing place, gates
+-- and recorders, starts the box groups not yet finished, and restores opened doors, pressed buttons and the map from
+-- the stage's flags.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

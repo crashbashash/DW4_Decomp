@@ -1,3 +1,6 @@
+-- gene02.lua
+-- Runs when enemy group 2 is finished. With flag 63 off, the second time it switches on lift 1 (copy 2) and opens its
+-- invisible wall; with flag 63 on, it does so for lift 3 at the first time.
 if be:FLGisOn(63) == 0 then
     if g_IFLG07 ~= 1 then
         g_IFLG07 = 1

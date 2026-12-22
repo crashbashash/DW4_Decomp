@@ -1,3 +1,7 @@
+-- matz02.lua
+-- Exit to dngq3b2e, for when all players stand in the area and no scene is playing. While flag 121 is off it uses the
+-- usual stage change; once it is on, it stops the on-screen timer and asks with its own window, and the timer runs on
+-- if the players decline.
 g_StChangeKind = "stay"
 if be:MATisAllPlayer() == 1 and be:DMgetCount() == 0 then
     if be:FLGisOn(121) == 0 then

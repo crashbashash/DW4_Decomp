@@ -1,3 +1,6 @@
+-- mati00.lua
+-- Handles a fall: a player who enters this area loses all HP and is removed. If all players have fallen and no
+-- capsule is live, the screen goes dark and all return at fixed places with 1 HP and the MP they had before.
 if be:MATisPlayer() == 1 then
     local generatePlayer = function(playerIndex, arg_1, delay)
     local local_3 = (be:SYSctlPlayer("MP", "GETMMP", playerIndex, 0) - be:SYSctlPlayer("MP", "GETMP", playerIndex, 0)) * -1

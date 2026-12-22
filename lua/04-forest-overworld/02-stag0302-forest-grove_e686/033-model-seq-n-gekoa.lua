@@ -1,3 +1,6 @@
+-- hit_n_gekoa.lua
+-- Runs when a player hits, that is addresses, a Gekomon: if no scene is playing, it stops players and enemies, hides
+-- the displays and runs the talk script for that copy of him, then turns him back to his old direction.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

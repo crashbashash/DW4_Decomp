@@ -1,3 +1,7 @@
+-- hit_g_d3pedstal.lua
+-- When a player hits the pedestal while flag 121 is off, picks the next item on the offering list that the players
+-- own and asks whether to offer it. The first answer runs the offering script (putitemyes); the second lets players
+-- and enemies move again.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

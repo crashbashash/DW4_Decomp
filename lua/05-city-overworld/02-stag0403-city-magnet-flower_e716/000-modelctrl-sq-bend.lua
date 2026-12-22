@@ -1,3 +1,5 @@
+-- bck_e_infermo.lua
+-- Makes the enemy Infermo play its SQ_BEND sequence, unless it has the status BIND.
 local infoName = be:MDLgetInfoName()
 local ramNo = be:MDLgetRamNo()
 if be:MDLisStatus(infoName, ramNo, "BIND") == 0 then

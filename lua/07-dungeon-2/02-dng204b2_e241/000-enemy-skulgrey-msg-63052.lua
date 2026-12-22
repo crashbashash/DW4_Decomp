@@ -1,3 +1,7 @@
+-- matg12.lua
+-- When all players stand in the boss area and flag 140 (set when SkullGreymon dies) is off, plays the boss's
+-- entrance: other enemy groups are taken away, door 14 shuts, and enemy group 13 brings SkullGreymon with his info
+-- window and HP bar.
 if be:MATisAllPlayer() == 1 then
     local local_0
     local total = 0

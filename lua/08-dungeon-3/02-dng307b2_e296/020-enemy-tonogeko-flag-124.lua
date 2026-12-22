@@ -1,3 +1,6 @@
+-- ded_e_tonogeko.lua
+-- Runs when the boss Tonogeko dies, unless all players are at 0 HP: plays the victory scene, opens doors 6 and 7 and
+-- sets flag 124, so that the boss counts as beaten. Above the lowest difficulty it also sets flag 604.
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

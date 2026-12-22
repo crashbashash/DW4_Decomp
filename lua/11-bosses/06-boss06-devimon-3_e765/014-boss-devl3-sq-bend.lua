@@ -1,3 +1,6 @@
+-- bck_f_devl3.lua
+-- Called by Devimon's sequences: on a check, ends his bound state once the bind has worn off, otherwise lets him wait
+-- on. Also records whether he is flying or on the ground; while he flies, hits do him no damage.
 if not g_FIYCHACK then
     g_FIYCHACK = 0
 end

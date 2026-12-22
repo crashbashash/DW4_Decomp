@@ -1,3 +1,7 @@
+-- start.lua
+-- Prepares the desert oasis once its files are loaded: light, players, teleporter, energy generator, 36 energy plugs,
+-- two train gates, recorder and sounds. Sets flag 0; if flag 49 (all plugs were broken) is on, the generator is
+-- already switched on.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.2,1.0,1.1>/V<1.2,1.0,1.1>")

@@ -1,3 +1,6 @@
+-- bML02098.lua
+-- Opening choice in the talk with the armor board staff member (n_digilff) in the lobby: the first line goes on to
+-- the next part of the talk, the second shows a last page and closes it.
 mswk20393 = "TALKFONT02/font01/I<0>"
 mswk20394 = "TALKFONT02/font02/I<205>"
 mswk20395 = "TALKFONT02/font00/I<226>"

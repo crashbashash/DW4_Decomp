@@ -1,3 +1,7 @@
+-- n_digilfm_08.lua
+-- Talk of the Digi-Elf with the quest Dungeon of Doom: only player 1 can take or stop it, and only with flag 409
+-- (quest act in progress) on. With flag 389 (the middle of the quest) on, it runs the treasure script and sets flag
+-- 420 (quest completion).
 be:FLGset(931, 0)
 be:FLGset(932, 0)
 be:FLGset(933, 0)

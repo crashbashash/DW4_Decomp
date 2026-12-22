@@ -1,3 +1,6 @@
+-- bML01014.lua
+-- Shows two more pages in the talk with n_digilfm, then offers two choices: quest01 or one more line and the end of
+-- the talk. Used when flag 409 (quest act in progress) is on but flag 376 (quest under way: Barbarian Cave) is off.
 mswk200371 = "TALKFONT02/font00/I<6>"
 funcOneMessage(mswk200371)
 mswk200372 = "TALKFONT02/font00/I<7>"

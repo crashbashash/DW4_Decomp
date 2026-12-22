@@ -1,3 +1,7 @@
+-- keychain.lua
+-- Prince Mamemon takes disk items from the player's folder and gives the next of twelve weapons or armor pieces in a
+-- fixed order, unless the player's device folder is full. Flags 392 to 403 record, one by one, which rewards have
+-- been handed out.
 mswk25000 = "TALKFONT02/font00/I<114>"
 mswk25001 = "TALKFONT02/font00/I<115>"
 mswk25002 = "TALKFONT01/font00/I<116>"

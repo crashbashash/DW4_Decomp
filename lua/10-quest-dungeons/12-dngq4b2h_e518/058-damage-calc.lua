@@ -1,3 +1,6 @@
+-- hit_g_d2bkstone.lua
+-- Works out a hit on the breakable stone: techniques do nothing, a normal hit takes 20 HP, and a hit recognised by
+-- the helper funcTameWazaHitCheck takes all its HP. Then plays the small-hit or the breaking sequence.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

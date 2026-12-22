@@ -1,3 +1,7 @@
+-- ded_e_mammos.lua
+-- When Mammos dies, stops the timer, plays the victory scene with a message and opens doors 8 and 9, unless all
+-- players have 0 HP. Sets flag 115 (Mammos beaten), flag 384 (middle of the quest Barbarian Cave) and flags 131 and
+-- 132 for two buttons.
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

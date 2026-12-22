@@ -1,3 +1,6 @@
+-- hit_n_prmame.lua
+-- Runs when a player hits the person n_prmame, which is how one talks to them: stops players and enemies, starts the
+-- talk script of that copy, and restores the old direction afterwards. Ignored while a scene is playing.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

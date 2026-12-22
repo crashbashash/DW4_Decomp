@@ -1,3 +1,7 @@
+-- mate00.lua
+-- Lobby gate to the four regions: when all players stand on it, offers the fields opened by the story chapter so far
+-- and takes them to the chosen one. While flag 409 (quest act in progress) is on, the only destination is stag0401,
+-- at entrance 3.
 local showText = function(...)
     local local_1
     local ramNo = 0

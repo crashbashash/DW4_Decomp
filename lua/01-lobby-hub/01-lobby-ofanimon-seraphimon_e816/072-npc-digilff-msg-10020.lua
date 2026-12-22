@@ -1,3 +1,6 @@
+-- n_digilff_00.lua
+-- Talk with a female Digi-Elf in the lobby: her lines change with the story chapter (flags 1 to 6 and 86), and during
+-- Death Valley also with flag 20 (Leomon is free, Goblin Fortress is done).
 if be:FLGisOn(1) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")

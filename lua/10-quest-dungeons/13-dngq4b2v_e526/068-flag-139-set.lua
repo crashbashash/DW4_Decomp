@@ -1,3 +1,6 @@
+-- ded_g_d2bkwall.lua
+-- When one of the eight breakable walls (0 to 7) is destroyed, sets that wall's flag (139, 140 or 146 to 151) so that
+-- it stays gone. The g_dcap objects next to it play SQ_DDMG, unless another wall beside them was already broken.
 local local_0
 if be:MDLgetRamNo() == 0 then
     be:FLGset(139, 1)

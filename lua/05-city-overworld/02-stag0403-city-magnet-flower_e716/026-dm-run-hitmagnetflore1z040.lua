@@ -1,3 +1,7 @@
+-- maty00.lua
+-- Runs when a player enters or leaves the area of floor button 0. Once all living players stand on it, magnet flower
+-- 0 switches over, its invisible walls are swapped, and the sum of all flowers' states decides between the success
+-- and the failure scene.
 local count = 0
 local count2 = 0
 local count3 = 0

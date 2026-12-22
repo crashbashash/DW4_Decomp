@@ -1,3 +1,6 @@
+-- start.lua
+-- Sets the stage up once its files are loaded: players, light, doors, traps, boxes, breakable things and recorders,
+-- as the stage's flags left them. If counter 2 is not yet 412, it first sets it and clears flags 100 to 299.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

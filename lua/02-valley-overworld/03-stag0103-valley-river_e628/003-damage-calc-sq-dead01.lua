@@ -1,3 +1,6 @@
+-- hit_g_factgatez06.lua
+-- Runs when the factory gate is hit: unless the hit was a technique, it loses HP and its two eyes react with it. When
+-- its HP run low, gate and eyes play their death sequence and the camera shakes.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 elseif funcTameWazaHitCheck() == 0 then

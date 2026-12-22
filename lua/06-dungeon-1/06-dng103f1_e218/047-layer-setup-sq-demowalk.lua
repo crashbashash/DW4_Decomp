@@ -1,3 +1,6 @@
+-- first.lua
+-- Begins the stage: shows the players' displays, starts the dungeon music, lets the players walk in and brings the
+-- picture up from black. At entrance 0 the walk is a scene with its own camera.
 funcPlayerStatusSet()
 if be:PLAYERgetPos() == 0 then
     be:DMsetSD("SOUND", nil, -1, "BGMSTOP")

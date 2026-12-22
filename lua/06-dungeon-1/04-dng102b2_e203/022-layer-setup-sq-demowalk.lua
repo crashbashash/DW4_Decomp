@@ -1,3 +1,6 @@
+-- first.lua
+-- Begins the stage: starts its sounds, lets the players walk in (or arrive by the 'trans' entrance at entrance 2),
+-- shows the displays and lightens the dark screen.
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")
 be:sd("SOUND", nil, -1, "PLAY", "DG_CAVE1")

@@ -1,3 +1,6 @@
+-- matg12.lua
+-- When a player is in the area, takes enemy group 15 away and starts group 12, unless flag 198 (set when group 12 is
+-- finished) is on. When nobody is in the area, group 12 makes no more enemies.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-15")
     if be:FLGisOn(198) ~= 1 then

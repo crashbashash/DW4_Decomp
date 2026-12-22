@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the timed quest stage by difficulty: doors, coffins, breakable walls, boxes, people and the enemy total.
+-- Clears flags 100 to 299 if counter 2 is not yet 902; otherwise walls already broken stay away and doors already
+-- opened stay open.
 mswk61005 = "TALKFONT01/font00/I<12>"
 mswk61006 = "TALKFONT01/font00/I<13>"
 mswk61007 = "TALKFONT01/font00/I<14>"

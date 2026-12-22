@@ -1,3 +1,7 @@
+-- boot.lua
+-- Lists the files the stage loads: the models of the joined players and their weapons (q_ models instead of p_ with
+-- three or more players), the fonts and window pictures of the country, and the background. Without a first player it
+-- takes Agumon and one weapon.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

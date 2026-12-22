@@ -1,3 +1,6 @@
+-- gbox19.lua
+-- When box group 19 is finished, sets flag 132, adds 5 to counter 3 and shows the new total in the quest number on
+-- the screen. On difficulty 2 it also takes enemy group 10 away and starts group 11 in its place.
 be:FLGset(132, 1)
 local local_0 = 5
 be:COUNTERset(3, be:COUNTERget(3) + local_0)

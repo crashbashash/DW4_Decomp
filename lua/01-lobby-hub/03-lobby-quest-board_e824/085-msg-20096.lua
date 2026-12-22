@@ -1,3 +1,6 @@
+-- bML01032.lua
+-- Offers the quest Dungeon of Doom in the Digi-Elf's talk: the first answer runs the script that starts it (quest06),
+-- the second shows one more line and ends the talk.
 mswk20096 = "TALKFONT02/font01/I<37>"
 mswk20097 = "TALKFONT02/font02/I<38>"
 mswk20098 = "TALKFONT02/font00/I<39>"

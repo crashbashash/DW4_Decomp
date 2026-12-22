@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: places players, doors, traps, buttons, breakable walls and Girumon,
+-- and restores what the stage's flags say is already open or broken. On a new visit to the dungeon (counter 2 is not
+-- 904) it first clears flags 100 to 299.
 mswk61067 = "TALKFONT01/font00/I<1>"
 mswk61068 = "TALKFONT01/font00/I<2>"
 mswk61071 = "TALKFONT01/font00/I<3>"

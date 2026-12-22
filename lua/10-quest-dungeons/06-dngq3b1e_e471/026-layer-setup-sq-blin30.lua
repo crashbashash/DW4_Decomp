@@ -1,3 +1,6 @@
+-- first.lua
+-- Runs when the stage begins, starts the sounds and brings the players in. The first time it plays the quest's
+-- opening scene with a message; once flag 121 is on, it plays the hurry music and shows the countdown timer instead.
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")
 be:sd("NDMWPANEL", nil, -1, "NOGATEDISK", "I<1>")

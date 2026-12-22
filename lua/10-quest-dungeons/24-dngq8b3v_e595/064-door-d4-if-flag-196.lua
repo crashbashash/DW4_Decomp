@@ -1,3 +1,6 @@
+-- matg10.lua
+-- When all players are in the area, shuts door 9 and starts enemy group 10, unless flag 196 (set when group 10 is
+-- finished) is on. One player in the area is enough to take groups 7, 12 and 14 away.
 if be:MATisAllPlayer() == 1 and be:FLGisOn(196) ~= 1 then
     if g_door10 ~= 1 then
         be:sd("MODELCTRL", "g_d4door", 9, "SQ_SWOF")

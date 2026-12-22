@@ -1,3 +1,6 @@
+-- hit_e_mecha1.lua
+-- Works out a player's hit on a Mecha enemy: damage, critical, experience on death, and effects such as sleep, bind,
+-- stun and poison. A hit that fails the check is guarded; the bullets ENSP and PCBA do no damage.
 if be:MDLgetBulletName() == "ENSP" then
     be:MDLsetDMGTurn(0)
 elseif be:MDLgetBulletName() == "PCBA" then

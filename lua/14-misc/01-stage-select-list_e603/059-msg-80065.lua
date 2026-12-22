@@ -1,3 +1,6 @@
+-- b0001009.lua
+-- Last page of a menu in the talk with the person n_digilff: the first two lines run the scripts sinka14 and sinka15,
+-- the third ends the talk.
 mswk80065 = "TALKFONT02/font01/I<25>"
 mswk80066 = "TALKFONT02/font02/I<26>"
 mswk80083 = "TALKFONT02/font03/I<27>"

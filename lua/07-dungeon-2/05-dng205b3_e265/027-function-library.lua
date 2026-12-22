@@ -1,3 +1,7 @@
+-- func.lua
+-- Library of helper functions for the stage's other scripts: players' status panels, placing players, entering and
+-- leaving a stage, talk and message windows, the Digimon info window, Gate Disk pads, healing places, and checks for
+-- the kind of a hit.
 _ERRORMESSAGE = function(text)
     be:MsgBox(text, 0)
 end

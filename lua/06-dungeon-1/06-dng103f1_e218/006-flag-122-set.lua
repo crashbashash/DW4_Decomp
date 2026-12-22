@@ -1,3 +1,6 @@
+-- hit_g_dbutton2.lua
+-- Handles a hit on either of the two g_dbutton2 buttons: only when both are on at the same time does door 7 open and
+-- its invisible wall go. The buttons then stay on, and flag 122 records that they are done.
 if be:MDLgetRamNo() == 0 then
     if g_button02 ~= 1 and g_button03 == 1 then
         be:sd("MODELCTRL", "g_dtdoor", 7, "SQ_SWON", 30)

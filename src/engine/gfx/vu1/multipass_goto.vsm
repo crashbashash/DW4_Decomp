@@ -1,8 +1,17 @@
-; MULTIPASS_GOTO: at the end of a pass, starts the next one or lets the chain go on.
+; MULTIPASS_GOTO: in a draw of several passes, starts the next pass in the middle of the chain, on the vertices that
+; MULTIPASS_SAVE kept. How the programs of a draw work together: docs/engine/vu1-programs.md.
 ;
-; In:   PASS.z (0: one step back in the chain and on; not 0: another pass) and PASS.w, the pass's number; the passes'
-;       table (PASSES), whose w is the address of the program the next pass starts at.
-; Out:  the pass's two PRIM words in the GIF tags; it goes on behind that program in the function table.
+; Place: in function table 0 behind EXECUTE_ENDSTAGE, which ends the first pass. Behind it stand EXECUTE_SWITCHCONTEXT and
+;       then one program for each further pass, the one that makes its texture coordinates (p2AppendPassPrograms).
+; In:   `chain` and `batch`; PASS.w, the pass's number, 1 for the second; PASS.z, which says what to do:
+;       0        the GS registers of the pass are not set yet: run EXECUTE_SWITCHCONTEXT, and then this program again
+;       above 0  start the pass
+;       below 0  the same, but first set the texture register TEX0_2 from GIF_TAG.zw (both textures have palettes)
+;       The passes' table (PASSES, from p2SendPassSetup): y the PRIM word of a pass's GIF tag, z that for clipped polygons, w
+;       the address of the program the pass after it goes on with.
+; Out:  the pass's PRIM words in the two GIF tags, PASS.z 0. It runs the pass's own program, with `chain` at the place in
+;       the table where the vertices go on from there.
+; Run by: EXECUTE_ENDSTAGE and EXECUTE_SWITCHCONTEXT, when the VU starts again with the pass's texture coordinates.
 ;
 ; No draw of the game runs in passes.
 #include "vumem.inc"
@@ -10,7 +19,7 @@
 #define chain           VI01
 #define batch           VI03
 #define next            VI04
-#define passes          VI06
+#define passes          VI06        /* PASS.z */
 #define pass            VI15
 
     NOP                                     ILW.z passes, PASS(VI00)
@@ -23,6 +32,7 @@
     NOP                                     IBNE passes, VI00, nextPass
     NOP                                     NOP
 
+    ; EXECUTE_SWITCHCONTEXT is next. With `chain` one back, the program it goes on with is this one.
     NOP                                     JR next
     NOP                                     ISUBIU chain, chain, 1
 
@@ -31,7 +41,9 @@
 #define tagWords        VF14
 #define register        VF15
 
-    ; Below 0: a packet of one GS register ahead, for the texture's palette, as p2PaletteFlagUnpack left it.
+    ; A packet of one GS register: a tag for one register with its address, then the value from GIF_TAG.z and w, turned round to
+    ; x and y, and the address in z. 0x7fff + 2 = 0x8001: the packet's last tag, one quadword. p2UploadTex0Context2 left the
+    ; value there; the sign of PASS.z is the palette flag of p2SendPassSetup.
 paletteSwitch:
     NOP                                     ILW.x packet, LAYOUT_OUTPUT(VI00)
     NOP                                     LOI REGISTERS_AD
@@ -43,19 +55,21 @@ paletteSwitch:
     NOP                                     SQ.yz tagWords, 0(packet)
     NOP                                     ISW.x word, 0(packet)
     NOP                                     MR32.xyzw register, register
-    NOP                                     IADDIU word, VI00, 7
+    NOP                                     IADDIU word, VI00, 7            ; the GS register TEX0_2
     NOP                                     ISW.z word, 1(packet)
     NOP                                     MR32.xyzw register, register
     NOP                                     SQ.xy register, 1(packet)
     NOP                                     XGKICK packet
-    NOP                                     IADDIU packet, VI00, GIF_TAG
+    NOP                                     IADDIU packet, VI00, GIF_TAG    ; an empty packet behind it
     NOP                                     XGKICK packet
 
-#define first           VI06
+#define first           VI06        /* the program the vertices go on with */
 #define prims           VF01
 #define clippedPrim     VF11
 
-    ; Set the two PRIM words, then look for the program of this pass in function table 0.
+    ; The passes count from 1 here, and w of the entry before a pass's own names its program: hence PASS_BEFORE.
+    ; EXECUTE_SWITCHCONTEXT is at `chain`, so the pass's own program is at `chain` + `pass`. Then find `first` in table 0; the
+    ; loop steps past it.
 nextPass:
     NOP                                     LQ.yz prims, PASSES(pass)
     NOP                                     ILW.w first, PASS_BEFORE(pass)
@@ -74,6 +88,7 @@ find:
     NOP                                     IBNE next, first, find
     NOP                                     IADDIU chain, chain, 1
 
+    ; Back by one, onto `first`: the pass's program goes on there.
     NOP                                     ISW.z VI00, PASS(VI00)
     NOP                                     ISUBIU chain, chain, 1
     NOP                                     JR pass

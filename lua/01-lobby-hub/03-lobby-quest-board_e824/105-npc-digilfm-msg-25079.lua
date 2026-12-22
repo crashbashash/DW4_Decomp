@@ -1,3 +1,7 @@
+-- quest05stop.lua
+-- Calls off the quest Trader Hall in the talk with n_digilfm: clears flag 380 (quest under way: Trader Hall), flag
+-- 409 (quest act in progress) and the quest's progress flags 571 to 575, and sends the device g_cytrerp2 its power-on
+-- sequence.
 be:FLGset(571, 0)
 be:FLGset(572, 0)
 be:FLGset(573, 0)

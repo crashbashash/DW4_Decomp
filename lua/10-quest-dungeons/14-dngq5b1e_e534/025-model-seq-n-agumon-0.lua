@@ -1,3 +1,7 @@
+-- hit_n_agumon.lua
+-- Runs when a player hits an Agumon, which is how one talks to him: if no scene is playing, it hides the displays,
+-- halts players and enemies and starts the talk of this Agumon. The first two have a separate talk for each
+-- difficulty; he then turns back.
 local local_0
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)

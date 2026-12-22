@@ -1,3 +1,6 @@
+-- ded_g_d3bkwall.lua
+-- Runs when one of the three breakable walls is destroyed: sets its flag (136, 137 or 138) so that the wall stays
+-- gone, and sets off the g_dcap objects that belong to it; for walls 0 and 1 only while flag 116 or 118 is off.
 local local_0
 if be:MDLgetRamNo() == 0 then
     be:FLGset(136, 1)

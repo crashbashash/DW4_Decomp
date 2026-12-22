@@ -1,3 +1,7 @@
+-- n_agumon_00h.lua
+-- Talk with Agumon, who offers a weapon or armor for the first thing on his list that the player carries: key item
+-- 11, one of several weapons or an armor. On the first choice the trade script itemchange2 runs; without a fitting
+-- item he only talks.
 g_SItemDB = 0
 funcOpenMessage("talk", "n_agumon", "アグモン")
 if be:SYSctlFlagFolder("IS", 11) == 1 then

@@ -1,3 +1,7 @@
+-- first.lua
+-- When the stage begins, brings the players in by their entrance and starts two randomly chosen enemy groups, with
+-- odds that depend on player 1's armor. While flag 360 is off, it first sets it and introduces either Otama or Geko
+-- in a scene.
 mswk63028 = "DMINFOFONT01/font00/I<9>"
 mswk63029 = "DMINFOFONT02/font00/I<10>"
 mswk63030 = "DMINFOFONT02/font01/I<11>"

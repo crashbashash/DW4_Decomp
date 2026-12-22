@@ -1,3 +1,7 @@
+-- hit_g_dbutton2.lua
+-- When one of the two buttons (g_dbutton2) is hit while the other is already on, opens door 6, leaves both buttons
+-- lit and sets flag 135. With a single player, a button hit alone lights up and is told to switch off again after two
+-- seconds.
 if be:SYSgetPlayerNinzu() <= 1 then
     if be:MDLgetRamNo() == 0 then
         if g_button01 ~= 1 and g_button02 == 1 then

@@ -1,3 +1,6 @@
+-- matg04.lua
+-- Restarts enemy groups 22 to 27 and 70 to 75 while all players are in this area; as soon as not everybody is inside,
+-- no more of these enemies come.
 if be:MATisAllPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "RESTART", "GENE-22")
     be:sd("GENERATER", nil, -1, "RESTART", "GENE-23")

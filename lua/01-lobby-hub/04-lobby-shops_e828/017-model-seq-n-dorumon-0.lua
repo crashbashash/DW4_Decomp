@@ -1,3 +1,6 @@
+-- hit_n_dorumon.lua
+-- Runs when a player hits, that is talks to, Dorumon: if no scene is playing, it hides the displays, stops everybody
+-- and starts the talk script that belongs to this copy of Dorumon.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

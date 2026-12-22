@@ -1,3 +1,6 @@
+-- n_digilff_11.lua
+-- Talk with the lobby's Digi-Elf who is the staff member for MP techniques and parameters: shows two pages, then the
+-- scene goes on with the script bML02086.lua.
 if 1 == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilff", "ＭＰワザ＆パラメータ・スタッフ")

@@ -77,7 +77,7 @@ Everything, by subject: [`engine/`](engine/README.md) for the code, [`systems/`]
 | Models, textures, lighting | [models](engine/model-format.md), [textures](engine/textures.md), [lighting](engine/p2-lighting.md) |
 | Skeleton animations | [Enbaya](systems/enbaya.md) |
 | Sound effects | [sound format](engine/sound-format.md) |
-| The scripts | [how they were decompiled](engine/lua-decompilation.md), [how `lua/` is laid out](engine/lua-tree-layout.md) |
+| The scripts | [how to read one](../lua/README.md), [how they were decompiled](engine/lua-decompilation.md), [how `lua/` is laid out](engine/lua-tree-layout.md) |
 
 **The running game**
 

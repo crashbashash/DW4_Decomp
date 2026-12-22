@@ -1,3 +1,7 @@
+-- matz02.lua, matz04.lua, matz08.lua, matz11.lua, matz14.lua
+-- Exit to the second map block linked to the current one: when all players stand in it and no scene is playing, the
+-- screen fades and a player is asked whether to go. The first answer runs the block change, any other returns to the
+-- game.
 g_StChangeKind = "stay"
 if be:MATisAllPlayer() == 1 and be:DMgetCount() == 0 then
     local local_0 = 2

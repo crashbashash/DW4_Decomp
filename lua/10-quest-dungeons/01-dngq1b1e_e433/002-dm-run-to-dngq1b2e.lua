@@ -1,3 +1,6 @@
+-- matz02.lua
+-- Exit to the next quest stage, dngq1b2e: when all players stand in the area, stops the quest timer and everybody's
+-- movement and asks whether to go on. If the players decline, the timer runs again unless flag 115 is on.
 g_StChangeKind = "stay"
 if be:MATisAllPlayer() == 1 and be:DMgetCount() == 0 then
     be:sd("MODELCTRL", "i_timenm0", 0, "SQ_STOP")

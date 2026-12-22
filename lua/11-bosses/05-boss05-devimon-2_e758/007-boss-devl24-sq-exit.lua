@@ -1,3 +1,7 @@
+-- chk_x_041fblst01a.lua
+-- Called by a sequence of the effect x_041fblst01a; only copy 0 acts, while both f_devl24 parts of Devimon are out.
+-- The first time it switches the two parts on again; the next time it sends them away and brings the part f_devl23
+-- back in.
 if not g_arm then
     g_arm = 1
 end

@@ -1,3 +1,6 @@
+-- n_recorder_01.lua
+-- Talk of recorder 1, started when a player hits it: opens the message window, shows three pages one after another
+-- and closes it.
 if 1 == 1 then
     if 1 == 1 then
         funcOpenMessage("mess", "n_recorder")

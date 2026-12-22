@@ -1,3 +1,6 @@
+-- hit_g_dwbutton1.lua
+-- When button g_dwbutton1 (copy 0) is hit for the first time, switches it and button 7 of g_dbutton1 on, opens door
+-- 13 and removes its invisible wall. Sets flag 244, by which the stage start shows button 7 as already on.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

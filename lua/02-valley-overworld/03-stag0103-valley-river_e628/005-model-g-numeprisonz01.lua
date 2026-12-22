@@ -1,3 +1,6 @@
+-- matb07.lua
+-- When a player first enters the area, places the Nume prisons 4 to 9 and the Nume pods 3 to 7 of the later part of
+-- the river. A script variable keeps this from happening twice in one visit.
 if be:MATisPlayer() == 1 and g_lFLG24 ~= 1 then
     g_lFLG24 = 1
     be:sd("MODELCTRL", "g_numeprisonz01", 4, "GENERATE", "V<-470,15,-255>/V<0,-135,0>")

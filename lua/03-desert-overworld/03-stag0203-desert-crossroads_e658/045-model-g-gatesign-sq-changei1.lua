@@ -1,3 +1,6 @@
+-- mate09.lua
+-- Turns on the gate sign when a player enters this area and presets route 2. When the area is left on track section
+-- 20, turns the sign off and sends the trolley to section 21 if g_IFLG01 is 1, otherwise to section 10.
 if be:MATisPlayer() == 1 then
     if g_IFLG05 ~= 1 then
         be:sd("MODELCTRL", "g_gatesign", 0, "SQ_POWERON")

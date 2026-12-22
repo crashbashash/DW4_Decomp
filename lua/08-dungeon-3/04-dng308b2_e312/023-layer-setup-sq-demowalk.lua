@@ -1,3 +1,6 @@
+-- first.lua
+-- Runs when the stage begins: starts the background sounds, lets the players walk in, or uses the 'trans' entrance if
+-- they arrive at entrance 2, shows the picture layers and fades in from black.
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")
 be:sd("SOUND", nil, -1, "PLAY", "DG_CAVE3")

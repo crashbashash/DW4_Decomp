@@ -1,3 +1,6 @@
+-- quest06stop.lua
+-- Calls off the quest Dungeon of Doom in the talk with n_digilfm: clears flag 381 (quest under way: Dungeon of Doom),
+-- flag 409 (quest act in progress) and flag 424, and sends the device g_cytrerp2 its power-on sequence.
 be:FLGset(409, 0)
 be:FLGset(381, 0)
 be:FLGset(424, 0)

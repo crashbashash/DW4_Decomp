@@ -1,3 +1,6 @@
+-- n_seraph_00.lua
+-- Talk with Seraphimon, chosen by chapter and by flag 68 (BelialVamdemon defeated). Depending on the case it sets
+-- flag 0, flag 82 or, after flag 86 (main story cleared), flag 85 (lobby story beat).
 if be:FLGisOn(4) == 1 then
     if be:FLGisOn(68) == 0 then
         funcOpenMessage("talk", "n_seraph", "セラフィモン")

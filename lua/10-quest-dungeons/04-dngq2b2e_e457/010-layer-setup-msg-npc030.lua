@@ -1,3 +1,6 @@
+-- first.lua
+-- When the stage begins, starts its sounds, fades the picture in, lets the players walk in and shows the quest timer
+-- and each player's count, with a total if several play. If flag 144 is on, the timer is stopped.
 mswkNPC030 = "TALKFONT03/font00/I<9>"
 local local_0
 local count = 0

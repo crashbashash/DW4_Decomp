@@ -1,3 +1,6 @@
+-- hit_n_digilff.lua
+-- Runs when a player hits, that is talks to, one of the lobby's Digi-Elves (n_digilff): hides the displays, stops
+-- everybody and starts the talk script of that copy, then turns the Digi-Elf back to its old direction.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

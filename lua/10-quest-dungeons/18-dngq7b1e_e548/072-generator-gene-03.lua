@@ -1,3 +1,6 @@
+-- matg03.lua
+-- When a player enters the area, takes enemy groups 1 and 4 to 7 away and starts group 3, unless flag 102 (group 3
+-- finished) is set. When nobody is in the area any more, no more enemies of group 3 come.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-01")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-04")

@@ -1,3 +1,6 @@
+-- hit_n_prmame.lua
+-- Runs when a player hits PrinceMamemon, which is how one talks to him: if no scene is playing, hides the players'
+-- displays, stops players and enemies, starts his talk script and afterwards turns him back to where he faced.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

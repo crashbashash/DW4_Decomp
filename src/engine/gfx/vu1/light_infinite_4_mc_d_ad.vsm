@@ -1,11 +1,22 @@
 ; LIGHT_INFINITE_4_MC_AD, LIGHT_INFINITE_4_MC_D: four directional lights, with the vertex colour as the material's diffuse
 ; colour, and with MC_AMBIENT as its ambient colour, too.
+; How the programs of a draw work together: docs/engine/vu1-programs.md.
 ;
-; In:   normals, colours (0 to 255); the lighting block: 0 to 2 the x, y and z of the four directions, 6 to 9 the
-;       lights' colours, 14 the ambient light, 15 the emission (MC_AMBIENT).
-; Out:  colours, 0 to 255, with the vertex's alpha:
+; Place: among the first programs of function table 0, behind those that prepare normals and colours, ahead of the transform
+;       to clip space. The positions are not read.
+; In:   `chain` and `batch`; the normals; the colours as floats, 0 to 255; the lighting block at LAYOUT_BLEND.z, from
+;       p2UpdateLights, in quadwords:
+;       0 to 2   the directions toward the lights, turned into the model's space by CALC_INFINITE_4: 0 the x of all four,
+;                1 the y, 2 the z, light n in component n
+;       6 to 9   the colour of each light
+;       14       the ambient light
+;       15       the emission (read with MC_AMBIENT only)
+; Out:  colours over the old ones, at most 255, with the vertex's alpha:
 ;       with MC_AMBIENT  (ambient light + sum of max(0, normal . direction) * light colour) * vertex colour + emission
 ;       without          sum of max(0, normal . direction) * light colour * vertex colour + ambient light
+; Run by: the program ahead in the table, or EXECUTE_PATH. p2BuildFunctionTables chooses it for at most four directional
+;       lights in the material colour modes "diffuse" and "ambient and diffuse". The game's source sets neither mode, so
+;       these two are not known to run.
 #include "vumem.inc"
 
 #if MC_AMBIENT
@@ -35,14 +46,15 @@
 #define ambientLight    VF12
 #define emission        VF19
 #define normal          VF02
-#define cosines         VF06
-#define lit             VF07
-#define light           VF18        /* w 1 */
+#define cosines         VF06        /* normal . direction, a light in each component */
+#define lit             VF07        /* the same, 0 where the vertex faces away */
+#define light           VF18        /* the lights' sum before the vertex colour; w 1 */
 #define vertexColour    VF13
-#define sum             VF17
+#define sum             VF17        /* the vertex's new colour, w its old alpha */
 #define capped          VF16
 
-    ; Load the block and run the first vertices into the pipeline.
+    ; Load the block: 0 to 2 the directions, 6 the lights' colours, 8 and 9 behind those the ambient light and the emission.
+    ; I keeps 255.0, the highest colour, for the whole program.
 #if MC_AMBIENT
     MULw.w light, VF00, VF00w               ILW.x left, BATCH_COUNTS(batch)
     NOP                                     ILW.z block, LAYOUT_BLEND(VI00)
@@ -70,6 +82,10 @@
 #if MC_AMBIENT
     NOP                                     LQ.xyzw emission, 9(lightColours)
 #endif
+
+    ; Several vertices are in work at once. Ahead of the loop the first gets its colour, the second its light, the third its
+    ; cosines, and the fourth's normal is loaded. The cosines are x * directionsX + y * directionsY + z * directionsZ, with a
+    ; light in each component, so one sum serves all four lights.
     NOP                                     LQI.xyzw normal, (readNormal++)
     NOP                                     ILW.z writeColour, BATCH_ARRAYS(batch)
     NOP                                     NOP
@@ -111,7 +127,7 @@
 #endif
     MAXx.xyzw lit, cosines, VF00x           NOP
 
-    ; One vertex a turn; the loop is laid out twice and leaves in the middle for a single vertex left.
+    ; One vertex a turn: `capped` is stored for the vertex whose colour `sum` the turn before made.
 vertex:
     MULAx.xyzw ACC, directionsX, normal     LQI.xyzw vertexColour, (readColour++)
     MADDAy.xyzw ACC, directionsY, normal    NOP
@@ -122,6 +138,8 @@ vertex:
     MULAx.xyzw ACC, colour0, lit            MOVE.w sum, vertexColour
     MADDAy.xyzw ACC, colour1, lit           NOP
     MADDAz.xyzw ACC, colour2, lit           NOP
+    ; The loop ends here for a batch of any size. With MC_AMBIENT its body stands below once more; that and what follows it only
+    ; write four colours more, behind the batch's.
 #if MC_AMBIENT
     MADDAw.xyzw ACC, colour3, lit           NOP
     MADDw.xyz light, ambientLight, VF00w    IBGTZ left, vertex
@@ -143,7 +161,7 @@ vertex:
     MAXx.xyzw lit, cosines, VF00x           SQI.xyzw capped, (writeColour++)
 #endif
 
-    ; The last vertices: nothing new is loaded, and a turn back is never taken from here in a batch of any size.
+    ; `left` is below 0 here, so the turn back in these lines is never taken.
 #if MC_AMBIENT
     NOP                                     LQI.xyzw vertexColour, (readColour++)
     NOP                                     NOP

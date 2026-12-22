@@ -1,3 +1,7 @@
+-- aim_f_belvam.lua
+-- Gives BelialVamdemon the point to move to, by the sequence he is playing: the nearest of eight points on a circle
+-- when he starts to hover, the middle of the arena during the other hover sequences, and a fixed spot at his
+-- entrance.
 if be:MDLisSeqName("SQ_HOVERON") == 1 then
     local local_0 = 8
     local list = {0, 53, 95, 67, 53, 67, 95, 53, 0, 67, 53, -67, 0, 53, -95, -67, 53, -67, -95, 53, 0, -67, 53, 67}

@@ -1,3 +1,6 @@
+-- ded_g_d4bkwall.lua
+-- When a breakable wall is destroyed, breaks the g_dcap objects that belong to it and sets a flag so that wall and
+-- objects do not appear again: flag 185 for wall 0, flag 186 for wall 1.
 local local_0
 if be:MDLgetRamNo() == 0 then
     be:FLGset(185, 1)

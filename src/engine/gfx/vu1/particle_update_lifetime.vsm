@@ -1,13 +1,22 @@
-; PARTICLE_UPDATE_LIFETIME: moves the particles of a batch and keeps those that live.
+; PARTICLE_UPDATE_LIFETIME: works out where the particles of a batch are at a given time, and keeps those that live.
+; How the programs of a draw work together: docs/engine/vu1-programs.md.
 ;
-; In:   for each particle a start value, a speed and, when BATCH_MOTION is 1, an acceleration, in the arrays of
-;       positions, sizes (the normals' place) and colours; w of the sizes counts lives; the time and the span of ages
-;       (from the batch when its z says so, otherwise from PARTICLE_TIME).
-; Out:  for every particle whose age, w of size + speed * time, lies in the span: size, position (w 1) and colour (0 to
-;       255, alpha 128) at the front of the arrays, after t = the age's fraction: value + speed * t + acceleration * t^2.
-;       The new count. When none is left the VU stops.
+; Place: at the front of function table 0, where only DECOMPRESSION can stand ahead of it. Behind it come the programs that
+;       make corners of each particle (TRANS_SPRITE and its kin) and draw them.
+; In:   `chain` and `batch`, and in the batch buffer:
+;       BATCH_COUNTS     x the particles; when z is not 0, y the time, and BATCH_LIFETIME.x and y the span of ages to draw.
+;                        When z is 0, all three are in PARTICLE_TIME (y the time, z and w the span)
+;       BATCH_ARRAYS     x positions, y sizes, z colours. A particle has a start value there, a speed and, when
+;                        BATCH_MOTION is 1, an acceleration, a quadword each. Below 0 it has the start value only
+;       w of the sizes   the particle's age, counted in lives: start and speed. The whole part is the number of the life
+; Out:  for every particle whose age lies in the span: size, position (w 1) and colour (0 to 255, alpha 0 to 128) at the front
+;       of their arrays, a quadword each: value + speed * t + acceleration * t^2, with t the fraction of the age.
+;       BATCH_COUNTS.x, the number of those. When there are none, the VU stops and the rest of the chain does not run.
+; Run by: EXECUTE_RENDERLIST, which starts the chain of a particle batch, or DECOMPRESSION. p2BuildFunctionTables chooses the
+;       program when the particles have a lifetime (p2DrawParticles).
 ;
-; Option: ROTATION, as in PARTICLE_UPDATE (PARTICLE_UPDATE_ROTATION_LIFETIME).
+; Option: ROTATION, as in PARTICLE_UPDATE: z of the sizes is an angle in turns and comes out in radians, from -90 to 90
+;       degrees as it is, beyond that a full turn less it (PARTICLE_UPDATE_ROTATION_LIFETIME).
 #include "vumem.inc"
 #include "vuflags.inc"
 
@@ -15,12 +24,12 @@
 #define left            VI02
 #define batch           VI03
 #define next            VI04
-#define sizeAt          VI05        /* first the flag */
-#define positionMotion  VI06
+#define sizeAt          VI05        /* first the flag BATCH_COUNTS.z; then how far into the sizes, in quadwords */
+#define positionMotion  VI06        /* the three of BATCH_MOTION: below 0 none, 0 a steady speed, 1 accelerated */
 #define colourMotion    VI07
 #define sizeMotion      VI08
 #define colourAt        VI09
-#define kept            VI10
+#define kept            VI10        /* particles kept so far, and where the next one goes */
 #define return          VI15
 #define positionAt      VI14
 #define time            VF07
@@ -28,6 +37,7 @@
 #define span            VF18        /* z the first age drawn, w the last */
 #define turns           VF16        /* a quarter, 2 pi, three quarters, 1 */
 
+    ; The constants, and the time and span from PARTICLE_TIME.
     NOP                                     ILW.z sizeAt, BATCH_COUNTS(batch)
     NOP                                     LQ.y time, PARTICLE_TIME(VI00)
     NOP                                     LQ.zw span, PARTICLE_TIME(VI00)
@@ -55,6 +65,7 @@
     MULi.w top, VF00, I                     IBEQ sizeAt, VI00, particle
     NOP                                     IADDIU sizeAt, VI00, 0
 
+    ; The batch brings its own: put them into PARTICLE_TIME, too. Two MR32 bring x and y of the span to z and w.
     NOP                                     LQ.xy span, BATCH_LIFETIME(batch)
     NOP                                     LQ.y time, BATCH_COUNTS(batch)
     NOP                                     MR32.xyzw span, span
@@ -67,10 +78,11 @@
 #define speed           VF02
 #define acceleration    VF03
 #define value           VF04
-#define t               VF19        /* and its square in y */
-#define test            VF17
+#define t               VF19        /* x the fraction of the age, y its square */
+#define test            VF17        /* also the whole part of the age */
 
-    ; The age; a particle outside the span is left out.
+    ; The age, w of size + speed * time. A particle stays when age - last is below 0 and age - first is not. FSAND reads the
+    ; sign of the subtraction four pairs before it.
 particle:
     NOP                                     ILW.y at, BATCH_ARRAYS(batch)
     NOP                                     IADD at, at, sizeAt
@@ -93,11 +105,13 @@ particle:
     NOP                                     IBNE at, VI00, nextParticle
     NOP                                     LOI 12582912.0      ; 1.5 * 2^23; nothing reads it
 
+    ; t: the age less its whole part, so that a particle starts again with each life.
     FTOI0.xy test, t                        NOP
     ITOF0.xy test, test                     NOP
     SUB.xy t, t, test                       NOP
 
     MUL.y t, t, t                           NOP
+    ; The size; with a steady speed the acceleration is 0.
     NOP                                     IBLTZ sizeMotion, position
 #if !ROTATION
     NOP                                     ILW.y at, BATCH_ARRAYS(batch)
@@ -122,6 +136,7 @@ size:
 #endif
     NOP                                     SQ.xyzw value, 0(at)
 
+    ; The position, with w 1. Without a motion only the w is written: the position itself does not move to the front.
 position:
     MUL.w start, VF00, VF00                 ILW.x at, BATCH_ARRAYS(batch)
     MULx.w speed, VF00, VF00x               IADD at, at, positionAt
@@ -147,6 +162,7 @@ movePosition:
 
     NOP                                     SQ.xyzw value, 0(at)
 
+    ; The colour. Without a motion nothing is written.
 colour:
     NOP                                     ILW.z at, BATCH_ARRAYS(batch)
     NOP                                     IADD at, at, colourAt
@@ -173,6 +189,7 @@ moveColour:
 keep:
     NOP                                     IADDIU kept, kept, 1
 
+    ; An entry has the start value, the speed and the acceleration: 2 + 1, 2 + 0 or 2 - 1 quadwords.
 nextParticle:
     NOP                                     IADDIU at, sizeMotion, 2
     NOP                                     IADD sizeAt, sizeAt, at
@@ -189,15 +206,18 @@ nextParticle:
     NOP                                     JR next
     NOP                                     IADDIU at, at, 1
 
+    ; No particle is left: the end bit stops the VU here.
 noneLeft:
     NOP[E]                                  NOP
     NOP                                     NOP
 
+    ; Three routines, called with BAL; they return by VI15. The first: value = start + speed * t + acceleration * t^2.
 atTime:
     ADDAx.xyzw ACC, start, VF00x            NOP
     MADDAx.xyzw ACC, speed, t               JR return
     MADDy.xyzw value, acceleration, t       NOP
 
+    ; The second keeps a colour in 0 to 255, its alpha in 0 to 128.
 cap:
     MAXx.xyzw value, value, VF00x           NOP
     MINI.xyzw value, value, top             JR return
@@ -206,7 +226,8 @@ cap:
 #define flag            VI01
 
 #if ROTATION
-    ; The fraction of the turns; above a quarter and up to three quarters, one less it; beyond, it less one; times 2 pi.
+    ; The third, the angle. The fraction of the turns; above a quarter and up to three quarters, one less it; beyond, it less
+    ; one; times 2 pi.
 angle:
     FTOI0.z test, value                     NOP
     ITOF0.z test, test                      NOP

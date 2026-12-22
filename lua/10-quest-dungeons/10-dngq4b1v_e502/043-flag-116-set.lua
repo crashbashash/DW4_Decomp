@@ -1,3 +1,6 @@
+-- matt08.lua
+-- When an area is entered or left and not all players are in it, shows a message once in a short scene while players
+-- and enemies stand still. Sets flag 116 so that it does not come again.
 if be:MATisAllPlayer() ~= 1 and be:FLGisOn(116) ~= 1 then
     if be:DMgetCount() == -1 then
         be:sd("SUBWND", nil, -1, "REMOVE")

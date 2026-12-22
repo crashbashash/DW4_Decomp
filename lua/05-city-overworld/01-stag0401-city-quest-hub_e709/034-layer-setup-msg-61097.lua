@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: places players, cannons, levers, gates and blocks, and starts the
+-- music. Gates already opened by levers (flags 71 and 72, city gate/lever states) or needed for the quest under way
+-- (flags 376 to 381) stand open.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.0,1.1,0.85>/V<1.0,1.1,0.85>")

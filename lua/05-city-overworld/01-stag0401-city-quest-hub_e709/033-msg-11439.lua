@@ -1,3 +1,7 @@
+-- n_recorder_02.lua
+-- Talk of the third recorder (n_recorder, copy 2): two pages that differ by quest, one pair for flag 376 (quest under
+-- way: Barbarian Cave), another for flag 379 (quest under way: Captive Dungeon). With neither flag on, nothing is
+-- shown.
 if be:FLGisOn(376) == 1 then
     if 1 == 1 then
         funcOpenMessage("mess", "n_recorder")

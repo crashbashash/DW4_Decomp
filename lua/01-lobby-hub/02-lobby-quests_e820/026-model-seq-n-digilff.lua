@@ -1,3 +1,7 @@
+-- hit_n_digilff.lua
+-- Runs when a player hits a Digi-Elf, which is how one talks to her: stops players and enemies and starts the talk
+-- script of that copy. Afterwards she turns back to her old direction, except copy 2; ignored while a scene is
+-- playing.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

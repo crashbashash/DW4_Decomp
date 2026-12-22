@@ -1,3 +1,6 @@
+-- bML01026.lua
+-- Offers the quest Trader Hall in the Digi-Elf's talk while a different quest is in progress: after two more pages,
+-- the first answer runs the script that starts it (quest05), the second ends the talk.
 mswk200771 = "TALKFONT02/font00/I<21>"
 funcOneMessage(mswk200771)
 mswk200772 = "TALKFONT02/font00/I<22>"

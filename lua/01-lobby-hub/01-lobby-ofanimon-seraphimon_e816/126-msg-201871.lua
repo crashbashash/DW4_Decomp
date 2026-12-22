@@ -1,3 +1,6 @@
+-- bML02011.lua
+-- Question after an explanation by the lobby's gate staff member (n_digilfm): the first answer returns to the choice
+-- of topics in bML02008, the second shows a last page and closes the talk.
 mswk201871 = "TALKFONT02/font00/I<25>"
 funcOneMessage(mswk201871)
 mswk20188 = "TALKFONT02/font01/I<0>"

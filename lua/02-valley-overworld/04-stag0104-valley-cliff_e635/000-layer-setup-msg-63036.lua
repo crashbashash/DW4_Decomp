@@ -1,3 +1,7 @@
+-- first.lua
+-- Begins the stage: on the first visit a scene introduces Cockatrimon with an info window, and flag 357 is set so
+-- that it plays only once. Every time, one of six enemy groups (a00 to a05) is started at random, with odds that
+-- depend on the armor equipped.
 mswk63036 = "DMINFOFONT01/font00/I<9>"
 mswk63037 = "DMINFOFONT02/font00/I<10>"
 mswk63038 = "DMINFOFONT02/font01/I<11>"

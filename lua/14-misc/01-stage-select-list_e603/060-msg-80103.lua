@@ -1,3 +1,6 @@
+-- b0001010.lua
+-- Last page of the level menu in the talk with the person n_digilfm: three lines run the scripts lv50, lv100 and
+-- lv200, the fourth ends the talk.
 mswk80103 = "TALKFONT02/font01/I<28>"
 mswk80104 = "TALKFONT02/font02/I<29>"
 mswk80105 = "TALKFONT02/font03/I<30>"

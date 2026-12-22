@@ -1,3 +1,7 @@
+-- start.lua
+-- Runs when the stage's files are loaded: places players, door, damage floor, recorder, boxes and breakable wall as
+-- the stage's flags say, and shows the map if flag 291 is on. On coming from another dungeon it first clears flags
+-- 100 to 299.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

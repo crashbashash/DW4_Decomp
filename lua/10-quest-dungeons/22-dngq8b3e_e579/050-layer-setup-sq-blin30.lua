@@ -1,3 +1,6 @@
+-- first.lua
+-- Runs when the stage begins: starts the dungeon ambience and the quest theme, brightens the dark screen, lets the
+-- players walk in and then stand, and makes the layers of the picture visible.
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")
 be:sd("SOUND", nil, -1, "PLAY", "QS_THEME")

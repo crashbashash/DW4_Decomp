@@ -1,3 +1,6 @@
+-- gatedisc.lua
+-- Runs when the Gate Disk is used: the players leave one after another, the picture fades and the game goes to stage
+-- stagML11, entrance 3. If a gate is switched on here, it is remembered as the last gate; otherwise none is.
 if be:DMgetCount() == -1 then
     be:sd("SUBWND", nil, -1, "REMOVE")
     be:DMchkSD("SUBWND", nil, -1, "ISRUN", "!=0")

@@ -1,3 +1,6 @@
+-- bML02106.lua
+-- Ends the evolution technique staff member's explanation with a two-line choice: the first line plays the
+-- explanation (bML02105) again, the second shows a last page and closes the talk.
 mswk204131 = "TALKFONT02/font00/I<216>"
 funcOneMessage(mswk204131)
 mswk20414 = "TALKFONT02/font01/I<0>"

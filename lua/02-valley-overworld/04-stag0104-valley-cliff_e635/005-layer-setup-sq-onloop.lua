@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the valley cliff when its files are loaded: light, players, bushes, cannons, rock, Gate Disk pad, the four
+-- buttons and the boss gate, plus the sounds. If flag 41 (boss gate opened) is on, the gate is already open and the
+-- buttons are on.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.2,1.15,1.2>/V<1.2,1.15,1.2>")

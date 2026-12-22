@@ -1,3 +1,6 @@
+-- first.lua
+-- Begins the stage once it is loaded: starts its sounds, brings the players in (a special entrance at position 1,
+-- otherwise they walk in), shows the picture's layers and fades in from black.
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")
 be:sd("SOUND", nil, -1, "PLAY", "DG_CAVE3")

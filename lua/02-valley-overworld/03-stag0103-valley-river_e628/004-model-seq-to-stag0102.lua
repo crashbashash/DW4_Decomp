@@ -1,3 +1,8 @@
+-- hit_p_alpha.lua, hit_p_hekabut.lua, hit_p_impdrafm.lua, hit_p_impdrapm.lua, hit_p_metalgaru.lua, hit_p_susanoo.lua,
+-- hit_p_vmon.lua, hit_p_angelr.lua, hit_p_beelzeb.lua, hit_p_bwargrey.lua, hit_p_dorumon.lua, hit_p_dukecrim.lua,
+-- hit_p_girumon.lua, hit_p_wargrey.lua, hit_p_weregaru.lua, hit_p_agumon.lua
+-- Runs when an enemy hits a player's Digimon on the river: unless guarded, the hit takes HP from the shared boat, not
+-- the player. At the last damage step the game is over and the players are sent back to stag0102.
 if be:MDLisSeqName("SQ_GUARD") == 1 or be:BLPisHitCheck() == 0 then
     be:MDLsetSeq("SQ_GUARDR")
 else

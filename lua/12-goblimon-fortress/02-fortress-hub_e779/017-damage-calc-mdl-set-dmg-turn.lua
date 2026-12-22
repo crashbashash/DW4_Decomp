@@ -1,3 +1,6 @@
+-- hit_g_trapblockz05.lua
+-- Runs when the trap block is hit. Techniques do nothing; any other hit takes 100 HP, breaks the block and sends a
+-- restart to enemy groups 46, 50, 53, 56 and 61, the groups of its trap.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

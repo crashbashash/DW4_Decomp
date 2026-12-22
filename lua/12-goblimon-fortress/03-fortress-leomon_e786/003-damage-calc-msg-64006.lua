@@ -1,3 +1,6 @@
+-- hit_g_covercnsz05.lua
+-- Runs when the console g_covercnsz05 is hit: it loses 100 HP and, while flag 383 is off and no scene is playing, a
+-- scene switches it off, shows two messages, and switches off the cover gate so that players can pass.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

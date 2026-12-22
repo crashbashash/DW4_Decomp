@@ -1,3 +1,6 @@
+-- bML02100.lua
+-- Follows an explanation by the armor board staff member (n_digilff) in the lobby: shows a page and offers two
+-- choices. The first leads back into the talk, the second shows a last page and closes it.
 mswk203971 = "TALKFONT02/font00/I<25>"
 funcOneMessage(mswk203971)
 mswk20398 = "TALKFONT02/font01/I<0>"

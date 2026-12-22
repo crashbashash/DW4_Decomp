@@ -1,3 +1,7 @@
+-- hit_f_luce2.lua
+-- Works out a player's hit on f_luce2, the second model of the Lucemon fight: guard, damage, or exit when its HP run
+-- out. A light or middle hit while Lucemon is not on the ground has a one in two chance of setting g_dmgf, which
+-- Lucemon's own script checks later.
 if not g_dmgf then
     g_dmgf = 0
 end

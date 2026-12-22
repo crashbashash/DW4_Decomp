@@ -1,3 +1,7 @@
+-- hit_g_facttowerz06.lua
+-- Runs when one of the six factory towers is hit: hits that are not techniques take 50 HP, and a destroyed tower sets
+-- its own flag (481 to 486). Once flags 481 to 488 are all on, the two annihilative bombs go off, the dumper is
+-- wrecked and flag 489 is set.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 elseif be:FLGisOn(489) == 0 then

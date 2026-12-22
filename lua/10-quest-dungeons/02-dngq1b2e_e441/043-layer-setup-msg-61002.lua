@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: places players, doors, buttons, boxes, the healing place, the return
+-- gate and the persons to talk to, as the difficulty demands. Flags 110 to 135 restore opened doors, pressed buttons
+-- and finished boxes.
 mswk61002 = "TALKFONT01/font00/I<12>"
 mswk61003 = "TALKFONT02/font00/I<13>"
 mswk61004 = "TALKFONT02/font00/I<14>"

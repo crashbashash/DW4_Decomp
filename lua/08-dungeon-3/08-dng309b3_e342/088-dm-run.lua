@@ -1,3 +1,6 @@
+-- gatedisc.lua
+-- Runs when the Gate Disk is used: stores this stage's gate as the way back if the security gate is on, or none if it
+-- is off. Then the players vanish one after another, the picture fades and the game goes to stage stagML11.
 if be:DMgetCount() == -1 then
     be:sd("SUBWND", nil, -1, "REMOVE")
     be:DMchkSD("SUBWND", nil, -1, "ISRUN", "!=0")

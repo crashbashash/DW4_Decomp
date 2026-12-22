@@ -1,3 +1,6 @@
+-- ded_e_mecha5.lua
+-- When the boss e_mecha5 dies and a player still has HP, plays the victory scene, opens doors 17 and 18 and sets flag
+-- 156, which keeps door 18 open on later visits. Above the lowest difficulty it also sets flag 608.
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

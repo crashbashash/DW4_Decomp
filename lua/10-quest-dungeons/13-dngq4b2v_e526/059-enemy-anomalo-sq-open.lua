@@ -1,3 +1,7 @@
+-- ded_e_anomalo.lua
+-- Runs when the boss Anomalocarimon dies, unless all players have 0 HP: plays the victory scene with a message chosen
+-- by the players' remaining HP, then opens doors 8 and 9. Sets flag 130 and flag 387 (the middle of the quest Captive
+-- Dungeon).
 local playerIndex
 local total = 0
 for playerIndex2 = 0, 3 do

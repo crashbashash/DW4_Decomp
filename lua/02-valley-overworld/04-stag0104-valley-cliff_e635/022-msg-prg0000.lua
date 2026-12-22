@@ -1,3 +1,6 @@
+-- txt_status.lua
+-- Runs when a page of the status screen needs its texts: sets, aligns and shows the lines that belong to the number
+-- the game calls it with, and reports an error for an unknown number.
 local showText = function(text, arg_1, arg_2, arg_3)
     be:sd("TEXTCTL", nil, -1, "TEXTSET", text)
     be:sd("TEXTCTL", nil, -1, "ALIGN", arg_1 .. "/" .. arg_2 .. "/" .. arg_3)

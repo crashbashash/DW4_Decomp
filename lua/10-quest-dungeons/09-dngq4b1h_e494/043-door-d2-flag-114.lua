@@ -1,3 +1,7 @@
+-- hit_g_dwbutton2.lua
+-- When a g_dwbutton2 switch is hit, sets flag 117 or 118. With both on, opens door 11 and sets flag 114, or door 10
+-- and flag 113 if flag 119 is on. While flag 119 is off, a lone switch goes off after 15 frames with several players,
+-- 120 with one.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

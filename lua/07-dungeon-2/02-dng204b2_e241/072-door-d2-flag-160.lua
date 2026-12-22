@@ -1,3 +1,6 @@
+-- hit_g_dbutton1.lua
+-- When one of the four buttons is hit for the first time, opens its door: buttons 0 to 3 open doors 3, 5, 11 and 12.
+-- Flags 160 to 163 keep each button from working again.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 and be:FLGisOn(160) == 0 then
     be:sd("MODELCTRL", "g_d2door", 3, "SQ_SWON", 30)

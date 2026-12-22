@@ -1,3 +1,7 @@
+-- hit_g_dwbutton2.lua
+-- Runs when one of the two g_dwbutton2 wall switches is hit: alone it goes off again after a short time, later for a
+-- single player. With both on (flags 131 and 132), counter 0 of the timer drops by 20 seconds on the lowest
+-- difficulty, else 15, unless Mammos is dead.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

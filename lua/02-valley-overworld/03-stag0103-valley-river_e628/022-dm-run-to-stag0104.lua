@@ -1,3 +1,6 @@
+-- matz00.lua
+-- Ends the river ride when a player reaches the exit area: input goes off, the players cheer, the picture fades out
+-- and they go on to stag0104. Healing and the Gate Disk are allowed again.
 if be:MATisPlayer() == 1 and be:DMgetCount() == 0 and be:MDLisLive("i_fadewn01", 0) == 0 then
     be:sd("MODELCTRL", nil, -1, "OFCTRL")
     be:sd("STAGECTL", nil, -1, "PADINPUT", "DISABLE")

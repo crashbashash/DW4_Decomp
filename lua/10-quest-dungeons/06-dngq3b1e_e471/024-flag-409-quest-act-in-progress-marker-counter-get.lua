@@ -1,3 +1,7 @@
+-- chk_i_timenm0.lua
+-- Moves the on-screen timer by one second, down or up, and stops it when all players have 0 HP. When a countdown runs
+-- out, it clears flag 378 (quest under way: Forbidden Shrine), plays the game-over scene and sends the players to
+-- stagML11.
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

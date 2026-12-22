@@ -1,3 +1,7 @@
+-- n_leomon_00.lua
+-- Talk with Leomon in the lobby, chosen by the chapter: after flag 20 (Leomon is free, Goblin Fortress is done),
+-- after Death Valley's boss, or while Dry Land is open and flag 82 is off. In Dry Land's chapter flag 611 switches
+-- between two talks.
 if be:FLGisOn(2) == 1 and be:FLGisOn(20) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_leomon", "レオモン")

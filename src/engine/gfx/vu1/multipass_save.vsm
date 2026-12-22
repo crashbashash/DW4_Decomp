@@ -1,11 +1,20 @@
-; MULTIPASS_SAVE: keeps a finished batch for the next pass.
+; MULTIPASS_SAVE: in a draw of several passes, copies the batch as it is at this point of the chain to the other batch buffer,
+; where the next pass takes it up. How the programs of a draw work together: docs/engine/vu1-programs.md.
 ;
-; In:   positions, colours, texture coordinates; the passes' table behind function table 0 (p2SendPassSetup): y the PRIM
-;       word of a pass's tag, z that for clipped polygons.
-; Out:  the same arrays in the other batch buffer (z and w of the texture coordinates only), the two GIF tags' PRIM words
-;       of the first pass, the pass number set back to 0.
+; Place: in function table 0, ahead of the first program the next pass runs again on these vertices: the transform when that
+;       pass makes its texture coordinates from the vertices, otherwise the clipping or the drawing.
+; In:   `chain` and `batch`; positions, colours, z and w of the texture coordinates and, with NORMALS, normals, at the
+;       offsets of LAYOUT_ARRAYS; LAYOUT_OUTPUT.y and z, the addresses of the two batch buffers; GIF_TAG.y, the palette flag
+;       (1, or -1 when both textures have palettes); the passes' table (PASSES, from p2SendPassSetup): an entry a pass, y
+;       the PRIM word of its GIF tag, z that for clipped polygons.
+; Out:  the same arrays in the other batch buffer. s and t are left out, since the next pass brings or makes its own. The
+;       first pass's PRIM words in the two GIF tags. PASS.w 0, the pass being drawn, and PASS.z the palette flag, which
+;       tells MULTIPASS_GOTO to start a pass.
+; Run by: the program ahead in the table.
+;
 ; Options: STRIPS copies the strips' tags, too, those there with the next pass's PRIM word and those here with this
-;       pass's (_DRAWMULTIPLE). NORMALS copies the normals (_NORMAL), NO_COLOUR leaves the colours out (_NOCOLOR).
+;       pass's (_DRAWMULTIPLE). NORMALS copies the normals (_NORMAL), NO_COLOUR leaves the colours out (_NOCOLOR). In many
+;       places they change only the order of the instructions.
 ;
 ; No draw of the game runs in passes.
 #include "vumem.inc"
@@ -28,6 +37,8 @@
 #define readNormal      VI06
 #define writeNormal     VI05
 
+    ; The first pass's PRIM words go to the two GIF tags. MR32 turns a register round by one component: z, the word for clipped
+    ; polygons, comes to y, where it is stored from.
     NOP                                     LQ.yz tag, PASSES(VI00)
     NOP                                     ILW.x next, 0(chain)
     NOP                                     ILW.y buffer0, LAYOUT_OUTPUT(VI00)
@@ -49,7 +60,7 @@
     NOP                                     ILW.w readTexture, LAYOUT_ARRAYS(VI00)
 #endif
 #if STRIPS
-    NOP                                     IADDI readTag, readPosition, -0x10
+    NOP                                     IADDI readTag, readPosition, -0x10      ; the tags, 16 ahead of the positions
     NOP                                     MR32.x tag, tag
     NOP                                     IBNE buffer0, batch, toBuffer0
 #else
@@ -91,6 +102,7 @@ tags:
     NOP                                     SQ.y tag, GIF_TAG_CLIPPED(VI00)
 #endif
 
+    ; A strip's tag goes to the other buffer with the next pass's PRIM word, and back to its place with this pass's.
 #if STRIPS
 stripTag:
     NOP                                     LQ.xzw tag, 0(readTag)
@@ -107,7 +119,7 @@ stripTag:
 #define writeColour     VI11
 #define writeTexture    VI12
 
-    ; The addresses in the buffer that is not this one.
+    ; The arrays' addresses: read from this buffer, write to the one that is not this one.
 #if STRIPS
     NOP                                     IBNE buffer0, batch, arraysToBuffer0
 #endif
@@ -172,6 +184,7 @@ arraysToBuffer0:
 #define texCoord        VF08
 #define colour          VF06
 
+    ; Copy one vertex a turn.
 vertex:
     NOP                                     LQI.xyzw position, (readPosition++)
 #if !NORMALS
@@ -205,6 +218,7 @@ vertex:
 
 #define paletteFlag     VI06
 
+    ; For MULTIPASS_GOTO: pass 0 is being drawn, and another follows.
     NOP                                     ILW.y paletteFlag, GIF_TAG(VI00)
     NOP                                     ISW.w VI00, PASS(VI00)
 #if !STRIPS

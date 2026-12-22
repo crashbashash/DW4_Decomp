@@ -1,3 +1,6 @@
+-- start.lua
+-- Sets up the river stage once its files are loaded: players, boat, the first Nume pods and prisons, sounds and
+-- displays. A captive n_digilfm appears for each of flags 89 to 98 (valley river event) that is still off.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.2,1.15,1.2>/V<1.2,1.15,1.2>")

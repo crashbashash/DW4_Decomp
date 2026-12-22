@@ -1,3 +1,6 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: light, players, doors, healing place, damage floors, recorders and box
+-- groups. Stage flags keep opened doors open and broken walls away, and flag 293 brings back the map.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

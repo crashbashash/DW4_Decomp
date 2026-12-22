@@ -1,3 +1,7 @@
+-- boot.lua
+-- Runs first in the stage and lists the files to load: the joined players' Digimon and weapons, texts and window
+-- parts, and lights. It also defines PintmessOpen, which shows the name of a point on the floor to each player who
+-- steps on it.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

@@ -1,3 +1,7 @@
+-- n_digilfm_00.lua
+-- Talk with the first n_digilfm of the lobby (number 0): two pages that change with the chapter flags, from the
+-- lessons at the beginning to the cleared main story, and in the Death Valley chapter also with flag 20 (Leomon is
+-- free, Goblin Fortress is done).
 if be:FLGisOn(1) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")

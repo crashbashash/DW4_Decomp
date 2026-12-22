@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: light, players, 18 doors, four buttons and the boxes for the
+-- difficulty. Clears flags 100 to 299 on a new visit, otherwise opens doors by the flags already set; buttons not
+-- needed for the number of players start as on.
 local local_0
 mswk61093 = "TALKFONT01/font00/I<10>"
 funcStartLayerSet()

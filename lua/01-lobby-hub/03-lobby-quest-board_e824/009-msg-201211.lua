@@ -1,3 +1,6 @@
+-- bML01041.lua
+-- Part of the talk with n_digilfm: shows two pages, then offers two answers. The first continues the talk in
+-- bML01042.lua, the second gets one more page and ends it.
 mswk201211 = "TALKFONT02/font00/I<57>"
 funcOneMessage(mswk201211)
 mswk201212 = "TALKFONT02/font00/I<58>"

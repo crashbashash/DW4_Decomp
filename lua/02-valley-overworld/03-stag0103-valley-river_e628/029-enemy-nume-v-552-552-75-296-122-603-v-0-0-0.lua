@@ -1,3 +1,7 @@
+-- matb03.lua
+-- The first time a player enters this area, places the factory's gate, eyes, six towers, two shelves, dumper and two
+-- bombs, and a Nume prison. It also removes the Nume present and starts enemy groups 25, 27, 31, 33 and 34 a second
+-- later.
 if be:MATisPlayer() == 1 and g_lFLG19 ~= 1 then
     g_lFLG19 = 1
     be:sd("MODELCTRL", "g_annihilativebomz06", 0, "GENERATE", "V<-552.552,75.296,-122.603>/V<0,0,0>")

@@ -1,3 +1,6 @@
+-- matg13.lua
+-- When a player enters the area, takes enemy groups 10, 11 and 16 to 20 away and starts group 14, unless flag 157
+-- shows that it is finished. When nobody is in the area any more, no more of group 14 come.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-10")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-11")

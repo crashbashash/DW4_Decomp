@@ -1,3 +1,7 @@
+-- start.lua
+-- Builds the block when its files are loaded: places players, doors, button, recorders, the g_dcap objects and
+-- unfinished box groups, and reopens doors by flags 100, 105, 106 and 116. Clears flags 100 to 299 first if counter 2
+-- is not yet 411.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

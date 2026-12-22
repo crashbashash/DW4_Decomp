@@ -1,3 +1,6 @@
+-- bML02052.lua
+-- Second of the two explanations offered by the Digi-Lab staff member in the lobby: shows six pages, then goes on to
+-- the question whether to return to the choice or end the talk.
 mswk202841 = "TALKFONT02/font00/I<120>"
 funcOneMessage(mswk202841)
 mswk202842 = "TALKFONT02/font00/I<121>"

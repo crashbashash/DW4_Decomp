@@ -1,3 +1,6 @@
+-- gene12.lua
+-- When enemy group 12 is finished, starts it anew as long as tower 0 stands (flag 131 off). Once the tower is
+-- destroyed, sets flag 111 and opens doors 4 and 5 if groups 5, 10 and 11 are beaten too.
 if be:FLGisOn(131) ~= 1 then
     be:sd("GENERATER", nil, -1, "RESTART", "GENE-12", 1)
 else

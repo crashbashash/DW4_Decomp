@@ -1,3 +1,6 @@
+-- matg08.lua
+-- When a player enters the area, starts enemy group 8 and plays the SQ_FIRE sequence on one of the bushes, unless the
+-- group was already finished (flag 146).
 if be:MATisPlayer() == 1 then
     if be:FLGisOn(146) ~= 1 then
         be:sd("MODELCTRL", "g_dbush01", 2, "SQ_FIRE")

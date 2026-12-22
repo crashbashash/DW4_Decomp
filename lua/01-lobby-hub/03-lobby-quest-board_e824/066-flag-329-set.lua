@@ -1,3 +1,7 @@
+-- hit_g_evenconsz05.lua
+-- Runs when a g_evenconsz05 console is hit: shows a message or switches it off. Console 0 needs entry 3 of the flag
+-- folder, 2 needs flag 321, then 3 and 1 follow in turn; 1 also needs flag 3 (Death Valley's boss is beaten), plays a
+-- scene and leads to stagML02.
 mswk64000 = "TALKFONT01/font00/I<109>"
 mswk64001 = "TALKFONT01/font00/I<110>"
 mswk64004 = "TALKFONT01/font00/I<111>"

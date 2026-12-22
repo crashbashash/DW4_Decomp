@@ -1,3 +1,6 @@
+-- matt25.lua
+-- Takes all HP from a player who falls into this area and removes him. Once everybody has fallen and no capsule is
+-- left, the screen goes dark and all return at the places of position table 53 with 1 HP and their former MP.
 if be:MATisPlayer() == 1 then
     local generatePlayer = function(playerIndex, arg_1, delay)
     local local_3 = (be:SYSctlPlayer("MP", "GETMMP", playerIndex, 0) - be:SYSctlPlayer("MP", "GETMP", playerIndex, 0)) * -1

@@ -1,3 +1,6 @@
+-- first.lua
+-- Runs when the stage begins: brings the players in at the entrance they came through, shows their status displays
+-- and the picture's layers, and fades in from dark.
 if be:PLAYERgetPos() == 0 then
     funcStageIn("stay")
 elseif be:PLAYERgetPos() == 1 then

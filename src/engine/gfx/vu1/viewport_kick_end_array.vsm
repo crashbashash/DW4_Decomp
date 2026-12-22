@@ -1,8 +1,14 @@
-; VIEWPORT_KICK_END_ARRAY: brings the strips of a batch to the screen and sends a packet for each.
+; VIEWPORT_KICK_END_ARRAY: draws a batch of triangle strips: brings the vertices to the screen and sends the GS a packet for
+; each strip. How the programs of a draw work together: docs/engine/vu1-programs.md.
 ;
-; In:   clip-space positions, colours (floats), texture coordinates (z 1/w, w fog), the strips' tags with their vertex
-;       counts ahead of the positions, the viewport.
-; Out:  a packet a strip: the tag, then (s*q, t*q, q), colour and position with fog a vertex.
+; Place: the last program of function table 0 that works on the vertices. Behind it comes EXECUTE_ENDSTAGE, which stops the VU.
+; In:   `chain` and `batch`; BATCH_COUNTS.y, the strips; the arrays of BATCH_ARRAYS: positions in clip space, colours (floats,
+;       0 to 255), texture coordinates (s, t, 1/w, fog 0 to 255); the strips' GIF tags, 16 quadwords ahead of the positions,
+;       whose first word is the strip's vertex count; VIEWPORT_SCALE, VIEWPORT_OFFSET; LAYOUT_OUTPUT.x, where the packets go.
+; Out:  the packets, one behind the other in the batch buffer, each sent when it is built: the tag, then three quadwords a
+;       vertex: (s*q, t*q, q) with q = 1/w; the colour as integers; x, y and z on the screen with the fog in w, all with
+;       four bits of fraction.
+; Run by: the program ahead in the table: clipping, fog or the transform.
 ;
 ; Option: NOCONVERT, for colours that are integers already (VIEWPORT_KICK_END_ARRAY_NOCONVERT).
 #include "vumem.inc"
@@ -23,13 +29,14 @@
 #define readTexture     VI10
 #define strips          VI12
 #define readTag         VI13
-#define tagBit          VI14        /* 0x8000 */
+#define tagBit          VI14        /* 0x8000, the bit in a GIF tag that ends the packet: 0x7fff and 1 more */
 #define scale           VF04
 #define offset          VF05
-#define st0             VF06
+#define st0             VF06        /* s, t, q = 1/w, fog */
 #define colour0         VF02
 #define position0       VF03
 
+    ; ACC keeps the viewport's offset for the whole program, so that each MADD gives scale * q * position + offset.
     NOP                                     IADDIU tagBit, VI00, 0x7fff
     NOP                                     ILW.y strips, BATCH_COUNTS(batch)
     NOP                                     ILW.x write, LAYOUT_OUTPUT(VI00)
@@ -54,6 +61,7 @@
 #define colour0Out      VF15
 #define st0Out          VF18
 
+    ; A strip: read its count and tag, and leave a quadword free for the tag.
 strip:
     NOP                                     ILW.x left, 0(readTag)
     MULz.xyz scaleQ0, scale, st0            LQI.xyzw tag, (readTag++)
@@ -66,6 +74,7 @@ strip:
 #define colour1         VF09
 #define scaleQ1         VF14
 
+    ; Two vertices a turn. FTOI4 makes an integer of a number times 16. The tag is stored in every turn, the same each time.
 twoVertices:
     MADD.xyz position0, scaleQ0, position0  LQI.xyzw st1, (readTexture++)
     FTOI4.w position0, st0                  LQI.xyzw position1, (readPosition++)
@@ -93,7 +102,8 @@ twoVertices:
     NOP                                     IBEQ left, VI00, nextStrip
     NOP                                     XGKICK packet
 
-    ; An odd strip took one vertex of the next: step back.
+    ; An odd strip took one vertex of the next: step back, by three quadwords in the packet. The arrays go back by two, since
+    ; the vertex after it was loaded already.
     NOP                                     ISUBIU readColour, readColour, 2
     NOP                                     ISUBIU readPosition, readPosition, 2
     NOP                                     ISUBIU readTexture, readTexture, 2

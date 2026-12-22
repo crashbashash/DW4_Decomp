@@ -1,3 +1,6 @@
+-- first.lua
+-- Opens the stage once it is loaded: starts the dungeon music, lets the players walk in, shows the display layers and
+-- fades the picture in. Also resets each player's fall variable and fills the tables of positions used for falls.
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "DG_TOWER")
 be:sd("PLAYER", nil, -1, "SQ_DEMOWALK", 15)

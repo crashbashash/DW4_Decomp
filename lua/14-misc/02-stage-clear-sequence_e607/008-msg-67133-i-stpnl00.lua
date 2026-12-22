@@ -1,3 +1,6 @@
+-- stchg00.lua
+-- Shows a two-line choice in the message window: the first line runs the restart script, which loads this stage
+-- again; the second closes the window, brings the players' displays back and lets players and enemies act again.
 be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswk67133)
 be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "TALKFONT02/font01/SET", 10)
 be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswk67134)

@@ -1,3 +1,6 @@
+-- hit_e_mecha2.lua
+-- Works out a player's hit on a Mecha enemy: guard, damage, skill and experience gain, and ailments such as sleep,
+-- bind, stun or poison. A kill raises that player's kill counter and the total, both shown on the screen.
 if be:MDLgetBulletName() == "ENSP" then
     be:MDLsetDMGTurn(0)
 elseif be:MDLgetBulletName() == "PCBA" then

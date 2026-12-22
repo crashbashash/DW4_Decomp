@@ -1,3 +1,7 @@
+-- matt05.lua
+-- When a player enters or leaves the area and rail 0 is idle, starts one of its movements at random, with a 1 in 20
+-- chance of one that goes with a station from 1 to 3. While a player is in the area, enemy groups 8 and 9 are taken
+-- away.
 if g_r01mode == 0 then
     if be:SYSgetRandom(20) == 0 then
         g_r01station = be:SYSgetRandom(3) + 1

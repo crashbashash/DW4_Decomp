@@ -1,3 +1,6 @@
+-- gatedisc.lua
+-- When the Gate Disk is used, stores the current gate as the place to return to (or none if no gate is on), lets each
+-- player's Digimon leave in turn, fades the picture and takes everybody to stage stagML11, entrance 3.
 if be:DMgetCount() == -1 then
     be:sd("SUBWND", nil, -1, "REMOVE")
     be:DMchkSD("SUBWND", nil, -1, "ISRUN", "!=0")

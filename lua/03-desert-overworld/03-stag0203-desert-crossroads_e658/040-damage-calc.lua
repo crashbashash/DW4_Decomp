@@ -1,3 +1,9 @@
+-- hit_p_angelr.lua, hit_p_beelzeb.lua, hit_p_girumon.lua, hit_p_hekabut.lua, hit_p_impdrafm.lua, hit_p_bwargrey.lua,
+-- hit_p_agumon.lua, hit_p_dorumon.lua, hit_p_dukecrim.lua, hit_p_alpha.lua, hit_p_vmon.lua, hit_p_impdrapm.lua,
+-- hit_p_metalgaru.lua, hit_p_susanoo.lua, hit_p_wargrey.lua, hit_p_weregaru.lua
+-- When an enemy hits a player's Digimon, works out guard, damage and status effects and updates the HP display. When
+-- the count of the fallen (g_deadCheck) reaches 4, freezes the trolley, darkens the screen and sends the players to
+-- stag0201.
 if be:MDLisSeqName("SQ_GUARD") == 1 or be:BLPisHitCheck() == 0 then
     be:MDLsetSeq("SQ_GUARDR")
 else

@@ -1,3 +1,6 @@
+-- gatedisc.lua
+-- Takes all players out of the stage to stagML11 when the Gate Disk is used. If a gate is switched on here, it is
+-- remembered as the last gate; otherwise the last gate is set to off.
 if be:DMgetCount() == -1 then
     be:sd("SUBWND", nil, -1, "REMOVE")
     be:DMchkSD("SUBWND", nil, -1, "ISRUN", "!=0")

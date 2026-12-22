@@ -1,5 +1,9 @@
-; What stands ahead of the first program: a stop that jumps to itself, and a number. It lies in no program, so the
-; renderer never loads it.
+; UCODE_BEGIN: the first two pairs of the image of VU1 programs, ahead of the first program.
+; How the programs work together: docs/engine/vu1-programs.md.
+;
+; In, Out: nothing.
+; Run by: nobody. The two pairs lie in no program of the image, so the renderer never loads them. They are a stop (the end
+;       bit) with a jump to the same place beside it, and a number in VI15. What the number was for is not known.
 begin:
     NOP[E]                                  B begin
-    NOP                                     IADDIU VI15, VI00, 0x2ded
+    NOP                                     IADDIU VI15, VI00, 0x2ded       ; the pair behind the jump

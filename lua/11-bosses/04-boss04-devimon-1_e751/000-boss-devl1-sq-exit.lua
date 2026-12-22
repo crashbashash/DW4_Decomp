@@ -1,3 +1,7 @@
+-- wf5_f_devl1.lua
+-- Called by Devimon's sequences: brings him back with HP for the difficulty at the place of an f_devl1b model, which
+-- vanishes, then takes off 10% more of his HP for each such change so far. On his exit it also sends the living
+-- e_mecha4bs enemies away.
 if be:MDLisCallName("entr") == 1 then
     be:DMsetSD("MODELCTRL", "f_devl1", 0, "SQ_EXIT")
     be:DMchkSD("MODELCTRL", "f_devl1", 0, "ISRUN", "==1")

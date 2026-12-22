@@ -1,3 +1,6 @@
+-- start.lua
+-- Prepares the stage once its files are loaded: texts, light, players, and for each difficulty the list of possible
+-- offerings, the doors, devices and Dorumon. Doors already opened are restored from the stage's flags.
 mswk61017 = "TALKFONT01/font00/I<1>"
 mswk61018 = "TALKFONT01/font00/I<2>"
 mswk61019 = "TALKFONT01/font00/I<3>"

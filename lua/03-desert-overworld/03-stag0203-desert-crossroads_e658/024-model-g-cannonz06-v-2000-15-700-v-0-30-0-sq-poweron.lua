@@ -1,3 +1,6 @@
+-- matf03.lua
+-- When a player enters the area on track section 4 or 8, sets up cannons 6 and 7 beside the track, unless cannon 6 is
+-- already there. The direction they face depends on the section.
 if be:MATisPlayer() == 1 then
     if g_matf03on ~= 1 then
         if g_IFLG00 == 4 then

@@ -1,3 +1,6 @@
+-- n_recorder_02.lua
+-- Plays the message of the third recorder (n_recorder) in the desert canyon: two pages in a message window, one after
+-- the other.
 if 1 == 1 then
     if 1 == 1 then
         funcOpenMessage("mess", "n_recorder")

@@ -1,3 +1,7 @@
+-- gameStart.lua
+-- Prepares the story flags when a game is started: clears counter 2 and many flags, among them 409 (quest act in
+-- progress), then restores the chosen difficulty's own saved progress, such as flag 67 (Apocalymon defeated) and flag
+-- 86 (main story cleared).
 local local_0
 be:COUNTERset(2, 0)
 for flagNo = 23, 34 do

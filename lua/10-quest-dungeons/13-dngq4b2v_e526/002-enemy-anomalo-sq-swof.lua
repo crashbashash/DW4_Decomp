@@ -1,3 +1,6 @@
+-- matg11.lua
+-- When all players are in the area and not all have 0 HP, plays the scene before the boss Anomalo: boss music, door 8
+-- shut, enemy group 11 started and the boss's HP bar shown. Skipped once flag 130 (set when Anomalo dies) is on.
 if be:MATisAllPlayer() == 1 then
     local local_0
     local total = 0

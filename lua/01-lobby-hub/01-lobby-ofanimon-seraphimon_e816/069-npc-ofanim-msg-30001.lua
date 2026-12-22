@@ -1,3 +1,7 @@
+-- matf00.lua
+-- When a player steps up to Ofanimon, plays one of her three story scenes and moves the chapter on: from flag 1
+-- (lessons) to 2 (Death Valley open), after Apocalymon's defeat from 2 to 3, and after Lucemon's defeat from 5 to 6
+-- (Machine Pit open).
 if be:MATisPlayer() == 1 then
     if be:FLGisOn(1) == 1 and be:FLGisOn(320) == 0 and be:DMgetCount() <= 0 then
         g_messPlayerNo = 0

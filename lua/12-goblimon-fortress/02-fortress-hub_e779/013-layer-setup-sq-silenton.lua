@@ -1,3 +1,6 @@
+-- start.lua
+-- Sets up the fortress hub when its files are loaded: lights, players, three open breaking gates, the breakable
+-- blocks, the trap block, the moving passage and the sound. With flag 43 on, the passage is already open.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<0.9,0.9,0.9>/V<0.9,0.9,0.9>")

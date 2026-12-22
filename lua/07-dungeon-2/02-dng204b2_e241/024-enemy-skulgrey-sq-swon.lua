@@ -1,3 +1,6 @@
+-- ded_e_skulgrey.lua
+-- Runs when the boss SkullGreymon dies, unless all players have 0 HP: plays the victory scene, opens doors 14 and 15
+-- and sets flag 140, so that the fight does not come again. Above the lowest difficulty it also sets flag 601.
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

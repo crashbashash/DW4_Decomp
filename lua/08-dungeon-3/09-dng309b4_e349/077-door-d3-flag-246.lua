@@ -1,3 +1,6 @@
+-- hit_g_dbutton1.lua
+-- Runs when one of the four floor buttons is hit: button 0 opens door 3, button 2 opens door 5, and door 4 opens once
+-- both buttons 1 and 3 are pressed. Flags 246 to 249 remember buttons 0 to 3.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 and be:FLGisOn(246) == 0 then
     be:sd("MODELCTRL", "g_d3door", 3, "SQ_SWON", 30)

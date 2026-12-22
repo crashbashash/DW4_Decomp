@@ -1,3 +1,6 @@
+-- hit_n_ofanim.lua
+-- Runs when a player hits, that is talks to, Ofanimon in the lobby: hides the displays, stops players and enemies and
+-- starts Ofanimon's talk script, unless a scene is already playing.
 if be:DMgetCount() == 0 then
     be:MDLsetDMGTurn(0)
     be:MDLsetSeq("SQ_TALK")

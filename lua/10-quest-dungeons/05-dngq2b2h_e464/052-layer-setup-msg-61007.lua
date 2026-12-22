@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: players, light, doors, coffins, breakable walls, Girumon and boxes, by
+-- difficulty (1 or 2). Flags 120 to 148 decide what is already open, broken or finished; difficulty 2 adds four
+-- buttons, door 4 and a healing place.
 mswk61007 = "TALKFONT01/font00/I<11>"
 mswk61008 = "TALKFONT01/font00/I<12>"
 mswk61011 = "TALKFONT02/font00/I<13>"

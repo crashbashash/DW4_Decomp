@@ -1,3 +1,6 @@
+-- hit_n_girumon.lua
+-- Runs the talk with Girumon when a player hits him and no scene is playing. Enemies, their generators and the quest
+-- timer pause meanwhile; the timer goes on afterwards only if flag 144 (required enemy total reached) is off.
 if be:DMgetCount() == 0 then
     be:MDLsetSeq("SQ_TALK")
     be:sd("LAYERCTL", nil, -1, "SWITCH", "WN01/CLR")

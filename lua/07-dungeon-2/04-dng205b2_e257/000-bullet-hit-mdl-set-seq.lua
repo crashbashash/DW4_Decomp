@@ -1,3 +1,6 @@
+-- hit_e_mummy.lua
+-- Works out a hit on a Mummy enemy: damage, effects and experience, with a magic sequence when its HP falls below 60
+-- percent. Bullet kind 90026 can instead give it back half its full HP, once for each Mummy.
 if not g_magic then
     g_magic = 0
 end

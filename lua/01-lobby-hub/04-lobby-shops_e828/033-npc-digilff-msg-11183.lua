@@ -1,3 +1,7 @@
+-- n_digilff_04.lua
+-- Talk with the female Digi-Elf number 4, who goes on to the script bML01005 even during the lessons; flag 30 (shop
+-- NPC dialogue) shortens her greeting there. After the lessons she only talks once flag 572 (quest board chain
+-- progress 1) is on.
 if be:FLGisOn(1) == 1 then
     if be:FLGisOn(30) == 0 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")

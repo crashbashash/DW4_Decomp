@@ -1,3 +1,6 @@
+-- gbox42.lua
+-- When box group 42 is finished, sets flag 229, takes 1 off the quest's counter 3 and shows the new count on the
+-- screen.
 be:FLGset(229, 1)
 local local_0 = -1
 be:COUNTERset(3, be:COUNTERget(3) + local_0)

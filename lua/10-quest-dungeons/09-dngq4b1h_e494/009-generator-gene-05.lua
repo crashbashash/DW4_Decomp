@@ -1,3 +1,7 @@
+-- matg05.lua
+-- When a player enters the area, takes away enemy groups 3, 4 and 7, then plays the pharaoh coffin's SQ_FIRE sequence
+-- and starts enemy group 5. The group is started once per visit, and only while flag 104 (set when group 5 is
+-- finished) is off.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-03")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-04")

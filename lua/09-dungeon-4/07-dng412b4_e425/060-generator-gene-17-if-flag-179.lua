@@ -1,3 +1,6 @@
+-- matg17.lua
+-- While a player is in the area, takes enemy group 19 away and starts group 17, unless flag 179 (set when group 17 is
+-- finished) is on. When nobody is left in the area, group 17 makes no more enemies.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-19")
     if be:FLGisOn(179) ~= 1 then

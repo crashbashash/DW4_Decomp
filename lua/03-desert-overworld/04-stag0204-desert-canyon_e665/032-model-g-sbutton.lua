@@ -1,3 +1,7 @@
+-- maty00.lua
+-- When a player is in the area, switches on one button per player for the boss gate and counts the spare buttons as
+-- pressed. Needs flags 51 to 54, one set by each of the four g_ctower objects, and flag 55 (boss gate open) still
+-- off.
 if be:MATisPlayer() == 1 and be:FLGisOn(55) == 0 and be:FLGisOn(51) == 1 and be:FLGisOn(52) == 1 and be:FLGisOn(53) == 1 and be:FLGisOn(54) == 1 then
     local count = 0
     for playerIndex = 0, 3 do

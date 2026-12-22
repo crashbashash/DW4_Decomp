@@ -1,3 +1,6 @@
+-- chk_i_timenm0.lua
+-- Moves the quest timer on the screen one second down or up, and stops it when all players have 0 HP. When a
+-- countdown runs out, sets flag 19, shows a message and takes the players to stage stagML11.
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

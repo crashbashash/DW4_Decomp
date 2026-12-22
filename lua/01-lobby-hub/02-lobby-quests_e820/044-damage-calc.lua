@@ -1,3 +1,6 @@
+-- aim_n_digilff.lua
+-- Picks the next of a few fixed walking targets for the person n_digilff when the model asks for a world position;
+-- the model's HP serves as the number of the current point, moving one up or down, at random between the ends.
 local addHp = function()
     be:MDLaddHp(1)
 end

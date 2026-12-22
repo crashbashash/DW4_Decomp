@@ -1,3 +1,6 @@
+-- txt_shop.lua
+-- Fills the shop windows with their texts: runs when a window needs them, looks at the call number the game gives,
+-- and sets, aligns and shows the lines that belong to it. For some windows it also sets the colour of two lines.
 local showText = function(text, arg_1, arg_2, arg_3)
     be:sd("TEXTCTL", nil, -1, "TEXTSET", text)
     be:sd("TEXTCTL", nil, -1, "ALIGN", arg_1 .. "/" .. arg_2 .. "/" .. arg_3)

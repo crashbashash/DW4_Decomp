@@ -1,3 +1,6 @@
+-- demo_digilab.lua
+-- Ends a visit to the Digi-Lab: sets flag 364, refills everybody's HP and MP and compares each player's Digimon with
+-- the one noted before. If none changed, the lobby is loaded again; otherwise the game goes to stage stagML14.
 be:FLGset(364, 1)
 local local_0
 local count = 0

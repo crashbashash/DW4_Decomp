@@ -1,3 +1,6 @@
+-- n_recorder_01.lua
+-- Talk with recorder 1, run by the scene that starts when a player hits it: opens the message window, shows three
+-- pages one after the other and closes it.
 if 1 == 1 then
     if 1 == 1 then
         funcOpenMessage("mess", "n_recorder")

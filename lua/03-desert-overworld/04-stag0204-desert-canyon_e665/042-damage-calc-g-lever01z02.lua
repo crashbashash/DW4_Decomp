@@ -1,3 +1,6 @@
+-- hit_g_wall01z02.lua
+-- Works out a hit on the breakable wall: techniques do nothing, a normal blow takes 50 HP and a charged one breaks it
+-- at once. When it breaks, the way is free and the lever behind it appears.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 elseif funcTameWazaHitCheck() == 0 then

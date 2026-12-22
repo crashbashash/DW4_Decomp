@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: players, light, doors, buttons, breakable walls, g_dcap objects and
+-- the Digimon to talk to. Flags 100 to 299 are cleared on a new visit; otherwise 100 to 107 restore opened doors and
+-- broken walls.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

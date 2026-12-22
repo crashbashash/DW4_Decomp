@@ -1,3 +1,6 @@
+-- gene00.lua
+-- When enemy group 0 is finished, plays the victory scene, refills every player's MP and shows a series of messages.
+-- Then the next enemies come: group a01 or, if flag 382 is on, group b01.
 local local_0 = function()
     be:DMsetSD("ENEMY", nil, -1, "OFCTRL")
     be:DMsetSD("PLAYER", nil, -1, "OFCTRL")

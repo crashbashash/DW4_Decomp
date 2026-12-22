@@ -1,3 +1,6 @@
+-- rot_e_torta.lua
+-- Called by Torta's sequences: notes in a global for each of the copies 0 to 3 whether it is switched on (1) or off
+-- (0).
 if not g_RNo0 then
     g_RNo0 = 0
 elseif not g_RN01 then

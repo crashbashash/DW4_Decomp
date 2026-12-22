@@ -611,7 +611,7 @@ be:MDLgetRamNo() + 171	regional flag (dungeon-3)	low	heuristic
 be:MDLgetRamNo() + 181	regional flag (quest-dungeons)	low	heuristic
 be:MDLgetRamNo() + 248	regional flag (quest-dungeons)	low	heuristic
 be:SYSgetDifficulty() + 406	regional flag (bosses)	low	heuristic
-flagNo	global/story flag (7 regions)	low	heuristic (cross-region)
+flagNo	global/story flag (6 regions)	low	heuristic (cross-region)
 flagNo + 104	regional flag (quest-dungeons)	low	heuristic
 flagNo + 106	global/story flag (2 regions)	low	heuristic (cross-region)
 flagNo + 107	global/story flag (2 regions)	low	heuristic (cross-region)

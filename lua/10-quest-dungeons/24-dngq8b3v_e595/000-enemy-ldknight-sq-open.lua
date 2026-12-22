@@ -1,3 +1,7 @@
+-- ded_e_ldknight.lua
+-- When the boss e_ldknight dies, plays the victory scene with a message and opens the doors for that fight. The three
+-- fights set flags 208, 250 and 251 in turn; the last also sets flag 452 (Cursed Dungeon: its boss is beaten, very
+-- hard).
 if be:FLGisOn(208) == 0 then
     be:sd("MODELCTRL", nil, -1, "OFCTRL")
     be:DMsetSD("CAMERA", nil, -1, "SETDEMOCAMERA", "sbossafter")

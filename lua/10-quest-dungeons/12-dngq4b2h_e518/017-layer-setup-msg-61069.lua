@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: texts, light, players, doors, traps, coffins, buttons, boxes and
+-- Agumon. The stage's flags decide which doors are already open and which boxes, breakable walls, stone and tower are
+-- still there.
 local local_0
 mswk61069 = "TALKFONT01/font00/I<2>"
 mswk61070 = "TALKFONT01/font00/I<3>"

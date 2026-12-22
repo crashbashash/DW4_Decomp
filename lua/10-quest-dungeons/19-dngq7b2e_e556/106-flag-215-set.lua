@@ -1,3 +1,6 @@
+-- gbox28.lua
+-- When box group 28 is finished, sets flag 215 and raises the quest number on the screen (counter 3) by 1, or by 2 on
+-- difficulty 2. Enemy groups 13 to 16 are taken away, living ones too, and group 19 comes.
 be:FLGset(215, 1)
 local local_0
 if be:SYSgetDifficulty() == 2 then

@@ -1,3 +1,6 @@
+-- mate01.lua
+-- Exit area of the lobby: when all players stand in it, asks whether to go to stage stagML02. Closed while flag 424
+-- (quest act in progress) is on.
 if be:FLGisOn(424) == 0 then
     g_StChangeKind = "trans"
     if be:MATisAllPlayer() == 1 then

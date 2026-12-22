@@ -1,3 +1,7 @@
+-- first.lua
+-- Runs when the stage begins: on the first visit, while flag 501 is off, it plays the opening scene in which the
+-- players arrive and n_digilff talks to them, and sets flags 501 and 508 (the first death still brings an
+-- explanation). Later it only brings the players in.
 be:sd("NDMWPANEL", nil, -1, "NOGATEDISK", "I<0>")
 mswkNPC001 = "TALKFONT03/font00/I<36>"
 mswkNPC025 = "TALKFONT03/font00/I<37>"

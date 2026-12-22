@@ -1,3 +1,7 @@
+-- hit_g_dwbutton1.lua
+-- When a player hits one of the two wall buttons, switches it on, opens its door and removes the invisible wall
+-- there: button 0 opens door 8 and sets flag 129, button 1 opens door 16 and sets flag 130. Each works only while its
+-- flag is off.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

@@ -1,3 +1,6 @@
+-- bankshop.lua
+-- Closes the talk window with the Digi-Elf (n_digilff), lets players and enemies move again and opens the bank window
+-- for the player who was talking.
 be:DMsetSD("MODELCTRL", "i_talkwn", 0, "SQ_CLOSEL")
 be:DMsetSD("MODELCTRL", "n_digilffic", 0, "SQ_CLOSEL")
 be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "TALKFONT03/font00/CLR")

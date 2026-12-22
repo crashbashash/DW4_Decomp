@@ -1,3 +1,6 @@
+-- first.lua
+-- When the stage begins, starts its sounds, resets the variables for riding and falling, sets the places where fallen
+-- players return, and brings the players in, by gate or on foot, while the picture fades in.
 local local_0
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")

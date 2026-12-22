@@ -1,3 +1,6 @@
+-- epic.lua
+-- Clears flags 598 to 610, among them those for the finished story scenes of bosses 1 to 3, dungeon 4 and the final
+-- boss.
 be:FLGset(598, 0)
 be:FLGset(599, 0)
 be:FLGset(600, 0)

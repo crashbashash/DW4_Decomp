@@ -1,3 +1,6 @@
+-- bML02008.lua
+-- Choice of topics in the talk with the lobby's gate staff member (n_digilfm): after one page the player picks one of
+-- two explanations, bML02009 or bML02010.
 mswk201821 = "TALKFONT02/font00/I<3>"
 funcOneMessage(mswk201821)
 mswk20183 = "TALKFONT02/font01/I<15>"

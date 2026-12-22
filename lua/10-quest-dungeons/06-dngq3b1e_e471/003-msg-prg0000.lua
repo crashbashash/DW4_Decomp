@@ -1,3 +1,6 @@
+-- txt_status.lua
+-- Runs when a status screen window needs its texts: picks the texts that belong to the call number, puts them into
+-- the window's lines, aligned left, and shows them. An unknown number brings up an error box.
 local showText = function(text, arg_1, arg_2, arg_3)
     be:sd("TEXTCTL", nil, -1, "TEXTSET", text)
     be:sd("TEXTCTL", nil, -1, "ALIGN", arg_1 .. "/" .. arg_2 .. "/" .. arg_3)

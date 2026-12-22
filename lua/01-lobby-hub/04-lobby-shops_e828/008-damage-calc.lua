@@ -1,3 +1,6 @@
+-- aim_n_agumon.lua
+-- Picks the next point Agumon walks to in the lobby: one of four fixed points, always a neighbour of the last one, by
+-- chance where there are two. The model's HP serves as the number of the point, not as health.
 local addHp = function()
     be:MDLaddHp(1)
 end

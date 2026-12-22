@@ -1,3 +1,7 @@
+-- aim_n_vmon.lua
+-- Lets the three Vmon of the lobby wander: when the model asks for its next place to walk to, picks the waypoint
+-- before or after the current one at random. Each copy has four waypoints of its own; the model's HP serves as the
+-- waypoint number.
 local addHp = function()
     be:MDLaddHp(1)
 end

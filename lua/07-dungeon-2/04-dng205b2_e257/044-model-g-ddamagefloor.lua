@@ -1,3 +1,6 @@
+-- matt02.lua
+-- Switches the ten damage floors on when a player enters the area and off when it is left, in three steps one second
+-- apart.
 if be:MATisPlayer() == 1 then
     be:sd("MODELCTRL", "g_ddamagefloor", 2, "SETLABEL", "SQ_WAIT/ON")
     be:sd("MODELCTRL", "g_ddamagefloor", 7, "SETLABEL", "SQ_WAIT/ON")

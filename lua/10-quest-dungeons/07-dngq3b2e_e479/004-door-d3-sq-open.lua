@@ -1,3 +1,6 @@
+-- putitemyes.lua
+-- Takes the item chosen as an offering from the player and puts it on the pedestal. A wrong one brings a quake and,
+-- above the lowest difficulty, a trap (flag 143); a right one starts a 15-minute countdown and sets flag 121.
 local local_0
 local local_1 = g_putItemList[g_putItemSelection]
 local local_2

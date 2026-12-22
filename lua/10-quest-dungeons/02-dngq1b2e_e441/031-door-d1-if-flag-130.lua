@@ -1,3 +1,6 @@
+-- hit_g_dwbutton1.lua
+-- When a player hits wall switch g_dwbutton1 while flag 130 is off, the switch goes on and doors 2 and 3 each change
+-- state: a closed one opens, an open one closes. Flags 133 and 134 remember which of the two is open.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

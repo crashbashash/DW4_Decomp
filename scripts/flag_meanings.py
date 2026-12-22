@@ -218,9 +218,10 @@ def collect():
             cname = "chunk_%04d.lua" % index    # the chunk id the tables cite
             with open(path, encoding="utf-8") as fh:
                 text = fh.read()
-            # device/npc/enemy/stage tokens in the whole chunk
-            tokens = set(re.findall(r'\b(g_[a-z0-9]+|n_[a-z0-9]+|e_[a-z0-9]+|f_[a-z0-9]+)\b', text))
-            for lineno, line in enumerate(text.splitlines(), 1):
+            # device/npc/enemy/stage tokens in the whole chunk, not in the note above it
+            code = re.sub(r"^--.*", "", text, flags=re.M)
+            tokens = set(re.findall(r'\b(g_[a-z0-9]+|n_[a-z0-9]+|e_[a-z0-9]+|f_[a-z0-9]+)\b', code))
+            for lineno, line in enumerate(code.splitlines(), 1):
                 def add(op, flag, kind, value=""):
                     ops.append(dict(op=op, flag=flag, kind=kind, value=value, entry=entry, chunk=cname,
                                     line=lineno, text=short_line(line), tokens=tokens))

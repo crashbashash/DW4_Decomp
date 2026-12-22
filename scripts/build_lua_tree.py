@@ -4,8 +4,11 @@ build_lua_tree.py — organize the decompiler's output into `lua/`, the human-re
 tree with descriptive stage + chunk names (the one copy of the scripts the repository keeps).
 
 scripts/lua_decompile.py writes `entry_NNNN/chunk_MMMM.lua` per pack entry into a scratch
-folder; this copies each chunk, unchanged, to `lua/<region>/<stage>_e<entry>/<MMM>-<name>.lua`
-(scripts/lua_tree.py resolves an entry and chunk number to that path).
+folder; this writes each chunk to `lua/<region>/<stage>_e<entry>/<MMM>-<name>.lua`
+(scripts/lua_tree.py resolves an entry and chunk number to that path). A comment at the top has
+the developers' names of the script, read from the pack, and what data/script-notes.tsv says about it.
+
+The pack defaults to ../local/extracted/NDMW.AFS (override with DW4_NDMW).
 
 Usage:
   python3 scripts/lua_decompile.py <NDMW.AFS> --out=build/lua_decompiled
@@ -15,13 +18,16 @@ import os
 import re
 import shutil
 import sys
+import textwrap
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import igb
+import lua_tree
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else "build/lua_decompiled"
 DST = sys.argv[2] if len(sys.argv) > 2 else "lua"
+NOTES = "data/script-notes.tsv"
 
 # ---------------------------------------------------------------------------
 # Entry -> (region, stage folder name, description)
@@ -373,13 +379,59 @@ def chunk_names(texts):
     return names
 
 
+def read_notes(path, chunk_counts):
+    """{(entry, chunk): what the script is for} of the table at `path`. A row that fits no
+    script of `chunk_counts` ({entry: number of its chunks}) or says nothing is refused."""
+    notes, last = {}, (-1, -1)
+    with open(path, encoding="utf-8") as fh:
+        rows = fh.read().splitlines()
+    if rows[:1] != ["entry\tchunk\tnote"]:
+        sys.exit(f"{path}: the first line must be entry, chunk, note")
+    for number, row in enumerate(rows[1:], 2):
+        m = re.fullmatch(r"(\d+)\t(\d+)\t([ -~]*)", row)
+        if not m or m[3] != m[3].strip() or not m[3]:
+            sys.exit(f"{path}:{number}: not an entry, a chunk and a note in ASCII")
+        key = (int(m[1]), int(m[2]))
+        if key[1] >= chunk_counts.get(key[0], 0):
+            sys.exit(f"{path}:{number}: no chunk {key[1]} in entry {key[0]}")
+        if key <= last:
+            sys.exit(f"{path}:{number}: twice, or not in order")
+        notes[key] = m[3]
+        last = key
+    return notes
+
+
+def read_names(entry, count):
+    """The developers' names of each of the `count` scripts of a pack entry, in the order of the chunks. The game calls a
+    script by such a name, and a script used for several things has one for each."""
+    held = igb.read("%s:%d" % (lua_tree.PACK, entry))
+    scripts = sorted(held.of("beLuaDataObject"), key=lambda o: held.get(o, "_data").offset)
+    if len(scripts) != count:
+        sys.exit(f"entry {entry}: {count} chunks, but the pack has {len(scripts)} scripts")
+    names = {o.id: [] for o in scripts}
+    for o in held.of("beLuaData"):
+        if o.name not in names[o.fields["_dataObject"]]:
+            names[o.fields["_dataObject"]].append(o.name)
+    return list(names.values())
+
+
+def comment(note):
+    """The text as a comment above a script; luac leaves it out."""
+    return "".join(line + "\n" for line in textwrap.wrap(
+        note, 118, initial_indent="-- ", subsequent_indent="-- ", break_long_words=False, break_on_hyphens=False))
+
+
 def main():
     if not os.path.isdir(SRC):
         sys.exit(f"source dir not found: {SRC}")
-    if os.path.exists(DST):
-        print(f"removing existing {DST}")
-        shutil.rmtree(DST)
-    os.makedirs(DST)
+    chunk_counts = {int(name[len("entry_"):]): sum(c.endswith(".lua") for c in os.listdir(os.path.join(SRC, name)))
+                    for name in os.listdir(SRC) if re.fullmatch(r"entry_\d+", name)}
+    notes = read_notes(NOTES, chunk_counts)
+    developers_names = {entry: read_names(entry, count) for entry, count in chunk_counts.items()}
+    os.makedirs(DST, exist_ok=True)
+    for old in os.scandir(DST):  # the stages only: README.md is written by hand
+        if old.is_dir():
+            shutil.rmtree(old.path)
 
     # index entry -> (region, stage, desc)
     by_entry = {e: (r, s, d) for (e, r, s, d) in ENTRY_MAP}
@@ -395,11 +447,7 @@ def main():
         region_stages[r].append((e, s, d))
 
     # sanity: every AFS entry dir must be covered
-    src_entries = set()
-    for name in os.listdir(SRC):
-        m = re.match(r"entry_(\d+)$", name)
-        if m:
-            src_entries.add(int(m.group(1)))
+    src_entries = set(chunk_counts)
     missing = src_entries - seen_entries
     if missing:
         print("WARNING: entries not covered by ENTRY_MAP:")
@@ -431,9 +479,10 @@ def main():
             for c in chunks:
                 with open(os.path.join(src_entry_dir, c), encoding="utf-8") as fh:
                     texts.append(fh.read())
-            for cidx, (c, name) in enumerate(zip(chunks, chunk_names(texts))):
+            for cidx, (text, name) in enumerate(zip(texts, chunk_names(texts))):
                 out_name = f"{cidx:03d}-{name}.lua"
-                shutil.copy2(os.path.join(src_entry_dir, c), os.path.join(stage_dir, out_name))
+                with open(os.path.join(stage_dir, out_name), "w", encoding="utf-8") as fh:
+                    fh.write(comment(", ".join(developers_names[entry][cidx])) + comment(notes.get((entry, cidx), "")) + text)
                 n_files += 1
             # stage readme note
             with open(os.path.join(stage_dir, "_origin.txt"), "w", encoding="utf-8") as fh:
@@ -468,7 +517,9 @@ def main():
     lines += [
         "## Chunk naming",
         "",
-        "Each chunk is named by what it does (`chunk_name` in `scripts/build_lua_tree.py`), e.g.:",
+        "The first line of a script has the developers' names for it, by which the game and the other scripts "
+        "call it ([how to read a script](../../lua/README.md)). The file names are ours: "
+        "each chunk is named by what it does (`chunk_name` in `scripts/build_lua_tree.py`), e.g.:",
         "- `layer-setup`: `funcStartLayerSet` / `funcFirstLayerSet`; `function-library`: the chunk "
         "that defines the stage's `func*` globals",
         "- `exit-to-dng204b2`: `funcStageChange(\"dng204b2\", ...)`",

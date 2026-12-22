@@ -1,3 +1,7 @@
+-- matg03.lua
+-- When a player is in this area, takes enemy groups 6 and 7 away and starts group 3 unless flag 168 shows it was
+-- finished. Once all players are in, closes door 2 behind an invisible wall, a single time, and sets flag 244 to
+-- remember it.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-06")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-07")

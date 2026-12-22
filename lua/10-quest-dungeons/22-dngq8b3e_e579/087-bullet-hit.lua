@@ -1,3 +1,6 @@
+-- hit_e_megadra.lua
+-- Works out a player's hit on the enemy MegaDra: guard, damage, sleep, bind, weakening, stun, poison, skill gain and
+-- experience. A hit by the bullet PCBA does no damage and makes the attacking player recoil instead.
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetDMGTurn(0)
     local shootRamNo = be:BLTgetShootRamNo()

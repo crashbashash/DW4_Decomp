@@ -1,3 +1,6 @@
+-- matt14.lua
+-- When a player reaches this area, brings the fallen players back beside him with 1 HP and the MP they had before.
+-- Also remembers return place 37 for the case that everybody falls.
 if be:MATisPlayer() == 1 then
     local generatePlayer = function(playerIndex, arg_1, delay)
     local local_3 = (be:SYSctlPlayer("MP", "GETMMP", playerIndex, 0) - be:SYSctlPlayer("MP", "GETMP", playerIndex, 0)) * -1

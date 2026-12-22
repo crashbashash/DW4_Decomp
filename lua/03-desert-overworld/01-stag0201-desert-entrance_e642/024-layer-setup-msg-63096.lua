@@ -1,3 +1,7 @@
+-- first.lua
+-- Begins the stage: while flag 358 is off, sets it and adds a scene presenting either Mummy or Tyrano, chosen at
+-- random; then brings the players in by their entrance and starts one of six enemy groups at random, with odds that
+-- depend on player 1's armor.
 mswk63096 = "DMINFOFONT01/font00/I<9>"
 mswk63097 = "DMINFOFONT02/font00/I<10>"
 mswk63098 = "DMINFOFONT02/font01/I<11>"

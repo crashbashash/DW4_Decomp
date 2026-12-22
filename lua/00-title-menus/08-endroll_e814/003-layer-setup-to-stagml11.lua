@@ -1,3 +1,7 @@
+-- first.lua
+-- Plays the staff credits when the stage begins: stops the old music, starts the staff roll music once it is ready,
+-- and shows the rolling credits over their background. When the roll has closed, the game goes to stage stagML11 at
+-- entrance 0.
 be:DMsetSD("SOUND", nil, -1, "BGMSTOP")
 be:DMsetSD("SOUND", nil, -1, "ENVSTOP")
 be:DMsetSD("SOUND", nil, -1, "PLAYatPAUSE", "STAFFROL")

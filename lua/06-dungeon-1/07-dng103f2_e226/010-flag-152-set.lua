@@ -1,3 +1,6 @@
+-- hit_g_dwbutton2.lua
+-- When one of the two barrier buttons is hit, switches it on; it goes off again after a short time, which is longer
+-- for a single player. If both are on together, the barrier goes down for good and flag 152 is set.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

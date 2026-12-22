@@ -1,3 +1,6 @@
+-- hit_n_vmon.lua
+-- Starts the talk when a player speaks to (hits) a Veemon: hides the players' displays, stops players and enemies,
+-- and runs that copy's talk; only copy 0 has one for each difficulty. Afterwards he turns back to where he faced.
 local local_0
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)

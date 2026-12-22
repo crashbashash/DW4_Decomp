@@ -1,3 +1,7 @@
+-- first.lua
+-- Begins the stage: while flags 359 and 63 are off, a scene introduces Arachnemon and sets flag 359; otherwise the
+-- players just enter. Then starts one random group each of a00-a05 and b00-b05, with odds that depend on player 1's
+-- armor.
 mswk63012 = "DMINFOFONT01/font00/I<9>"
 mswk63013 = "DMINFOFONT02/font00/I<10>"
 mswk63014 = "DMINFOFONT02/font01/I<11>"

@@ -1,3 +1,7 @@
+-- n_digilfm_06.lua
+-- Talk with the lobby resident n_digilfm, number 6: the lines change with the story chapter (flags 1 to 6 and 86)
+-- and, while Death Valley is open, with flag 20 (Leomon is free, Goblin Fortress is done). Before Leomon is free it
+-- also sets flag 0.
 if be:FLGisOn(1) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")

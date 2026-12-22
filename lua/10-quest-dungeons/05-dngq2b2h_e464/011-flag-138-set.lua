@@ -1,3 +1,6 @@
+-- ded_g_d2bkwall.lua
+-- Runs when one of the six breakable walls is destroyed: sets that wall's own flag (138 to 143), so that it does not
+-- come back, and breaks the g_dcap objects that belong to it unless they are already gone.
 local local_0
 if be:MDLgetRamNo() == 0 then
     be:FLGset(138, 1)

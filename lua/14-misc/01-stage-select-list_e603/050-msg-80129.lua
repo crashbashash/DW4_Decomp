@@ -1,3 +1,7 @@
+-- stchg03.lua
+-- Third page of the stage list: offers stagBS06, stagGF01 to stagGF04 and stagIS07 to stagIS12 and sends the players
+-- to the chosen one. The top line opens the fourth page; cancelling closes the list and lets players and enemies act
+-- again.
 mswk80129 = "STWINFONT14/font001/I<125>"
 mswk80130 = "STWINFONT14/font002/I<126>"
 mswk80131 = "STWINFONT14/font003/I<127>"

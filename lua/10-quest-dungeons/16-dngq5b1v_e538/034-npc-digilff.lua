@@ -1,3 +1,5 @@
+-- n_digilff_00.lua
+-- Talk with the first Digi-Elf (copy 0): opens the talk window, shows five pages and closes it.
 funcOpenMessage("talk", "n_digilff", "デジルフ")
 funcOneMessage(mswk61733)
 funcOneMessage(mswk61734)

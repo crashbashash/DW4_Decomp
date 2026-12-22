@@ -1,3 +1,6 @@
+-- hit_n_prmame.lua
+-- Runs when a player hits a Prmame, which is how one talks to them: hides the players' displays, halts players and
+-- enemies, and starts the talk for that copy's number and the difficulty. During a scene nothing starts.
 local local_0
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)

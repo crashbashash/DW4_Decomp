@@ -1,3 +1,6 @@
+-- matf02.lua
+-- When a player steps on this point of the lobby floor, shows its name to that player; there is a text for each of
+-- players 1 to 4 and another for a single player.
 mswk66002 = "POINTFONT00/font00/I<85>"
 mswk66018 = "POINTFONT00/font01/I<85>"
 mswk66034 = "POINTFONT00/font02/I<85>"

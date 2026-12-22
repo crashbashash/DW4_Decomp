@@ -1,3 +1,6 @@
+-- gene06.lua
+-- When enemy group 6 is finished, sets flag 125. If the players' counters together reach the required total, also
+-- sets flag 144, shows a message and stops the timer.
 be:FLGset(125, 1)
 local local_0
 local total = 0

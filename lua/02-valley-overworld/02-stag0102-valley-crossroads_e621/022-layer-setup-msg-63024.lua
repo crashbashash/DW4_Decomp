@@ -1,3 +1,7 @@
+-- first.lua
+-- Runs when the stage begins: on the first visit (flag 356 off) plays a camera scene introducing the enemy e_ogre,
+-- later only the players' entrance. Also starts one random enemy group in each of three sets, with odds that depend
+-- on player 1's equipment.
 mswk63024 = "DMINFOFONT01/font00/I<9>"
 mswk63025 = "DMINFOFONT02/font00/I<10>"
 mswk63026 = "DMINFOFONT02/font01/I<11>"

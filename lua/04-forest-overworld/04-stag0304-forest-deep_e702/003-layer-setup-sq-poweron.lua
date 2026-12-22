@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: light, players, boss gate, boss symbols, cannons, conduits, poison
+-- devices, buttons, Gate Disk pad and sounds. If flag 62 is on, the boss gate is already open and the four buttons
+-- stay on.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.0,0.7,1.0>/V<1.0,0.7,1.0>")

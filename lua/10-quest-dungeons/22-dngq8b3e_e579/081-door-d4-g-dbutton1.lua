@@ -1,3 +1,6 @@
+-- hit_g_dwbutton1.lua
+-- When a player hits wall button 0 while flag 244 is off, switches it on, sets the flag and opens door 13. Floor
+-- button 7, which opens the same door, is shown as pressed too.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

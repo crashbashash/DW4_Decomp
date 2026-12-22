@@ -1,3 +1,6 @@
+-- n_agumon_01h.lua
+-- Trade talk of the second Agumon on the middle difficulty: offers a fixed weapon or armor for the first item on his
+-- list that the player has. The first choice runs the item change script; with nothing to trade he only talks.
 g_SItemDB = 0
 funcOpenMessage("talk", "n_agumon", "アグモン")
 if be:SYSctlFlagFolder("IS", 11) == 1 then

@@ -1,3 +1,7 @@
+-- boot.lua
+-- Runs first in a stage and lists the files to load: enemy groups for the difficulty, the players' Digimon (other
+-- models, q_ for p_, with three or more players) and weapons, the display's fonts and pictures for the country, and
+-- the backgrounds.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

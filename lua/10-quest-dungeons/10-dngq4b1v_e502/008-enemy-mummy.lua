@@ -1,3 +1,6 @@
+-- cal_e_pharaoh.lua
+-- Called by Pharaohmon's sequences to run its fight with the Mummymon: it brings them in one at a time, up to 12
+-- alive and stronger on higher difficulties, and picks its next move, such as summoning, magic or waiting.
 if not g_magic then
     g_magic = 0
 end

@@ -1,3 +1,6 @@
+-- aim_n_digilfm.lua
+-- Lets the first Digi-Elf staff member (copy 0) wander in the lobby: when the model asks for a target, it picks a
+-- neighbouring one of seven points, at random except at both ends. The model's HP serves as the number of the point.
 funcUp = function()
     be:MDLaddHp(1)
 end

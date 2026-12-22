@@ -1,3 +1,5 @@
+-- matt03.lua
+-- Switches damage floors 6 to 9 on while a player is in the area and off again when nobody is left in it.
 local local_0
 if be:MATisPlayer() == 1 then
     for i = 6, 9 do

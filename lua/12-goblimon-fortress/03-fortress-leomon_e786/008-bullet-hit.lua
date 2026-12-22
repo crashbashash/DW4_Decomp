@@ -1,3 +1,6 @@
+-- hit_e_mecha4.lua
+-- Works out a player's hit on the enemy Mecha4: guard, damage, skill and experience gains, and effects such as sleep,
+-- bind, stun or poison. Also updates the boss HP bar and closes it when Mecha4 is defeated.
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetSeq("SQ_PUSHED")
 elseif be:BLTisHitCheck() == 0 then

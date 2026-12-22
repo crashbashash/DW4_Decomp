@@ -1,3 +1,7 @@
+-- first.lua
+-- Opens the Apocalymon fight when the stage begins: starts the boss music, plays the entry camera scene, starts enemy
+-- group 0 and holds enemies still until the scene ends. Then opens the players' displays and the boss's HP bar; the
+-- Gate Disk is barred.
 be:DMsetSD("SOUND", nil, -1, "BGMSTOP")
 be:sd("NDMWPANEL", nil, -1, "NOGATEDISK", "I<1>")
 be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_BOS01")

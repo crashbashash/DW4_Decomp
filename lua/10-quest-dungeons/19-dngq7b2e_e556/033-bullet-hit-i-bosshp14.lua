@@ -1,3 +1,7 @@
+-- hit_e_tonogeko.lua
+-- Works out a player's hit on Tonogeko: guard, status effects or damage, with a heavy stagger each time its HP falls
+-- past one of six marks (85% down to 10%). Updates the boss HP bar if it is there, and on death shows the experience
+-- and closes the bar.
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetDMGTurn(0)
     local shootRamNo = be:BLTgetShootRamNo()

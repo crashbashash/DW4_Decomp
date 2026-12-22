@@ -1,3 +1,6 @@
+-- gene00.lua
+-- Runs when enemy group 0 is finished: if flag 383 is off and at least one player still has HP, switches on the lift
+-- g_liftz05, makes its invisible wall passable and sets flag 383.
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

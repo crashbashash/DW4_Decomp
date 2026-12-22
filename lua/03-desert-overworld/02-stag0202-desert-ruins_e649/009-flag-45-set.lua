@@ -1,3 +1,6 @@
+-- hit_g_sbutton.lua
+-- Runs when one of the four ground buttons (g_sbutton) is hit and remembers which. Once all four count as pressed, it
+-- opens the tunnel, keeps the buttons lit and sets flag 45, so that this happens only once.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 then
     g_sbutton00 = 1

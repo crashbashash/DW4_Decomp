@@ -1,3 +1,6 @@
+-- aim_e_minotaru.lua
+-- Gives the Minotaur enemy a place to aim for: when called for a world position, it picks the nearest of four fixed
+-- points in the stage and sets it as the target.
 if be:MDLisCallName("WPos") then
     local local_0 = 4
     local list = {105, 10, -45, 105, 10, 45, -105, 10, -485, -15, 10, -485}

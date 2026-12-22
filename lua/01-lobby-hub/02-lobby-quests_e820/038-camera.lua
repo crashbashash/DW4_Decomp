@@ -1,3 +1,7 @@
+-- boot.lua
+-- Runs first in the stage: lists the files to load, namely the joined players' m_ models and weapons plus language
+-- and light files, or every one when nobody has joined. Also defines PintmessOpen, which shows a floor point's name
+-- to each player who steps on it.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

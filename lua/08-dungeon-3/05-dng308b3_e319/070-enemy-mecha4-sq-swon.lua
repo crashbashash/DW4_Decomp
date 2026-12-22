@@ -1,3 +1,6 @@
+-- ded_e_mecha4.lua
+-- Runs when a boss e_mecha4 dies; after the last of the three, if any player still has HP, plays the victory scene
+-- and opens doors 7 and 8. Sets flag 157 (these bosses are beaten) and, above the lowest difficulty, flag 605.
 g_bossRest = g_bossRest + -1
 if g_bossRest == 0 then
     local local_0

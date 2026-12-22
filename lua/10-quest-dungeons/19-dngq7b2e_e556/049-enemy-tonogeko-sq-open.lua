@@ -1,3 +1,7 @@
+-- ded_e_tonogeko.lua
+-- When the boss Tonogeko dies and a player still lives, plays the victory scene, opens doors 18 and 19 and starts up
+-- to four box groups by counter 3. Sets flag 187 and flag 447, 449 or 451 (Item Road: its boss is beaten, normal,
+-- hard or very hard).
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

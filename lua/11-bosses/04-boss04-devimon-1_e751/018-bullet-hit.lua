@@ -1,3 +1,6 @@
+-- hit_f_devl1b.lua
+-- Runs when an f_devl1b model in the Devimon fight is hit: works out guard, damage, status effects and the player's
+-- skill gain; at a fatal hit it dies, gives experience and is taken off the count of living ones.
 local ramNo = be:MDLgetRamNo()
 if not g_run0 then
     g_run0 = 0

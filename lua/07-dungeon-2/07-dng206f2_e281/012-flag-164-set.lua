@@ -1,3 +1,6 @@
+-- hit_g_dbutton1.lua
+-- Runs when one of the two g_dbutton1 buttons is hit: button 0 sets flag 164, button 1 flag 165. Once both have been
+-- hit, door 0 opens and its invisible wall is removed.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 and be:FLGisOn(164) == 0 then
     if be:FLGisOn(165) == 1 then

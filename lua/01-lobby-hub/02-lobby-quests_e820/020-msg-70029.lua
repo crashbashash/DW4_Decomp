@@ -1,3 +1,7 @@
+-- mate02.lua
+-- When all players stand on this area, offers to take them back to the dungeon or field stage stored as the last
+-- gate. Does nothing without a stored gate, while flag 3 (Death Valley's boss is beaten) is on, or while flag 409
+-- (quest act in progress) is on.
 local showText = function(arg_0, arg_1, text, arg_3)
     local playerNo
     playerNo = be:MATgetPlayerNo()

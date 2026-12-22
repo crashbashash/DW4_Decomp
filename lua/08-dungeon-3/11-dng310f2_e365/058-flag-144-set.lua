@@ -1,3 +1,7 @@
+-- hit_g_dbutton1.lua
+-- When one of the four buttons is hit, switches off its energy barrier and makes the invisible wall there passable;
+-- buttons 2 and 3 also open doors 1 and 0. Sets flag 144, 145, 146 or 147 for buttons 0 to 3, which records that the
+-- button was used.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 then
     be:sd("MODELCTRL", "g_dbarrierw2", 1, "SQ_POWEROF", 30)

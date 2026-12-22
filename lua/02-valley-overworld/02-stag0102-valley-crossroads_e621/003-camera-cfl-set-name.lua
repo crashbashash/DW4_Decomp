@@ -1,3 +1,6 @@
+-- boot.lua
+-- Lists the files the stage has to load: the enemy groups for the chosen difficulty, the models and weapons of the
+-- players who take part, the texts and signs in the game's language, and the scenery for the light mode.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

@@ -1,3 +1,6 @@
+-- matt04.lua
+-- When all players stand in the area, shuts doors 8 and 9 again if they are open, resets enemy group 7 and clears
+-- flags 111, 112 and 106, so that the group has to be fought again to open the doors.
 if be:MATisAllPlayer() == 1 then
     if be:FLGisOn(111) == 1 then
         be:sd("MODELCTRL", "g_d2door", 8, "SQ_SWOF")

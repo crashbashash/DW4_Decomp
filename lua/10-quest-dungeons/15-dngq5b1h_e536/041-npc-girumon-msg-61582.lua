@@ -1,3 +1,7 @@
+-- n_girumon_01v.lua
+-- Talk with the second Guilmon, version for the highest difficulty: he looks for important item 11 or one of nine
+-- weapons and offers a fixed weapon or armour in exchange. If the player accepts, the item exchange script runs; with
+-- nothing to trade he only talks.
 g_SItemDB = 0
 funcOpenMessage("talk", "n_girumon", "ギルモン")
 if be:SYSctlFlagFolder("IS", 11) == 1 then

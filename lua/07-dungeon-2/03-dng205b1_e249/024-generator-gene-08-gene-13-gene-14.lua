@@ -1,3 +1,6 @@
+-- matg07.lua
+-- When a player is in the area, takes away enemy groups 1, 5 and 10 to 12 and starts those of groups 8, 13, 14 and 15
+-- whose flags (107, 112, 113, 114) are still off. When nobody is left in it, no more of these four come.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-01")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-05")

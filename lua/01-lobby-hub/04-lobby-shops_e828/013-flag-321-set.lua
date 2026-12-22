@@ -1,3 +1,6 @@
+-- hit_g_junkconsz05.lua
+-- Runs when the junk console (g_junkconsz05) is hit. With flag 329 on, the first hit sets flag 321, shows a message,
+-- switches the console off and opens the invisible wall at it; with flag 329 off, only another message appears.
 be:MDLsetDMGTurn(0)
 if be:FLGisOn(329) == 1 then
     if be:MDLgetHp() > 0 then

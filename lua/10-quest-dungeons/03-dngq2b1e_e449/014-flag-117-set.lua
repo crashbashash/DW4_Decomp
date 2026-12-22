@@ -1,3 +1,6 @@
+-- ded_g_d2bkwall.lua
+-- When one of the three breakable walls is destroyed, remembers it in flag 117, 118 or 119 and destroys the g_dcap
+-- objects that belong to it. Walls 1 and 2 share one set, which goes with the first of them to fall.
 local local_0
 if be:MDLgetRamNo() == 0 then
     be:FLGset(117, 1)

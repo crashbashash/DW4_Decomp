@@ -1,3 +1,6 @@
+-- gbox11.lua
+-- When box group 11 is finished, sets flag 198, adds 1 to the quest's count (counter 3) and updates the number on the
+-- screen.
 be:FLGset(198, 1)
 local local_0 = 1
 be:COUNTERset(3, be:COUNTERget(3) + local_0)

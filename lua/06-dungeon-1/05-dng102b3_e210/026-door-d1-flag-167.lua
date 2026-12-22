@@ -1,3 +1,7 @@
+-- hit_g_dbutton1.lua
+-- When a dungeon 1 button is hit: button 0 opens door 4, button 1 opens door 6 and starts enemy group 10, button 2
+-- starts group 11. Each works once (flags 167 to 169); once buttons 1 and 2 are both hit, damage floors 3 and 4 are
+-- switched off.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 and be:FLGisOn(167) == 0 then
     be:sd("MODELCTRL", "g_d1door", 4, "SQ_SWON", 30)

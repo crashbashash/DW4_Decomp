@@ -1,3 +1,6 @@
+-- boot.lua
+-- Builds the list of files the lobby loads before it starts: the language's fonts and panels, the m_ files and
+-- weapons of the Digimon that are playing (all of them if player 1 has not joined), and the files for the light mode.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

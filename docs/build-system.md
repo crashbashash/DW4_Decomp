@@ -36,6 +36,9 @@ make mod-check                             # the same, and fail unless unchanged
 `make check`, `make link` and `make verify` first look for the compilers, the binutils and the disc (`make toolchain`, `make executable`) and say
 what is missing. The first `make check` takes ten to thirty minutes of processor time, divided by the free cores; the first `make link` about four times that.
 
+`make verify` takes no `.vsm` file: a changed VU1 program is checked, in a second, with
+`python3 tools/vuasm.py src/engine/gfx/vu1/programs.tsv --compare orig/SLUS-20836/SLUS_208.36`.
+
 `make iso` (with `DISC=<path>` when the disc is not in `orig/<GAMEID>/`) is a publishing step, outside
 the build and CI: it relinks, then writes the executable into a copy of your disc at
 `build/<GAMEID>/<GAMEID>.iso` with `tools/make_iso.py`. The copy is game data and stays in `build/`.

@@ -1,3 +1,6 @@
+-- hit_n_vmon.lua
+-- Talk with Veemon when a player hits him: stops the quest's clock, the enemies and their generators, shows two pages
+-- of text and then lets everything go on. Does nothing while a scene is playing.
 if be:DMgetCount() == 0 then
     be:MDLsetSeq("SQ_TALK")
     be:sd("LAYERCTL", nil, -1, "SWITCH", "WN01/CLR")

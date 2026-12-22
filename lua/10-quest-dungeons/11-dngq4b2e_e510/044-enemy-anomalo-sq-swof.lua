@@ -1,3 +1,7 @@
+-- matg11.lua
+-- Starts the boss fight with Anomalo once all players are in the area and not all are dead: a scene changes the
+-- music, places the players, closes door 8 and brings enemy group 11 and the boss's HP bar. Skipped once flag 130
+-- (set when Anomalo dies) is on.
 if be:MATisAllPlayer() == 1 then
     local local_0
     local total = 0

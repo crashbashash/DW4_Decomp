@@ -1,3 +1,7 @@
+-- first.lua
+-- Opens the Lucemon boss fight when the stage begins: starts the boss music, plays the entry camera scene, starts
+-- enemy group 0 and then gives the players control. It also bars the Gate Disk and opens the players' status panels
+-- and the boss's HP bar.
 be:DMsetSD("SOUND", nil, -1, "BGMSTOP")
 be:sd("NDMWPANEL", nil, -1, "NOGATEDISK", "I<1>")
 be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_BOS01")

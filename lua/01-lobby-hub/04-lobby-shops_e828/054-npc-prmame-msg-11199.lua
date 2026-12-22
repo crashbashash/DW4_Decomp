@@ -1,3 +1,7 @@
+-- n_prmame_00.lua
+-- Talk with Prince Mamemon, by reward progress (flags 396 to 404). A lone player whose disk folder passes the check
+-- for item 11 is led on to bML01055.lua; groups, and everyone once flag 3 (chapter: Death Valley's boss is beaten) is
+-- on, get other lines.
 be:FLGset(921, 0)
 if be:SYSctlDiskFolder("ISMAX", 0, 11, 0) == 1 then
     be:FLGset(921, 1)

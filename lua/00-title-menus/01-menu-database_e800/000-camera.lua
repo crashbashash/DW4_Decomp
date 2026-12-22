@@ -1,3 +1,7 @@
+-- boot.lua
+-- Runs first in the stage and clears the list of files to load, then puts only the DBBase files for the game's
+-- country version on it. The helpers for player, weapon, enemy group, camera and light files are defined but never
+-- called here.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

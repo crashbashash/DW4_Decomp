@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the lobby shops when the stage's files are there: light, music, players and their displays, devices and the
+-- people for the current chapter. It also works out anew the condition flags the talks ask for, such as flag 908
+-- (player level 16 or more).
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.1,1.1,1.1>/V<1.1,1.1,1.1>")

@@ -1,3 +1,7 @@
+-- n_prmame_00h.lua
+-- Talk with the first PrinceMamemon, version for the middle difficulty: he looks for one of eight weapons or one
+-- armour and offers a fixed weapon or armour for it. If the player accepts, the item exchange script runs; with
+-- nothing to trade he only talks.
 g_SItemDB = 0
 funcOpenMessage("talk", "n_prmame", "プリンスマメモン")
 if be:SYSctlDeviceFolder("IS", 0, "weapon", 60, 0, 0) == 1 then

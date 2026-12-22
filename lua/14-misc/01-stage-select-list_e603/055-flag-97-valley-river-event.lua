@@ -1,3 +1,6 @@
+-- fieldquest.lua
+-- If at least one player is level 16 or higher, sets flags 97 (valley river event), 98 (valley river story event
+-- done), 63 and 64 (shop counter interaction) and shows a message; otherwise only shows a different message.
 local local_0
 local count = 0
 for playerIndex = 0, 3 do

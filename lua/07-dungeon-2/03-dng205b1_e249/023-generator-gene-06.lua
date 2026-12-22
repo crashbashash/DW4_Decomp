@@ -1,3 +1,6 @@
+-- matg06.lua
+-- When a player is in the area, takes away enemy groups 3, 4, 8, 9 and 13 to 15 and starts group 6, unless flag 105
+-- (set when group 6 is finished) is on. When nobody is left in it, no more of group 6 come.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-03")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-04")

@@ -1,3 +1,6 @@
+-- hit_g_dbutton1.lua
+-- Runs when one of the six buttons is hit: buttons 0 to 3 and 5 open doors 0 to 4, button 4 turns off a barrier, and
+-- the invisible wall there becomes passable. Each button sets its own flag, 180 to 185 in order.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 then
     be:sd("MODELCTRL", "g_dtdoor", 0, "SQ_SWON", 30)

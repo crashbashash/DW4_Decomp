@@ -1,3 +1,6 @@
+-- bML02036.lua
+-- Question after an explanation by the lobby's level, HP and MP staff member (n_digilfm): the first answer continues
+-- the talk with bML02031, the second shows a last page and closes the window.
 mswk202451 = "TALKFONT02/font00/I<25>"
 funcOneMessage(mswk202451)
 mswk20246 = "TALKFONT02/font01/I<0>"

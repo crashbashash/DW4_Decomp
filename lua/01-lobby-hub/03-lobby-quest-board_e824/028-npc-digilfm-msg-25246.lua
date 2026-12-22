@@ -1,3 +1,7 @@
+-- treasure05.lua
+-- Ends the quest Trader Hall with the Digi-Elf (copy 7): if player 1 has one of the difficulty's listed weapons or
+-- armors unequipped, it is swapped for an improved copy, once per difficulty, setting flag 430, 437 or 444 (quest
+-- done). If it is equipped, the quest stays open.
 mswk25246 = "TALKFONT02/font00/I<583>"
 mswk25247 = "TALKFONT02/font00/I<584>"
 mswk25248 = "TALKFONT02/font00/I<585>"

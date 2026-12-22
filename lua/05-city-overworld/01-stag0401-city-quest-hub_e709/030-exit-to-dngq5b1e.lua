@@ -1,3 +1,6 @@
+-- matz09.lua
+-- Exit area to quest dungeon 5: when all players stand in it and no scene is playing, the game asks whether to go
+-- there. The difficulty decides which of three versions is loaded: dngq5b1e, dngq5b1h or dngq5b1v.
 g_StChangeKind = "run"
 if be:MATisAllPlayer() == 1 and be:DMgetCount() == 0 then
     mswk70045 = "STCHGFONT00/font00/I<30>"

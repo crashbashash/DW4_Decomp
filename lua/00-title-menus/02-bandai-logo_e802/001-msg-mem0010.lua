@@ -1,3 +1,7 @@
+-- txt_mem.lua
+-- Runs when a window needs its texts: by the call number the game passes, it sets, aligns and shows the matching
+-- lines in the title and character selection text windows. Most numbers come back with 10000, 20000 or 30000 added,
+-- for parallel sets of lines.
 local showText = function(text, arg_1, arg_2, arg_3)
     be:sd("TEXTCTL", nil, -1, "ALIGN", arg_1 .. "/" .. arg_2 .. "/" .. arg_3)
     be:sd("TEXTCTL", nil, -1, "TEXTSET", text)

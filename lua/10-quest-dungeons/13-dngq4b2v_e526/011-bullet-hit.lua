@@ -1,3 +1,7 @@
+-- hit_e_minotaru.lua
+-- When a Minotaru enemy is hit, works out damage, status effects, skill gain and experience, and picks its reaction.
+-- Below half HP, a hit that does not kill it can also trigger its switch-on sequence, unless its g_lifeaid variable
+-- is set.
 if not g_lifeaid0 then
     g_lifeaid0 = 0
 end

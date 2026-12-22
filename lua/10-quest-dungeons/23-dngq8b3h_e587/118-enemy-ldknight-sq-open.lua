@@ -1,3 +1,7 @@
+-- ded_e_ldknight.lua
+-- When the boss e_ldknight dies and a player still has HP, plays the victory scene and opens doors. The first win
+-- opens doors 21 and 22 and sets flag 208; the second opens 22 and 23 and sets flags 250 and 450 (Cursed Dungeon: its
+-- boss is beaten, hard).
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

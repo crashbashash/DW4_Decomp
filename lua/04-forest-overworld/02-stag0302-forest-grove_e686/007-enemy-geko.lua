@@ -1,3 +1,6 @@
+-- tim_g_orbz03.lua
+-- Called by the orb's sequence, ends the ambush if a player still has HP: stops the enemy groups and kills the Geko,
+-- Otama and Tonogeko left. After a scene the eight Gekoa leave, the orb powers off and the circle gate opens.
 mswk60003 = "TALKFONT01/font00/I<29>"
 local local_0
 local total = 0

@@ -1,3 +1,6 @@
+-- bML01017.lua
+-- Choice in the talk with the Digi-Elf whether to take the quest Undead Yard while another quest is in progress:
+-- after two more lines, the first answer starts it in place of the other, the second ends the talk.
 mswk200471 = "TALKFONT02/font00/I<15>"
 funcOneMessage(mswk200471)
 mswk200472 = "TALKFONT02/font00/I<16>"

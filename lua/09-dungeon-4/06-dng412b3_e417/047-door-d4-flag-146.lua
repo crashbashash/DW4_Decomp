@@ -1,3 +1,6 @@
+-- hit_g_dbutton1.lua
+-- Runs when a floor or wall button is hit and sets that button's flag, 146 to 151. Once buttons 0 to 3 have all been
+-- hit, door 0 opens; once buttons 4 and 5 have, door 12 opens.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 then
     if be:FLGisOn(147) + be:FLGisOn(148) + be:FLGisOn(149) == 3 then

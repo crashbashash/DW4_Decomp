@@ -1,3 +1,6 @@
+-- matz02.lua
+-- Exit to the quest's next stage: when all players stand in the area, stops the clock and asks whether to go on. Yes
+-- leads to dngq2b2e on the lowest difficulty and to dngq2b2h on the others; no or cancel lets the clock run again.
 g_StChangeKind = "stay"
 if be:MATisAllPlayer() == 1 and be:DMgetCount() == 0 then
     be:sd("MODELCTRL", "i_timenm0", 0, "SQ_STOP")

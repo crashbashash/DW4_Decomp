@@ -1,3 +1,6 @@
+-- matz02.lua
+-- Exit to the quest's third stage, at entrance 0: when all players stand in the area and no scene is playing, starts
+-- the change to the version of that stage for the current difficulty (dngq8b3e, dngq8b3h or dngq8b3v).
 g_StChangeKind = "stay"
 if be:MATisAllPlayer() == 1 and be:DMgetCount() == 0 then
     if be:SYSgetDifficulty() == 0 then

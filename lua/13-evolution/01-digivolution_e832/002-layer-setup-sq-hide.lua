@@ -1,3 +1,7 @@
+-- start.lua
+-- Prepares the digivolution scene once the files are loaded: places the background, effects and the hidden old and
+-- new Digimon, full screen for one change or one set per player for several, with a closed panel for players without
+-- a change. Clears flag 364.
 be:FLGset(364, 0)
 funcStartLayerSet()
 be:sd("MODELCTRL", "i_evowipe", 4, "GENERATE", "SQ_BLOUT00/V<0.0,0.0,0.0>/V<0,0,0>")

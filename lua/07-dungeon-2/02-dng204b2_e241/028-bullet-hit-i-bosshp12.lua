@@ -1,3 +1,6 @@
+-- hit_e_skulgrey.lua
+-- Works out a player's hit on SkullGreymon: guard, damage, sleep, bind, weakening, stun or poison, and experience
+-- when he dies. Also updates the boss HP bar and closes it at his death.
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetDMGTurn(0)
     local shootRamNo = be:BLTgetShootRamNo()

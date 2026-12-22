@@ -1,3 +1,6 @@
+-- wft_f_devl3.lua
+-- Called by a sequence of Devimon's model: moves him a small step along his own axis with the walking sequence and
+-- remembers this direction, so that his sideways steps use the matching sequences.
 if not g_FBSwitch then
     g_FBSwitch = 0
 end

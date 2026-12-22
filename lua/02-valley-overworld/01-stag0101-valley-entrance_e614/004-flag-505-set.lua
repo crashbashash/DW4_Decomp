@@ -1,3 +1,7 @@
+-- matb01.lua
+-- Plays a one-time explanation scene when the area is entered: the camera shows several places with messages, then
+-- the four floor buttons light up and the gate of Goblin Fortress opens as a demonstration and is reset. Sets flag
+-- 505 so it plays once.
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

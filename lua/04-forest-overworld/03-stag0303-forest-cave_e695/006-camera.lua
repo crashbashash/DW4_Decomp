@@ -1,3 +1,6 @@
+-- boot.lua
+-- Runs first in a stage and lists the files to load: the enemy groups for the difficulty, the models of the joined
+-- players and their weapons, the pictures and fonts for the language, and the backgrounds for the light mode.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

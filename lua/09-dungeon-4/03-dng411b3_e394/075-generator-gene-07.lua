@@ -1,3 +1,6 @@
+-- matg07.lua
+-- When a player enters or leaves the area of enemy group 7: with somebody inside, takes away eight other groups and
+-- starts group 7 unless flag 140 (group 7 finished) is set; with nobody inside, group 7 makes no more enemies.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-01")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-02")

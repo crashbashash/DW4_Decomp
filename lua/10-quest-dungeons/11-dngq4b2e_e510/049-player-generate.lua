@@ -1,3 +1,6 @@
+-- matt06.lua, matt07.lua, matt08.lua
+-- Turns the quicksand off and, when a player stands in the area, brings back everybody who has fallen, at the place
+-- of the lowest-numbered player standing there. They return with 1 HP and the MP they had before.
 stageLocalFuncQuickSandOff()
 if be:MATisPlayer() == 1 then
     local generatePlayer = function(playerIndex, arg_1, delay)

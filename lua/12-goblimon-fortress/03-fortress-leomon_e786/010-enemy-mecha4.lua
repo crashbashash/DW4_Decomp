@@ -1,3 +1,7 @@
+-- mate00.lua
+-- Starts the Mecha4 boss scene once all players stand in the area: energy field 0 is opened, Mecha4 makes its
+-- entrance and the boss HP bar appears. Plays once per visit, only while flags 20 (Leomon is free, Goblin Fortress is
+-- done) and 383 are off.
 if be:FLGisOn(20) == 0 and be:FLGisOn(383) == 0 and g_IFLG00 ~= 1 and be:MATisAllPlayer() == 1 and be:DMgetCount() == 0 then
     g_messPlayerNo = 0
     be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/CLR")

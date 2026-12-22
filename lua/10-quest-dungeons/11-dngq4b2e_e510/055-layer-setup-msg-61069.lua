@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets the stage up once its files are loaded: texts, light, players, doors, traps, buttons, coffins and boxes. By
+-- flags 121 to 140 it leaves out what is already broken or finished and shows doors, coffins and buttons as already
+-- open or on.
 local local_0
 mswk61069 = "TALKFONT01/font00/I<1>"
 mswk61070 = "TALKFONT01/font00/I<2>"

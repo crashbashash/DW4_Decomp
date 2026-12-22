@@ -1,3 +1,6 @@
+-- mch_e_geko.lua
+-- Called by a sequence of the enemy Geko: counts the first four calls, in one counter for the whole stage, and from
+-- the fifth on puts the calling Geko back into its standing sequence.
 if not g_magicCount then
     g_magicCount = 0
 end

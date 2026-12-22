@@ -1,3 +1,6 @@
+-- matg03.lua
+-- When a player enters the area, starts enemy groups 4, 9 and 10, each only while its flag (123, 128, 129) is off and
+-- the dark tower stands (flag 137 off). The first start of each group takes one from the stock of mummies.
 if be:MATisPlayer() == 1 then
     if be:FLGisOn(123) + be:FLGisOn(128) + be:FLGisOn(129) == 3 then
         be:MATsetRun(0)

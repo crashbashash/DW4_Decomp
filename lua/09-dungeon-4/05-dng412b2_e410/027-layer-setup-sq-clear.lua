@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: places players, doors, barriers, damage floors, laser guns, healing
+-- place and security gate, and starts the box groups. The stage's flags decide what is already open, powered, broken
+-- or finished, and whether the map shows.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

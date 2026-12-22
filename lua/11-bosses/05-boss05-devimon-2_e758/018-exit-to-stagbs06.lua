@@ -1,3 +1,6 @@
+-- matz01.lua
+-- Exit area of the arena: when all players stand in it, the boss gate that appears after Devimon's defeat is there
+-- and no scene is playing, asks whether to go on to stage stagBS06.
 g_StChangeKind = "trans"
 if be:MATisAllPlayer() == 1 and be:MDLisLive("g_dbossgate", 0) == 1 and be:DMgetCount() == 0 then
     mswk70056 = "STCHGFONT00/font00/I<9>"

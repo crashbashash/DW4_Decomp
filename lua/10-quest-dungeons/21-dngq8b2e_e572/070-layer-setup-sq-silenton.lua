@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: light, players, doors, button, damage floors, breakable walls, scrap
+-- and the boxes for the difficulty. What the stage's flags record as done stays done: doors are open, broken walls
+-- and finished boxes stay away.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

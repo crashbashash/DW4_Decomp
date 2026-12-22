@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets the stage up once its files are loaded: places the players, elevator, moving boxes, buttons, search eyes,
+-- floating island and boss gate, has the scene run the script that places the recorder, starts the sound and sets
+-- flag 0.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.0,1.1,0.85>/V<1.0,1.1,0.85>")

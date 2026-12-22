@@ -1,3 +1,7 @@
+-- n_digilfm_07.lua
+-- Talk of the Digi-Elf with the quest Trader Hall, offered only to somebody playing alone: offers it, asks whether to
+-- stop it, or runs the treasure script once flag 388 (the middle of the quest Trader Hall) is on, and then sets flag
+-- 419 (quest completion).
 be:FLGset(931, 0)
 be:FLGset(932, 0)
 be:FLGset(933, 0)

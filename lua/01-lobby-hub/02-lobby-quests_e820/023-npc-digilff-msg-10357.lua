@@ -1,3 +1,6 @@
+-- n_digilff_01.lua
+-- Talk of the second Digi-Elf (copy 1) in the lobby, with different lines for each story chapter. While Death Valley
+-- is open and flag 20 (Leomon is free, Goblin Fortress is done) is still off, the talk also sets flag 0.
 if be:FLGisOn(1) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")

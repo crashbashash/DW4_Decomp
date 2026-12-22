@@ -1,3 +1,6 @@
+-- hit_g_cannon01.lua
+-- When a cannon is hit by anything but a technique, takes 50 HP from it and plays a small hit or, below 50 HP, its
+-- destruction; the marker shown over that cannon is then closed. Techniques do nothing to it.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

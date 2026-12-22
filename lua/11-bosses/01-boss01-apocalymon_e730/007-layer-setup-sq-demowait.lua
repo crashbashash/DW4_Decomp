@@ -1,3 +1,7 @@
+-- start.lua
+-- Prepares the Apocalymon stage once its files are loaded: sets the lights, puts the players in a waiting pose, and
+-- places the platform parts, the five g_b01cpole poles and the g_b01dmgf1 and g_b01dmgf2 objects, with the screen
+-- dark.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<0.8,0.8,0.8>/V<0.8,0.8,0.8>")

@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: players, light, doors, buttons, damage floors, barriers, Trailmon,
+-- recorders and boxes. The stage's flags decide which doors are already open and which walls, scrap, boxes and g_dcap
+-- objects are left out.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

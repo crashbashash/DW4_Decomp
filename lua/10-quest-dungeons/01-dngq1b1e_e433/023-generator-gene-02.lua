@@ -1,3 +1,6 @@
+-- matg02.lua
+-- When a player enters the area, takes enemy group 5 away and starts group 2, unless flag 101 shows that group 2 is
+-- already finished. When the area is left, no more enemies of group 2 come.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-05")
     if be:FLGisOn(101) ~= 1 then

@@ -1,3 +1,6 @@
+-- bML02025.lua
+-- Choice in the talk with the icon staff member: the first answer goes on to the list of topics, the second shows a
+-- last page and closes the talk.
 mswk20221 = "TALKFONT02/font01/I<0>"
 mswk20222 = "TALKFONT02/font02/I<1>"
 mswk20223 = "TALKFONT02/font00/I<2>"

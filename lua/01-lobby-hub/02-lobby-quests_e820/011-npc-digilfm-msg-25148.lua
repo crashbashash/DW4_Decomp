@@ -1,3 +1,7 @@
+-- treasure02.lua
+-- Ends the quest Undead Yard and pays the reward by difficulty and by the percentage reached in the players'
+-- counters: Bit for all, or a new Digimon form for player 1 at 100 percent. Sets flag 427 (quest done, normal: Undead
+-- Yard) or its hard counterpart, flag 434.
 mswk25148 = "TALKFONT02/font00/I<278>"
 mswk25149 = "TALKFONT02/font00/I<343>"
 mswk25150 = "TALKFONT02/font00/I<342>"

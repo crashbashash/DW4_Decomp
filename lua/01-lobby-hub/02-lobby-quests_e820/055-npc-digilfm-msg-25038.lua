@@ -1,3 +1,7 @@
+-- quest01.lua
+-- Starts the quest Barbarian Cave: sets flags 409 (quest in progress) and 376 (Barbarian Cave under way), clears the
+-- flags of the other quests, switches the g_cytrerp2 and g_cyexit devices off and lets Digi-Elf say his closing
+-- lines.
 be:FLGset(409, 1)
 be:FLGset(376, 1)
 be:FLGset(571, 1)

@@ -1,3 +1,7 @@
+-- hit_g_dwbutton1.lua
+-- When a player hits one of the three door buttons for the first time, switches it on and opens its door with the
+-- invisible wall there: button 0 door 4, button 1 door 8, button 2 door 10. Flags 204, 205 and 206 record which
+-- buttons are on.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

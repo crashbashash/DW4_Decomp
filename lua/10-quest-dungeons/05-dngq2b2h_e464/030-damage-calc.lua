@@ -1,3 +1,6 @@
+-- hit_g_d2bkwall.lua
+-- Works out a hit on a breakable wall (g_d2bkwall): techniques do nothing, a normal blow takes 34 HP, and a hit that
+-- passes the funcTameWazaHitCheck test destroys it at once.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

@@ -1,3 +1,6 @@
+-- matz01.lua
+-- Exit to dngq3b1e, once all players stand in the area. After the right offering (flag 121) it also halts the
+-- countdown while a player is asked whether to leave; declining lets the countdown go on.
 g_StChangeKind = "stay"
 if be:MATisAllPlayer() == 1 and be:DMgetCount() == 0 then
     if be:FLGisOn(121) == 0 then

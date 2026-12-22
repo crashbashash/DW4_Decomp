@@ -1,3 +1,6 @@
+-- matg06.lua
+-- Plays the entrance scene of the boss Mammos once all players are in the area: boss music, door 8 shuts, he walks in
+-- and his HP bar appears. Left out if flag 115 (Mammos beaten) is on or all players have 0 HP.
 if be:MATisAllPlayer() == 1 then
     local local_0
     local total = 0

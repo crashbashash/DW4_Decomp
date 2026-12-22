@@ -1,3 +1,6 @@
+-- hit_n_digilff.lua
+-- Runs when a player hits a Digi-Elf, which is how one talks to them: hides the players' displays, halts players and
+-- enemies, and starts the talk for that copy's number, the same on every difficulty. During a scene nothing starts.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

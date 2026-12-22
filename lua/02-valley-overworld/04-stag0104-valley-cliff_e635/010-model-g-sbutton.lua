@@ -1,3 +1,6 @@
+-- gene07.lua
+-- Runs when enemy group 7 is finished: once group 8 is finished too and flag 41 (boss gate opened) is off, it powers
+-- on one floor button per player in the game and counts the remaining ones of the four as already pressed.
 local count = 0
 for playerIndex = 0, 3 do
     if be:SYSisJoinPlayer(playerIndex) == 1 then

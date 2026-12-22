@@ -1,3 +1,6 @@
+-- hit_g_d1bkwall.lua
+-- When a breakable wall is hit: takes 34 HP, or all it has left if the helper funcTameWazaHitCheck recognises the
+-- hit, and plays the damaged or the breaking sequence. Techniques do nothing to it.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

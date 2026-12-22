@@ -1,3 +1,7 @@
+-- stchg08.lua
+-- One page of the stage-select menu: shows a list with a cursor and sends the players to the chosen dungeon stage,
+-- from dngq2b2h to dngq5b1h. The first line opens the next page (stchg09.lua); cancelling closes the menu and gives
+-- control back.
 mswk80184 = "STWINFONT14/font001/I<180>"
 mswk80185 = "STWINFONT14/font002/I<181>"
 mswk80186 = "STWINFONT14/font003/I<182>"

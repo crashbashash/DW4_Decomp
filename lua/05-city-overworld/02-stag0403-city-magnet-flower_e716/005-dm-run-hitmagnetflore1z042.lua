@@ -1,3 +1,6 @@
+-- maty05.lua
+-- Runs when a player enters or leaves the pad of button 2. Once all living players stand on it, toggles red magnet
+-- flower 2 and its invisible walls, then checks whether the flowers' sum is 3, which opens the main core.
 local count = 0
 local count2 = 0
 local count3 = 0

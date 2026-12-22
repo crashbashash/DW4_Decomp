@@ -1,3 +1,7 @@
+-- first.lua
+-- When the stage begins, starts the dungeon sounds, brings the players in (walking, or by the special entrance if
+-- they arrive at entrance 5) and fades the picture in. Also sets up the fall variables and four tables of player
+-- positions for this stage.
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")
 be:sd("SOUND", nil, -1, "PLAY", "DG_CAVE4")

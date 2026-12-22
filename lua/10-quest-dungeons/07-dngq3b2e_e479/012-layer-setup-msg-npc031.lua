@@ -1,3 +1,6 @@
+-- first.lua
+-- Begins the stage: starts sound and music, marks the Gate Disk as not usable here, lightens the picture and lets the
+-- players walk in. If flag 121 is on (right offering made), plays the hurry music and shows the countdown again.
 mswkNPC031 = "TALKFONT03/font00/I<0>"
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")

@@ -1,3 +1,6 @@
+-- first.lua
+-- Begins the stage: shows the quest's count (counter 3, set to 0 first if g_intro is 1) and brings the players in. At
+-- entrance 0 this is a scene with cameras and a message; elsewhere they simply walk in.
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")
 if g_intro == 1 then

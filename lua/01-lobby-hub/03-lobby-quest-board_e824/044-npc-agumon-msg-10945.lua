@@ -1,3 +1,6 @@
+-- n_agumon_01.lua
+-- A second talk with Agumon in the lobby, with its own lines for each story chapter (flags 1 to 6 and 86). While
+-- Death Valley is open they also depend on flag 20 (Leomon is free, Goblin Fortress is done).
 if be:FLGisOn(1) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_agumon", "アグモン")

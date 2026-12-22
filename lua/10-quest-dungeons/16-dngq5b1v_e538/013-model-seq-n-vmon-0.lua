@@ -1,3 +1,6 @@
+-- hit_n_vmon.lua
+-- Runs when a player hits, that is talks to, a Veemon: hides the displays, halts players and enemies and starts the
+-- talk of that copy. Copy 0 has one talk per difficulty, the others a single script; afterwards he turns back.
 local local_0
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)

@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: players, bushes, rocks, cannons, gates, lever, recorders, music. The
+-- Dark Tower appears only while flag 498 is off (it is set when the tower falls); with flag 493 on, the lever and
+-- moving passage are already switched on.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.2,1.0,1.1>/V<1.2,1.0,1.1>")

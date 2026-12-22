@@ -1,3 +1,6 @@
+-- first.lua
+-- Runs when the stage begins: sets up the players' status, starts the dungeon ambience and quest music, resets the
+-- variables for rides and falls, then fades the picture in, lets the players walk in and shows the layers.
 mswkNPC028 = "TALKFONT03/font00/I<0>"
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")

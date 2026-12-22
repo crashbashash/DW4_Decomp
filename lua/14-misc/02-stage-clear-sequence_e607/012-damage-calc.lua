@@ -1,3 +1,6 @@
+-- hit_g_rock02z01.lua
+-- Runs when a rock of the second kind (g_rock02z01) is hit: a player's ordinary hit takes 20 HP and plays a small hit
+-- or, below 20 HP left, the break; a hit that funcTameWazaHitCheck recognises breaks it at once.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 elseif be:BLTisPlayerBullet() == 0 then

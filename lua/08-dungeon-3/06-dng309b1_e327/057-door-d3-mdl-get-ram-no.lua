@@ -1,3 +1,6 @@
+-- hit_g_dbutton2.lua
+-- When one of the two door buttons is hit: button 1 opens door 5 and sets flag 125 (door 5 open); button 0 closes the
+-- door and clears the flag if it was open. The other button is switched off and comes back on after a delay.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 then
     be:sd("MODELCTRL", "g_dbutton2", 1, "SQ_POWEROF")

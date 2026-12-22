@@ -1,3 +1,6 @@
+-- bML02050.lua
+-- Lets the player choose between two explanations in the lobby talk with the Digi-Lab staff member, and runs the talk
+-- script for the chosen one.
 mswk202801 = "TALKFONT02/font00/I<3>"
 funcOneMessage(mswk202801)
 mswk20281 = "TALKFONT02/font01/I<113>"

@@ -1,3 +1,6 @@
+-- matb02.lua
+-- Runs when a player enters or leaves an area with four mines (copies 8 to 11): switches them on while somebody is
+-- inside and off when nobody is. The mines are created the first time a player enters.
 if be:MATisPlayer() == 1 then
     if g_lFLG03 ~= 1 then
         be:sd("MODELCTRL", "g_minez04", 8, "GENERATE", "V<335,60,-75>/V<0,0,0>")

@@ -1,3 +1,6 @@
+-- stchg01.lua
+-- Shows a two-line choice in the message window: the first line sends all players out to stage stag0101, the second
+-- runs the restart script, which loads this stage again.
 local local_0
 local offset = 40
 be:DMsetSD("TEXTCTL", nil, -1, "TEXTSET", mswk67133)

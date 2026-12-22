@@ -1,3 +1,5 @@
+-- matt04.lua
+-- Switches laser gun 3 on while a player is in its area and off when nobody is left there.
 if be:MATisPlayer() == 1 then
     be:sd("MODELCTRL", "g_dlasergun", 3, "SETLABEL", "SQ_WAIT/ON")
 else

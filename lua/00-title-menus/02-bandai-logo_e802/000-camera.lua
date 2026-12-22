@@ -1,3 +1,7 @@
+-- boot.lua
+-- Runs first in the Bandai logo stage and lists the files to load: the logo and icon data for the game's sales area,
+-- and the fonts and text database for its country. Its helpers for players, weapons, enemy groups, cameras and lights
+-- are defined but not used.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

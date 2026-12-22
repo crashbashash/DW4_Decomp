@@ -1,3 +1,7 @@
+-- hit_g_d3bkwall.lua
+-- Runs when the breakable wall g_d3bkwall is hit: techniques do nothing, an ordinary hit takes 34 HP, and a hit that
+-- funcTameWazaHitCheck recognises takes all its HP at once. Plays one sequence while HP is left and another when none
+-- is.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

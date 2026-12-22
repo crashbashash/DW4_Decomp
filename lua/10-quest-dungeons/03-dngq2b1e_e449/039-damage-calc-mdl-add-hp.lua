@@ -1,3 +1,6 @@
+-- hit_g_d2bkwall.lua
+-- Runs when a breakable wall is hit: a normal blow takes 34 HP, a hit that passes the helper's 'tame' check takes all
+-- that is left, and techniques do nothing. The wall then plays its damage or its breaking sequence.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

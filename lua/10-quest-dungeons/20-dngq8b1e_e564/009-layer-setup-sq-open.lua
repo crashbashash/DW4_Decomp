@@ -1,3 +1,6 @@
+-- first.lua
+-- Runs when the stage begins: sets the players' status and brings them in. At entrance 0 a scene with its own camera
+-- and a message is played before the quest music starts; at any other entrance the players just walk in to the music.
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")
 if be:PLAYERgetPos() == 0 then

@@ -1,3 +1,6 @@
+-- matg09.lua
+-- Once all players are in the area, shuts door 1 behind an invisible wall and starts enemy group 9, unless flag 264
+-- (set when group 9 is finished) is on. Any player entering is enough to take group 6 away.
 if be:MATisAllPlayer() == 1 and be:FLGisOn(264) ~= 1 then
     if g_door02 ~= 1 then
         be:sd("MODELCTRL", "g_d4door", 1, "SQ_SWOF")

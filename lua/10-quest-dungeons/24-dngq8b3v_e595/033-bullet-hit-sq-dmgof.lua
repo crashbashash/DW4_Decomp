@@ -1,3 +1,7 @@
+-- hit_e_mecha5.lua
+-- Works out a player's hit on the boss e_mecha5: damage, status effects, reaction, experience and the boss's HP bar.
+-- While its g_Rocksh variable is 1, it reacts differently by the part hit and the kind of attack, and status effects
+-- do not take hold.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local ramNo = be:MDLgetRamNo()

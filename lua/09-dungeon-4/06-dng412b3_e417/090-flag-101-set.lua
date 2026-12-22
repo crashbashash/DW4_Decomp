@@ -1,1 +1,3 @@
+-- gene02.lua
+-- Runs when enemy group 2 is finished: sets flag 101, which keeps the group from being started again.
 be:FLGset(101, 1)

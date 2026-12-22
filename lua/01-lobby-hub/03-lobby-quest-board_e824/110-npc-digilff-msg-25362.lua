@@ -1,3 +1,6 @@
+-- sin_digi.lua
+-- Lets n_digilff give the talking player a new digivolution, a different one for each of the four playable Digimon,
+-- with a message about it. If the player already has it, the scene runs bML01004.lua instead.
 local local_0 = function(arg_0, infoName, arg_2, ramNo, arg_4)
     if g_talk == "talk" then
         if infoName and arg_4 ~= "noturn" then

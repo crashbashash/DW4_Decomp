@@ -1,3 +1,7 @@
+-- hit_f_luce.lua
+-- Works out a player's hit on the boss Lucemon, who loses HP only on the ground and changes phase at two thirds and
+-- one third of his HP. If he dies while a player lives, it plays the victory scene, brings the return gate and boxes,
+-- and sets flag 69 (Lucemon defeated) and, above the lowest difficulty, flag 607 (Boss 3 story scene done).
 local sendTime = 270
 if not g_mode then
     g_mode = 0

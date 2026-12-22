@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: places players, doors, buttons, traps and boxes, and restores from the
+-- stage's flags what was already opened or switched on. Flags 100 to 299 are cleared first when the players come from
+-- another dungeon.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

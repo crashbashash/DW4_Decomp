@@ -1,3 +1,6 @@
+-- bML02023.lua
+-- Fourth topic of the folder staff member: shows five pages of explanation, then goes on to the question that leads
+-- back to the topics or ends the talk.
 mswk202161 = "TALKFONT02/font00/I<54>"
 funcOneMessage(mswk202161)
 mswk202162 = "TALKFONT02/font00/I<55>"

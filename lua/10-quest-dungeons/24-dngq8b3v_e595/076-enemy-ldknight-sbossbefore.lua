@@ -1,3 +1,6 @@
+-- matg22.lua
+-- When all players are in the area, not all at 0 HP, and flag 208 is off, plays the scene before the boss fight with
+-- e_ldknight: boss music, players put in place, door 21 shut, enemy group 22 started and the boss's HP bar shown.
 if be:MATisAllPlayer() == 1 then
     local local_0
     local total = 0

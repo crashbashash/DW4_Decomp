@@ -1,3 +1,6 @@
+-- n_digilfm_02.lua
+-- Talk of the n_digilfm copy 2 in the lobby. During the lessons at the beginning (flag 1) it only talks, and flag 26
+-- marks the first talk as done; in later chapters the talk goes on to bML01006.lua.
 if be:FLGisOn(1) == 1 then
     if be:FLGisOn(26) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")

@@ -1,3 +1,7 @@
+-- first.lua
+-- Opens the final Devimon fight when the stage begins: starts the boss music, plays the entry camera scene while
+-- enemy group 0 is started, then gives control to the players and shows their status panels and the boss's HP bar.
+-- The Gate Disk is disabled here.
 be:DMsetSD("SOUND", nil, -1, "BGMSTOP")
 be:sd("NDMWPANEL", nil, -1, "NOGATEDISK", "I<1>")
 be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_BOS01")

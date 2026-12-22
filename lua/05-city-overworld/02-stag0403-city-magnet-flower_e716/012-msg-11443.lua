@@ -1,3 +1,5 @@
+-- n_recorder_00.lua
+-- Shows the seven pages of message of recorder 0, started when a player hits (talks to) that recorder.
 if 1 == 1 then
     if 1 == 1 then
         funcOpenMessage("mess", "n_recorder")

@@ -1,3 +1,6 @@
+-- matf00.lua
+-- Shows the name of a point on the shop floor to whoever steps on this area, with one text for each of players 1 to 4
+-- and a fifth for somebody playing alone.
 mswk66010 = "POINTFONT00/font00/I<48>"
 mswk66026 = "POINTFONT00/font01/I<48>"
 mswk66042 = "POINTFONT00/font02/I<48>"

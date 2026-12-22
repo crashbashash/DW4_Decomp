@@ -1,3 +1,6 @@
+-- bML02006.lua
+-- Closing question of the talk with the lobby's save and load staff member (n_digilfm): the first answer continues
+-- the talk with bML02002, the second shows a last page and closes the window.
 mswk201751 = "TALKFONT02/font00/I<14>"
 funcOneMessage(mswk201751)
 mswk20176 = "TALKFONT02/font01/I<0>"

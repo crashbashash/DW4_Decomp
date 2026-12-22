@@ -1,3 +1,6 @@
+-- bML01029.lua
+-- Shows one page of the Digi-Elf's talk, then asks whether to stop the quest Trader Hall: the first answer runs the
+-- stop script (quest05stop), the second shows one more line and ends the talk.
 mswk200861 = "TALKFONT02/font00/I<30>"
 funcOneMessage(mswk200861)
 mswk20087 = "TALKFONT02/font01/I<25>"

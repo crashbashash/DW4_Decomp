@@ -1,3 +1,6 @@
+-- matg11.lua
+-- Plays the boss scene once all players are in the area and flag 130 (Anomalo beaten) is off: the party is placed,
+-- door 8 shuts, groups 3, 4, 5 and 9 are taken away, and group 11 starts with the boss music and Anomalo's HP bar.
 if be:MATisAllPlayer() == 1 then
     local local_0
     local total = 0

@@ -1,3 +1,6 @@
+-- hit_n_vmon.lua
+-- Runs when a player hits Veemon, which is how one talks to him: if no scene is playing, hides the players' displays,
+-- stops players and enemies, starts the talk script of this copy of him and waits until he stands still again.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

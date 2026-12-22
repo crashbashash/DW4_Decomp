@@ -1,3 +1,7 @@
+-- p2w_f_devl1c.lua
+-- Called by a sequence of the f_devl1c model: starts Devimon's warp-in sequence if no e_mecha4bs enemies are left to
+-- come, he is at the arena's edge and has not been beaten down; otherwise tells the living, unmarked e_mecha4bs to
+-- extend.
 if not g_DmgChk0 then
     g_DmgChk0 = 0
 end

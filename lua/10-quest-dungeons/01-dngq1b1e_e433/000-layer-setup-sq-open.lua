@@ -1,3 +1,7 @@
+-- first.lua
+-- Begins the stage once its files are loaded: starts the sound, brings the players in and shows the quest timer. On a
+-- new visit it plays an entry scene with a message and sets the time counter to 0; with flag 115 on, the timer is
+-- shown stopped.
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")
 if g_intro == 1 then

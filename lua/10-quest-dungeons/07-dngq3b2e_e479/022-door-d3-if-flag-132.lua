@@ -1,3 +1,7 @@
+-- matg09.lua
+-- When a player enters the area, starts enemy group 11, or, once flag 121 (set after the offering at the pedestal) is
+-- on, shuts door 7 and starts group 12; finished groups stay away (flags 132, 133). Groups 6, 10 and 13 are taken
+-- away; leaving stops the new enemies.
 if be:FLGisOn(121) ~= 1 then
     if be:MATisPlayer() == 1 then
         if be:FLGisOn(132) ~= 1 then

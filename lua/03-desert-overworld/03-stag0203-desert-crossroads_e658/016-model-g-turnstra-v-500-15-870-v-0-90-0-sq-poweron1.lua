@@ -1,3 +1,6 @@
+-- mate05.lua
+-- Junction on track section 6: when a player enters the area, the straight-on and right-turn signs and the panel
+-- appear, with straight on preset. On leaving, they go and the train is sent to section 3 (straight on) or 5 (right).
 if be:MATisPlayer() == 1 then
     if g_IFLG04 ~= 1 then
         if g_IFLG00 == 6 then

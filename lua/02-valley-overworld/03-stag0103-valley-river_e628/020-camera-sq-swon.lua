@@ -1,3 +1,6 @@
+-- matg00.lua
+-- When a player first enters the area, a short camera scene shows the factory gate and the gate is switched on.
+-- Models are held still until the scene ends.
 if be:MATisPlayer() == 1 and g_IFLG09 ~= 1 and be:DMgetCount() == 0 then
     g_IFLG09 = 1
     g_IFLG10 = 0

@@ -1,3 +1,7 @@
+-- hit_n_digilff.lua
+-- Runs when a player hits, that is talks to, the person n_digilff: hides the players' displays, stops players and
+-- enemies, and starts the talk script that belongs to this copy of the person. Does nothing more while a scene is
+-- playing.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

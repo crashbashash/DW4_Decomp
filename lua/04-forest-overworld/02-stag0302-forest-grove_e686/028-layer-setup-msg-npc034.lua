@@ -1,3 +1,7 @@
+-- first.lua
+-- Runs when the stage begins. On the first visit with flag 64 off it plays a scene introducing the enemy e_torta and
+-- sets flag 361; otherwise the players just enter. It then starts two random groups (a and b), with odds depending on
+-- player 1's equipment.
 mswkNPC034 = "TALKFONT03/font00/I<9>"
 mswk63076 = "DMINFOFONT01/font00/I<10>"
 mswk63077 = "DMINFOFONT02/font00/I<11>"

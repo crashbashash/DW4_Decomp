@@ -1,3 +1,6 @@
+-- n_weregaru_00v.lua
+-- Talk with WereGarurumon, who offers another weapon or an armor for the first of nine weapons on his list that the
+-- player carries. On the first choice the trade script itemchange135 runs; without a fitting weapon he only talks.
 g_SItemDB = 0
 funcOpenMessage("talk", "n_weregaru", "ワーガルルモン")
 if be:SYSctlDeviceFolder("IS", 0, "weapon", 25, 0, 0) == 1 then

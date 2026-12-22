@@ -1,3 +1,6 @@
+-- bML01049.lua
+-- Continues the talk with n_digilfm after the first answer in bML01048.lua: three pages, then two answers. The first
+-- runs quest08.lua, which is empty in this stage; the second gets a last page and ends the talk.
 mswk201421 = "TALKFONT02/font00/I<80>"
 funcOneMessage(mswk201421)
 mswk201422 = "TALKFONT02/font00/I<81>"

@@ -1,3 +1,6 @@
+-- matc01.lua
+-- Runs the healing place that restores everything for players who step on its area. It also sends CLEARMETAL to a
+-- player who steps on and SETMETAL to one who steps off.
 funcHealGate("ALL", "g_dallhealeffect", 0)
 local local_0
 for playerIndex = 0, 3 do

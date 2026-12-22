@@ -1,3 +1,7 @@
+-- n_bwargrey_00v.lua
+-- BlackWarGreymon's trade talk on the highest difficulty: offers a fixed weapon or armor for one of three items the
+-- player may have. The first choice runs the item change script. The fourth branch repeats the third's test, so it is
+-- never reached.
 g_SItemDB = 0
 funcOpenMessage("talk", "n_bwargrey", "BLウォーグレイモン")
 if be:SYSctlDeviceFolder("IS", 0, "weapon", 128, 0, 0) == 1 then

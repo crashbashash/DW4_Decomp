@@ -1,3 +1,6 @@
+-- quest01stop.lua
+-- Calls off the quest Barbarian Cave: clears flag 409 (quest act in progress), flag 376 (quest under way: Barbarian
+-- Cave) and flags 571 and 424, lets the quest giver say a line and powers the device g_cytrerp2 on again.
 be:FLGset(409, 0)
 be:FLGset(376, 0)
 be:FLGset(571, 0)

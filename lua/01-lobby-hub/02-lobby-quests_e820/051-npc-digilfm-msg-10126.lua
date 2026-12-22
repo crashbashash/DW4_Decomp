@@ -1,3 +1,7 @@
+-- n_digilfm_01.lua
+-- Talk with n_digilfm, who gives the Barbarian Cave quest: checks player 1's level against the difficulty, and lets
+-- only player 1 take or stop the quest. Once flag 384 (the middle of the quest) is on, runs treasure01 and sets flag
+-- 415 (quest completion).
 be:FLGset(931, 0)
 be:FLGset(932, 0)
 be:FLGset(933, 0)

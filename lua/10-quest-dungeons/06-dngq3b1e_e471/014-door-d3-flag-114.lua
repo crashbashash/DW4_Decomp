@@ -1,3 +1,7 @@
+-- hit_g_dbutton1.lua
+-- Runs when a g_dbutton1 switch is hit; each works once and sets its own flag (114 to 118). Switches 0, 1 and 2 open
+-- doors 2, 3 and 6; on the highest difficulty switch 3 opens doors 8 and 9 if flag 121 is on, and switch 4 closes
+-- door 10.
 if be:MDLgetRamNo() == 0 and be:FLGisOn(114) ~= 1 then
     be:FLGset(114, 1)
     be:sd("MODELCTRL", "g_d3door", 2, "SQ_SWON", 30)

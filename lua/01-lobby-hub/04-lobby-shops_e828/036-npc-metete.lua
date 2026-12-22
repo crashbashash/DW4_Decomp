@@ -1,3 +1,6 @@
+-- n_metete_00.lua
+-- Talk with MetalEtemon. The first talk sets flag 35 (shop NPC dialogue), later ones lead to his junk shop; once flag
+-- 575 (quest board chain progress 4) or flag 594 (shop story flag) is on, he only talks.
 if be:FLGisOn(594) == 0 then
     if be:FLGisOn(575) == 0 and be:FLGisOn(35) == 0 then
         funcOpenMessage("talk", "n_metete", "メタルエテモン")

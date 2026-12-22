@@ -1,7 +1,19 @@
-; TRANS_MVSPRITE_GLOBAL: TRANS_SPRITE_GLOBAL with the model-view matrix ahead: the size counts in eye space.
+; TRANS_MVSPRITE_GLOBAL: makes two corners of each sprite, whose size counts in eye space, and brings them to clip space.
+; How the programs of a draw work together: docs/engine/vu1-programs.md.
 ;
-; In:   positions (w is taken as 1), half the size of all sprites (SPRITE_SIZE.x), the model-view matrix, the projection.
-; Out:  as TRANS_SPRITE_GLOBAL. Each corner gets 1/w of its own.
+; Place: in function table 0 the transform of a draw of sprites, in one program for TRANS_MV and TRANS_SPRITE_GLOBAL. Behind
+;       it come CLIP_SPRITE, when the draw clips, and VIEWPORT_KICK_END_SPRITE.
+; In:   `chain` and `batch`; BATCH_COUNTS.x, the sprites; the positions, the middle of each, with w taken as 1;
+;       SPRITE_SIZE.x, half the size of all sprites; the matrices MODEL_VIEW and PROJECTION.
+; Out:  an entry a sprite in four arrays:
+;       the positions (BATCH_ARRAYS.x)            the low corner: middle - size in x and y, in clip space
+;       the normals' place (BATCH_ARRAYS.y)       the high corner: middle + size
+;       texture coordinates (BATCH_ARRAYS.w)      for the low corner: (0, 1, its 1/w)
+;       the blend weights' place (LAYOUT_BLEND.x) for the high corner: (1, 0, its 1/w)
+;       and CLIP_RESULT: x 1 when some high corner is outside the clip volume, y 1 when all are, each by any plane.
+; Run by: the program ahead in the table, or EXECUTE_PATH. p2SelectVariantTables puts it in the place of the two programs.
+;
+; The low corner does not count in the clip result: see the loop.
 #include "vumem.inc"
 #include "vuflags.inc"
 
@@ -25,13 +37,13 @@
 #define row2            VF12
 #define row3            VF13
 #define size            VF07
-#define st0             VF08
-#define st1             VF09
+#define st0             VF08        /* texture coordinates of the low corner, */
+#define st1             VF09        /* of the high one */
 #define middle          VF16
-#define low             VF05
+#define low             VF05        /* the corners in eye space */
 #define high            VF06
-#define corner0         VF14
-#define corner1         VF15
+#define corner0         VF14        /* and in clip space: low, */
+#define corner1         VF15        /* high */
 
     ; Load both matrices and run the first sprite into the pipeline.
     NOP                                     IADDIU matrix, VI00, MODEL_VIEW
@@ -69,6 +81,9 @@
 
 #define flags           VI01
 
+    ; One sprite a turn: the corners made before are stored and tested, those of the next sprite made. FCAND gives 1 when the
+    ; last CLIPw it sees found any plane, otherwise 0. It sees a CLIPw from the fourth pair on. The second FCAND stands three
+    ; pairs behind the low corner's CLIPw, so it sees the high corner once more (tried in a model of the VU1).
 sprite:
     MULAw.xyzw ACC, eyeRow3, VF00w          DIV Q, VF00w, corner1[w]
     MADDAx.xyzw ACC, eyeRow0, middle        NOP

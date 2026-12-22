@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the block when its files are loaded: light, players, damage floor, doors, recorder, unfinished boxes and,
+-- if flag 291 is on, the map. Clears flags 100 to 299 when counter 2 is not yet 308; flags 103 and 107 leave doors 0
+-- and 1 open.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

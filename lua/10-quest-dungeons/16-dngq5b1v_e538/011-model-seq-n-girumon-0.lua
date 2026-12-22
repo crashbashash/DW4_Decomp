@@ -1,3 +1,6 @@
+-- hit_n_girumon.lua
+-- Runs when a player hits, that is talks to, a Guilmon: hides the displays, halts players and enemies and starts the
+-- talk of that copy. Copies 0 and 1 have one talk per difficulty, later ones a single talk; afterwards he turns back.
 local local_0
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)

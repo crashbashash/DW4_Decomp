@@ -1,3 +1,7 @@
+-- quest02.lua
+-- Starts the quest Undead Yard: sets flags 409 (quest act in progress) and 377 (quest under way: Undead Yard), resets
+-- the other quests' flags and turns the lobby's gate off. The quest giver then talks, with one page depending on the
+-- difficulty.
 mswk25061 = "TALKFONT02/font00/I<262>"
 mswk25062 = "TALKFONT02/font00/I<263>"
 mswk25063 = "TALKFONT02/font00/I<264>"

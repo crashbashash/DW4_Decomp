@@ -1,3 +1,6 @@
+-- matz09.lua, matz12.lua
+-- When all players stand in this exit and no scene is playing, asks whether to go on; the first answer runs
+-- trans.lua, which moves them to the block linked to exit 3 of the current one. Any other answer lets them act again.
 g_StChangeKind = "stay"
 if be:MATisAllPlayer() == 1 and be:DMgetCount() == 0 then
     local local_0 = 3

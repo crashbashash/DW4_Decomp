@@ -1,3 +1,7 @@
+-- matg06.lua
+-- With a player in the area, takes away enemy groups 7 and 10 to 12 and starts group 6 unless flag 180 shows it
+-- finished; with nobody there, no more come. The invisible safety wall 0 can be passed only while all players are in
+-- the area.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-07")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-10")

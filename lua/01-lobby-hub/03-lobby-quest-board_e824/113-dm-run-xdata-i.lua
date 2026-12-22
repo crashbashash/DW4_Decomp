@@ -1,3 +1,6 @@
+-- xdatashop.lua
+-- Closes the talk window with the Digi-Elf, lets players and enemies act again, and opens the X-Data shop window for
+-- the player who was talking.
 be:DMsetSD("MODELCTRL", "i_talkwn", 0, "SQ_CLOSEL")
 be:DMsetSD("MODELCTRL", "n_digilfmic", 0, "SQ_CLOSEL")
 be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "TALKFONT03/font00/CLR")

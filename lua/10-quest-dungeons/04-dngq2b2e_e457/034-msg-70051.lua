@@ -1,3 +1,6 @@
+-- matz03.lua
+-- When all players stand in the area and no scene is playing, stops the timer and asks whether to leave for stage
+-- stagML11. If the players decline, play goes on, and the timer too unless flag 144 is set.
 g_StChangeKind = "trans"
 if be:MATisAllPlayer() == 1 and be:DMgetCount() == 0 then
     be:sd("MODELCTRL", "i_timenm0", 0, "SQ_STOP")

@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: players, light, doors, coffins, return gates, Girumon, boxes,
+-- breakable objects and the dark tower. Story flags decide what is already open or gone; also sets the quest's total
+-- of 279 and the stock of 30 mummies.
 mswk61007 = "TALKFONT01/font00/I<11>"
 mswk61008 = "TALKFONT01/font00/I<12>"
 mswk61011 = "TALKFONT02/font00/I<13>"

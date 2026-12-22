@@ -1,3 +1,7 @@
+-- first.lua
+-- When the stage begins, clears flags 466, 467, 468 and 514 and forbids the Gate Disk; while flag 503 is off, it sets
+-- it and plays the opening: the players enter, pages of text are shown and the first enemy group comes, chosen by
+-- flag 382.
 be:sd("NDMWPANEL", nil, -1, "NOGATEDISK", "I<1>")
 be:FLGset(466, 0)
 be:FLGset(467, 0)

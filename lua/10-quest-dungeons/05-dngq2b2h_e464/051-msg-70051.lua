@@ -1,3 +1,6 @@
+-- matz03.lua
+-- On difficulty 1 only, when all players stand on the area, stops the timer and asks whether to leave for stage
+-- stagML11. If they decline, play goes on and the timer runs again unless flag 144 is set.
 if be:SYSgetDifficulty() ~= 1 then
     be:MATsetRun(0)
     return

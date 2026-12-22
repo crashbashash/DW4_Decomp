@@ -1,3 +1,7 @@
+-- n_digilfm_00.lua
+-- Talk of the n_digilfm copy 0 in the lobby: a longer greeting the first time, a short one afterwards, and then the
+-- scene runs bML01002.lua. Flag 24 remembers the first talk during the lessons at the beginning (flag 1), a script
+-- global does so later.
 if be:FLGisOn(1) == 1 then
     if be:FLGisOn(24) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")

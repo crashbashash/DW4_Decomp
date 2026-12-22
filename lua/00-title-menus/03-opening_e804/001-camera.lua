@@ -1,3 +1,7 @@
+-- boot.lua
+-- Runs first in the opening movie stage: clears the list of files to load and enters only the region's own files, its
+-- pack and, unless packs alone are used, its "opening" file. The helpers for players, weapons, enemies, camera and
+-- light are defined but not used.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

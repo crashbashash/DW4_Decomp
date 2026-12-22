@@ -1,3 +1,6 @@
+-- start.lua
+-- Prepares the final Devimon stage once its files are loaded: sets the lights, places the players in a waiting pose
+-- for the opening scene, creates the model f_devl32, makes the screen dark and creates the players' status display.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<0.8,0.8,0.8>/V<0.8,0.8,0.8>")

@@ -1,3 +1,6 @@
+-- hit_n_vmon.lua
+-- Runs when a player hits Vmon, which is how one talks to him: hides the players' displays, stops players and
+-- enemies, and starts the talk that belongs to this copy of him. Starts no talk while a scene is playing.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

@@ -1,3 +1,7 @@
+-- first.lua
+-- Runs when the stage begins: on the first visit (flag 355 off) a scene introduces either Goburi or Nume enemies,
+-- chosen at random. Then it brings the players in and starts enemy group 30, or a group chosen by player 1's Digimon
+-- if flags 598 to 610 are all on.
 mswk63024 = "DMINFOFONT01/font00/I<9>"
 mswk63025 = "DMINFOFONT02/font00/I<10>"
 mswk63026 = "DMINFOFONT02/font01/I<11>"

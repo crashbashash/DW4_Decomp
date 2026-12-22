@@ -1,3 +1,7 @@
+-- stchg02.lua
+-- Second page of the stage list: shows eleven stages, from stag0302 to stagBS05, and sends the players to the first
+-- entrance of the chosen one. The top line opens the third page; cancelling closes the list and lets players and
+-- enemies act again.
 mswk80118 = "STWINFONT14/font001/I<114>"
 mswk80119 = "STWINFONT14/font002/I<115>"
 mswk80120 = "STWINFONT14/font003/I<116>"

@@ -1,3 +1,7 @@
+-- n_digilff_01.lua
+-- Talk with a lobby character (n_digilff) who only talks during the opening lessons or while flag 409 (quest/act in
+-- progress) is set. Otherwise she leads on to bML01004, or to sin_digi if the speaking player is level 16 or higher
+-- (flag 937).
 be:FLGset(937, 0)
 if be:SYSgetPlayerLevel(g_messPlayerNo) >= 16 then
     be:FLGset(937, 1)

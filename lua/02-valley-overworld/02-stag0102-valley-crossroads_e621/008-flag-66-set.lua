@@ -1,3 +1,6 @@
+-- gene38.lua
+-- When enemy group 38 is finished and at least one player still has HP, opens both gates (g_brossgatez01) and their
+-- invisible walls. Sets flag 66, which keeps the gates open on later visits.
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

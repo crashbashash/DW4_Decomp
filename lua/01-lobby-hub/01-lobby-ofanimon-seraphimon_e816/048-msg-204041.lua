@@ -1,3 +1,6 @@
+-- bML02102.lua
+-- Shows five pages of explanation in the talk with the Ability Chip staff member in the lobby, then runs bML02103,
+-- which offers to repeat them.
 mswk204041 = "TALKFONT02/font00/I<231>"
 funcOneMessage(mswk204041)
 mswk204042 = "TALKFONT02/font00/I<150>"

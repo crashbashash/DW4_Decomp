@@ -1,3 +1,6 @@
+-- matz02.lua
+-- Train gate exit: when all players stand in the area, not all are at 0 HP and no scene is playing, asks a question
+-- with two choices. On the first, the gate switches on and the players go to stage stag0203.
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

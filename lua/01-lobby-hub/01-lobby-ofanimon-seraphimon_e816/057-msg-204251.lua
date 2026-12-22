@@ -1,3 +1,6 @@
+-- bML02111.lua
+-- Shows one page of a lobby talk and then a menu of three lines; each choice runs its own part of the talk (bML02099,
+-- bML02112 or bML02113).
 mswk204251 = "TALKFONT02/font00/I<3>"
 funcOneMessage(mswk204251)
 mswk20426 = "TALKFONT02/font01/I<249>"

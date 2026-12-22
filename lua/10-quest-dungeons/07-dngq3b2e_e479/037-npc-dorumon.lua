@@ -1,3 +1,6 @@
+-- hit_n_dorumon.lua
+-- Talk with Dorumon, started by hitting him: two pages of text, during which players, enemies, enemy groups and the
+-- timer on the screen are halted. If a scene is already playing, he does not react.
 if be:DMgetCount() == 0 then
     be:MDLsetSeq("SQ_TALK")
     be:sd("LAYERCTL", nil, -1, "SWITCH", "WN01/CLR")

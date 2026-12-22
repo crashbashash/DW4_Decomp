@@ -1,3 +1,6 @@
+-- n_digilff_07.lua
+-- Talk with the lobby's Digi-Elf who is the staff member for X data and resistances: shows her greeting, then the
+-- scene goes on with the script bML02044.lua.
 if 1 == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilff", "Ｘデータ＆テイコウちスタッフ")

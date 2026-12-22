@@ -1,3 +1,6 @@
+-- hit_g_dbutton1.lua
+-- Runs when a door button is hit. Buttons 0 and 1 together open door 0, button 2 opens doors 5 and 6, button 3 opens
+-- door 9; each button is remembered in its own flag, 206 to 209.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 then
     if be:FLGisOn(207) == 1 then

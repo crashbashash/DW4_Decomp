@@ -1,3 +1,6 @@
+-- wf6_f_devl1.lua
+-- Called by a sequence of Devimon: moves him to the next of four places around the middle of the arena, in turn, and
+-- lets him reappear there.
 g_act = 2
 if not g_StgPos then
     g_StgPos = 0

@@ -1,3 +1,5 @@
+-- matt01.lua
+-- Switches the three damage floors of the stage on while a player is in the area, and off again when nobody is in it.
 local local_0
 if be:MATisPlayer() == 1 then
     for i = 0, 2 do

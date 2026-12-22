@@ -1,17 +1,26 @@
-; EXECUTE_SWITCHCONTEXT: sends a packet of five quadwords from the batch buffer, stops, and starts the next batch.
+; EXECUTE_SWITCHCONTEXT: between two passes of a draw, sends the GS registers of the coming pass and stops the VU. When the
+; VU is started again, it starts the batch as EXECUTE_PATH does.
+; How the programs of a draw work together: docs/engine/vu1-programs.md.
 ;
-; In:   quadwords 3 to 7 of the batch buffer: the packet, copied to 8 to 12 before it is sent; 2: x goes to PASS.z and
-;       PASS.w, y 0x1234 in a buffer that brings such a packet.
-; Out:  as EXECUTE_PATH for the buffer after.
+; Place: in function table 0 behind the first pass's programs, where p2AppendPassPrograms puts it: once behind
+;       MULTIPASS_GOTO, or behind each MULTIPASS_OUTPUT_XGKICK.
+; In:   `chain`; in the batch buffer, from p2WritePassPacket: quadword 2 with the pass's number in x, and quadwords 3 to 7,
+;       a packet of a GIF tag and the registers ALPHA, TEX0, TEX1 and TEXFLUSH. y of quadword 2 is 0x1234 when the packet
+;       is that of pass 0.
+; Out:  before the stop: the packet sent, the pass's number in PASS.z and PASS.w. After it: `batch`, the addresses of the
+;       four main arrays (BATCH_ARRAYS), and the next program of the table.
+; Run by: MULTIPASS_GOTO, or MULTIPASS_OUTPUT_XGKICK when the VU starts again behind its stop. MULTIPASS_GOTO sets `chain` back
+;       by one, so that the next program is MULTIPASS_GOTO again.
 ;
-; Read only, not run in the model. No draw of the game runs in passes.
+; This text comes from reading the code; the program was not run in the project's model of the VU1.
+; No draw of the game runs in passes.
 #include "vumem.inc"
 
 #define chain           VI01
 #define batch           VI03
 #define next            VI04
-#define passes          VI05
-#define mark            VI15        /* 0x1234 */
+#define passes          VI05        /* the number of the pass the packet is for */
+#define mark            VI15        /* 0x1234 with the packet of pass 0 */
 
     NOP                                     XTOP batch
     NOP                                     ILW.x passes, BATCH_PACKET(batch)
@@ -24,6 +33,7 @@
 #define quad3           VF06
 #define quad4           VF07
 
+    ; Copy the packet from quadwords 3 to 7 of the buffer to 8 to 12, and send the copy.
 sendPacket:
     NOP                                     IADDIU from, batch, 3
     NOP                                     IADDIU packet, batch, 8
@@ -32,7 +42,7 @@ sendPacket:
     NOP                                     LQ.xyzw quad2, 2(from)
     NOP                                     LQ.xyzw quad3, 3(from)
     NOP                                     LQ.xyzw quad4, 4(from)
-    NOP                                     ISW.zw passes, PASS(VI00)
+    NOP                                     ISW.zw passes, PASS(VI00)       ; for MULTIPASS_GOTO: z another pass, w its number
     NOP                                     SQ.xyzw quad0, 0(packet)
     NOP                                     SQ.xyzw quad1, 1(packet)
     NOP                                     SQ.xyzw quad2, 2(packet)
@@ -40,12 +50,13 @@ sendPacket:
     NOP                                     SQ.xyzw quad4, 4(packet)
     NOP                                     XGKICK packet
     NOP                                     NOP
-    NOP[E]                                  NOP
+    NOP[E]                                  NOP                             ; the VU stops here
     NOP                                     NOP
 
 #define wanted          VI07
 
-    ; The VU starts here again.
+    ; The VU starts here again, with the next batch buffer. When it brings the packet of pass 0, that is sent the same way
+    ; and the VU stops once more; the mark is cleared, so that it counts once. Otherwise the buffer brings a batch.
     NOP                                     XTOP batch
     NOP                                     ILW.y mark, BATCH_PACKET(batch)
     NOP                                     IADDIU wanted, VI00, 0x1234
@@ -62,6 +73,7 @@ sendPacket:
 #define colours         VI11
 #define texCoords       VI12
 
+    ; As in EXECUTE_PATH: the layout's offsets plus the buffer's address give the four arrays' addresses.
 startBatch:
     NOP                                     ILW.x positions, LAYOUT_ARRAYS(VI00)
     NOP                                     ILW.y normals, LAYOUT_ARRAYS(VI00)

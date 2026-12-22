@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: players, light, doors, buttons, healing places, Trailmon lines and
+-- boxes. The stage's flags decide which doors are already open and which boxes and objects are left out; flag 294
+-- brings up the map.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

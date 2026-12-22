@@ -1,3 +1,6 @@
+-- hit_n_agumon.lua
+-- Starts a talk when a player hits an Agumon: hides the displays, stops players and enemies and runs that Agumon's
+-- talk script. The first two copies have a separate talk for each difficulty; the third has one for all.
 local local_0
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)

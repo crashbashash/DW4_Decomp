@@ -1,3 +1,6 @@
+-- n_digilfm_00.lua
+-- Talk with a Digi-Elf (model n_digilfm) in the lobby: the lines change with the story chapter, from flag 1 (the
+-- lessons at the beginning) through flags 2 to 6 to flag 86 (main story cleared).
 if be:FLGisOn(1) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")

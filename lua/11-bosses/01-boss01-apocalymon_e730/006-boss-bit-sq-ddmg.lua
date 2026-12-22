@@ -1,3 +1,7 @@
+-- hit_f_apocaly.lua
+-- Works out a player's hit on Apocalymon: damage, status effects, skill gain and HP bar. If he dies while a player
+-- still has HP, plays the death scene, brings the return gate and box group 1, and sets flag 67 (Boss 1 defeated),
+-- above the lowest difficulty also 600.
 if be:MDLgetBulletName() == "PCBA" then
     local shootRamNo = be:BLTgetShootRamNo()
     be:sd("PLAYER", be:SYSgetPlayerName(shootRamNo), shootRamNo, "SQ_GUARDR", 0)

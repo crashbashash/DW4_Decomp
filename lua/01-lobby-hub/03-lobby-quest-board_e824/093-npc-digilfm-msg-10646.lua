@@ -1,3 +1,7 @@
+-- n_digilfm_10.lua
+-- Talk of the Digi-Elf who has more to say once all seven quests of the current difficulty are done; sets flag 470,
+-- 472 or 474 by difficulty. Once flag 448, 450 or 452 is on too, player 1 gets the treasure08 script, unless flag
+-- 476, 478 or 480 is on.
 be:FLGset(931, 0)
 be:FLGset(932, 0)
 be:FLGset(933, 0)

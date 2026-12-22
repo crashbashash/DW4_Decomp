@@ -1,3 +1,6 @@
+-- chk_f_devl31.lua
+-- Called by a sequence of the two f_devl31 models that Devimon brings into the fight: counts for each one separately,
+-- lets it wait twice and sends it away at the third call.
 if not g_31ram0 then
     g_31ram0 = 0
 end

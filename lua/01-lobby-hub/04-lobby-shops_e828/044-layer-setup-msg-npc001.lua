@@ -1,3 +1,6 @@
+-- first.lua
+-- Runs when the lobby shops stage begins: sets the speakers' names for the talks, brings the players in according to
+-- their entrance, starts Agumon, Veemon, Guilmon and Dorumon walking one after another, and fades the picture in.
 mswkNPC001 = "TALKFONT03/font00/I<21>"
 mswkNPC026 = "TALKFONT03/font00/I<22>"
 mswkNPC027 = "TALKFONT03/font00/I<23>"

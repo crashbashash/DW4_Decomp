@@ -1,3 +1,6 @@
+-- bML02038.lua
+-- Choice of topics in the talk with the lobby's basic parameter staff member (n_digilff): after one page the player
+-- picks one of four explanations, bML02039 to bML02042.
 mswk202521 = "TALKFONT02/font00/I<3>"
 funcOneMessage(mswk202521)
 mswk20253 = "TALKFONT02/font01/I<84>"

@@ -1,3 +1,6 @@
+-- gbox13.lua
+-- When box group 13 is finished, sets flag 200, adds 1 to the quest's count (counter 3), or nothing on hard
+-- difficulty, and updates the number on the screen.
 be:FLGset(200, 1)
 local local_0
 if be:SYSgetDifficulty() == 1 then

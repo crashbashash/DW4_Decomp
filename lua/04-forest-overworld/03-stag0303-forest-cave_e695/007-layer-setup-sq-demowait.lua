@@ -1,3 +1,6 @@
+-- start.lua
+-- Sets up the forest cave once its files are loaded: lights, players, 13 damaging fog clouds, 20 flowers and the
+-- background sounds. Also sets flag 0 and has a scene place the two recorders.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.0,0.7,1.0>/V<1.0,0.7,1.0>")

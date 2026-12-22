@@ -1,3 +1,6 @@
+-- bML01031.lua
+-- Shows three pages of a talk and then a choice of two answers, which run quest05end1 or quest05end2. Both of those
+-- scripts are empty in this stage.
 mswk200931 = "TALKFONT02/font00/I<32>"
 funcOneMessage(mswk200931)
 mswk200932 = "TALKFONT02/font00/I<33>"

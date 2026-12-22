@@ -1,3 +1,7 @@
+-- first.lua
+-- Begins the stage: starts its sounds, brings the players in and fades the picture in. While flag 300 is off, an
+-- arrival by the ordinary way sets it and plays a scene that starts enemy group 1 and shows an info window about the
+-- enemy e_scum.
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")
 be:sd("SOUND", nil, -1, "PLAY", "DG_CAVE1")
 if be:PLAYERgetPos() == 1 then

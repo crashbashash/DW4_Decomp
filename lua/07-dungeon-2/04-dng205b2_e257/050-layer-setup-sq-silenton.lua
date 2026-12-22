@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets the stage up once its files are loaded: places players, doors, traps, coffins, boxes and buttons, the latter
+-- by the number of players. Flags 133 to 174 restore opened doors and leave out what is finished; flag 292 shows the
+-- map.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

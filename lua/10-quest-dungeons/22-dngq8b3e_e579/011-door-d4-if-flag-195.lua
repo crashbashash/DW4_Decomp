@@ -1,3 +1,7 @@
+-- matg09.lua
+-- When all players are in the area and flag 195 (set when enemy group 9 is finished) is off, shuts doors 5 and 6 and
+-- starts group 9. Any player there also makes groups 5, 6, 8, 11 and 13 go away; with nobody there, group 9 makes no
+-- more.
 if be:MATisAllPlayer() == 1 and be:FLGisOn(195) ~= 1 then
     if g_door06 ~= 1 then
         be:sd("MODELCTRL", "g_d4door", 5, "SQ_SWOF")

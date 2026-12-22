@@ -1,3 +1,6 @@
+-- bML02075.lua
+-- Topic menu in the lobby talk with the skill system staff member (n_digilfm): shows a page, offers four choices and
+-- runs the script that answers the chosen one.
 mswk203381 = "TALKFONT02/font00/I<3>"
 funcOneMessage(mswk203381)
 mswk20339 = "TALKFONT02/font01/I<168>"

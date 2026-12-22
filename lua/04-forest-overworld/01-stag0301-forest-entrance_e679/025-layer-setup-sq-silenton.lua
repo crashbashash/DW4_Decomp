@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: light, players, plants, rocks, levers, two Gate Disk pads, a puddle,
+-- recorders and sound. With flag 56 all levers are already on; with flag 57 the puddle is switched on and its
+-- invisible wall is open.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.0,0.7,1.0>/V<1.0,0.7,1.0>")

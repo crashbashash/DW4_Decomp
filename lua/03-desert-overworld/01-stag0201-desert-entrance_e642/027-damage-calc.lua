@@ -1,3 +1,6 @@
+-- hit_g_cannon01.lua
+-- Works out a hit on the cannon: a technique does nothing here, any other hit takes 50 HP. With less than 50 HP left
+-- it plays its destruction, otherwise a small hit.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

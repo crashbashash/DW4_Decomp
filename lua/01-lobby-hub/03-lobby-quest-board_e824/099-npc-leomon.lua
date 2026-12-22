@@ -1,3 +1,7 @@
+-- n_leomon_00.lua
+-- Leomon's talk in the lobby, chosen by chapter: Dry Land (flag 4, only with flag 82 on), Venom Jungle (flag 5),
+-- Machine Pit (flag 6, before and after flag 83, Dungeon 4 cleared) and after flag 86 (main story cleared). The Dry
+-- Land talk sets flag 335.
 if be:FLGisOn(4) == 1 and be:FLGisOn(82) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_leomon", "レオモン")

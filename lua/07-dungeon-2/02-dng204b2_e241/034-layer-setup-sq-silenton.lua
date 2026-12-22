@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the dungeon block when its files are loaded: light, players, doors, buttons, healing places, boxes and dark
+-- towers. Doors and buttons already dealt with are put in their open or pressed state by the stage's flags; the map
+-- appears if flag 292 is on.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

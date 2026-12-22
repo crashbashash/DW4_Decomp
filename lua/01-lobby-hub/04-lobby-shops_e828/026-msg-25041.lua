@@ -1,3 +1,6 @@
+-- metaete.lua
+-- MetalEtemon's talk at his junk shop: he says one of ten pairs of lines, chosen by how high counter 1 has risen
+-- (from under 1,000 to 3,956,000 and more), then the choice that leads into the junk shop follows.
 be:sd("MODELCTRL", "n_metete", 0, "SQ_TALK")
 be:sd("LAYERCTL", nil, -1, "SWITCH", "WN01/CLR")
 be:sd("LAYERCTL", nil, -1, "SWITCH", "WN00/CLR")

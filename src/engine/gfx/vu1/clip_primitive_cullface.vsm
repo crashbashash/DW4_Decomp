@@ -1,5 +1,22 @@
-; CLIP_TRIANGLESTRIP_CULLFACE and the programs like it: CLIP_TRIANGLESTRIP for draws that only cull. The clip results are
-; set to "some outside, not all", so that every triangle is looked at.
+; CLIP_TRIANGLESTRIP_CULLFACE and the programs like it: tell the clipper which kind of triangles the batch holds, in a
+; draw that culls. How the programs of a draw work together: docs/engine/vu1-programs.md.
+;
+; Place: behind the transform to clip space, straight ahead of the program that clips or takes out triangles
+;       (CLIP_SHARED, or one of CLIP_TRIVIAL). It does no work on the vertices, it only fills registers for that program.
+; In:   `batch`: the vertex and strip counts and, with STRIPS, the strips' GIF tags, 16 quadwords ahead of the positions; the
+;       first word of a tag is the strip's vertex count.
+; Out:  CLIP_RESULT.z 3, the vertices a triangle; and in registers
+;       VI02  the vertices of the first strip, or of the batch, less two: above 0 while a triangle is left
+;       VI06  with STRIPS, the address of the positions
+;       VI10  0 and VI15 1: "not all vertices outside, some outside". The clip result of the transform is not used here, so
+;             that the next program looks at every triangle: one inside the volume can face the wrong way, too.
+;       VI11  with STRIPS, the address of the strips' tags
+;       VI12  the step from a triangle's first vertex to the next one's: 3 in a list, 1 in a strip or fan
+;       VI13  the number of strips, 1 without STRIPS
+;       VF27  for the culling: y the sign of the first triangle's winding, x the factor from one triangle to the next
+; Run by: the program ahead in function table 0. p2BuildFunctionTables puts one of these in the place of
+;       CLIP_TRIANGLESTRIP and its kin (clip_primitive.vsm) when the draw culls or draws polygons as lines.
+;
 ; Options: STRIPS (CLIP_TRIANGLESTRIP_ARRAY_CULLFACE), STRIP (CLIP_TRIANGLESTRIP_CULLFACE), TRIANGLES
 ;       (CLIP_TRIANGLE_CULLFACE); without one a fan (CLIP_TRIANGLEFAN_CULLFACE).
 #include "vumem.inc"
@@ -11,11 +28,12 @@
 #define positions       VI06
 #define allOutside      VI10
 #define lengths         VI11
-#define step            VI12        /* first the vertices a primitive */
+#define step            VI12        /* first the vertices a triangle, then the step to the next triangle */
 #define strips          VI13
 #define someOutside     VI15
 #define winding         VF27        /* for the culling: x -1 turns the sign from triangle to triangle, y the first sign */
 
+    ; Three vertices a triangle. A list keeps the 3 as its step.
     NOP                                     ILW.x next, 0(chain)
 #if STRIPS
     NOP                                     ILW.x positions, BATCH_ARRAYS(batch)
@@ -27,6 +45,7 @@
     NOP                                     IADDIU step, VI00, 3
     NOP                                     ISW.z step, CLIP_RESULT(VI00)
 #endif
+    ; A strip or a fan steps by one vertex. The strips' tags stand 0x10 quadwords ahead of the positions, the count first.
 #if STRIPS
     NOP                                     IADDIU step, VI00, 1
     NOP                                     ILW.y strips, BATCH_COUNTS(batch)
@@ -35,6 +54,7 @@
 #elif !TRIANGLES
     NOP                                     IADDIU step, VI00, 1
 #endif
+    ; Every triangle is looked at. In a strip the winding changes with each triangle, so the factor is -1.
     NOP                                     IADDIU someOutside, VI00, 1
     NOP                                     IADDIU allOutside, VI00, 0
     NOP                                     IADDIU chain, chain, 1
@@ -43,4 +63,4 @@
 #else
     ADDw.x winding, VF00, VF00w             JR next
 #endif
-    NOP                                     IADDI left, left, -2
+    NOP                                     IADDI left, left, -2            ; two vertices are no triangle yet

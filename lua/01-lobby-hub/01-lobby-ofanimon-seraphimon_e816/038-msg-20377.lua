@@ -1,3 +1,6 @@
+-- bML02092.lua
+-- Opening choice in the talk with the status staff member (n_digilff) in the lobby: the first line starts the
+-- explanation, the second shows a last page and closes the talk.
 mswk20377 = "TALKFONT02/font01/I<0>"
 mswk20378 = "TALKFONT02/font02/I<205>"
 mswk20379 = "TALKFONT02/font00/I<206>"

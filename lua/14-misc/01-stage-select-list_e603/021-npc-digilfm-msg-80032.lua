@@ -1,3 +1,6 @@
+-- n_digilfm_00.lua
+-- Talk with the Digi-Elf (n_digilfm) number 0, who sets the players' level: one message, then a choice of level 16,
+-- 36 or 46, or the next page of the menu (b0001004). Its local function for showing choices is never used.
 local showText = function(...)
     local local_1
     local local_2 = 2

@@ -92,7 +92,8 @@ which make matrices and move lights and need no batch. `EXECUTE_END` sends an em
 the batch buffer itself as a packet, which is how GS registers are set. `EXECUTE_NOP` goes on to the next program.
 
 Between programs the arrays stay where they are: a program writes its results over what it read. Most work on two or four
-vertices at a time, so they write up to three vertices more than the batch has.
+vertices at a time, so they write up to three vertices more than the batch has. `LIGHT_INFINITE_4_MC_AD` always writes four
+more.
 
 ## Variations of a few programs
 
@@ -158,6 +159,8 @@ for the texgen modes 1 and 3. That leaves draws in several passes, which the gam
 
 The clip result at `0x20`: x is not zero when some vertex lies outside a plane, and y has a bit for each plane all vertices
 lie outside of. For an odd count the loop takes one vertex too many; its flags are kept out of x, but not out of y.
+`TRANS_MVSPRITE_GLOBAL` differs: it tests only the second corner of each sprite, x is 1 when one of these lies outside, and y is
+1 when all do, even outside different planes.
 
 The `TRANS_MVPS` programs do the whole way at once: position times the matrix to the screen, divided by w, and the packet
 (*Packets*). Nothing is clipped, so they are for draws that need no lighting and no clipping. `TEXTURE` adds the texture

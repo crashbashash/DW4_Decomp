@@ -1,3 +1,6 @@
+-- bML02061.lua
+-- Two-way choice in the lobby talk with the staff member for equipping abilities and chips (n_digilff): the first
+-- line opens the menu of topics, the second shows a last page and closes the talk.
 mswk20305 = "TALKFONT02/font01/I<0>"
 mswk20306 = "TALKFONT02/font02/I<1>"
 mswk20307 = "TALKFONT02/font00/I<2>"

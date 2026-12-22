@@ -1,3 +1,7 @@
+-- hit_g_rock01z01.lua
+-- Runs when a rock (g_rock01z01) is hit: a technique does nothing here, and neither does a hit that is not a player's
+-- bullet. Other bullets take 34 HP off or break it at once, depending on the check for charged hits
+-- (funcTameWazaHitCheck).
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 elseif be:BLTisPlayerBullet() == 0 then

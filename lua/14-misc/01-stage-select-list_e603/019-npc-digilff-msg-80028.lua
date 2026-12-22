@@ -1,3 +1,6 @@
+-- n_digilff_01.lua
+-- Talk with the Digi-Elf (n_digilff) number 1: one message, then the first page of a choice menu. The first line
+-- opens the next page (b0001005); the other three run sinka, sinka00 or sinka01.
 funcOpenMessage("talk", "n_digilff", "デジルフ")
 mswk80028 = "TALKFONT02/font00/I<51>"
 funcOneMessage(mswk80028)

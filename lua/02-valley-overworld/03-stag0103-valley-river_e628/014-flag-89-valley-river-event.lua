@@ -1,3 +1,6 @@
+-- hit_g_numeprisonz01.lua
+-- Runs when a Nume prison is hit: damages it and, when it breaks, frees the n_digilfm inside, who gives thanks and
+-- leaves. Lights its mark on the rescue display and sets its flag, one of 89 to 98 (valley river event).
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 elseif funcTameWazaHitCheck() == 0 then

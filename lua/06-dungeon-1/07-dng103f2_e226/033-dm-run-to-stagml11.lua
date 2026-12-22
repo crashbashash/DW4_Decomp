@@ -1,3 +1,7 @@
+-- gatedisc.lua
+-- When the Gate Disk is used, stops players and enemies, lets the players vanish one after another and takes them to
+-- stage stagML11. If g_GateOn is 1 it stores this stage's gate as the last gate, otherwise it stores that there is
+-- none.
 if be:DMgetCount() == -1 then
     be:sd("SUBWND", nil, -1, "REMOVE")
     be:DMchkSD("SUBWND", nil, -1, "ISRUN", "!=0")

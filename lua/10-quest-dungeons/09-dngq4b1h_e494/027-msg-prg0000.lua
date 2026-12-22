@@ -1,3 +1,6 @@
+-- txt_status.lua
+-- Fills the game's status windows with their texts: the number of the call decides which window lines are set and
+-- shown. An unknown number brings up an error box.
 local showText = function(text, arg_1, arg_2, arg_3)
     be:sd("TEXTCTL", nil, -1, "TEXTSET", text)
     be:sd("TEXTCTL", nil, -1, "ALIGN", arg_1 .. "/" .. arg_2 .. "/" .. arg_3)

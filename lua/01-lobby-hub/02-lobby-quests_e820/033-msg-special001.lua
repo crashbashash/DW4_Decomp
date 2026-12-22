@@ -1,3 +1,6 @@
+-- callshop.lua
+-- Ends the talk with the Digi-Elf by taking the players to stage stagIS13, which the developers' name marks as the
+-- shop. With four players in the game she only says two more lines and the talk closes.
 if be:SYSgetPlayerNinzu() == 4 then
     mswkSpecial001 = "TALKFONT02/font00/I<34>"
     funcOneMessage(mswkSpecial001)

@@ -1,3 +1,6 @@
+-- bML02041.lua
+-- Third of the four explanations by the lobby's basic parameter staff member (n_digilff), five pages long; then the
+-- scene continues the talk with bML02043.
 mswk202591 = "TALKFONT02/font00/I<96>"
 funcOneMessage(mswk202591)
 mswk202592 = "TALKFONT02/font00/I<97>"

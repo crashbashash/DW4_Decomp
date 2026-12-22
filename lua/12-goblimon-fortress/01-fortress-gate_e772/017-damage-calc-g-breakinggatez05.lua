@@ -1,3 +1,6 @@
+-- hit_g_trapboxz05.lua
+-- Runs when the trap box is hit by anything but a technique: the box breaks, breaking gate 1 opens and its invisible
+-- wall lets players pass. Enemy group 23 stops coming, and groups 0 and 19 start.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

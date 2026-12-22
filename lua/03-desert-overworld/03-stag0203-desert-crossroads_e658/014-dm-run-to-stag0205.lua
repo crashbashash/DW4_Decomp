@@ -1,3 +1,6 @@
+-- matz04.lua
+-- Exit of the train ride: when all players are in the area and no scene is playing, stops players and enemies, closes
+-- the status panels, fades out and takes everybody to stag0205, entrance 0, without asking.
 if be:MATisAllPlayer() == 1 and be:DMgetCount() == 0 then
     be:sd("PLAYER", nil, -1, "OFCTRL")
     be:sd("ENEMY", nil, -1, "OFCTRL")

@@ -1,3 +1,6 @@
+-- matt09.lua
+-- When a player steps on this area, brings back everybody who has fallen at that player's place, with 1 HP and the MP
+-- they had before, and makes return point 25 the one used if all players fall.
 if be:MATisPlayer() == 1 then
     local generatePlayer = function(playerIndex, arg_1, delay)
     local local_3 = (be:SYSctlPlayer("MP", "GETMMP", playerIndex, 0) - be:SYSctlPlayer("MP", "GETMP", playerIndex, 0)) * -1

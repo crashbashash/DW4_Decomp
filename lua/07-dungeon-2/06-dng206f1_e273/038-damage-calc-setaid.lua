@@ -1,3 +1,6 @@
+-- ahp_e_minotaru.lua
+-- Called by Minotarumon's sequences to handle its self-healing: the call 'aid' gives it back half of its maximum HP.
+-- For each of up to four copies it also keeps a state: reset, ready or used.
 if not g_lifeaid0 then
     g_lifeaid0 = 0
 end

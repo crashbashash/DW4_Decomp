@@ -1,3 +1,7 @@
+-- matt09.lua
+-- When all players are in the area and moving cell 1 is released to move, slides it to its other side while players
+-- and enemies are frozen and swaps the invisible walls at its two sides. Sets flag 189, which remembers the cell's
+-- position.
 if be:MATisAllPlayer() == 1 and g_cellMovable == 2 and be:FLGisOn(189) == 0 then
     be:DMsetSD("ENEMY", nil, -1, "ONFREEZE")
     be:DMsetSD("PLAYER", nil, -1, "ONFREEZE")

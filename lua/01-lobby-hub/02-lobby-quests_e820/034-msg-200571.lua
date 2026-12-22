@@ -1,3 +1,6 @@
+-- bML01020.lua
+-- Part of a talk with the Digi-Elf that offers the player a choice of two answers: the first starts the third quest's
+-- script, the second brings one more line and ends the talk.
 mswk200571 = "TALKFONT02/font00/I<21>"
 funcOneMessage(mswk200571)
 mswk200572 = "TALKFONT02/font00/I<22>"

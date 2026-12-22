@@ -1,3 +1,6 @@
+-- lv76.lua
+-- Sets the experience of every player in the game to the amount worked out for level 76, then shows a message and
+-- ends the talk with the Digi-Elf (n_digilfm).
 local local_0 = 75
 local local_1 = local_0 * local_0 * local_0 + 140 * (local_0 * local_0) + 200 * local_0
 local local_2

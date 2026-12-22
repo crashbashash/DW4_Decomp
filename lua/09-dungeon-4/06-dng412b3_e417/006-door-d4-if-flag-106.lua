@@ -1,3 +1,6 @@
+-- matg07.lua
+-- Once all players are in the area and flag 106 (enemy group 7 finished) is off, shuts doors 3 and 4 with their
+-- invisible walls and starts group 7. As soon as any player is there, takes away groups 5, 9, 10 and 11.
 if be:MATisAllPlayer() == 1 and be:FLGisOn(106) ~= 1 then
     if g_door04 ~= 1 then
         be:sd("MODELCTRL", "g_d4door", 3, "SQ_SWOF")

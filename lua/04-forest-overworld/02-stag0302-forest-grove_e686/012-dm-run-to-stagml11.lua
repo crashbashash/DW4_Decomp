@@ -1,3 +1,6 @@
+-- gatedisc.lua
+-- When the Gate Disk is used, makes the players leave one after another, fades the picture and takes them to stage
+-- stagML11. It first stores the gate to return to, or that there is none if no gate pad is active (g_GateOn).
 if be:DMgetCount() == -1 then
     be:sd("SUBWND", nil, -1, "REMOVE")
     be:DMchkSD("SUBWND", nil, -1, "ISRUN", "!=0")

@@ -1,3 +1,6 @@
+-- hit_n_agumon.lua
+-- Talk with Agumon, started when a player hits him while no scene is playing: hides the players' displays, holds
+-- players, enemies and enemy groups still, shows two pages of text, then lets the enemy groups go on.
 if be:DMgetCount() == 0 then
     be:MDLsetSeq("SQ_TALK")
     be:sd("LAYERCTL", nil, -1, "SWITCH", "WN01/CLR")

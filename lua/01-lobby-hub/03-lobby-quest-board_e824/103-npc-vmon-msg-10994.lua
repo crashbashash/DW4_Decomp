@@ -1,3 +1,6 @@
+-- n_vmon_02.lua
+-- One of Veemon's (n_vmon) talks in the lobby: he says something different in each story chapter (flags 1 to 6 and
+-- 86, main story cleared), and in chapter 2 also depending on flag 20 (Leomon is free, Goblin Fortress is done).
 if be:FLGisOn(1) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_vmon", "ブイモン")

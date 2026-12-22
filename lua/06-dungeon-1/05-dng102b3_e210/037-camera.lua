@@ -1,3 +1,7 @@
+-- boot.lua
+-- Puts together the list of files the stage loads: cameras, the enemy groups for the difficulty, the joined players'
+-- Digimon and weapons, and the fonts and display pictures for the country. With three or four players, other model
+-- files (q_) are used.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

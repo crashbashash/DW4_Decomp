@@ -1,3 +1,6 @@
+-- matf02.lua
+-- Shows the name of the point where one of the Digi-Elf women (n_digilff) stands to whichever player steps on it,
+-- with one text for each of players 1 to 4 and a fifth for somebody playing alone.
 mswk66007 = "POINTFONT00/font00/I<136>"
 mswk66023 = "POINTFONT00/font01/I<136>"
 mswk66039 = "POINTFONT00/font02/I<136>"

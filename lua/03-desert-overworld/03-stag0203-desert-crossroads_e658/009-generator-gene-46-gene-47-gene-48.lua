@@ -1,3 +1,6 @@
+-- matg09.lua
+-- Restarts enemy groups 46 to 49 and 94 to 97 when all players are in the area; otherwise stops them, so that no more
+-- enemies come from them.
 if be:MATisAllPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "RESTART", "GENE-46")
     be:sd("GENERATER", nil, -1, "RESTART", "GENE-47")

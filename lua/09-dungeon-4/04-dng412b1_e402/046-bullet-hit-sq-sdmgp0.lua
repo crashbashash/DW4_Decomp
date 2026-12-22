@@ -1,3 +1,7 @@
+-- hit_e_rare.lua
+-- Works out a player's hit on the enemy e_rare: damage, status effects, reaction and experience. It plays a 'call'
+-- reaction once its HP is 30% of the maximum below a stored value, and reactions specific to the attacking player
+-- while its g_shield variable is 1.
 local shootRamNo = be:BLTgetShootRamNo()
 if not g_HP0 then
     g_HP0 = 0

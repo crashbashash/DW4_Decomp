@@ -1,3 +1,7 @@
+-- start.lua
+-- Prepares the stage once its files are loaded: clears flags 100 to 299, picks one of several random maps of linked
+-- blocks with the places of Dorumon, Agumon and Girumon, and puts in the players, doors, devices and breakable
+-- objects.
 local local_0
 mswk61076 = "TALKFONT01/font00/I<13>"
 mswk61077 = "TALKFONT01/font00/I<14>"

@@ -1,3 +1,6 @@
+-- shp_e_mecha5.lua
+-- Called by a sequence of the enemy e_mecha5: remembers for each of its copies 0 to 3, in the globals g_Rocksh0 to
+-- g_Rocksh3, whether it was called as 'swon' (1) or 'swof' (0).
 if not g_Rocksh0 then
     g_Rocksh0 = 0
 end

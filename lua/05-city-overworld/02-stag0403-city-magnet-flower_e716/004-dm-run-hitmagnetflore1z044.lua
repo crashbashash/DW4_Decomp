@@ -1,3 +1,6 @@
+-- maty04.lua
+-- Runs when a player enters or leaves the pad of button 4. Once all living players stand on it, toggles blue magnet
+-- flower 4 and its invisible walls, then checks whether the flowers' sum is 3, which opens the main core.
 local count = 0
 local count2 = 0
 local count3 = 0

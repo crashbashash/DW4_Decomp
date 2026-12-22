@@ -1,3 +1,7 @@
+-- gene14.lua
+-- Runs when enemy group 14 is finished: restarts it while the tower stands (flag 137 off) and the mummy stock lasts,
+-- otherwise sets flag 133 to end it. If the enemy target is reached, it sets flag 144, stops the timer and shows a
+-- message.
 if be:FLGisOn(137) ~= 1 and g_mummyStock > 0 then
     be:sd("GENERATER", nil, -1, "RESTART", "GENE-14", 1)
     g_mummyStock = g_mummyStock + -1

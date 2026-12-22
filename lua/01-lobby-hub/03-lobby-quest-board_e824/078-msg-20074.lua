@@ -1,3 +1,6 @@
+-- bML01025.lua
+-- Offers the quest Trader Hall in the Digi-Elf's talk when no quest is in progress: the first answer runs the script
+-- that starts it (quest05), the second shows one more line and ends the talk.
 mswk20074 = "TALKFONT02/font01/I<18>"
 mswk20075 = "TALKFONT02/font02/I<19>"
 mswk20076 = "TALKFONT02/font00/I<20>"

@@ -1,3 +1,6 @@
+-- matg06.lua
+-- When a player enters the area, starts enemy group 7 and plays the fire sequence of pharaoh coffin 1, unless flag
+-- 126 shows that the group was already finished.
 if be:MATisPlayer() == 1 then
     if be:FLGisOn(126) ~= 1 then
         be:sd("GENERATER", nil, -1, "START", "GENE-07")

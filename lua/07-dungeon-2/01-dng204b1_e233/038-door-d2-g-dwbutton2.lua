@@ -1,3 +1,6 @@
+-- hit_g_dwbutton2.lua
+-- When one of the two g_dwbutton2 buttons is hit, switches it on; if the other is on too, door 4 opens and flag 126
+-- (door 4 open) is set. Alone, it is told to go off again after 15 frames, or 160 with a single player.
 local local_0
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()

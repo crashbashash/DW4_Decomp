@@ -1,3 +1,6 @@
+-- hit_n_dorumon.lua
+-- Talk with Dorumon, started by hitting him: hides the players' displays, holds players and enemies still, and shows
+-- two pages of text. If a scene is already playing, the hit has no effect.
 if be:DMgetCount() == 0 then
     be:MDLsetSeq("SQ_TALK")
     be:sd("LAYERCTL", nil, -1, "SWITCH", "WN01/CLR")

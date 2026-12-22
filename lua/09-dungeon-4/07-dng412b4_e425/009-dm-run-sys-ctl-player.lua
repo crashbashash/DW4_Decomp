@@ -1,3 +1,7 @@
+-- matt15.lua
+-- Takes a player who falls into this area out of play with no HP, noting the missing MP of players 2 to 4. Once all
+-- have fallen and no capsule is left, all return at the last remembered safe place with 1 HP and the MP they had
+-- before.
 if be:MATisPlayer() == 1 then
     local generatePlayer = function(playerIndex, arg_1, delay)
     local local_3 = (be:SYSctlPlayer("MP", "GETMMP", playerIndex, 0) - be:SYSctlPlayer("MP", "GETMP", playerIndex, 0)) * -1

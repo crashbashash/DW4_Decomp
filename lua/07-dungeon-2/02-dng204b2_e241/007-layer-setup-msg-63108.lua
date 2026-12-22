@@ -1,3 +1,6 @@
+-- first.lua
+-- Begins the stage: starts its sounds, brings the players in and fades the picture in. On the first visit by the
+-- entrance from the dungeon, it sets flag 301 and plays a scene that introduces Minotarumon with an info window.
 local local_0
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")
 be:sd("SOUND", nil, -1, "PLAY", "DG_CAVE2")

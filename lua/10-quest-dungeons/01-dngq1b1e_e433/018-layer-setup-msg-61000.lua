@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage: places players, damage floors, five doors, three buttons and the boxes for the difficulty, and
+-- opens doors already won. On a new visit it clears flags 100 to 299; with fewer than three players some buttons
+-- count as pressed.
 mswk61000 = "TALKFONT01/font00/I<10>"
 mswk61001 = "TALKFONT01/font00/I<11>"
 local local_0

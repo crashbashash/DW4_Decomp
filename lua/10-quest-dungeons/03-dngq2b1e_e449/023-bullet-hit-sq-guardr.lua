@@ -1,3 +1,6 @@
+-- hit_e_minotaru.lua
+-- Works out a player's hit on a Minotaurmon enemy: guard, damage, ailments, reaction and experience, and adds a kill
+-- to the player's count on the screen. Below half HP it plays SQ_SWON as long as its life aid variable is not set.
 if not g_lifeaid0 then
     g_lifeaid0 = 0
 end

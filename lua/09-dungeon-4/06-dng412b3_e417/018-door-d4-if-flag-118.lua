@@ -1,3 +1,6 @@
+-- matg19.lua
+-- Once all players are in the area and flag 118 (enemy group 19 finished) is off, shuts doors 8 and 9 with their
+-- invisible walls and starts group 19. As soon as any player is there, takes away groups 10, 14, 16, 18 and 23.
 if be:MATisAllPlayer() == 1 and be:FLGisOn(118) ~= 1 then
     if g_door09 ~= 1 then
         be:sd("MODELCTRL", "g_d4door", 8, "SQ_SWOF")

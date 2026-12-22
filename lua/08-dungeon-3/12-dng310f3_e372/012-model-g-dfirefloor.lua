@@ -1,3 +1,5 @@
+-- matt02.lua
+-- Switches fire floor 1 on while at least one player is in its area, and off when nobody is left there.
 if be:MATisPlayer() == 1 then
     be:sd("MODELCTRL", "g_dfirefloor", 1, "SETLABEL", "SQ_WAIT/ON")
 else

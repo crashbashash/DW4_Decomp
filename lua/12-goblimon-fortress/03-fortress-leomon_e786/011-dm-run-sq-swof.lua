@@ -1,3 +1,6 @@
+-- matf00.lua
+-- Shuts the gate g_breakinggatez05 once all players stand in the area, and makes its invisible wall solid. Happens
+-- once per visit and only while flag 383 is off.
 if be:MATisAllPlayer() == 1 and be:FLGisOn(383) == 0 and be:DMgetCount() == 0 and g_IFLG02 ~= 1 then
     g_IFLG02 = 1
     be:sd("PLAYER", nil, -1, "OFCTRL")

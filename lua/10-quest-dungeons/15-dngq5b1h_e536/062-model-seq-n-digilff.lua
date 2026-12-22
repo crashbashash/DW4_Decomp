@@ -1,3 +1,6 @@
+-- hit_n_digilff.lua
+-- When a player hits (talks to) one of the n_digilff characters and no scene is playing, hides the displays, stops
+-- players and enemies and runs the talk of that copy; afterwards the character turns back to its old direction.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

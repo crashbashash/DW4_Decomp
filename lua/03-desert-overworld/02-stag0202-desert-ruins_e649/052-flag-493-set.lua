@@ -1,3 +1,7 @@
+-- hit_g_lever01z02.lua
+-- When a player hits the lever, switches it on along with what is waiting for it: moving passage 1 (flag 46, then
+-- sets flag 493), lift 02 (flag 47, turned on at the stage's setup) or moving passage 2 (flag 48), and removes the
+-- invisible wall there.
 be:MDLsetDMGTurn(0)
 if be:MDLgetHp() > 0 then
     local shootRamNo = be:BLTgetShootRamNo()

@@ -1,3 +1,7 @@
+-- hit_g_dwbutton1.lua
+-- When a player hits one of the two door buttons, switches it on for good and opens its door: button 0 door 0 (flag
+-- 102), button 1 door 1 (flag 103). If that side's breakable wall still stands (flag 104 or 105 off), its two g_dcap
+-- objects are set off, too.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

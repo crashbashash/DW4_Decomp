@@ -1,3 +1,6 @@
+-- matt07.lua
+-- Second area for damage floors 44 to 54: they are on while a player is in this area or in the first one (matt06),
+-- and go off when both are empty. Each area remembers in a global whether somebody is in it.
 local local_0
 if be:MATisPlayer() == 1 then
     g_matt07 = 1

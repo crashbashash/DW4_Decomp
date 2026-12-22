@@ -1,3 +1,7 @@
+-- hit_n_digilfm.lua
+-- Starts the talk when a player hits the Digi-Elf (n_digilfm): hides the players' displays, makes players and enemies
+-- stand still and runs the talk script with this copy's number. Afterwards the Digi-Elf is turned back as before.
+-- Does nothing more while a scene plays.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

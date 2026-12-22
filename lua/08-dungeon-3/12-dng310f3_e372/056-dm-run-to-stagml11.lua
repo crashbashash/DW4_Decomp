@@ -1,3 +1,7 @@
+-- gatedisc.lua
+-- Runs when the Gate Disk is used: players and enemies stop, the players vanish one after another and the game goes
+-- to stage stagML11. Stores the gate to return to if the Gate Disk pad is active, otherwise stores that there is
+-- none.
 if be:DMgetCount() == -1 then
     be:sd("SUBWND", nil, -1, "REMOVE")
     be:DMchkSD("SUBWND", nil, -1, "ISRUN", "!=0")

@@ -1,3 +1,6 @@
+-- txt_status.lua
+-- Fills the windows of the status screen with their texts when the game asks for them: the call number decides which
+-- labels and messages are set, aligned left and shown. An unknown number brings up an error box.
 local showText = function(text, arg_1, arg_2, arg_3)
     be:sd("TEXTCTL", nil, -1, "TEXTSET", text)
     be:sd("TEXTCTL", nil, -1, "ALIGN", arg_1 .. "/" .. arg_2 .. "/" .. arg_3)

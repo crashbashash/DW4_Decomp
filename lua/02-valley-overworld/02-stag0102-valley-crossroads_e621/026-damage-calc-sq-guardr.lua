@@ -1,3 +1,8 @@
+-- hit_p_agumon.lua, hit_p_dukecrim.lua, hit_p_girumon.lua, hit_p_hekabut.lua, hit_p_impdrafm.lua, hit_p_alpha.lua,
+-- hit_p_angelr.lua, hit_p_beelzeb.lua, hit_p_bwargrey.lua, hit_p_dorumon.lua, hit_p_impdrapm.lua,
+-- hit_p_metalgaru.lua, hit_p_susanoo.lua, hit_p_wargrey.lua, hit_p_weregaru.lua, hit_p_vmon.lua
+-- Works out an enemy's hit on a player's Digimon: guarding, damage and the flinch that fits it, and effects such as
+-- stun, sleep, bind, poison and lowered attack or power. Then updates the HP display and shakes the player's panel.
 local bulletKind = be:MDLgetBulletKind()
 local ramNo = be:MDLgetRamNo()
 if (bulletKind == 70126 or bulletKind == 70127) and ramNo ~= 0 then

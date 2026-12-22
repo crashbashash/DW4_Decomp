@@ -1,3 +1,6 @@
+-- ahp_e_minotaru.lua
+-- Keeps the self-healing state of up to four Minotarumon, one variable each: called as 'setaid' it resets the state,
+-- as 'switch' it sets it to 1, and as 'aid' it gives back half of the maximum HP and moves state 1 to 2.
 if not g_lifeaid0 then
     g_lifeaid0 = 0
 end

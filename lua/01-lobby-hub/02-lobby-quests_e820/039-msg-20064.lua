@@ -1,3 +1,6 @@
+-- bML01022.lua
+-- Offers the talking player two choices in the talk with the Digi-Elf n_digilfm: the first runs the scene script
+-- quest04, the second shows one more line and closes the talk.
 mswk20064 = "TALKFONT02/font01/I<25>"
 mswk20065 = "TALKFONT02/font02/I<26>"
 mswk20066 = "TALKFONT02/font00/I<27>"

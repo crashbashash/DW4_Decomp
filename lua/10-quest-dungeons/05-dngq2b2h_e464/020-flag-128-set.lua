@@ -1,3 +1,6 @@
+-- gene09.lua
+-- Runs when enemy group 9 is finished: sets flag 128, so that the group does not come again. If the counted enemies
+-- have reached the stage's target, it also sets flag 144, stops the timer and shows a message.
 be:FLGset(128, 1)
 local local_0
 local total = 0

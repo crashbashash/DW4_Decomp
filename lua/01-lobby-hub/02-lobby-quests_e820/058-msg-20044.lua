@@ -1,3 +1,6 @@
+-- bML01016.lua
+-- Choice in the talk with the Digi-Elf whether to take the quest Undead Yard when no other quest is in progress: the
+-- first answer starts it, the second gets one more line and ends the talk.
 mswk20044 = "TALKFONT02/font01/I<13>"
 mswk20045 = "TALKFONT02/font02/I<4>"
 mswk20046 = "TALKFONT02/font00/I<14>"

@@ -1,3 +1,6 @@
+-- gbox49.lua
+-- When box group 49 is finished, sets flag 236, adds 1 to the quest's counter 3 and shows the new count on the
+-- screen.
 be:FLGset(236, 1)
 local local_0 = 1
 be:COUNTERset(3, be:COUNTERget(3) + local_0)

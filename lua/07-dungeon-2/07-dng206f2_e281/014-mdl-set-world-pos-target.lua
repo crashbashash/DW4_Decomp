@@ -1,3 +1,6 @@
+-- aim_e_minotaru.lua
+-- Gives the Minotaurmon enemy a place to head for: when called for a world position, it picks the nearest of six
+-- fixed points in the stage and sets it as the target.
 if be:MDLisCallName("WPos") then
     local local_0 = 6
     local list = {125, 100, -135, -325, 100, -65, -325, 100, 105, 125, 100, 175, -125, 100, -65, -125, 100, 105}

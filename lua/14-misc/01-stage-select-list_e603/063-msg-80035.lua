@@ -1,3 +1,6 @@
+-- b0001004.lua
+-- Page of the level menu in the talk with the person n_digilfm: the first line opens the next page (b0001010), the
+-- other three run the scripts lv76, lv106 and lv999.
 mswk80035 = "TALKFONT02/font02/I<10>"
 mswk80048 = "TALKFONT02/font03/I<11>"
 mswk80036 = "TALKFONT02/font04/I<12>"

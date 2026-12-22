@@ -1,3 +1,7 @@
+-- matg21.lua
+-- Once all players are in the area and at least one has HP left, plays the scene before the boss fight: door 13
+-- shuts, LordKnightmon appears with an info window and an HP bar. Skipped when flag 183 (set when LordKnightmon dies)
+-- is on.
 if be:MATisAllPlayer() == 1 then
     local local_0
     local total = 0

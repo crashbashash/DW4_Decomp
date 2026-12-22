@@ -1,3 +1,6 @@
+-- n_leomon_00.lua
+-- Talk with Leomon in the developers' stage: the player chooses between two answers. On the first, all players leave
+-- one after another, the screen fades and the game goes to stage stagML11; the second just ends the talk.
 funcOpenMessage("talk", "n_leomon", "レオモン")
 mswk80000 = "TALKFONT02/font00/I<84>"
 funcOneMessage(mswk80000)

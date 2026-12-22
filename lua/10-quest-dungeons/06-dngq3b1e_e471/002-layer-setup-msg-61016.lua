@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets the stage up once its files are loaded: places the players, doors, buttons, damage floors and cell walls for
+-- the chosen difficulty and restores them from the stage's flags. Flags 100 to 299 are cleared first if counter 2
+-- does not hold this quest's value.
 mswk61016 = "TALKFONT01/font00/I<0>"
 mswk61061 = "TALKFONT01/font00/I<1>"
 mswk61062 = "TALKFONT01/font00/I<2>"

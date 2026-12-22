@@ -1,3 +1,6 @@
+-- first.lua
+-- Runs when the stage begins: sets three speakers' names, starts the dungeon's background sound and plays the opening
+-- scene, in which the players walk in and a message is shown. Then the usual camera, displays and music take over.
 mswkNPC028 = "TALKFONT03/font00/I<9>"
 mswkNPC030 = "TALKFONT03/font00/I<10>"
 mswkNPC031 = "TALKFONT03/font00/I<11>"

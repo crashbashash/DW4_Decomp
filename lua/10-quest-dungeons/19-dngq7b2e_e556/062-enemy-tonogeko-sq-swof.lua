@@ -1,3 +1,7 @@
+-- matg15.lua
+-- Starts the boss fight with Tonogeko once all players are in the area and at least one has HP: a scene moves them
+-- in, shuts door 18, changes the music and shows the boss's HP bar. Skipped if flag 187 (set when Tonogeko dies) is
+-- on.
 if be:MATisAllPlayer() == 1 then
     local local_0
     local total = 0

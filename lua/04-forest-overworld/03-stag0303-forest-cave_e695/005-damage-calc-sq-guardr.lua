@@ -1,3 +1,9 @@
+-- hit_p_vmon.lua, hit_p_agumon.lua, hit_p_dorumon.lua, hit_p_dukecrim.lua, hit_p_girumon.lua, hit_p_beelzeb.lua,
+-- hit_p_alpha.lua, hit_p_bwargrey.lua, hit_p_hekabut.lua, hit_p_impdrafm.lua, hit_p_impdrapm.lua,
+-- hit_p_metalgaru.lua, hit_p_susanoo.lua, hit_p_wargrey.lua, hit_p_weregaru.lua, hit_p_angelr.lua
+-- Works out what happens when a player's Digimon is hit: guard, damage, or states such as stun, sleep, bind and
+-- poison, then updates and shakes the HP display. Bullet 70119 is handled apart and does nothing to a player with a
+-- certain armor equipped.
 local bulletKind = be:MDLgetBulletKind()
 if be:MDLgetBulletKind() == 70119 then
     be:MDLsetDMGTurn(0)

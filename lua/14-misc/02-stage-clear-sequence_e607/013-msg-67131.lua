@@ -1,3 +1,7 @@
+-- matz00.lua
+-- Exit area: when all players stand in it and no scene is playing, a window with choices opens. If counter 7 is 10,
+-- the players leave for stag0101; otherwise the first choice shows a message and runs stchg01.lua, the second runs
+-- restart.lua.
 if be:MATisAllPlayer() == 1 and be:DMgetCount() == 0 then
     g_messPlayerNo = 0
     be:sd("LAYERCTL", nil, -1, "SWITCH", "WN01/CLR")

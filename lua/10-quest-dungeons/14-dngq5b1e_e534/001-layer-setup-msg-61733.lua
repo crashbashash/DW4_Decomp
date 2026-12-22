@@ -1,3 +1,6 @@
+-- start.lua
+-- Sets up the quest 5 plaza (easy) once its files are loaded: light, players, the powered-on return gate, 18 Digimon
+-- to talk to and the talk texts. If counter 2 is not yet 905, it sets it to that and clears flags 100 to 299.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

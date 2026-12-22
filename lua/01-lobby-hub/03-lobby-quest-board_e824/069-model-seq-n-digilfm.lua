@@ -1,3 +1,6 @@
+-- hit_n_digilfm.lua
+-- Runs when an n_digilfm person in the lobby is hit, which is how one talks to them: stops players and enemies,
+-- starts the talk script of that copy and then restores the old direction. Nothing starts while a scene is playing.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

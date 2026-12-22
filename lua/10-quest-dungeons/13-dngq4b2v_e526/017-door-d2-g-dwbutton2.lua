@@ -1,3 +1,6 @@
+-- hit_g_dwbutton2.lua
+-- Hitting one of two wall buttons switches it on; when both are on together, door 8 opens and flag 136 is set. A
+-- button pressed alone is told to switch off again after 180 frames for a single player, 15 for several.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

@@ -1,3 +1,7 @@
+-- hit_g_d2bkstone.lua
+-- When a player hits the breakable stone (g_d2bkstone), techniques do nothing; an ordinary hit takes 20 HP, and one
+-- that funcTameWazaHitCheck recognises takes all that is left. The stone then plays its small-hit sequence, or the
+-- one for 0 HP.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

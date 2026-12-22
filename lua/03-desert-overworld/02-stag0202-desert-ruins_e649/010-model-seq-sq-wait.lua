@@ -1,3 +1,6 @@
+-- hit_n_recorder.lua
+-- Runs when a player hits a recorder, which is how one talks to it. Hides the players' displays, freezes enemies and
+-- their generators, and starts the talk script that belongs to this recorder.
 if be:DMgetCount() == 0 then
     be:MDLsetDMGTurn(0)
     be:MDLsetSeq("SQ_TALK")

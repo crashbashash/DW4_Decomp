@@ -1,3 +1,6 @@
+-- hit_g_box.lua
+-- Runs when a box is hit: unless the hit was a technique, it takes 100 HP from the box and plays its destruction
+-- sequence.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

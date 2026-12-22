@@ -1,3 +1,7 @@
+-- gatedisc.lua
+-- When the Gate Disk is used, stops players and enemies, lets the players vanish one after another and takes them to
+-- stage stagML11, entrance 3. The gate's stage and place are remembered for the way back if a gate is on here,
+-- otherwise 'GateOff' is stored.
 if be:DMgetCount() == -1 then
     be:sd("SUBWND", nil, -1, "REMOVE")
     be:DMchkSD("SUBWND", nil, -1, "ISRUN", "!=0")

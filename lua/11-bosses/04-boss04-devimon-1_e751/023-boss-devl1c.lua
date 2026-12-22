@@ -1,3 +1,6 @@
+-- cal_f_devl1.lua
+-- Called by a sequence of Devimon: makes the f_devl1c model appear above a random one of four places in the arena and
+-- restarts three groups, 5, 7 and 9 or 6, 8 and 10, depending on where he stands.
 g_UFOPos = be:SYSgetRandom(4)
 if not g_DmgChk0 then
     g_DmgChk0 = 0

@@ -1,3 +1,6 @@
+-- ahp_e_minotaru.lua
+-- Handles the Minotaru enemy's self-healing: its sequences call it to reset or arm a marker kept for each of copies 0
+-- to 3, or to give the enemy back half of its maximum HP and mark an armed heal as used.
 if not g_lifeaid0 then
     g_lifeaid0 = 0
 end

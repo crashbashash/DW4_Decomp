@@ -1,3 +1,7 @@
+-- first.lua
+-- Opens the fight when the stage begins: bars the Gate Disk, starts the boss music, plays the entry camera scene in
+-- which enemy group 0 (BelialVamdemon) appears, then gives the players control and shows their status panels and the
+-- boss's HP bar.
 be:DMsetSD("SOUND", nil, -1, "BGMSTOP")
 be:sd("NDMWPANEL", nil, -1, "NOGATEDISK", "I<1>")
 be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_BOS01")

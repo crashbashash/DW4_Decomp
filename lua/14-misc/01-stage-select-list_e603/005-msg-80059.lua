@@ -1,3 +1,6 @@
+-- b0001007.lua
+-- A page of the choice menu in the talk with the Digi-Elf (n_digilff) number 1. The first line opens the next page
+-- (b0001008); the other three run sinka08, sinka09 or sinka10.
 mswk80059 = "TALKFONT02/font02/I<19>"
 mswk80060 = "TALKFONT02/font03/I<20>"
 mswk80061 = "TALKFONT02/font04/I<21>"

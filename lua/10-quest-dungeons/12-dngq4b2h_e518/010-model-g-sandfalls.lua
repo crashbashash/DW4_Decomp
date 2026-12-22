@@ -1,3 +1,7 @@
+-- matt09.lua
+-- Runs when a player enters or leaves the large area of the quicksand. Turns the quicksand on, notes which players
+-- stand there, and sets the falling sand to the range of the smallest area (small, middle, large) that is occupied,
+-- or to none.
 stageLocalFuncQuickSandOn("V<-220.0,10.0,-120.0>")
 local local_0
 if be:MATisPlayer() == 1 then

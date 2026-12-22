@@ -1,3 +1,6 @@
+-- bML01011.lua
+-- Lets the player who is talking to the Digi-Elf choose whether to enter the chip shop: the first answer opens it,
+-- the second gets a closing line and ends the talk.
 mswk20029 = "TALKFONT02/font01/I<12>"
 mswk20030 = "TALKFONT02/font02/I<13>"
 mswk20031 = "TALKFONT02/font00/I<14>"

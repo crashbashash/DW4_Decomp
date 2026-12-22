@@ -1,3 +1,7 @@
+-- wap_f_devl1.lua
+-- Called by a sequence of Devimon when he warps: moves him to a random one of six places at the edge of the arena,
+-- never the one he was at, and picks the sequence he reappears with by whether f_devl1b or e_mecha4bs models are
+-- still there.
 local local_0
 local local_1
 if not g_f_devl1Pos then

@@ -1,3 +1,7 @@
+-- hit_e_goburi.lua
+-- Runs when one of the two Goburi of the developers' stage is hit and raises the attacker's values: copy 0 gives
+-- experience and 41 skill gains, copy 1 gives 501 skill gains. The Goburi then plays its hit motion and goes back to
+-- sleep.
 local ramNo = be:MDLgetRamNo()
 local isCritical = be:BLTisCritical()
 if ramNo == 0 then

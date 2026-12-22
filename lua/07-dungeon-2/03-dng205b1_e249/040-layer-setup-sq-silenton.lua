@@ -1,3 +1,6 @@
+-- start.lua
+-- Sets up the stage before it begins: places players, doors, buttons, boxes, stones, towers and the recorder, and
+-- restores what the flags say is already done. Clears flags 100 to 299 first if counter 2 is not yet 205.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

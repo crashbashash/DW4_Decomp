@@ -1,3 +1,6 @@
+-- gatedisc.lua
+-- When the Gate Disk is used, stops players and enemies, lets the players leave one after another and goes to stage
+-- stagML11. Remembers the gate the disk was used at as the last gate, or that there was none if no gate was active.
 if be:DMgetCount() == -1 then
     be:sd("SUBWND", nil, -1, "REMOVE")
     be:DMchkSD("SUBWND", nil, -1, "ISRUN", "!=0")

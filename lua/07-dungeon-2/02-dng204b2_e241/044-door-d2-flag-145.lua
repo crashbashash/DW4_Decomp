@@ -1,3 +1,6 @@
+-- gene18.lua
+-- When enemy group 18 is finished, restarts it as long as dark tower 1 stands (flag 170 off). Once the tower is
+-- destroyed, sets flag 145 and opens door 6 if groups 8, 17 and 19 are finished too.
 if be:FLGisOn(170) ~= 1 then
     be:sd("GENERATER", nil, -1, "RESTART", "GENE-18", 1)
 else

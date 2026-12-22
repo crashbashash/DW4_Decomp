@@ -1,3 +1,6 @@
+-- n_digilff_02.lua
+-- Talk of the third Digi-Elf (copy 2) in the lobby, with lines chosen by story chapter. During the opening lessons it
+-- sets flag 0 as long as flag 406 is off; after the final boss, flag 352 makes her first line differ from later ones.
 if be:FLGisOn(1) == 1 then
     if be:FLGisOn(406) == 0 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")

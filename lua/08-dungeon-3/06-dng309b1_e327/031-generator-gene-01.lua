@@ -1,3 +1,6 @@
+-- matg01.lua
+-- When a player enters or leaves the area and somebody is in it, takes enemy group 5 away and starts group 1, unless
+-- flag 100 shows that group 1 is already finished.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-05")
     if be:FLGisOn(100) ~= 1 then

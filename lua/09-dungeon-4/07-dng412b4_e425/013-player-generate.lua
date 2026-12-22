@@ -1,3 +1,6 @@
+-- matt17.lua
+-- When a player reaches this safe ground, brings fallen teammates back beside him with 1 HP and their former MP, and
+-- remembers place 42 as the point of return should everybody fall.
 if be:MATisPlayer() == 1 then
     local generatePlayer = function(playerIndex, arg_1, delay)
     local local_3 = (be:SYSctlPlayer("MP", "GETMMP", playerIndex, 0) - be:SYSctlPlayer("MP", "GETMP", playerIndex, 0)) * -1

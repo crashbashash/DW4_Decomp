@@ -1,3 +1,6 @@
+-- hit_n_girumon.lua
+-- Talk with Girumon, started by hitting him: enemies, enemy groups and the stage timer stand still while he says one
+-- page. Afterwards the timer goes on only if flag 115 (set when the boss Mammos dies) is off.
 if be:DMgetCount() == 0 then
     be:MDLsetSeq("SQ_TALK")
     be:sd("LAYERCTL", nil, -1, "SWITCH", "WN01/CLR")

@@ -1,3 +1,6 @@
+-- saveshop.lua
+-- Leaves the talk with n_digilfm for the save shop: closes the talk window, holds the players still, fades the
+-- picture and goes to the stage stagIS12.
 be:DMsetSD("MODELCTRL", "i_talkwn", 0, "SQ_CLOSEL")
 be:DMsetSD("MODELCTRL", "n_digilfmic", 0, "SQ_CLOSEL")
 be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "TALKFONT03/font00/CLR")

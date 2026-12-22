@@ -1,3 +1,6 @@
+-- hit_g_d4bkwall.lua
+-- Runs when a breakable wall (g_d4bkwall) is hit: an ordinary blow takes 34 HP, a charged attack all that is left,
+-- and a technique does nothing. The wall then shakes or, without HP, breaks.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

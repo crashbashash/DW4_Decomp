@@ -1,3 +1,6 @@
+-- start.lua
+-- Builds the stage once its files are loaded: places players, doors, buttons, sand falls, healing places, breakable
+-- walls and boxes, and uses the stage's flags to restore what was already opened, pressed or destroyed.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

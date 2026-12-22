@@ -1,3 +1,6 @@
+-- matg14.lua
+-- When all players are in this area and flag 269 (set when enemy group 14 is finished) is off, shuts door 4 and
+-- starts group 14. As soon as any player is in the area, enemy group 8 is taken away.
 if be:MATisAllPlayer() == 1 and be:FLGisOn(269) ~= 1 then
     if g_door05 ~= 1 then
         g_door05 = 1

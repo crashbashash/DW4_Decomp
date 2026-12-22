@@ -1,3 +1,6 @@
+-- hit_g_dbutton1.lua
+-- When a g_dbutton1 button is hit, buttons 0 to 3 set flags 160 to 163; the last of these to come on closes door 5
+-- and opens door 6. Button 4 works alone: it opens door 9 and sets flag 164.
 be:MDLsetDMGTurn(0)
 local local_0 = 0
 if be:MDLgetRamNo() == 0 and be:FLGisOn(160) == 0 then

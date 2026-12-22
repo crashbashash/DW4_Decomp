@@ -1,3 +1,7 @@
+-- treasure08.lua
+-- The person n_digilfm 10 rewards player 1: on normal a weapon chosen by the Digimon played, on hard and very hard a
+-- new digivolution. Sets flag 476, 478 or 480; with a full folder or the digivolution already owned there is only a
+-- talk.
 mswk25341 = "TALKFONT02/font00/I<658>"
 mswk25342 = "TALKFONT02/font00/I<659>"
 mswk25343 = "TALKFONT02/font00/I<660>"

@@ -1,3 +1,6 @@
+-- bML01055.lua
+-- Part of the talk with Prince Mamemon: a choice of two answers. The first runs keychain.lua, the second gets one
+-- page in reply and ends the talk.
 mswk20162 = "TALKFONT02/font01/I<99>"
 mswk20163 = "TALKFONT02/font02/I<100>"
 mswk20164 = "TALKFONT02/font00/I<101>"

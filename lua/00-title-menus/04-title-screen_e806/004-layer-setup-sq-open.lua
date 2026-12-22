@@ -1,3 +1,7 @@
+-- first.lua
+-- Opens the title screen: fades in, plays the entry camera scene, starts the title music (a different piece for the
+-- first region), opens the start background and then starts the title menu's program. Input is enabled after half a
+-- second.
 be:DMsetSD("SOUND", nil, -1, "BGMSTOP")
 be:DMsetSD("SOUND", nil, -1, "ENVSTOP")
 be:DMsetSD("MODELCTRL", "i_fadewn01", 0, "GENERATE", "SQ_BLIN30")

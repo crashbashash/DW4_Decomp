@@ -1,3 +1,6 @@
+-- mate00.lua
+-- Ambush in an area of the fortress hub: once all players stand in it, breaking gate 0 shuts and enemy group 7 comes.
+-- Happens once per visit, and only while flag 43 is off, which is set when that group is finished.
 if be:MATisAllPlayer() == 1 and be:FLGisOn(43) == 0 and g_IFLG03 ~= 1 and be:DMgetCount() == 0 then
     g_IFLG03 = 1
     be:sd("PLAYER", nil, -1, "OFCTRL")

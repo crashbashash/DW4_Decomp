@@ -1,3 +1,6 @@
+-- mate00.lua
+-- When all players stand in the area while flag 64 is on, clears it, takes the stage's enemy groups away and shuts
+-- the circle gate. A scene then brings in eight Gekoa, who start the orb, and starts enemy group 139.
 mswk60000 = "TALKFONT01/font00/I<17>"
 mswk60001 = "TALKFONT01/font00/I<18>"
 local local_0

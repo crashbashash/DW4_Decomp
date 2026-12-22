@@ -1,3 +1,7 @@
+-- boot.lua
+-- Lists the files the stage has to load: two camera animations, the enemy generators for the chosen difficulty, the
+-- joined players' Digimon and weapons, and the fonts and display parts for the language. If player 1 has not joined,
+-- it lists every Digimon and weapon.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

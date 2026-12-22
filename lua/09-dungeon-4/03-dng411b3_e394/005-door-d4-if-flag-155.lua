@@ -1,3 +1,6 @@
+-- matg22.lua
+-- Once all players stand in the area, shuts door 15 and starts enemy group 22, unless flag 155 (set when group 22 is
+-- finished) is on. Any player in the area also makes enemy group 20 disappear.
 if be:MATisAllPlayer() == 1 and be:FLGisOn(155) ~= 1 then
     if g_door16 ~= 1 then
         be:sd("MODELCTRL", "g_d4door", 15, "SQ_SWOF")

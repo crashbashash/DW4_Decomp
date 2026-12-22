@@ -1,3 +1,7 @@
+-- hit_f_devl3.lua
+-- Works out a player's hit on Devimon: damage, status effects, HP bar. When he dies with a player still alive, plays
+-- the death scene, brings the return gate and box group 1 and sets flag 70 (final boss defeated); above the lowest
+-- difficulty also flags 86 and 610.
 be:MDLsetDMGTurn(0)
 local sendTime = 0
 if not g_FIYCHACK then

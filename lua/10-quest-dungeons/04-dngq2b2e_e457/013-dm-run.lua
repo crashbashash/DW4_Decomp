@@ -1,3 +1,6 @@
+-- gatedisc.lua
+-- When the Gate Disk is used, stores this stage's gate as the way back if one is on (otherwise none), lets the
+-- players leave one after another, darkens the screen and goes to stage stagML11.
 if be:DMgetCount() == -1 then
     be:sd("SUBWND", nil, -1, "REMOVE")
     be:DMchkSD("SUBWND", nil, -1, "ISRUN", "!=0")

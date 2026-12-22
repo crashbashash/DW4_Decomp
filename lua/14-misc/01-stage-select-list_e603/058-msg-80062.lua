@@ -1,3 +1,6 @@
+-- b0001008.lua
+-- Menu page in the talk with the person n_digilff: the first line opens the next page (b0001009), the other three run
+-- the scripts sinka11, sinka12 and sinka13.
 mswk80062 = "TALKFONT02/font02/I<22>"
 mswk80063 = "TALKFONT02/font03/I<23>"
 mswk80064 = "TALKFONT02/font04/I<24>"

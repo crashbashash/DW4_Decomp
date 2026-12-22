@@ -1,3 +1,7 @@
+-- n_digilfm_01.lua
+-- Talk with a Digi-Elf that offers three choices: the first two darken the screen and show twelve text pages, turned
+-- with a button, then return to the game; the second uses another window style for its first eight pages. The third
+-- ends the talk.
 funcOpenMessage("talk", "n_digilfm", "デジルフ")
 mswk80038 = "TALKFONT02/font00/I<60>"
 funcOneMessage(mswk80038)

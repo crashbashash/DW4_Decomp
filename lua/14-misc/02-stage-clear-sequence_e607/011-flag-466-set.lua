@@ -1,3 +1,7 @@
+-- gene03.lua
+-- Runs when enemy group 03 is finished: the first time it only sets flag 466; once that is on, it raises counter 7,
+-- refills every player's MP and plays a scene in which the hidden lift and the teleporter switch on, followed by two
+-- pages of text.
 mswk67124 = "TALKFONT05/font00/I<43>"
 mswk67125 = "TALKFONT05/font00/I<44>"
 mswk67126 = "TALKFONT05/font00/I<45>"

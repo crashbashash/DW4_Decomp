@@ -1,3 +1,6 @@
+-- hit_n_girumon.lua
+-- Talk with the person Girumon, started by hitting him while no scene is playing: hides the players' displays, halts
+-- players, enemies and enemy groups, shows two pages of text and then lets the enemy groups go on.
 if be:DMgetCount() == 0 then
     be:MDLsetSeq("SQ_TALK")
     be:sd("LAYERCTL", nil, -1, "SWITCH", "WN01/CLR")

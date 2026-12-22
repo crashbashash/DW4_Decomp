@@ -1,3 +1,6 @@
+-- n_digilfm_04.lua
+-- Talk with the Digi-Elf who gives the quest Captive Dungeon, for at most two players; by difficulty, player 1 needs
+-- 25, 35 or 45 cards. Once flag 387 (middle of the quest) is on, player 1 gets the reward scene and flag 418 is set.
 be:FLGset(931, 0)
 be:FLGset(932, 0)
 be:FLGset(933, 0)

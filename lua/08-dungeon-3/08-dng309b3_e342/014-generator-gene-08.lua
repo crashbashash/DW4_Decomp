@@ -1,3 +1,6 @@
+-- matg08.lua
+-- With a player in the area, takes away 14 other enemy groups and starts group 8, unless flag 164 shows that it was
+-- already finished. When nobody is left in the area, no more enemies of group 8 come.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-01")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-02")

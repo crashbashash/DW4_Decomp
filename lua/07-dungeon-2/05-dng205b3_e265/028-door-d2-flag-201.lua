@@ -1,3 +1,6 @@
+-- hit_g_dbutton1.lua
+-- When one of the five floor-standing g_dbutton1 buttons is hit for the first time, opens the door or doors that
+-- belong to it; button 2 starts enemy group 10 instead. Flags 201 to 205 remember which buttons were pressed.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 and be:FLGisOn(201) == 0 then
     be:sd("MODELCTRL", "g_d2door", 2, "SQ_SWON", 30)

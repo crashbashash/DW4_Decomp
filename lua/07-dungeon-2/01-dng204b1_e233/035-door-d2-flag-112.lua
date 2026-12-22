@@ -1,3 +1,6 @@
+-- gene13.lua
+-- When enemy group 13 is finished, starts it again as long as the dark tower stands (flag 127 off). Otherwise sets
+-- flag 112 (group 13 finished) and opens doors 5 and 6 if groups 7, 12 and 14 are finished too.
 if be:FLGisOn(127) ~= 1 then
     be:sd("GENERATER", nil, -1, "RESTART", "GENE-13", 1)
 else

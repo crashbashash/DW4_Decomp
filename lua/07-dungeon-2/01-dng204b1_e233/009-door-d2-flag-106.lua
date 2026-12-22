@@ -1,3 +1,7 @@
+-- gene07.lua
+-- When enemy group 7 is finished, restarts it as long as the dark tower stands (flag 127 off). Once the tower is
+-- destroyed, sets flag 106 instead, and opens doors 5 and 6 if groups 12, 13 and 14 are finished too (flags 111 to
+-- 113).
 if be:FLGisOn(127) ~= 1 then
     be:sd("GENERATER", nil, -1, "RESTART", "GENE-07", 1)
 else

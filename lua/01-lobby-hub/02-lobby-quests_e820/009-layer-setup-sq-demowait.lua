@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the lobby once its files are loaded: players, light, music, devices, status panels and characters. It also
+-- renews most flags from 908 to 936 (not 911, 921, 934) from level, Digimon, cards, difficulty, player count, a
+-- counter and other flags.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.1,1.1,1.1>/V<1.1,1.1,1.1>")

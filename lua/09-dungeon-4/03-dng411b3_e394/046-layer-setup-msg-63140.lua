@@ -1,3 +1,7 @@
+-- first.lua
+-- When the stage begins, starts its sounds, brings the players in and fades in the picture. While flag 303 is off, an
+-- arrival other than at entrance 1 sets it and plays a scene that introduces the enemy e_rare with an information
+-- window.
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")
 be:sd("SOUND", nil, -1, "PLAY", "DG_CAVE4")
 if be:PLAYERgetPos() == 1 then

@@ -1,3 +1,7 @@
+-- hit_e_pharaoh.lua
+-- Works out a player's hit on the enemy Pharaoh: guarding, damage, and effects such as sleep, bind, stun and poison.
+-- When the hit kills it, experience is shown and the kill is added to that player's counter and the total on the
+-- screen.
 if not g_magic then
     g_magic = 0
 end

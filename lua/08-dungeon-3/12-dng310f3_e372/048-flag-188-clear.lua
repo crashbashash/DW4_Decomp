@@ -1,3 +1,6 @@
+-- matt06.lua
+-- When all players are in the area and moving cell 0 is released to move, slides it back to its starting side with
+-- everybody frozen, and clears flag 188. Invisible wall safewall1 is passable only while all players are inside.
 if be:MATisAllPlayer() == 1 then
     if g_cellMovable == 1 and be:FLGisOn(188) == 1 then
         be:DMsetSD("ENEMY", nil, -1, "ONFREEZE")

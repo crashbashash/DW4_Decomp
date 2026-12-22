@@ -1,3 +1,7 @@
+-- stchg01.lua
+-- First page of the stage selection list: the top line opens the next page, the other eleven go to stag0001, stag0101
+-- to stag0104, stag0201 to stag0205 or stag0301, at entrance 0. Cancelling closes the list and gives control back to
+-- the players.
 mswk80106 = "STWINFONT14/font000/I<0>"
 mswk80107 = "STWINFONT14/font001/I<103>"
 mswk80108 = "STWINFONT14/font002/I<104>"

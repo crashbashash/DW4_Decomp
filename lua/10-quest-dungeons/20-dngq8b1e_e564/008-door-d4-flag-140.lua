@@ -1,3 +1,6 @@
+-- hit_g_dbutton2.lua
+-- When one of the four floor-door buttons (g_dbutton2) is hit, remembers it as pressed. Once all four are pressed,
+-- they stay on, doors 8 and 10 open and flag 140 is set, which records that the button puzzle is solved.
 if be:MDLgetRamNo() == 0 then
     g_button01 = 1
 elseif be:MDLgetRamNo() == 1 then

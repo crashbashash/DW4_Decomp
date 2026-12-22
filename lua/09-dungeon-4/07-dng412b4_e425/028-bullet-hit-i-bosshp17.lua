@@ -1,3 +1,7 @@
+-- hit_e_ldknight.lua
+-- Works out a player's hit on LordKnightmon: guard or damage, sleep, bind, poison, stun and lowered values, skill
+-- gain, and experience on death. Also keeps the boss's HP bar up to date and closes it when he dies; a 'PCBA' bullet
+-- only makes the shooter guard.
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetDMGTurn(0)
     local shootRamNo = be:BLTgetShootRamNo()

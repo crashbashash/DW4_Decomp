@@ -1,3 +1,7 @@
+-- hit_e_mecha4.lua
+-- Works out a player's hit on the enemy Mecha4: it is pushed, guards, or takes damage with a small to deadly
+-- reaction, experience on death, and possible stun or poison. Hits without damage can bring sleep, bind or lowered
+-- attack or power.
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetSeq("SQ_PUSHED")
 elseif be:BLTisHitCheck() == 0 then

@@ -1,3 +1,7 @@
+-- start.lua
+-- Prepares the stage once its files are loaded: sets texts and light, places the players, doors, buttons, traps,
+-- coffins, Agumon and boxes, and uses the stage's flags to leave out what was destroyed and to restore opened doors
+-- and pressed buttons.
 local local_0
 mswk61069 = "TALKFONT01/font00/I<2>"
 mswk61070 = "TALKFONT01/font00/I<3>"

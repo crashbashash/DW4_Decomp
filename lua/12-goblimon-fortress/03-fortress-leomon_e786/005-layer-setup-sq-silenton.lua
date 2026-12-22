@@ -1,3 +1,6 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: lights, players, gates, energy fields, lift and sound. Flags 383 and
+-- 20 (Leomon is free, Goblin Fortress is done) decide what is already open; Leomon appears only while flag 20 is off.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<0.9,0.9,0.9>/V<0.9,0.9,0.9>")

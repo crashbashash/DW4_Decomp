@@ -1,3 +1,6 @@
+-- n_gekoa_00.lua
+-- Talk with the guard Gekomon. Flag 902 is set if entries 6, 7 and 8 of the flag folder are all there; the talk then
+-- runs the scene in which he moves and opens the way, and sets flag 333. Otherwise he only talks.
 be:FLGset(902, 0)
 if be:SYSctlFlagFolder("IS", 6) == 1 and be:SYSctlFlagFolder("IS", 7) == 1 and be:SYSctlFlagFolder("IS", 8) == 1 then
     be:FLGset(902, 1)

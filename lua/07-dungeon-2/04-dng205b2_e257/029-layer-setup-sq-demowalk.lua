@@ -1,3 +1,6 @@
+-- first.lua
+-- Runs when the stage begins: starts the dungeon's background sounds, brings the players in (by the 'trans' entrance
+-- at entrance 2, otherwise walking), switches the layers on and lights the picture up.
 local local_0
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")

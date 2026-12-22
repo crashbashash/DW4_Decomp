@@ -1,3 +1,7 @@
+-- math00.lua
+-- Scene of Leomon's rescue, started when a player steps into the area: energy field 1 opens, Leomon talks and leaves,
+-- and the players are taken to stage stagML02. Sets flag 20 (Leomon is free, Goblin Fortress is done), after which it
+-- does not play again.
 if be:MATisPlayer() == 1 and be:FLGisOn(20) == 0 and be:DMgetCount() <= 0 then
     g_messPlayerNo = 0
     if be:DMgetCount() == -1 then

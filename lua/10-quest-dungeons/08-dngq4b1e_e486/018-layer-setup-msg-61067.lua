@@ -1,3 +1,6 @@
+-- start.lua
+-- Prepares the stage once its files are loaded: places players, doors, traps, buttons, boxes and Girumon, and
+-- restores what the stage's flags say is done. On a new visit, told by counter 2, it first clears flags 100 to 299.
 mswk61067 = "TALKFONT01/font00/I<1>"
 mswk61068 = "TALKFONT01/font00/I<2>"
 mswk61071 = "TALKFONT01/font00/I<3>"

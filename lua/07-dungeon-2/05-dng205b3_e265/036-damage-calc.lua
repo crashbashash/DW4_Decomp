@@ -1,3 +1,6 @@
+-- hit_g_d2bkstone.lua
+-- Works out the damage when a breakable stone is hit: 20 HP for an ordinary hit, all its HP for a charged one,
+-- nothing for a technique. The sequence played depends on whether any HP are left.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

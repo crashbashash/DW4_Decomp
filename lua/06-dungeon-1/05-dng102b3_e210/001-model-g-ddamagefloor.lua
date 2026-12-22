@@ -1,3 +1,5 @@
+-- matt01.lua
+-- Switches damage floors 0 to 2 on while a player is in their area, and off when nobody is in it any more.
 if be:MATisPlayer() == 1 then
     be:sd("MODELCTRL", "g_ddamagefloor", 0, "SETLABEL", "SQ_WAIT/ON")
     be:sd("MODELCTRL", "g_ddamagefloor", 1, "SETLABEL", "SQ_WAIT/ON")

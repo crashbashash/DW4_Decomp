@@ -1,3 +1,7 @@
+-- matg11.lua
+-- Starts the fight with the boss Mammos when all players are in the area and not all are dead, unless flag 150
+-- (Mammos beaten) is set. The scene shuts door 8 behind them, brings Mammos in with its info window and opens its HP
+-- bar.
 if be:MATisAllPlayer() == 1 then
     local local_0
     local total = 0

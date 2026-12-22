@@ -1,3 +1,7 @@
+-- end_g_000bcaps.lua
+-- Plays the game over scene and sends the players to stage stagML11. If counter 2 shows the quest Undead Yard or
+-- Dungeon of Doom, that quest's flags are cleared; if flag 508 (the first death still brings an explanation) is on,
+-- the explanation is shown once.
 be:sd("ENEMY", nil, -1, "OFCTRL")
 be:sd("PLAYER2", nil, -1, "OFCTRL")
 mswk62009 = "TALKFONT01/font00/I<0>"

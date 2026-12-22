@@ -1,3 +1,6 @@
+-- hit_e_mammos.lua
+-- Works out a player's hit on the boss Mammos: guard, damage and its reaction, or effects such as sleep, bind, stun
+-- and poison. Also updates the boss's HP bar, and on the killing blow closes it and gives experience.
 be:MDLsetDMGTurn(0)
 if be:MDLgetBulletName() == "PCBA" then
     local shootRamNo = be:BLTgetShootRamNo()

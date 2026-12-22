@@ -1,3 +1,7 @@
+-- n_digilfm_01.lua
+-- Talk with the Digi-Elf of the chip shop. During flag 1 (chapter: the lessons at the beginning) he only talks and
+-- sets flag 28 (shop NPC dialogue); after the lessons he offers the shop, with a shorter greeting from the second
+-- talk of a visit on.
 if be:FLGisOn(1) == 1 then
     if be:FLGisOn(28) == 0 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")

@@ -1,3 +1,6 @@
+-- matb09.lua
+-- When a player first enters the area, removes the Nume present and starts enemy groups 86, 92 and 95 a second later.
+-- It also clears away the factory: bombs, dumper, gate with its eyes, towers and shelves.
 if be:MATisPlayer() == 1 and g_lFLG22 ~= 1 then
     g_lFLG22 = 1
     be:sd("ENEMY", "e_nume", -1, "SQ_ERAS")

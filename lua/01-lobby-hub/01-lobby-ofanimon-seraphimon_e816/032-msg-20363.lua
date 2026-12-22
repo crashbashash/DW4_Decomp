@@ -1,3 +1,6 @@
+-- bML02086.lua
+-- Opening choice in the talk with the MP technique and parameter staff member (n_digilff) in the lobby: the first
+-- line leads to the choice of topics, the second shows a last page and closes the talk.
 mswk20363 = "TALKFONT02/font01/I<0>"
 mswk20364 = "TALKFONT02/font02/I<1>"
 mswk20365 = "TALKFONT02/font00/I<2>"

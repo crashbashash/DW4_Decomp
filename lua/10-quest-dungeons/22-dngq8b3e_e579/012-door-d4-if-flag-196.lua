@@ -1,3 +1,6 @@
+-- matg10.lua
+-- When all players are in the area and flag 196 (set when enemy group 10 is finished) is off, shuts door 9 and starts
+-- group 10. Any player in the area also makes groups 7, 12 and 14 go away.
 if be:MATisAllPlayer() == 1 and be:FLGisOn(196) ~= 1 then
     if g_door10 ~= 1 then
         be:sd("MODELCTRL", "g_d4door", 9, "SQ_SWOF")

@@ -1,3 +1,6 @@
+-- ded_g_d2bkwall.lua
+-- Runs when one of the four breakable walls is destroyed: sets its flag (216 to 219), so that the wall is not put up
+-- again when the stage is next set up, and makes the g_dcap objects that belong to it play their SQ_DDMG sequence.
 local ramNo
 if be:MDLgetRamNo() == 0 then
     be:FLGset(216, 1)

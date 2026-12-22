@@ -1,3 +1,6 @@
+-- matf08.lua
+-- When a player enters this area with the trolley on track section 20 (g_IFLG00), places cannons 16 and 17, already
+-- working. Does nothing if cannon 16 is still there.
 if be:MATisPlayer() == 1 then
     if g_matf08on ~= 1 then
         if g_IFLG00 == 20 and be:MDLisLive("g_cannonz06", 16) ~= 1 then

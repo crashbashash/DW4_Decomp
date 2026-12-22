@@ -1,3 +1,7 @@
+-- first.lua
+-- Opens the fight against Devimon's second form: bars the Gate Disk, starts the boss music and the entry scene,
+-- brings in enemy group 0 and the part f_devl23, then gives the players control and opens their status panels and the
+-- boss's HP bar.
 be:DMsetSD("SOUND", nil, -1, "BGMSTOP")
 be:sd("NDMWPANEL", nil, -1, "NOGATEDISK", "I<1>")
 be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_BOS01")

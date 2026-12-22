@@ -1,3 +1,6 @@
+-- first.lua
+-- When the stage begins, starts the dungeon and quest sounds, marks healing and the Gate Disk as unavailable on the
+-- panel, resets the variables for areas and falls, then fades the picture in while the players walk in.
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")
 be:sd("NDMWPANEL", nil, -1, "NOHEALING", "I<1>")

@@ -1,3 +1,6 @@
+-- n_digilff_03.lua
+-- Talk with the lobby's Digi-Elf who explains HP and MP: shows her greeting, then the scene goes on with the script
+-- bML02012.lua.
 if 1 == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilff", "ＨＰ＆ＭＰスタッフ")

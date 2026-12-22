@@ -1,3 +1,6 @@
+-- first.lua
+-- Brings the players in when the stage begins: at entrance 0 with a short camera scene in which they walk in, at any
+-- other entrance with the walk only. Also starts the background sounds, shows the displays and fades the picture in.
 local local_0
 funcPlayerStatusSet()
 if be:PLAYERgetPos() == 0 then

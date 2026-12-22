@@ -1,3 +1,6 @@
+-- first.lua
+-- Runs when the stage begins: brings the players in according to the entrance they used, starts the walking of the
+-- Agumon, Veemon, Guilmon and Dorumon in the lobby and fades the picture in. At entrance 3 it also clears flag 364.
 mswkNPC001 = "TALKFONT03/font00/I<102>"
 mswkNPC025 = "TALKFONT03/font00/I<103>"
 mswkNPC027 = "TALKFONT03/font00/I<104>"

@@ -1,3 +1,6 @@
+-- matz01.lua
+-- Exit to dngq1b1e: when all players stand in the area, halts the timer and the action and asks whether to go there.
+-- If the players decline, play goes on, and the timer too unless flag 115 (Mammos beaten) is on.
 g_StChangeKind = "stay"
 if be:MATisAllPlayer() == 1 and be:DMgetCount() == 0 then
     be:sd("MODELCTRL", "i_timenm0", 0, "SQ_STOP")

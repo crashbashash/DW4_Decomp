@@ -1,3 +1,6 @@
+-- n_recorder_00.lua
+-- Message of the first recorder (copy 0) in the forest cave: opens the message window, shows three pages one after
+-- the other and closes it. Runs when a player hits the recorder.
 if 1 == 1 then
     if 1 == 1 then
         funcOpenMessage("mess", "n_recorder")

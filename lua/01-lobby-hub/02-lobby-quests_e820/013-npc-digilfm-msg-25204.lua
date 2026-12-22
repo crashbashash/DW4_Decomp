@@ -1,3 +1,7 @@
+-- treasure04.lua
+-- Ends the quest Captive Dungeon at the quest giver Digi-Elf and hands out the reward by difficulty, story flags and
+-- number of players: money (Bit), a new digivolution or equipment. Mostly sets the done flag 429 (normal), 436 (hard)
+-- or 443 (very hard).
 mswk25204 = "TALKFONT02/font00/I<278>"
 mswk25205 = "TALKFONT02/font00/I<343>"
 mswk25206 = "TALKFONT02/font00/I<342>"

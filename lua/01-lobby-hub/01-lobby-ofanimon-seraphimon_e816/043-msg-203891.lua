@@ -1,3 +1,6 @@
+-- bML02097.lua
+-- Follows an explanation by the weapon unit staff member (n_digilfm) in the lobby: shows a page and offers two
+-- choices. The first leads back into the talk, the second shows a last page and closes it.
 mswk203891 = "TALKFONT02/font00/I<225>"
 funcOneMessage(mswk203891)
 mswk20390 = "TALKFONT02/font01/I<0>"

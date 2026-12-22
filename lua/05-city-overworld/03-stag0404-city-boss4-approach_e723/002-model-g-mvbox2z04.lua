@@ -1,3 +1,6 @@
+-- hit_g_sbutton.lua
+-- Runs when one of the six floor buttons is hit: switches on the second moving box (g_mvbox2z04) with the same
+-- number, removes the invisible wall there half a second later and shows the button as on.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 then
     be:sd("MODELCTRL", "g_mvbox2z04", 0, "SQ_SWON1")

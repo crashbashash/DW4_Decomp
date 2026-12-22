@@ -1,3 +1,6 @@
+-- mate00.lua
+-- When all players stand in the area, once per visit, shuts breaking gates 0 and 2 and makes their invisible walls
+-- solid, then starts enemy group 23. Players and enemies stand still while the scene plays.
 if be:MATisAllPlayer() == 1 and g_IFLG02 ~= 1 and be:DMgetCount() == 0 then
     g_IFLG02 = 1
     be:sd("PLAYER", nil, -1, "OFCTRL")

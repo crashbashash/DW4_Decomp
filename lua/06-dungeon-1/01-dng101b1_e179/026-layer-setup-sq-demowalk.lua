@@ -1,3 +1,7 @@
+-- first.lua
+-- Runs when the stage begins: starts music and cave sound, shows the stage, and has the players walk in. When
+-- be:PLAYERgetPos() is 0 this is a scene with the 'entry' demo camera, which then gives way to the usual camera;
+-- otherwise there is no scene.
 funcPlayerStatusSet()
 if be:PLAYERgetPos() == 0 then
     be:DMsetSD("SOUND", nil, -1, "BGMSTOP")

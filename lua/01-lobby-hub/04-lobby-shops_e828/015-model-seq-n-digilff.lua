@@ -1,3 +1,6 @@
+-- hit_n_digilff.lua
+-- Runs when a player hits, that is talks to, a Digi-Elf: if no scene is playing, it hides the displays, stops
+-- everybody, starts the talk script of this copy and afterwards turns the Digi-Elf back to its old direction.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

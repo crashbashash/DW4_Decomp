@@ -1,3 +1,6 @@
+-- hit_g_dwbutton1.lua
+-- When one of the six g_dwbutton1 switches is hit for the first time, turns it on, opens its door (3, 5, 8, 10, 12 or
+-- 14) and removes the invisible wall there. Flags 206, 207 and 210 to 213 remember which were used.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

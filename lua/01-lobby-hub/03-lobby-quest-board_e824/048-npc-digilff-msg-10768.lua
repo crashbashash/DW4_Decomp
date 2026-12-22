@@ -1,3 +1,6 @@
+-- n_digilff_03.lua
+-- Talk with a lobby character (n_digilff), whose lines change with the story chapter (flags 1 to 6 and 86). Sets flag
+-- 0 if Death Valley is open and flag 20 (Leomon is free, Goblin Fortress is done) is still off.
 if be:FLGisOn(1) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")

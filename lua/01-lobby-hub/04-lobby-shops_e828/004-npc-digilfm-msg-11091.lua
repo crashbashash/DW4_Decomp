@@ -1,3 +1,7 @@
+-- n_digilfm_02.lua
+-- Talk with the Digi-Elf number 2, once flag 98 (valley river story event done) is on. The pages depend on the first
+-- player's level (16, 46, 76), flag 86 (main story cleared) and flags 371 to 373 and 375; some talks set flag 64
+-- (shop counter interaction) or 375 (shop story event).
 be:FLGset(908, 0)
 if be:SYSgetPlayerLevel(0) >= 16 then
     be:FLGset(908, 1)

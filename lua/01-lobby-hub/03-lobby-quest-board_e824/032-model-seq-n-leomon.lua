@@ -1,3 +1,7 @@
+-- hit_n_leomon.lua
+-- Runs when a player hits Leomon, which is how one talks to him: hides the players' displays, stops players and
+-- enemies, starts his talk and afterwards turns him back to his old direction. Starts no talk while a scene is
+-- playing.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

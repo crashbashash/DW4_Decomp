@@ -1,3 +1,6 @@
+-- hit_n_recorder.lua
+-- Runs when a player hits a recorder, which is how one uses it: hides the players' displays, halts players and
+-- enemies and starts the message that belongs to this recorder. Does nothing while a scene is playing.
 if be:DMgetCount() == 0 then
     be:MDLsetDMGTurn(0)
     be:MDLsetSeq("SQ_TALK")

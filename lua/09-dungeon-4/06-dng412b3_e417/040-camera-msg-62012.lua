@@ -1,3 +1,6 @@
+-- rid_g_dtrailmon.lua
+-- Plays the ride on Trailmon: stops the rail, asks the players to choose, and on the first answer shows the trip and
+-- sets everybody down at the other end. On the outward trips, g_dcap objects still in place are destroyed on the way.
 local local_0
 local ramNo = be:MDLgetRamNo()
 be:DMsetSD("MODELCTRL", "r_drail01", ramNo, "ONFREEZE")

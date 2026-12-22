@@ -1,3 +1,6 @@
+-- gene131.lua
+-- When enemy group 131 is finished, starts one of five enemy groups (s01 to s05) at random, the later ones being
+-- rarer, and shows the boss HP bar tied to Tonogekomon.
 local random = be:SYSgetRandom(122)
 if random >= 49 then
     be:sd("GENERATER", nil, -1, "START", "GENE-s01")

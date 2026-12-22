@@ -1,3 +1,7 @@
+-- matz03.lua
+-- The first time all players are in the area, checks for track section 10; if so, g_soukouz02 brakes, g_hundredz06
+-- falls, every player loses all HP and all go to stag0201, entrance 5. Later passes do nothing, as g_matzon is then
+-- set.
 if be:MATisAllPlayer() == 1 and g_matzon ~= 1 then
     if g_IFLG00 == 10 and be:DMgetCount() == 0 then
         be:sd("PLAYER", nil, -1, "OFCTRL")

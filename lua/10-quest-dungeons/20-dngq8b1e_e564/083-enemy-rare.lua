@@ -1,3 +1,7 @@
+-- hck_e_rare.lua
+-- Helper of the enemy e_rare, called from its sequences: it fires only while fewer than three of its x_028eblst01a
+-- shots exist, otherwise it waits. For up to eight copies it also stores the current HP and turns a shield marker on,
+-- or clears both.
 if not g_HP0 then
     g_HP0 = 0
 end

@@ -1,3 +1,6 @@
+-- hit_e_anomalo.lua
+-- When a player hits the boss Anomalo, works out guard, damage, status effects such as sleep, bind or poison, and the
+-- experience for a kill. Also updates the boss's HP bar and closes it when he dies.
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetDMGTurn(0)
     local shootRamNo = be:BLTgetShootRamNo()

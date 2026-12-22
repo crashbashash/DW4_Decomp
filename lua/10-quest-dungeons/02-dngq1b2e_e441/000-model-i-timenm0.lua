@@ -1,3 +1,6 @@
+-- chk_i_timenm0.lua
+-- Moves the timer on the screen by one second, up or down as its model calls for, and keeps the time in counter 0.
+-- Counting up ends one second short of an hour; the timer also stops when all players have 0 HP.
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

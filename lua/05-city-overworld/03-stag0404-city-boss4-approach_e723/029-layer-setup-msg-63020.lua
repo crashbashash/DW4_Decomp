@@ -1,3 +1,7 @@
+-- first.lua
+-- Runs when the stage begins. On the first visit, while flag 363 is off, it sets the flag and plays a scene that
+-- brings in enemy group 1 and shows an information window with the enemy e_impdra; later it only lets the players
+-- enter. Then it shows the displays.
 mswk63020 = "DMINFOFONT01/font00/I<9>"
 mswk63021 = "DMINFOFONT02/font00/I<10>"
 mswk63022 = "DMINFOFONT02/font01/I<11>"

@@ -1,3 +1,7 @@
+-- n_agumon_01n.lua
+-- Agumon offers a trade: he looks for important item 11, then ten armours and weapons, and offers a fixed weapon or
+-- armour for the first one found. If the player accepts, the scene runs the exchange script; with nothing to trade he
+-- only talks.
 g_SItemDB = 0
 funcOpenMessage("talk", "n_agumon", "アグモン")
 if be:SYSctlFlagFolder("IS", 11) == 1 then

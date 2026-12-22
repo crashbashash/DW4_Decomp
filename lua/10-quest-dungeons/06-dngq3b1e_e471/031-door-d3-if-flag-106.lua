@@ -1,3 +1,7 @@
+-- matg07.lua
+-- When a player enters the area, takes away enemy groups 2-4 and 9-11. Once all players are in and flag 106 (group 7
+-- finished) is off, shuts door 4, or door 5 if flag 121 is on, and starts group 7; with nobody in the area, group 7
+-- makes no more enemies.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-02")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-03")

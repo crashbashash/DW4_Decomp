@@ -1,3 +1,7 @@
+-- boot.lua
+-- Puts together the list of files the staff credits stage loads: the end roll files for the game's area and the
+-- DBBase files for its country. It also defines loaders for players, weapons, enemy groups, cameras and lights, but
+-- does not call them here.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

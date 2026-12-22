@@ -1,3 +1,7 @@
+-- n_digilfm_11.lua
+-- Talk with Digi-Elf (n_digilfm) number 11, whose lines depend on player 1's level gates (flags 908 to 910: level 16,
+-- 46, 76), on flag 86 (main story cleared) and on flags 368 to 370. Several of the talks set flag 63; the first one
+-- after the main story sets flag 374.
 be:FLGset(908, 0)
 if be:SYSgetPlayerLevel(0) >= 16 then
     be:FLGset(908, 1)

@@ -1,3 +1,6 @@
+-- aim_e_minotaru.lua
+-- Gives a Minotaurmon enemy its target when it aims with the call name WPos: of two fixed places in the stage, the
+-- one nearer to it.
 if be:MDLisCallName("WPos") then
     local local_0 = 2
     local list = {-345, 40, -405, -255, 40, -405}

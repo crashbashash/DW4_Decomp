@@ -1,3 +1,6 @@
+-- ded_g_d1bkwall.lua
+-- When one of the four breakable walls (g_d1bkwall) is destroyed, sets its flag, 104 to 107, so that it stays gone,
+-- and removes the g_dcap objects behind it; for walls 0 and 1 only if flag 102 or 103 has not been set already.
 local local_0
 if be:MDLgetRamNo() == 0 then
     be:FLGset(104, 1)

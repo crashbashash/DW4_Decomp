@@ -1,3 +1,6 @@
+-- boot.lua
+-- Lists the files the stage has to load: enemy groups for the difficulty, the players' Digimon and weapons, displays
+-- and lighting. Flag 63 decides which enemy model is loaded: Arachne while it is off, SkullGrey while it is on.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

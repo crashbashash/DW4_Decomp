@@ -1,3 +1,6 @@
+-- off_g_sbutton.lua
+-- Runs when one of the four boss gate buttons goes off again, and marks that button as not pressed. The gate opens
+-- only while all four count as pressed.
 if be:MDLgetRamNo() == 0 then
     g_sbutton00 = 0
 elseif be:MDLgetRamNo() == 1 then

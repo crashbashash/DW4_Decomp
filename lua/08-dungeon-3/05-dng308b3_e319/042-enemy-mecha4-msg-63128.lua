@@ -1,3 +1,7 @@
+-- matg19.lua
+-- Opens the boss fight with the Mecha4 enemies once all players, not all at 0 HP, stand in the area: a scene shuts
+-- door 7 behind them, starts enemy group 19 and shows the enemy's info window. Skipped if flag 157 (set when Mecha4
+-- dies) is on.
 if be:MATisAllPlayer() == 1 then
     local local_0
     local total = 0

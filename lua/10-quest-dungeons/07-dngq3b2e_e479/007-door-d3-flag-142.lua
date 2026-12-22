@@ -1,3 +1,6 @@
+-- matg06.lua
+-- When a player enters the area, takes away groups 1, 3, 5 and 11, shuts door 5 the first time (flag 142) and starts
+-- group 8 until it is beaten. Above the lowest difficulty, after flag 121, it also shuts door 9 and brings group 13.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-01")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-03")

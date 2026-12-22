@@ -1,3 +1,6 @@
+-- ahp_e_minotaru.lua
+-- Handles Minotarumon's self-healing when his model calls it: restores half of his maximum HP and keeps, for each of
+-- up to four copies, whether the healing is reset, begun or done.
 if not g_lifeaid0 then
     g_lifeaid0 = 0
 end

@@ -1,3 +1,6 @@
+-- bML02002.lua
+-- List of topics of the save and load staff member: shows one page, offers three choices and runs the explanation
+-- that belongs to the chosen one.
 mswk201681 = "TALKFONT02/font00/I<3>"
 funcOneMessage(mswk201681)
 mswk20169 = "TALKFONT02/font01/I<4>"

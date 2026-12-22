@@ -1,3 +1,6 @@
+-- hit_n_dorumon.lua
+-- Starts a talk when a player hits a Dorumon: hides the displays, stops players and enemies and runs that Dorumon's
+-- talk script. The first copy has a separate talk for each difficulty; the other two have one for all.
 local local_0
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)

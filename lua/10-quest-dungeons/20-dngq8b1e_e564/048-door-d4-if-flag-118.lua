@@ -1,3 +1,6 @@
+-- matg19.lua
+-- When a player is in the area, takes away enemy groups 12, 15, 22 and 23 and starts group 19 unless flag 118 (group
+-- 19 finished) is on. While flag 120 (group 21 finished) is off, it also sets door 14 closed and door 15 open.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-12")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-15")

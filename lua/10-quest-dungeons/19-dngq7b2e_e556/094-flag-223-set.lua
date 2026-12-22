@@ -1,3 +1,6 @@
+-- gbox36.lua
+-- When box group 36 is finished, sets flag 223 and changes the quest's counter 3: 1 more on difficulty 2, 1 less on
+-- any other. The new count is shown on the screen.
 be:FLGset(223, 1)
 local local_0
 if be:SYSgetDifficulty() == 2 then

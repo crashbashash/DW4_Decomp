@@ -1,3 +1,6 @@
+-- hit_n_vmon.lua
+-- Runs when a player hits a V-mon, which is how one talks to them: halts players and enemies and starts that copy's
+-- talk. Only V-mon 0 has its talk chosen by difficulty here; during a scene nothing starts.
 local local_0
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)

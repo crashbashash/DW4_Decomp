@@ -1,3 +1,6 @@
+-- bML02087.lua
+-- Choice of topics in the talk with the MP technique and parameter staff member (n_digilff) in the lobby: shows a
+-- page, offers three topics and runs the explanation that belongs to the chosen one.
 mswk203661 = "TALKFONT02/font00/I<3>"
 funcOneMessage(mswk203661)
 mswk20367 = "TALKFONT02/font01/I<196>"

@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage before it begins: light, players, the weapon w_sp0203 for each player, the train, gate signs,
+-- sand gates, jumper objects, background sounds and the players' displays. The picture stays dark until the opening
+-- scene.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.2,1.0,1.1>/V<1.2,1.0,1.1>")

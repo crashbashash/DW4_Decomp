@@ -1,3 +1,6 @@
+-- restart.lua
+-- Starts this stage over when a choice script calls it: closes the message window, lets the players leave one by one
+-- and loads stag0001 again. Clears flag 503, which the stage's opening script checks and sets.
 be:sd("NDMWPANEL", nil, -1, "NOGATEDISK", "I<1>")
 be:FLGset(503, 0)
 be:DMsetSD("MODELCTRL", "i_messwnsp", 0, "SQ_CLOSE")

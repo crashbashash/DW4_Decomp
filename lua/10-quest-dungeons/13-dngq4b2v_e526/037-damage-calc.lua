@@ -1,3 +1,6 @@
+-- hit_g_d2bkstone.lua
+-- Runs when the breakable stone (g_d2bkstone) is hit: a hit caught by the technique check does nothing, others take
+-- 20 HP or, if funcTameWazaHitCheck answers yes, all HP. It then plays a small-hit or a destroyed sequence.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

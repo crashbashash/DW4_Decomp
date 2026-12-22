@@ -1,3 +1,7 @@
+-- start.lua
+-- Builds the stage once its files are loaded: places players, doors, buttons, breakable walls, healing place and
+-- return gate, and starts the difficulty's box groups. The stage's flags decide which doors are open and which boxes
+-- and walls are left out.
 local local_0
 mswk61092 = "TALKFONT01/font00/I<10>"
 funcStartLayerSet()

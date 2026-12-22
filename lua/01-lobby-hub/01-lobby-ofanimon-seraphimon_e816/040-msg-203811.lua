@@ -1,3 +1,6 @@
+-- bML02094.lua
+-- Follows the explanation of the status staff member (n_digilff) in the lobby: shows a page and offers two choices.
+-- The first repeats the explanation, the second shows a last page and closes the talk.
 mswk203811 = "TALKFONT02/font00/I<216>"
 funcOneMessage(mswk203811)
 mswk20382 = "TALKFONT02/font01/I<0>"

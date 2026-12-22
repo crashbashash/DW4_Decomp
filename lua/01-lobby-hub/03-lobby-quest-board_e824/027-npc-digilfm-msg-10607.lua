@@ -1,3 +1,7 @@
+-- n_digilfm_09.lua
+-- Talk with n_digilfm number 9 about the Item Road quest, tracked per difficulty: once flag 70 (final boss defeated)
+-- is on, the first talk sets flag 469, 471 or 473. After the Item Road boss is beaten, player 1 gets the treasure07
+-- scene, once per difficulty.
 be:FLGset(931, 0)
 be:FLGset(932, 0)
 be:FLGset(933, 0)

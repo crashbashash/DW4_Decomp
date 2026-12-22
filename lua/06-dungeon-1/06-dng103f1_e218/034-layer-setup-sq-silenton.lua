@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: places players, doors, buttons, traps, barriers and recorders, and
+-- starts unfinished box groups. Restores opened doors from the stage's flags, which it first clears if counter 2 is
+-- not yet 103.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

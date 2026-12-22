@@ -1,3 +1,6 @@
+-- gbox25.lua
+-- When box group 25 is finished, sets flag 212 and adds 1 (2 on difficulty 2) to the quest's counter 3 shown on the
+-- screen. Enemy groups 13, 14, 15 and 19 are stopped and their living enemies taken away; group 16 comes instead.
 be:FLGset(212, 1)
 local local_0
 if be:SYSgetDifficulty() == 2 then

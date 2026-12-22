@@ -1,3 +1,6 @@
+-- aim_e_minotaru.lua
+-- Called by Minotarumon's sequences to choose where it heads: of four fixed points in the stage, the one nearest to
+-- it becomes its target position.
 if be:MDLisCallName("WPos") then
     local local_0 = 4
     local list = {-165, 10, 135, -75, 10, 135, -365, 10, -265, -275, 10, -265}

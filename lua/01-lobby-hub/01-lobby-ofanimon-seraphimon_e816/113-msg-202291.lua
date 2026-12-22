@@ -1,3 +1,6 @@
+-- bML02029.lua
+-- Question after each explanation by the icon staff member: the first answer returns to the list of topics, the
+-- second shows a last page and closes the talk.
 mswk202291 = "TALKFONT02/font00/I<25>"
 funcOneMessage(mswk202291)
 mswk20230 = "TALKFONT02/font01/I<0>"

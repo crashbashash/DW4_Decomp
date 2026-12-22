@@ -1,3 +1,6 @@
+-- hit_g_rock01z02.lua
+-- Works out a hit on the rock: techniques and hits that are not a player's bullet do nothing. A bullet takes 34 HP,
+-- or destroys the rock at once if the helper for 'Tame' attacks recognises it.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 elseif be:BLTisPlayerBullet() == 0 then

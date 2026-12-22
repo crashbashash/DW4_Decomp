@@ -1,3 +1,6 @@
+-- matg03.lua
+-- Starts enemy groups 3, 16, 17 and 18 when a player is in the area, each only while its flag (177, 190, 191, 192)
+-- does not show it finished; no more of them come once the area is empty. All four must be finished to open door 4.
 if be:MATisPlayer() == 1 then
     if be:FLGisOn(177) ~= 1 then
         be:sd("GENERATER", nil, -1, "START", "GENE-03")

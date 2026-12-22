@@ -1,3 +1,7 @@
+-- hit_n_recorder.lua
+-- When a player hits a recorder, which is how one talks to it, hides the players' displays, holds players and enemies
+-- still and freezes the enemy groups, then runs the talk belonging to that recorder's number. Does nothing while a
+-- scene is playing.
 if be:DMgetCount() == 0 then
     be:MDLsetDMGTurn(0)
     be:MDLsetSeq("SQ_TALK")

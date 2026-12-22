@@ -1,3 +1,6 @@
+-- gene05.lua
+-- Runs when enemy group 5 is finished, and acts the second time if a player still has HP: switches on lifts 1 (copy
+-- 2), 3 and 4 and opens their walls. It clears flag 63 and sets the next unset one of flags 368, 369 and 370.
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

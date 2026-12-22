@@ -1,3 +1,6 @@
+-- gene02.lua
+-- When enemy group 2 is finished, plays the victory scene, refills every player's MP, fills the field with bushes,
+-- rocks and boxes (box group 1, or 3 if flag 382 is on) and shows a series of messages before play goes on.
 local local_0 = function()
     be:DMsetSD("ENEMY", nil, -1, "OFCTRL")
     be:DMsetSD("PLAYER", nil, -1, "OFCTRL")

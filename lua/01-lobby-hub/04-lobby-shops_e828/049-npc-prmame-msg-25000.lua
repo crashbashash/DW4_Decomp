@@ -1,3 +1,6 @@
+-- keychain.lua
+-- Prince Mamemon takes disk items from the first player and gives the next of twelve fixed rewards, weapons or armor,
+-- if there is room for it. Flags 392 to 403 are set one by one, so each reward comes only once and in order.
 mswk25000 = "TALKFONT02/font00/I<30>"
 mswk25001 = "TALKFONT02/font00/I<31>"
 mswk25002 = "TALKFONT01/font00/I<32>"

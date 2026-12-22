@@ -1,3 +1,6 @@
+-- matf00.lua
+-- Makes the barrel launchers (g_barrelshotz01) work while a player is in the area and stops them when nobody is. The
+-- first time in a visit, if launchers 0 and 1 both still stand, a camera scene shows them firing.
 if be:MATisPlayer() == 1 then
     if be:MDLisLive("g_barrelshotz01", 0) ~= 0 and be:MDLisLive("g_barrelshotz01", 1) ~= 0 then
         if g_tempFLG03 ~= 1 then

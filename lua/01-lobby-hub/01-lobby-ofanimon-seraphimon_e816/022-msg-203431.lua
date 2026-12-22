@@ -1,3 +1,6 @@
+-- bML02076.lua
+-- Answer to the first topic in the skill system staff member's menu: shows eight pages of talk, then hands over to
+-- the next script of the conversation.
 mswk203431 = "TALKFONT02/font00/I<172>"
 funcOneMessage(mswk203431)
 mswk203432 = "TALKFONT02/font00/I<173>"

@@ -1,3 +1,7 @@
+-- n_ofanim_00.lua
+-- Talk with Ofanimon, chosen by chapter. It ends flag 1 (lessons at the beginning) and sets flag 2 (Death Valley is
+-- open); once flags 20 (Leomon is free) and 67 (Apocalymon defeated) are on, it moves on to flag 3 (Death Valley's
+-- boss is beaten).
 if be:FLGisOn(1) == 1 then
     if be:FLGisOn(1) == 1 then
         funcOpenMessage("talk", "n_ofanim", "オファニモン")

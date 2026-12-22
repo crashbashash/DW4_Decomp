@@ -1,3 +1,6 @@
+-- matg24.lua
+-- When a player enters the area, takes away the living enemies of groups 10, 12, 13, 16 and 21 and starts enemy group
+-- 24, unless flag 180 shows that group 24 is already finished.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-10")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-12")

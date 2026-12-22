@@ -1,3 +1,7 @@
+-- aim_n_agumon.lua
+-- Lets the two Agumon of the lobby wander: when the model asks for its next place to walk to, picks the waypoint
+-- before or after the current one at random. Each copy has four waypoints of its own; the model's HP serves as the
+-- waypoint number.
 local addHp = function()
     be:MDLaddHp(1)
 end

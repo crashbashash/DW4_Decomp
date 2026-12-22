@@ -1,3 +1,7 @@
+-- boot.lua
+-- Runs first in the stage and lists the files to load: cameras, enemy groups for the difficulty, the players' Digimon
+-- and weapons, and display pictures. Also defines the two helpers that turn the slippery floor on and off for a
+-- player.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

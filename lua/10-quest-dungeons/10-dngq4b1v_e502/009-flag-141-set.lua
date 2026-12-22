@@ -1,3 +1,6 @@
+-- ded_g_d2bkwall.lua
+-- When one of the breakable walls 0 to 4 is destroyed, sets its own flag (141 to 145) so that it stays gone. If it is
+-- the first wall of its set to fall, the g_dcap objects belonging to that set are destroyed too.
 if be:MDLgetRamNo() == 0 then
     be:FLGset(141, 1)
     if be:FLGisOn(142) ~= 1 then

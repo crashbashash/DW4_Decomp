@@ -1,3 +1,6 @@
+-- hit_n_dorumon.lua
+-- Talk with Dorumon, started by hitting him while no scene is playing. Enemies, enemy groups and the quest's timer
+-- stand still during the talk; the groups and the timer go on afterwards.
 if be:DMgetCount() == 0 then
     be:MDLsetSeq("SQ_TALK")
     be:sd("LAYERCTL", nil, -1, "SWITCH", "WN01/CLR")

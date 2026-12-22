@@ -1,3 +1,7 @@
+-- matt04.lua
+-- When all players stand in the area and the moving cell is ready, plays a scene that moves the cell with players and
+-- enemies frozen, shakes the camera and swaps the invisible walls at its two sides. Sets flag 148, which records that
+-- the cell has been moved.
 if be:MATisAllPlayer() == 1 and g_cellMovable == 1 and be:FLGisOn(148) ~= 1 then
     be:DMsetSD("ENEMY", nil, -1, "ONFREEZE")
     be:DMsetSD("PLAYER", nil, -1, "ONFREEZE")

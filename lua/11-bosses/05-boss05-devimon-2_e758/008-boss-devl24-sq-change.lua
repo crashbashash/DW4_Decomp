@@ -1,3 +1,6 @@
+-- de2_f_devl22.lua
+-- Called by a sequence of the boss model f_devl22: if neither f_devl24 part is there, Devimon's part f_devl23 plays
+-- its change and the two f_devl24 parts appear left and right of the arena's middle.
 if not g_arm then
     g_arm = 1
 end

@@ -1,3 +1,6 @@
+-- ahp_e_minotaru.lua
+-- Handles the Minotarumon's life aid, called by the model's sequences: resets it, marks it as switched on, or gives
+-- back half of the maximum HP and marks it as used. The state is kept separately for copies 0 to 3.
 if not g_lifeaid0 then
     g_lifeaid0 = 0
 end

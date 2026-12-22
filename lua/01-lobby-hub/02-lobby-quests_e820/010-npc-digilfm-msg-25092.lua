@@ -1,3 +1,7 @@
+-- treasure01.lua
+-- Ends the quest Barbarian Cave: clears its progress flags, marks it done for the difficulty (426 normal, 433 hard)
+-- and pays Bits or a weapon by counter 0. If a weapon is due but player 1's folder is full, the quest flags are set
+-- again instead.
 mswk25092 = "TALKFONT02/font00/I<278>"
 mswk25093 = "TALKFONT02/font00/I<279>"
 mswk25094 = "TALKFONT01/font00/I<280>"

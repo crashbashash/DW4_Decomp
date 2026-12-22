@@ -1,3 +1,6 @@
+-- aim_e_minotaru.lua
+-- When Minotarumon's model asks for a place to go, picks the nearest of eight fixed points in the stage and sets it
+-- as his target.
 if be:MDLisCallName("WPos") then
     local local_0 = 8
     local list = {-525, 10, -585, -115, 10, -585, -205, 10, -175, -365, 10, 295, -195, 10, 295, -365, 10, 465, -195, 10, 465, 5, 10, 505}

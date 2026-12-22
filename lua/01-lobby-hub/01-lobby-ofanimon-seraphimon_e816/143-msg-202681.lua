@@ -1,3 +1,6 @@
+-- bML02045.lua
+-- Lets the player choose between two explanations in the lobby talk with the staff member for X data and resistances,
+-- and runs the talk script for the chosen one.
 mswk202681 = "TALKFONT02/font00/I<3>"
 funcOneMessage(mswk202681)
 mswk20269 = "TALKFONT02/font01/I<105>"

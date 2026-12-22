@@ -1,3 +1,7 @@
+-- treasure03.lua
+-- Gives player 1 the reward for the quest Forbidden Shrine: bits, armor or a new Digimon form, by difficulty and
+-- counter 0 (steps at 420 and 600). Sets the quest-done flag 428, 435 or 442; if the folder is full, the quest is put
+-- back under way instead.
 mswk25176 = "TALKFONT02/font00/I<278>"
 mswk25177 = "TALKFONT02/font00/I<343>"
 mswk25178 = "TALKFONT01/font00/I<280>"

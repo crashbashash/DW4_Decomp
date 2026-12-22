@@ -1,3 +1,6 @@
+-- quest04stop.lua
+-- Calls off the quest Captive Dungeon: clears flag 409 (quest act in progress), flag 379 (quest under way: Captive
+-- Dungeon) and flags 571 and 424, lets the quest giver say a line and powers the device g_cytrerp2 on again.
 be:FLGset(409, 0)
 be:FLGset(379, 0)
 be:FLGset(571, 0)

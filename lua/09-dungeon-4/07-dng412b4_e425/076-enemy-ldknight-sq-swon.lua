@@ -1,3 +1,6 @@
+-- ded_e_ldknight.lua
+-- When LordKnightmon dies and a player still has HP, plays the victory scene and opens doors 13 and 14. Sets flags
+-- 183 and 83 (Dungeon 4 cleared) and, above the lowest difficulty, flag 609 (Dungeon 4 story scene done).
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

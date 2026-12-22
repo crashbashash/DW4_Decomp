@@ -1,3 +1,6 @@
+-- hit_g_dwbutton1.lua
+-- Runs when a wall button is hit. Button 0 switches on once, together with floor button 7, opens door 13 and removes
+-- the invisible wall in it; flag 244 records this so that it does not happen again.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

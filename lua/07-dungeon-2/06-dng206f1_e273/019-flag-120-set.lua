@@ -1,3 +1,6 @@
+-- hit_g_dbutton1.lua
+-- Runs when one of the seven g_dbutton1 buttons is hit: opens the doors that belong to it and sets its flag (120 to
+-- 123, 126 to 128), so they stay open. Door 9 opens only when both button 0 and button 1 have been hit.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 and be:FLGisOn(120) == 0 then
     if be:FLGisOn(121) == 1 then

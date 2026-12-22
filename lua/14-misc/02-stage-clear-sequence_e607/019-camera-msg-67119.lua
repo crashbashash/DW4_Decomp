@@ -1,3 +1,7 @@
+-- ded_g_tcounter00.lua
+-- Runs when the g_tcounter00 object dies: a scene refills every player's MP, lets them cheer, sets up the rocks and
+-- bushes anew, starts a box group and shows five pages of text; then two enemy groups come, chosen by flag 382 and
+-- the number of players.
 local local_0 = function()
     be:DMsetSD("ENEMY", nil, -1, "OFCTRL")
     be:DMsetSD("PLAYER", nil, -1, "OFCTRL")

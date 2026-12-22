@@ -1,3 +1,6 @@
+-- start.lua
+-- Sets the stage up once its files are loaded: players, light, doors, buttons, breakable walls and box groups for the
+-- difficulty, restored from the stage's flags. If counter 2 is not 907, flags 100 to 299 are cleared first.
 local local_0
 mswk81091 = "TALKFONT01/font00/I<10>"
 funcStartLayerSet()

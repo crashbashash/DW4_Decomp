@@ -1,3 +1,6 @@
+-- gene07.lua
+-- When enemy group 7 is finished, opens doors 1, 2 and 5 and removes their invisible walls. Sets flag 126, so that
+-- the group is not started again.
 be:sd("MODELCTRL", "g_d2door", 1, "SQ_SWON", 30)
 be:sd("HITLANDMODEL", "doorwall02", 0, "OFFHIT", 45)
 be:sd("MODELCTRL", "g_d2door", 2, "SQ_SWON", 30)

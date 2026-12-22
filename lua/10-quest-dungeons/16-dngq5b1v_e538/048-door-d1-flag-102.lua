@@ -1,3 +1,6 @@
+-- hit_g_dwbutton1.lua
+-- When one of the two g_dwbutton1 buttons is hit for the first time, switches it on, opens door 0 or 1 and removes
+-- the g_dcap objects there if they still stand. Sets flag 102 or 103, so that the door is open on the next visit.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

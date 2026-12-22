@@ -1,3 +1,6 @@
+-- gen_f_devl3.lua
+-- Called by Devimon's sequences when he is about to bring in the two f_devl31 models or put up a barrier: does so
+-- only if neither f_devl31 is there, or not both barrier objects are; otherwise he just waits.
 if be:MDLisCallName("BALL") == 1 then
     if be:MDLisLive("f_devl31", 0) == 0 and be:MDLisLive("f_devl31", 1) == 0 then
         be:sd("MODELCTRL", "f_devl31", 0, "GENERATE", "f_devl3/I<0>/" .. be:MDLgetPosStr(-30, 30, 100) .. "/V<0.0,0.0,0.0>/SQ_ENTR", 86)

@@ -1,3 +1,6 @@
+-- bML02096.lua
+-- An explanation by the weapon unit staff member (n_digilfm) in the lobby: shows six pages of text one after the
+-- other, then goes on to the question whether to continue.
 mswk203881 = "TALKFONT02/font00/I<219>"
 funcOneMessage(mswk203881)
 mswk203882 = "TALKFONT02/font00/I<220>"

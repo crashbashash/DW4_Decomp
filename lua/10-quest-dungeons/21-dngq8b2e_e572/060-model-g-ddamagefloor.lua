@@ -1,3 +1,6 @@
+-- matt02.lua
+-- Switches damage floors 11 to 21 on while a player is in this area or in the second one that shares them (matt03),
+-- and off when both are empty. Each area remembers in a global whether somebody is in it.
 local local_0
 if be:MATisPlayer() == 1 then
     g_matt02 = 1

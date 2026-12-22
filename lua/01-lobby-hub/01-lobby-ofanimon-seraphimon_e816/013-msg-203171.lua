@@ -1,3 +1,6 @@
+-- bML02067.lua
+-- Follows an answer of the ability and chip equipment staff member (n_digilff): shows a page and offers two choices.
+-- The first returns to the menu of topics, the second shows a last page and closes the talk.
 mswk203171 = "TALKFONT02/font00/I<25>"
 funcOneMessage(mswk203171)
 mswk20318 = "TALKFONT02/font01/I<0>"

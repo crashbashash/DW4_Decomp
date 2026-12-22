@@ -1,3 +1,6 @@
+-- bML01023.lua
+-- Shows two more pages in the talk with n_digilfm, then offers two choices: the first runs the scene script quest04,
+-- the second shows one more line and closes the talk.
 mswk200671 = "TALKFONT02/font00/I<28>"
 funcOneMessage(mswk200671)
 mswk200672 = "TALKFONT02/font00/I<29>"

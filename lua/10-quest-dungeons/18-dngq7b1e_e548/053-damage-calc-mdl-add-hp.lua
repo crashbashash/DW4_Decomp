@@ -1,3 +1,6 @@
+-- hit_g_d3bkwall.lua
+-- Works out a hit on the g_d3bkwall wall: a technique does nothing, a normal hit takes 34 HP, and one that passes
+-- funcTameWazaHitCheck takes all that is left. Plays the small-hit sequence, or SQ_DDMG once no HP remain.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

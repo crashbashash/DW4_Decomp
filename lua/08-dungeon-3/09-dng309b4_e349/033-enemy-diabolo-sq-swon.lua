@@ -1,3 +1,6 @@
+-- ded_e_diabolo.lua
+-- When the boss Diabolo dies and at least one player still has HP, plays the victory scene, opens doors 7 and 8 and
+-- sets flag 234 (Diabolo beaten). Above the lowest difficulty it also sets flag 606.
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

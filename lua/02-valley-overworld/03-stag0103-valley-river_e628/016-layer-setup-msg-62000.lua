@@ -1,3 +1,6 @@
+-- first.lua
+-- Opens the river ride: resets flags 481 to 489, gives the boat 100 HP, sets damage per hit and the HP meter by the
+-- number of players, and blocks healing and the Gate Disk. After an opening scene with messages the boat sets off.
 be:sd("PLAYER", nil, -1, "SQ_FALL")
 be:sd("NDMWPANEL", nil, -1, "NOHEALING", "I<1>")
 be:sd("NDMWPANEL", nil, -1, "NOCURELING", "I<1>")

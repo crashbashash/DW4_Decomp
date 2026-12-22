@@ -1,3 +1,6 @@
+-- lv36.lua
+-- Sets the experience of every player in the game to the amount worked out for level 36, then shows a message and
+-- ends the talk. Run from the first page of choices of the Digi-Elf (n_digilfm) number 0.
 local local_0 = 35
 local local_1 = local_0 * local_0 * local_0 + 140 * (local_0 * local_0) + 200 * local_0
 local local_2

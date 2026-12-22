@@ -1,3 +1,6 @@
+-- hit_e_diabolo.lua
+-- Runs when Diabolo is hit by a player: works out the damage or status effect, plays the guard, hurt or death
+-- reaction and updates the boss HP bar. On death it shows the experience gained and closes the bar.
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetDMGTurn(0)
     local shootRamNo = be:BLTgetShootRamNo()

@@ -1,3 +1,6 @@
+-- bML02019.lua
+-- List of topics of the folder staff member: shows one page, offers four choices and runs the explanation that
+-- belongs to the chosen one.
 mswk202081 = "TALKFONT02/font00/I<3>"
 funcOneMessage(mswk202081)
 mswk20209 = "TALKFONT02/font01/I<44>"

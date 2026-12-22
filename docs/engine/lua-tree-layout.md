@@ -179,7 +179,7 @@
 
 ## Chunk naming
 
-Each chunk is named by what it does (`chunk_name` in `scripts/build_lua_tree.py`), e.g.:
+The first line of a script has the developers' names for it, by which the game and the other scripts call it ([how to read a script](../../lua/README.md)). The file names are ours: each chunk is named by what it does (`chunk_name` in `scripts/build_lua_tree.py`), e.g.:
 - `layer-setup`: `funcStartLayerSet` / `funcFirstLayerSet`; `function-library`: the chunk that defines the stage's `func*` globals
 - `exit-to-dng204b2`: `funcStageChange("dng204b2", ...)`
 - `npc-agumon`: an NPC (`n_agumon`) talk/interaction script

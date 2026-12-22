@@ -1,3 +1,6 @@
+-- hit_n_prmame.lua
+-- Runs when a player hits, that is talks to, PrinceMamemon: hides the displays, halts players and enemies and starts
+-- the talk for this copy and the current difficulty. Afterwards he is turned back to his old direction.
 local local_0
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)

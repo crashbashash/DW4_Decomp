@@ -1,3 +1,7 @@
+-- ded_e_anomalo.lua
+-- When the boss Anomalo dies and a player is still alive, plays the victory scene: the players cheer, then doors 21
+-- and 22 open. Sets flag 189, which keeps the boss fight from starting again, and above the lowest difficulty also
+-- flag 602.
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

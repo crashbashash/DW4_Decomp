@@ -1,3 +1,6 @@
+-- demo00.lua
+-- Scene run by the guard Gekomon's talk when he lets the players pass: closes the talk, takes away the invisible wall
+-- beside him, plays his movement and then gives control back.
 funcCloseMessage("talk", "n_gekoa", "ばんぺいゲコモン", 0, "demo")
 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN01/SET")
 be:DMsetSD("LAYERCTL", nil, -1, "SWITCH", "WN00/SET")

@@ -1,3 +1,6 @@
+-- gbox08.lua
+-- When box group 8 is finished, adds 5 to counter 3 on the highest difficulty but resets it to 0 on the others, and
+-- updates the number on the screen. Sets flag 195, so that the boxes do not come again.
 be:FLGset(195, 1)
 local local_0
 if be:SYSgetDifficulty() == 2 then

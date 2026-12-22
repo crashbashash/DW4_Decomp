@@ -1,3 +1,6 @@
+-- aim_e_minotaru.lua
+-- Gives a Minotarumon its target place: when called as 'WPos', picks the nearest of four fixed points, which are the
+-- places where the stage's four pots (g_dpot) stand.
 if be:MDLisCallName("WPos") then
     local local_0 = 4
     local list = {105, 10, -45, 105, 10, 45, -105, 10, -485, -15, 10, -485}

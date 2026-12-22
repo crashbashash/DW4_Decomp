@@ -1,3 +1,7 @@
+-- boot.lua
+-- Runs first and sets the list of files to load: the icon data for the region, and the fonts, data base, main status
+-- window and save check window for the language. Its helpers for player, weapon, enemy, camera and light files are
+-- defined but not called.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

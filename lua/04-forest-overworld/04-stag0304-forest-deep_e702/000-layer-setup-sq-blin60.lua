@@ -1,3 +1,6 @@
+-- first.lua
+-- When the stage begins, brings the players in, sets up their status displays and fades the picture in. Also starts
+-- one of six enemy groups (a00 to a05) at random; the odds depend on whether armor2 item 27, 28 or 29 is equipped.
 if be:PLAYERgetPos() == 0 then
     funcStageIn("stay")
 elseif be:PLAYERgetPos() == 1 then

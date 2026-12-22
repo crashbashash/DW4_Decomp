@@ -1,3 +1,7 @@
+-- hit_n_bwargrey.lua
+-- Starts the talk when a player speaks to (hits) BlackWarGreymon: hides the players' displays, stops players and
+-- enemies, and runs the talk for this copy of him and the difficulty. Afterwards he turns back to where he faced.
+-- Does nothing during a scene.
 local local_0
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)

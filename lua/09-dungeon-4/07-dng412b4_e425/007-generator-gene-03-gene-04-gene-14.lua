@@ -1,3 +1,7 @@
+-- matt13.lua
+-- When a player enters or leaves this area while the second Trailmon line is idle, starts a run on it, by a small
+-- chance one to a random one of three stations. While a player is in the area, enemy groups 3, 4 and 14 are taken
+-- away.
 if g_r02mode == 0 then
     if be:SYSgetRandom(20) == 0 then
         g_r02station = be:SYSgetRandom(3) + 1

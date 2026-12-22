@@ -1,3 +1,7 @@
+-- gatedisc.lua
+-- Runs when the Gate Disk is used: stores the pad's stage and position as the gate to return to, or 'GateOff' if no
+-- pad is active, then lets the players leave one after another and takes them to the lobby stage stagML11, entrance
+-- 3.
 if be:DMgetCount() == -1 then
     be:sd("SUBWND", nil, -1, "REMOVE")
     be:DMchkSD("SUBWND", nil, -1, "ISRUN", "!=0")

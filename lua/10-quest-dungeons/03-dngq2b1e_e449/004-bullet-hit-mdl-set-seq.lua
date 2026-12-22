@@ -1,3 +1,7 @@
+-- hit_e_mummy.lua
+-- Works out a hit on a Mummy enemy: damage, ailments, reaction and experience, and adds a kill to the player's count
+-- on the screen. Bullet 90026 can instead give it back half of its maximum HP, once each time its switch has been
+-- set.
 if not g_magic then
     g_magic = 0
 end

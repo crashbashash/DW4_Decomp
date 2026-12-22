@@ -1,3 +1,7 @@
+-- hit_g_boxfield.lua
+-- Runs when a field box (g_boxfield) is hit: any hit that is not a technique takes 100 HP and breaks it. The first
+-- time, while flag 514 is off, it also makes the g_tcounter00 object appear and sets the flag, so that this happens
+-- only once.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

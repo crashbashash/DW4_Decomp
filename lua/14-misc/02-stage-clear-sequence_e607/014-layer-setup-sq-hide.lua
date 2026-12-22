@@ -1,3 +1,7 @@
+-- start.lua
+-- Prepares the stage once its files are loaded: sets the lights, pauses the areas, places the players (hidden for
+-- entrances 0 and 3), creates the teleporter and the hidden lift, starts the sounds and makes the players' status
+-- displays.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.2,1.15,1.2>/V<1.2,1.15,1.2>")

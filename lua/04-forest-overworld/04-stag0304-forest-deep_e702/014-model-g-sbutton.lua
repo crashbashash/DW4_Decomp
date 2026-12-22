@@ -1,3 +1,6 @@
+-- gene21.lua
+-- When enemy group 21 is finished, and group 31 is too, powers up as many boss gate buttons as there are players and
+-- counts the rest as pressed. Does so only while flag 62 (set when the boss gate opens) is off.
 local count = 0
 for playerIndex = 0, 3 do
     if be:SYSisJoinPlayer(playerIndex) == 1 then

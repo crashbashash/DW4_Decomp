@@ -1,3 +1,7 @@
+-- boot.lua
+-- Runs first in the stage and lists the files to load: the shop card pictures shcard00 to shcard50 for the game's
+-- region, and the font and shop base files for its language. The helpers for player, weapon, enemy, camera and light
+-- files are defined but not used.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

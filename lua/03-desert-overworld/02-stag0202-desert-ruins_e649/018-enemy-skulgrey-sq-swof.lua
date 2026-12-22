@@ -1,3 +1,7 @@
+-- mata05.lua
+-- When all players stand in the area while flag 63 is on, starts the SkullGrey boss fight, once per visit: one of
+-- five enemy groups drawn at random, then group 67. Lift 3 is switched off and its wall closed, and the boss's HP bar
+-- appears.
 local random = be:SYSgetRandom(122)
 if be:MATisAllPlayer() == 1 and g_IFLG05 ~= 1 and be:FLGisOn(63) == 1 then
     if random >= 49 then

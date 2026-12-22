@@ -1,3 +1,6 @@
+-- bML01007.lua
+-- Offers the talking player two choices in the talk with n_digilff: the first runs the script callshop, the second
+-- shows one more line and closes the talk.
 mswk20018 = "TALKFONT02/font01/I<0>"
 mswk20019 = "TALKFONT02/font02/I<1>"
 mswk20020 = "TALKFONT02/font00/I<2>"

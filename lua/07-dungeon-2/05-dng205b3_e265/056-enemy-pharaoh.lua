@@ -1,3 +1,7 @@
+-- matg15.lua
+-- Starts the boss fight against Anomalo when all players are in the area and not all have 0 HP: door 21 shuts, other
+-- enemies vanish, and the boss is introduced and gets its HP bar. Skipped once flag 189 (set when Anomalo dies) is
+-- on.
 if be:MATisAllPlayer() == 1 then
     local local_0
     local total = 0

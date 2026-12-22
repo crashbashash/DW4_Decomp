@@ -1,3 +1,6 @@
+-- rid_g_dtrailmon.lua
+-- Holds the Trailmon and offers the players a ride; if they accept, a camera scene carries them out or back along its
+-- line. On the way out the g_dcap objects are hit, as long as flag 209 (first line) or flag 210 (second line) is off.
 local local_0
 local ramNo = be:MDLgetRamNo()
 local local_2

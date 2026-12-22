@@ -1,3 +1,6 @@
+-- hit_g_dbutton1.lua
+-- When button 0 or 1 is hit, opens door 2 or 3 with its invisible wall and sets flag 100 or 101, which keeps it open.
+-- The first of the two also removes g_dcap objects 44 to 73.
 local local_0
 if be:MDLgetRamNo() == 0 then
     be:sd("MODELCTRL", "g_d1door", 2, "SQ_SWON", 30)

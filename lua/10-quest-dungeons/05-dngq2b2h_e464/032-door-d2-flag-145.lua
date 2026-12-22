@@ -1,3 +1,6 @@
+-- hit_g_dbutton1.lua
+-- Runs when one of the four buttons is hit: sets that button's flag (145 to 148). When all four are on, door 4 opens
+-- and flag 135 is set, after which the start script no longer starts the box group GBOX-V02.
 if be:MDLgetRamNo() == 0 and be:FLGisOn(145) ~= 1 then
     be:FLGset(145, 1)
     if be:FLGisOn(146) + be:FLGisOn(147) + be:FLGisOn(148) == 3 then

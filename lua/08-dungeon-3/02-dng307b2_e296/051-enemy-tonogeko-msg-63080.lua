@@ -1,3 +1,7 @@
+-- matg10.lua
+-- When all players are in the area and not all are at 0 HP, plays the scene before the boss Tonogeko: door 6 shuts,
+-- he appears and is introduced, his HP bar opens and the fight begins. Skipped once flag 124 (set when he dies) is
+-- on.
 if be:MATisAllPlayer() == 1 then
     local local_0
     local total = 0

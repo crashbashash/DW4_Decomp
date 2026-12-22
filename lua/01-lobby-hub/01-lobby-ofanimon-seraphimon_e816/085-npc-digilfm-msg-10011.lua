@@ -1,3 +1,6 @@
+-- n_digilfm_02.lua
+-- Talk with the lobby's Digi-Elf who is the staff member for gates: shows a greeting, then the scene goes on with the
+-- script bML02007.lua.
 if 1 == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "ゲート・スタッフ")

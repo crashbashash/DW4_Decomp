@@ -1,3 +1,6 @@
+-- hit_g_lever01z01.lua
+-- When the lever is hit, switches it on, moves the lift, opens the invisible wall there and starts box group 1; flag
+-- 38 keeps this done. The first time, the camera also shakes and a message is shown (flag 506).
 be:MDLsetDMGTurn(0)
 if be:MDLgetHp() > 0 then
     be:MDLsetSeq("SQ_SWON")

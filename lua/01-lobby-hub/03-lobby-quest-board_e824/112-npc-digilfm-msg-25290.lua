@@ -1,3 +1,7 @@
+-- treasure06.lua
+-- Ends the quest Dungeon of Doom with the Digi-Elf: if player 1 holds the difficulty's special weapon, he gets a
+-- weapon (normal) or a new digivolution (hard, very hard), once. Sets flag 431, 438 or 445 (quest done, by
+-- difficulty), but not if his folder is full on normal.
 mswk25290 = "TALKFONT02/font00/I<607>"
 mswk25291 = "TALKFONT02/font00/I<608>"
 mswk25292 = "TALKFONT02/font00/I<609>"

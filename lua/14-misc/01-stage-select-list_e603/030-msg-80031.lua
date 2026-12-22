@@ -1,3 +1,6 @@
+-- sinka.lua
+-- Unlocks all 16 digivolution entries (0 to 15) for every player in the game, then shows a Digi-Elf's message and
+-- closes the talk.
 local local_0
 local local_1
 for playerIndex = 0, 3 do

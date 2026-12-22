@@ -1,3 +1,7 @@
+-- matt07.lua
+-- Runs when a player enters or leaves the large area of the first quicksand: turns the quicksand on there, notes who
+-- stands in it, and sets the sandfall model to large range unless somebody is in a small or medium area, or to none
+-- when all are empty.
 stageLocalFuncQuickSandOn("V<-340.0,10.0,-80.0>")
 local local_0
 if be:MATisPlayer() == 1 then

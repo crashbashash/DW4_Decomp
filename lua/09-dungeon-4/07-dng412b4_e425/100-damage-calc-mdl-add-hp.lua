@@ -1,3 +1,6 @@
+-- hit_g_d4bkwall.lua
+-- When the dungeon 4 wall g_d4bkwall is hit, takes 34 HP from it, or all its HP if funcTameWazaHitCheck recognises
+-- the attack. Plays one sequence while HP is left and another when it is used up; techniques do nothing.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

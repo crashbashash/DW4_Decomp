@@ -1,3 +1,6 @@
+-- digilabshop.lua
+-- Opens the Digi-Lab window for the player who was talking to the n_digilff person. Before that it notes each
+-- player's current Digimon in counters 8 to 11, so that a change can be recognized afterwards.
 local local_0
 for playerIndex = 0, 3 do
     if be:SYSisJoinPlayer(playerIndex) == 1 then

@@ -1,3 +1,6 @@
+-- matt12.lua
+-- Switches moving scaffolds 3 to 5 on when a player enters the area, and puts them back to waiting when nobody is in
+-- it any more.
 if be:MATisPlayer() == 1 then
     if g_dmovescaffold ~= 1 then
         be:sd("MODELCTRL", "g_dmovescaffold", 3, "SQ_SWON")

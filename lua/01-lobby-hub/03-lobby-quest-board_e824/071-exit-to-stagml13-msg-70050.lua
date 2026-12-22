@@ -1,3 +1,6 @@
+-- mate00.lua
+-- Exit area of the lobby: when all players stand in it, flag 336 is cleared if it was on, and, if no scene is
+-- playing, the game asks whether to go to stage stagML13.
 g_StChangeKind = "trans"
 if be:MATisAllPlayer() == 1 then
     if be:FLGisOn(336) == 1 then

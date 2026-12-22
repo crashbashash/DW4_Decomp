@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: light, players, barriers, buttons, doors, traps, the moving cell,
+-- recorders and boxes. Flags 133, 134, 136 and 143 to 148 restore what was already opened, switched or moved; flag
+-- 292 brings up the map.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.0,0.9,1.0>/V<1.0,0.9,1.0>")

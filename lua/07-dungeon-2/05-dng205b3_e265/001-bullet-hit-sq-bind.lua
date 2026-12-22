@@ -1,3 +1,6 @@
+-- hit_e_pharaoh.lua
+-- Works out what happens when a player's attack hits Pharaohmon: guard, damage and the matching flinch or death,
+-- experience for the kill, and effects such as sleep, bind, stun, poison and lowered stats.
 if not g_magic then
     g_magic = 0
 end

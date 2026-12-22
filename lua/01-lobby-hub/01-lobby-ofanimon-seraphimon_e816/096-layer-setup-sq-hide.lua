@@ -1,3 +1,7 @@
+-- start.lua
+-- Prepares the lobby when its files are loaded: players hidden, lights, music, status panels, staff, Ofanimon and,
+-- from flag 3 (Death Valley's boss is beaten) on, Seraphimon. Sets flag 1 (lessons at the beginning) if no later
+-- chapter is on.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.1,1.1,1.1>/V<1.1,1.1,1.1>")

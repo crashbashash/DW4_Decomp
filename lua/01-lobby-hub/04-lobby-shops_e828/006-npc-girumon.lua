@@ -1,3 +1,6 @@
+-- n_girumon_00.lua
+-- Talk with Guilmon in the lobby. The pages follow the story: the chapter flags 1 to 6, flag 20 (Goblin Fortress is
+-- done) during the Death Valley chapter, and flag 86 (main story cleared).
 if be:FLGisOn(1) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_girumon", "ギルモン")

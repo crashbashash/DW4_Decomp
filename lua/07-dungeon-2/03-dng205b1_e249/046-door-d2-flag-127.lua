@@ -1,3 +1,6 @@
+-- hit_g_dbutton1.lua
+-- When a button (g_dbutton1) is hit, opens its doors and sets its flag: buttons 0 and 1, there only for a single
+-- player, together open door 7 (flags 125, 126); button 2 opens doors 2 and 3 (127), button 3 door 8 (128).
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 and be:FLGisOn(125) == 0 then
     if be:FLGisOn(126) == 1 then

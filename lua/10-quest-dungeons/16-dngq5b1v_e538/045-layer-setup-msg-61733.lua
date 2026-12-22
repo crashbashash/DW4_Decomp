@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: players, doors, buttons, return gates, characters, breakable walls and
+-- the g_dcap objects. Flags 100 to 112 decide what is already open or broken; flags 100 to 299 are cleared if counter
+-- 2 is not yet 905.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

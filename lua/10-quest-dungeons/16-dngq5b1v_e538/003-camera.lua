@@ -1,3 +1,6 @@
+-- boot.lua
+-- Runs first in the stage and lists the files to load: the models of the joined players' Digimon (the q_ versions
+-- with three or more players), their weapons, and the fonts and display pictures of the game's language.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

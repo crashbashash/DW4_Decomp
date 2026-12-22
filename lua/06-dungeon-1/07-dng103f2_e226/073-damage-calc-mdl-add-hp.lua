@@ -1,3 +1,6 @@
+-- hit_g_dtbkwall.lua
+-- Works out a hit on the breakable wall: techniques do nothing, a normal hit takes 34 HP, and a charged attack
+-- (funcTameWazaHitCheck) breaks it at once. It then plays the sequence for a damaged or a destroyed wall.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

@@ -1,3 +1,7 @@
+-- matg01.lua
+-- Takes away enemy group 9 when a player enters the area; once all players are in, shuts doors 0 and 1 and starts
+-- group 1. When flag 100 (set when group 1 is finished) is on, starts group 2 instead, unless flag 101 (group 2
+-- finished) is on.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-09")
     if be:FLGisOn(100) ~= 1 then

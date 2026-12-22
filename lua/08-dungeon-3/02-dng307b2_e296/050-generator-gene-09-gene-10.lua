@@ -1,3 +1,6 @@
+-- matg09.lua
+-- When a player is in the area, takes enemy groups 3, 4, 6, 7 and 8 away and starts groups 9 and 10, each unless its
+-- flag (122, 123) shows it was finished. When nobody is left, both groups make no more enemies.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-03")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-04")

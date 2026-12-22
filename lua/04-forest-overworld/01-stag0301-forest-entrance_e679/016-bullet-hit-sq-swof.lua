@@ -1,3 +1,7 @@
+-- hit_e_torta.lua
+-- Works out a player's hit on the enemy Torta: damage, status effects, experience, and a special reaction when its HP
+-- fall below half. While its special state is on, only bullets of kinds 40035 to 40039 have an effect: they switch it
+-- off.
 if not g_RNo0 then
     g_RNo0 = 0
 elseif not g_RNo1 then

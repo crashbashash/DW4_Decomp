@@ -1,3 +1,6 @@
+-- gene03.lua
+-- When enemy group 3 is finished, sets flag 122. If the counters 3 to 6 together have reached the required number of
+-- enemies, it also sets flag 144, makes the timer blink and then stop, and shows a message.
 be:FLGset(122, 1)
 local local_0
 local total = 0

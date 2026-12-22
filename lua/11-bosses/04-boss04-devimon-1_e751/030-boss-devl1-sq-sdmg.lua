@@ -1,3 +1,7 @@
+-- hit_e_mecha4bs.lua
+-- Runs when one of the e_mecha4bs enemies in the Devimon fight is hit: works out damage, status effects and
+-- experience. When the last one dies, it can make Devimon play his SQ_SWARPIN sequence, if the fight's state
+-- variables allow it.
 local ramNo = be:MDLgetRamNo()
 if not g_DmgChk0 then
     g_DmgChk0 = 0

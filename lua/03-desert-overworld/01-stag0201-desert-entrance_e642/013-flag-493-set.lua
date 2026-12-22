@@ -1,3 +1,7 @@
+-- hit_g_lever01z02.lua
+-- Runs when the lever is hit: switches it on once and, while flag 46 is on, sets the moving passage going, opens its
+-- invisible wall and sets flag 493, so that both stay switched on at later visits. Flags 47 and 48 would do the same
+-- for a lift and a second passage.
 be:MDLsetDMGTurn(0)
 if be:MDLgetHp() > 0 then
     local shootRamNo = be:BLTgetShootRamNo()

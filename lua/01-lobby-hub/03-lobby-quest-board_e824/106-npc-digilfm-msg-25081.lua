@@ -1,3 +1,6 @@
+-- quest06.lua
+-- Starts the quest Dungeon of Doom from the talk with the lobby's n_digilfm: sets flag 381 (quest under way: Dungeon
+-- of Doom) and flag 409 (quest act in progress), and clears the flags of the other quests.
 be:FLGset(409, 1)
 be:FLGset(381, 1)
 be:FLGset(71, 0)

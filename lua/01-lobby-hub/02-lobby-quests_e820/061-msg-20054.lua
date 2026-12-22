@@ -1,3 +1,6 @@
+-- bML01019.lua
+-- Choice in the talk with the Digi-Elf whether to take the quest Forbidden Shrine when no other quest is in progress:
+-- the first answer starts it, the second gets one more line and ends the talk.
 mswk20054 = "TALKFONT02/font01/I<19>"
 mswk20055 = "TALKFONT02/font02/I<4>"
 mswk20056 = "TALKFONT02/font00/I<20>"

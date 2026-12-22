@@ -1,3 +1,6 @@
+-- hit_n_digilff.lua
+-- Starts a talk when a player hits one of the n_digilff characters: hides the displays, stops players and enemies and
+-- runs that copy's talk script, the same on every difficulty. Does nothing of this while a scene is playing.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

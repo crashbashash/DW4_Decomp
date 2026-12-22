@@ -1,3 +1,6 @@
+-- start.lua
+-- Prepares the stage once its files are loaded: sets the light, puts the players in, starts music and ambient sound,
+-- and places the two breaking gates already open, with their invisible walls passable.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<0.9,0.9,0.9>/V<0.9,0.9,0.9>")

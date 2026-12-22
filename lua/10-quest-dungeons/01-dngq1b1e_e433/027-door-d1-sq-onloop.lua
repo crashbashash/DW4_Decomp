@@ -1,3 +1,6 @@
+-- hit_g_dbutton2.lua
+-- Runs when one of the three floor buttons is hit and sets its flag (107, 108 or 109). Once all three are on
+-- together, the buttons stay on, door 3 opens and its invisible wall is removed.
 be:MDLsetDMGTurn(0)
 local local_0 = 0
 if be:MDLgetRamNo() == 0 and be:FLGisOn(107) == 0 then

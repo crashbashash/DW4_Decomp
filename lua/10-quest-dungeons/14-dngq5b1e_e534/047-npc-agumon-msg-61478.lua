@@ -1,3 +1,7 @@
+-- n_agumon_00v.lua
+-- Agumon's trade talk on the highest difficulty: looks for the first item on his list that the player has and offers
+-- a fixed weapon for it. On the first choice the scene runs the item change script; with nothing to trade he only
+-- talks.
 g_SItemDB = 0
 funcOpenMessage("talk", "n_agumon", "アグモン")
 if be:SYSctlFlagFolder("IS", 11) == 1 then

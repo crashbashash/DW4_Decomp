@@ -1,3 +1,6 @@
+-- txt_shop.lua
+-- Fills the text windows of the shop menus: runs when a shop window needs its texts, and puts the texts that belong
+-- to the requested call number into their lines, with alignment and, for some windows, two text colours.
 local showText = function(text, arg_1, arg_2, arg_3)
     be:sd("TEXTCTL", nil, -1, "TEXTSET", text)
     be:sd("TEXTCTL", nil, -1, "ALIGN", arg_1 .. "/" .. arg_2 .. "/" .. arg_3)

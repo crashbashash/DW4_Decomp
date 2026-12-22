@@ -1,3 +1,6 @@
+-- gene11.lua
+-- Runs when enemy group 11 is finished: sets flag 130, so that the group does not come again. If the counted enemies
+-- have reached the stage's target, it also sets flag 144, stops the timer and shows a message.
 be:FLGset(130, 1)
 local local_0
 local total = 0

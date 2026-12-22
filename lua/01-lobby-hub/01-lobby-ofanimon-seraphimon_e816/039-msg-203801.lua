@@ -1,3 +1,6 @@
+-- bML02093.lua
+-- The explanation given by the status staff member (n_digilff) in the lobby: shows nine pages of text one after the
+-- other, then goes on to the question whether to hear it again.
 mswk203801 = "TALKFONT02/font00/I<207>"
 funcOneMessage(mswk203801)
 mswk203802 = "TALKFONT02/font00/I<208>"

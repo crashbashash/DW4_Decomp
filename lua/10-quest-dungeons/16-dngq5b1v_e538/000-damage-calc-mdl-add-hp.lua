@@ -1,3 +1,7 @@
+-- hit_g_d1bkwall.lua
+-- Runs when the breakable wall g_d1bkwall is hit: techniques do nothing, a hit that passes the funcTameWazaHitCheck
+-- test takes all its HP, any other hit takes 34. It then plays the small-hit sequence, or SQ_DDMG when no HP are
+-- left.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

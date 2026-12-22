@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets the stage up once its files are loaded: places players, damage floors, buttons, bushes, doors, recorders and
+-- boxes, and restores opened doors and the map from the flags. Clears flags 100 to 299 first if counter 2 does not
+-- hold 102.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

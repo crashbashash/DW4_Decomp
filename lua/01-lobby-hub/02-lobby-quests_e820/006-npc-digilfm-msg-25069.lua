@@ -1,3 +1,7 @@
+-- quest03stop.lua
+-- Calls off the quest Forbidden Shrine: clears flags 409 (quest act in progress), 378 (quest under way: Forbidden
+-- Shrine), 571 and 424 and entry 11 of the flag folder. The quest giver says a line and the device g_cytrerp2 is
+-- powered on again.
 be:FLGset(409, 0)
 be:FLGset(378, 0)
 be:FLGset(571, 0)

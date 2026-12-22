@@ -1,3 +1,6 @@
+-- math00.lua
+-- Brings fallen players back beside the lowest-numbered player standing in this area, when somebody enters or leaves
+-- it. They return with 1 HP and the MP they had before the fall.
 if be:MATisPlayer() == 1 then
     local generatePlayer = function(playerIndex, arg_1, delay)
     local local_3 = (be:SYSctlPlayer("MP", "GETMMP", playerIndex, 0) - be:SYSctlPlayer("MP", "GETMP", playerIndex, 0)) * -1

@@ -1,3 +1,6 @@
+-- n_recorder_00.lua
+-- Talk of the first recorder (n_recorder, copy 0): opens the message window, shows four pages one after the other and
+-- closes it. It depends on no story flag.
 if 1 == 1 then
     if 1 == 1 then
         funcOpenMessage("mess", "n_recorder")

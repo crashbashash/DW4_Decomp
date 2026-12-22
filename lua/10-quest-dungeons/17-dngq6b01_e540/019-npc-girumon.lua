@@ -1,3 +1,6 @@
+-- hit_n_girumon.lua
+-- Runs when a player hits, that is talks to, Girumon: shows a talk of two pages while players, enemies and enemy
+-- groups are held still. If a scene is already playing, no talk starts.
 if be:DMgetCount() == 0 then
     be:MDLsetSeq("SQ_TALK")
     be:sd("LAYERCTL", nil, -1, "SWITCH", "WN01/CLR")

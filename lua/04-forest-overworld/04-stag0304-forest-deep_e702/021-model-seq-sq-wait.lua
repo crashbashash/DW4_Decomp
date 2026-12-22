@@ -1,3 +1,6 @@
+-- hit_n_recorder.lua
+-- When a player hits the recorder to talk to it, and no scene is playing, hides the players' displays, stops players
+-- and enemies, freezes the enemy groups and runs the recorder's talk. The groups are released afterwards.
 if be:DMgetCount() == 0 then
     be:MDLsetDMGTurn(0)
     be:MDLsetSeq("SQ_TALK")

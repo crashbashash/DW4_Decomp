@@ -1,3 +1,6 @@
+-- first.lua
+-- When the stage begins, waits for the picture to fade in, shows two messages, opens a status panel with the name of
+-- each player who takes part and sets the train going. The players' normal displays return two seconds later.
 be:sd("PLAYER", nil, -1, "SQ_FALL")
 g_deadCheck = 0
 be:sd("PLAYER", nil, -1, "OFCTRL")

@@ -1,3 +1,6 @@
+-- hit_g_shelfz06.lua
+-- Runs when one of the two factory shelves is hit: it loses HP and, when destroyed, sets flag 487 or 488. Once flags
+-- 481 to 488 are all on, the bombs and the dumper are destroyed and flag 489 is set.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 elseif be:FLGisOn(489) == 0 then

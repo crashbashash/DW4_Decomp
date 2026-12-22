@@ -1,3 +1,7 @@
+-- hit_f_belvam.lua
+-- Works out a player's hit on the boss BelialVamdemon: guard, ailments, damage and boss HP bar. On his death with a
+-- player still alive, it plays the death scene, brings the return gate and box group 1, and sets flag 68 (Boss 2
+-- defeated) and, above the lowest difficulty, flag 603 (Boss 2 story scene done).
 if be:MDLgetBulletName() == "PCBA" then
     local shootRamNo = be:BLTgetShootRamNo()
     be:sd("PLAYER", be:SYSgetPlayerName(shootRamNo), shootRamNo, "SQ_GUARDR", 0)

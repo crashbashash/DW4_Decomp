@@ -1,3 +1,6 @@
+-- bML02078.lua
+-- One branch of the talk with the Skill System staff member (n_digilfm) in the lobby: shows five pages of text, then
+-- goes on to the question whether the player wants to hear more.
 mswk203451 = "TALKFONT02/font00/I<182>"
 funcOneMessage(mswk203451)
 mswk203452 = "TALKFONT02/font00/I<183>"

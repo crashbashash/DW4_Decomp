@@ -1,3 +1,6 @@
+-- matg02.lua
+-- Starts enemy group 2, or its variant 2V on difficulty 2, when a player enters the area, unless flag 101 is set.
+-- When nobody is in the area any more, no more of its enemies come.
 local local_0 = "GENE-02"
 if be:SYSgetDifficulty() == 2 then
     local_0 = "GENE-02V"

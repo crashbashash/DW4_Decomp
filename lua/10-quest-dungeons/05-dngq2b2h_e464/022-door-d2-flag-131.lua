@@ -1,3 +1,7 @@
+-- gene12.lua
+-- Runs when enemy group 12 is finished: opens door 3, breaks the g_dcap objects there if wall 3 still stands, and
+-- sets flag 131 so that the group does not return. If the enemy target is reached, it sets flag 144, stops the timer
+-- and shows a message.
 local local_0
 be:sd("MODELCTRL", "g_d2door", 3, "SQ_SWON", 30)
 be:sd("HITLANDMODEL", "doorwall04", 0, "OFFHIT", 45)

@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: players, light, security gate, damage floors, buttons, doors,
+-- recorders and boxes. Flags of the stage restore opened doors, pressed buttons and finished box groups; flag 292
+-- brings back the map.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

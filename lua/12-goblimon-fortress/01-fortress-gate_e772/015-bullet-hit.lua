@@ -1,3 +1,7 @@
+-- hit_e_goburi.lua
+-- Runs when a player's attack hits an enemy: works out the damage, takes the HP, shows the number and plays the
+-- guard, hurt or death reaction. It also applies sleep, bind, stun, poison and lowered stats, and shows the
+-- experience gained for a kill.
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetSeq("SQ_PUSHED")
 elseif be:BLTisHitCheck() == 0 then

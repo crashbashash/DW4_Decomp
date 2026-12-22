@@ -1,3 +1,6 @@
+-- bML02053.lua
+-- Runs after either explanation by the Digi-Lab staff member in the lobby (n_digilfm): the player goes back to the
+-- choice of explanations, or gets a last page and the talk closes.
 mswk202851 = "TALKFONT02/font00/I<25>"
 funcOneMessage(mswk202851)
 mswk20286 = "TALKFONT02/font01/I<0>"

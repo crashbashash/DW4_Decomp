@@ -1,3 +1,6 @@
+-- shp_e_mecha5.lua
+-- Called by sequences of the enemy e_mecha5; notes for each of its copies 0 to 3, in g_Rocksh0 to g_Rocksh3, whether
+-- it has just been switched on or off.
 if not g_Rocksh0 then
     g_Rocksh0 = 0
 end

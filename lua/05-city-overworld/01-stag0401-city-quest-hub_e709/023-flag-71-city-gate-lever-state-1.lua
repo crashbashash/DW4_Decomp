@@ -1,3 +1,6 @@
+-- hit_g_lever01z04.lua
+-- Runs when a lever is hit and switches it on. Levers 0 and 3 together open gate 0 and set flag 71 (city gate/lever
+-- state 1); levers 1 and 2 open gate 1 and set flag 72 (city gate/lever state 2). Each pair also moves a block.
 be:MDLsetDMGTurn(0)
 if be:MDLgetHp() > 0 then
     local shootRamNo = be:BLTgetShootRamNo()

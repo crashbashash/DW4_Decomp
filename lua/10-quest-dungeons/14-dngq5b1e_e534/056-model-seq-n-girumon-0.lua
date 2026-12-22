@@ -1,3 +1,7 @@
+-- hit_n_girumon.lua
+-- Runs when a player hits a Girumon, which is how one talks to them: halts players and enemies and starts that copy's
+-- talk. Girumon 0 and 1 have a separate talk for each difficulty, the others one for all; during a scene nothing
+-- starts.
 local local_0
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)

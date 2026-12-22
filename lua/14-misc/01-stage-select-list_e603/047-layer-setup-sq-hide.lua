@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the developers' stage once its files are loaded: lights, players, two test rocks and one Digi-Elf. Leomon,
+-- the other Digi-Elves and two sleeping Goburi appear only while flag 960 (keeps the people out of the developers'
+-- stage) is off.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.2,1.15,1.2>/V<1.2,1.15,1.2>")

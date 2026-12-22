@@ -1,3 +1,6 @@
+-- hit_g_dbutton2.lua
+-- When a g_dbutton2 button is hit, sets the flag of its number (flags 160 to 163). When the last of the four comes
+-- on, door 5 closes, door 6 opens and buttons are set looping according to the number of players.
 be:MDLsetDMGTurn(0)
 local local_0 = 0
 if be:MDLgetRamNo() == 0 and be:FLGisOn(160) == 0 then

@@ -1,3 +1,6 @@
+-- hit_e_impdra.lua
+-- Runs when a player hits the enemy e_impdra: works out block, damage, critical hit and status effects such as sleep,
+-- bind or poison, plays the matching reaction and shows the experience when the hit kills.
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetDMGTurn(0)
     local shootRamNo = be:BLTgetShootRamNo()

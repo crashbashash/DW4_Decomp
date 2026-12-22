@@ -1,3 +1,6 @@
+-- first.lua
+-- Runs when the stage begins: starts the dungeon music, brings the players in by transfer or on foot depending on the
+-- entrance, and lights up the screen. It also sets up who has fallen and the two places where a fallen party returns.
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "DG_TOWER")
 if be:PLAYERgetPos() == 3 then

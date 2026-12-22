@@ -1,3 +1,6 @@
+-- boot.lua
+-- Runs first in the stage and lists the files to load: camera, the enemy generators for the difficulty, the players'
+-- Digimon and weapons, and the on-screen display. With three or four players it takes other Digimon models.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

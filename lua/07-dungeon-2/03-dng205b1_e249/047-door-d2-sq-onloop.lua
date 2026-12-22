@@ -1,3 +1,6 @@
+-- hit_g_dbutton2.lua
+-- When one of the two buttons for several players (g_dbutton2) is hit, sets its flag, 125 or 126. If the other button
+-- is on at that moment, door 7 opens and both buttons stay on.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 then
     if be:FLGisOn(125) == 0 and be:FLGisOn(126) == 1 then

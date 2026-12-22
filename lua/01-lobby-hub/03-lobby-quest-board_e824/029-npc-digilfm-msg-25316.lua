@@ -1,3 +1,7 @@
+-- treasure07.lua
+-- Digi-Elf n_digilfm 9 rewards player 1 once per difficulty: a new digivolution chosen by the species with the most
+-- experience, or on very hard an armor. Sets flag 432, 439 or 446 (quest done: Item Road) and 475, 477 or 479; a full
+-- folder on very hard gets only a talk.
 mswk25316 = "TALKFONT02/font00/I<633>"
 mswk25317 = "TALKFONT02/font00/I<634>"
 mswk25318 = "TALKFONT02/font00/I<635>"

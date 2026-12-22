@@ -1,3 +1,6 @@
+-- matg02.lua
+-- When a player is in the area, takes enemy group 4 away and starts group 2 unless flag 101 (set when group 2 is
+-- finished) is on; when nobody is left in it, no more enemies of group 2 come.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-04")
     if be:FLGisOn(101) ~= 1 then

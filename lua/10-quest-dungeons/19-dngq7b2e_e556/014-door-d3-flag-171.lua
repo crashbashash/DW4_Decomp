@@ -1,3 +1,6 @@
+-- gene06.lua
+-- When enemy group 6 is finished, sets flag 171, which keeps the group from being started again. If group 7 is
+-- finished too (flag 172), opens door 4 and takes away its invisible wall.
 be:FLGset(171, 1)
 if be:FLGisOn(172) == 1 then
     be:sd("MODELCTRL", "g_d3door", 4, "SQ_SWON", 30)

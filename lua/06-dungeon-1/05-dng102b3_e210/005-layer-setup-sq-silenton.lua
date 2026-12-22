@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: light, players, bushes, buttons, doors, damage floors, healing place,
+-- gates and box groups. The stage's flags decide what is already open, pressed or gone; with flag 293 on, the map is
+-- shown as well.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

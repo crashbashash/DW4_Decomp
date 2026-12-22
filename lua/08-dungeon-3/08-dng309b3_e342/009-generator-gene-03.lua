@@ -1,3 +1,6 @@
+-- matg03.lua
+-- When a player enters or leaves the area and somebody is in it, takes away enemy groups 1, 4 to 7, 10 and 20 and
+-- starts group 3, unless flag 159 shows that group 3 was already finished.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-01")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-04")

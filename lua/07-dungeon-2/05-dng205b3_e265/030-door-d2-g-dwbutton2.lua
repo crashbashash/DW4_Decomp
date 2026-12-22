@@ -1,3 +1,7 @@
+-- hit_g_dwbutton2.lua
+-- When a player hits one of the two linked wall buttons, it switches on and sets flag 208 or 209. If the other is on
+-- too, door 7 opens and both stay lit; otherwise the button is told to switch off again after 15 frames, or 270 when
+-- somebody plays alone.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

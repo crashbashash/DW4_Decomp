@@ -1,3 +1,7 @@
+-- quest05.lua
+-- Starts the quest Trader Hall from the talk with the lobby's n_digilfm: sets flag 380 (quest under way: Trader Hall)
+-- and flag 409 (quest act in progress), clears the other quests' flags and shows the talk, then a message with the
+-- item sound.
 be:FLGset(571, 1)
 be:FLGset(572, 1)
 be:FLGset(573, 1)

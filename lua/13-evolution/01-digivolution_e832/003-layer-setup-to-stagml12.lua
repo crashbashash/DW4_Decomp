@@ -1,3 +1,6 @@
+-- first.lua
+-- Plays the digivolution when the stage begins: with music, each changing player's old Digimon appears, a white flash
+-- follows and the new Digimon shows itself. Then the picture goes dark and the game moves on to stage stagML12.
 be:sd("CAMERA", nil, -1, "SETDEMOCAMERA", "entry")
 local local_0 = function(infoName, infoName2, ramNo)
     be:DMsetSD("MODELCTRL", "g_changebg", ramNo, "SQ_OPEN", 30)

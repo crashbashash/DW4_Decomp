@@ -1,3 +1,7 @@
+-- n_digilff_02.lua
+-- Talk with the female Digi-Elf number 2, who only chats. Her lines follow the story chapter (flags 1 to 6), change
+-- within chapter 2 once flag 20 (Leomon is free, Goblin Fortress is done) is on, and end with flag 86 (final boss
+-- beaten).
 if be:FLGisOn(1) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")

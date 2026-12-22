@@ -1,3 +1,7 @@
+-- hit_g_dbutton1.lua
+-- Runs when a g_dbutton1 button is hit. One button, depending on the difficulty, opens door 2 and uses up all the
+-- others; pressing every other button without it opens door 5 instead. Flags 124 to 129 remember the buttons, 133 and
+-- 135 the two doors.
 if be:SYSgetDifficulty() == 0 then
     if be:MDLgetRamNo() == 0 and be:FLGisOn(124) ~= 1 then
         be:FLGset(124, 1)

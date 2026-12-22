@@ -1,3 +1,7 @@
+-- fir_g_numez01.lua
+-- Called by a sequence of the three g_numez01 objects: each call restarts the enemy group of that object (54, 16 or
+-- 19). The calls are counted for all three together; at the 8th, or the 6th with three or four players, all three
+-- objects are powered off.
 if be:SYSgetPlayerNinzu() == 1 or be:SYSgetPlayerNinzu() == 2 then
     if g_IFLG20 ~= 1 then
         g_IFLG20 = 1

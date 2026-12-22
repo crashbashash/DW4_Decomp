@@ -1,3 +1,7 @@
+-- first.lua
+-- Opens the stage when it begins: entrance scene, music, the quest's clock and the counts of defeated enemies per
+-- player and in total. At the quest's start it also sets the time by difficulty, clears the counts and sets flag 385
+-- (the middle of the quest Undead Yard).
 mswkNPC028 = "TALKFONT03/font00/I<9>"
 mswkNPC029 = "TALKFONT03/font00/I<10>"
 mswkNPC031 = "TALKFONT03/font00/I<11>"

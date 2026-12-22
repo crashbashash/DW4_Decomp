@@ -1,3 +1,6 @@
+-- matf06.lua
+-- When a player enters this area with the trolley on track section 1 or 3 (g_IFLG00), places cannons 12 and 13,
+-- turned differently for each section. Does nothing if cannon 12 is still there.
 if be:MATisPlayer() == 1 then
     if g_matf06on ~= 1 then
         if g_IFLG00 == 3 then

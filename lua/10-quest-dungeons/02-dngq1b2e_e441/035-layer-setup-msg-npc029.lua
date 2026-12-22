@@ -1,3 +1,6 @@
+-- first.lua
+-- Runs when the stage begins: plays the dungeon sounds, fades the picture in, lets the players walk in and shows the
+-- timer with counter 0 as minutes and seconds. The timer is stopped if flag 115 (Mammos dead) is on.
 mswkNPC029 = "TALKFONT03/font00/I<9>"
 mswkNPC030 = "TALKFONT03/font00/I<10>"
 funcPlayerStatusSet()

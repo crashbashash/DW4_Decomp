@@ -1,3 +1,7 @@
+-- start.lua
+-- Runs when the stage's files are loaded: places the players, doors, buttons, barriers, traps, healing places,
+-- recorders and box groups. The stage's flags decide which doors are already open, which barriers are off and which
+-- walls and boxes are gone.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

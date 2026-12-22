@@ -1,3 +1,6 @@
+-- hit_g_dbutton1.lua
+-- When one of the buttons 0 to 9 is hit, sets its flag (237 to 246) and opens the doors or switches off the barrier
+-- belonging to it. Doors 2 and 4 and barrier posts 10 to 13 need two buttons each.
 if be:MDLgetRamNo() == 0 then
     be:FLGset(237, 1)
     be:sd("MODELCTRL", "g_d4door", 1, "SQ_SWON", 30)

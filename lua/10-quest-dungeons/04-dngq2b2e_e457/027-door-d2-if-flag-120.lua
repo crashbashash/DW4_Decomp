@@ -1,3 +1,6 @@
+-- matg01.lua
+-- When a player first enters the area, sets door 0 to open 30 seconds later. Also starts enemy group 1, or group 3
+-- once groups 1 and 2 are finished (flags 120 and 121), until flag 122 is set.
 if be:MATisPlayer() == 1 then
     if g_door01 ~= 1 then
         be:sd("MODELCTRL", "g_d2door", 0, "SQ_SWON", 1800)

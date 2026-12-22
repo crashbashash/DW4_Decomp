@@ -1,3 +1,6 @@
+-- bML02015.lua
+-- Second of the three explanations by the lobby's HP and MP staff member (n_digilff), four pages long; then the scene
+-- runs bML02017, which asks whether to return to the topics.
 mswk201991 = "TALKFONT02/font00/I<37>"
 funcOneMessage(mswk201991)
 mswk201992 = "TALKFONT02/font00/I<38>"

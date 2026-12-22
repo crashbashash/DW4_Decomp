@@ -1,3 +1,7 @@
+-- gene05.lua
+-- Runs when enemy group 5 is finished: opens door 1 and sets flag 124, which keeps the door open and the group from
+-- coming again. If the counted enemies have reached the stage's target, it sets flag 144, stops the timer and shows a
+-- message.
 be:FLGset(124, 1)
 be:sd("MODELCTRL", "g_d2door", 1, "SQ_SWON", 30)
 be:sd("HITLANDMODEL", "doorwall02", 0, "OFFHIT", 45)

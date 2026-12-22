@@ -1,3 +1,7 @@
+-- matg05.lua
+-- When a player enters the area, takes enemy groups 3, 4, 9 and 12 away and starts group 6 unless flag 138 (group 6
+-- finished) is on. The first time it sets flag 302 and plays a scene that presents Pharaohmon; when the area is left,
+-- no more come.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-03")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-04")

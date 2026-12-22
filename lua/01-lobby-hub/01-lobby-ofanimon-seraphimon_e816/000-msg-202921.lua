@@ -1,3 +1,6 @@
+-- bML02055.lua
+-- Topic menu in the lobby talk with the equipment staff member (n_digilff): shows a page, offers four choices and
+-- runs the script that answers the chosen one.
 mswk202921 = "TALKFONT02/font00/I<3>"
 funcOneMessage(mswk202921)
 mswk20293 = "TALKFONT02/font01/I<126>"

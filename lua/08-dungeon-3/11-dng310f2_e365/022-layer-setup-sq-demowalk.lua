@@ -1,3 +1,6 @@
+-- first.lua
+-- When the stage begins, starts the dungeon tower music and brings the players in: with the 'trans' entrance scene at
+-- entrance 12, otherwise walking in. Then turns all switches on, shows the picture layers and fades in from dark.
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "DG_TOWER")
 if be:PLAYERgetPos() == 12 then

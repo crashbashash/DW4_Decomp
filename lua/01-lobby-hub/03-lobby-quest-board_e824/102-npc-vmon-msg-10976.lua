@@ -1,3 +1,6 @@
+-- n_vmon_01.lua
+-- Second of Veemon's three talks in the lobby, with its own lines for each chapter of the story (flags 1 to 6),
+-- before and after flag 20 (Leomon is free), and after flag 86 (main story cleared). Sets no flag.
 if be:FLGisOn(1) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_vmon", "ブイモン")

@@ -1,3 +1,6 @@
+-- hit_g_dwbutton1.lua
+-- When one of the five g_dwbutton1 switches is hit for the first time, turns it on: 0 and 1 open doors 0 and 1, 2 and
+-- 3 together open door 10, and 4 starts enemy group 11. Flags 164 to 168 record the switches used.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

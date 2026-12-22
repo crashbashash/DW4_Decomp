@@ -1,3 +1,6 @@
+-- aim_n_agumon.lua
+-- Moves Agumon's target position among three fixed points in the lobby, stepping up or down at random from the middle
+-- one. His HP value serves as the counter for the current point; no damage is worked out here.
 local addHp = function()
     be:MDLaddHp(1)
 end

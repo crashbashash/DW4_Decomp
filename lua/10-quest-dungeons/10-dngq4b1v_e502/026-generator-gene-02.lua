@@ -1,3 +1,6 @@
+-- matg02.lua
+-- Starts enemy group 2 when a player enters the area, and stops new enemies when nobody is in it. Once flag 101
+-- (group 2 finished) is set, the group no longer comes.
 if be:MATisPlayer() == 1 then
     if be:FLGisOn(101) ~= 1 then
         be:sd("GENERATER", nil, -1, "START", "GENE-02")

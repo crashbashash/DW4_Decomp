@@ -1,3 +1,6 @@
+-- ws2_f_devl1.lua
+-- Called by a sequence of Devimon: counts its calls and on every sixth one switches him to his attack sequence
+-- SQ_ATCKON.
 if not g_count2run then
     g_count2run = 1
 else

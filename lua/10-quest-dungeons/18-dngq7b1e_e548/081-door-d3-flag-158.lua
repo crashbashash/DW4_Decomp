@@ -1,3 +1,6 @@
+-- matt02.lua
+-- When all players stand in the area, shuts door 0 and makes its invisible wall solid, then sets flag 158 (door 0 is
+-- shut). Does nothing if door 0 or door 1 has already been shut (flag 158 or 159).
 if be:MATisAllPlayer() == 1 then
     if be:FLGisOn(158) + be:FLGisOn(159) == 0 then
         be:sd("MODELCTRL", "g_d3door", 0, "SQ_SWOF")

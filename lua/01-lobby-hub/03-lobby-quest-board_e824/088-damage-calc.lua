@@ -1,3 +1,7 @@
+-- aim_n_dorumon.lua
+-- Lets the two Dorumon of the lobby wander: when the model asks for its next place to walk to, picks a neighbouring
+-- waypoint. The first copy has four waypoints, the second goes to and fro between two; the model's HP serves as the
+-- waypoint number.
 local addHp = function()
     be:MDLaddHp(1)
 end

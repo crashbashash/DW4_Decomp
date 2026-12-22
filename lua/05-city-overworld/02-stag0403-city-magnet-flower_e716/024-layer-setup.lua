@@ -1,3 +1,7 @@
+-- start.lua
+-- Prepares the magnet-flower stage when its files are loaded: puts in the players, bushes, torches, mines, ten magnet
+-- flowers with their floor buttons and the healing place, starts music, and has the recorders placed. It also sets
+-- flag 0.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.0,1.1,0.85>/V<1.0,1.1,0.85>")

@@ -1,3 +1,7 @@
+-- end_g_000bcaps.lua
+-- Brings fallen players back at the place that belongs to the fall, with 1 HP and their old MP. If nobody fell, plays
+-- a game-over scene and goes to stagML11; with flag 508 (the first death still brings an explanation) on, it explains
+-- first and clears the flag.
 be:sd("ENEMY", nil, -1, "OFCTRL")
 be:sd("PLAYER2", nil, -1, "OFCTRL")
 mswk62009 = "TALKFONT01/font00/I<0>"

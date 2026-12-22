@@ -1,3 +1,6 @@
+-- mag_e_mummy.lua
+-- Called by a Mummy's sequence to let only one of up to twelve Mummies have its magic request granted at a time: a
+-- request sets that Mummy's own switch if no magic is under way, a reset clears the switch again.
 local ramNo = be:MDLgetRamNo()
 if not g_magic then
     g_magic = 0

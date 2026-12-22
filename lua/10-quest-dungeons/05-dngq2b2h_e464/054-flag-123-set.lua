@@ -1,3 +1,6 @@
+-- gene04.lua
+-- When enemy group 4 is finished, restarts it while flag 137 is off and mummies are in stock; otherwise sets flag
+-- 123. If the players' counters reach the required total, sets flag 144, shows a message and stops the timer.
 if be:FLGisOn(137) ~= 1 and g_mummyStock > 0 then
     be:sd("GENERATER", nil, -1, "RESTART", "GENE-04", 1)
     g_mummyStock = g_mummyStock + -1

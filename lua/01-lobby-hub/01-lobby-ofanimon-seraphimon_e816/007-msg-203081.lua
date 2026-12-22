@@ -1,3 +1,6 @@
+-- bML02062.lua
+-- Topic menu in the lobby talk with the staff member for equipping abilities and chips (n_digilff): shows a page,
+-- offers four choices and runs the script that answers the chosen one.
 mswk203081 = "TALKFONT02/font00/I<3>"
 funcOneMessage(mswk203081)
 mswk20309 = "TALKFONT02/font01/I<140>"

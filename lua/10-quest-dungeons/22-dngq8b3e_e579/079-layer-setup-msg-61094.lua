@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: lights, players, doors, barriers, buttons, laser guns, healing place
+-- and return gate. By flags 188 to 249 it leaves out finished box groups and destroyed objects and restores opened
+-- doors and pressed buttons.
 local local_0
 mswk61094 = "TALKFONT01/font00/I<10>"
 funcStartLayerSet()

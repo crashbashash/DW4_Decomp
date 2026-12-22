@@ -1,3 +1,6 @@
+-- shopexit.lua
+-- Runs when a shop is left: starts the lobby's sounds again, with other ones once flag 3 (Death Valley's boss is
+-- beaten) is on, and none while flag 364 is on. Input is blocked for half a second meanwhile.
 be:sd("STAGECTL", nil, -1, "PADINPUT", "DISABLE")
 if be:FLGisOn(364) == 0 then
     if be:FLGisOn(3) == 0 then

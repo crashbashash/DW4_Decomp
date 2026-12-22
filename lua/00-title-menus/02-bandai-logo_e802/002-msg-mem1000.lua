@@ -1,3 +1,7 @@
+-- txt_Tar.lua
+-- Runs when a window needs its texts: by the call number the game passes, it fills in and shows the matching lines,
+-- left-aligned, in the CHRSELFONT windows. The same messages come in several sets, each for its own group of text
+-- lines.
 local showText = function(text, arg_1, arg_2, arg_3)
     be:sd("TEXTCTL", nil, -1, "ALIGN", arg_1 .. "/" .. arg_2 .. "/" .. arg_3)
     be:sd("TEXTCTL", nil, -1, "TEXTSET", text)

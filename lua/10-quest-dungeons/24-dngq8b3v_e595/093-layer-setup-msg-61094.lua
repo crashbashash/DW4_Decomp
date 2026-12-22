@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage when it begins: places the players, doors, barriers, buttons, laser guns and damage floors, and
+-- starts the box groups not yet finished. Doors, buttons and barriers are put in the state that the stage's flags 188
+-- to 251 have saved.
 local local_0
 mswk61094 = "TALKFONT01/font00/I<10>"
 funcStartLayerSet()

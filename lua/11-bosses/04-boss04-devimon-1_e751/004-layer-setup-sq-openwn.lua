@@ -1,3 +1,6 @@
+-- first.lua
+-- Runs when the Devimon boss stage begins: starts the boss music, plays the entry camera scene in which enemy group 0
+-- appears, then opens the players' displays and the boss's HP bar and resets the variables of the fight.
 be:DMsetSD("SOUND", nil, -1, "BGMSTOP")
 be:sd("NDMWPANEL", nil, -1, "NOGATEDISK", "I<1>")
 be:DMsetSD("SOUND", nil, -1, "PLAY", "AM_BOS01")

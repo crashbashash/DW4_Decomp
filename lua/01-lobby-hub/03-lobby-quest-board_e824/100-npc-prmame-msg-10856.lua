@@ -1,3 +1,7 @@
+-- n_prmame_00.lua
+-- PrinceMamemon's talk in the lobby. With flag 935 (one player) on, the first talk sets flag 405; later ones run
+-- bML01055.lua if the disk folder check (flag 921) is on and flag 396 off. After flag 3 (Death Valley's boss is
+-- beaten) he has one line.
 be:FLGset(921, 0)
 if be:SYSctlDiskFolder("ISMAX", 0, 11, 0) == 1 then
     be:FLGset(921, 1)

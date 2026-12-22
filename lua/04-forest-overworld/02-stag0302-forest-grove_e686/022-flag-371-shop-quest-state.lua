@@ -1,3 +1,7 @@
+-- gene151.lua
+-- When enemy group 151 is finished and a player is alive, plays the victory scene: eight Gekomon celebrate and leave,
+-- box group 2 appears and the circle gate opens. Sets the first of flags 371 (shop quest state), 372 and 373 that is
+-- still off.
 mswk60002 = "TALKFONT01/font00/I<14>"
 local local_0
 local total = 0

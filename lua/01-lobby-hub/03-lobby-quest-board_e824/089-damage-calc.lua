@@ -1,3 +1,7 @@
+-- aim_n_girumon.lua
+-- Lets the two Girumon of the lobby wander: when the model asks for its next place to walk to, picks the waypoint
+-- before or after the current one. The first copy has four waypoints, the second three; the model's HP serves as the
+-- waypoint number.
 local addHp = function()
     be:MDLaddHp(1)
 end

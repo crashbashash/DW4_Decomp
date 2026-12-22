@@ -1,3 +1,6 @@
+-- n_digilff_00.lua
+-- Talk with a lobby character (n_digilff) that leads on to the script bML01005, with a longer greeting the first
+-- time. Once the opening lessons are over and flag 572 (quest board chain progress 1) is set, she only talks.
 if be:FLGisOn(1) == 1 then
     if be:FLGisOn(30) == 0 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")

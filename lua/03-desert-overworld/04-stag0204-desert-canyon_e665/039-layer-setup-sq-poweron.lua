@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the desert canyon once its files are loaded: places the players, plants, rocks, cannons, buttons and gates,
+-- and starts the sound. Gates already opened (flags 50 and 55) stand open; the four g_ctower objects appear only
+-- while flag 55 is off.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.2,1.0,1.1>/V<1.2,1.0,1.1>")

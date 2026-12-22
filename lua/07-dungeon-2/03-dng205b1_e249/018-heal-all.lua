@@ -1,3 +1,6 @@
+-- matc01.lua
+-- Runs the healing place when a player enters or leaves its area, using the shared healing helper with "ALL". It also
+-- sends CLEARMETAL to each player who steps on and SETMETAL to each who steps off.
 funcHealGate("ALL", "g_dallhealeffect", 0)
 local local_0
 for playerIndex = 0, 3 do

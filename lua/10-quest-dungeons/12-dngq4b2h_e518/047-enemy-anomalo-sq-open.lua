@@ -1,3 +1,7 @@
+-- ded_e_anomalo.lua
+-- When the boss Anomalo dies and a player is still alive, plays the victory scene with a message chosen by the
+-- players' remaining HP (flags 563 to 566), opens doors 8 and 9 and sets flags 130 and 387 (the middle of the quest
+-- Captive Dungeon).
 local playerIndex
 local total = 0
 for playerIndex2 = 0, 3 do

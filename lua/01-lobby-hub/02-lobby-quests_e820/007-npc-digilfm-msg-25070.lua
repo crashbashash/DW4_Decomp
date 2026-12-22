@@ -1,3 +1,6 @@
+-- quest04.lua
+-- Starts the quest Captive Dungeon: sets flags 409 (quest act in progress) and 379 (quest under way: Captive
+-- Dungeon), resets the other quests' flags, turns the lobby's gate off and plays the quest giver's talk.
 be:FLGset(409, 1)
 be:FLGset(379, 1)
 be:FLGset(571, 1)

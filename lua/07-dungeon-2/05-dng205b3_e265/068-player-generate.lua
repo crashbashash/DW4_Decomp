@@ -1,3 +1,6 @@
+-- matt18.lua, matt19.lua, matt20.lua, matt21.lua, matt22.lua
+-- Turns the quicksand off when a player enters or leaves the area. If somebody stands in it, players who fell earlier
+-- come back beside the lowest-numbered one there, with 1 HP and their former MP, and fall position 53 is remembered.
 stageLocalFuncQuickSandOff()
 if be:MATisPlayer() == 1 then
     local generatePlayer = function(playerIndex, arg_1, delay)

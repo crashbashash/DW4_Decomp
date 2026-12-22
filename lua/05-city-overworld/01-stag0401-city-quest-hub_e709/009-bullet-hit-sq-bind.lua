@@ -1,3 +1,7 @@
+-- hit_e_infermo.lua
+-- Works out a player's hit on the enemy Infermo: guard, damage, sleep, bind, weakening, stun, poison, skill gain and
+-- experience. When a hit it survives takes it below half its HP, it plays a special call sequence instead of the
+-- usual hit one.
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetSeq("SQ_PUSHED")
 elseif be:BLTisHitCheck() == 0 then

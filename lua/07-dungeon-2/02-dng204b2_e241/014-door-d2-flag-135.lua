@@ -1,3 +1,6 @@
+-- gene08.lua
+-- Runs when enemy group 8 is finished: restarts it while tower 1 stands (flag 170 off). Otherwise sets flag 135 and,
+-- if groups 17, 18 and 19 are finished too (flags 144 to 146), opens door 6.
 if be:FLGisOn(170) ~= 1 then
     be:sd("GENERATER", nil, -1, "RESTART", "GENE-08", 1)
 else

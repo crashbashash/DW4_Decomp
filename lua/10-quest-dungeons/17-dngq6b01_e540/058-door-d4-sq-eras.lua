@@ -1,3 +1,7 @@
+-- trans.lua
+-- Moves all players to another block of the six-door maze during a fade, revives fallen ones, and resets the block:
+-- doors shut, scrap, wall and used enemy groups restored, stage flags 100 to 119 cleared, and boxes and talking
+-- Digimon placed to suit the new block.
 local local_0 = function(arg_0, arg_1)
     if getn(arg_1) < 1 then
         return 0

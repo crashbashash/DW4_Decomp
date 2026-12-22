@@ -1,3 +1,6 @@
+-- junkshop.lua
+-- Closes Metete's talk window, waits until it is gone, lets players and enemies act again and opens the junk shop
+-- window for the player who was talking.
 be:DMsetSD("MODELCTRL", "i_talkwn", 0, "SQ_CLOSEL")
 be:DMsetSD("MODELCTRL", "n_meteteic", 0, "SQ_CLOSEL")
 be:DMsetSD("TEXTCTL", nil, -1, "SWITCH", "TALKFONT03/font00/CLR")

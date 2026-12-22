@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets up the stage once its files are loaded: players, damage floors, doors, recorder, unfinished box groups, and
+-- the map if flag 291 is on. Doors opened earlier (flags 102, 106) stay open; flags 100 to 299 are cleared if counter
+-- 2 is not yet 101.
 local local_0
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then

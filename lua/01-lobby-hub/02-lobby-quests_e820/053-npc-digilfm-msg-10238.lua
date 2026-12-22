@@ -1,3 +1,7 @@
+-- n_digilfm_03.lua
+-- Talk with the Digi-Elf who gives the quest Forbidden Shrine, offered only to somebody playing alone and after flag
+-- 68 (BelialVamdemon defeated). Once flag 386 (middle of the quest) is on, it runs the reward scene and sets flag
+-- 417.
 be:FLGset(931, 0)
 be:FLGset(932, 0)
 be:FLGset(933, 0)

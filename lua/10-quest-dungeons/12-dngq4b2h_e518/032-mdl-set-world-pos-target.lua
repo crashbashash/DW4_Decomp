@@ -1,3 +1,6 @@
+-- aim_e_minotaru.lua
+-- Chooses a target for the enemy Minotaru when its sequence asks for a place: the nearest of the four spots where the
+-- stage's pots are set up.
 if be:MDLisCallName("WPos") then
     local local_0 = 4
     local list = {105, 10, -45, 105, 10, 45, -105, 10, -485, -15, 10, -485}

@@ -1,3 +1,6 @@
+-- matg07.lua
+-- When all players are in the area, starts enemy group 7 if flag 106 (group finished) is off, first closing door 10
+-- if flag 113 is on. If flag 119 is on, it also switches both g_dwbutton2 buttons off and clears flags 117 to 119.
 if be:MATisAllPlayer() == 1 then
     if be:FLGisOn(106) ~= 1 then
         if be:FLGisOn(113) == 1 then

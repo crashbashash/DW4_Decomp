@@ -1,3 +1,6 @@
+-- bML02014.lua
+-- First of the three explanations by the lobby's HP and MP staff member (n_digilff), seven pages long; the fourth
+-- page has another text when SYSgetTarget gives 3. Then bML02017 asks whether to return to the topics.
 mswk201981 = "TALKFONT02/font00/I<29>"
 funcOneMessage(mswk201981)
 mswk201982 = "TALKFONT02/font00/I<30>"

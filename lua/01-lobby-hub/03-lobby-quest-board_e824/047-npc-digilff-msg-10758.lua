@@ -1,3 +1,6 @@
+-- n_digilff_02.lua
+-- Talk with a lobby character (n_digilff), with a longer greeting the first time. During the opening lessons (flag 1)
+-- she only talks and sets flag 29; afterwards the talk leads on to the script bML01001.
 if be:FLGisOn(1) == 1 then
     if be:FLGisOn(29) == 0 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")

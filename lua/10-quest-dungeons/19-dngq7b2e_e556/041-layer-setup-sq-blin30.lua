@@ -1,3 +1,6 @@
+-- first.lua
+-- Begins the stage: starts the sounds, lightens the picture, lets the players walk in, and brings up the quest's
+-- number display with the value of counter 3.
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")
 be:sd("SOUND", nil, -1, "PLAY", "QS_THEME")

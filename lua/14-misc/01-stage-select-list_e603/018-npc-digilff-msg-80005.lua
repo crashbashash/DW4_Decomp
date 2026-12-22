@@ -1,3 +1,6 @@
+-- n_digilff_00.lua
+-- Talk with the Digi-Elf (n_digilff) number 0: one message, then two choices. The first opens a menu of several pages
+-- (b0001001) that leads to the time scripts and fieldquest; the second ends the talk.
 funcOpenMessage("talk", "n_digilff", "デジルフ")
 mswk80005 = "TALKFONT02/font00/I<48>"
 funcOneMessage(mswk80005)

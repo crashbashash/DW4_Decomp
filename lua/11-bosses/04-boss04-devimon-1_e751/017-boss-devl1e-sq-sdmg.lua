@@ -1,3 +1,6 @@
+-- hit_f_devl1.lua
+-- Runs when Devimon is hit: works out damage, status effects and the HP bar. At a fatal hit he changes over to a
+-- living f_devl1b model if there is one; otherwise he dies, and a scene shows the boss gate appearing as the way out.
 local local_0 = 0
 local local_1 = 0
 local sendTime = 60

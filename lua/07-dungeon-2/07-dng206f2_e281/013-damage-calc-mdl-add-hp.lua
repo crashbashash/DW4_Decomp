@@ -1,3 +1,6 @@
+-- hit_g_dtbkwall.lua
+-- Runs when the breakable wall g_dtbkwall is hit: a normal hit takes 34 HP, a charged attack all that is left, and
+-- techniques do nothing. It then plays the damage sequence, or the destruction sequence when no HP remain.
 be:MDLsetDMGTurn(0)
 if funcTechWazaHitCheck() == 1 then
 else

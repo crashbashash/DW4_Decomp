@@ -1,3 +1,6 @@
+-- first.lua
+-- Begins the stage: starts sound and music and turns off healing and the Gate Disk in the menu panel. On the first
+-- entry a camera scene with a message plays; otherwise the picture fades in and the players walk in.
 mswkNPC030 = "TALKFONT03/font00/I<0>"
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")

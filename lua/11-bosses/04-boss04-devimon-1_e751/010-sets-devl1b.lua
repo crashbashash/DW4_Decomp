@@ -1,3 +1,6 @@
+-- wf2_f_devl1b.lua
+-- Called by a sequence of an f_devl1b model: stores its position and copy number, so that Devimon can later reappear
+-- at that place and that copy can be removed.
 if not g_devl1b then
     g_devl1b = ""
 end

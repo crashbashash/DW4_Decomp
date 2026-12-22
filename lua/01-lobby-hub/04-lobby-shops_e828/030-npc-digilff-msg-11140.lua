@@ -1,3 +1,7 @@
+-- n_digilff_01.lua
+-- Talk with the Digi-Elf of the armor shop. During flag 1 (chapter: the lessons at the beginning) she only talks and
+-- sets flag 32 (shop NPC dialogue); later she offers the shop, but only talks once flag 574 (quest board chain
+-- progress 3) is on.
 if be:FLGisOn(1) == 1 then
     if be:FLGisOn(32) == 0 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")

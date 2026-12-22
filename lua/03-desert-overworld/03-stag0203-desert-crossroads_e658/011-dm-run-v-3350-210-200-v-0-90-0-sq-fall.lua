@@ -1,3 +1,6 @@
+-- matz01.lua
+-- When all players reach the area on track section 10, plays a crash scene: g_soukouz02 brakes, g_hundredz06 falls,
+-- the camera shakes and every player loses all HP. Then everybody is taken to stag0201, entrance 5.
 if be:MATisAllPlayer() == 1 and g_IFLG00 == 10 and be:DMgetCount() == 0 then
     be:sd("PLAYER", nil, -1, "OFCTRL")
     be:sd("ENEMY", nil, -1, "OFCTRL")

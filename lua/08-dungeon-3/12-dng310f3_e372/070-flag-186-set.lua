@@ -1,3 +1,7 @@
+-- hit_g_dwbutton1.lua
+-- Runs when one of the two barrier buttons is hit: the first time, it switches on, turns off its barrier and makes
+-- the invisible wall there passable. Button 0 sets flag 186 and button 1 flag 187, which keep the barriers off on
+-- later visits.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

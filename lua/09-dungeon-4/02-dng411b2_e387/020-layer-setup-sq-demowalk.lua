@@ -1,3 +1,6 @@
+-- first.lua
+-- Opens the stage once it is set up: starts the dungeon sounds, lets the players walk in, or arrive by the 'trans'
+-- entrance if they come in at entrance 2, switches the picture layers on and fades the screen in.
 funcPlayerStatusSet()
 be:sd("SOUND", nil, -1, "PLAY", "AM_DUNGE")
 be:sd("SOUND", nil, -1, "PLAY", "DG_CAVE4")

@@ -1,3 +1,6 @@
+-- boot.lua
+-- Runs first in the stage and lists the files to load: enemy groups for the difficulty, the players' Digimon and
+-- weapons, fonts and backgrounds. It loads the enemy e_torta while flag 64 is off, and Tonogekomon once it is on.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

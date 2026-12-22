@@ -1,3 +1,6 @@
+-- n_digilff_05.lua
+-- Talk with the lobby's Digi-Elf who is the staff member for ability chips: shows her greeting, then the scene goes
+-- on with the script bML02101.lua.
 if 1 == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilff", "アビリティ・チップ・スタッフ")

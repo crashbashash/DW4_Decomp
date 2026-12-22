@@ -1,3 +1,6 @@
+-- bML02103.lua
+-- Ends the Ability Chip staff member's explanation with a two-line choice: the first line plays the explanation
+-- (bML02102) again, the second shows a last page and closes the talk.
 mswk204051 = "TALKFONT02/font00/I<216>"
 funcOneMessage(mswk204051)
 mswk20406 = "TALKFONT02/font01/I<0>"

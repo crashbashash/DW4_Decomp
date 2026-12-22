@@ -1,3 +1,7 @@
+-- matg24.lua
+-- When all players are in the area and not all are at 0 HP, plays the scene before the boss e_ldknight: boss music,
+-- door 23 shuts, enemy group 24 starts and the boss's HP bar appears. Skipped once flag 251 (set when the boss dies)
+-- is on.
 if be:MATisAllPlayer() == 1 then
     local local_0
     local total = 0

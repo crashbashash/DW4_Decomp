@@ -1,3 +1,6 @@
+-- hit_g_turnright.lua
+-- When a player hits a 'turn right' switch at a junction, turns it on, chooses the right-hand track for the trolley
+-- (g_IFLG01 = 2), shows right on the panel and turns off the 'straight' switch of the same junction.
 be:MDLsetDMGTurn(0)
 be:MDLsetSeq("SQ_SWON")
 g_IFLG01 = 2

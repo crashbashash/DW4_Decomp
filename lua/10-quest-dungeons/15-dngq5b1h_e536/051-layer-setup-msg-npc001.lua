@@ -1,3 +1,6 @@
+-- first.lua
+-- Opening scene when the stage begins: sets the speakers' names, starts the background sound, fades in and lets the
+-- players walk in. A message follows, one of two depending on whether g_intro is 1, then the usual camera returns.
 mswkNPC001 = "TALKFONT03/font00/I<9>"
 mswkNPC027 = "TALKFONT03/font00/I<10>"
 mswkNPC028 = "TALKFONT03/font00/I<11>"

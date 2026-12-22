@@ -11,6 +11,7 @@ import os
 import re
 
 ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lua")
+PACK = os.environ.get("DW4_NDMW", os.path.join(os.path.dirname(ROOT), "..", "local", "extracted", "NDMW.AFS"))
 _STAGE = re.compile(r"_e(\d+)$")
 _CHUNK = re.compile(r"^(\d+)-.*\.lua$")
 

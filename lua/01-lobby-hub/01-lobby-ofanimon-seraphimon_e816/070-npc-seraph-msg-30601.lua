@@ -1,3 +1,6 @@
+-- matf02.lua
+-- When a player steps up to Seraphimon during flag 4 (chapter: Dry Land is open) and flag 335 is on, plays his story
+-- scene once, then replaces flag 4 with flag 5 (chapter: Venom Jungle is open) and sets flag 326.
 if be:MATisPlayer() == 1 and be:FLGisOn(4) == 1 and be:FLGisOn(326) == 0 and be:FLGisOn(335) == 1 and be:DMgetCount() <= 0 then
     g_messPlayerNo = 0
     if be:DMgetCount() == -1 then

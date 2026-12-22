@@ -1,3 +1,6 @@
+-- bML02069.lua
+-- Topic menu in the lobby talk with the battle system staff member (n_digilfm): shows a page, offers three choices
+-- and runs the script that answers the chosen one.
 mswk203241 = "TALKFONT02/font00/I<3>"
 funcOneMessage(mswk203241)
 mswk20325 = "TALKFONT02/font01/I<158>"

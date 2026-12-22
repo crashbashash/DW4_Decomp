@@ -1,3 +1,6 @@
+-- bML01004.lua
+-- Asks the player in the talk with the Digi-Elf (n_digilff) to choose between two answers: the first runs the Digilab
+-- shop script, the second shows one more line and ends the talk.
 mswk20009 = "TALKFONT02/font01/I<9>"
 mswk20010 = "TALKFONT02/font02/I<10>"
 mswk20011 = "TALKFONT02/font00/I<11>"

@@ -1,3 +1,6 @@
+-- matg27.lua
+-- When a player enters the area, takes away seven other enemy groups and starts groups 27 and 28, each only while its
+-- flag, 158 or 159 (set when the group is finished), is off. With nobody left in the area, both make no more enemies.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-02")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-03")

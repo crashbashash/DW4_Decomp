@@ -1,3 +1,6 @@
+-- hit_n_agumon.lua
+-- Runs when a player hits Agumon, which is how one talks to him: hides the players' displays, stops players and
+-- enemies, and starts the talk script that belongs to this copy of him. Ignored while a scene is playing.
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)
     be:MDLsetSeq("SQ_TALK")

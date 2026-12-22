@@ -1,3 +1,6 @@
+-- quest02stop.lua
+-- Calls off the quest Undead Yard: clears flag 409 (quest act in progress), flag 377 (quest under way: Undead Yard)
+-- and flags 571 and 424, lets the quest giver say a line and powers the device g_cytrerp2 on again.
 be:FLGset(409, 0)
 be:FLGset(377, 0)
 be:FLGset(571, 0)

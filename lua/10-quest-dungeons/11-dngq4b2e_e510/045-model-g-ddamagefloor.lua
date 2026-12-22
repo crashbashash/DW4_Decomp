@@ -1,3 +1,6 @@
+-- matt01.lua
+-- Switches two damage floors and arrow shooters 0 to 2 on while a player is in the area, and off when nobody is in
+-- it.
 local local_0
 if be:MATisPlayer() == 1 then
     for ramNo = 0, 1 do

@@ -1,3 +1,6 @@
+-- matt07.lua
+-- The north landing of the platforms before Apocalymon's gate: a player who steps onto it brings back everybody who
+-- has fallen into the pit, with 1 HP and the MP he had.
 if be:MATisPlayer() == 1 then
     local generatePlayer = function(playerIndex, arg_1, delay)
     local local_3 = (be:SYSctlPlayer("MP", "GETMMP", playerIndex, 0) - be:SYSctlPlayer("MP", "GETMP", playerIndex, 0)) * -1

@@ -1,3 +1,6 @@
+-- bML02113.lua
+-- Shows the seven-page answer to the third line of the three-line menu in bML02111, then continues the lobby talk
+-- with bML02100.
 mswk204301 = "TALKFONT02/font00/I<253>"
 funcOneMessage(mswk204301)
 mswk204302 = "TALKFONT02/font00/I<254>"

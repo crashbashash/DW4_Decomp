@@ -1,3 +1,6 @@
+-- n_digilff_00.lua
+-- Talk with the female Digi-Elf number 0. During flag 1 (chapter: the lessons at the beginning) she only talks, and
+-- flag 31 (shop NPC dialogue) remembers the first time; after the lessons she goes on to the script bML01008.
 if be:FLGisOn(1) == 1 then
     if be:FLGisOn(31) == 0 then
         funcOpenMessage("talk", "n_digilff", "デジルフ")

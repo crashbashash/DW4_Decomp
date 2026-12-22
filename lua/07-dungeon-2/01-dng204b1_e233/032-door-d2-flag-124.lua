@@ -1,3 +1,6 @@
+-- hit_g_dbutton1.lua
+-- When a floor button is hit, switches it on for good: buttons 0 and 1 (flags 122 and 123) together open door 0,
+-- buttons 2 and 3 (flags 124 and 125) together open door 3. Buttons 2 and 3 also start enemy groups 4 and 6.
 be:MDLsetDMGTurn(0)
 if be:MDLgetRamNo() == 0 and be:FLGisOn(122) == 0 then
     if be:FLGisOn(123) == 1 then

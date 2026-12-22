@@ -1,3 +1,6 @@
+-- bML02026.lua
+-- List of topics of the icon staff member: shows one page, offers two choices and runs the explanation that belongs
+-- to the chosen one.
 mswk202241 = "TALKFONT02/font00/I<3>"
 funcOneMessage(mswk202241)
 mswk20225 = "TALKFONT02/font01/I<59>"

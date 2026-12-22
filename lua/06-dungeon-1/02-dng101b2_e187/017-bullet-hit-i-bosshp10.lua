@@ -1,3 +1,6 @@
+-- hit_e_blosso.lua
+-- Works out a player's hit on the boss e_blosso: guard, damage, status effects, experience on death and the boss's HP
+-- bar. After three or more hits, crossing a tenth of its maximum HP makes it play a special reaction (SQ_AGRDMG).
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetDMGTurn(0)
     local shootRamNo = be:BLTgetShootRamNo()

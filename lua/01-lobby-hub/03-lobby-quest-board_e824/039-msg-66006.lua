@@ -1,3 +1,6 @@
+-- matf03.lua
+-- Shows the name of a point on the lobby floor to whichever player steps on it, with one text for each of players 1
+-- to 4 and a fifth for somebody playing alone.
 mswk66006 = "POINTFONT00/font00/I<138>"
 mswk66022 = "POINTFONT00/font01/I<138>"
 mswk66038 = "POINTFONT00/font02/I<138>"

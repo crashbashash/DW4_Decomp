@@ -1,3 +1,7 @@
+-- ded_e_blosso.lua
+-- When the boss Blossomon dies and at least one player still has HP, plays the victory scene and opens doors 4 and 5.
+-- Sets flag 119 (boss beaten), clears flag 508 (the first death still brings an explanation) and, above the lowest
+-- difficulty, sets flag 598.
 local local_0
 local total = 0
 for playerIndex = 0, 3 do

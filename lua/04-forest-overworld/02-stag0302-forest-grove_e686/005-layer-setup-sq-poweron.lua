@@ -1,3 +1,7 @@
+-- start.lua
+-- Sets the stage up once its files are loaded: places the players, bushes, cannons, gates, orb and other objects, and
+-- starts the sound. Flags 56, 57, 64 and 333 decide whether console, breakable door, circle gate and Gekoa's barrier
+-- are already on or open.
 funcStartLayerSet()
 if be:SYSgetLightMode() ~= 0 then
     be:sd("LIGHTCTRL", nil, -1, "SETCOLOR", "Z0101Light0Shape1/V<0.0,0.0,0.0>/V<1.0,0.7,1.0>/V<1.0,0.7,1.0>")

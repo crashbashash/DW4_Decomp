@@ -1,3 +1,6 @@
+-- matg08.lua
+-- When all players are in the boss area and flag 119 (boss beaten) is off, plays the scene before the fight: takes
+-- enemy group 6 away, closes door 4, brings in Blossomon with its info window and boss music, and shows its HP bar.
 if be:MATisAllPlayer() == 1 then
     local local_0
     local total = 0

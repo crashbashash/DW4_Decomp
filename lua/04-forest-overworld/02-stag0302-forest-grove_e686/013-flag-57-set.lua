@@ -1,3 +1,6 @@
+-- hit_g_consolez03.lua
+-- Runs when the console is hit. While flag 56 is off it only shows a message; once it is on, the hit sets flag 57,
+-- switches the console on, shows another message and triggers the breakable door.
 be:MDLsetDMGTurn(0)
 local shootRamNo = be:BLTgetShootRamNo()
 local playerName = be:SYSgetPlayerName(shootRamNo)

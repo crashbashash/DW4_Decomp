@@ -1,3 +1,6 @@
+-- matg12.lua
+-- When a player enters or leaves the area and somebody is in it, takes away enemy groups 2, 9, 10, 15, 16 and 20 and
+-- starts group 12, unless flag 168 shows that group 12 was already finished.
 if be:MATisPlayer() == 1 then
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-02")
     be:sd("GENERATER", nil, -1, "STOPREVERS", "GENE-09")

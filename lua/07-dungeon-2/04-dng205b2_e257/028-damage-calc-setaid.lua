@@ -1,3 +1,6 @@
+-- ahp_e_minotaru.lua
+-- Called by a Minotarumon's sequences: 'aid' gives it back half of its maximum HP. For each of the copies 0 to 3 a
+-- variable keeps the state of this healing: 0 after 'setaid', 1 after 'switch', 2 once the healing was used.
 if not g_lifeaid0 then
     g_lifeaid0 = 0
 end

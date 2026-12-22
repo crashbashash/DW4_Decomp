@@ -1,3 +1,6 @@
+-- bML02007.lua
+-- Opening question of the gate staff member (n_digilfm) in the lobby: the first answer leads to the choice of topics
+-- in bML02008, the second shows a last page and closes the talk.
 mswk20179 = "TALKFONT02/font01/I<0>"
 mswk20180 = "TALKFONT02/font02/I<1>"
 mswk20181 = "TALKFONT02/font00/I<2>"

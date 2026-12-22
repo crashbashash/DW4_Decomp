@@ -1,3 +1,6 @@
+-- hit_n_bwargrey.lua
+-- Starts a talk when a player hits BlackWarGreymon: hides the displays, stops players and enemies and runs his talk
+-- script for the current difficulty. Does nothing of this while a scene is playing.
 local local_0
 if be:DMgetCount() == 0 then
     local rotStr = be:MDLgetRotStr(0, 0, 0)

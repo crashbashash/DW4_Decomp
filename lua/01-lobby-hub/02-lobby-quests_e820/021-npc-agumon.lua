@@ -1,3 +1,6 @@
+-- n_agumon_00.lua
+-- Agumon's talk in the lobby: his lines depend on the current story chapter and, while Death Valley is open, on flag
+-- 20 (Leomon is free, Goblin Fortress is done). It sets no flag.
 if be:FLGisOn(1) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_agumon", "アグモン")

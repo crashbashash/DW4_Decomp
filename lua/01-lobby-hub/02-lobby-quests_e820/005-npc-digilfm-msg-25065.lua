@@ -1,3 +1,7 @@
+-- quest03.lua
+-- Starts the quest Forbidden Shrine: sets flags 409 (quest act in progress) and 378 (quest under way: Forbidden
+-- Shrine), resets the other quests' flags and turns the gate off. After the quest giver's talk, a message with the
+-- item sound follows.
 be:FLGset(409, 1)
 be:FLGset(378, 1)
 be:FLGset(571, 1)

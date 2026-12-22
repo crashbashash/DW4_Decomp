@@ -1,3 +1,6 @@
+-- matg24.lua
+-- Starts the boss fight with Diabolo once all players are in the area and not all are at 0 HP: door 7 shuts behind
+-- them, the boss appears with its info window and HP bar. Skipped if flag 234 (set when Diabolo dies) is on.
 if be:MATisAllPlayer() == 1 then
     local local_0
     local total = 0

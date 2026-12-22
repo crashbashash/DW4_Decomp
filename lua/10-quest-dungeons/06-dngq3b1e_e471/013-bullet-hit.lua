@@ -1,3 +1,6 @@
+-- hit_e_geko.lua
+-- Works out a player's hit on the enemy Geko: guard, damage, critical hits, sleep, bind, stun, poison and lowered
+-- values, and the experience when it dies. Every hit also resets the counter g_magicCount to 0.
 g_magicCount = 0
 if be:MDLgetBulletName() == "PCBA" then
     be:MDLsetSeq("SQ_PUSHED")

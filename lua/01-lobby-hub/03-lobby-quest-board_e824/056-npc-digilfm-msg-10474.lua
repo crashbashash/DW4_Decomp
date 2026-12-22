@@ -1,3 +1,6 @@
+-- n_digilfm_04.lua
+-- Talk of the n_digilfm copy 4 in the lobby: the lines change with the story chapter, flags 1 to 6 and 86, and in the
+-- Death Valley chapter also with flag 20 (Leomon is free, Goblin Fortress is done).
 if be:FLGisOn(1) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_digilfm", "デジルフ")

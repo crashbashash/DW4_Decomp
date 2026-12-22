@@ -1,3 +1,7 @@
+-- first.lua
+-- Begins the stage: brings the players in and starts the enemy groups, a different set once flag 6 (Machine Pit is
+-- open) or 86 (main story cleared) is on. With no quest under way, a scene first presents Infermon or Megadramon at
+-- random, once (flag 362).
 mswk63016 = "DMINFOFONT01/font00/I<9>"
 mswk63017 = "DMINFOFONT02/font00/I<10>"
 mswk63018 = "DMINFOFONT02/font01/I<11>"

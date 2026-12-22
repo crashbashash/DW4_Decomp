@@ -1,3 +1,6 @@
+-- matg15.lua
+-- When a player enters the area and enemy group 16 is not yet finished (flag 159), closes door 9 with its invisible
+-- wall, once per visit to the stage, and starts the group. When the area is empty, no more of its enemies come.
 if be:MATisPlayer() == 1 then
     if be:FLGisOn(159) ~= 1 then
         if g_door10 ~= 1 then

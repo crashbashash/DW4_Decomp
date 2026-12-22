@@ -1,3 +1,7 @@
+-- boot.lua
+-- Lists the files the stage loads: cameras, the enemy generators for the difficulty, the models of the joined players
+-- and their weapons, and display pictures by country. Also defines two helpers that switch quicksand on and off for
+-- players entering an area.
 local setFileNames = function()
     if be:SYSisJoinPlayer(0) == 1 then
         local local_0

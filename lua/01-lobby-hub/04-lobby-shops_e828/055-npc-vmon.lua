@@ -1,3 +1,7 @@
+-- n_vmon_00.lua
+-- Talk with Veemon in the lobby shops: his lines change with the story chapter (flags 1 to 6), with flag 20 (Leomon
+-- is free, Goblin Fortress is done) during the Death Valley chapter, and with flag 86 (final boss / main story
+-- cleared).
 if be:FLGisOn(1) == 1 then
     if 1 == 1 then
         funcOpenMessage("talk", "n_vmon", "ブイモン")

@@ -1,3 +1,7 @@
+-- matg09.lua
+-- With all players in the area, g_cellMovable at 1 and flag 148 on, moves movable cell 1 back, swaps its invisible
+-- walls and clears flag 148. If any player is there, also takes away enemy group 11 and starts group 9, unless flag
+-- 139 (group 9 finished) is on.
 if be:MATisAllPlayer() == 1 and g_cellMovable == 1 and be:FLGisOn(148) == 1 then
     be:DMsetSD("ENEMY", nil, -1, "ONFREEZE")
     be:DMsetSD("PLAYER", nil, -1, "ONFREEZE")

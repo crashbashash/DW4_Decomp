@@ -1,3 +1,6 @@
+-- b0001003.lua
+-- Third and last page of the choice menu in the talk with the Digi-Elf (n_digilff) number 0. The first line ends the
+-- talk; the other two run time06 or fieldquest.
 mswk80016 = "TALKFONT02/font01/I<7>"
 mswk80017 = "TALKFONT02/font02/I<8>"
 mswk80027 = "TALKFONT02/font03/I<9>"

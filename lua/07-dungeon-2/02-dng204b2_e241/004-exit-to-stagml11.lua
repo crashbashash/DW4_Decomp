@@ -1,3 +1,5 @@
+-- matz02.lua
+-- Exit to stagML11: when all players stand in the area and no scene is playing, asks whether to go to that stage.
 g_StChangeKind = "trans"
 if be:MATisAllPlayer() == 1 and be:DMgetCount() == 0 then
     mswk70027 = "STCHGFONT00/font00/I<18>"

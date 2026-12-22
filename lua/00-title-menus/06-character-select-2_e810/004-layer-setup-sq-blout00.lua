@@ -1,3 +1,7 @@
+-- start.lua
+-- When the stage's files are loaded, copies the players' story progress, such as flag 86 (main story cleared), and
+-- the 12 flags of the flag folder into a separate set of flags for the current difficulty; then starts the music and
+-- keeps the screen dark.
 local local_0
 funcStartLayerSet()
 if be:SYSgetDifficulty() == 0 then

@@ -1,3 +1,6 @@
+-- mate10.lua
+-- Switches on gate sign 1 when a player enters the area. On leaving on track section 21, the train goes to section 22
+-- if the sign was hit, otherwise to section 10, and the sign is switched off.
 if be:MATisPlayer() == 1 then
     if g_IFLG05 ~= 1 then
         be:sd("MODELCTRL", "g_gatesign", 1, "SQ_POWERON")

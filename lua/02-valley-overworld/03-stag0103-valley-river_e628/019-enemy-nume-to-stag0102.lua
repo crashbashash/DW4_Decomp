@@ -1,3 +1,6 @@
+-- matf00.lua
+-- When a player enters the area while flag 489 is still off, plays the scene in which the two bombs go off, then
+-- sends the players back to stag0102. Sets flag 489 so that it runs only once.
 if be:MATisPlayer() == 1 and be:DMgetCount() == 0 and be:FLGisOn(489) == 0 then
     be:FLGset(489, 1)
     be:DMsetSD("CAMERA", nil, -1, "SETDEMOCAMERA", "bomb")

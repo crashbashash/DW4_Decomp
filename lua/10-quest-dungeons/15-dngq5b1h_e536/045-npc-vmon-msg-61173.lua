@@ -1,3 +1,7 @@
+-- n_vmon_00n.lua
+-- Talk with Vmon, who looks for key item 11, then four armors, then six weapons, and offers another weapon or armor
+-- for the first one the player has. On the first choice the trade script itemchange59 runs; with none of them he only
+-- talks.
 g_SItemDB = 0
 funcOpenMessage("talk", "n_vmon", "ブイモン")
 if be:SYSctlFlagFolder("IS", 11) == 1 then

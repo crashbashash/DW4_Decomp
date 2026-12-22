@@ -1,3 +1,6 @@
+-- matg02.lua
+-- Once all players are in the area and flag 212 (set when enemy group 2 is finished) is off, shuts door 0, takes
+-- group 1 away and starts group 2. With any player inside, it also takes away groups 4, 5, 7 and 8.
 if be:MATisAllPlayer() == 1 and be:FLGisOn(212) ~= 1 then
     if g_door01 ~= 1 then
         be:sd("MODELCTRL", "g_d4door", 0, "SQ_SWOF")

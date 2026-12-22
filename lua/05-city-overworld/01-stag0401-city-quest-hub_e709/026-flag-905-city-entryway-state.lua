@@ -1,3 +1,7 @@
+-- mate00.lua
+-- Runs at the city entryway and sets flag 905 (city entryway state) only if the players have folder flags 9 and 10.
+-- Without it all players get just a message; with it the entryway reacts and they may choose to leave by starship for
+-- stage stag0403.
 be:FLGset(905, 0)
 if be:SYSctlFlagFolder("IS", 9) == 1 and be:SYSctlFlagFolder("IS", 10) == 1 then
     be:FLGset(905, 1)

@@ -1,3 +1,6 @@
+-- n_vmon_01.lua
+-- Talk of the second Veemon of the stage (copy 1), run when a player speaks to him: two pages on hard difficulty, two
+-- different ones on any other. It offers no choice and sets no flag.
 if be:SYSgetDifficulty() == 1 then
     funcOpenMessage("talk", "n_vmon", "ブイモン")
     funcOneMessage(mswk61747)

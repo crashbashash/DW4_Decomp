@@ -1,3 +1,7 @@
+-- end_g_000bcaps.lua
+-- Plays the game-over scene and sends the players to stagML11. If counter 2 is 902 or 906 it first clears flag 409
+-- (quest act in progress) and other flags; if flag 508 is on, it clears it and shows a longer series of messages
+-- instead.
 be:sd("ENEMY", nil, -1, "OFCTRL")
 be:sd("PLAYER2", nil, -1, "OFCTRL")
 mswk62009 = "TALKFONT01/font00/I<32>"

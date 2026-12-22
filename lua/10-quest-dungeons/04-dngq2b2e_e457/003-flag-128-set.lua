@@ -1,3 +1,7 @@
+-- gene09.lua
+-- When enemy group 9 is finished, restarts it while mummies are in stock and the dark tower stands (flag 137 off);
+-- otherwise sets flag 128. If the players' counters reach the quest's total, sets flag 144, shows a message and stops
+-- the timer.
 if be:FLGisOn(137) ~= 1 and g_mummyStock > 0 then
     be:sd("GENERATER", nil, -1, "RESTART", "GENE-09", 1)
     g_mummyStock = g_mummyStock + -1

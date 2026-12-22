@@ -1,3 +1,6 @@
+-- bML02031.lua
+-- List of topics of the staff member for level, HP and MP: shows one page, offers four choices and runs the
+-- explanation that belongs to the chosen one.
 mswk202361 = "TALKFONT02/font00/I<3>"
 funcOneMessage(mswk202361)
 mswk20237 = "TALKFONT02/font01/I<65>"

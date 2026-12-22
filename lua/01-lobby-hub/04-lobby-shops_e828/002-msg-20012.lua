@@ -1,3 +1,6 @@
+-- bML01005.lua
+-- Offers the talking player two choices at the bank counter: the first opens the bank, the second shows one more page
+-- and ends the talk with the Digi-Elf.
 mswk20012 = "TALKFONT02/font01/I<0>"
 mswk20013 = "TALKFONT02/font02/I<1>"
 mswk20014 = "TALKFONT02/font00/I<2>"
