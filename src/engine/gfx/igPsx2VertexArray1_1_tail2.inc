@@ -3,7 +3,7 @@ namespace Gfx {
 
 void igPsx2VertexArray1_1::releaseDefaults()
 {
-    if (_usageFlags & 4) {
+    if (_usageFlags & IG_GFX_USAGE_UPDATE_AFTER_DRAW) {
         p2WaitDmaSequence(1, _lSequence);
     }
     if (_vdata != 0) {
@@ -49,7 +49,7 @@ void igPsx2VertexArray1_1::allocateBlendedVertexLists()
     if (vertexFormat.getBlendWeightCount() > 0) {
         igMemoryPoolView *pool = getMemoryPool();
         _pWaitSeqList.release();
-        _pWaitSeqList.p = (::igPsx2LongList *)igPsx2LongList_Create((int)pool);
+        _pWaitSeqList.p = (::igPsx2LongList *)Gap::Gfx::igPsx2LongList::_instantiateFromPool(pool);
         pool = getMemoryPool();
         _pBlendedVertsList.release();
         _pBlendedVertsList.p = (igPointerList *)igPointerList_Create((int)pool);
@@ -294,7 +294,7 @@ void igPsx2VertexArray1_1::getEditableComponent(igVertexArrayLock *componentInfo
         break;
     }
     componentInfo->reserved = 0;
-    if (_usageFlags & 4) {
+    if (_usageFlags & IG_GFX_USAGE_UPDATE_AFTER_DRAW) {
         p2WaitDmaSequence(1, _lSequence);
     }
 }
@@ -311,7 +311,7 @@ void igPsx2VertexArray1_1::userApplyWriteProxy(int value)
     unsigned int abgr;
     unsigned int half;
 
-    if (_usageFlags & 4) {
+    if (_usageFlags & IG_GFX_USAGE_UPDATE_AFTER_DRAW) {
         p2WaitDmaSequence(1, _lSequence);
     }
     freeBlendedVertexLists();

@@ -64,35 +64,24 @@ void igBoundingSphereMaker::arkRegisterInitialize()
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-}
-}
-
-static inline Gap::Attrs::igGeometryAttr *asGeometryAttr(Gap::Core::igObject *object) {
-    if (object != 0 && object->isOfType(Gap::Attrs::igGeometryAttr::getClassMeta()) != 0)
-        return (Gap::Attrs::igGeometryAttr *)object;
-    return 0;
-}
-
-namespace Gap {
-namespace Collision {
 
 /* Ritter's bounding sphere: the farthest apart of the vertex pairs extreme in x, in y and in z gives a first
  * sphere, which a second pass over the vertices grows to take in each vertex still outside it. */
 igSmartPointer<igSphere> igBoundingSphereMaker::createBoundingSphere(igGeometry *geometry) {
-    igSmartPointer<igSphere> sphere(igSphere::_instantiateFromPool(0), AdoptReference());
-    igVec3f minX(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
-    igVec3f minY(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
-    igVec3f minZ(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
-    igVec3f maxX(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
-    igVec3f maxY(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
-    igVec3f maxZ(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
+    igSmartPointer<igSphere> sphere = igSphere::_instantiateRef();
+    igVec3f minX(IGMAXFLOAT, IGMAXFLOAT, IGMAXFLOAT);
+    igVec3f minY(IGMAXFLOAT, IGMAXFLOAT, IGMAXFLOAT);
+    igVec3f minZ(IGMAXFLOAT, IGMAXFLOAT, IGMAXFLOAT);
+    igVec3f maxX(-IGMAXFLOAT, -IGMAXFLOAT, -IGMAXFLOAT);
+    igVec3f maxY(-IGMAXFLOAT, -IGMAXFLOAT, -IGMAXFLOAT);
+    igVec3f maxZ(-IGMAXFLOAT, -IGMAXFLOAT, -IGMAXFLOAT);
     ::igObjectList *attributes = (::igObjectList *)geometry->_attributes.p;
     int count = attributes->_count;
     int i;
 
     for (i = 0; i < count; i++) {
         ::igObject *object = ((::igObject **)attributes->_data)[i];
-        igGeometryAttr *attr = asGeometryAttr((Gap::Core::igObject *)object);
+        igGeometryAttr *attr = igGeometryAttr::dynamicCast((igObject *)object);
         if (attr != 0) {
             unsigned int vertexCount = attr->_vertexArray->getCount();
             for (unsigned int v = 0; v < vertexCount; v++) {
@@ -123,16 +112,14 @@ igSmartPointer<igSphere> igBoundingSphereMaker::createBoundingSphere(igGeometry 
         maxX = maxZ;
     }
     igVec3f center;
-    center[0] = 0.5f * minX[0] + 0.5f * maxX[0];
-    center[1] = 0.5f * minX[1] + 0.5f * maxX[1];
-    center[2] = 0.5f * minX[2] + 0.5f * maxX[2];
+    center.combine(0.5f, minX, 0.5f, maxX);
     igVec3f toEdge;
     toEdge.subtract(center, maxX);
     float radiusSquared = toEdge.length2();
     float radius = sqrtf(radiusSquared);
     for (i = 0; i < count; i++) {
         ::igObject *object = ((::igObject **)attributes->_data)[i];
-        igGeometryAttr *attr = asGeometryAttr((Gap::Core::igObject *)object);
+        igGeometryAttr *attr = igGeometryAttr::dynamicCast((igObject *)object);
         if (attr != 0) {
             unsigned int vertexCount = attr->_vertexArray->getCount();
             for (unsigned int v = 0; v < vertexCount; v++) {
@@ -156,7 +143,7 @@ igSmartPointer<igSphere> igBoundingSphereMaker::createBoundingSphere(igGeometry 
             }
         }
     }
-    ((Gap::Math::igSphere *)sphere.p)->_center = center;
+    sphere->_center = center;
     sphere->_radius = radius;
     return sphere;
 }
@@ -185,7 +172,7 @@ void igBoundingSphereMaker::extendBound(igNode *node)
 
 igSmartPointer<igSphere> igBoundingSphereMaker::createBoundingSphere(igNode *root)
 {
-    igSmartPointer<igSphere> sphere(igSphere::_instantiateFromPool(0), AdoptReference());
+    igSmartPointer<igSphere> sphere = igSphere::_instantiateRef();
     _sphere = sphere;
     extendBound(root);
     _sphere = 0;

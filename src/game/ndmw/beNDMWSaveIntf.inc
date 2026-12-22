@@ -51,7 +51,7 @@ CallbackArray *beNDMWSaveIntf_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWSaveIntf_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beNDMWSaveIntf_GetMetaObjectFunction,
         "beNDMWSaveIntf",

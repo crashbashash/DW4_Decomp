@@ -31,7 +31,7 @@ void beNDMWPanelObject_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWPanelObject_Register);
 }
 
-static igMetaObjectCallback g_beNDMWPanelObject_callbackList[] = { beBaseInfoManager_EnsureRegistered, beMessenger_EnsureRegistered, Gap::Bec::beDataObjList::arkRegister, igStringRefList_EnsureRegistered, Gap::Core::igIntList::arkRegister, 0 };
+static igMetaObjectCallback g_beNDMWPanelObject_callbackList[] = { Gap::Bec::beBaseInfoManager::arkRegister, beMessenger_EnsureRegistered, Gap::Bec::beDataObjList::arkRegister, Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
 
 CallbackArray *beNDMWPanelObject_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -141,7 +141,7 @@ void beNDMWPanelObject_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beNDMWPanelObject_ctorTable, 0x10);
     manager = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)manager)->_metaObject = (int)beBaseInfoManager_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)manager)->_metaObject = (int)Gap::Bec::beBaseInfoManager::getClassTypeLazy();
     ((igObjectRefMetaField *)manager)->_refCounted = 0;
     messenger = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
     ((igObjectRefMetaField *)messenger)->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
@@ -150,7 +150,7 @@ void beNDMWPanelObject_InitFields(void) {
     playerDataList = (void *)(igMetaObject_GetFieldAt(meta, base + 7));
     ((igObjectRefMetaField *)playerDataList)->_metaObject = (int)Gap::Bec::beDataObjList::getClassTypeLazy();
     textSetList = (void *)(igMetaObject_GetFieldAt(meta, base + 0xC));
-    ((igObjectRefMetaField *)textSetList)->_metaObject = (int)igStringRefList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)textSetList)->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
     textColorList = (void *)(igMetaObject_GetFieldAt(meta, base + 0xD));
     ((igObjectRefMetaField *)textColorList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
     igMetaObject_NameFields(meta, g_beNDMWPanelObject_fieldTable, g_beNDMWPanelObject_fieldHandles, g_beNDMWPanelObject_fieldOffsets, base);

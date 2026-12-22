@@ -1,38 +1,21 @@
-igMetaObject *g_beWeaponInfoRam_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beWeaponInfoRam_GetMetaObject(void) {
-    igMetaObject *g = g_beWeaponInfoRam_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beWeaponInfoRam_EnsureRegistered();
-    }
-    return g_beWeaponInfoRam_metaObject;
+igMetaObject *beWeaponInfoRam::_Meta;
+
+igMetaObject *beWeaponInfoRam::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int beWeaponInfoRam_GetVTable(void) {
-    beWeaponInfoRam obj;
-    int vtable;
-    igObject **dataListSlot;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beBaseInfoRam_vtable[0];
-    dataListSlot = (igObject **)&obj._dataList;
-    *dataListSlot = 0;
-    obj._vtable = (int)&g_beWeaponInfoRam_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beBaseInfoRam_vtable[0];
-    igObjectRef_Release(dataListSlot);
-    return vtable;
+void *beWeaponInfoRam::retrieveVTablePointer()
+{
+    beWeaponInfoRam temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
-
-void *beBaseInfoRam_Destroy(beBaseInfoRam *self, long long delete_storage) {
-    if (self != 0) {
-        self->_vtable = (int)(&g_beBaseInfoRam_vtable[0]);
-        igObjectRef_Release((igObject **)&self->_dataList);
-        if ((short)delete_storage > 0) {
-            Memory_FreeBufferAliasC(self);
-        }
-    }
-    return self;
+}
 }
 
 igSmartPointer<igObject> *beWeaponInfoRam_igSmartPointer_igObject_Destruct(igSmartPointer<igObject> *self, int delete_storage) {
@@ -44,34 +27,31 @@ igSmartPointer<igObject> *beWeaponInfoRam_igSmartPointer_igObject_Destruct(igSma
     return self;
 }
 
-void beWeaponInfoRam_EnsureRegistered(void)
+namespace Gap {
+namespace Bec {
+
+void beWeaponInfoRam::arkRegister()
 {
-    igMetaObject_RunStaticInit(beWeaponInfoRam_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *beWeaponInfoRam_Register(void) {
+CallbackArray *beWeaponInfoRam::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beWeaponInfoRam_metaObject,
-        beBaseInfoRam_Register,
-        beBaseInfoRam_GetPublishedMetaObject,
-        beWeaponInfoRam_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfoRam::arkRegisterInternal,
+        Gap::Bec::beBaseInfoRam::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beWeaponInfoRam",
-        0x2c, /* instance size */
-        beWeaponInfoRam_GetVTable,
+        sizeof(beWeaponInfoRam),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beWeaponInfoRam_GetMetaObjectFunction(void)
-{
-    beWeaponInfoRam_GetMetaObject();
 }
-
-igMetaObject *beBaseInfoRam_GetPublishedMetaObject(void) {
-    return g_beBaseInfoRam_metaObject;
 }
 

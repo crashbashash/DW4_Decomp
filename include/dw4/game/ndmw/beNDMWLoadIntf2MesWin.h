@@ -4,7 +4,6 @@
 struct beNDMWLoadIntf2MesWin;
 
 extern "C" {
-beNDMWLoadIntf2MesWin *beNDMWLoadIntf2MesWin_Create(int allocator);
 void beNDMWLoadIntf2MesWin__Cancel(beNDMWLoadIntf2MesWin *win);
 void beNDMWLoadIntf2MesWin__EndSystemMessage(beNDMWLoadIntf2MesWin *win);
 int beNDMWLoadIntf2MesWin__GetCurPoint(beNDMWLoadIntf2MesWin *win);

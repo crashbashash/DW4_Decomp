@@ -21,7 +21,7 @@ void igViewerStatisticsManager::arkRegister()
 
 CallbackArray *igViewerStatisticsManager::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Viewer::igStatisticsItemList::arkRegister, Gap::Gfx::igVisualContext::arkRegister, Gap::Viewer::igViewerGuiFactory::arkRegister, Gap::Gui::igBoxComponent::arkRegister, igStringObj_EnsureRegistered, igMetaObjectList_EnsureRegistered, igMetaFieldList_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Viewer::igStatisticsItemList::arkRegister, Gap::Gfx::igVisualContext::arkRegister, Gap::Viewer::igViewerGuiFactory::arkRegister, Gap::Gui::igBoxComponent::arkRegister, igStringObj_EnsureRegistered, Gap::Core::igMetaObjectList::arkRegister, Gap::Core::igMetaFieldList::arkRegister, 0 };
 
     ViewerLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -77,12 +77,12 @@ void igViewerStatisticsManager::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-        metaField->_metaObject = (int)igMetaObjectList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igMetaObjectList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
-        metaField->_metaObject = (int)igMetaFieldList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igMetaFieldList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

@@ -19,7 +19,7 @@ void igCompoundMetaField::arkRegister()
 
 CallbackArray *igCompoundMetaField::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igMetaFieldList_EnsureRegistered, arkRegisterMetaValidate, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igMetaFieldList::arkRegister, arkRegisterMetaValidate, 0 };
 
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -49,7 +49,7 @@ void igCompoundMetaField::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 1);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)igMetaFieldList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igMetaFieldList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

@@ -3,42 +3,41 @@ unsigned char g_enbayaEnabled;
 namespace Gap {
 namespace Sg {
 
+/* While Enbaya is on, an animation state is created as an igEnbayaAnimationState. The states the pool already holds are
+ * released, and as many of the class now in force take their place. */
 void igEnbayaAnimationState::setEnbayaEnabled(int mode) {
     if ((mode & 0xFF) != g_enbayaEnabled) {
-        int saved = 0;
-        List_1c0f00 *list = ((List_1c0f00 *)g_igAnimationStatePool_instance.p);
-        if (list != 0) {
-            saved = list->getCount();
-            list->clear();
+        int count = 0;
+        igAnimationStatePool *pool = igAnimationCombiner::statePool.p;
+        if (pool != 0) {
+            count = pool->getCount();
+            pool->removeAll();
         }
         if (mode != 0) {
-            DAT_00562728[0] = ((Meta *)((void *)Gap::Sg::igAnimationState::getClassTypeSafe()))->f60;
-            Meta *m2 = (Meta *)Gap::Sg::igAnimationState::getClassTypeSafe();
-            m2->f60 = (void *)getClassMeta;
-            int a = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
-            g_igEnbayaContextPool_instance.release();
-            g_igEnbayaContextPool_instance.p = (::igEnbayaContextPool *)Gap::Sg::igEnbayaContextPool::_instantiateFromPool((igMemoryPoolView *)a);
+            _originalAnimationStateProxy = igAnimationState::getClassTypeSafe()->_abstractProxy;
+            igMetaObject *stateMeta = igAnimationState::getClassTypeSafe();
+            stateMeta->_abstractProxy = (int)getClassMeta;
+            igMemoryPoolView *memoryPool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
+            _contextPool.release();
+            _contextPool.p = igEnbayaContextPool::_instantiateFromPool(memoryPool);
         } else {
-            ((Meta *)((void *)Gap::Sg::igAnimationState::getClassTypeSafe()))->f60 = DAT_00562728[0];
-            g_igEnbayaContextPool_instance.clear();
+            igAnimationState::getClassTypeSafe()->_abstractProxy = _originalAnimationStateProxy;
+            _contextPool.clear();
         }
-        if (g_igAnimationStatePool_instance.p != 0) ((Gap::Core::igObjectList *)((igTDataList< ::igObject *> *)g_igAnimationStatePool_instance.p))->setCount(saved);
+        if (igAnimationCombiner::statePool.p != 0) {
+            igAnimationCombiner::statePool->igObjectList::setCount(count);
+        }
         g_enbayaEnabled = mode;
     }
 }
-}
+
+void igEnbayaAnimationState::userRegister() {
+    setEnbayaEnabled(1);
 }
 
-void FUN_001c10f0(void) {
-    Gap::Sg::igEnbayaAnimationState::setEnbayaEnabled(1);
+void igEnbayaAnimationState::userUnregister() {
+    setEnbayaEnabled(0);
 }
-
-void FUN_001c1100(void) {
-    Gap::Sg::igEnbayaAnimationState::setEnbayaEnabled(0);
-}
-
-namespace Gap {
-namespace Sg {
 
 void igEnbayaAnimationState::userPostLoad()
 {
@@ -54,58 +53,54 @@ unsigned char g_fastCacheDecodingEnabled;
 namespace Gap {
 namespace Sg {
 
+/* Starts a decoder on the stream of the first track that has one. */
 void igEnbayaAnimationState::activate()
 {
-    int found;
+    PgAnimationStream *stream;
     int i;
-    igAnimationTrackList *l;
-    int n;
-    igAnimationTrack *e;
-    igEnbayaTransformSource *c;
-    found = 0;
-    l = _animation->getTrackList();
-    n = l->getCount();
-    for (i = 0; i < n; i++) {
-        e = l->get(i);
-        if (e != 0 && (c = (igEnbayaTransformSource *)e->getSource()) != 0 && ((Gap::Core::igObject *)c)->isOfType(Gap::Sg::igEnbayaTransformSource::getClassMeta()) != 0) {
-            found = ((::igEnbayaAnimationSource *)c->getEnbayaAnimationSource())->_enbayaAnimationStream;
+    igAnimationTrackList *tracks;
+    int trackCount;
+    igAnimationTrack *track;
+    igEnbayaTransformSource *source;
+    stream = 0;
+    tracks = _animation->getTrackList();
+    trackCount = tracks->getCount();
+    for (i = 0; i < trackCount; i++) {
+        track = tracks->get(i);
+        if (track != 0 && (source = (igEnbayaTransformSource *)track->getSource()) != 0 && source->isOfType(igEnbayaTransformSource::getClassMeta()) != 0) {
+            stream = source->getEnbayaAnimationSource()->_enbayaAnimationStream;
             break;
         }
     }
-    if (found != 0) {
-        _context = (int)((Gap::Sg::igEnbayaContextPool *)g_igEnbayaContextPool_instance.p)->allocate(_animation->getTrackList()->getCount());
+    if (stream != 0) {
+        _context = _contextPool->allocate(_animation->getTrackList()->getCount());
         if (g_fastCacheDecodingEnabled == 0) {
             _fastCacheDecodingState = 0;
         }
-        FUN_0027ef50((EnbayaDecoderState *)_context, (EnbayaAnimationData *)FUN_002808f0(found), _fastCacheDecodingState);
+        _context->initialize(PgAnimationStreamImp::create(stream), _fastCacheDecodingState);
     }
 }
 
 void igEnbayaAnimationState::deactivate()
 {
-    int temp_a1;
-
-    temp_a1 = _context;
-    if (temp_a1 != 0) {
-        ((Gap::Sg::igEnbayaContextPool *)g_igEnbayaContextPool_instance.p)->deallocate((void *)temp_a1, _animation->getTrackList()->getCount());
+    PgAnimationContextImp *context = _context;
+    if (context != 0) {
+        _contextPool->deallocate(context, _animation->getTrackList()->getCount());
     }
 }
 
 void igEnbayaAnimationState::preVisit()
 {
-    DAT_00562720[0] = _context;
+    _currentContext = _context;
 }
 
 void igEnbayaAnimationState::postVisit()
 {
-    void *temp_a0;
-
-    DAT_00562720[0] = 0;
-    temp_a0 = (void *)(_context);
-    if ((temp_a0 != 0) && (*(unsigned char *)((char *)(temp_a0) + 171) != 0)) {
-        FUN_002800d0((EnbayaDecoderState *)temp_a0);
+    _currentContext = 0;
+    PgAnimationContextImp *context = _context;
+    if (context != 0 && context->_tracksInFastCache) {
+        context->storeFastCache();
     }
 }
 }
 }
-

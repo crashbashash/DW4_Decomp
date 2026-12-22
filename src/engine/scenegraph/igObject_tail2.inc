@@ -192,290 +192,270 @@ void igMorphInstance::rebuildVA() {
 
 void igMorphInstance::update(long long time) {
     if (_morphSeq != 0) {
-        FUN_001d1a80((int)_morphSeq, (int)this, time);
+        _morphSeq->update(this, time);
     }
     if (_morphVa != 0) {
         rebuildVA();
     }
 }
-}
-}
 
-void FUN_001d15a0(KeyReducer *self) {
-    unsigned int n;
-    KeyChannelList *channels;
-    unsigned int kept;
-    int c;
-    KeyChannel *channel;
-    unsigned int k;
-    int index;
-    unsigned int i;
-    int at;
-    KeyIndexList *list;
-    self->kept->count = 0;
-    n = self->values->count;
-    for (i = 0; i < n; i++) {
-        KeyFloatBits u;
-        u.f = self->values->data[i];
-        u.b.sign = 0;
-        if (u.f > 4.99999999e-07f) {
-            list = self->kept;
-            at = list->count;
-            if (list->capacity > at) {
-                list->count = list->getCount() + 1;
-            } else {
-                ((Gap::Core::igDataList *)list)->resizeAndSetCount(at + 1, 4);
-            }
-            list->data[at] = i;
+/* Gives the targets with a weight, and the weights, to every blender. */
+void igMorphInstance2::updateCoefficientList() {
+    _activeTargetList->removeAll();
+    unsigned int coefficientCount = _coefficientList->_count;
+    for (unsigned int i = 0; i < coefficientCount; i++) {
+        if (igAbsf(_coefficientList->get(i)) > IGMINVALUE) {
+            _activeTargetList->append(i);
         }
     }
-    channels = self->owner->channels;
-    kept = self->kept->count;
-    for (c = 0; c < channels->count; c++) {
-        channel = channels->data[c];
-        channel->setKeyCount(kept);
-        for (k = 0; k < kept; k++) {
-            index = self->kept->data[k];
-            channel->setKeyValue(k, self->values->data[index]);
-            channel->setKeyIndex(k, index);
+    igMorphBlenderList *blenders = _morphGeometry->_blenderList;
+    unsigned int targetCount = _activeTargetList->_count;
+    for (int j = 0; j < blenders->_count; j++) {
+        igMorphBlender *blender = blenders->get(j);
+        blender->setTargetCount(targetCount);
+        for (unsigned int k = 0; k < targetCount; k++) {
+            int target = _activeTargetList->get(k);
+            blender->setCoefficient(k, _coefficientList->get(target));
+            blender->setTarget(k, target);
         }
     }
 }
 
-void FUN_001d1760(void *arg0, long long arg1) {
-    int temp_a0;
-
-    temp_a0 = *(int *)((char *)arg0 + 52);
-    if (temp_a0 != 0) {
-        FUN_001d1a90((KeyAnim *)temp_a0, *(Gap::Core::igFloatList **)((char *)arg0 + 44), arg1);
+void igMorphInstance2::update(long long time) {
+    if (_morphSequence != 0) {
+        _morphSequence->update(_coefficientList, time);
     }
-    FUN_001d15a0((KeyReducer *)arg0);
+    updateCoefficientList();
 }
 
-/* Writes the first (last == 0) or the last value of every track to the list. */
-void FUN_001d17a0(KeyAnim *self, Gap::Core::igFloatList *out, int last) {
+/* Writes the first (last == 0) or the last value of every target to the list. */
+void igMorphSequence::clampAll(igFloatList *coefficients, int last) {
     int i;
 
     if (last == 0) {
-        for (i = 0; i < self->_trackCount; i++) {
-            Gap::Core::igFloatList *values = self->_tracks->get(i)->_values;
+        for (i = 0; i < _coefCount; i++) {
+            igFloatList *values = _coefList->get(i)->_dataList;
             if (values->getCount() > 0) {
-                out->set(i, values->get(0));
+                coefficients->set(i, values->get(0));
             }
         }
     } else {
-        for (i = 0; i < self->_trackCount; i++) {
-            Gap::Core::igFloatList *values = self->_tracks->get(i)->_values;
-            out->set(i, values->get(values->getCount() - 1));
+        for (i = 0; i < _coefCount; i++) {
+            igFloatList *values = _coefList->get(i)->_dataList;
+            coefficients->set(i, values->get(values->getCount() - 1));
         }
     }
 }
 
 /* Finds the keys on either side of a time and how far between them it falls; past the last key a looping
- * animation (play mode 3) runs towards the first one. */
-void FUN_001d18a0(KeyAnim *self, int *key, int *nextKey, float *fraction, Gap::Core::igUnsignedIntList *keyTimes, int keyCount, unsigned int time) {
+ * sequence runs towards the first one. */
+void igMorphSequence::getKeyPoint(int &key, int &nextKey, float &ratio, const igUnsignedIntList *timeList, int keyCount, unsigned int keyTime) {
     unsigned int start;
     if (keyCount <= 0) {
-        *key = 0;
-        *nextKey = 0;
-        *fraction = 0.0f;
+        key = 0;
+        nextKey = 0;
+        ratio = 0.0f;
         return;
     }
-    *nextKey = 0;
-    while (*nextKey < keyCount && time > keyTimes->get(*nextKey)) {
-        *nextKey += 1;
+    nextKey = 0;
+    while (nextKey < keyCount && keyTime > timeList->get(nextKey)) {
+        nextKey += 1;
     }
-    if (*nextKey >= keyCount) {
-        if (self->_playMode == 3) {
-            *key = keyCount - 1;
-            *nextKey = 0;
-            start = keyTimes->get(*key);
-            *fraction = (float)(time - start) / (float)(self->_duration - start);
+    if (nextKey >= keyCount) {
+        if (_playMode == IG_UTILS_PLAY_MODE_LOOP) {
+            key = keyCount - 1;
+            nextKey = 0;
+            start = timeList->get(key);
+            ratio = (float)(keyTime - start) / (float)(_animationDuration - start);
             return;
         }
-        *nextKey = keyCount - 1;
-        *key = keyCount - 1;
-        *fraction = 0.0f;
+        nextKey = keyCount - 1;
+        key = keyCount - 1;
+        ratio = 0.0f;
         return;
     }
-    if (*nextKey == 0) {
-        *key = *nextKey;
-        *fraction = 0.0f;
+    if (nextKey == 0) {
+        key = nextKey;
+        ratio = 0.0f;
         return;
     }
-    *key = *nextKey - 1;
-    start = keyTimes->get(*key);
-    *fraction = (float)(time - start) / (float)(keyTimes->get(*nextKey) - start);
+    key = nextKey - 1;
+    start = timeList->get(key);
+    ratio = (float)(keyTime - start) / (float)(timeList->get(nextKey) - start);
 }
 
-void FUN_001d1a80(int a0, int a1, long long time) {
-    FUN_001d1a90((KeyAnim *)a0, *(Gap::Core::igFloatList **)((char *)a1 + 48), time);
+void igMorphSequence::update(igMorphInstance *instance, long long time) {
+    update(instance->_coef, time);
 }
 
-/* Evaluates every track at a time and writes the values to the list. */
-void FUN_001d1a90(KeyAnim *self, Gap::Core::igFloatList *out, long long time) {
-    long long elapsed = time - self->_startTime;
-    unsigned int t;
+/* Evaluates every target's weight at a time and writes them to the list. */
+void igMorphSequence::update(igFloatList *coefficients, long long time) {
+    long long elapsed = time - _keyFrameTimeOffset;
+    unsigned int keyTime;
     int key;
     int nextKey;
-    float fraction;
-    int trackKey;
-    int trackNextKey;
-    float trackFraction;
+    float ratio;
+    int targetKey;
+    int targetNextKey;
+    float targetRatio;
     if (elapsed <= 0) {
-        FUN_001d17a0(self, out, 0);
+        clampAll(coefficients, 0);
         return;
     }
-    t = (int)(elapsed >> 18);
-    if (self->_playMode == 1 && self->_duration < t) {
-        FUN_001d17a0(self, out, 1);
+    keyTime = (int)(elapsed >> IG_UTILS_LONG_TIME_PRECISION_DROP);
+    if (_playMode == IG_UTILS_PLAY_MODE_CLAMP && _animationDuration < keyTime) {
+        clampAll(coefficients, 1);
         return;
     }
-    if (self->_playMode == 4 && t >= self->_duration * 2) {
-        FUN_001d17a0(self, out, 0);
+    if (_playMode == IG_UTILS_PLAY_MODE_BOUNCEONCE && keyTime >= _animationDuration * 2) {
+        clampAll(coefficients, 0);
         return;
     }
-    if (self->_playMode == 2 || self->_playMode == 4) {
-        unsigned int duration = self->_duration;
+    if (_playMode == IG_UTILS_PLAY_MODE_BOUNCE || _playMode == IG_UTILS_PLAY_MODE_BOUNCEONCE) {
+        unsigned int duration = _animationDuration;
         unsigned int period = duration * 2;
-        t = t % period;
-        if (duration < t) {
-            t = period - t;
+        keyTime = keyTime % period;
+        if (duration < keyTime) {
+            keyTime = period - keyTime;
         }
     } else {
-        t = t % self->_duration;
+        keyTime = keyTime % _animationDuration;
     }
-    FUN_001d18a0(self, &key, &nextKey, &fraction, self->_keyTimes, self->_keyCount, t);
-    for (int i = 0; i < self->_trackCount; i++) {
-        KeyAnimTrack *track = self->_tracks->get(i);
-        if (track->_values->getCount() > 0) {
+    getKeyPoint(key, nextKey, ratio, _timeList, _keyCount, keyTime);
+    for (int i = 0; i < _coefCount; i++) {
+        igMorphSequenceData *data = _coefList->get(i);
+        if (data->_dataList->getCount() > 0) {
             float value;
-            if (track->_keyCount > 0) {
-                FUN_001d18a0(self, &trackKey, &trackNextKey, &trackFraction, track->_keyTimes, track->_keyCount, t);
+            if (data->_keyCount > 0) {
+                getKeyPoint(targetKey, targetNextKey, targetRatio, data->_timeList, data->_keyCount, keyTime);
             } else {
-                trackKey = key;
-                trackFraction = fraction;
-                trackNextKey = nextKey;
+                targetKey = key;
+                targetRatio = ratio;
+                targetNextKey = nextKey;
             }
-            if (self->_interpolation == 2) {
-                value = keyBezier(track->_values->get(trackKey), track->_tangents->get(trackKey * 2), track->_tangents->get(trackKey * 2 + 1), track->_values->get(trackNextKey), trackFraction);
-            } else if (self->_interpolation == 1) {
-                value = keyLerp(track->_values->get(trackKey), track->_values->get(trackNextKey), trackFraction);
+            if (_interpolationMethod == IG_MATH_INTERPOLATION_BEZIER) {
+                value = keyBezier(data->_dataList->get(targetKey), data->_interpList->get(targetKey * 2), data->_interpList->get(targetKey * 2 + 1), data->_dataList->get(targetNextKey), targetRatio);
+            } else if (_interpolationMethod == IG_MATH_INTERPOLATION_LINEAR) {
+                value = keyLerp(data->_dataList->get(targetKey), data->_dataList->get(targetNextKey), targetRatio);
             } else {
-                value = track->_values->get(trackKey);
+                value = data->_dataList->get(targetKey);
             }
-            out->set(i, value);
+            coefficients->set(i, value);
         }
     }
 }
 
-void FUN_001d1da0(igMultiResolutionMeshInstance *self, float t) {
-    MorphShortList *steps;
-    MorphBaseIndices *base;
+/* Picks the number of triangles for a resolution from 0 to 1 and edits the instance's indices to it: vertices above the
+ * top one are replaced by the ones they collapse into, and the ones that come back are read from the mesh again. */
+void igMultiResolutionMeshInstance::setResolution(float resolution) {
+    igUnsignedShortList *topVertices;
+    igIndexArray *meshIndices;
     unsigned int count;
-    unsigned int first;
+    unsigned int minimum;
     unsigned short *indices;
     unsigned int i;
     unsigned short j;
     unsigned short *parents;
-    unsigned int last;
-    unsigned short *from;
+    unsigned int maximum;
+    unsigned short *split;
     unsigned short *walk;
     unsigned int done;
-    unsigned short *src;
-    int w;
+    unsigned short *source;
+    int word;
     unsigned int bits;
-    unsigned int v;
-    MorphWordList *c;
-    int n;
+    unsigned int vertex;
+    igBitMask *changed;
+    int wordCount;
     unsigned int bit;
-    unsigned int *word;
-    unsigned int diff;
+    unsigned int *element;
+    unsigned int splitCount;
     unsigned int end;
-    MorphTarget *target;
-    MorphTables *tables;
-    target = self->targets->data[0];
-    tables = self->tables;
-    first = tables->firstFrame;
-    last = tables->lastFrame;
-    steps = tables->steps;
-    self->frame = (unsigned int)((float)first + t * (float)(last - first));
-    if (self->frame != first) {
-        unsigned int previous = self->frame - 1;
-        self->level = steps->data[previous];
-        if (self->frame < last) {
-            if (self->level == steps->data[self->frame]) {
-                self->frame = self->frame + 1;
+    igGeometryAttr *geometry;
+    igMultiResolutionMesh *mesh;
+    geometry = (igGeometryAttr *)_attributes->get(0);
+    mesh = _mesh;
+    minimum = mesh->_minTriangleCount;
+    maximum = mesh->_maxTriangleCount;
+    topVertices = mesh->_topVertexList.p;
+    _triangleCount = (unsigned int)((float)minimum + resolution * (float)(maximum - minimum));
+    if (_triangleCount != minimum) {
+        _topVertex = topVertices->get(_triangleCount - 1);
+        if (_triangleCount < maximum) {
+            if (_topVertex == topVertices->get(_triangleCount)) {
+                _triangleCount = _triangleCount + 1;
             }
         }
     } else {
-        self->level = self->tables->leafCount - 1;
+        _topVertex = _mesh->_vertexCount - 1;
     }
-    if (self->shownFrame != self->frame) {
-        base = self->tables->base;
-        indices = self->indices->lock(0, 0, -1);
-        parents = self->tables->parents->data;
-        if (self->shownLevel > self->level) {
-            count = self->frame * 3;
+    if (_shownTriangleCount != _triangleCount) {
+        meshIndices = _mesh->_indexArray.p;
+        indices = _indexArray->getEditableIndices16(0, 0, -1);
+        parents = (unsigned short *)_mesh->_parentList->_data;
+        if (_shownTopVertex > _topVertex) {
+            count = _triangleCount * 3;
             for (i = 0; i < count; i++, indices++) {
-                if (*indices > self->level) {
+                if (*indices > _topVertex) {
                     do {
                         *indices = parents[*indices];
-                    } while (*indices > self->level);
+                    } while (*indices > _topVertex);
                 }
             }
-            self->shownLevel = self->level;
-        } else if (self->level > self->shownLevel) {
-            diff = self->level - self->shownLevel;
+            _shownTopVertex = _topVertex;
+        } else if (_topVertex > _shownTopVertex) {
+            splitCount = _topVertex - _shownTopVertex;
             walk = indices;
-            from = &parents[self->shownLevel];
-            for (j = 0; j <= diff; j++) {
-                v = *from;
-                c = self->changed;
-                w = v >> 5;
-                bit = 1 << (v & 0x1f);
-                word = &c->data[w];
-                n = c->count;
-                bits = bit | *word;
-                if (n != 0 && w >= 0 && w < n) {
-                    *word = bits;
+            split = &parents[_shownTopVertex];
+            /* matching construct: variant sweep — igBitMask::setBit written out on locals of the function, and the lists
+             * read through the pointer word: the inline takes other registers for the mask and its count */
+            for (j = 0; j <= splitCount; j++) {
+                vertex = *split;
+                changed = _splitVertices.p;
+                word = vertex >> 5;
+                bit = 1 << (vertex & 0x1f);
+                element = &((unsigned int *)changed->_data)[word];
+                wordCount = changed->_count;
+                bits = bit | *element;
+                if (wordCount != 0 && word >= 0 && word < wordCount) {
+                    *element = bits;
                 }
-                from++;
+                split++;
             }
-            done = self->shownFrame * 3;
-            src = base->data;
-            for (i = 0; i < done; i++, walk++, src++) {
-                unsigned int v = *walk;
-                if ((1 << (v & 0x1f)) & self->changed->data[v >> 5]) {
-                    int level;
-                    unsigned short x;
-                    x = *src;
-                    level = self->level;
-                    while (x > level) {
-                        x = parents[x];
+            done = _shownTriangleCount * 3;
+            source = (unsigned short *)meshIndices->_indexData;
+            for (i = 0; i < done; i++, walk++, source++) {
+                if (_splitVertices->isOn(*walk)) {
+                    int top;
+                    unsigned short vertex;
+                    vertex = *source;
+                    top = _topVertex;
+                    while (vertex > top) {
+                        vertex = parents[vertex];
                     }
-                    *walk = x;
+                    *walk = vertex;
                 }
             }
-            end = self->frame * 3;
-            memcpy(walk, src, (end - done) * 2);
+            end = _triangleCount * 3;
+            memcpy(walk, source, (end - done) * sizeof(unsigned short));
             for (; done < end; done++, walk++) {
-                int level;
-                unsigned short x;
-                x = *walk;
-                level = self->level;
-                while (x > level) {
-                    x = parents[x];
+                int top;
+                unsigned short vertex;
+                vertex = *walk;
+                top = _topVertex;
+                while (vertex > top) {
+                    vertex = parents[vertex];
                 }
-                *walk = x;
+                *walk = vertex;
             }
-            ((Gap::Core::igBitMask *)self->changed)->clearAll();
-            self->shownLevel = self->level;
+            _splitVertices->clearAll();
+            _shownTopVertex = _topVertex;
         }
-        self->indices->unlock(indices, 0, 0, -1);
-        self->shownFrame = self->frame;
-        target->setRange(3, self->frame, 0);
+        _indexArray->commitIndexEdits(indices, 0, 0, -1);
+        _shownTriangleCount = _triangleCount;
+        geometry->configurePrimitive(IG_GFX_DRAW_TRIANGLES, _triangleCount, 0);
     }
+}
+}
 }
 
 namespace Gap {
@@ -726,22 +706,10 @@ igNode *igNode::getParent(int i) const
     return _parentList->get(i);
 }
 
-static inline int count_of(const ::igTDataList< ::igObject *> *list) { return list->_count; }
-
 bool igNode::addParent(igNode *parent)
 {
-    /* matching construct: igTNonRefCountedObjectList::append open-coded over the flat list — count is read first
-     * and again for the increment (the kit's inline append takes the other register order) */
-    int count;
-    ::igTDataList< ::igObject *> *list = (::igTDataList< ::igObject *> *)_parentList.p;
-    if (list != 0) {
-        count = list->_count;
-        if (count < list->_capacity) {
-            list->_count = 1 + count_of(list);
-        } else {
-            ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, 4);
-        }
-        list->_data[count] = (::igObject *)parent;
+    if (_parentList != 0) {
+        _parentList->append(parent);
     }
     return true;
 }
@@ -749,17 +717,9 @@ bool igNode::addParent(igNode *parent)
 bool igNode::removeParent(igNode *parent)
 {
     if (_parentList != 0) {
-        /* matching construct: the flat list's find, whose by-value key lives in a stack slot (the kit's inline
-         * find takes it by reference and keeps it in a register) */
-        ::igTDataList< ::igObject *> *list;
-        int index = (list = (::igTDataList< ::igObject *> *)_parentList.p)->find((::igObject *)parent);
-        igResult result;
-        if (index >= 0) {
-            List_RemoveWordAt((::igDataList *)list, index);
-            result = g_resultSuccess;
-        } else {
-            result = g_resultFailure;
-        }
+        /* matching construct: variant sweep — the find's key is a local of this block, whose stack slot retail has */
+        igNode *node = parent;
+        igResult result = _parentList->igNonRefCountedObjectList::removeByValue((igObject *const &)node);
         return result == g_resultSuccess;
     }
     return false;

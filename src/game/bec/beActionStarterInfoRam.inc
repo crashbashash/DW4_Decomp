@@ -1,56 +1,43 @@
-igMetaObject *g_beActionStarterInfoRam_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beActionStarterInfoRam_GetMetaObject(void) {
-    bool ok;
-    if (g_beActionStarterInfoRam_metaObject == 0) goto make;
-    ok = !!(g_beActionStarterInfoRam_metaObject->_validity & 4);
-    if (ok != false) goto done;
-make:
-    beActionStarterInfoRam_EnsureRegistered();
-done:;
-    return g_beActionStarterInfoRam_metaObject;
-}
+igMetaObject *beActionStarterInfoRam::_Meta;
 
-int beActionStarterInfoRam_GetVTable(void) {
-    beActionStarterInfoRam obj;
-    int vtable;
-    igObject **dataListSlot;
-
-    igObject_InitHeader(&obj);
-    dataListSlot = (igObject **)&obj._dataList;
-    *dataListSlot = 0;
-    obj._vtable = (int)&g_beBaseInfoRam_vtable[0];
-    obj._vtable = (int)&g_beActionStarterInfoRam_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beBaseInfoRam_vtable[0];
-    igObjectRef_Release(dataListSlot);
-    return vtable;
-}
-
-void beActionStarterInfoRam_EnsureRegistered(void)
+igMetaObject *beActionStarterInfoRam::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beActionStarterInfoRam_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beActionStarterInfoRam_Register(void) {
+void *beActionStarterInfoRam::retrieveVTablePointer()
+{
+    beActionStarterInfoRam temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beActionStarterInfoRam::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beActionStarterInfoRam::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beActionStarterInfoRam_metaObject,
-        beBaseInfoRam_Register,
-        beBaseInfoRam_GetPublishedMetaObject,
-        beActionStarterInfoRam_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfoRam::arkRegisterInternal,
+        Gap::Bec::beBaseInfoRam::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beActionStarterInfoRam",
-        0x2c, /* instance size */
-        beActionStarterInfoRam_GetVTable,
+        sizeof(beActionStarterInfoRam),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beActionStarterInfoRam_GetMetaObjectFunction(void)
-{
-    beActionStarterInfoRam_GetMetaObject();
+}
 }
 

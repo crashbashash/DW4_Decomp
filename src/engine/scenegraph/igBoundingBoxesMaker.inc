@@ -37,7 +37,7 @@ void igBoundingBoxesMaker::arkRegister()
 
 CallbackArray *igBoundingBoxesMaker::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Math::igAABox::arkRegister, igObjectStringMap_EnsureRegistered, igStringObj_EnsureRegistered, igMetaObjectList_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Math::igAABox::arkRegister, igObjectStringMap_EnsureRegistered, igStringObj_EnsureRegistered, Gap::Core::igMetaObjectList::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -96,7 +96,7 @@ void igBoundingBoxesMaker::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-        metaField->_metaObject = (int)igMetaObjectList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igMetaObjectList::getClassTypeLazy();
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }

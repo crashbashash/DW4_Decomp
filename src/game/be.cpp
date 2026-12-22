@@ -644,7 +644,7 @@ int LuaAPI_Dispatch(lua_State *L) {
     case 115:
         ShutDown(); return 0;
     default:
-        LuaError("Can't find method %s::%s", function->owner->name, function->name);
+        Gap::Lua::igLuaState::reportError("Can't find method %s::%s", function->owner->name, function->name);
         return 0;
     }
 }

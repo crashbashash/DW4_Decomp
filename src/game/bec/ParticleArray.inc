@@ -52,8 +52,8 @@ CallbackArray *ParticleArray_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_ParticleArray_metaObject,
-        igParticleArray_Register,
-        igParticleArray_GetPublishedMetaObject,
+        Gap::Gfx::igParticleArray::arkRegisterInternal,
+        Gap::Gfx::igParticleArray::getClassMeta,
         ParticleArray_GetMetaObjectFunction,
         "ParticleArray",
         0x7c, /* instance size */

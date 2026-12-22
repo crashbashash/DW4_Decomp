@@ -3,8 +3,5 @@
 
 struct beNDMWTitle2Option;
 
-extern "C" {
-beNDMWTitle2Option *beNDMWTitle2Option_Create(int allocator);
-}
 
 #endif

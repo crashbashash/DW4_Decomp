@@ -1,11 +1,6 @@
-void igFolder_ListDirectories(void **arg0) {
-    void *temp_a0;
-
-    *arg0 = 0;
-    temp_a0 = *arg0;
-    if (temp_a0 != 0) {
-        *(int *)((char *)(temp_a0) + 4) = (int) (*(int *)((char *)(temp_a0) + 4) + 1);
-    }
+/* igFolder::getSubFolders as the C copy retail holds: the base class has no folders to list. */
+igSmartPointer<igStringRefList> igFolder_ListDirectories(const Gap::Core::igFolder *folder) {
+    return igSmartPointer<igStringRefList>((igStringRefList *)0, kRetainReference);
 }
 
 namespace Gap {
@@ -38,10 +33,14 @@ Gap::Sg::igJoint *igInverseKinematicsHandle_GetJoint(Gap::Sg::igInverseKinematic
     return (Gap::Sg::igJoint *)handle->_joints->get(index);
 }
 
+namespace Gap {
+namespace Sg {
+
 /* The nearest triangle of a geometry attribute the ray hits after (primIndex, polyIndex): igGeometryAttr1_5::intersectRay
  * for either geometry class, with the vertices, the indices and the strip lengths taken from the attribute. */
-bool igIntersectTraversal_IntersectRay(HitTraversal *traversal, HitAttr *attr, const Gap::Math::igRay *ray, igVec3f &intersectPoint, igVec3f &norm, int &primIndex, int &polyIndex, int whichFaces, bool findNextIntersection) {
-    Gap::Attrs::igGeometryAttr1_5 *geometry;
+bool igIntersectTraversal::intersectRay(igAttr *geoAttr, const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, int &primIndex, int &polyIndex, int whichFaces, bool findNextIntersection)
+{
+    igGeometryAttr1_5 *geometry;
     igGeometryAttr2 *geometry2;
     unsigned short *indices;
     bool hit;
@@ -51,16 +50,16 @@ bool igIntersectTraversal_IntersectRay(HitTraversal *traversal, HitAttr *attr, c
     char *positions;
     unsigned int stride;
     igVertexArrayLock lock;
-    geometry = dw4_cast_or_null<Gap::Attrs::igGeometryAttr1_5>((Gap::Core::igObject *)attr);
+    geometry = dw4_cast_or_null<igGeometryAttr1_5>(geoAttr);
     if (geometry != 0) {
         geometry2 = 0;
     } else {
-        geometry2 = dw4_cast_or_null<igGeometryAttr2>((Gap::Core::igObject *)attr);
+        geometry2 = dw4_cast_or_null<igGeometryAttr2>(geoAttr);
     }
     indices = 0;
     hit = false;
-    igSmartPointer<Gap::Gfx::igIndexArray> indexArray(0, kRetainReference);
-    igSmartPointer<Gap::Gfx::igPrimLengthArray> lengths(0, kRetainReference);
+    igSmartPointer<igIndexArray> indexArray(0, kRetainReference);
+    igSmartPointer<igPrimLengthArray> lengths(0, kRetainReference);
     igVertexArrayLock_Init(&lock);
     if (geometry != 0) {
         igVertexFormat format = geometry->_vertexArray->getVertexFormat();
@@ -82,7 +81,7 @@ bool igIntersectTraversal_IntersectRay(HitTraversal *traversal, HitAttr *attr, c
         }
         lengths = geometry->getPrimLengthArray();
     } else if (geometry2 != 0) {
-        const igSmartPointer<Gap::Gfx::igVertexArray2> vertices = igGeometryAttr2_GetVertexArray(geometry2);
+        const igSmartPointer<igVertexArray2> vertices = igGeometryAttr2_GetVertexArray(geometry2);
         if (vertices->findVertexData(IG_VERTEX_COMPONENT_INDEX, 0) != 0 || vertices->findVertexData(IG_VERTEX_COMPONENT_WEIGHT, 0) != 0) {
             return false;
         }
@@ -90,7 +89,7 @@ bool igIntersectTraversal_IntersectRay(HitTraversal *traversal, HitAttr *attr, c
         primitiveCount = geometry2->_numPrims;
         primitiveType = (IG_GFX_DRAW)geometry2->_primType;
         geometry2->_vertexArray->getCount(0);
-        Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)vertices->findVertexData(IG_VERTEX_COMPONENT_POSITION, 0)->_data, &g_igVec3fList_metaObject);
+        Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)vertices->findVertexData(IG_VERTEX_COMPONENT_POSITION, 0)->_data.p, &g_igVec3fList_metaObject);
         positions = (char *)list->getArray();
         stride = sizeof(igVec3f);
         if (igGeometryAttr2_GetIndexArray(geometry2).get()) {
@@ -182,4 +181,6 @@ bool igIntersectTraversal_IntersectRay(HitTraversal *traversal, HitAttr *attr, c
         indexArray->commitIndexEdits(indices, 1, 0, -1);
     }
     return hit;
+}
+}
 }

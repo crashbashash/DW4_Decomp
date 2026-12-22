@@ -2,33 +2,36 @@
 #include "dw4/game/beBkColor.h"
 #include "dw4/game/beBkColorInfo.h"
 
-extern "C" igMetaObject *beBkColor_GetInfoMeta(void);
 extern "C" igMetaObject *beBkColor_GetMeta(void);
-extern "C" void beBkColor_Prepare(beBkColor *self);
 
-extern "C" void beBkColor_UpdateRam(beBkColor *self);
 
-void beBkColor_Prepare(beBkColor *self) {
-    self->_isClear = 0;
+namespace Gap {
+namespace Bec {
+
+void beBkColor::prepare() {
+    _isClear = 0;
 }
 
-igMetaObject *beBkColor_GetInfoMeta(void)
+igMetaObject *beBkColor::getInfoMeta()
 {
-    return g_beBkColorInfo_metaObject;
+    return Gap::Bec::beBkColorInfo::getClassMeta();
 }
 
-void beBkColor_UpdateRam(beBkColor *self) {
-    if (self->_isClear == 0) {
-        Gap::Display::igWindow *window = (Gap::Display::igWindow *)((igInsightCore *)self->_insight)->_window;
-        beBkColorInfo *info = ((beBkColorInfo **)((beBaseInfoList *)self->_infoList)->_data)[0];
-        Gap::Gfx::igVisualContext *context = window->getVisualContext();
+void beBkColor::updateRam(beBaseInfoRam *ram) {
+    if (_isClear == 0) {
+        Gap::Gfx::igVisualContext *context;
+        igWindow *window = _insight->_window;
+        beBkColorInfo *info = (beBkColorInfo *)_infoList->get(0);
+        context = window->getVisualContext();
         context->setClearColor(info->_rgba);
-        self->_isClear = 1;
+        _isClear = 1;
     }
+}
+}
 }
 
 igMetaObject *beBkColor_GetMeta(void)
 {
-    return g_beBkColor_metaObject;
+    return Gap::Bec::beBkColor::getClassMeta();
 }
 

@@ -1,56 +1,44 @@
-igMetaObject *g_beWaterPlainInfo_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beWaterPlainInfo_GetMetaObject(void) {
-    unsigned char b;
-    if (g_beWaterPlainInfo_metaObject != 0) {
-        b = (g_beWaterPlainInfo_metaObject->_validity & 4) != 0;
-        if (b != 0) goto done;
-    }
-    beWaterPlainInfo_EnsureRegistered();
-done:
-    return g_beWaterPlainInfo_metaObject;
-}
+igMetaObject *beWaterPlainInfo::_Meta;
 
-int beWaterPlainInfo_GetVTable(void) {
-    beWaterPlainInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beWaterPlainInfo_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beWaterPlainInfo_vtable[0];
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-void beWaterPlainInfo_EnsureRegistered(void)
+igMetaObject *beWaterPlainInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beWaterPlainInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beWaterPlainInfo_Register(void) {
+void *beWaterPlainInfo::retrieveVTablePointer()
+{
+    beWaterPlainInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beWaterPlainInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beWaterPlainInfo::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beWaterPlainInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beWaterPlainInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beWaterPlainInfo",
-        0x1c, /* instance size */
-        beWaterPlainInfo_GetVTable,
+        sizeof(beWaterPlainInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beWaterPlainInfo_GetMetaObjectFunction(void)
-{
-    beWaterPlainInfo_GetMetaObject();
+}
 }
 
 igMetaEnum *g_beWaterPlainInfo_messageMetaEnum;

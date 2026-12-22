@@ -3,8 +3,5 @@
 
 struct beNDMWLoadIntf2DegiStateCtrl;
 
-extern "C" {
-beNDMWLoadIntf2DegiStateCtrl *beNDMWLoadIntf2DegiStateCtrl_Create(int allocator);
-}
 
 #endif

@@ -55,7 +55,7 @@ CallbackArray *beSelectCtrl_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beSelectCtrl_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beSelectCtrl_GetMetaObjectFunction,
         "beSelectCtrl",

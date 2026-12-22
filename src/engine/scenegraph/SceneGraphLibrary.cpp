@@ -4,25 +4,25 @@
 #pragma readonly_strings on
 
 /* Constructed by __sinit_SceneGraphLibrary.cpp in this order. */
-igSmartPointer<igAnimationCombinerBoneInfoPool> g_igAnimationCombinerBoneInfoPool_instance;
-igSmartPointer<igAnimationStatePool> g_igAnimationStatePool_instance;
-igSmartPointer<igAnimation> g_igAnimation_instance;
+igSmartPointer<Gap::Sg::igAnimationCombinerBoneInfoPool> Gap::Sg::igAnimationCombiner::boneInfoPool;
+igSmartPointer<Gap::Sg::igAnimationStatePool> Gap::Sg::igAnimationCombiner::statePool;
+igSmartPointer<Gap::Sg::igAnimation> Gap::Sg::igAnimationCombiner::pausedDummyAnim;
 igVec3f g_unitScale(1.0f, 1.0f, 1.0f);
-igSmartPointer<igEnbayaContextPool> g_igEnbayaContextPool_instance;
-igSmartPointer<igAlphaStateAttr> g_igAlphaStateAttr_instance(0, kRetainReference);
+igSmartPointer<Gap::Sg::igEnbayaContextPool> Gap::Sg::igEnbayaAnimationState::_contextPool;
+igSmartPointer<Gap::Attrs::igAlphaStateAttr> Gap::Sg::igEnvironmentMapShader2::_alphaTestDisable(0, kRetainReference);
 igSmartPointer<Gap::Core::igFolder> Gap::Sg::igIniShaderManager::_shaderFolder(0, kRetainReference);
 igMatrix44fView g_projectiveShadowViewportMatrix;
 igSmartPointer<Gap::Attrs::igMatrixOptStateAttr> g_envMapMatrixOptStateAttr(0, kRetainReference);
-igSmartPointer<igTextureMatrixStateAttr> g_envMapTextureMatrixStateAttr(0, kRetainReference);
-igSmartPointer<igTextureStateAttr> g_envMapTextureUnit1On(0, kRetainReference);
-igSmartPointer<igTextureStateAttr> g_envMapTextureUnit2On(0, kRetainReference);
-igSmartPointer<igTextureStateAttr> g_envMapTextureUnit1Off(0, kRetainReference);
-igSmartPointer<igTextureStateAttr> g_envMapTextureUnit2Off(0, kRetainReference);
-igSmartPointer<igBlendFunctionAttr> g_envMapBlendOneOneUnit1(0, kRetainReference);
-igSmartPointer<igBlendFunctionAttr> g_envMapBlendOneOneUnit2(0, kRetainReference);
-igSmartPointer<igColorMaskAttr> g_envMapColorMaskAttr(0, kRetainReference);
-igSmartPointer<igPixelPipelineModeAttr> g_envMapPixelPipelineModeAttr(0, kRetainReference);
-igSmartPointer<igBlendFunctionAttr> g_envMapBlendZeroSrcAlphaUnit1(0, kRetainReference);
+igSmartPointer<Gap::Attrs::igTextureMatrixStateAttr> g_envMapTextureMatrixStateAttr(0, kRetainReference);
+igSmartPointer<Gap::Attrs::igTextureStateAttr> g_envMapTextureUnit1On(0, kRetainReference);
+igSmartPointer<Gap::Attrs::igTextureStateAttr> g_envMapTextureUnit2On(0, kRetainReference);
+igSmartPointer<Gap::Attrs::igTextureStateAttr> g_envMapTextureUnit1Off(0, kRetainReference);
+igSmartPointer<Gap::Attrs::igTextureStateAttr> g_envMapTextureUnit2Off(0, kRetainReference);
+igSmartPointer<Gap::Attrs::igBlendFunctionAttr> g_envMapBlendOneOneUnit1(0, kRetainReference);
+igSmartPointer<Gap::Attrs::igBlendFunctionAttr> g_envMapBlendOneOneUnit2(0, kRetainReference);
+igSmartPointer<Gap::Attrs::igColorMaskAttr> g_envMapColorMaskAttr(0, kRetainReference);
+igSmartPointer<Gap::Attrs::igPixelPipelineModeAttr> g_envMapPixelPipelineModeAttr(0, kRetainReference);
+igSmartPointer<Gap::Attrs::igBlendFunctionAttr> g_envMapBlendZeroSrcAlphaUnit1(0, kRetainReference);
 
 #include "src/engine/scenegraph/LibraryFront.inc"
 #include "src/engine/scenegraph/igTraversal.inc"
@@ -146,6 +146,7 @@ igSmartPointer<igBlendFunctionAttr> g_envMapBlendZeroSrcAlphaUnit1(0, kRetainRef
 #include "src/engine/scenegraph/igActorList.inc"
 #include "src/engine/scenegraph/igActor.inc"
 #include "src/engine/scenegraph/igPsx2EnvironmentMapShader_tail.inc"
+#include "src/engine/scenegraph/igAnimation_tail.inc"
 #include "src/engine/scenegraph/igTransformSequence1_5_tail.inc"
 #include "src/engine/scenegraph/igAnimationCombiner_tail.inc"
 #include "src/engine/scenegraph/igCompressedAnimationSequenceQS_tail.inc"

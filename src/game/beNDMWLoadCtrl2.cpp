@@ -1358,10 +1358,10 @@ int beNDMWLoadCtrl2CommonIntf__StepReadMedia(beNDMWLoadCtrl2CommonIntf *intf, in
             case 2: {
                 result = 1;
                 ALLOC(alloc, intf);
-                SlotPlayerRef slotPlayer((igObject *)beNDMWLoadSlotPlayer_Create((int)alloc));
+                SlotPlayerRef slotPlayer((igObject *)Gap::Bec::beNDMWLoadSlotPlayer::_instantiateFromPool((igMemoryPoolView *)alloc));
                 for (i = 0; i < 4; i++) {
                     ALLOC(alloc, intf);
-                    DegiDataRef degi((igObject *)beNDMWDegiData_Create((int)alloc));
+                    DegiDataRef degi((igObject *)Gap::Bec::beNDMWDegiData::_instantiateFromPool((igMemoryPoolView *)alloc));
                     ((Gap::Core::igObjectList *)(SLOT_PLAYER(slotPlayer.p)->_saveDataList))->append((Gap::Core::igObject *)degi.p);
                 }
                 beNDMWLoadSlotPlayer__ReadFromBuffer((beNDMWLoadSlotPlayer *)slotPlayer.p, (int)(((beSaveDataDeliver *)MCU(intf)->_svData)->_data));
@@ -2563,7 +2563,7 @@ cnt_pre:
 
 int beNDMWLoadCtrl2__GetInfoMeta(void)
 {
-    return (int)g_beNDMWLoadCtrl2Info_metaObject;
+    return (int)Gap::Bec::beNDMWLoadCtrl2Info::getClassMeta();
 }
 
 /* Registers the load controller with its messenger as the LOADCTRL2 receiver. */
@@ -2598,7 +2598,7 @@ int beNDMWLoadCtrl2_OnMessage(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram, beBaseI
             ram->_dataList = (int)t;
             OWNER_ALLOCATOR(a, self);
             {
-            CtrlDataRef ctrl(beNDMWLoadCtrl2CtrlData_Create(a));
+            CtrlDataRef ctrl((igObject *)Gap::Bec::beNDMWLoadCtrl2CtrlData::_instantiateFromPool((igMemoryPoolView *)a));
             ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)ctrl.p);
             beNDMWLoadCtrl2CtrlData *o = (beNDMWLoadCtrl2CtrlData *)ctrl.p;
             i = 1;
@@ -2632,7 +2632,7 @@ int beNDMWLoadCtrl2_OnMessage(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram, beBaseI
             }
             OWNER_ALLOCATOR(a, self);
             {
-            CommonIntfRef common(beNDMWLoadCtrl2CommonIntf_Create(a));
+            CommonIntfRef common((igObject *)Gap::Bec::beNDMWLoadCtrl2CommonIntf::_instantiateFromPool((igMemoryPoolView *)a));
             ((beNDMWLoadCtrl2CommonIntf *)common.p)->_system = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject);
             ((beNDMWLoadCtrl2CommonIntf *)common.p)->_inforam = (int)ram;
             ((beNDMWLoadCtrl2CommonIntf *)common.p)->_insight = self->_insight;
@@ -2643,12 +2643,12 @@ int beNDMWLoadCtrl2_OnMessage(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram, beBaseI
             do {
                 OWNER_ALLOCATOR(a, self);
                 {
-                DegiDataRef degi(((igObject *)beNDMWDegiData_Create(a)));
+                DegiDataRef degi(((igObject *)Gap::Bec::beNDMWDegiData::_instantiateFromPool((igMemoryPoolView *)a)));
                 ((Gap::Core::igObjectList *)(((beNDMWLoadCtrl2CommonIntf *)common.p)->_gameUseData))->append((Gap::Core::igObject *)degi.p);
                 }
                 OWNER_ALLOCATOR(a, self);
                 {
-                FlagWorkRef flag(beNDMWLoadSavePlWork_Create(a));
+                FlagWorkRef flag((igObject *)Gap::Bec::beNDMWLoadSavePlWork::_instantiateFromPool((igMemoryPoolView *)a));
                 ((Gap::Core::igObjectList *)(((beNDMWLoadCtrl2CommonIntf *)common.p)->_flagWork))->append((Gap::Core::igObject *)flag.p);
                 }
                 i++;

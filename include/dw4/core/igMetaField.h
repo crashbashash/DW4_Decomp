@@ -17,7 +17,6 @@ struct igMetaFieldView;
 extern "C" {
 #endif
 
-struct igMetaObject *igMetaField_GetPublishedMetaObject(void);
 struct igMetaField *igMetaField_Init(struct igMetaField *field);
 extern int g_igMetaField_vtable[4];
 #ifdef __cplusplus

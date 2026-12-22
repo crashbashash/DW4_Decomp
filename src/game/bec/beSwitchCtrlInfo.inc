@@ -1,84 +1,64 @@
-igMetaObject *g_beSwitchCtrlInfo_metaObject;
-igMetaField *g_beSwitchCtrlInfo_switchNodeMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beSwitchCtrlInfo_GetMetaObject(void) {
-    igMetaObject *g = g_beSwitchCtrlInfo_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beSwitchCtrlInfo_EnsureRegistered();
-    }
-    return g_beSwitchCtrlInfo_metaObject;
-}
+igMetaObject *beSwitchCtrlInfo::_Meta;
+igMetaField *beSwitchCtrlInfo::k_switchNode;
 
-int beSwitchCtrlInfo_GetVTable(void) {
-    beSwitchCtrlInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beSwitchCtrlInfo_vtable[0];
-    obj._switchNode = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beSwitchCtrlInfo_vtable[0];
-    igSmartPointer_igSwitch_Destruct((igSmartPointer<igObject> *)(&obj._switchNode), -1);
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-void beSwitchCtrlInfo_EnsureRegistered(void)
+igMetaObject *beSwitchCtrlInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beSwitchCtrlInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beSwitchCtrlInfo_callbackList[] = { Gap::Sg::igSwitch::arkRegister, 0 };
+void *beSwitchCtrlInfo::retrieveVTablePointer()
+{
+    beSwitchCtrlInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beSwitchCtrlInfo_Register(void) {
+void beSwitchCtrlInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beSwitchCtrlInfo::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igSwitch::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSwitchCtrlInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beSwitchCtrlInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSwitchCtrlInfo",
-        0x20, /* instance size */
-        beSwitchCtrlInfo_GetVTable,
-        beSwitchCtrlInfo_InitFields,
-        0, /* extra callback item */
-        g_beSwitchCtrlInfo_callbackList /* callback list */
+        sizeof(beSwitchCtrlInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beSwitchCtrlInfo_GetMetaObjectFunction(void)
+void beSwitchCtrlInfo::arkRegisterInitialize()
 {
-    beSwitchCtrlInfo_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_switchNode" };
+    static igMetaField **enumStorage[] = { &k_switchNode };
+    static int offsets[] = { 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Sg::igSwitch::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beSwitchCtrlInfo_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beSwitchCtrlInfo_fieldTable[] = {
-    "_switchNode",
-};
-static igMetaField **g_beSwitchCtrlInfo_fieldHandles[] = {
-    &g_beSwitchCtrlInfo_switchNodeMetaField,
-};
-static int g_beSwitchCtrlInfo_fieldOffsets[] = {
-    28,
-};
-
-void beSwitchCtrlInfo_InitFields(void) {
-    int base;
-    void *switchNode;
-    igMetaObject *meta;
-
-    meta = g_beSwitchCtrlInfo_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beSwitchCtrlInfo_ctorTable, 1);
-    switchNode = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)switchNode)->_metaObject = (int)Gap::Sg::igSwitch::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beSwitchCtrlInfo_fieldTable, g_beSwitchCtrlInfo_fieldHandles, g_beSwitchCtrlInfo_fieldOffsets, base);
+}
 }
 
 igMetaEnum *g_beSwitchCtrlInfo_msgActionMetaEnum;

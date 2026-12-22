@@ -1,55 +1,43 @@
-igMetaObject *g_beChangePosTransformInfo_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beChangePosTransformInfo_GetMetaObject(void) {
-    igMetaObject *g = g_beChangePosTransformInfo_metaObject;
-    if (g != 0) {
-        int b = !!(g->_validity & 4);
-        if (b) goto done;
-    }
-    beChangePosTransformInfo_EnsureRegistered();
-done:
-    return g_beChangePosTransformInfo_metaObject;
-}
+igMetaObject *beChangePosTransformInfo::_Meta;
 
-int beChangePosTransformInfo_GetVTable(void) {
-    beChangePosTransformInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beChangePosTransformInfo_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beChangePosTransformInfo_vtable[0];
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-void beChangePosTransformInfo_EnsureRegistered(void)
+igMetaObject *beChangePosTransformInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beChangePosTransformInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beChangePosTransformInfo_Register(void) {
+void *beChangePosTransformInfo::retrieveVTablePointer()
+{
+    beChangePosTransformInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beChangePosTransformInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beChangePosTransformInfo::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beChangePosTransformInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beChangePosTransformInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beChangePosTransformInfo",
-        0x1c, /* instance size */
-        beChangePosTransformInfo_GetVTable,
+        sizeof(beChangePosTransformInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beChangePosTransformInfo_GetMetaObjectFunction(void)
-{
-    beChangePosTransformInfo_GetMetaObject();
+}
 }
 

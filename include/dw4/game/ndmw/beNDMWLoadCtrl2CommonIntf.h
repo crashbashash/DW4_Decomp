@@ -5,7 +5,6 @@ struct beNDMWLoadCtrl2CommonIntf;
 struct beNDMWLoadIntf2MesWin;
 
 extern "C" {
-beNDMWLoadCtrl2CommonIntf *beNDMWLoadCtrl2CommonIntf_Create(int allocator);
 void beNDMWLoadCtrl2CommonIntf__GiveCtrlTo(beNDMWLoadCtrl2CommonIntf *intf, int player);
 void beNDMWLoadCtrl2CommonIntf__RemoveAccessPlayer(beNDMWLoadCtrl2CommonIntf *intf, int player);
 void beNDMWLoadCtrl2CommonIntf__StartUtilFor(beNDMWLoadCtrl2CommonIntf *intf, int player, int state);

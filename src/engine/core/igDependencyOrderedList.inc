@@ -28,7 +28,7 @@ void igDependencyOrderedList::arkRegister()
 
 CallbackArray *igDependencyOrderedList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igObjectList::arkRegister, Gap::Core::igDependencyList::arkRegister, Gap::Core::igPointerList::arkRegister, igStringRefList_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igObjectList::arkRegister, Gap::Core::igDependencyList::arkRegister, Gap::Core::igPointerList::arkRegister, Gap::Core::igStringRefList::arkRegister, 0 };
 
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -73,7 +73,7 @@ void igDependencyOrderedList::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)igStringRefList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

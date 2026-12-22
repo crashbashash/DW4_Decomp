@@ -38,7 +38,7 @@ void beNDMWWindow_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWWindow_Register);
 }
 
-static igMetaObjectCallback g_beNDMWWindow_callbackList[] = { Gap::Insight::igInsightCore::arkRegister, beMessenger_EnsureRegistered, bePadManager_EnsureRegistered, beNDMWWindowList_EnsureRegistered, igStringRefList_EnsureRegistered, Gap::Core::igIntList::arkRegister, 0 };
+static igMetaObjectCallback g_beNDMWWindow_callbackList[] = { Gap::Insight::igInsightCore::arkRegister, beMessenger_EnsureRegistered, bePadManager_EnsureRegistered, beNDMWWindowList_EnsureRegistered, Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
 
 CallbackArray *beNDMWWindow_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -176,19 +176,19 @@ void beNDMWWindow_InitFields(void) {
     mother = (void *)(igMetaObject_GetFieldAt(meta, base + 0xC));
     ((igObjectRefMetaField *)mother)->_metaObject = (int)beNDMWWindow_GetOrCreateMetaObject();
     textCloseTypeList = (void *)(igMetaObject_GetFieldAt(meta, base + 0xD));
-    ((igObjectRefMetaField *)textCloseTypeList)->_metaObject = (int)igStringRefList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)textCloseTypeList)->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
     ((igRefMetaField *)textCloseTypeList)->_construct = 1;
     textCloseNameList = (void *)(igMetaObject_GetFieldAt(meta, base + 0xE));
-    ((igObjectRefMetaField *)textCloseNameList)->_metaObject = (int)igStringRefList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)textCloseNameList)->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
     ((igRefMetaField *)textCloseNameList)->_construct = 1;
     modelCloseInfoNameList = (void *)(igMetaObject_GetFieldAt(meta, base + 0xF));
-    ((igObjectRefMetaField *)modelCloseInfoNameList)->_metaObject = (int)igStringRefList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)modelCloseInfoNameList)->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
     ((igRefMetaField *)modelCloseInfoNameList)->_construct = 1;
     modelCloseRamNoList = (void *)(igMetaObject_GetFieldAt(meta, base + 0x10));
     ((igObjectRefMetaField *)modelCloseRamNoList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
     ((igRefMetaField *)modelCloseRamNoList)->_construct = 1;
     modelCloseSeqNameList = (void *)(igMetaObject_GetFieldAt(meta, base + 0x11));
-    ((igObjectRefMetaField *)modelCloseSeqNameList)->_metaObject = (int)igStringRefList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)modelCloseSeqNameList)->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
     ((igRefMetaField *)modelCloseSeqNameList)->_construct = 1;
     igMetaObject_NameFields(meta, g_beNDMWWindow_fieldTable, g_beNDMWWindow_fieldHandles, g_beNDMWWindow_fieldOffsets, base);
 }

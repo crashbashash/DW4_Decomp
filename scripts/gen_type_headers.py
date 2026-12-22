@@ -117,10 +117,10 @@ KIT_VECTOR = {
 # drive their target shader through igSimpleShaderDispatchView (dw4/scenegraph/igSimpleShader.h), a struct since the
 # kit's igSimpleShader has no registered class. igItemBase's slots name the kit's parameter sets, which DW4 has no
 # class of.
-FORWARD_TYPES = ("igMatrix44f", "igCapabilityManager", "igVertexArrayLock",
+FORWARD_TYPES = ("MwsfdPly", "AdxtObj", "igMatrix44f", "igParticleRecord", "Psx2ParticleFormat", "igCapabilityManager", "igVertexArrayLock",
                  "igComponentEditInfo2", "igPsx2TextureRecord", "igPsx2ClutRecord", "p2Light", "p2Material",
                  "StatisticsCapture", "igSimpleShaderDispatchView", "igCharMetrics", "igHit",
-                 "ConfigNode", "igPsx2AudioSource", "PlayRequest", "igParameterSet", "igParameterSetConstraintList")
+                 "ConfigNode", "igPsx2AudioSource", "PlayRequest", "igParameterSet", "igParameterSetConstraintList", "lua_State")
 # Kit headers reflected.h reads under C++ for the types converted classes name: the kit's enums (igGfx/igGfx.h:
 # IG_GFX_ALPHA_FUNCTION, ...) the attributes' accessors take and return while their fields keep the reflected
 # `int` storage (the kit's igEnum), igMatrix44f for a typed matrix field, igVertexComponentFilter, the mask
@@ -136,7 +136,8 @@ FORWARD_TYPES = ("igMatrix44f", "igCapabilityManager", "igVertexArrayLock",
 KIT_TYPE_HEADERS = ("dw4/gfx/GfxMetaEnums.h", "dw4/maths/igMatrix44f.h", "dw4/gfx/igVertexComponentFilter.h",
                     "dw4/gfx/igVertexFormat.h", "dw4/gfx/igVertexData.h", "dw4/gfx/png.h",
                     "dw4/gfx/igVertexArrayLock.h", "dw4/gfx/igVisualContextTypes.h",
-                    "dw4/gui/igNotifyEvent.h", "dw4/scenegraph/igTraversal.h", "dw4/scenegraph/igSg.h",
+                    "dw4/gfx/igParticleUpdateFunction.h",
+                    "dw4/gui/igNotifyEvent.h", "dw4/enbaya/PgAnimationContext.h", "dw4/scenegraph/igTraversal.h", "dw4/scenegraph/igSg.h",
                     "dw4/windowinput/igInputEnums.h", "dw4/gui/igGui.h", "dw4/maths/igVec4uc.h")
 
 # The folder under include/dw4 of a library whose namespace names it otherwise.
@@ -420,6 +421,15 @@ def converted_classes(converted, parent, layouts, members, bases=None):
     bases = bases or {}
     order, seen, visiting = [], set(), set()
 
+    def being_declared(cls):
+        """Whether `cls` or a class it derives from is being declared: a list whose element derives from the
+        class holding the list (igContext's extension list of igContextExt) cannot pull its element in first."""
+        while cls:
+            if cls in visiting:
+                return True
+            cls = parent.get(cls)
+        return False
+
     def visit(cls, chain=()):
         if cls in seen:
             return
@@ -432,24 +442,32 @@ def converted_classes(converted, parent, layouts, members, bases=None):
                          % (cls, base))
             visit(base, chain + (cls,))
             for element in re.findall(r"\b(\w+)\s*[>,]", bases.get(cls, "")):
-                if element in converted and element in layouts and element not in visiting:
+                if element in converted and element in layouts and not being_declared(element):
                     visit(element, chain + (cls,))
         visiting.add(cls)
         for _off, _size, line in layouts[cls][4]:
             for held in re.findall(r"\bigSmartPointer<(\w+)>", line):
-                if held in converted and held in layouts and held not in visiting:
+                # an enum of this class in the held one's members (igMovieCodec's `igMovieInfo::IG_MOVIE_STATE`) comes first
+                needs_this = any(re.search(r"\b%s::[A-Z]" % cls, decl) for decl in members.get(held, []))
+                if held in converted and held in layouts and held not in visiting and not needs_this:
                     visit(held)
         for decl in members.get(cls, []):
             # an enum nested in a converted class (`igRay::ISET_SIDES`) needs that class complete
             for named in re.findall(r"\b(ig\w+)::[A-Z]\w+", decl):
                 if named in converted and named in layouts and named != cls and named not in visiting:
                     visit(named)
+            # a body reading a field handle's members (`k_m->_offset`) needs igMetaField complete
+            if "->_offset" in decl and cls != "igMetaField" and "igMetaField" not in visiting:
+                visit("igMetaField")
             if "{" in decl:
                 # an inline body naming another converted class's static (`Gap::Viewer::igViewModel::getClassTypeSafe()`)
                 # reads that class complete
                 for named in re.findall(r"\bGap::\w+::(\w+)::", decl[decl.index("{"):]):
                     if named in converted and named in layouts and named != cls and named not in visiting:
                         visit(named)
+                # a field handle's offset is read through the metafield, so it needs igMetaField complete
+                if "->_offset" in decl and cls != "igMetaField" and "igMetaField" not in visiting:
+                    visit("igMetaField")
             for named in re.findall(r"\b(\w+)::", decl):
                 if named in UNREGISTERED and UNREGISTERED[named][0] not in visiting:
                     visit(UNREGISTERED[named][0])
@@ -757,7 +775,8 @@ def main(argv=None):
             if typed:
                 spelled = typed_declaration(typed, field_name, array, f["type"])
                 typed_line = "    %-46s /* +%-4d %s */" % (spelled, off, f["type"])
-            if typed and flat:
+            # a converted class's flat struct keeps the words, unless a `::<class>` row types the field there too
+            if typed and (flat or ("::" + name, raw_name) in typed_fields):
                 body.extend(["#ifdef __cplusplus", typed_line, "#else", line, "#endif"])
             else:
                 body.append(line)

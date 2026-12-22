@@ -5,7 +5,7 @@ static inline igPsx2TextureRecord *textureAt(igPsx2TexturePool *pool, int handle
 }
 
 /* The list a vertex data component holds, and the address of that list's elements. */
-static inline Gap::Core::igObject *componentList(igVertexData *data) { return (Gap::Core::igObject *)data->_data; }
+static inline Gap::Core::igObject *componentList(Gap::Gfx::igVertexData *data) { return (Gap::Core::igObject *)data->_data; }
 static inline int listData(Gap::Core::igObject *list) { return (int)((Gap::Core::igDataList *)list)->_data; }
 static inline bool isListOf(Gap::Core::igObject *list, igMetaObject *meta) { return meta == list->getMeta(); }
 
@@ -33,7 +33,7 @@ int igPsx2VisualContext::prepareVertexArray(int *positions, int *normals, int di
             matrixCount = p2GetDisplayListBlendMatrixCount((p2DisplayList *)displayList);
             if (weightCount != 0) {
                 blended = true;
-                if (weightCount > 0 && weightCount <= VU1_BLEND_WEIGHTS && _blendMatricesCount <= VU1_BLEND_MATRICES && !g_igPsx2DisableExt_ext10Enabled
+                if (weightCount > 0 && weightCount <= VU1_BLEND_WEIGHTS && _blendMatricesCount <= VU1_BLEND_MATRICES && !g_igPsx2DisableExt_vertexBlendingVu1Disabled
                     && matrixCount >= _blendMatricesCount) {
                     result = BLEND_STATE_VU1;
                 } else {
@@ -45,7 +45,7 @@ int igPsx2VisualContext::prepareVertexArray(int *positions, int *normals, int di
             weightCount = array->getVertexFormat().getBlendWeightCount();
             if (weightCount > 0) {
                 blended = true;
-                if (weightCount > 0 && weightCount <= VU1_BLEND_WEIGHTS && _blendMatricesCount <= VU1_BLEND_MATRICES && !g_igPsx2DisableExt_ext10Enabled) {
+                if (weightCount > 0 && weightCount <= VU1_BLEND_WEIGHTS && _blendMatricesCount <= VU1_BLEND_MATRICES && !g_igPsx2DisableExt_vertexBlendingVu1Disabled) {
                     result = BLEND_STATE_VU1;
                     p2SetBlendIndexArray((void *)array->_blendIndices);
                     p2SetBlendWeightArray((void *)array->_blendWeights);
@@ -199,7 +199,7 @@ int igPsx2VisualContext::prepareVertexStream(igPsx2VertexStream *stream, bool *f
             }
             matrixCount = _blendMatricesCount;
         }
-        if (weightCount > 0 && weightCount <= VU1_BLEND_WEIGHTS && _blendMatricesCount <= VU1_BLEND_MATRICES && !g_igPsx2DisableExt_ext10Enabled && matrixCount >= _blendMatricesCount) {
+        if (weightCount > 0 && weightCount <= VU1_BLEND_WEIGHTS && _blendMatricesCount <= VU1_BLEND_MATRICES && !g_igPsx2DisableExt_vertexBlendingVu1Disabled && matrixCount >= _blendMatricesCount) {
             result = BLEND_STATE_VU1;
             if (!compiled) {
                 p2SetBlendIndexArray((void *)indices);
@@ -1336,7 +1336,7 @@ bool igPsx2VisualContext::setTexture(int texHandle, int stage)
     clutDirty = false;
     clut = 0;
     enabled = result;
-    if (g_igPsx2DisableExt_ext0Enabled) {
+    if (g_igPsx2DisableExt_textureDisabled) {
         enabled = false;
     }
     if (!enabled) {

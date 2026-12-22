@@ -25,6 +25,9 @@ class igExternalDirEntry;
 /* An external entry's load callback (alchemy-kit_202309 igCore/igExternalDirEntry.h). */
 typedef bool igResolveFunction(igExternalDirEntry *externalEntry);
 typedef igResolveFunction *igResolveFunctionPtr;
+/* A library's registration function (alchemy-kit_202309 igCore/igLibrary.h). */
+typedef void igRegisterFunction();
+typedef igRegisterFunction *igRegisterFunctionPtr;
 /* An asynchronous call's completion callback (alchemy-kit_202309 igCore/igFile.h): the id the call was given
  * and its result. */
 typedef void igIOCallbackFunction(int requestID, int result);

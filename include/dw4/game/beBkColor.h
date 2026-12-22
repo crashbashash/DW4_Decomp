@@ -8,9 +8,7 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beBkColor *beBkColor_CreateInstance(int allocator);
 
-extern struct igMetaObject *g_beBkColor_metaObject;
 
 #ifdef __cplusplus
 }

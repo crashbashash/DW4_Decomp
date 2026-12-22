@@ -13,8 +13,8 @@ void igVectorMorphing_Morph(const igVec3f *inVectors, const igVec3f **targets, c
     }
 }
 
-/* The VU0 form of the morph: while four vertices remain they are three quadwords (the input, every target and the output all
-   16-byte aligned and packed), summed in VU0 registers; the rest go one by one and out takes outStride. */
+/* The VU0 form of the morph: while four vertices remain they are three quadwords (the input, every target and the
+   output all 16-byte aligned and packed), summed in VU0 registers; the rest go one by one and out takes outStride. */
 void igVectorMorphing_MorphVu0(const igVec3f *inVectors, const igVec3f **targets, const float *coeff,
                                const unsigned int vectorCount, const unsigned int targetCount, igVec3f *outVectors,
                                unsigned int outStride) {

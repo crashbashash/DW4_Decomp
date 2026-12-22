@@ -890,6 +890,12 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
      C copy's body went, its prototype stayed for the unconverted `beMessenger_GetVTable` that calls it by that
      name). A stand-in with an inline destructor of the same shape as `igStringRef`'s (`ModelNameField`) goes for
      `igStringRef`, or the rows read two names at one start.
+   - **Bodies.** A function that becomes a member uses the class's own types: `_infoList->get(i)`, `prepare()`,
+     `X::dynamicCast(object)`, `list->removeAll(); list->setCapacity(0);` (the open-coded release and clear loops with
+     the guarded reallocation), `getName()`, `_text = "acx"`, `_ref = X::_instantiateRefFromPool(pool)`. No flat
+     `::beX` cast, dispatch view or `(igObjectList *)` stays but where a function that is still C takes the pointer;
+     where the bytes move, the read through `.p` or `getArray()[i]` for `get(i)` is the first thing to try. A free
+     function whose first argument is the class becomes a member of it in the same batch.
    - **Callers.** `<Class>_Create(int)` becomes `Gap::Bec::<Class>::_instantiateFromPool((igMemoryPoolView *)alloc)`,
      returning the Gap class: a flat `igSmartPointer<beX>` takes it through a `(beX *)` cast, or the pointer is
      `igSmartPointer<Gap::Bec::beX>` (bePlaySE; its destructor name then spells the Gap class).
@@ -906,8 +912,9 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
      the element class of each object reference come from the class's own `.inc` (the `ctorTable`, and the
      `_metaObject` InitFields stamps), so a spec is `string` fields to `igStringRef` and each counted reference to
      `igSmartPointer<element>` (flat name for a class not converted yet). Three things stop a row:
-     a reference InitFields stamps `_refCounted = 0` is a raw pointer and stays untyped (`beMatCtrlSearch::_parent`
-     released nothing in retail's probe); a class whose vtable has its own `<Class>_userDestruct` (`bePadData`,
+     a reference InitFields stamps `_refCounted = 0` is a plain pointer, typed `X *` (`beMatCtrlSearch::_parent`
+     released nothing in retail's probe; `classconv.py` stops at a reference left without a `typed` row); a class
+     whose vtable has its own `<Class>_userDestruct` (`bePadData`,
      `beNumVerData`, `beSaveDataDeliver`, `beLuaDataObject`, `beBinDataObject`, `beSvPlatDataGC`) must declare that
      override first, so it waits; and every `igSmartPointer_<X>_Destruct` C copy of an element now typed in a row
      (`igTransformList`, `igSwitch`, `beAction2Data`, `beBaseInfoRamList`) goes, prototype kept. A `WorkRef`/flat
@@ -977,10 +984,9 @@ vtable and inline copies (`getMeta`, `getElementSize`, `trimCapacity`) are the a
 
 igBitMask (Gap::Core, compiled in the scenegraph unit; classconv's Core library searches the scenegraph sources too),
 igBlendMatrixSelect, igModelViewMatrixBoneSelect and its Sg list, igBlendListRecord, igBoundingBoxesMaker,
-igCompressedTransformSequence1_5Data and igEnbayaContextPool are converted. Not yet converted: igCompressedAnimationSequenceQS,
-igEnbayaAnimationSource, igEnbayaTransformSource, igEnbayaAnimationState, igActorInfo, igActor, igActorList.
+igCompressedTransformSequence1_5Data and igEnbayaContextPool are converted, and so are igAnimationCombiner, igCompressedAnimationSequenceQS, igEnbayaAnimationSource,
+igEnbayaAnimationState and igActor.
 The game library's own `igModelViewMatrixBoneSelectList` (`...ListBec_*`) stays flat. igBoundingBoxesMaker keeps
 `igBoundingBoxesMaker_ComputeBox` free (DW4's form is not the kit's getBoundingBox). igEnbayaContextPool's
-appendPool and setPoolCapacity stay free functions: the member forms change register
-allocation, the free forms with int parameters match. `igSmartPointer_igModelViewMatrixBoneSelect_Destruct` stays a
+appendPool and setPoolCapacity are members too, with the kit's unsigned int parameters. `igSmartPointer_igModelViewMatrixBoneSelect_Destruct` stays a
 C copy (nothing in the unit instantiates the template destructor retail emits there).

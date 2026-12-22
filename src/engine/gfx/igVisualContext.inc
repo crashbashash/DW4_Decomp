@@ -58,7 +58,7 @@ void igVisualContext::arkRegister()
 
 CallbackArray *igVisualContext::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igTimer::arkRegister, Gap::Gfx::igVertexArray2::arkRegister, igCustomStateCollectionList_EnsureRegistered, igCustomStateFieldList_EnsureRegistered, igMemoryPool_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igTimer::arkRegister, Gap::Gfx::igVertexArray2::arkRegister, Gap::Gfx::igCustomStateCollectionList::arkRegister, Gap::Gfx::igCustomStateFieldList::arkRegister, igMemoryPool_EnsureRegistered, 0 };
 
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -150,13 +150,13 @@ void igVisualContext::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 17);
-        metaField->_metaObject = (int)igCustomStateCollectionList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gfx::igCustomStateCollectionList::getClassTypeLazy();
         metaField->_resetMethod = 3;
         metaField->_persistent = 0;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 18);
-        metaField->_metaObject = (int)igCustomStateFieldList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gfx::igCustomStateFieldList::getClassTypeLazy();
         metaField->_resetMethod = 3;
         metaField->_persistent = 0;
     }

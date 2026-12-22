@@ -1,36 +1,37 @@
-igMetaObject *g_igScissorExt_metaObject;
+namespace Gap {
+namespace Gfx {
 
-igMetaObject *igScissorExt_GetMetaObject(void)
+igMetaObject *igScissorExt::_Meta;
+
+igMetaObject *igScissorExt::getClassTypeSafe()
 {
-    igMetaObject *g = g_igScissorExt_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igScissorExt_EnsureRegistered();
-    return g_igScissorExt_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-void igScissorExt_EnsureRegistered(void)
+void igScissorExt::arkRegister()
 {
-    igMetaObject_RunStaticInit(igScissorExt_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *igScissorExt_Register(void) {
+CallbackArray *igScissorExt::arkRegisterInternal()
+{
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igScissorExt_metaObject,
-        igContextExt_Register,
-        igContextExt_GetPublishedMetaObject,
-        igScissorExt_GetMetaObjectFunction,
+        true,
+        &_Meta,
+        Gap::Core::igContextExt::arkRegisterInternal,
+        Gap::Core::igContextExt::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igScissorExt",
-        0x14, /* instance size */
+        sizeof(igScissorExt),
         0,
-        igScissorExt_InitFields_0014bdb0,
-        0, /* extra callback item */
-        0 /* callback list */
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
-
-void igScissorExt_GetMetaObjectFunction(void) {
-    igScissorExt_GetMetaObject();
+}
 }
 

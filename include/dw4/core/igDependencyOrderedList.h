@@ -13,7 +13,6 @@ struct CallbackArray;
 extern "C" {
 #endif
 
-struct igMetaObject *igDependencyOrderedList_GetPublishedMetaObject(void);
 /* Removes every pair naming `object`. */
 /* Releases and removes `object` from the ordered objects. */
 

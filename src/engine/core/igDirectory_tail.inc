@@ -137,7 +137,7 @@ void igDependencyOrderedList::appendCheckPoint(const char *name) {
         interned = (void *)(StringPool_Intern((StringPool *)g_stringPool, name));
     }
     checkPoint = (void *)(interned);
-    StringList_AppendRetained(_checkPoints, (char *const *)&checkPoint);
+    StringList_AppendRetained((::igStringRefList *)_checkPoints.p, (char *const *)&checkPoint);
     if (checkPoint != 0) {
         header = (int *)((char *)checkPoint - 8);
         references = *(int *)((char *)(checkPoint) - 4) - 1;

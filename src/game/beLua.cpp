@@ -134,8 +134,8 @@ int beLOA_Traverse(beLOA *node, igCommonTraversal *traversal)
         }
         break;
     case 1:
-        if (node->_color.vec[3] > node->_maxAlpha) {
-            alpha = &node->_color.vec[3];
+        if (node->_color[3] > node->_maxAlpha) {
+            alpha = &node->_color[3];
             frames = (float)(now - node->_oldTime) / 16666667.0f;
             *alpha -= frames * node->_addAlpha;
             if (*alpha < node->_maxAlpha) {
@@ -145,7 +145,7 @@ int beLOA_Traverse(beLOA *node, igCommonTraversal *traversal)
         }
         break;
     case 3:
-        alpha = &node->_color.vec[3];
+        alpha = &node->_color[3];
         if (*alpha < 1.0f) {
             frames = (float)(now - node->_oldTime) / 16666667.0f;
             if ((*alpha += frames * node->_addAlpha) > 1.0f) {
@@ -155,7 +155,7 @@ int beLOA_Traverse(beLOA *node, igCommonTraversal *traversal)
         }
         break;
     }
-    if (node->_color.vec[3] == 1.0f) {
+    if (node->_color[3] == 1.0f) {
         while (((igObjectList *)node->_overrideAttrList)->_count != 0) {
             list = OverrideAttrsOf(node);
             attr = ((igObject **)list->_data)[0];
@@ -187,7 +187,7 @@ int beLOA_Traverse(beLOA *node, igCommonTraversal *traversal)
 }
 
 void beLOA_RegisterTraversalFunction(void) {
-    igMetaObject *meta = (igMetaObject *)beLOA_GetMetaObject();
+    igMetaObject *meta = (igMetaObject *)Gap::Bec::beLOA::getClassTypeSafe();
     Gap::Sg::igTraversal::_setFunction(Gap::Sg::igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)beLOA_TraversalFunction);
 }
 
@@ -304,7 +304,7 @@ void beLua_Stop(void)
 }
 
 int beLua_AddInfo(beLua *self, int info) {
-    if (((Gap::Core::igObject *)info)->isOfType(g_beLuaInfo_metaObject) != 0) {
+    if (((Gap::Core::igObject *)info)->isOfType(Gap::Bec::beLuaInfo::getClassMeta()) != 0) {
         ((Gap::Core::igObjectList *)self->_infoList)->append((Gap::Core::igObject *)info);
         return 1;
     }

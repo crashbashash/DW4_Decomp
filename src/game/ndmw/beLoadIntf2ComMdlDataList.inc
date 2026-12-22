@@ -1,54 +1,52 @@
-igMetaObject *g_beLoadIntf2ComMdlDataList_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beLoadIntf2ComMdlDataList_GetOrCreateMetaObject(void) {
-    if (g_beLoadIntf2ComMdlDataList_metaObject == 0) {
-        g_beLoadIntf2ComMdlDataList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beLoadIntf2ComMdlDataList_metaObject;
-}
+igMetaObject *beLoadIntf2ComMdlDataList::_Meta;
 
-void *beLoadIntf2ComMdlDataList_GetReadyMetaObject(void) {
-    igMetaObject *g = g_beLoadIntf2ComMdlDataList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beLoadIntf2ComMdlDataList_EnsureRegistered();
-    }
-    return g_beLoadIntf2ComMdlDataList_metaObject;
-}
-
-int beLoadIntf2ComMdlDataList_GetVTable(void) {
-    beLoadIntf2ComMdlDataList obj;
-
-    igObject_InitHeader(&obj);
-    *(int **)&obj._vtable = &g_beLoadIntf2ComMdlDataList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beLoadIntf2ComMdlDataList_EnsureRegistered(void)
+igMetaObject *beLoadIntf2ComMdlDataList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beLoadIntf2ComMdlDataList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beLoadIntf2ComMdlDataList_callbackList[] = { beLoadIntf2ComMdlData_EnsureRegistered, 0 };
+igMetaObject *beLoadIntf2ComMdlDataList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beLoadIntf2ComMdlDataList_Register(void) {
+void *beLoadIntf2ComMdlDataList::retrieveVTablePointer()
+{
+    beLoadIntf2ComMdlDataList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beLoadIntf2ComMdlDataList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beLoadIntf2ComMdlDataList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beLoadIntf2ComMdlData::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beLoadIntf2ComMdlDataList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beLoadIntf2ComMdlDataList_GetMetaObject,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beLoadIntf2ComMdlDataList",
-        0x14, /* instance size */
-        beLoadIntf2ComMdlDataList_GetVTable,
+        sizeof(beLoadIntf2ComMdlDataList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beLoadIntf2ComMdlDataList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beLoadIntf2ComMdlDataList_GetMetaObject(void)
-{
-    beLoadIntf2ComMdlDataList_GetReadyMetaObject();
+}
 }
 

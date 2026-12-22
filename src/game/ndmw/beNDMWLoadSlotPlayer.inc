@@ -1,112 +1,84 @@
-igMetaObject *g_beNDMWLoadSlotPlayer_metaObject;
-igMetaField *g_beNDMWLoadSlotPlayer_connectNOMetaField;
-igMetaField *g_beNDMWLoadSlotPlayer_saveDataListMetaField;
-igMetaField *g_beNDMWLoadSlotPlayer_accessPlListMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWLoadSlotPlayer *beNDMWLoadSlotPlayer_Create(int allocator) {
-    beNDMWLoadSlotPlayer_EnsureRegistered();
-    return (beNDMWLoadSlotPlayer *)igMetaObject_CreateInstance(g_beNDMWLoadSlotPlayer_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWLoadSlotPlayer::_Meta;
+igMetaField *beNDMWLoadSlotPlayer::k_connectNO;
+igMetaField *beNDMWLoadSlotPlayer::k_saveDataList;
+igMetaField *beNDMWLoadSlotPlayer::k_accessPlList;
 
-igMetaObject *beNDMWLoadSlotPlayer_GetOrCreateMetaObject(void) {
-    if (g_beNDMWLoadSlotPlayer_metaObject == 0) {
-        g_beNDMWLoadSlotPlayer_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beNDMWLoadSlotPlayer_metaObject;
-}
-
-void *beNDMWLoadSlotPlayer_GetReadyMetaObject(void) {
-    igMetaObject *g = g_beNDMWLoadSlotPlayer_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWLoadSlotPlayer_EnsureRegistered();
-    }
-    return g_beNDMWLoadSlotPlayer_metaObject;
-}
-
-int beNDMWLoadSlotPlayer_GetVTable(void) {
-    beNDMWLoadSlotPlayer obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    *(int **)&obj._vtable = &g_beNDMWLoadSlotPlayer_vtable[0];
-    obj._saveDataList = 0;
-    obj._accessPlList = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWLoadSlotPlayer_vtable[0];
-    if (&obj._accessPlList != 0) {
-        igObject::release((igObject *)obj._accessPlList);
-    }
-    if (&obj._saveDataList != 0) {
-        igObject::release((igObject *)obj._saveDataList);
-    }
-    return vtable;
-}
-
-void beNDMWLoadSlotPlayer_EnsureRegistered(void)
+beNDMWLoadSlotPlayer *beNDMWLoadSlotPlayer::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWLoadSlotPlayer_Register);
+    arkRegister();
+    return (beNDMWLoadSlotPlayer *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beNDMWLoadSlotPlayer_callbackList[] = { beNDMWDegiDataList_EnsureRegistered, Gap::Core::igIntList::arkRegister, 0 };
+igMetaObject *beNDMWLoadSlotPlayer::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beNDMWLoadSlotPlayer_Register(void) {
+igMetaObject *beNDMWLoadSlotPlayer::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWLoadSlotPlayer::retrieveVTablePointer()
+{
+    beNDMWLoadSlotPlayer temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWLoadSlotPlayer::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWLoadSlotPlayer::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWDegiDataList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWLoadSlotPlayer_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        beNDMWLoadSlotPlayer_GetMetaObject,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWLoadSlotPlayer",
-        0x14, /* instance size */
-        beNDMWLoadSlotPlayer_GetVTable,
-        beNDMWLoadSlotPlayer_InitFields,
-        0, /* extra callback item */
-        g_beNDMWLoadSlotPlayer_callbackList /* callback list */
+        sizeof(beNDMWLoadSlotPlayer),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWLoadSlotPlayer_GetMetaObject(void)
+void beNDMWLoadSlotPlayer::arkRegisterInitialize()
 {
-    beNDMWLoadSlotPlayer_GetReadyMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_connectNO", "_saveDataList", "_accessPlList" };
+    static igMetaField **enumStorage[] = { &k_connectNO, &k_saveDataList, &k_accessPlList };
+    static int offsets[] = { 8, 12, 16 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beNDMWDegiDataList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWLoadSlotPlayer_ctorTable[] = {
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWLoadSlotPlayer_fieldTable[] = {
-    "_connectNO",
-    "_saveDataList",
-    "_accessPlList",
-};
-static igMetaField **g_beNDMWLoadSlotPlayer_fieldHandles[] = {
-    &g_beNDMWLoadSlotPlayer_connectNOMetaField,
-    &g_beNDMWLoadSlotPlayer_saveDataListMetaField,
-    &g_beNDMWLoadSlotPlayer_accessPlListMetaField,
-};
-static int g_beNDMWLoadSlotPlayer_fieldOffsets[] = {
-    8,
-    12,
-    16,
-};
-
-void beNDMWLoadSlotPlayer_InitFields(void) {
-    int base;
-    void *accessPlList;
-    void *saveDataList;
-    igMetaObject *meta;
-
-    meta = g_beNDMWLoadSlotPlayer_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWLoadSlotPlayer_ctorTable, 3);
-    saveDataList = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)saveDataList)->_metaObject = (int)beNDMWDegiDataList_GetOrCreateMetaObject();
-    ((igRefMetaField *)saveDataList)->_construct = 1;
-    accessPlList = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)accessPlList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
-    ((igRefMetaField *)accessPlList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beNDMWLoadSlotPlayer_fieldTable, g_beNDMWLoadSlotPlayer_fieldHandles, g_beNDMWLoadSlotPlayer_fieldOffsets, base);
+}
 }
 

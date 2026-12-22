@@ -1,53 +1,44 @@
-igMetaObject *g_beSaveUtilInfo_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beSaveUtilInfo_GetMetaObject(void) {
-    igMetaObject *g = g_beSaveUtilInfo_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beSaveUtilInfo_EnsureRegistered();
-    }
-    return g_beSaveUtilInfo_metaObject;
-}
+igMetaObject *beSaveUtilInfo::_Meta;
 
-int beSaveUtilInfo_GetVTable(void) {
-    beSaveUtilInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beSaveUtilInfo_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beSaveUtilInfo_vtable[0];
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-void beSaveUtilInfo_EnsureRegistered(void)
+igMetaObject *beSaveUtilInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beSaveUtilInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beSaveUtilInfo_Register(void) {
+void *beSaveUtilInfo::retrieveVTablePointer()
+{
+    beSaveUtilInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beSaveUtilInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beSaveUtilInfo::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSaveUtilInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beSaveUtilInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSaveUtilInfo",
-        0x1c, /* instance size */
-        beSaveUtilInfo_GetVTable,
+        sizeof(beSaveUtilInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beSaveUtilInfo_GetMetaObjectFunction(void)
-{
-    beSaveUtilInfo_GetMetaObject();
+}
 }
 
 igMetaEnum *g_beSaveUtil_messageMetaEnum;

@@ -61,40 +61,12 @@ int igStringTable_GetMeta(void) {
     return (int)g_igStringTable_metaObject;
 }
 
-igMetaObject *igStringRefList_GetMeta(void) {
-    return g_igStringRefList_metaObject;
-}
-
-void igStringRefList_UserPreWrite(igObjectDispatchView *self)
-{
-    self->TrimCapacity();
-}
-
-void igStringRefList_TrimCapacity(igStringRefList *l) {
-    int n = l->_count;
-    if (n < l->_capacity) {
-        ((Gap::Core::igDataList *)l)->setCapacity(n, 4);
-    }
-}
-
 igMetaObject *igQueue_GetMeta(void) {
     return g_igQueue_metaObject;
 }
 
 int igPluginHelper_GetMeta(void) {
     return (int)g_igPluginHelper_metaObject;
-}
-
-int igNamedObjectInfo_GetMeta(void) {
-    return (int)g_igNamedObjectInfo_metaObject;
-}
-
-igMetaObject *igMetaFieldInfo_GetMeta(void) {
-    return g_igMetaFieldInfo_metaObject;
-}
-
-int igMemoryPoolInfo_GetMeta(void) {
-    return (int)g_igMemoryPoolInfo_metaObject;
 }
 
 igMetaObject *igMemoryPoolContextInfo_GetMeta(void) {
@@ -187,58 +159,6 @@ int Gap__Core__igAliasMemoryPool__vfunc_83(void) {
     return 1;
 }
 
-int igContextList_GetMeta(void) {
-    return (int)g_igContextList_metaObject;
-}
-
-igMetaObject *igContextExtInfo_GetMeta(void) {
-    return g_igContextExtInfo_metaObject;
-}
-
-igMetaObject *igContextExtInfoList_GetMeta(void) {
-    return g_igContextExtInfoList_metaObject;
-}
-
-igMetaObject *igContextExtList_GetMeta(void) {
-    return g_igContextExtList_metaObject;
-}
-
-igMetaObject *igShortListList_GetMeta(void) {
-    return g_igShortListList_metaObject;
-}
-
-igMetaObject *igFloatListList_GetMeta(void) {
-    return g_igFloatListList_metaObject;
-}
-
-igMetaObject *igPointerListList_GetMeta(void) {
-    return g_igPointerListList_metaObject;
-}
-
-igMetaObject *igMetaObjectList_GetMeta(void) {
-    return g_igMetaObjectList_metaObject;
-}
-
-igMetaObject *igMetaObjectListList_GetMeta(void) {
-    return g_igMetaObjectListList_metaObject;
-}
-
-igMetaObject *igMetaFieldList_GetMeta(void) {
-    return g_igMetaFieldList_metaObject;
-}
-
-igMetaObject *igIntListList_GetMeta(void) {
-    return g_igIntListList_metaObject;
-}
-
-igMetaObject *igObjectListList_GetMeta(void) {
-    return g_igObjectListList_metaObject;
-}
-
-igMetaObject *igStringRefListList_GetMeta(void) {
-    return g_igStringRefListList_metaObject;
-}
-
 igMetaObject *igDependencyMetaField_GetMeta(void) {
     return g_igDependencyMetaField_metaObject;
 }
@@ -249,18 +169,6 @@ int igDependencyMetaField_GetDescriptor(void) {
 
 int igErrorHandler_GetMeta(void) {
     return (int)g_igErrorHandler_metaObject;
-}
-
-int igLibraryList_GetMeta(void) {
-    return (int)g_igLibraryList_metaObject;
-}
-
-igMetaObject *igMemoryPoolInfoList_GetMeta(void) {
-    return g_igMemoryPoolInfoList_metaObject;
-}
-
-igMetaObject *igNamedObjectList_GetMeta(void) {
-    return g_igNamedObjectList_metaObject;
 }
 
 int igObjectStringMap_GetMeta(void) {
@@ -291,28 +199,8 @@ igMetaObject *igNonRefCountedThreadList_GetMeta(void) {
     return g_igNonRefCountedThreadList_metaObject;
 }
 
-int igContextList_GetElementMeta(void) {
-    return (int)Gap::Core::igContext::getClassMeta();
-}
-
 igMetaObject *igNonRefCountedThreadList_GetElementMeta(void) {
     return g_igThread_metaObject;
-}
-
-int igStringRefList_GetElementSize(void) {
-    return 4;
-}
-
-igMetaObject *igContextExtList_GetElementMeta(void) {
-    return g_igContextExt_metaObject;
-}
-
-igMetaObject *igContextExtInfoList_GetElementMeta(void) {
-    return g_igContextExtInfo_metaObject;
-}
-
-igMetaObject *igMemoryPoolInfoList_GetElementMeta(void) {
-    return g_igMemoryPoolInfo_metaObject;
 }
 
 int igPluginRepositoryList_GetElementMeta(void) {
@@ -325,50 +213,5 @@ igMetaObject *igStringObjList_GetElementMeta(void) {
 
 igMetaObject *igThreadList_GetElementMeta(void) {
     return g_igThread_metaObject;
-}
-
-int beDataObjList_GetElementMeta(void)
-{
-    return (int)Gap::Core::igNamedObject::getClassMeta();
-}
-
-int igLibraryList_GetElementMeta(void) {
-    return (int)g_igLibrary_metaObject;
-}
-
-igMetaObject *igStringRefListList_GetElementMeta(void) {
-    return g_igStringRefList_metaObject;
-}
-
-igMetaObject *igObjectListList_GetElementMeta(void) {
-    return Gap::Core::igObjectList::getClassMeta();
-}
-
-igMetaObject *igIntListList_GetElementMeta(void) {
-    return Gap::Core::igIntList::getClassMeta();
-}
-
-igMetaObject *igMetaFieldList_GetElementMeta(void) {
-    return Gap::Core::igMetaField::getClassMeta();
-}
-
-igMetaObject *igMetaObjectListList_GetElementMeta(void) {
-    return g_igMetaObjectList_metaObject;
-}
-
-igMetaObject *igMetaObjectList_GetElementMeta(void) {
-    return g_igMetaObject_metaObject;
-}
-
-igMetaObject *igPointerListList_GetElementMeta(void) {
-    return Gap::Core::igPointerList::getClassMeta();
-}
-
-igMetaObject *igFloatListList_GetElementMeta(void) {
-    return Gap::Core::igFloatList::getClassMeta();
-}
-
-igMetaObject *igShortListList_GetElementMeta(void) {
-    return Gap::Core::igShortList::getClassMeta();
 }
 

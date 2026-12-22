@@ -1,142 +1,94 @@
-igMetaObject *g_beNDMWShinkaCtrl_metaObject;
-igMetaField *g_beNDMWShinkaCtrl_messengerMetaField;
-igMetaField *g_beNDMWShinkaCtrl_gameRamMetaField;
-igMetaField *g_beNDMWShinkaCtrl_playerNoMetaField;
-igMetaField *g_beNDMWShinkaCtrl_playerParameterMetaField;
-igMetaField *g_beNDMWShinkaCtrl_dBShinkaMetaField;
-igMetaField *g_beNDMWShinkaCtrl_listMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beNDMWShinkaCtrl_GetOrCreateMetaObject(void) {
-    if (g_beNDMWShinkaCtrl_metaObject == 0) {
-        g_beNDMWShinkaCtrl_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beNDMWShinkaCtrl_metaObject;
-}
+igMetaObject *beNDMWShinkaCtrl::_Meta;
+igMetaField *beNDMWShinkaCtrl::k_messenger;
+igMetaField *beNDMWShinkaCtrl::k_gameRam;
+igMetaField *beNDMWShinkaCtrl::k_playerNo;
+igMetaField *beNDMWShinkaCtrl::k_playerParameter;
+igMetaField *beNDMWShinkaCtrl::k_dBShinka;
+igMetaField *beNDMWShinkaCtrl::k_list;
 
-void *beNDMWShinkaCtrl_ResolveMetaObject(void) {
-    igMetaObject *g = g_beNDMWShinkaCtrl_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWShinkaCtrl_EnsureRegistered();
-    }
-    return g_beNDMWShinkaCtrl_metaObject;
-}
-
-int beNDMWShinkaCtrl_GetVTable(void) {
-    beNDMWShinkaCtrl obj;
-    int vtable;
-    int *dBShinkaRef;
-    int *playerParameterRef;
-    int *listRef;
-
-    igObject_InitHeader(&obj);
-    *(int **)&obj._vtable = &g_beNDMWShinkaCtrl_vtable[0];
-    playerParameterRef = &obj._playerParameter;
-    *playerParameterRef = 0;
-    dBShinkaRef = &obj._dBShinka;
-    *dBShinkaRef = 0;
-    listRef = &obj._list;
-    *listRef = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWShinkaCtrl_vtable[0];
-    if (listRef != 0) {
-        igObject::release((igObject *)*listRef);
-    }
-    if (dBShinkaRef != 0) {
-        igObject::release((igObject *)*dBShinkaRef);
-    }
-    if (playerParameterRef != 0) {
-        igObject::release((igObject *)*playerParameterRef);
-    }
-    return vtable;
-}
-
-void beNDMWShinkaCtrl_EnsureRegistered(void)
+igMetaObject *beNDMWShinkaCtrl::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beNDMWShinkaCtrl_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beNDMWShinkaCtrl_callbackList[] = { beMessenger_EnsureRegistered, beNDMWGameRam_EnsureRegistered, Gap::Bec::beDataObjList::arkRegister, Gap::Bec::beDataBase::arkRegister, beNDMWShinkaObjectList_EnsureRegistered, 0 };
+igMetaObject *beNDMWShinkaCtrl::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWShinkaCtrl_Register(void) {
+void *beNDMWShinkaCtrl::retrieveVTablePointer()
+{
+    beNDMWShinkaCtrl temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWShinkaCtrl::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWShinkaCtrl::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { beMessenger_EnsureRegistered, beNDMWGameRam_EnsureRegistered, Gap::Bec::beDataObjList::arkRegister, Gap::Bec::beDataBase::arkRegister, Gap::Bec::beNDMWShinkaObjectList::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWShinkaCtrl_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        beNDMWShinkaCtrl_GetMetaObject,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWShinkaCtrl",
-        0x20, /* instance size */
-        beNDMWShinkaCtrl_GetVTable,
-        beNDMWShinkaCtrl_InitFields,
-        0, /* extra callback item */
-        g_beNDMWShinkaCtrl_callbackList /* callback list */
+        sizeof(beNDMWShinkaCtrl),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWShinkaCtrl_GetMetaObject(void)
+void beNDMWShinkaCtrl::arkRegisterInitialize()
 {
-    beNDMWShinkaCtrl_ResolveMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_messenger", "_gameRam", "_playerNo", "_playerParameter", "_dBShinka", "_list" };
+    static igMetaField **enumStorage[] = { &k_messenger, &k_gameRam, &k_playerNo, &k_playerParameter, &k_dBShinka, &k_list };
+    static int offsets[] = { 8, 12, 16, 20, 24, 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 6);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)beNDMWGameRam_GetOrCreateMetaObject();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Bec::beDataObjList::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->_metaObject = (int)Gap::Bec::beDataBase::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->_metaObject = (int)Gap::Bec::beNDMWShinkaObjectList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWShinkaCtrl_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWShinkaCtrl_fieldTable[] = {
-    "_messenger",
-    "_gameRam",
-    "_playerNo",
-    "_playerParameter",
-    "_dBShinka",
-    "_list",
-};
-static igMetaField **g_beNDMWShinkaCtrl_fieldHandles[] = {
-    &g_beNDMWShinkaCtrl_messengerMetaField,
-    &g_beNDMWShinkaCtrl_gameRamMetaField,
-    &g_beNDMWShinkaCtrl_playerNoMetaField,
-    &g_beNDMWShinkaCtrl_playerParameterMetaField,
-    &g_beNDMWShinkaCtrl_dBShinkaMetaField,
-    &g_beNDMWShinkaCtrl_listMetaField,
-};
-static int g_beNDMWShinkaCtrl_fieldOffsets[] = {
-    8,
-    12,
-    16,
-    20,
-    24,
-    28,
-};
-
-void beNDMWShinkaCtrl_InitFields(void) {
-    int base;
-    void *list;
-    void *dBShinka;
-    void *playerParameter;
-    void *gameRam;
-    void *messenger;
-    igMetaObject *meta;
-
-    meta = g_beNDMWShinkaCtrl_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWShinkaCtrl_ctorTable, 6);
-    messenger = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)messenger)->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)messenger)->_refCounted = 0;
-    gameRam = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)gameRam)->_metaObject = (int)beNDMWGameRam_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)gameRam)->_refCounted = 0;
-    playerParameter = (void *)(igMetaObject_GetFieldAt(meta, base + 3));
-    ((igObjectRefMetaField *)playerParameter)->_metaObject = (int)Gap::Bec::beDataObjList::getClassTypeLazy();
-    dBShinka = (void *)(igMetaObject_GetFieldAt(meta, base + 4));
-    ((igObjectRefMetaField *)dBShinka)->_metaObject = (int)Gap::Bec::beDataBase::getClassTypeLazy();
-    list = (void *)(igMetaObject_GetFieldAt(meta, base + 5));
-    ((igObjectRefMetaField *)list)->_metaObject = (int)beNDMWShinkaObjectList_GetOrCreateMetaObject();
-    ((igRefMetaField *)list)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beNDMWShinkaCtrl_fieldTable, g_beNDMWShinkaCtrl_fieldHandles, g_beNDMWShinkaCtrl_fieldOffsets, base);
+}
 }
 

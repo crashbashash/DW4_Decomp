@@ -1,100 +1,90 @@
-igMetaObject *g_igVisualContextCapabilityManager_metaObject;
-igMetaField *g_igVisualContextCapabilityManager_visualContextMetaField;
+namespace Gap {
+namespace Gfx {
+
+igMetaObject *igVisualContextCapabilityManager::_Meta;
+igMetaField *igVisualContextCapabilityManager::k_visualContext;
+}
+}
 
 unsigned char g_GfxLibrary_registered;
 
 void GfxLibrary_MarkRegistered(void) {
     if (g_GfxLibrary_registered == 0) {
         g_GfxLibrary_registered = 1;
-        igUserUCodeExt_EnsureRegistered();
-        igScissorExt_EnsureRegistered();
-        igPointSpriteExt_EnsureRegistered();
-        igMultiTextureExt_EnsureRegistered();
-        igLineWidthExt_EnsureRegistered();
-        igDisableExt_EnsureRegistered();
-        igDecalExt_EnsureRegistered();
-        igBlendEquationExt_EnsureRegistered();
+        Gap::Gfx::igUserUCodeExt::arkRegister();
+        Gap::Gfx::igScissorExt::arkRegister();
+        Gap::Gfx::igPointSpriteExt::arkRegister();
+        Gap::Gfx::igMultiTextureExt::arkRegister();
+        Gap::Gfx::igLineWidthExt::arkRegister();
+        Gap::Gfx::igDisableExt::arkRegister();
+        Gap::Gfx::igDecalExt::arkRegister();
+        Gap::Gfx::igBlendEquationExt::arkRegister();
     }
 }
 
-igObject *igVisualContextCapabilityManager_Create(igMemoryPoolView *pool) {
-    igVisualContextCapabilityManager_EnsureRegistered();
-    return igMetaObject_CreateInstance(g_igVisualContextCapabilityManager_metaObject, pool);
+namespace Gap {
+namespace Gfx {
+
+igVisualContextCapabilityManager *igVisualContextCapabilityManager::_instantiateFromPool(igMemoryPoolView *pool) {
+    arkRegister();
+    return (igVisualContextCapabilityManager *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-igMetaObject *igVisualContextCapabilityManager_GetMetaObject(void)
+igMetaObject *igVisualContextCapabilityManager::getClassTypeSafe()
 {
-    igMetaObject *g = g_igVisualContextCapabilityManager_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igVisualContextCapabilityManager_EnsureRegistered();
-    return g_igVisualContextCapabilityManager_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igVisualContextCapabilityManager_GetVTable(void) {
-    Obj obj;
-    int r;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igVisualContextCapabilityManager_vtable[0];
-    obj.ref = 0;
-    r = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj.vt = &g_igVisualContextCapabilityManager_vtable[0];
-    obj.release();
-    return r;
-}
-
-void igVisualContextCapabilityManager_EnsureRegistered(void)
+void *igVisualContextCapabilityManager::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igVisualContextCapabilityManager_Register);
+    igVisualContextCapabilityManager temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_igVisualContextCapabilityManager_callbackList[] = { Gap::Gfx::igVisualContext::arkRegister, 0 };
+void igVisualContextCapabilityManager::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *igVisualContextCapabilityManager_Register(void) {
+CallbackArray *igVisualContextCapabilityManager::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igVisualContext::arkRegister, 0 };
+
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igVisualContextCapabilityManager_metaObject,
+        false,
+        &_Meta,
         Gap::Gfx::igCapabilityManager::arkRegisterInternal,
         Gap::Gfx::igCapabilityManager::getClassMeta,
-        igVisualContextCapabilityManager_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igVisualContextCapabilityManager",
-        0xC, /* instance size */
-        igVisualContextCapabilityManager_GetVTable,
-        &igVisualContextCapabilityManager_InitFields,
-        0, /* extra callback item */
-        g_igVisualContextCapabilityManager_callbackList /* callback list */
+        sizeof(igVisualContextCapabilityManager),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void igVisualContextCapabilityManager_GetMetaObjectFunction(void) {
-    igVisualContextCapabilityManager_GetMetaObject();
+void igVisualContextCapabilityManager::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_visualContext" };
+    static igMetaField **enumStorage[] = { &k_visualContext };
+    static int offsets[] = { 8 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Gfx::igVisualContext::getClassTypeLazy();
+        metaField->_persistent = 0;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igVisualContextCapabilityManager_ctorTable[] = {
-    (FieldFactory)igObjectRefMetaField_Create,
-};
-static const char *g_igVisualContextCapabilityManager_fieldTable[] = {
-    "_visualContext",
-};
-static igMetaField **g_igVisualContextCapabilityManager_fieldHandles[] = {
-    &g_igVisualContextCapabilityManager_visualContextMetaField,
-};
-static int g_igVisualContextCapabilityManager_fieldOffsets[] = {
-    8,
-};
-
-void igVisualContextCapabilityManager_InitFields(void) {
-    int fieldStart;
-    void *temp_s1;
-    igMetaObject *meta;
-
-    meta = g_igVisualContextCapabilityManager_metaObject;
-    fieldStart = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_igVisualContextCapabilityManager_ctorTable, 1);
-    temp_s1 = (void *)(igMetaObject_GetFieldAt(meta, fieldStart));
-    ((igObjectRefMetaField *)temp_s1)->_metaObject = (int)Gap::Gfx::igVisualContext::getClassTypeLazy();
-    ((igMetaField *)temp_s1)->_persistent = 0;
-    igMetaObject_NameFields(meta, g_igVisualContextCapabilityManager_fieldTable, g_igVisualContextCapabilityManager_fieldHandles, g_igVisualContextCapabilityManager_fieldOffsets, fieldStart);
+}
 }
 

@@ -10,18 +10,12 @@ extern "C" {
 
 /* Core */
 void igDependencyMetaField_EnsureRegistered(void);
-void igFloatListList_EnsureRegistered(void);
 void igMemoryDescriptorMetaField_EnsureRegistered(void);
-void igNamedObjectInfo_EnsureRegistered(void);
-void igNamedObjectList_EnsureRegistered(void);
 void igObjectStringMap_EnsureRegistered(void);
-void igPointerListList_EnsureRegistered(void);
 
 /* Maths */
 
 /* Gfx */
-void igParticleFormat_EnsureRegistered(void);
-void igTrackedElementMetaField_EnsureRegistered(void);
 
 /* Attrs */
 void igParticleAttr_EnsureRegistered(void);

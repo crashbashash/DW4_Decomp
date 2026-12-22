@@ -42,7 +42,6 @@ class igMemoryPoolView;
 #include "dw4/gfx/igVisualContext.h"
 extern "C" void igViewerRenderer_EnsureRegistered(void);
 #include "dw4/gui/igBitmapFont.h"
-#include "dw4/gui/igGuiComponent.h"
 #include "dw4/core/igMetaFieldList.h"
 #include "dw4/core/igPointerList.h"
 #include "dw4/core/igMetaObjectList.h"
@@ -112,7 +111,6 @@ extern "C" ObjectRefWord* FUN_00136370(ObjectRefWord*, int);
 #include "dw4/scenegraph/igTransform.h"
 #include "dw4/scenegraph/igAttrSet.h"
 extern "C" igSmartPointer<igObject> *igSmartPointer_igAlphaStateAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
-extern "C" void** FUN_001d9870(void**, short);
 extern "C" int g_igViewerRenderer_vtable[4];
 #include "dw4/gui/igRenderer.h"
 extern "C" igMetaObject *igViewerRenderer_GetOrCreateMetaObject(void);
@@ -200,7 +198,6 @@ extern "C" void igActorManager_GetMetaObjectFunction(void);
 #include "dw4/attrs/igViewportAttr.h"
 #include "dw4/datapump/igDataPumpManager.h"
 #include "dw4/gfx/GfxMetaEnums.h"
-#include "dw4/gfx/igDisableExt.h"
 #include "dw4/scenegraph/igBitMask.h"
 #include "dw4/scenegraph/igGraphPathList.h"
 #include "dw4/scenegraph/igIntersectTraversal.h"

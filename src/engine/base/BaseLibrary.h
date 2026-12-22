@@ -67,7 +67,6 @@
 #include "dw4/support/list-services.h"
 #include "dw4/base/igOptBase.h"
 #include "dw4/scenegraph/igNonRefCountedNodeList.h"
-#include "dw4/base/igIterateGraph.h"
 
 typedef void (*igMetaObjectCallback)();
 
@@ -139,11 +138,11 @@ bool defaultApplySceneInfo(igSceneInfo *sceneInfo, igOptBase *opt);
 /* New instances of the classes core still declares as flat structs; their conversion gives them _instantiateRef. */
 static inline MetaObjectList *instantiateMetaObjectList() {
     igTypeWrapper<MetaObjectList> type = igTypeWrapper<MetaObjectList>();
-    return (MetaObjectList *)igMetaObjectList_Create(0);
+    return (MetaObjectList *)Gap::Core::igMetaObjectList::_instantiateFromPool(0);
 }
 static inline StringRefList *instantiateStringRefList() {
     igTypeWrapper<StringRefList> type = igTypeWrapper<StringRefList>();
-    return (StringRefList *)igStringRefList_Create(0);
+    return (StringRefList *)Gap::Core::igStringRefList::_instantiateFromPool(0);
 }
 static inline igStringObj *instantiateStringObj() {
     igTypeWrapper<igStringObj> type = igTypeWrapper<igStringObj>();

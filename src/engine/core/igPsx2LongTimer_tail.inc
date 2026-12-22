@@ -1,48 +1,47 @@
-igMetaObject *g_igPsx2LongTimer_metaObject;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igPsx2LongTimer_GetMetaObject(void)
+igMetaObject *igPsx2LongTimer::_Meta;
+
+igMetaObject *igPsx2LongTimer::getClassTypeSafe()
 {
-    igMetaObject *g = g_igPsx2LongTimer_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igPsx2LongTimer_EnsureRegistered();
-    return g_igPsx2LongTimer_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igPsx2LongTimer_GetVTable(void) {
-    igPsx2LongTimer timer;
-
-    igObject_InitHeader((igObject *)&timer);
-    timer._vtable = (int)&g_igPsx2LongTimer_vtable[0];
-    return *(int *)((char *)&timer + g_objectSystem->vtableProbeOffset);
-}
-
-void igPsx2LongTimer_EnsureRegistered(void)
+void *igPsx2LongTimer::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igPsx2LongTimer_Register);
+    igPsx2LongTimer temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *igPsx2LongTimer_Register(void) {
-    CoreLibrary_MarkRegistered();  /* Set-once guard that first runs the sibling registrars it chains to. */
+void igPsx2LongTimer::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igPsx2LongTimer::arkRegisterInternal()
+{
+    CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igPsx2LongTimer_metaObject,
-        igLongTimer_Register,
-        (igMetaObjectGetFunction)igLongTimer_GetPublishedMetaObject,
-        igPsx2LongTimer_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Core::igLongTimer::arkRegisterInternal,
+        Gap::Core::igLongTimer::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPsx2LongTimer",
-        0x28,
-        igPsx2LongTimer_GetVTable,
+        sizeof(igPsx2LongTimer),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        igPsx2LongTimer_StaticInitCallback,
+        (igMetaObjectCallback)Gap::Core::igPsx2LongTimer::arkRegisterUser,
         0
     );
 }
 
-int igLongTimer_GetPublishedMetaObject(void) {
-    return (int)g_igLongTimer_metaObject;
+void igPsx2LongTimer::arkRegisterUser() {
+    userRegister();
 }
-
-void igPsx2LongTimer_StaticInitCallback(void) {
-    igPsx2LongTimer_StaticInit();
+}
 }
 

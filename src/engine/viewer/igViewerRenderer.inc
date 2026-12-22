@@ -67,9 +67,9 @@ int igViewerRenderer_GetVTable(void) {
     u.pv = &g_igViewerRenderer_vtable[0];
     FUN_0045af50((void **)&u.b[88], -1);
     igSmartPointer_igDisplayListAttr_Destruct((igSmartPointer<igObject> *)&u.b[84], -1);
-    FUN_001d9870((void **)&u.b[80], (short)-1);
+    igSmartPointer_igCommonTraversal_Destruct((igSmartPointer<igObject> *)&u.b[80], (short)-1);
     igSmartPointer_igDisplayListAttr_Destruct((igSmartPointer<igObject> *)&u.b[76], -1);
-    FUN_001d9870((void **)&u.b[72], (short)-1);
+    igSmartPointer_igCommonTraversal_Destruct((igSmartPointer<igObject> *)&u.b[72], (short)-1);
     igSmartPointer_igLightStateAttrList_Destruct((igSmartPointer<igObject> *)&u.b[64], -1);
     igSmartPointer_igLightList_Destruct((igSmartPointer<igObject> *)&u.b[60], -1);
     igSmartPointer_igLightSet_Destruct((igSmartPointer<igObject> *)&u.b[56], (short)-1);
@@ -240,7 +240,7 @@ void igViewerRenderer_EnsureRegistered(void)
     igMetaObject_RunStaticInit(igViewerRenderer_Register);
 }
 
-static igMetaObjectCallback g_igViewerRenderer_callbackList[] = { Gap::Viewer::igViewerParameters::arkRegister, Gap::Attrs::igCullFaceAttr::arkRegister, Gap::Attrs::igAlphaStateAttr::arkRegister, Gap::Attrs::igShadeModelAttr::arkRegister, Gap::Attrs::igPolygonModeAttr::arkRegister, Gap::Attrs::igLightingStateAttr::arkRegister, Gap::Attrs::igLightAttr::arkRegister, Gap::Attrs::igLightStateAttr::arkRegister, Gap::Sg::igAttrSet::arkRegister, Gap::Sg::igOverrideAttrSet::arkRegister, Gap::Sg::igTransform::arkRegister, Gap::Sg::igLightSet::arkRegister, Gap::Attrs::igLightList::arkRegister, Gap::Attrs::igLightStateAttrList::arkRegister, Gap::Sg::igCommonTraversal::arkRegister, Gap::Attrs::igDisplayListAttr::arkRegister, igDisableExt_EnsureRegistered, 0 };
+static igMetaObjectCallback g_igViewerRenderer_callbackList[] = { Gap::Viewer::igViewerParameters::arkRegister, Gap::Attrs::igCullFaceAttr::arkRegister, Gap::Attrs::igAlphaStateAttr::arkRegister, Gap::Attrs::igShadeModelAttr::arkRegister, Gap::Attrs::igPolygonModeAttr::arkRegister, Gap::Attrs::igLightingStateAttr::arkRegister, Gap::Attrs::igLightAttr::arkRegister, Gap::Attrs::igLightStateAttr::arkRegister, Gap::Sg::igAttrSet::arkRegister, Gap::Sg::igOverrideAttrSet::arkRegister, Gap::Sg::igTransform::arkRegister, Gap::Sg::igLightSet::arkRegister, Gap::Attrs::igLightList::arkRegister, Gap::Attrs::igLightStateAttrList::arkRegister, Gap::Sg::igCommonTraversal::arkRegister, Gap::Attrs::igDisplayListAttr::arkRegister, Gap::Gfx::igDisableExt::arkRegister, 0 };
 
 CallbackArray *igViewerRenderer_Register(void) {
     ViewerLibrary_MarkRegistered();
@@ -429,7 +429,7 @@ void igViewerRenderer_InitFields(void) {
     temp_s2_18 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 0x12));
     ((igObjectRefMetaField *)temp_s2_18)->_metaObject = (int)Gap::Attrs::igDisplayListAttr::getClassTypeLazy();
     temp_s2_19 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 0x13));
-    ((igObjectRefMetaField *)temp_s2_19)->_metaObject = (int)igDisableExt_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)temp_s2_19)->_metaObject = (int)Gap::Gfx::igDisableExt::getClassTypeLazy();
     igMetaObject_NameFields((igMetaObject *)temp_s0, g_igViewerRenderer_fieldTable, g_igViewerRenderer_fieldHandles, g_igViewerRenderer_fieldOffsets, temp_s1);
 }
 

@@ -248,7 +248,6 @@ void LuaType_PushString(LuaType *type, lua_State *L, const char *string);
 void LuaClass_BindFunctions(igLuaGlue::Class *owner, lua_CFunction method, lua_CFunction function,
                             const char **names, int count, const unsigned int *codes, LuaFunction **byId);
 /* Formats a binding error and hands it to the registered handler. */
-void LuaError(const char *format, ...);
 }
 
 #endif

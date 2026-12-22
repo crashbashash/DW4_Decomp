@@ -1,76 +1,59 @@
-igMetaObject *g_igLongTimer_metaObject;
-igMetaField *g_igLongTimer_startTimeMetaField;
-igMetaField *g_igLongTimer_additionalTimeMetaField;
-igMetaField *g_igLongTimer_resetTimeMetaField;
-igMetaField *g_igLongTimer_isStoppedMetaField;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igLongTimer_GetMetaObject(void)
+igMetaObject *igLongTimer::_Meta;
+igMetaField *igLongTimer::k_startTime;
+igMetaField *igLongTimer::k_additionalTime;
+igMetaField *igLongTimer::k_resetTime;
+igMetaField *igLongTimer::k_isStopped;
+
+igMetaObject *igLongTimer::getClassTypeSafe()
 {
-    unsigned char ready;
-    if (g_igLongTimer_metaObject != 0) {
-        ready = (g_igLongTimer_metaObject->_validity & 4) != 0;
-        if (ready != 0) goto done;
-    }
-    igLongTimer_EnsureRegistered();
-done:
-    return g_igLongTimer_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-void igLongTimer_EnsureRegistered(void)
+void igLongTimer::arkRegister()
 {
-    igMetaObject_RunStaticInit(igLongTimer_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *igLongTimer_Register(void) {
+CallbackArray *igLongTimer::arkRegisterInternal()
+{
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1,
-        &g_igLongTimer_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igTimer::arkRegisterInternal,
         Gap::Core::igTimer::getClassMeta,
-        igLongTimer_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igLongTimer",
-        0x28,
+        sizeof(igLongTimer),
         0,
-        igLongTimer_InitFields,
+        &arkRegisterInitialize,
         0,
         0
     );
 }
 
-static FieldFactory g_igLongTimer_ctorTable[] = {
-    (FieldFactory)igLongMetaField_Create,
-    (FieldFactory)igLongMetaField_Create,
-    (FieldFactory)igLongMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-};
-static const char *g_igLongTimer_fieldTable[] = {
-    "_startTime",
-    "_additionalTime",
-    "_resetTime",
-    "_isStopped",
-};
-static igMetaField **g_igLongTimer_fieldDescriptors[] = {
-    &g_igLongTimer_startTimeMetaField,
-    &g_igLongTimer_additionalTimeMetaField,
-    &g_igLongTimer_resetTimeMetaField,
-    &g_igLongTimer_isStoppedMetaField,
-};
-static int g_igLongTimer_fieldOffsets[] = {
-    8,
-    16,
-    24,
-    32,
-};
+void igLongTimer::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, igBoolMetaField_Create };
+    static const char *names[] = { "_startTime", "_additionalTime", "_resetTime", "_isStopped" };
+    static igMetaField **enumStorage[] = { &k_startTime, &k_additionalTime, &k_resetTime, &k_isStopped };
+    static int offsets[] = { 8, 16, 24, 32 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
 
-void igLongTimer_InitFields(void) {
-    int base;
-    void *meta;
-    meta = (void *)((void *)g_igLongTimer_metaObject);
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igLongTimer_ctorTable, 4);
-    ((Gap::Core::igBoolMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 3)))->setDefault(1);
-    igMetaObject_NameFields((igMetaObject *)meta, g_igLongTimer_fieldTable, g_igLongTimer_fieldDescriptors, g_igLongTimer_fieldOffsets, base);
-    *(int *)((char *)((void *)g_igLongTimer_metaObject) + 60) = (int)igPsx2LongTimer_GetMetaObjectFunction;
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->setDefault(1);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Core::igPsx2LongTimer::getClassMetaSafe;
+}
+}
 }
 

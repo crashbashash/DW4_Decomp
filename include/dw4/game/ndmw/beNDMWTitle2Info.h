@@ -3,8 +3,5 @@
 
 struct igMetaObject;
 
-extern "C" {
-extern igMetaObject *g_beNDMWTitle2Info_metaObject;
-}
 
 #endif

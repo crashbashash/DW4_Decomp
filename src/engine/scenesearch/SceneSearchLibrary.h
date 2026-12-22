@@ -26,7 +26,6 @@ extern "C" int igSearchSceneGraph_GetApplicationFindTypeMetaEnum(void);
 #include "dw4/core/igMetaField.h"
 
 #include "dw4/scenegraph/igActor.h"
-#include "dw4/base/igIterateGraph.h"
 
 
 #endif

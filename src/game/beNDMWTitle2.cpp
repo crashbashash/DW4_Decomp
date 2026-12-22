@@ -189,23 +189,23 @@ void beNDMWTitle2_UpdateRam(beNDMWTitle2 *self, beBaseInfoRam *infoRam) {
         TitleRef<TitleWorkList> workListRef(beBaseInfoDataList_Create(allocator));
         SET_DATA(workListRef);
         ALLOC(allocator, self);
-        TitleRef<TitleControl> ctrlRef(beNDMWTitle2CtrlData_Create(allocator));
+        TitleRef<TitleControl> ctrlRef(Gap::Bec::beNDMWTitle2CtrlData::_instantiateFromPool((igMemoryPoolView *)allocator));
         ((Gap::Core::igObjectList *)infoRam->_dataList)->append((Gap::Core::igObject *)ctrlRef.p);
         ALLOC(allocator, self);
         {
-            TitleRef<TitleModels> modelsRef(beNDMWLoadIntf2ComMdlCtrl_Create(allocator));
+            TitleRef<TitleModels> modelsRef(Gap::Bec::beNDMWLoadIntf2ComMdlCtrl::_instantiateFromPool((igMemoryPoolView *)allocator));
             ((Gap::Core::igObjectList *)infoRam->_dataList)->append((Gap::Core::igObject *)modelsRef.p);
             ((beNDMWLoadIntf2ComMdlCtrl *)modelsRef.p)->_messenger = self->_messenger;
         }
         ALLOC(allocator, self);
         {
-            TitleRef<TitleOptions> optionRef(beNDMWTitle2Option_Create(allocator));
+            TitleRef<TitleOptions> optionRef(Gap::Bec::beNDMWTitle2Option::_instantiateFromPool((igMemoryPoolView *)allocator));
             beNDMWTitle2Option_InitSettings((beNDMWTitle2Option *)optionRef.p, (int)self->_messenger);
             ((Gap::Core::igObjectList *)infoRam->_dataList)->append((Gap::Core::igObject *)optionRef.p);
         }
         ALLOC(allocator, self);
         {
-            TitleRef<TitleText> textRef(beNDMWLoadIntf2TextOrder_Create(allocator));
+            TitleRef<TitleText> textRef(Gap::Bec::beNDMWLoadIntf2TextOrder::_instantiateFromPool((igMemoryPoolView *)allocator));
             ((beNDMWLoadIntf2TextOrder *)textRef.p)->_messenger = self->_messenger;
             beNDMWLoadIntf2TextOrder *textOrder = (beNDMWLoadIntf2TextOrder *)textRef.p;
             textOrder->_lua = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject);
@@ -1033,7 +1033,7 @@ done:
 
 int beNDMWTitle2_GetInfoMeta(void)
 {
-    return (int)g_beNDMWTitle2Info_metaObject;
+    return (int)Gap::Bec::beNDMWTitle2Info::getClassMeta();
 }
 
 /* Slot 29: register the controller as the TITLE2 message receiver. */

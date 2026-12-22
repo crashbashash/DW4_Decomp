@@ -8,8 +8,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct igMetaObject *igObjectListList_GetOrCreateMetaObject(void);
-void igObjectListList_EnsureRegistered(void);
 
 #ifdef __cplusplus
 }

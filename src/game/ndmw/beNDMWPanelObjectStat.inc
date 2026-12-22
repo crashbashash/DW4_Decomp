@@ -65,7 +65,7 @@ void beNDMWPanelObjectStat_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWPanelObjectStat_Register);
 }
 
-static igMetaObjectCallback g_beNDMWPanelObjectStat_callbackList[] = { igStringRefList_EnsureRegistered, Gap::Core::igIntList::arkRegister, beNDMWMdlPlayerInfoWork_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWPanelObjectStat_callbackList[] = { Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, beNDMWMdlPlayerInfoWork_EnsureRegistered, 0 };
 
 CallbackArray *beNDMWPanelObjectStat_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -137,7 +137,7 @@ void beNDMWPanelObjectStat_InitFields(void) {
     igMetaObject_FinalizeAndReplaceField(meta, pageIndex, (igMetaField *)pageField);
     pageField->release();
     listFolder = (igObjectRefMetaField *)(igMetaObject_GetFieldAt(meta, base));
-    listFolder->_metaObject = (int)igStringRefList_GetOrCreateMetaObject();
+    listFolder->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
     listFolder->_construct = 1;
     listColor = (igObjectRefMetaField *)(igMetaObject_GetFieldAt(meta, base + 1));
     listColor->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();

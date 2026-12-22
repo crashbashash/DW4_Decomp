@@ -64,7 +64,7 @@ int igCommonTraversal_TraverseEnvironmentMapShader2(Gap::Sg::igCommonTraversal *
 }
 
 /* The same with the state on; nothing in the game refers to it. */
-int igCommonTraversal_TraverseEnvironmentMapShader2WithRenderPackage(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igEnvironmentMapShader2 *shader) {
+int igSelfShadowShader_TraverseEnvironmentMapShader2(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igEnvironmentMapShader2 *shader) {
     shader->setRenderPackageState(true);
     shader->shade(traversal);
     return 0;

@@ -32,7 +32,7 @@ void igMetaEnum::arkRegister()
 
 CallbackArray *igMetaEnum::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igStringRefList_EnsureRegistered, Gap::Core::igIntList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
 
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -62,7 +62,7 @@ void igMetaEnum::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 3);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)igStringRefList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);

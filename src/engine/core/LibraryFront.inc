@@ -7,7 +7,7 @@ void CoreLibrary_MarkRegistered(void) {
         igThreadList_EnsureRegistered();
         igThread_EnsureRegistered();
         igErrorHandler_EnsureRegistered();
-        igContextExt_EnsureRegistered();
+        Gap::Core::igContextExt::arkRegister();
     }
 }
 

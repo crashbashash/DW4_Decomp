@@ -569,19 +569,19 @@ int igCommonTraversal_TraversePlanarShadowShader(Gap::Sg::igTraversal *base, Gap
 }
 
 int igCommonTraversal_TraverseProjectiveShadowShader(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igProjectiveShadowShader *shader) {
-    FUN_001d6190((struct S_1d6190 *)shader, (char *)traversal);
+    shader->shade(traversal);
     return 0;
 }
 
-int igCommonTraversal_TraverseSelfShadowShader(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igProjectiveShadowShader *shader) {
+int igCommonTraversal_TraverseSelfShadowShader(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igSelfShadowShader *shader) {
     traversal->_attrStack->fastPushAttr(traversal->_matrixOptimization);
-    FUN_001d7b70((S0_1d7b70 *)shader, (S1_1d7b70 *)traversal);
+    shader->shade(traversal);
     traversal->_attrStack->fastPopAttr(traversal->_matrixOptimization);
     return 0;
 }
 
-int igCommonTraversal_TraverseDOFShader(A1_1c03a0 *arg0, DepthOfFieldNode *arg1) {
-    FUN_001c03a0(arg1, arg0);
+int igCommonTraversal_TraverseDOFShader(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igDOFShader *shader) {
+    shader->shade(traversal);
     return 0;
 }
 

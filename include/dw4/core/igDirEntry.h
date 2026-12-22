@@ -8,8 +8,6 @@ struct igDirEntry;
 extern "C" {
 #endif
 
-struct igDirEntry *igDirEntry_Destroy(struct igDirEntry *self, short deleteFlag);
-extern int g_igDirEntry_vtable[4];
 
 #ifdef __cplusplus
 }

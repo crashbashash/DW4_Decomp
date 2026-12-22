@@ -328,7 +328,6 @@ int IG_GFX_FOG_MODE_GetMetaEnum(void);
 int IG_GFX_CULL_FACE_MODE_GetMetaEnum(void);
 int IG_GFX_BLENDING_FUNCTION_GetMetaEnum(void);
 int IG_GFX_ALPHA_FUNCTION_GetMetaEnum(void);
-int TEXTURE_FUNCTION_PSX2_GetMetaEnum(void);
 int IG_GFX_STATISTIC_GetMetaEnum(void);
 
 #ifdef __cplusplus

@@ -29,7 +29,6 @@
 #include "dw4/game/bePadManager.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/game/beUnicodeObj.h"
-#include "dw4/scenegraph/igAnimationCombiner.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igMemoryPoolContext.h"
@@ -37,6 +36,9 @@
 #include "dw4/core/igObject.h"
 #include <stdio.h>
 #include <string.h>
+
+/* igVec3f::set, whose out-of-line copy the scene graph library holds; the member is inline here, retail calls the copy. */
+extern "C" void Vec3f_Set(struct igVec3f *vector, float x, float y, float z);
 
 /* An allocator handle returned by value. */
 struct AllocatorValue {
@@ -1303,7 +1305,7 @@ extern "C" void beNDMWLoadIntf2_UpdateRam(beNDMWLoadIntf2 *self, beBaseInfoRam *
           if (beNDMWLoadIntf2DataSelIntf__CloseAll(dataSelection, 0) == 1) {
             int allocator = SelectAllocator(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
             {
-              DegiDataRef freshData(beNDMWDegiData_Create(allocator));
+              DegiDataRef freshData((igObject *)Gap::Bec::beNDMWDegiData::_instantiateFromPool((igMemoryPoolView *)allocator));
               beNDMWLoadIntf2_igObjectList_Set((igDataList *)common->_gameUseData, host->_ramNo, (ObjectRefTarget *)freshData.value);
             }
             EnterState(control, LOAD_SCREEN_SLOT);
@@ -1409,7 +1411,7 @@ extern "C" void beNDMWLoadIntf2_UpdateRam(beNDMWLoadIntf2 *self, beBaseInfoRam *
               if (difficulty->_isCancel == 1) {
                 int allocator = SelectAllocator(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
                 {
-                  DegiDataRef freshData(beNDMWDegiData_Create(allocator));
+                  DegiDataRef freshData((igObject *)Gap::Bec::beNDMWDegiData::_instantiateFromPool((igMemoryPoolView *)allocator));
                   beNDMWLoadIntf2_igObjectList_Set((igDataList *)common->_gameUseData, host->_ramNo, (ObjectRefTarget *)freshData.value);
                 }
                 HostWork(common, host)->_isRdy = 0;
@@ -1513,7 +1515,7 @@ extern "C" void beNDMWLoadIntf2_UpdateRam(beNDMWLoadIntf2 *self, beBaseInfoRam *
             } else {
               int allocator = SelectAllocator(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
               {
-                DegiDataRef freshData(beNDMWDegiData_Create(allocator));
+                DegiDataRef freshData((igObject *)Gap::Bec::beNDMWDegiData::_instantiateFromPool((igMemoryPoolView *)allocator));
                 beNDMWLoadIntf2_igObjectList_Set((igDataList *)common->_gameUseData, host->_ramNo, (ObjectRefTarget *)freshData.value);
               }
               EnterState(control, LOAD_SCREEN_SLOT);
@@ -4482,7 +4484,7 @@ void beNDMWLoadIntf2ComMdlCtrl__Start(beNDMWLoadIntf2ComMdlCtrl *self, int ramNo
     beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", infoName, ramNo, "GENERATE");
     beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", infoName, ramNo, openSQ);
     if ((recordOpen & 0xFF) == 1) {
-        igSmartPointer<beLoadIntf2ComMdlData> created(beLoadIntf2ComMdlData__Create(OwnerAllocator(self)));
+        igSmartPointer<beLoadIntf2ComMdlData> created((beLoadIntf2ComMdlData *)Gap::Bec::beLoadIntf2ComMdlData::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
         created.p->_ramNo = ramNo;
         request = created.p;
         infoToken = (const char *)InternString(infoName);
@@ -4512,7 +4514,7 @@ void beNDMWLoadIntf2ComMdlCtrl__StartAt(beNDMWLoadIntf2ComMdlCtrl *self, int ram
     beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GENERATE");
     beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", infoName, ramNo, openSQ);
     if ((recordOpen & 0xFF) == 1) {
-        igSmartPointer<beLoadIntf2ComMdlData> created(beLoadIntf2ComMdlData__Create(OwnerAllocator(self)));
+        igSmartPointer<beLoadIntf2ComMdlData> created((beLoadIntf2ComMdlData *)Gap::Bec::beLoadIntf2ComMdlData::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
         created.p->_ramNo = ramNo;
         request = created.p;
         infoToken = (const char *)InternString(infoName);
@@ -4536,7 +4538,7 @@ void beNDMWLoadIntf2ComMdlCtrl__Play(beNDMWLoadIntf2ComMdlCtrl *self, int slot, 
 
     beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", (const char *)modelName, slot, (const char *)sequenceName);
     if ((wait & 0xFF) == 1) {
-        igSmartPointer<beLoadIntf2ComMdlData> created(beLoadIntf2ComMdlData__Create(OwnerAllocator(self)));
+        igSmartPointer<beLoadIntf2ComMdlData> created((beLoadIntf2ComMdlData *)Gap::Bec::beLoadIntf2ComMdlData::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
         created.p->_ramNo = slot;
         request = created.p;
         infoToken = (const char *)InternString((const char *)modelName);
@@ -4573,7 +4575,7 @@ void beNDMWLoadIntf2ComMdlCtrl__Close(beNDMWLoadIntf2ComMdlCtrl *self, int ramNo
 
     beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", infoName, ramNo, openSequence);
     if (trackClose == 1) {
-        igSmartPointer<beLoadIntf2ComMdlData> created(beLoadIntf2ComMdlData__Create(OwnerAllocator(self)));
+        igSmartPointer<beLoadIntf2ComMdlData> created((beLoadIntf2ComMdlData *)Gap::Bec::beLoadIntf2ComMdlData::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
         created.p->_ramNo = ramNo;
         request = created.p;
         infoToken = (const char *)InternString(infoName);
@@ -4753,7 +4755,7 @@ int beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get(int *reference)
 
 int beNDMWLoadIntf2__GetInfoMeta(void)
 {
-    return (int)g_beNDMWLoadIntf2Info_metaObject;
+    return (int)Gap::Bec::beNDMWLoadIntf2Info::getClassMeta();
 }
 
 /* Registers the info record as a receiver of LOADINTF2_ALL and of LOADINTF2 for its ram number. */
@@ -4779,7 +4781,7 @@ int beNDMWLoadIntf2_OnMessage(beNDMWLoadIntf2 *self, beBaseInfoRam *ram, beMesse
             SetDataList(ram, dataList.p);
             self->_system_ = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject);
             {
-                igSmartPointer<beNDMWLoadIntf2CtrlData> ctrl(beNDMWLoadIntf2CtrlData_Create(OwnerAllocator(self)));
+                igSmartPointer<beNDMWLoadIntf2CtrlData> ctrl((beNDMWLoadIntf2CtrlData *)Gap::Bec::beNDMWLoadIntf2CtrlData::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
                 ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)ctrl.p);
                 ctrl.p->_isRun = 1;
                 /* matching construct: hand search — each branch stores all three flags (player 1
@@ -4797,11 +4799,11 @@ int beNDMWLoadIntf2_OnMessage(beNDMWLoadIntf2 *self, beBaseInfoRam *ram, beMesse
             beMessenger_SendNamed((beMessenger *)self->_messenger, "LOADCTRL2", 0, 0, "GETCOMMON");
             ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)(beMessenger_GetObject((beMessenger *)self->_messenger, 0)));
             {
-                igSmartPointer<beNDMWLoadIntf2MakeChr> maker(beNDMWLoadIntf2MakeChr_Create(OwnerAllocator(self)));
+                igSmartPointer<beNDMWLoadIntf2MakeChr> maker((beNDMWLoadIntf2MakeChr *)Gap::Bec::beNDMWLoadIntf2MakeChr::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
                 ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)maker.p);
             }
             {
-                igSmartPointer<beNDMWLoadIntf2ComMdlCtrl> models(beNDMWLoadIntf2ComMdlCtrl_Create(OwnerAllocator(self)));
+                igSmartPointer<beNDMWLoadIntf2ComMdlCtrl> models((beNDMWLoadIntf2ComMdlCtrl *)Gap::Bec::beNDMWLoadIntf2ComMdlCtrl::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
                 ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)models.p);
                 models.p->_messenger = self->_messenger;
                 {
@@ -4818,7 +4820,7 @@ int beNDMWLoadIntf2_OnMessage(beNDMWLoadIntf2 *self, beBaseInfoRam *ram, beMesse
                 }
             }
             {
-                igSmartPointer<beNDMWLoadIntf2TextOrder> text(beNDMWLoadIntf2TextOrder_Create(OwnerAllocator(self)));
+                igSmartPointer<beNDMWLoadIntf2TextOrder> text((beNDMWLoadIntf2TextOrder *)Gap::Bec::beNDMWLoadIntf2TextOrder::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
                 text.p->_messenger = self->_messenger;
                 {
                     /* matching construct: hand search — the text order read once into a local */
@@ -4828,7 +4830,7 @@ int beNDMWLoadIntf2_OnMessage(beNDMWLoadIntf2 *self, beBaseInfoRam *ram, beMesse
                 ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)text.p);
             }
             {
-                igSmartPointer<beNDMWLoadIntf2SelSlot> slots(beNDMWLoadIntf2SelSlot_Create(OwnerAllocator(self)));
+                igSmartPointer<beNDMWLoadIntf2SelSlot> slots((beNDMWLoadIntf2SelSlot *)Gap::Bec::beNDMWLoadIntf2SelSlot::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
                 slots.p->_ramNo = ram->_ramNo;
                 slots.p->_messenger = self->_messenger;
                 slots.p->_padManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
@@ -4838,7 +4840,7 @@ int beNDMWLoadIntf2_OnMessage(beNDMWLoadIntf2 *self, beBaseInfoRam *ram, beMesse
                 ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)slots.p);
             }
             {
-                igSmartPointer<beNDMWLoadIntf2NameSel> names(beNDMWLoadIntf2NameSel_Create(OwnerAllocator(self)));
+                igSmartPointer<beNDMWLoadIntf2NameSel> names((beNDMWLoadIntf2NameSel *)Gap::Bec::beNDMWLoadIntf2NameSel::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
                 void *comMdlCtrl;
                 void *textOrder;
                 names.p->_ramNo = ram->_ramNo;
@@ -4851,7 +4853,7 @@ int beNDMWLoadIntf2_OnMessage(beNDMWLoadIntf2 *self, beBaseInfoRam *ram, beMesse
                 ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)names.p);
             }
             {
-                igSmartPointer<beNDMWLoadIntf2MesWin> window(beNDMWLoadIntf2MesWin_Create(OwnerAllocator(self)));
+                igSmartPointer<beNDMWLoadIntf2MesWin> window((beNDMWLoadIntf2MesWin *)Gap::Bec::beNDMWLoadIntf2MesWin::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
                 window.p->_ramNo = ram->_ramNo;
                 window.p->_messenger = self->_messenger;
                 window.p->_padManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
@@ -4859,9 +4861,9 @@ int beNDMWLoadIntf2_OnMessage(beNDMWLoadIntf2 *self, beBaseInfoRam *ram, beMesse
                 window.p->_textOrder = (int)ChildList::Find(ram, "TEXTORDER");
             }
             {
-                igSmartPointer<beNDMWLoadIntf2DegiStateCtrl> status(beNDMWLoadIntf2DegiStateCtrl_Create(OwnerAllocator(self)));
+                igSmartPointer<beNDMWLoadIntf2DegiStateCtrl> status((beNDMWLoadIntf2DegiStateCtrl *)Gap::Bec::beNDMWLoadIntf2DegiStateCtrl::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
                 {
-                    igSmartPointer<beNDMWLoadIntf2DegiState> upper(beNDMWLoadIntf2DegiState_Create(OwnerAllocator(self)));
+                    igSmartPointer<beNDMWLoadIntf2DegiState> upper((beNDMWLoadIntf2DegiState *)Gap::Bec::beNDMWLoadIntf2DegiState::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
                     void *commonIntf;
                     void *textOrder;
                     commonIntf = ChildList::Find(ram, "COMMONINTF");
@@ -4870,7 +4872,7 @@ int beNDMWLoadIntf2_OnMessage(beNDMWLoadIntf2 *self, beBaseInfoRam *ram, beMesse
                     ((Gap::Core::igObjectList *)status.p->_statDataList)->append((Gap::Core::igObject *)upper.p);
                 }
                 {
-                    igSmartPointer<beNDMWLoadIntf2DegiState> lower(beNDMWLoadIntf2DegiState_Create(OwnerAllocator(self)));
+                    igSmartPointer<beNDMWLoadIntf2DegiState> lower((beNDMWLoadIntf2DegiState *)Gap::Bec::beNDMWLoadIntf2DegiState::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
                     void *commonIntf;
                     void *textOrder;
                     commonIntf = ChildList::Find(ram, "COMMONINTF");
@@ -4881,7 +4883,7 @@ int beNDMWLoadIntf2_OnMessage(beNDMWLoadIntf2 *self, beBaseInfoRam *ram, beMesse
                 ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)status.p);
             }
             {
-                igSmartPointer<beNDMWLoadIntf2DataSelIntf> dataSel(beNDMWLoadIntf2DataSelIntf_Create(OwnerAllocator(self)));
+                igSmartPointer<beNDMWLoadIntf2DataSelIntf> dataSel((beNDMWLoadIntf2DataSelIntf *)Gap::Bec::beNDMWLoadIntf2DataSelIntf::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
                 dataSel.p->_padManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
                 dataSel.p->_comMdlCtrl = (int)ChildList::Find(ram, "COMMDLCTRL");
                 dataSel.p->_textOrder = (int)ChildList::Find(ram, "TEXTORDER");
@@ -4891,7 +4893,7 @@ int beNDMWLoadIntf2_OnMessage(beNDMWLoadIntf2 *self, beBaseInfoRam *ram, beMesse
                 ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)dataSel.p);
             }
             {
-                igSmartPointer<beNDMWLoadIntf2Diffselect> difficulty(beNDMWLoadIntf2Diffselect_Create(OwnerAllocator(self)));
+                igSmartPointer<beNDMWLoadIntf2Diffselect> difficulty((beNDMWLoadIntf2Diffselect *)Gap::Bec::beNDMWLoadIntf2Diffselect::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
                 difficulty.p->_padManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
                 difficulty.p->_comMdlCtrl = (int)ChildList::Find(ram, "COMMDLCTRL");
                 difficulty.p->_textOrder = (int)ChildList::Find(ram, "TEXTORDER");

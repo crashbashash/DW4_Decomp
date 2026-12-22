@@ -1,52 +1,43 @@
-igMetaObject *g_beNDMWTitle2Info_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beNDMWTitle2Info_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWTitle2Info_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWTitle2Info_EnsureRegistered();
-    }
-    return g_beNDMWTitle2Info_metaObject;
-}
+igMetaObject *beNDMWTitle2Info::_Meta;
 
-int beNDMWTitle2Info_GetVTable(void) {
-    beNDMWTitle2Info obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    *(int **)&obj._vtable = &g_beNDMWTitle2Info_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWTitle2Info_vtable[0];
-    beBaseInfo_Destroy((beBaseInfo *)&obj, 0);
-    return vtable;
-}
-
-void beNDMWTitle2Info_EnsureRegistered(void)
+igMetaObject *beNDMWTitle2Info::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beNDMWTitle2Info_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beNDMWTitle2Info_Register(void) {
+void *beNDMWTitle2Info::retrieveVTablePointer()
+{
+    beNDMWTitle2Info temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWTitle2Info::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWTitle2Info::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWTitle2Info_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beNDMWTitle2Info_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWTitle2Info",
-        0x1c, /* instance size */
-        beNDMWTitle2Info_GetVTable,
+        sizeof(beNDMWTitle2Info),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beNDMWTitle2Info_GetMetaObjectFunction(void)
-{
-    beNDMWTitle2Info_GetMetaObject();
+}
 }
 

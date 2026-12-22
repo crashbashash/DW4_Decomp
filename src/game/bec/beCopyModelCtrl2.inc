@@ -1,73 +1,64 @@
-igMetaObject *g_beCopyModelCtrl2_metaObject;
-igMetaField *g_beCopyModelCtrl2_srcNodeMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beCopyModelCtrl2_GetMetaObject(void)
+igMetaObject *beCopyModelCtrl2::_Meta;
+igMetaField *beCopyModelCtrl2::k_srcNode;
+
+igMetaObject *beCopyModelCtrl2::getClassTypeSafe()
 {
-    igMetaObject *g = g_beCopyModelCtrl2_metaObject;
-    bool t;
-    if (!g || (t = g->_validity & 4) == 0)
-        beCopyModelCtrl2_EnsureRegistered();
-    return g_beCopyModelCtrl2_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int beCopyModelCtrl2_GetVTable(void) {
-    CopyModelCtrl2View copy;
-    return *(int *)((char *)&copy + g_objectSystem->vtableProbeOffset);
-}
-
-void beCopyModelCtrl2_EnsureRegistered(void)
+void *beCopyModelCtrl2::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(beCopyModelCtrl2_Register);
+    beCopyModelCtrl2 temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_beCopyModelCtrl2_callbackList[] = { beModelCtrlNode2_EnsureRegistered, 0 };
+void beCopyModelCtrl2::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *beCopyModelCtrl2_Register(void) {
+CallbackArray *beCopyModelCtrl2::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beModelCtrlNode2::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beCopyModelCtrl2_metaObject,
+        false,
+        &_Meta,
         Gap::Sg::igTransform::arkRegisterInternal,
         Gap::Sg::igTransform::getClassMeta,
-        beCopyModelCtrl2_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beCopyModelCtrl2",
-        0x70, /* instance size */
-        beCopyModelCtrl2_GetVTable,
-        beCopyModelCtrl2_InitFields,
-        beCopyModelCtrl2_StaticInitCallback, /* extra callback item */
-        g_beCopyModelCtrl2_callbackList /* callback list */
+        sizeof(beCopyModelCtrl2),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        beCopyModelCtrl2_StaticInitCallback,
+        regFunctions
     );
 }
 
-void beCopyModelCtrl2_GetMetaObjectFunction(void)
+void beCopyModelCtrl2::arkRegisterInitialize()
 {
-    beCopyModelCtrl2_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_srcNode" };
+    static igMetaField **enumStorage[] = { &k_srcNode };
+    static int offsets[] = { 108 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beModelCtrlNode2::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beCopyModelCtrl2_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beCopyModelCtrl2_fieldTable[] = {
-    "_srcNode",
-};
-static igMetaField **g_beCopyModelCtrl2_fieldHandles[] = {
-    &g_beCopyModelCtrl2_srcNodeMetaField,
-};
-static int g_beCopyModelCtrl2_fieldOffsets[] = {
-    108,
-};
-
-void beCopyModelCtrl2_InitFields(void) {
-    int base;
-    void *srcNode;
-    igMetaObject *meta;
-
-    meta = g_beCopyModelCtrl2_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beCopyModelCtrl2_ctorTable, 1);
-    srcNode = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)srcNode)->_metaObject = (int)beModelCtrlNode2_GetOrCreateMetaObject();
-    igMetaObject_NameFields(meta, g_beCopyModelCtrl2_fieldTable, g_beCopyModelCtrl2_fieldHandles, g_beCopyModelCtrl2_fieldOffsets, base);
+}
 }
 
 void beCopyModelCtrl2_StaticInitCallback(void)

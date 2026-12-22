@@ -18,7 +18,6 @@
 #include "dw4/game/beCriVolume.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/audio/igAdx.h"
-#include "dw4/audio/igAdxAudio.h"
 #include "dw4/audio/igAdxFile.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/insight/igInsightCore.h"
@@ -182,7 +181,7 @@ int beCopyModelCtrl2_Traverse(beCopyModelCtrl2 *node, igCommonTraversal *travers
 }
 
 void beCopyModelCtrl2_RegisterTraversal(void) {
-    igMetaObject *meta = (igMetaObject *)beCopyModelCtrl2_GetMetaObject();
+    igMetaObject *meta = (igMetaObject *)Gap::Bec::beCopyModelCtrl2::getClassTypeSafe();
     Gap::Sg::igTraversal::_setFunction(Gap::Sg::igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)beCopyModelCtrl2_TraverseCallback);
 }
 
@@ -240,7 +239,7 @@ int beCopyTransform_Traverse(beCopyTransform *node, igCommonTraversal *traversal
 }
 
 void beCopyTransform_RegisterTraversal(void) {
-    igMetaObject *meta = (igMetaObject *)beCopyTransform_GetMetaObject();
+    igMetaObject *meta = (igMetaObject *)Gap::Bec::beCopyTransform::getClassTypeSafe();
     Gap::Sg::igTraversal::_setFunction(Gap::Sg::igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)beCopyTransform_TraverseCallback);
 }
 
@@ -265,11 +264,11 @@ void beCri_Activate(beCri *self) {
             igStringObj_Set((igStringObj *)path, "C:/usr/local/cri/mwlib/iop/drv");
     }
     char *text = (char *)path->_buffer;
-    igAdx_SetModulePath(text == 0 ? g_stringObjEmptyText : text);
+    Gap::igAdx::setModulePath(text == 0 ? g_stringObjEmptyText : text);
     g_adxUseFileInfoCache = 1;
-    igAdx_SetHostRootPath(0);
+    Gap::igAdx::setHostRootPath(0);
     g_adxMediaMode = 2;
-    igAdx_Initialize(1);
+    Gap::igAdx::initialize(1);
     igMetaObject *file = Gap::Core::igFile::getClassMeta();
     g_savedIgFileAbstractProxy = file->_abstractProxy;
     file->_abstractProxy = (int)beCri_AdxFileProxy;
@@ -277,7 +276,7 @@ void beCri_Activate(beCri *self) {
 
 /* igFile's abstract proxy while the controller is attached: files open as igAdxFile. */
 int beCri_AdxFileProxy(void) {
-    return (int)g_igAdxFile_metaObject;
+    return (int)Gap::igAdxFile::getClassMeta();
 }
 
 /* Detach: restores igFile's proxy and leaves the insight. */
@@ -328,7 +327,7 @@ void beCri_Stop(beCri *self) {
 int beCri_AddInfo(beCri *self, igObjectDispatchView *info) {
     igMetaObject *meta;
 
-    meta = g_beCriFxInfo_metaObject;
+    meta = Gap::Bec::beCriFxInfo::getClassMeta();
     if (meta == info->GetMeta()) {
         ((Gap::Core::igObjectList *)self->_infoList)->append((Gap::Core::igObject *)info);
         return 1;
@@ -357,7 +356,7 @@ void beCri_Update(beCri *self) {
     beCriAudio *audio;
     beCriHandle *t;
     beCriVolume *volume;
-    igAdx_ExecServer(1);
+    Gap::igAdx::execServer(1);
     if (self->_execDvdErr > 0) {
         if (((beSystem *)self->_system)->_execDvdErr == 0) {
             ((Gap::Core::igObjectList *)(Handles(self)))->append((Gap::Core::igObject *)self->_hdBGM);
@@ -769,20 +768,20 @@ void beCri_FadeByID(beCri *self, long long playID, float from, float to, float f
 
 /* beNDMWAfsSetup's partitions: their count and the inside-file list, then each partition's archive. */
 void beCri_SetupPartitions(beCri *self, int count, int insideFiles) {
-    igAdx_SetPartitionCount(count);
-    igAdx_SetInsideFiles((igAdxAfsFileList *)insideFiles);
+    Gap::igAdx::setPartitionCount(count);
+    Gap::igAdx::setInsideFiles((Gap::igAdxAfsFileList *)insideFiles);
 }
 
 void beCri_LoadPartition(beCri *self, int partition, const char *path, int fileCount) {
     if ((partition < 0) || (partition >= g_adxPartitionCount)) {
         return;
     }
-    igAdx_LoadPartition(partition, path, 0, fileCount);
+    Gap::igAdx::loadPartition(partition, path, 0, fileCount);
 }
 
 void beCri_ReleasePartitions(beCri *self)
 {
-    igAdx_AddPartitionName(-1, 0);
+    Gap::igAdx::addPartitionName(-1, 0);
 }
 
 /* Appends an effect handle whose voice has `channels` (-1: a sound-bank voice). */
@@ -1010,7 +1009,7 @@ unsigned char beCri_IsReady(beCri *self, const char *name) {
         ((Gap::Core::igObjectList *)self->_hdSEs)->append((Gap::Core::igObject *)self->_hdENV);
         for (i = 0; i < Handles(self)->_count; i++) {
             each = HandleAt(Handles(self), i);
-            if (each->_playID != 0 && ((beCriAudio *)each->_audio)->_audioType == 1 && igAdxAudio_GetStatus((igAdxAudio *)((beCriAudio *)each->_audio)->_adxt) != 3) {
+            if (each->_playID != 0 && ((beCriAudio *)each->_audio)->_audioType == 1 && ((Gap::igAdxAudio *)(((beCriAudio *)each->_audio)->_adxt))->getStatus() != 3) {
                 allReady = 0;
                 break;
             }
@@ -1021,15 +1020,15 @@ unsigned char beCri_IsReady(beCri *self, const char *name) {
     }
     ready = 1;
     if (NameOf(Bgm(self)->_name) != 0 && strcmp(NameOf(Bgm(self)->_name), name) == 0) {
-        if (igAdxAudio_GetStatus((igAdxAudio *)((beCriAudio *)Bgm(self)->_audio)->_adxt) != 3) ready = 0;
+        if (((Gap::igAdxAudio *)(((beCriAudio *)Bgm(self)->_audio)->_adxt))->getStatus() != 3) ready = 0;
     } else if (NameOf(Env(self)->_name) != 0 && strcmp(NameOf(Env(self)->_name), name) == 0) {
-        if (igAdxAudio_GetStatus((igAdxAudio *)((beCriAudio *)Env(self)->_audio)->_adxt) != 3) ready = 0;
+        if (((Gap::igAdxAudio *)(((beCriAudio *)Env(self)->_audio)->_adxt))->getStatus() != 3) ready = 0;
     } else {
         for (j = 0; j < Handles(self)->_count; j++) {
             handle = HandleAt(Handles(self), j);
             if (NameOf(handle->_name) != 0 && strlen(NameOf(handle->_name)) != 0
                 && strcmp(name, NameOf(handle->_name)) == 0 && handle->_playID != 0
-                && igAdxAudio_GetStatus((igAdxAudio *)((beCriAudio *)handle->_audio)->_adxt) != 3) {
+                && ((Gap::igAdxAudio *)(((beCriAudio *)handle->_audio)->_adxt))->getStatus() != 3) {
                 ready = 0;
                 break;
             }

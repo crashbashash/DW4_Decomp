@@ -1,36 +1,37 @@
-igMetaObject *g_igCustomState_metaObject;
+namespace Gap {
+namespace Gfx {
 
-igMetaObject *igCustomState_GetMetaObject(void)
+igMetaObject *igCustomState::_Meta;
+
+igMetaObject *igCustomState::getClassTypeSafe()
 {
-    igMetaObject *g = g_igCustomState_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igCustomState_EnsureRegistered();
-    return g_igCustomState_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-void igCustomState_EnsureRegistered(void)
+void igCustomState::arkRegister()
 {
-    igMetaObject_RunStaticInit(igCustomState_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *igCustomState_Register(void) {
+CallbackArray *igCustomState::arkRegisterInternal()
+{
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igCustomState_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igNamedObject::arkRegisterInternal,
-        igNamedObject_GetPublishedMetaObject,
-        igCustomState_GetMetaObjectFunction,
+        Gap::Core::igNamedObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igCustomState",
-        0xC, /* instance size */
+        sizeof(igCustomState),
         0,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igCustomState_GetMetaObjectFunction(void) {
-    igCustomState_GetMetaObject();
+}
 }
 

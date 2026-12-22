@@ -1,72 +1,64 @@
-igMetaObject *g_beCopyTransform_metaObject;
-igMetaField *g_beCopyTransform_srcTransformMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beCopyTransform_GetMetaObject(void) {
-    igMetaObject *g = g_beCopyTransform_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beCopyTransform_EnsureRegistered();
-    }
-    return g_beCopyTransform_metaObject;
-}
+igMetaObject *beCopyTransform::_Meta;
+igMetaField *beCopyTransform::k_srcTransform;
 
-int beCopyTransform_GetVTable(void) {
-    CopyTransformView transform;
-    return *(int *)((char *)&transform + g_objectSystem->vtableProbeOffset);
-}
-
-void beCopyTransform_EnsureRegistered(void)
+igMetaObject *beCopyTransform::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beCopyTransform_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beCopyTransform_callbackList[] = { Gap::Sg::igTransform::arkRegister, 0 };
+void *beCopyTransform::retrieveVTablePointer()
+{
+    beCopyTransform temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beCopyTransform_Register(void) {
+void beCopyTransform::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beCopyTransform::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igTransform::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beCopyTransform_metaObject,
+        false,
+        &_Meta,
         Gap::Sg::igTransform::arkRegisterInternal,
         Gap::Sg::igTransform::getClassMeta,
-        beCopyTransform_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beCopyTransform",
-        0x70, /* instance size */
-        beCopyTransform_GetVTable,
-        beCopyTransform_InitFields,
-        beCopyTransform_StaticInitCallback, /* extra callback item */
-        g_beCopyTransform_callbackList /* callback list */
+        sizeof(beCopyTransform),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        beCopyTransform_StaticInitCallback,
+        regFunctions
     );
 }
 
-void beCopyTransform_GetMetaObjectFunction(void)
+void beCopyTransform::arkRegisterInitialize()
 {
-    beCopyTransform_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_srcTransform" };
+    static igMetaField **enumStorage[] = { &k_srcTransform };
+    static int offsets[] = { 108 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Sg::igTransform::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beCopyTransform_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beCopyTransform_fieldTable[] = {
-    "_srcTransform",
-};
-static igMetaField **g_beCopyTransform_fieldHandles[] = {
-    &g_beCopyTransform_srcTransformMetaField,
-};
-static int g_beCopyTransform_fieldOffsets[] = {
-    108,
-};
-
-void beCopyTransform_InitFields(void) {
-    int base;
-    void *srcTransform;
-    igMetaObject *meta;
-
-    meta = g_beCopyTransform_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beCopyTransform_ctorTable, 1);
-    srcTransform = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)srcTransform)->_metaObject = (int)Gap::Sg::igTransform::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beCopyTransform_fieldTable, g_beCopyTransform_fieldHandles, g_beCopyTransform_fieldOffsets, base);
+}
 }
 
 void beCopyTransform_StaticInitCallback(void)

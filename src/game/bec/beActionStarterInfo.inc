@@ -1,92 +1,68 @@
-igMetaObject *g_beActionStarterInfo_metaObject;
-igMetaField *g_beActionStarterInfo_modelListMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beActionStarterInfo_GetMetaObject(void) {
-    igMetaObject *g = g_beActionStarterInfo_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beActionStarterInfo_EnsureRegistered();
-    }
-    return g_beActionStarterInfo_metaObject;
-}
+igMetaObject *beActionStarterInfo::_Meta;
+igMetaField *beActionStarterInfo::k_modelList;
 
-int beActionStarterInfo_GetVTable(void) {
-    beActionStarterInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beActionStarterInfo_vtable[0];
-    obj._modelList = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beActionStarterInfo_vtable[0];
-    igSmartPointer_beAsTargetModelDataList_Destruct((igSmartPointer<igObject> *)&obj._modelList, (short)(-1));
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beAsTargetModelDataList_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beActionStarterInfo_EnsureRegistered(void)
+igMetaObject *beActionStarterInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beActionStarterInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beActionStarterInfo_callbackList[] = { Gap::Bec::beAsTargetModelDataList::arkRegister, 0 };
+void *beActionStarterInfo::retrieveVTablePointer()
+{
+    beActionStarterInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
 
-CallbackArray *beActionStarterInfo_Register(void) {
+namespace Gap {
+namespace Bec {
+
+void beActionStarterInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beActionStarterInfo::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beAsTargetModelDataList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beActionStarterInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beActionStarterInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beActionStarterInfo",
-        0x20, /* instance size */
-        beActionStarterInfo_GetVTable,
-        beActionStarterInfo_InitFields,
-        0, /* extra callback item */
-        g_beActionStarterInfo_callbackList /* callback list */
+        sizeof(beActionStarterInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beActionStarterInfo_GetMetaObjectFunction(void)
+void beActionStarterInfo::arkRegisterInitialize()
 {
-    beActionStarterInfo_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_modelList" };
+    static igMetaField **enumStorage[] = { &k_modelList };
+    static int offsets[] = { 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beAsTargetModelDataList::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beActionStarterInfo_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beActionStarterInfo_fieldTable[] = {
-    "_modelList",
-};
-static igMetaField **g_beActionStarterInfo_fieldHandles[] = {
-    &g_beActionStarterInfo_modelListMetaField,
-};
-static int g_beActionStarterInfo_fieldOffsets[] = {
-    28,
-};
-
-void beActionStarterInfo_InitFields(void) {
-    int base;
-    void *modelList;
-    igMetaObject *meta;
-
-    meta = g_beActionStarterInfo_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beActionStarterInfo_ctorTable, 1);
-    modelList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)modelList)->_metaObject = (int)Gap::Bec::beAsTargetModelDataList::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beActionStarterInfo_fieldTable, g_beActionStarterInfo_fieldHandles, g_beActionStarterInfo_fieldOffsets, base);
+}
 }
 

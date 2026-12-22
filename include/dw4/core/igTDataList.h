@@ -16,6 +16,12 @@ private:
     typedef igDataList Parent;
     inline T *getArrayInternal() const { return (T *)_data; }
 public:
+    inline void setCapacity(int newCapacity) {
+        if (!(newCapacity >= getCount())) {
+            return;
+        }
+        Parent::setCapacity(newCapacity, sizeof(T));
+    }
     inline void setCapacityToCount() {
         if (_capacity > _count) {
             Parent::setCapacity(_count, sizeof(T));
@@ -65,6 +71,13 @@ public:
             return;
         }
         getArrayInternal()[index] = value;
+    }
+    inline void setAll(const T &value) {
+        const int count = getCount();
+        T *array = getArrayInternal();
+        for (int i = 0; i < count; i++) {
+            array[i] = value;
+        }
     }
     inline void swap(int index1, int index2) {
         if (!(_count != 0)) {

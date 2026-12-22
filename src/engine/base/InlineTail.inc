@@ -343,24 +343,19 @@ Gap::Sg::igNode *igIterateGraph::getNext() {
         }
     }
 }
-}
-}
 
-void igIterateGraph_EvaluateModelViewMatrix(float *result, Gap::Opt::igIterateGraph *self) {
-    float matrix[16];
-    igMatrix44f_SetIdentity(matrix);
-    unsigned int count = self->_currentPath->getCount();
+/* The product of the igTransform matrices on the path to the current node. */
+igMatrix44f igIterateGraph::evaluateModelViewMatrix()
+{
+    igMatrix44f matrix;
+    unsigned int count = _currentPath->getCount();
     for (unsigned int i = 0; i < count; i++) {
-        Gap::Sg::igNode *node = self->_currentPath->get(i);
-        if (node->isOfType(Gap::Sg::igTransform::getClassMeta()) != 0) {
-            igMatrix44f_Multiply(matrix, ((Gap::Sg::igTransform *)node)->_m.m, matrix);
-        }
+        Gap::Sg::igNode *node = _currentPath->get(i);
+        if (node->isOfType(Gap::Sg::igTransform::getClassMeta()))
+            igMatrix44f_Multiply(matrix.m, ((Gap::Sg::igTransform *)node)->_m.m, matrix.m);
     }
-    igMatrix44f_Copy(result, matrix);
+    return matrix;
 }
-
-namespace Gap {
-namespace Opt {
 
 void igListenerInterface::resetFields(int flags) {
     igObject::resetFields(flags);

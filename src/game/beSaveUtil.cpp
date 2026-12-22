@@ -237,7 +237,7 @@ void beSaveUtil_UpdateRam(beSaveUtil *self, beSaveUtilInfoRam *info) {
 
 igMetaObject *beSaveUtil_GetInfoMeta(void)
 {
-    return g_beSaveUtilInfo_metaObject;
+    return Gap::Bec::beSaveUtilInfo::getClassMeta();
 }
 
 void beSaveUtil_OnAddRam(beSaveUtil *self, int info, char *unused)

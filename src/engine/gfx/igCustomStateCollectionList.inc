@@ -1,58 +1,58 @@
-igMetaObject *g_igCustomStateCollectionList_metaObject;
+namespace Gap {
+namespace Gfx {
 
-int igCustomStateCollectionList_Create(int arg0) {
-    igCustomStateCollectionList_EnsureRegistered();
-    return (int)igMetaObject_CreateInstance(g_igCustomStateCollectionList_metaObject, (igMemoryPoolView *)arg0);
-}
+igMetaObject *igCustomStateCollectionList::_Meta;
 
-igMetaObject *igCustomStateCollectionList_GetOrCreateMetaObject(void) {
-    if (g_igCustomStateCollectionList_metaObject == 0) {
-        g_igCustomStateCollectionList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igCustomStateCollectionList_metaObject;
-}
-
-igMetaObject *igCustomStateCollectionList_GetMetaObject(void)
+igCustomStateCollectionList *igCustomStateCollectionList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igCustomStateCollectionList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igCustomStateCollectionList_EnsureRegistered();
-    return g_igCustomStateCollectionList_metaObject;
+    arkRegister();
+    return (igCustomStateCollectionList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igCustomStateCollectionList_GetVTable(void) {
-    struct Obj_14eee0 obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igCustomStateCollectionList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igCustomStateCollectionList_EnsureRegistered(void)
+igMetaObject *igCustomStateCollectionList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(igCustomStateCollectionList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igCustomStateCollectionList_callbackList[] = { igCustomStateCollection_EnsureRegistered, 0 };
+igMetaObject *igCustomStateCollectionList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *igCustomStateCollectionList_Register(void) {
+void *igCustomStateCollectionList::retrieveVTablePointer()
+{
+    igCustomStateCollectionList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igCustomStateCollectionList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igCustomStateCollectionList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igCustomStateCollection::arkRegister, 0 };
+
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igCustomStateCollectionList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igCustomStateCollectionList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igCustomStateCollectionList",
-        0x14, /* instance size */
-        igCustomStateCollectionList_GetVTable,
+        sizeof(igCustomStateCollectionList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_igCustomStateCollectionList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void igCustomStateCollectionList_GetMetaObjectFunction(void) {
-    igCustomStateCollectionList_GetMetaObject();
+}
 }
 

@@ -45,28 +45,19 @@ int beNDMWTitle2_GetVTable(void) {
     return vtable;
 }
 
-igSmartPointer<igObject> *igSmartPointer_beNDMWMcUtilCtrl_Destruct(igSmartPointer<igObject> *self,int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
 void beNDMWTitle2_EnsureRegistered(void)
 {
     igMetaObject_RunStaticInit(beNDMWTitle2_Register);
 }
 
-static igMetaObjectCallback g_beNDMWTitle2_callbackList[] = { bePadManager_EnsureRegistered, beNDMWMcUtilCtrl_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWTitle2_callbackList[] = { bePadManager_EnsureRegistered, Gap::Bec::beNDMWMcUtilCtrl::arkRegister, 0 };
 
 CallbackArray *beNDMWTitle2_Register(void) {
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWTitle2_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beNDMWTitle2_GetMetaObjectFunction,
         "beNDMWTitle2",
@@ -120,7 +111,7 @@ void beNDMWTitle2_InitFields(void) {
     padManager = (void *)(igMetaObject_GetFieldAt(meta, base));
     ((igObjectRefMetaField *)padManager)->_metaObject = (int)bePadManager_GetOrCreateMetaObject();
     mcUtilCtrl = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)mcUtilCtrl)->_metaObject = (int)beNDMWMcUtilCtrl_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)mcUtilCtrl)->_metaObject = (int)Gap::Bec::beNDMWMcUtilCtrl::getClassTypeLazy();
     igMetaObject_NameFields(meta, g_beNDMWTitle2_fieldTable, g_beNDMWTitle2_fieldHandles, g_beNDMWTitle2_fieldOffsets, base);
 }
 

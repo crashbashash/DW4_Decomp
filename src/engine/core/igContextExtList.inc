@@ -1,53 +1,52 @@
-igMetaObject *g_igContextExtList_metaObject;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igContextExtList_GetOrCreateMetaObject(void) {
-    if (g_igContextExtList_metaObject == 0) {
-        g_igContextExtList_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igContextExtList_metaObject;
-}
+igMetaObject *igContextExtList::_Meta;
 
-igMetaObject *igContextExtList_GetMetaObject(void)
+igMetaObject *igContextExtList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igContextExtList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igContextExtList_EnsureRegistered();
-    return g_igContextExtList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igContextExtList_GetVTable(void) {
-    igContextExtList list;
-
-    igObject_InitHeader((igObject *)&list);
-    list._vtable = (int)&g_igContextExtList_vtable[0];
-    return *(int *)((char *)&list + g_objectSystem->vtableProbeOffset);
-}
-
-void igContextExtList_EnsureRegistered(void)
+igMetaObject *igContextExtList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igContextExtList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igContextExtList_callbackList[] = { igContextExt_EnsureRegistered, 0 };
+void *igContextExtList::retrieveVTablePointer()
+{
+    igContextExtList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igContextExtList_Register(void) {
+void igContextExtList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igContextExtList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igContextExt::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igContextExtList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igContextExtList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igContextExtList",
-        0x14,
-        igContextExtList_GetVTable,
+        sizeof(igContextExtList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
         0,
-        g_igContextExtList_callbackList
+        regFunctions
     );
 }
-
-void igContextExtList_GetMetaObjectFunction(void) {
-    igContextExtList_GetMetaObject();
+}
 }
 

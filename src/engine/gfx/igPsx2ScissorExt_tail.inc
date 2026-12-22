@@ -1,119 +1,76 @@
-igMetaObject *igPsx2ScissorExt_GetOrCreateMetaObject(void) {
-    if (g_igPsx2ScissorExt_metaObject == 0) {
-        g_igPsx2ScissorExt_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+namespace Gap {
+namespace Gfx {
+
+igMetaObject *igPsx2ScissorExt::getClassTypeLazy() {
+    if (_Meta == 0) {
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
     }
-    return g_igPsx2ScissorExt_metaObject;
+    return _Meta;
 }
 
-igMetaObject *igPsx2ScissorExt_GetMetaObject(void)
+igMetaObject *igPsx2ScissorExt::getClassTypeSafe()
 {
-    igMetaObject *g = g_igPsx2ScissorExt_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igPsx2ScissorExt_EnsureRegistered();
-    return g_igPsx2ScissorExt_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igPsx2ScissorExt_GetVTable(void) {
-    union U u;
-    int temp_s0;
-    char *q1;
-    char *q2;
-    igObject *a;
-
-    igObject_InitHeader((igObject *)u.b);
-    u.vt = (int)&DAT_00530a10[0];
-    q1 = &u.b[8];
-    *(int *)q1 = 0;
-    q2 = &u.b[16];
-    *(int *)q2 = 0;
-    u.vt = (int)&g_igPsx2ScissorExt_vtable[0];
-    temp_s0 = *(int *)&u.b[g_objectSystem->vtableProbeOffset];
-    u.vt = (int)&DAT_00530a10[0];
-    if (q2 != 0) {
-        a = *(igObject **)q2;
-        igObject::release(a);
-    }
-    if (q1 != 0) {
-        a = *(igObject **)q1;
-        igObject::release(a);
-    }
-    return temp_s0;
-}
-
-void igPsx2ScissorExt_EnsureRegistered(void)
+void *igPsx2ScissorExt::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igPsx2ScissorExt_Register);
+    igPsx2ScissorExt temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_igPsx2ScissorExt_callbackList[] = { Gap::Gfx::igPsx2VisualContext::arkRegister, 0 };
+void igPsx2ScissorExt::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *igPsx2ScissorExt_Register(void) {
+CallbackArray *igPsx2ScissorExt::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igPsx2VisualContext::arkRegister, 0 };
+
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igPsx2ScissorExt_metaObject,
-        igScissorExt_Register,
-        igScissorExt_GetPublishedMetaObject,
-        igPsx2ScissorExt_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Gfx::igScissorExt::arkRegisterInternal,
+        Gap::Gfx::igScissorExt::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPsx2ScissorExt",
-        0x2C, /* instance size */
-        igPsx2ScissorExt_GetVTable,
-        &igPsx2ScissorExt_InitFields,
-        0, /* extra callback item */
-        g_igPsx2ScissorExt_callbackList /* callback list */
+        sizeof(igPsx2ScissorExt),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-igMetaObject *igScissorExt_GetPublishedMetaObject(void) {
-    return g_igScissorExt_metaObject;
+void igPsx2ScissorExt::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_context", "_scissorEnable", "_scissorOrgX", "_scissorOrgY", "_scissorWidth", "_scissorHeight" };
+    static igMetaField **enumStorage[] = { &k_context, &k_scissorEnable, &k_scissorOrgX, &k_scissorOrgY, &k_scissorWidth, &k_scissorHeight };
+    static int offsets[] = { 20, 24, 28, 32, 36, 40 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 6);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Gfx::igPsx2VisualContext::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->setDefault(640);
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->setDefault(448);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igPsx2ScissorExt_ctorTable[] = {
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-};
-static const char *g_igPsx2ScissorExt_fieldTable[] = {
-    "_context",
-    "_scissorEnable",
-    "_scissorOrgX",
-    "_scissorOrgY",
-    "_scissorWidth",
-    "_scissorHeight",
-};
-static igMetaField **g_igPsx2ScissorExt_fieldHandles[] = {
-    &g_igPsx2ScissorExt_contextMetaField,
-    &g_igPsx2ScissorExt_scissorEnableMetaField,
-    &g_igPsx2ScissorExt_scissorOrgXMetaField,
-    &g_igPsx2ScissorExt_scissorOrgYMetaField,
-    &g_igPsx2ScissorExt_scissorWidthMetaField,
-    &g_igPsx2ScissorExt_scissorHeightMetaField,
-};
-static int g_igPsx2ScissorExt_fieldOffsets[] = {
-    20,
-    24,
-    28,
-    32,
-    36,
-    40,
-};
-
-void igPsx2ScissorExt_InitFields(void) {
-    int fieldStart;
-    void *temp_s1;
-    igMetaObject *meta;
-
-    meta = g_igPsx2ScissorExt_metaObject;
-    fieldStart = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_igPsx2ScissorExt_ctorTable, 6);
-    temp_s1 = (void *)(igMetaObject_GetFieldAt(meta, fieldStart));
-    ((igObjectRefMetaField *)temp_s1)->_metaObject = (int)Gap::Gfx::igPsx2VisualContext::getClassTypeLazy();
-    ((igObjectRefMetaField *)temp_s1)->_refCounted = 0;
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, fieldStart + 4)))->setDefault(0x280);
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, fieldStart + 5)))->setDefault(0x1C0);
-    igMetaObject_NameFields(meta, g_igPsx2ScissorExt_fieldTable, g_igPsx2ScissorExt_fieldHandles, g_igPsx2ScissorExt_fieldOffsets, fieldStart);
+}
 }
 

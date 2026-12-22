@@ -112,7 +112,7 @@ struct DataList {
 
 igMetaObject *beCameraCtrl_GetInfoMeta(void)
 {
-    return g_beCameraCtrlInfo_metaObject;
+    return Gap::Bec::beCameraCtrlInfo::getClassMeta();
 }
 
 void beCameraCtrl_OnAddRam(beCameraCtrl *self, int ram, char *unused)
@@ -572,7 +572,7 @@ int beCameraCtrl_OnMessageText(beCameraCtrl *self, beBaseInfoRam *ram, int messa
             if (shake == 0) {
                 int alloc;
                 SELECT_ALLOCATOR(alloc, self)
-                ShakeRef created(Gap::Bec::beCameraCtrlInfoRamShake::_instantiateFromPool((igMemoryPoolView *)alloc));
+                ShakeRef created((igObject *)Gap::Bec::beCameraCtrlInfoRamShake::_instantiateFromPool((igMemoryPoolView *)alloc));
                 ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)created.p);
                 shake = (beCameraCtrlInfoRamShake *)created.p;
             }

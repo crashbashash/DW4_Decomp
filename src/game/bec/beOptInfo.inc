@@ -1,96 +1,68 @@
-igMetaObject *g_beOptInfo_metaObject;
-igMetaField *g_beOptInfo_buildNoMetaField;
-igMetaField *g_beOptInfo_isAsmMetaField;
-igMetaField *g_beOptInfo_libOptMetaField;
-igMetaField *g_beOptInfo_libAsmMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beOptInfo_GetMetaObject(void)
+igMetaObject *beOptInfo::_Meta;
+igMetaField *beOptInfo::k_buildNo;
+igMetaField *beOptInfo::k_isAsm;
+igMetaField *beOptInfo::k_libOpt;
+igMetaField *beOptInfo::k_libAsm;
+
+igMetaObject *beOptInfo::getClassTypeSafe()
 {
-    igMetaObject *g = g_beOptInfo_metaObject;
-    bool t;
-    if (!g || (t = g->_validity & 4) == 0)
-        beOptInfo_EnsureRegistered();
-    return g_beOptInfo_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int beOptInfo_GetVTable(void) {
-    beOptInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._vtable = (int)&g_beOptInfo_vtable[0];
-    obj._libOpt = 0;
-    obj._libAsm = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beOptInfo_vtable[0];
-    igStringRef_Destruct((igStringRef *)&obj._libAsm, -1);
-    igStringRef_Destruct((igStringRef *)&obj._libOpt, -1);
-    igInfo_Destroy((igInfo *)&obj, 0);
-    return vtable;
-}
-
-void beOptInfo_EnsureRegistered(void)
+void *beOptInfo::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(beOptInfo_Register);
+    beOptInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *beOptInfo_Register(void) {
+void beOptInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beOptInfo::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beOptInfo_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igInfo::arkRegisterInternal,
-        igInfo_GetPublishedMetaObject,
-        beOptInfo_GetMetaObjectFunction,
+        Gap::Core::igInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beOptInfo",
-        0x24, /* instance size */
-        beOptInfo_GetVTable,
-        beOptInfo_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beOptInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beOptInfo_GetMetaObjectFunction(void)
+void beOptInfo::arkRegisterInitialize()
 {
-    beOptInfo_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, igStringMetaField_Create, igStringMetaField_Create };
+    static const char *names[] = { "_buildNo", "_isAsm", "_libOpt", "_libAsm" };
+    static igMetaField **enumStorage[] = { &k_buildNo, &k_isAsm, &k_libOpt, &k_libAsm };
+    static int offsets[] = { 20, 24, 28, 32 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->setDefault(0);
+    }
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->setDefault(0);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beOptInfo_ctorTable[] = {
-    igIntMetaField_Create,
-    igBoolMetaField_Create,
-    igStringMetaField_Create,
-    igStringMetaField_Create,
-};
-static const char *g_beOptInfo_fieldTable[] = {
-    "_buildNo",
-    "_isAsm",
-    "_libOpt",
-    "_libAsm",
-};
-static igMetaField **g_beOptInfo_fieldHandles[] = {
-    &g_beOptInfo_buildNoMetaField,
-    &g_beOptInfo_isAsmMetaField,
-    &g_beOptInfo_libOptMetaField,
-    &g_beOptInfo_libAsmMetaField,
-};
-static int g_beOptInfo_fieldOffsets[] = {
-    20,
-    24,
-    28,
-    32,
-};
-
-void beOptInfo_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beOptInfo_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beOptInfo_ctorTable, 4);
-    ((Gap::Core::igStringMetaField *)(igMetaObject_GetFieldAt(meta, base + 2)))->setDefault(0);
-    ((Gap::Core::igStringMetaField *)(igMetaObject_GetFieldAt(meta, base + 3)))->setDefault(0);
-    igMetaObject_NameFields(meta, g_beOptInfo_fieldTable, g_beOptInfo_fieldHandles, g_beOptInfo_fieldOffsets, base);
+}
 }
 

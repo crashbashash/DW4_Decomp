@@ -75,9 +75,6 @@ void igPsx2VisualContext::setVertexArray(igVertexArray *vertexArray) {
     }
 }
 
-/* IgPsx2VisualContext vtable slot 61, a plain getter that returns the reflected field
- * _pVertexArray (the vertex-array object reference, +940). */
-
 igVertexArray *igPsx2VisualContext::getVertexArray() const {
     return _pVertexArray;
 }

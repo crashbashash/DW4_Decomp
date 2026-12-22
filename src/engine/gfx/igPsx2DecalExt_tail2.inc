@@ -1,11 +1,16 @@
-/* Setter for the decal extension's `_context` field: stores the context object reference. */
+namespace Gap {
+namespace Gfx {
 
-void Gap__Gfx__igPsx2DecalExt__vfunc_29(igPsx2DecalExt *self, int context) {
-    self->_context = context;
+void igPsx2DecalExt::setContext(igContext *context)
+{
+    _context = (igPsx2VisualContext *)context;
 }
 
-void Gap__Gfx__igPsx2DecalExt__vfunc_30(igPsx2DecalExt *self, int arg1) {
-    self->_decalOffset = arg1;
-    p2SetDepthBias((arg1 * self->_offsetUnits));
+void igPsx2DecalExt::setDecalOffset(unsigned int offset)
+{
+    _decalOffset = offset;
+    p2SetDepthBias(offset * _offsetUnits);
+}
+}
 }
 

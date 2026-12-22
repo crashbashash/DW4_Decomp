@@ -9,7 +9,6 @@
 0x00186ed0	igVectorMorphing_ArkRegisterUser	engine	high	the class registrar's user callback; only calls the class's userRegister (igObjectMacros.h arkRegisterUser)
 0x00187000	igVectorBlending_ArkRegisterUser	engine	high	the class registrar's user callback; only calls the class's userRegister (igObjectMacros.h arkRegisterUser)
 0x00187180	igMetaField_GetPublishedMetaObject	engine	high	loads the published meta object of igMetaField and returns it (the emitted igMetaField::getClassMeta); sibling igNamedObject_GetPublishedMetaObject
-0x00187180	igMetaField_GetPublishedMetaObject	engine	high	returns igMetaField's metaobject; the metafields' registrars pass it to igMetaObject_RegisterClass as the parent accessor; sibling igObjectList_GetPublishedMetaObject
 0x00187190	igVec4ucMetaField_CreateDefaultDescriptor	engine	high	registration callback creating the shared descriptor (arkRegisterMetaValidate); sibling igUnsignedShortMetaField_CreateDefaultDescriptor
 0x00187260	igVec4ucMetaField_GetDefaultDescriptor	engine	high	returns the shared descriptor, registering first (getMetaField); sibling igUnsignedShortMetaField_GetDefaultDescriptor
 0x00187450	igVec4fMetaField_CreateDefaultDescriptor	engine	high	registration callback creating the shared descriptor (arkRegisterMetaValidate); sibling igUnsignedShortMetaField_CreateDefaultDescriptor

@@ -52,7 +52,7 @@ CallbackArray *beNDMWLoadCtrl2_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWLoadCtrl2_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beNDMWLoadCtrl2_GetMetaObject,
         "beNDMWLoadCtrl2",

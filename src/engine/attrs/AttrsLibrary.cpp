@@ -15,10 +15,10 @@ char g_igTextureBindAttr_fastApplyEnabled;
 unsigned char g_igTextureBindAttr_slotsCached;
 
 /* Constructed by __sinit_AttrsLibrary.cpp in this order. */
-igSmartPointer<igAttrPool> g_igAttrPool_instance(0, kRetainReference);
+igSmartPointer<Gap::Attrs::igAttrPool> g_igAttrPool_instance(0, kRetainReference);
 igSmartPointer<igCustomVectorStateList> g_igFloatConstantAttr_stateList(0, kRetainReference);
 igSmartPointer<igCustomMatrixStateList> g_igMatrixConstantAttr_stateList(0, kRetainReference);
-igSmartPointer<igModelViewMatrixAttr> g_igModelViewMatrixAttr_instance(0, kRetainReference);
+igSmartPointer<Gap::Attrs::igModelViewMatrixAttr> g_igModelViewMatrixAttr_instance(0, kRetainReference);
 igSmartPointer<igCustomVectorStateList> g_igVectorConstantAttr_stateList(0, kRetainReference);
 
 #pragma push

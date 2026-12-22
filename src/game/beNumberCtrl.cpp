@@ -41,7 +41,7 @@ void beNumberCtrl_Prepare(void)
 
 igMetaObject *beNumberCtrl_GetInfoMeta(void)
 {
-    return g_beNumberCtrlInfo_metaObject;
+    return Gap::Bec::beNumberCtrlInfo::getClassMeta();
 }
 
 /* Counts the displayed number toward the real one by the change step, one step a frame. */

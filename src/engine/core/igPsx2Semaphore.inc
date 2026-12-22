@@ -1,7 +1,3 @@
-void igPsx2Semaphore_GetMetaObjectFunction(void) {
-    igPsx2Semaphore_GetMetaObject();
-}
-
 igSmartPointer<igObject> *igSmartPointer_igCallStackTracer_Destruct(igSmartPointer<igObject> *self,int delete_storage) {
     if(self) {
         igObject *object=self->p;

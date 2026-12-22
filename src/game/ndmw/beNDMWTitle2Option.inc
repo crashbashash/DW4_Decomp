@@ -1,151 +1,89 @@
-igMetaObject *g_beNDMWTitle2Option_metaObject;
-int g_beNDMWTitle2Option_nameExternalEnumStorage;
-igMetaField *g_beNDMWTitle2Option_messengerMetaField;
-igMetaField *g_beNDMWTitle2Option_selLangMetaField;
-igMetaField *g_beNDMWTitle2Option_ctrlPosMetaField;
-igMetaField *g_beNDMWTitle2Option_isOKMetaField;
-igMetaField *g_beNDMWTitle2Option_comConfMetaField;
-igMetaField *g_beNDMWTitle2Option_lightConfMetaField;
-igMetaField *g_beNDMWTitle2Option_oldCountryMetaField;
-igMetaField *g_beNDMWTitle2Option_dispComConfMetaField;
-igMetaField *g_beNDMWTitle2Option_dispLightConfMetaField;
-igMetaField *g_beNDMWTitle2Option_dispCountryConfMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWTitle2Option *beNDMWTitle2Option_Create(int allocator) {
-    beNDMWTitle2Option_EnsureRegistered();
-    return (beNDMWTitle2Option *)igMetaObject_CreateInstance(g_beNDMWTitle2Option_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWTitle2Option::_Meta;
+igMetaField *beNDMWTitle2Option::k_name;
+igMetaField *beNDMWTitle2Option::k_messenger;
+igMetaField *beNDMWTitle2Option::k_selLang;
+igMetaField *beNDMWTitle2Option::k_ctrlPos;
+igMetaField *beNDMWTitle2Option::k_isOK;
+igMetaField *beNDMWTitle2Option::k_comConf;
+igMetaField *beNDMWTitle2Option::k_lightConf;
+igMetaField *beNDMWTitle2Option::k_oldCountry;
+igMetaField *beNDMWTitle2Option::k_dispComConf;
+igMetaField *beNDMWTitle2Option::k_dispLightConf;
+igMetaField *beNDMWTitle2Option::k_dispCountryConf;
 
-void *beNDMWTitle2Option_GetMetaObject(void) {
-    bool ok;
-    if (g_beNDMWTitle2Option_metaObject == 0) goto make;
-    ok = !!(g_beNDMWTitle2Option_metaObject->_validity & 4);
-    if (ok != false) goto done;
-make:
-    beNDMWTitle2Option_EnsureRegistered();
-done:;
-    return g_beNDMWTitle2Option_metaObject;
-}
-
-int beNDMWTitle2Option_GetVTable(void) {
-    beNDMWTitle2Option obj;
-    int vtable;
-    int *nameRef;
-
-    igObject_InitHeader(&obj);
-    *(int **)&obj._vtable = &g_igNamedObject_vtable[0];
-    nameRef = &obj._name;
-    *nameRef = 0;
-    *(int **)&obj._vtable = &g_beNDMWTitle2Option_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_igNamedObject_vtable[0];
-    if (nameRef != 0) {
-        releaseString((const char *)*nameRef);
-    }
-    return vtable;
-}
-
-void beNDMWTitle2Option_EnsureRegistered(void)
+beNDMWTitle2Option *beNDMWTitle2Option::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWTitle2Option_Register);
+    arkRegister();
+    return (beNDMWTitle2Option *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beNDMWTitle2Option_callbackList[] = { beMessenger_EnsureRegistered, 0 };
+igMetaObject *beNDMWTitle2Option::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWTitle2Option_Register(void) {
+void *beNDMWTitle2Option::retrieveVTablePointer()
+{
+    beNDMWTitle2Option temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWTitle2Option::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWTitle2Option::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { beMessenger_EnsureRegistered, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWTitle2Option_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beNDMWTitle2Option_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWTitle2Option",
-        0x38, /* instance size */
-        beNDMWTitle2Option_GetVTable,
-        beNDMWTitle2Option_InitFields,
-        0, /* extra callback item */
-        g_beNDMWTitle2Option_callbackList /* callback list */
+        sizeof(beNDMWTitle2Option),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWTitle2Option_GetMetaObjectFunction(void)
+void beNDMWTitle2Option::arkRegisterInitialize()
 {
-    beNDMWTitle2Option_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_messenger", "_selLang", "_ctrlPos", "_isOK", "_comConf", "_lightConf", "_oldCountry", "_dispComConf", "_dispLightConf", "_dispCountryConf" };
+    static igMetaField **enumStorage[] = { &k_messenger, &k_selLang, &k_ctrlPos, &k_isOK, &k_comConf, &k_lightConf, &k_oldCountry, &k_dispComConf, &k_dispLightConf, &k_dispCountryConf };
+    static int offsets[] = { 16, 20, 24, 28, 32, 36, 40, 44, 48, 52 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 10);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->setDefault("OPTION");
+        metaField->_externalEnumStorage = (int)&k_name;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
+        metaField->_refCounted = 0;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWTitle2Option_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igBoolMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWTitle2Option_fieldTable[] = {
-    "_messenger",
-    "_selLang",
-    "_ctrlPos",
-    "_isOK",
-    "_comConf",
-    "_lightConf",
-    "_oldCountry",
-    "_dispComConf",
-    "_dispLightConf",
-    "_dispCountryConf",
-};
-static igMetaField **g_beNDMWTitle2Option_fieldHandles[] = {
-    &g_beNDMWTitle2Option_messengerMetaField,
-    &g_beNDMWTitle2Option_selLangMetaField,
-    &g_beNDMWTitle2Option_ctrlPosMetaField,
-    &g_beNDMWTitle2Option_isOKMetaField,
-    &g_beNDMWTitle2Option_comConfMetaField,
-    &g_beNDMWTitle2Option_lightConfMetaField,
-    &g_beNDMWTitle2Option_oldCountryMetaField,
-    &g_beNDMWTitle2Option_dispComConfMetaField,
-    &g_beNDMWTitle2Option_dispLightConfMetaField,
-    &g_beNDMWTitle2Option_dispCountryConfMetaField,
-};
-static int g_beNDMWTitle2Option_fieldOffsets[] = {
-    16,
-    20,
-    24,
-    28,
-    32,
-    36,
-    40,
-    44,
-    48,
-    52,
-};
-
-void beNDMWTitle2Option_InitFields(void) {
-    int base;
-    int nameIndex;
-    void **inheritedName;
-    void *messenger;
-    void *meta;
-    igStringMetaField *nameField;
-
-    /* matching construct: variant search - the handle stays a void * (typed igMetaObject * swaps s0/s1) */
-
-    meta = (void *)(g_beNDMWTitle2Option_metaObject);
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beNDMWTitle2Option_ctorTable, 0xA);
-    inheritedName = (void **)(igMetaObject_FindFieldByName((igMetaObject *)meta, "_name"));
-    nameIndex = ((Gap::Core::__internalNonRefCountedObjectList *)((char *)((igMetaObject *)meta)->_metaFields))->find((Gap::Core::igObject *)inheritedName);
-    nameField = (igStringMetaField *)((igObjectDispatchView *)inheritedName)->CloneViaMetadata(1);
-    ((Gap::Core::igStringMetaField *)nameField)->setDefault("OPTION");
-    nameField->_externalEnumStorage = (int)(&g_beNDMWTitle2Option_nameExternalEnumStorage);
-    igMetaObject_FinalizeAndReplaceField((igMetaObject *)meta, nameIndex, (igMetaField *)nameField);
-    nameField->release();
-    messenger = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base));
-    ((igObjectRefMetaField *)messenger)->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)messenger)->_refCounted = 0;
-    igMetaObject_NameFields((igMetaObject *)meta, g_beNDMWTitle2Option_fieldTable, g_beNDMWTitle2Option_fieldHandles, g_beNDMWTitle2Option_fieldOffsets, base);
+}
 }
 

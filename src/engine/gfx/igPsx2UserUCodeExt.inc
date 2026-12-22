@@ -1,17 +1,18 @@
-igMetaObject *g_igPsx2UserUCodeExt_metaObject;
-igMetaField *g_igPsx2UserUCodeExt_contextMetaField;
-igMetaField *g_igPsx2UserUCodeExt_currentDListHandleMetaField;
-igMetaField *g_igPsx2UserUCodeExt_pDListsMetaField;
-igMetaField *g_igPsx2UserUCodeExt_bCompilingMetaField;
+namespace Gap {
+namespace Gfx {
 
-void igPsx2UserUCodeExt_GetMetaObjectFunction(void) {
-    igPsx2UserUCodeExt_GetMetaObject();
+igMetaObject *igPsx2UserUCodeExt::_Meta;
+igMetaField *igPsx2UserUCodeExt::k_context;
+igMetaField *igPsx2UserUCodeExt::k_currentDListHandle;
+igMetaField *igPsx2UserUCodeExt::k_pDLists;
+igMetaField *igPsx2UserUCodeExt::k_bCompiling;
+
+igMetaObject *igScissorExt::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
-
-igMetaObject *igScissorExt_GetOrCreateMetaObject(void) {
-    if (g_igScissorExt_metaObject == 0) {
-        g_igScissorExt_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igScissorExt_metaObject;
+}
 }
 

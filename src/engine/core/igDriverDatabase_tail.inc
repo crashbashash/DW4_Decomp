@@ -51,10 +51,10 @@ void igDriverDatabase_SetSubProperty(igDriverDatabase *self, DRIVER_PROPERTY_TYP
     if (existing == 0) {
         int pool = (int)((Gap::Core::igObject *)self)->getMemoryPool();
         names.release();
-        names.p = igStringRefList_Create(pool);
+        names.p = (igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)pool);
         pool = (int)((Gap::Core::igObject *)self)->getMemoryPool();
         values.release();
-        values.p = igStringRefList_Create(pool);
+        values.p = (igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)pool);
         ((igObjectListRef &)self->_subPropertyNames)->set(property, (Gap::Core::igObject *)names.get());
         ((igObjectListRef &)self->_subPropertyValues)->set(property, (Gap::Core::igObject *)values.get());
     } else {
@@ -277,7 +277,7 @@ int igDriverDatabase_ApplyToRegistry(igDriverDatabase *self, int registry, int s
     return r;
 }
 
-int FUN_002daab0(igDriverDatabase *self, int registry, int section, int mergeMode)
+int igDriverDatabase_ApplyInternalSettings(igDriverDatabase *self, int registry, int section, int mergeMode)
 {
     return 1;
 }

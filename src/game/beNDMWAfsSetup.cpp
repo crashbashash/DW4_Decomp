@@ -44,7 +44,7 @@ void beNDMWAfsSetup_Stop(beNDMWAfsSetup *self) {
 }
 
 int beNDMWAfsSetup_AddInfo(beNDMWAfsSetup *self, igObject *info) {
-    if (((Gap::Core::igObject *)info)->isOfType(g_beNDMWAfsSetupInfo_metaObject)) {
+    if (((Gap::Core::igObject *)info)->isOfType(Gap::Bec::beNDMWAfsSetupInfo::getClassMeta())) {
         beCri *cri = (beCri *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beCri_metaObject);
         if (cri == 0) return 0;
         ((Gap::Core::igObjectList *)self->_infoList)->append((Gap::Core::igObject *)info);

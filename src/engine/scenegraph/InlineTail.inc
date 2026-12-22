@@ -1,110 +1,75 @@
 namespace Gap {
 namespace Sg {
 
-void igTransformSequence1_5::removeKeyFrame(int index) {
-    List_RemoveAt((::igDataList *)((TransformSequenceChannelView *)this)->_timeListLong, index, 8);
-    if (_drivenChannels & 1) { List_RemoveAt((::igDataList *)((TransformSequenceChannelView *)this)->_xlateList, index, 12); }
-    if ((_drivenChannels & 2) || (_drivenChannels & 4)) { List_RemoveAt((::igDataList *)((TransformSequenceChannelView *)this)->_quatList, index, 16); }
-    if (_drivenChannels & 8) { List_RemoveAt((::igDataList *)((TransformSequenceChannelView *)this)->_scaleList, index, 12); }
+void igTransformSequence1_5::removeKeyFrame(int n) {
+    _timeListLong->remove(n);
+    if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
+        _xlateList->remove(n);
+    }
+    if ((_drivenChannels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) || (_drivenChannels & IG_MATH_TRANSFORM_EULER_ROTATION)) {
+        _quatList->remove(n);
+    }
+    if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
+        _scaleList->remove(n);
+    }
 }
 
 void igTransformSequence1_5::setKeyFrameCount(int n) {
     _timeListLong->setCount(n);
-    if (_drivenChannels & 1) {
-        Core::igTDataList<igVec3f> *list = (Core::igTDataList<igVec3f> *)_xlateList.p;
-        list->setCount(n);
+    if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
+        _xlateList->setCount(n);
     }
-    if ((_drivenChannels & 2) || (_drivenChannels & 4)) {
-        Core::igTDataList<igVec4f> *list = (Core::igTDataList<igVec4f> *)_quatList.p;
-        list->setCount(n);
+    if ((_drivenChannels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) || (_drivenChannels & IG_MATH_TRANSFORM_EULER_ROTATION)) {
+        _quatList->setCount(n);
     }
-    if (_drivenChannels & 8) {
-        Core::igTDataList<igVec3f> *list = (Core::igTDataList<igVec3f> *)_scaleList.p;
-        list->setCount(n);
+    if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
+        _scaleList->setCount(n);
     }
 }
 
-void igTransformSequence1_5::setTimeAsLong(int arg1, long long arg2) {
-    _timeListLong->set(arg1, arg2);
+void igTransformSequence1_5::setTimeAsLong(int i, long long time) {
+    _timeListLong->set(i, time);
 }
 
-/* IgTransformSequence1_5 vfunc_40: overwrite one keyframe of the translation list (_xlateList,
- * 12-byte x/y/z entries) with the vector at `translation`. Does nothing unless bit 0 of
- * _drivenChannels is set and `index` is inside the list. Sibling accessors with the same shape:
- * vfunc_44 (quaternion list, bit 1) and vfunc_49 (scale list, bit 3). */
-
-void igTransformSequence1_5::setTranslation(int index, const igVec3f *xlate) {
-    if (_drivenChannels & 1) {
-        Core::igTDataList<igVec3f> *list = (Core::igTDataList<igVec3f> *)_xlateList.p;
-        list->set(index, *xlate);
+/* A key of a channel the sequence does not drive is ignored. */
+void igTransformSequence1_5::setTranslation(int i, const igVec3f *xlate) {
+    if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
+        _xlateList->set(i, *xlate);
     }
 }
 
-/* Overwrites rotation key `index` (a 16-byte quaternion of _quatList) with the four floats at
- * `quaternion`. Ignored unless channel bit 2 of _drivenChannels is set and the index is inside the
- * list (the sibling accessors setTranslation and setScale gate their lists the same way). */
-
-void igTransformSequence1_5::setQuaternion(int index, const igVec4f *q) {
-    if (_drivenChannels & 2) {
-        Core::igTDataList<igVec4f> *list = (Core::igTDataList<igVec4f> *)_quatList.p;
-        list->set(index, *q);
+void igTransformSequence1_5::setQuaternion(int i, const igVec4f *q) {
+    if (_drivenChannels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
+        _quatList->set(i, *q);
     }
 }
 
-void igTransformSequence1_5::setEulerRotation(int arg1, const igVec3f *euler) {
-    void *arg2 = (void *)euler;
-    void *temp_v1;
-    if (_drivenChannels & 4) {
-        float z = *(float *)((char *)(arg2) + 8);
-        float y = *(float *)((char *)(arg2) + 4);
-        float x = *(float *)((char *)(arg2) + 0);
-        temp_v1 = (void *)((char *)_quatList->_data + (arg1 * 0x10));
-        *(float *)((char *)(temp_v1) + 0) = x;
-        *(float *)((char *)(temp_v1) + 4) = y;
-        *(float *)((char *)(temp_v1) + 8) = z;
-        *(int *)((char *)(temp_v1) + 12) = 0;
+void igTransformSequence1_5::setEulerRotation(int i, const igVec3f *euler) {
+    if (_drivenChannels & IG_MATH_TRANSFORM_EULER_ROTATION) {
+        igVec4f &q = _quatList->get(i);
+        q.set((*euler)[0], (*euler)[1], (*euler)[2], 0.0f);
     }
 }
-}
-}
 
-namespace Gap {
-namespace Sg {
-
-/* Stores one scale key: when the sequence drives the scale channel it copies the three floats at
- * `scale` into key `index` of _scaleList; a missing channel or an out-of-range index is ignored. */
-void igTransformSequence1_5::setScale(int index, const igVec3f *scale) {
-    if (_drivenChannels & 8) {
-        Core::igTDataList<igVec3f> *list = (Core::igTDataList<igVec3f> *)_scaleList.p;
-        list->set(index, *scale);
+void igTransformSequence1_5::setScale(int i, const igVec3f *scale) {
+    if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
+        _scaleList->set(i, *scale);
     }
 }
-}
-}
-#undef TRANSFORM_CHANNEL_SCALE
-
-namespace Gap {
-namespace Sg {
 
 long long igTransformSequence1_5::getKeyFrameTimeOffset() const {
     return _keyframeTimeOffset;
 }
 
-void igTransformSequence1_5::setDuration(long long arg1) {
-    _animationDuration = arg1;
+void igTransformSequence1_5::setDuration(long long duration) {
+    _animationDuration = duration;
 }
 
-/* Caches the sequence length: the span from the first to the last key time, computed once while the
- * duration is still unset (-1). The first key time is read through self->_timeListLong again rather than
- * through {times} (matching construct: the second read makes the data pointer take its register before
- * the scaled index). */
+/* Caches the span from the first key to the last while the duration is still unset. */
 void igTransformSequence1_5::userPostLoad() {
     if (_animationDuration == -1) {
-        igTDataList<long long> *times = (igTDataList<long long> *)_timeListLong.p;
-        int count = times->count();
-        int last = count - 1;
-        if (count != 0) {
-            _animationDuration = times->get(last) - ((igTDataList<long long> *)_timeListLong.p)->get(0);
+        if (_timeListLong->getCount()) {
+            _animationDuration = _timeListLong->getLast() - _timeListLong->get(0);
         } else {
             _animationDuration = 0;
         }
@@ -112,8 +77,7 @@ void igTransformSequence1_5::userPostLoad() {
 }
 
 /* Converts a pre-1.5 sequence: the double key times (seconds) become nanosecond longs, and the start time becomes
- * the key-frame offset. The append is written out (matching construct: the count read through a `const` view is a
- * load of its own, so `_count++` reads the count again as retail does, and `count` is numbered below the list). */
+ * the key-frame offset. */
 void igTransformSequence1_5::userMakeConcrete(igMetaObject *sourceObjectType) {
     if (igTransformSequence::_Meta == sourceObjectType) {
         if (_timeList) {
@@ -257,7 +221,7 @@ int igDoubleList_GetElementSize(void) {
     return 8;
 }
 
-int FUN_001e3ab0(igIntList *list, int *value) {
+int igIntList_BinaryInsert(igIntList *list, int *value) {
     int lo;
     int hi;
     int mid;
@@ -289,11 +253,6 @@ int igCompiledTransformList_GetElementMeta(void) {
     return ((int)g_igCompiledTransform_metaObject);
 }
 
-void igDoubleList_TrimCapacity(igDataList *arg0) {
-    int temp_a1;
-
-    temp_a1 = arg0->_count;
-    if (temp_a1 < arg0->_capacity) {
-        ((Gap::Core::igDataList *)arg0)->setCapacity(temp_a1, 8);
-    }
+void igDoubleList_TrimCapacity(Gap::Core::igDoubleList *list) {
+    list->setCapacityToCount();
 }

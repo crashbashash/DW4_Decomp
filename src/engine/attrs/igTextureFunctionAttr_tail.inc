@@ -24,7 +24,7 @@ void igTextureFunctionAttr::userPostLoad()
 }
 
 void FUN_001412a0(void) {
-    *(int *)((char *)(DAT_0055ed08[0]) + 52) = (int)(&TEXTURE_FUNCTION_PSX2_GetMetaEnum);
+    *(int *)((char *)(DAT_0055ed08[0]) + 52) = (int)(&Gap::Gfx::igPsx2MultiTextureExt::getTEXTURE_FUNCTION_PSX2MetaEnum);
 }
 
 namespace Gap {
@@ -77,8 +77,10 @@ void igTextureFunctionAttr::apply(igVisualContext *vc)
             return;
         }
         if (_unitID > 0)
-            ((igMultiTextureExtDispatchView *)_extension)->setTextureStageFunction(_unitID, functionType, _mode);
-        ((igMultiTextureExtDispatchView *)_extension)->setTextureStageType(_unitID, functionType, _type);
+            _extension->setTextureStageFunction(_unitID, (igMultiTextureExt::TEXTURE_FUNCTION_TYPE)functionType,
+                                                (igMultiTextureExt::TEXTURE_FUNCTION)_mode);
+        _extension->setTextureStageType(_unitID, (igMultiTextureExt::TEXTURE_FUNCTION_TYPE)functionType,
+                                        (igMultiTextureExt::TEXTURE_STAGE_TYPE)_type);
         return;
     }
     ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setTextureStageFunc(_unitID, _mode);

@@ -315,11 +315,16 @@ void igMetaObject_InitFields(void) {
     igMetaObject_NameFields((igMetaObject *)meta, g_igMetaObject_fieldTable, g_igMetaObject_fieldDescriptors, g_igMetaObject_fieldOffsets, base);
 }
 
-igMetaObject *g_igMetaFieldInfo_metaObject;
+namespace Gap {
+namespace Core {
+
+igMetaObject *igMetaFieldInfo::_Meta;
+}
+}
 int g_igMetaField_resetTypeMetaEnum;
 
 void *igMetaFieldInfo_Create(int pool) {
-    igMetaFieldInfo_EnsureRegistered();
-    return (void *)igMetaObject_CreateInstance(g_igMetaFieldInfo_metaObject, (igMemoryPoolView *)pool);
+    Gap::Core::igMetaFieldInfo::arkRegister();
+    return (void *)igMetaObject_CreateInstance(Gap::Core::igMetaFieldInfo::getClassMeta(), (igMemoryPoolView *)pool);
 }
 

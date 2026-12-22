@@ -224,50 +224,50 @@ void igMatrix44f_SetAxisAngleRotation(float *matrix, const float *axis, float ra
 }
 
 void igMatrix44f_SetEulerRotation(float *m, float x, float y, float z) {
-    float sx;
-    float sxy;
-    float sy;
-    float sz;
-    float cx;
-    float cz;
-    float t3;
-    float t2;
-    float cy;
-    sx = 0.0f;
+    float sinX;
+    float sinXsinY;
+    float sinY;
+    float sinZ;
+    float cosX;
+    float cosZ;
+    float cosXsinZ;
+    float cosXcosZ;
+    float cosY;
+    sinX = 0.0f;
     if (x != 0.0f) {
-        sx = sinf(x);
-        cx = cosf(x);
+        sinX = sinf(x);
+        cosX = cosf(x);
     } else {
-        cx = 1.0f;
+        cosX = 1.0f;
     }
-    sy = 0.0f;
+    sinY = 0.0f;
     if (y != 0.0f) {
-        sy = sinf(y);
-        cy = cosf(y);
-        sxy = sx * sy;
+        sinY = sinf(y);
+        cosY = cosf(y);
+        sinXsinY = sinX * sinY;
     } else {
-        cy = 1.0f;
-        sxy = sy;
+        cosY = 1.0f;
+        sinXsinY = sinY;
     }
-    sz = 0.0f;
+    sinZ = 0.0f;
     if (z != 0.0f) {
-        sz = sinf(z);
-        cz = cosf(z);
-        t3 = cx * sz;
+        sinZ = sinf(z);
+        cosZ = cosf(z);
+        cosXsinZ = cosX * sinZ;
     } else {
-        cz = 1.0f;
-        t3 = sz;
+        cosZ = 1.0f;
+        cosXsinZ = sinZ;
     }
-    m[0] = cy * cz;
-    m[1] = cy * sz;
-    m[2] = -sy;
-    m[4] = sxy * cz - t3;
-    m[5] = sxy * sz + cx * cz;
-    m[6] = sx * cy;
-    t2 = cx * cz;
-    m[8] = t2 * sy + sx * sz;
-    m[9] = t3 * sy - sx * cz;
-    m[10] = cx * cy;
+    m[0] = cosY * cosZ;
+    m[1] = cosY * sinZ;
+    m[2] = -sinY;
+    m[4] = sinXsinY * cosZ - cosXsinZ;
+    m[5] = sinXsinY * sinZ + cosX * cosZ;
+    m[6] = sinX * cosY;
+    cosXcosZ = cosX * cosZ;
+    m[8] = cosXcosZ * sinY + sinX * sinZ;
+    m[9] = cosXsinZ * sinY - sinX * cosZ;
+    m[10] = cosX * cosY;
 }
 
 /* Recovers the Euler angles of the matrix's rotation: the rows are scaled by 1/w, Gram-Schmidt
@@ -476,7 +476,7 @@ igResult igMatrix44f_Invert(float *inverse, const float *matrix) {
     return g_resultSuccess;
 }
 
-/* Adjugate (transposed cofactor matrix) of m, written to adjugate. */
+/* The adjugate (transposed cofactor matrix) of m; `self` is not read. */
 void igMatrix44f_Adjugate(float *self, const float *m, float *adjugate) {
     float m00, m10, m20, m30;
     float m01, m11, m21, m31;

@@ -59,7 +59,7 @@ CallbackArray *beCameraCtrl_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beCameraCtrl_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beCameraCtrl_GetMetaObjectFunction,
         "beCameraCtrl",

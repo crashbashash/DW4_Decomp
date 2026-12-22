@@ -4,7 +4,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void *igContextList_Create(int pool);
 
 #ifdef __cplusplus
 }

@@ -1,95 +1,75 @@
-igMetaObject *igPsx2ParticleArray_GetMetaObject(void)
+namespace Gap {
+namespace Gfx {
+
+igMetaObject *igPsx2ParticleArray::getClassTypeSafe()
 {
-    igMetaObject *g = g_igPsx2ParticleArray_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igPsx2ParticleArray_EnsureRegistered();
-    return g_igPsx2ParticleArray_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igPsx2ParticleArray_GetVTable(void) {
-    union U_1533f0 u;
-    int t;
-    igObject_InitHeader((igObject *)u.b);
-    *(int *)&u.b[8] = 0;
-    *(int *)&u.b[40] = 0;
-    *(int *)&u.b[44] = 0;
-    *(int *)&u.b[48] = 0;
-    *(int *)&u.b[68] = 0;
-    u.vt = (int)&g_igPsx2ParticleArray_vtable[0];
-    t = *(int *)&u.b[g_objectSystem->vtableProbeOffset];
-    u.vt = (int)&g_igPsx2ParticleArray_vtable[0];
-    igParticleArray_Destroy((igParticleArray *)u.b, 0);
-    return t;
-}
-
-void igPsx2ParticleArray_EnsureRegistered(void)
+void *igPsx2ParticleArray::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igPsx2ParticleArray_Register);
+    igPsx2ParticleArray temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *igPsx2ParticleArray_Register(void) {
+void igPsx2ParticleArray::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igPsx2ParticleArray::arkRegisterInternal()
+{
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igPsx2ParticleArray_metaObject,
-        igParticleArray_Register,
-        igParticleArray_GetPublishedMetaObject,
-        igPsx2ParticleArray_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Gfx::igParticleArray::arkRegisterInternal,
+        Gap::Gfx::igParticleArray::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPsx2ParticleArray",
-        0x78, /* instance size */
-        igPsx2ParticleArray_GetVTable,
-        &igPsx2ParticleArray_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(igPsx2ParticleArray),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-igMetaObject *igParticleArray_GetPublishedMetaObject(void) {
-    return g_igParticleArray_metaObject;
+void igPsx2ParticleArray::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igUnsignedIntMetaField_Create, igRawRefMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
+    static const char *names[] = { "_hardwareSupport", "_currentEditIndex", "_ps2ParticleFormat", "_bSynchronize", "_lSequence" };
+    static igMetaField **enumStorage[] = { &k_hardwareSupport, &k_currentEditIndex, &k_ps2ParticleFormat, &k_bSynchronize, &k_lSequence };
+    static int offsets[] = { 92, 96, 100, 104, 112 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 5);
+    {
+        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_persistent = 0;
+    }
+    {
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_persistent = 0;
+    }
+    {
+        igRawRefMetaField *metaField = (igRawRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_persistent = 0;
+    }
+    {
+        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->setDefault(1);
+    }
+    {
+        igLongMetaField *metaField = (igLongMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->_persistent = 0;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    *(void (**)())&_Meta->_writeProxy = (void (*)())Gap::Gfx::igParticleArray::getClassMetaSafe;
 }
-
-static FieldFactory g_igPsx2ParticleArray_ctorTable[] = {
-    (FieldFactory)igBoolMetaField_Create,
-    (FieldFactory)igUnsignedIntMetaField_Create,
-    (FieldFactory)igRawRefMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-    (FieldFactory)igLongMetaField_Create,
-};
-static const char *g_igPsx2ParticleArray_fieldTable[] = {
-    "_hardwareSupport",
-    "_currentEditIndex",
-    "_ps2ParticleFormat",
-    "_bSynchronize",
-    "_lSequence",
-};
-static igMetaField **g_igPsx2ParticleArray_fieldHandles[] = {
-    &g_igPsx2ParticleArray_hardwareSupportMetaField,
-    &g_igPsx2ParticleArray_currentEditIndexMetaField,
-    &g_igPsx2ParticleArray_ps2ParticleFormatMetaField,
-    &g_igPsx2ParticleArray_bSynchronizeMetaField,
-    &g_igPsx2ParticleArray_lSequenceMetaField,
-};
-static int g_igPsx2ParticleArray_fieldOffsets[] = {
-    92,
-    96,
-    100,
-    104,
-    112,
-};
-
-void igPsx2ParticleArray_InitFields(void) {
-    int fieldStart;
-    igMetaObject *meta;
-
-    meta = g_igPsx2ParticleArray_metaObject;
-    fieldStart = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_igPsx2ParticleArray_ctorTable, 5);
-    *(char *)((char *)(igMetaObject_GetFieldAt(meta, fieldStart)) + 38) = 0;
-    *(char *)((char *)(igMetaObject_GetFieldAt(meta, fieldStart + 1)) + 38) = 0;
-    *(char *)((char *)(igMetaObject_GetFieldAt(meta, fieldStart + 2)) + 38) = 0;
-    ((Gap::Core::igBoolMetaField *)(igMetaObject_GetFieldAt(meta, fieldStart + 3)))->setDefault(1);
-    *(char *)((char *)(igMetaObject_GetFieldAt(meta, fieldStart + 4)) + 38) = 0;
-    igMetaObject_NameFields(meta, g_igPsx2ParticleArray_fieldTable, g_igPsx2ParticleArray_fieldHandles, g_igPsx2ParticleArray_fieldOffsets, fieldStart);
-    *(int *)((char *)(g_igPsx2ParticleArray_metaObject) + 64) = (int)(&igParticleArray_GetMetaObjectFunction);
+}
 }
 

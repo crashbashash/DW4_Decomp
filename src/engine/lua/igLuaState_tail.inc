@@ -1,11 +1,11 @@
-const char *g_luaErrorNames[] = {"NONE", "LUA_ERRRUN", "LUA_ERRFILE", "LUA_ERRSYNTAX", "LUA_ERRMEM", "LUA_ERRERR"};
-LuaErrorHandler g_luaErrorHandler;
-void *g_luaErrorHandlerData;
+const char *Gap::Lua::igLuaState::errorTypes[] = {"NONE", "LUA_ERRRUN", "LUA_ERRFILE", "LUA_ERRSYNTAX", "LUA_ERRMEM", "LUA_ERRERR"};
+Gap::Lua::igLuaState::ErrorHandler Gap::Lua::igLuaState::_ErrorHandler;
+void *Gap::Lua::igLuaState::_ErrorHandlerData;
 Gap::Lua::igLuaState *g_currentLuaState;
-unsigned char g_luaStatePerThread;
+bool Gap::Lua::igLuaState::_Multithread;
 int g_luaStateSlot;
 int g_threadLocalNextSlot;
-LuaSemaphoreView *g_threadLocalSemaphore;
+Gap::Core::igSemaphore *g_threadLocalSemaphore;
 
 ThreadLocalEntry::ThreadLocalEntry(void *thread, int slot, void *value) {
     key = (unsigned int)thread ^ slot;
@@ -41,11 +41,11 @@ void ThreadLocal_SetForThread(void *thread, int slot, void *value) {
 /* Takes the next slot, giving it `value` on the calling thread. */
 int ThreadLocal_NewSlot(void *value) {
     if (g_threadLocalSemaphore == 0) {
-        LuaSemaphoreView *semaphore = (LuaSemaphoreView *)Gap::Core::igSemaphore::_instantiateFromPool(0);
+        Gap::Core::igSemaphore *semaphore = Gap::Core::igSemaphore::_instantiateFromPool(0);
         g_threadLocalSemaphore = semaphore;
-        semaphore->initialize();
+        semaphore->activate();
     } else {
-        g_threadLocalSemaphore->_refCount = g_threadLocalSemaphore->_refCount + 1;
+        g_threadLocalSemaphore->ref();
     }
     LuaSemaphoreLock lock(g_threadLocalSemaphore);
     new ThreadLocalEntry(g_threadManager->GetCurrentThread(), g_threadLocalNextSlot++, value);
@@ -55,7 +55,7 @@ int ThreadLocal_NewSlot(void *value) {
 /* Frees a slot: deletes every thread's entry for it, dropping one semaphore reference with each,
  * and destroys the semaphore when only this call's own reference is left. */
 void ThreadLocal_FreeSlot(int slot) {
-    g_threadLocalSemaphore->_refCount = g_threadLocalSemaphore->_refCount + 1;
+    g_threadLocalSemaphore->ref();
     {
         LuaSemaphoreLock lock(g_threadLocalSemaphore);
         ThreadLocalWalker it;
@@ -64,50 +64,42 @@ void ThreadLocal_FreeSlot(int slot) {
             it++;
             if (entry->slot == slot) {
                 delete entry;
-                LuaSemaphore_ReleaseReference(g_threadLocalSemaphore);
+                g_threadLocalSemaphore->release();
             }
         }
     }
-    if ((g_threadLocalSemaphore->_refCount & 0x7FFFFF) == 1) {
-        g_threadLocalSemaphore->destroy();
-        LuaSemaphore_ReleaseReference(g_threadLocalSemaphore);
+    if (g_threadLocalSemaphore->getRefCount() == 1) {
+        g_threadLocalSemaphore->deactivate();
+        g_threadLocalSemaphore->release();
         g_threadLocalSemaphore = 0;
     } else {
-        LuaSemaphore_ReleaseReference(g_threadLocalSemaphore);
+        g_threadLocalSemaphore->release();
     }
 }
 
+namespace Gap {
+namespace Lua {
+
 /* Makes a state the one the bindings run in: per thread, or for every thread. */
-void igLuaState_MakeCurrent(Gap::Lua::igLuaState *state) {
-    if (g_luaStatePerThread != 0) {
+void igLuaState::setThreadLuaState(igLuaState *state) {
+    if (_Multithread) {
         ThreadLocal_Set(g_luaStateSlot, state);
         return;
     }
     g_currentLuaState = state;
 }
 
-namespace Gap {
-namespace Lua {
-
 /* Opens the Lua state in the object's memory pool with the standard libraries and the glue's. */
 void igLuaState::userConstruct(int flag) {
-    ::igObject *pool;
-    ::igObject *old;
+    igMemoryPool *pool;
     lua_State *L;
 
-    pool = (::igObject *)getMemoryPool();
-    pool = g_useOwnerAllocator != 0 ? pool : (::igObject *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleLevel);
-    if (pool != 0) {
-        pool->ref();
-    }
-    old = _memPool;
-    if (old != 0) {
-        old->release();
-    }
+    pool = (igMemoryPool *)getMemoryPool();
+    pool = g_useOwnerAllocator != 0 ? pool : (igMemoryPool *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleLevel);
     _memPool = pool;
-    _luaState = lua_open(0, (igMemoryPoolView *)_memPool);
-    if (g_luaStatePerThread == 0) {
-        igLuaState_MakeCurrent(this);
+    _luaState = lua_open(0, (igMemoryPoolView *)_memPool.get());
+    if (!_Multithread) {
+        setThreadLuaState(this);
     }
     g_luaStateSlot = ThreadLocal_NewSlot(_luaState);
     L = _luaState;
@@ -125,7 +117,7 @@ void igLuaState::userDestruct() {
 int igLuaState::runString(const char *source) {
     int status = lua_dostring(_luaState, source);
     if (status != 0) {
-        LuaError("igLuaState::runString() failed - reason %s", g_luaErrorNames[status]);
+        reportError("igLuaState::runString() failed - reason %s", errorTypes[status]);
     }
     return status;
 }
@@ -133,7 +125,7 @@ int igLuaState::runString(const char *source) {
 int igLuaState::runFile(const char *path) {
     int status = lua_dofile(_luaState, path);
     if (status != 0) {
-        LuaError("igLuaState::runFile(%s) failed - reason %s", path, g_luaErrorNames[status]);
+        reportError("igLuaState::runFile(%s) failed - reason %s", path, errorTypes[status]);
     }
     return status;
 }
@@ -141,33 +133,35 @@ int igLuaState::runFile(const char *path) {
 int igLuaState::runBuffer(const char *buffer, unsigned int size, const char *name) {
     int status = lua_dobuffer(_luaState, buffer, size, name);
     if (status != 0) {
-        LuaError("igLuaState::runBuffer(%s) failed - reason %s", name, g_luaErrorNames[status]);
+        reportError("igLuaState::runBuffer(%s) failed - reason %s", name, errorTypes[status]);
     }
     return status;
 }
-}
+
+void igLuaState::setErrorHandler(ErrorHandler handler, void *data)
+{
+    _ErrorHandler = handler;
+    _ErrorHandlerData = data;
 }
 
-void LuaBinding_SetErrorHandler(LuaErrorHandler handler, void *data) {
-    g_luaErrorHandler = handler;
-    g_luaErrorHandlerData = data;
-}
-
-LuaErrorHandler LuaBinding_GetErrorHandler(void **data) {
+igLuaState::ErrorHandler igLuaState::getErrorHandler(void **data)
+{
     if (data) {
-        *data = g_luaErrorHandlerData;
+        *data = _ErrorHandlerData;
     }
-    return g_luaErrorHandler;
+    return _ErrorHandler;
 }
 
 /* Formats a binding error and hands it to the registered handler. */
-void LuaError(const char *format, ...) {
+void igLuaState::reportError(const char *format, ...) {
     char message[4096];
     va_list args;
 
     va_start(args, format);
     vsprintf(message, format, args);
-    if (g_luaErrorHandler != 0) {
-        g_luaErrorHandler(message, g_luaErrorHandlerData);
+    if (_ErrorHandler != 0) {
+        _ErrorHandler(message, _ErrorHandlerData);
     }
+}
+}
 }

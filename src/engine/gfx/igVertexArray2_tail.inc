@@ -1,13 +1,13 @@
 namespace Gap {
 namespace Gfx {
 
-igVertexData *igVertexArray2::findVertexData(unsigned int type, unsigned int index) const
+Gap::Gfx::igVertexData *igVertexArray2::findVertexData(unsigned int type, unsigned int index) const
 {
-    igVertexData *result = 0;
+    Gap::Gfx::igVertexData *result = 0;
     int i;
     int n = _objList->getCount();
     for (i = 0; i < n; i++) {
-        igVertexData *data = (igVertexData *)dw4_cast_or_null((char *)_objList->get(i), (int *)&g_igVertexData_metaObject);
+        Gap::Gfx::igVertexData *data = dw4_cast_or_null<Gap::Gfx::igVertexData>((Gap::Core::igObject *)_objList->get(i));
         if (type == data->_componentType && index == data->_componentIndex) {
             result = data;
             break;
@@ -100,12 +100,12 @@ bool igVertexArray2::configure(IG_GFX_DRAW primitive, igIndexArray *indexArray, 
     return true;
 }
 
-void igVertexArray2::buildVertexDataList(igSmartPointer<igVertexDataList> list)
+void igVertexArray2::buildVertexDataList(igSmartPointer<Gap::Gfx::igVertexDataList> list)
 {
     int i;
     ((igObjectList *)list.p)->setCount(0);
     for (i = 0; i < _objList->getCount(); i++) {
-        igVertexData *data = (igVertexData *)dw4_cast_or_null((char *)_objList->get(i), (int *)&g_igVertexData_metaObject);
+        Gap::Gfx::igVertexData *data = dw4_cast_or_null<Gap::Gfx::igVertexData>((Gap::Core::igObject *)_objList->get(i));
         if (data != 0 && isVertexDataSupported(data)) {
             ((igObjectList *)list.p)->append((igObject *)data);
         }
@@ -115,7 +115,7 @@ void igVertexArray2::buildVertexDataList(igSmartPointer<igVertexDataList> list)
 /* matching construct: _data is a 4-byte reference field; the casts give the typed views (no layout effect) */
 unsigned int igVertexArray2::getCount(unsigned int index) const
 {
-    igVertexData *data = findVertexData(1, index);
+    Gap::Gfx::igVertexData *data = findVertexData(1, index);
     if (data != 0) {
         igMetaObject *meta = (igMetaObject *)Gap::Math::igVec3fList::getClassMeta();
         if (meta == ((igDataList *)data->_data)->getMeta()) {

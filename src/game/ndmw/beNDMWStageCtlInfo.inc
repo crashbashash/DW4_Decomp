@@ -1,55 +1,50 @@
-igMetaObject *g_beNDMWStageCtlInfo_metaObject;
+namespace Gap {
+namespace Bec {
+
+igMetaObject *beNDMWStageCtlInfo::_Meta;
+}
+}
 igMetaEnum *g_beNDMWStageCtlInfo_messageMetaEnum;
 
-igMetaObject *beNDMWStageCtlInfo_GetMetaObject(void)
+namespace Gap {
+namespace Bec {
+
+igMetaObject *beNDMWStageCtlInfo::getClassTypeSafe()
 {
-    igMetaObject *g = g_beNDMWStageCtlInfo_metaObject;
-    bool t;
-    if (!g || (t = g->_validity & 4) == 0)
-        beNDMWStageCtlInfo_EnsureRegistered();
-    return g_beNDMWStageCtlInfo_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int beNDMWStageCtlInfo_GetVTable(void) {
-    beNDMWStageCtlInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    *(int **)&obj._vtable = &g_beNDMWStageCtlInfo_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWStageCtlInfo_vtable[0];
-    beBaseInfo_Destroy((beBaseInfo *)&obj, 0);
-    return vtable;
-}
-
-void beNDMWStageCtlInfo_EnsureRegistered(void)
+void *beNDMWStageCtlInfo::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(beNDMWStageCtlInfo_Register);
+    beNDMWStageCtlInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *beNDMWStageCtlInfo_Register(void) {
+void beNDMWStageCtlInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWStageCtlInfo::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWStageCtlInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beNDMWStageCtlInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWStageCtlInfo",
-        0x1c, /* instance size */
-        beNDMWStageCtlInfo_GetVTable,
+        sizeof(beNDMWStageCtlInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beNDMWStageCtlInfo_GetMetaObjectFunction(void)
-{
-    beNDMWStageCtlInfo_GetMetaObject();
+}
 }
 
 static const char *g_beNDMWStageCtlInfo_messageNames[] = {

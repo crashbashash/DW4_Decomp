@@ -3,8 +3,5 @@
 
 struct beNDMWSaveIntfCtrlData;
 
-extern "C" {
-beNDMWSaveIntfCtrlData *beNDMWSaveIntfCtrlData_Create(int allocator);
-}
 
 #endif

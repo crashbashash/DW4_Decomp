@@ -16,6 +16,16 @@ typedef igTraversalFunction *igTraversalFunctionPtr;
 typedef int igTravNodeSelectFunction(struct igTraversal *traversal, struct igNode *node);
 
 #ifdef __cplusplus
+namespace Gap {
+namespace Sg {
+class igTraversal;
+class igNode;
+}
+}
+struct igHit;
+/* What an intersection traversal calls for each hit; a result other than 0 ends the test. */
+typedef int igHitFunction(Gap::Sg::igTraversal *traversal, Gap::Sg::igNode *node, igHit *hit);
+
 extern "C" {
 #endif
 

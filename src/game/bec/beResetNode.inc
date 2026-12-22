@@ -1,83 +1,59 @@
-igMetaObject *g_beResetNode_metaObject;
-igMetaField *g_beResetNode_isResetTimeMetaField;
-igMetaField *g_beResetNode_isResetRotAndScaleMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beResetNode_GetMetaObject(void) {
-    igMetaObject *g = g_beResetNode_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beResetNode_EnsureRegistered();
-    }
-    return g_beResetNode_metaObject;
-}
+igMetaObject *beResetNode::_Meta;
+igMetaField *beResetNode::k_isResetTime;
+igMetaField *beResetNode::k_isResetRotAndScale;
 
-int beResetNode_GetVTable(void) {
-    beResetNode obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._bound = 0;
-    obj._parentList = 0;
-    obj._childList = 0;
-    obj._vtable = (int)&g_beResetNode_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beResetNode_vtable[0];
-    igGroup_Destroy((igGroup *)&obj, 0);
-    return vtable;
-}
-
-void beResetNode_EnsureRegistered(void)
+igMetaObject *beResetNode::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beResetNode_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beResetNode_Register(void) {
+void *beResetNode::retrieveVTablePointer()
+{
+    beResetNode temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beResetNode::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beResetNode::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beResetNode_metaObject,
+        false,
+        &_Meta,
         Gap::Sg::igGroup::arkRegisterInternal,
         Gap::Sg::igGroup::getClassMeta,
-        beResetNode_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beResetNode",
-        0x24, /* instance size */
-        beResetNode_GetVTable,
-        beResetNode_InitFields,
-        beResetNode_StaticInitCallback, /* extra callback item */
-        0 /* callback list */
+        sizeof(beResetNode),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        beResetNode_StaticInitCallback,
+        0
     );
 }
 
-void beResetNode_GetMetaObjectFunction(void)
+void beResetNode::arkRegisterInitialize()
 {
-    beResetNode_GetMetaObject();
+    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igBoolMetaField_Create };
+    static const char *names[] = { "_isResetTime", "_isResetRotAndScale" };
+    static igMetaField **enumStorage[] = { &k_isResetTime, &k_isResetRotAndScale };
+    static int offsets[] = { 32, 33 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beResetNode_ctorTable[] = {
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-};
-static const char *g_beResetNode_fieldTable[] = {
-    "_isResetTime",
-    "_isResetRotAndScale",
-};
-static igMetaField **g_beResetNode_fieldHandles[] = {
-    &g_beResetNode_isResetTimeMetaField,
-    &g_beResetNode_isResetRotAndScaleMetaField,
-};
-static int g_beResetNode_fieldOffsets[] = {
-    32,
-    33,
-};
-
-void beResetNode_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beResetNode_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beResetNode_ctorTable, 2);
-    igMetaObject_NameFields(meta, g_beResetNode_fieldTable, g_beResetNode_fieldHandles, g_beResetNode_fieldOffsets, base);
+}
 }
 
 void beResetNode_StaticInitCallback(void)

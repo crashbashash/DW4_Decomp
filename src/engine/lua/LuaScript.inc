@@ -5,13 +5,13 @@ int LuaBoolArray_Set(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (bool *)lua_touserdata(L, 1);
     index = (int)lua_tonumber(L, 2);
     if (lua_type(L, 3) != LUA_TNUMBER) {
-        LuaError("Value to set must be number");
+        Gap::Lua::igLuaState::reportError("Value to set must be number");
         return 0;
     }
     array[index] = lua_tonumber(L, 3) != 0;
@@ -150,7 +150,7 @@ int LuaBinding_New(lua_State *L) {
     lua_CFunction construct;
 
     if (LUA_TTABLE != lua_type(L, 1)) {
-        LuaError("function new() requires base class table as argument!");
+        Gap::Lua::igLuaState::reportError("function new() requires base class table as argument!");
     }
     do {
         lua_pushstring(L, "base");
@@ -158,7 +158,7 @@ int LuaBinding_New(lua_State *L) {
     } while (lua_type(L, -1) == LUA_TTABLE);
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (0 == luaClass) {
-        LuaError("new() requires that root table in table hierarchy have variable 'base = SomeC++Class'");
+        Gap::Lua::igLuaState::reportError("new() requires that root table in table hierarchy have variable 'base = SomeC++Class'");
         return 0;
     }
     peerName = new char[strlen(luaClass->name) + 5];
@@ -174,7 +174,7 @@ int LuaBinding_New(lua_State *L) {
         lua_rawget(L, -2);
         construct = lua_tocfunction(L, -1);
         if (!construct) {
-            LuaError("new() Cannot find peer constructor %s()", luaClass->name);
+            Gap::Lua::igLuaState::reportError("new() Cannot find peer constructor %s()", luaClass->name);
             return 0;
         }
     }
@@ -196,10 +196,10 @@ int LuaBinding_Cast(lua_State *L) {
     igLuaGlue::Class *c;
 
     if (lua_type(L, 1) != LUA_TSTRING) {
-        LuaError("function cast() requires classname as first arg");
+        Gap::Lua::igLuaState::reportError("function cast() requires classname as first arg");
     }
     if (lua_type(L, 2) != LUA_TUSERDATA) {
-        LuaError("function cast() requires userdata object as second arg");
+        Gap::Lua::igLuaState::reportError("function cast() requires userdata object as second arg");
     }
     className = lua_tostring(L, 1);
     from = LuaClass_FindByTag(lua_tag(L, 2));

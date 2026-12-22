@@ -37,34 +37,6 @@ int beWeapon_GetVTable(void) {
     return vtable;
 }
 
-igSmartPointer<igObject> *igSmartPointer_beBaseInfoList_Destruct(igSmartPointer<igObject> *self, int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-beBaseInfoManager *beBaseInfoManager_Destroy(beBaseInfoManager *self, short delete_storage) {
-    if (self != 0) {
-        self->_vtable = (int)&g_beBaseInfoManager_vtable[0];
-        igObjectRef_Release((igObject **)&self->_infoList);
-        /* ~igInfoManager and ~igNamedObject are inlined here with their own null checks on `this` */
-        if (self != 0) {
-            self->_vtable = (int)&g_igInfoManager_vtable[0];
-            if (self != 0) {
-                self->_vtable = (int)&g_igNamedObject_vtable[0];
-                igStringRef_Release((char **)&self->_name);
-            }
-        }
-        if (delete_storage > 0) {
-            Memory_FreeBufferAliasC(self);
-        }
-    }
-    return self;
-}
-
 igSmartPointer<igObject> *beBaseInfoManager_igSmartPointer_igObject_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
     if (self) {
         igObject *object = self->p;
@@ -86,7 +58,7 @@ CallbackArray *beWeapon_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beWeapon_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beWeapon_GetMetaObjectFunction,
         "beWeapon",
@@ -101,10 +73,6 @@ CallbackArray *beWeapon_Register(void) {
 void beWeapon_GetMetaObjectFunction(void)
 {
     beWeapon_GetMetaObject();
-}
-
-igMetaObject *beBaseInfoManager_GetPublishedMetaObject(void) {
-    return g_beBaseInfoManager_metaObject;
 }
 
 static FieldFactory g_beWeapon_ctorTable[] = {

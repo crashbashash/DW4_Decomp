@@ -100,7 +100,8 @@ bool igSphere::igSphereIntersectRay(const igVolume *sphereVol, const igRay *ray)
     igVec3f toCenter;
     toCenter.subtract(sphere->_center, ray->_pos);
     float along = toCenter.dot(ray->_dir);
-    float discriminant = radiusSq + along * along - toCenter[0] * toCenter[0] - toCenter[1] * toCenter[1] - toCenter[2] * toCenter[2];
+    float discriminant = radiusSq + along * along - toCenter[0] * toCenter[0] - toCenter[1] * toCenter[1] -
+                         toCenter[2] * toCenter[2];
     if (discriminant < 0.0f) {
         return false;
     }

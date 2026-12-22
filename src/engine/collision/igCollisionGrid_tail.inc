@@ -14,10 +14,10 @@ void igCollisionGrid::createCells()
     _maxRadius = minOf(_maxRadius, _deltas[2]);
     _maxRadius = _maxRadius * 0.5f;
     int index = 0;
-    const float *origin = _bound->_min.vec;
-    float x = origin[0];
-    float y = origin[1];
-    float z = origin[2];
+    const igVec3f *origin = &_bound->_min;
+    float x = (*origin)[0];
+    float y = (*origin)[1];
+    float z = (*origin)[2];
     for (int k = 0; k < _sizeZ; k++) {
         for (int j = 0; j < _sizeY; j++) {
             for (int i = 0; i < _sizeX; i++) {
@@ -33,11 +33,11 @@ void igCollisionGrid::createCells()
                 index++;
                 x += _deltas.vec[0];
             }
-            origin = _bound->_min.vec;
-            x = origin[0];
+            origin = &_bound->_min;
+            x = (*origin)[0];
             y += _deltas[1];
         }
-        y = origin[1];
+        y = (*origin)[1];
         z += _deltas[2];
     }
 }
@@ -48,10 +48,10 @@ void igCollisionGrid::getCellIndex(const float *point, int *x, int *y, int *z) c
     float py = point[1];
     float pz = point[2];
     igAABox *bound = _bound.p;
-    float *min = bound->_min.vec;
-    float *origin = bound->_min.vec;
+    const igVec3f &min = bound->_min;
+    const igVec3f &origin = bound->_min;
     float low;
-    low = bound->_min.vec[0];
+    low = min[0];
     if (px < low)
         px = low;
     low = min[1];
@@ -93,15 +93,15 @@ void igCollisionGrid::insertStaticGroup(igCollisionGroup *group)
     int maxZ = -1;
     if (igSphere::getClassMeta() == sphere->getMeta()) {
         float radius = sphere->_radius;
-        float corner[3];
+        igVec3f corner;
         corner[0] = sphere->_center.vec[0] - radius;
         corner[1] = sphere->_center.vec[1] - radius;
         corner[2] = sphere->_center.vec[2] - radius;
-        getCellIndex(corner, &minX, &minY, &minZ);
+        getCellIndex(corner.vec, &minX, &minY, &minZ);
         corner[0] = sphere->_center.vec[0] + radius;
         corner[1] = sphere->_center.vec[1] + radius;
         corner[2] = sphere->_center.vec[2] + radius;
-        getCellIndex(corner, &maxX, &maxY, &maxZ);
+        getCellIndex(corner.vec, &maxX, &maxY, &maxZ);
     }
     for (int z = minZ; z <= maxZ; z++) {
         int layer = _sizeY * z;

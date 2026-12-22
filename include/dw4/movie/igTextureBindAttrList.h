@@ -7,7 +7,6 @@ struct igTextureBindAttrList;
 extern "C" {
 #endif
 
-struct igTextureBindAttrList *igTextureBindAttrList_Create(int allocator);
 
 #ifdef __cplusplus
 }

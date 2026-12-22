@@ -10,10 +10,10 @@ igSmartPointer<igStringRefList> igPsx2Folder::getFilesAndSubFolders() const
          * result and re-reads it for the reference-count test. */
         return igSmartPointer<igStringRefList>((igStringRefList *)0, kRetainReference);
     }
-    igSmartPointer<igStringRefList> list((igStringRefList *)igStringRefList_Create((int)getMemoryPool()));
+    igSmartPointer<igStringRefList> list((igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
     while (sceDread(handle, &entry) != 0) {
         igStringRef text(entry.bytes + 64);
-        StringList_AppendRetained(list.p, (char *const *)&text);
+        StringList_AppendRetained((::igStringRefList *)list.p, (char *const *)&text);
     }
     sceDclose(handle);
     return list;

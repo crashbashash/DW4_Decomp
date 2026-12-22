@@ -1,102 +1,64 @@
-igMetaObject *g_igNamedObjectInfo_metaObject;
-igMetaField *g_igNamedObjectInfo_objectsMetaField;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igNamedObjectInfo_GetMetaObject(void)
+igMetaObject *igNamedObjectInfo::_Meta;
+igMetaField *igNamedObjectInfo::k_objects;
+
+igMetaObject *igNamedObjectInfo::getClassTypeSafe()
 {
-    igMetaObject *g = g_igNamedObjectInfo_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igNamedObjectInfo_EnsureRegistered();
-    return g_igNamedObjectInfo_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igNamedObjectInfo_GetVTable(void) {
-    igNamedObjectInfo info;
-    int vtable;
-    igObject *q0;
-    int *q1;
-    int *text;
-    int *header;
-    int refCount;
-
-    igObject_InitHeader((igObject *)&info);
-    q1 = &info._name;
-    *(int *)q1 = 0;
-    info._vtable = (int)&g_igNamedObjectInfo_vtable[0];
-    q0 = (igObject *)&info._objects;
-    *(int *)q0 = 0;
-    vtable = *(int *)((char *)&info + g_objectSystem->vtableProbeOffset);
-    info._vtable = (int)&g_igNamedObjectInfo_vtable[0];
-    if (q0 != 0) {
-        q0 = *(igObject **)q0;
-        igObject::release(q0);
-    }
-    info._vtable = (int)&g_igNamedObject_vtable[0];
-    if (q1 != 0) {
-        text = *(int **)q1;
-        if (text != 0) {
-            header = text - 2;
-            refCount = text[-1] - 1;
-            text[-1] = refCount;
-            if (refCount == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)(*header), (StringTokenHeader *)header);
-            }
-        }
-    }
-    return vtable;
-}
-
-void igNamedObjectInfo_EnsureRegistered(void)
+void *igNamedObjectInfo::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igNamedObjectInfo_Register);
+    igNamedObjectInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_igNamedObjectInfo_callbackList[] = { igNamedObjectList_EnsureRegistered, 0 };
+void igNamedObjectInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *igNamedObjectInfo_Register(void) {
+CallbackArray *igNamedObjectInfo::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igNamedObjectList::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igNamedObjectInfo_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igInfo::arkRegisterInternal,
-        (igMetaObjectGetFunction)igInfo_GetPublishedMetaObject,
-        igNamedObjectInfo_GetMetaObjectFunction,
+        Gap::Core::igInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igNamedObjectInfo",
-        0x18,
-        igNamedObjectInfo_GetVTable,
-        igNamedObjectInfo_InitFields,
+        sizeof(igNamedObjectInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
-        g_igNamedObjectInfo_callbackList
+        regFunctions
     );
 }
 
-void igNamedObjectInfo_GetMetaObjectFunction(void) {
-    igNamedObjectInfo_GetMetaObject();
+void igNamedObjectInfo::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_objects" };
+    static igMetaField **enumStorage[] = { &k_objects };
+    static int offsets[] = { 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Core::igNamedObjectList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igNamedObjectInfo_ctorTable[] = {
-    (FieldFactory)igObjectRefMetaField_Create,
-};
-static const char *g_igNamedObjectInfo_fieldTable[] = {
-    "_objects",
-};
-static igMetaField **g_igNamedObjectInfo_fieldDescriptors[] = {
-    &g_igNamedObjectInfo_objectsMetaField,
-};
-static int g_igNamedObjectInfo_fieldOffsets[] = {
-    20,
-};
-
-void igNamedObjectInfo_InitFields(void) {
-    int base;
-    void *field;
-    void *meta;
-
-    meta = (void *)g_igNamedObjectInfo_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igNamedObjectInfo_ctorTable, 1);
-    field = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base)));
-    ((igObjectRefMetaField *)field)->_metaObject = (int)igNamedObjectList_GetOrCreateMetaObject();
-    ((igRefMetaField *)field)->_construct = 1;
-    igMetaObject_NameFields((igMetaObject *)meta, g_igNamedObjectInfo_fieldTable, g_igNamedObjectInfo_fieldDescriptors, g_igNamedObjectInfo_fieldOffsets, base);
+}
 }
 

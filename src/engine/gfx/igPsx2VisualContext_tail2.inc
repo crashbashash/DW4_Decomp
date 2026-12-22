@@ -664,9 +664,6 @@ void igPsx2VisualContext::freeClutImage(int handle) {
 }
 }
 
-/* The override is a jump to igVisualContext's constructFields: the callee takes the caller's
- * registers untouched. */
-
 namespace Gap {
 namespace Gfx {
 

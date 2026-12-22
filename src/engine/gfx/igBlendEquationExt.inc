@@ -1,72 +1,64 @@
-igMetaObject *g_igBlendEquationExt_metaObject;
-igMetaField *g_igBlendEquationExt_equationMetaField;
+namespace Gap {
+namespace Gfx {
 
-igMetaObject *igBlendEquationExt_GetOrCreateMetaObject(void) {
-    if (g_igBlendEquationExt_metaObject == 0) {
-        g_igBlendEquationExt_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igBlendEquationExt_metaObject;
-}
+igMetaObject *igBlendEquationExt::_Meta;
+igMetaField *igBlendEquationExt::k_equation;
 
-igMetaObject *igBlendEquationExt_GetMetaObject(void)
+igMetaObject *igBlendEquationExt::getClassTypeLazy()
 {
-    igMetaObject *g = g_igBlendEquationExt_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igBlendEquationExt_EnsureRegistered();
-    return g_igBlendEquationExt_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-void igBlendEquationExt_EnsureRegistered(void)
+igMetaObject *igBlendEquationExt::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igBlendEquationExt_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igBlendEquationExt_Register(void) {
+void igBlendEquationExt::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igBlendEquationExt::arkRegisterInternal()
+{
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igBlendEquationExt_metaObject,
-        igContextExt_Register,
-        igContextExt_GetPublishedMetaObject,
-        igBlendEquationExt_GetMetaObjectFunction,
+        true,
+        &_Meta,
+        Gap::Core::igContextExt::arkRegisterInternal,
+        Gap::Core::igContextExt::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igBlendEquationExt",
-        0x18, /* instance size */
+        sizeof(igBlendEquationExt),
         0,
-        &igBlendEquationExt_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void igBlendEquationExt_GetMetaObjectFunction(void) {
-    igBlendEquationExt_GetMetaObject();
+void igBlendEquationExt::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igEnumMetaField_Create };
+    static const char *names[] = { "_equation" };
+    static igMetaField **enumStorage[] = { &k_equation };
+    static int offsets[] = { 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(0);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())igMetaEnum_GetEmpty;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Gfx::igPsx2BlendEquationExt::getClassMetaSafe;
 }
-
-static FieldFactory g_igBlendEquationExt_ctorTable[] = {
-    (FieldFactory)igEnumMetaField_Create,
-};
-static const char *g_igBlendEquationExt_fieldTable[] = {
-    "_equation",
-};
-static igMetaField **g_igBlendEquationExt_fieldHandles[] = {
-    &g_igBlendEquationExt_equationMetaField,
-};
-static int g_igBlendEquationExt_fieldOffsets[] = {
-    20,
-};
-
-void igBlendEquationExt_InitFields(void) {
-    int fieldStart;
-    void *temp_v0;
-    igMetaObject *meta;
-
-    meta = g_igBlendEquationExt_metaObject;
-    fieldStart = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_igBlendEquationExt_ctorTable, 1);
-    temp_v0 = (void *)(igMetaObject_GetFieldAt(meta, fieldStart));
-    ((Gap::Core::igEnumMetaField *)temp_v0)->setDefault(0);
-    *(int *)((char *)(temp_v0) + 52) = (int)(&igMetaEnum_GetEmpty);
-    igMetaObject_NameFields(meta, g_igBlendEquationExt_fieldTable, g_igBlendEquationExt_fieldHandles, g_igBlendEquationExt_fieldOffsets, fieldStart);
-    *(int *)((char *)(g_igBlendEquationExt_metaObject) + 60) = (int)(&igPsx2BlendEquationExt_GetMetaObjectFunction);
+}
 }
 

@@ -1,0 +1,84 @@
+# Gfx library: the extension classes, the particle arrays and their records.
+# Columns: <va>	<name>	<module>	<confidence>	<evidence>.
+0x0014bc40	igContextExt_GetPublishedMetaObject	engine	high	igContextExt::getClassMeta, written by the kit's object macros
+0x0014bc50	igUserUCodeExt_InitFields	engine	high	igUserUCodeExt::arkRegisterInitialize, written by the kit's object macros
+0x0014bdb0	igScissorExt_InitFields	engine	high	igScissorExt::arkRegisterInitialize, written by the kit's object macros
+0x0014c440	igPointSpriteExt_Destroy	engine	high	destructor of the converted class igPointSpriteExt
+0x0014c580	igContextExt_Destroy	engine	high	destructor of the converted class igContextExt
+0x0014cc90	igSmartPointer_igParticleFormat_Destruct	engine	high	out-of-line destructor of igSmartPointer<igParticleFormat>
+0x0014cd10	igSmartPointer_igPointSpriteExt_Destruct	engine	high	out-of-line destructor of igSmartPointer<igPointSpriteExt>
+0x0014cd90	igParticleArray_EnsureRegistered	engine	high	igParticleArray::arkRegister, written by the kit's object macros
+0x0014d650	igMultiTextureExt_InitFields	engine	high	igMultiTextureExt::arkRegisterInitialize, written by the kit's object macros
+0x0014e530	igCompoundMetaField_GetPublishedMetaObject	engine	high	igCompoundMetaField::getClassMeta, written by the kit's object macros
+0x0014e540	igTrackedElementMetaField_CreateDefaultDescriptor	engine	high	igTrackedElementMetaField::arkRegisterMetaValidate, written by the kit's object macros
+0x0014e610	igTrackedElementMetaField_GetSize	engine	high	igTrackedElementMetaField::computeSize, written by the kit's object macros
+0x0014e630	igTrackedElementMetaField_AddSubFields	engine	high	igTrackedElementMetaField::arkRegisterCompoundFields, written by the kit's object macros
+0x0014f8a0	igDisableExt_InitFields	engine	high	igDisableExt::arkRegisterInitialize, written by the kit's object macros
+0x00152970	igPsx2LongList_InitFields	engine	high	igPsx2LongList::arkRegisterInitialize, written by the kit's object macros
+0x00152b10	igUserUCodeExt_Destroy	engine	high	destructor of the converted class igUserUCodeExt
+0x00152c10	igSmartPointer_igIntMetaField_Destruct	engine	high	out-of-line destructor of igSmartPointer<igIntMetaField>
+0x00152c90	igSmartPointer_igRawRefMetaField_Destruct	engine	high	out-of-line destructor of igSmartPointer<igRawRefMetaField>
+0x00152da0	igUserUCodeExt_GetPublishedMetaObject	engine	high	igUserUCodeExt::getClassMeta, written by the kit's object macros
+0x001538b0	igMultiTextureExt_GetPublishedMetaObject	engine	high	igMultiTextureExt::getClassMeta, written by the kit's object macros
+0x00154340	igDecalExt_GetPublishedMetaObject	engine	high	igDecalExt::getClassMeta, written by the kit's object macros
+0x001555e0	igVisualContext_CreateCustomStateCollection	engine	high	igVisualContext::createCustomStateCollection, the member of the converted class at this address
+0x00157ad0	igImage_ReduceAux	engine	high	igImage::reduceAux, the member of the converted class at this address
+0x0015a750	igImage_MakeTiledFormat	engine	high	igImage::makeTiledFormat, the member of the converted class at this address
+0x0015b7d0	igVec2f_Assign	engine	high	igVec2f::operator=, called for each two-float member by the assignment of an igParticleRecord
+0x0015b7f0	igVec4f_Assign	engine	high	igVec4f::operator=, called for each four-float member by the assignment of an igParticleRecord
+0x0015b820	igVec3f_Assign	engine	high	igVec3f::operator=, called for each three-float member by the assignment of an igParticleRecord
+0x0015d050	igPointSpriteExt_GetUniformHalfSize	engine	medium	draw picks it when the vertex format has no sprite sizes: half of _spriteSize in both components; alt GetDefaultHalfSize
+0x0015d070	igPointSpriteExt_GetArrayHalfSize	engine	medium	draw picks it for one size per sprite: half of the vertex array's point-sprite size in both components; alt GetSquareHalfSize
+0x0015d0a0	igPointSpriteExt_GetArrayHalfExtents	engine	medium	draw picks it for a width and a height per sprite: half of each; alt GetRectangleHalfSize
+0x0015d4d0	igPointSpriteExt_UpdateScreenMatrices	engine	medium	beginSprites calls it for sizes in screen coordinates: rebuilds _orthoMatrix and _modelviewMatrixFrustum when the render destination changed size, then _modelviewMatrix; alt ComputeOrthoMatrices
+0x00163810	igVertexArray2Helper_CompressVertexData	engine	high	igVertexArray2Helper::compressVertexData, the member of the converted class at this address
+0x00167210	igVisualContextCapabilityManager_GetCapability	engine	high	igVisualContextCapabilityManager::getCapability, the member of the converted class at this address
+0x00167860	igFileImagePng_Load	engine	high	igFileImagePng::load, the member of the converted class at this address
+0x001686e0	igTgaLoader_Load	engine	high	igTgaLoader::load, the member of the converted class at this address
+0x0016cdf0	igPsx2DisableExt_SetContext	engine	high	igPsx2DisableExt::setContext, the member of the converted class at this address
+0x0016ce00	igPsx2DisableExt_GetDisableCapability	engine	high	igPsx2DisableExt::getDisableCapability, the member of the converted class at this address
+0x0016ce90	igPsx2DisableExt_SetDisableCapability	engine	high	igPsx2DisableExt::setDisableCapability, the member of the converted class at this address
+0x0016e180	igPsx2BlendEquationExt_SetContext	engine	high	igPsx2BlendEquationExt::setContext, the member of the converted class at this address
+0x0016e1a0	igPsx2BlendEquationExt_ApplyEquation	engine	high	igPsx2BlendEquationExt::applyEquation, the member of the converted class at this address
+0x0016e2b0	igPsx2DecalExt_SetContext	engine	high	igPsx2DecalExt::setContext, the member of the converted class at this address
+0x0016e2c0	igPsx2DecalExt_SetDecalOffset	engine	high	igPsx2DecalExt::setDecalOffset, the member of the converted class at this address
+0x0016fe40	igPsx2MultiTextureExt_SetContext	engine	high	igPsx2MultiTextureExt::setContext, the member of the converted class at this address
+0x0016fe50	igPsx2MultiTextureExt_SetTextureStageType	engine	high	igPsx2MultiTextureExt::setTextureStageType, the member of the converted class at this address
+0x0016fe80	igPsx2MultiTextureExt_SetTextureStageFunction	engine	high	igPsx2MultiTextureExt::setTextureStageFunction, the member of the converted class at this address
+0x0016fe90	igPsx2MultiTextureExt_SetTextureStageArgument	engine	high	igPsx2MultiTextureExt::setTextureStageArgument, the member of the converted class at this address
+0x0016fea0	igPsx2MultiTextureExt_ApplyBlendFunction	engine	medium	setTextureStageFunction and setTextureStageArgument end with it: turns the stage's texture function into the GS blend selectors A, B, C, D and FIX; alt UpdateBlending
+0x001700e0	igPsx2ScissorExt_SetContext	engine	high	igPsx2ScissorExt::setContext, the member of the converted class at this address
+0x001700f0	igPsx2ScissorExt_SetState	engine	high	igPsx2ScissorExt::setState, the member of the converted class at this address
+0x001701a0	igPsx2ScissorExt_GetState	engine	high	igPsx2ScissorExt::getState, the member of the converted class at this address
+0x001701b0	igPsx2ScissorExt_SetWindow	engine	high	igPsx2ScissorExt::setWindow, the member of the converted class at this address
+0x001701e0	igPsx2ScissorExt_GetWindow	engine	high	igPsx2ScissorExt::getWindow, the member of the converted class at this address
+0x00175ed0	igVec2f_CopyConstruct	engine	high	igVec2f's copy constructor, called for each two-float member where igPsx2ParticleArray::commitParticle copies a record
+0x00175ef0	igVec4f_CopyConstruct	engine	high	igVec4f's copy constructor, called for each four-float member where igPsx2ParticleArray::commitParticle copies a record
+0x00175f20	igVec3f_CopyConstruct	engine	high	igVec3f's copy constructor, called for each three-float member where igPsx2ParticleArray::commitParticle copies a record
+0x00176ba0	igPsx2PointSpriteExt_UseHardwareSprites	engine	high	igPsx2PointSpriteExt::useHardwareSprites, the member of the converted class at this address
+0x0017cef0	igPsx2UserUCodeExt_SetContext	engine	high	igPsx2UserUCodeExt::setContext, the member of the converted class at this address
+0x0017f720	igPsx2VertexStream_Configure	engine	high	igPsx2VertexStream::configure, the member of the converted class at this address
+0x00180170	igPsx2VertexArray1_1_BlendVertices	engine	high	igPsx2VertexArray1_1::blendVertices, the member of the converted class at this address
+0x00180f10	igPointSpriteExt_UseHardwareSprites	engine	high	igPointSpriteExt::useHardwareSprites, the member of the converted class at this address
+0x00180fa0	igContextExt_SetContext	engine	high	igContextExt::setContext, the member of the converted class at this address
+0x00180fd0	igUserUCodeExt_GetMeta	engine	high	igUserUCodeExt::getMeta, written by the kit's object macros
+0x00181070	igContextExt_GetMeta	engine	high	igContextExt::getMeta, written by the kit's object macros
+0x00181810	igParticleArray_EvaluateLinearVec2	engine	high	the igParticleArray update routines' template for one attribute: value + velocity * time
+0x00181840	igParticleRecord_GetSizeVelocity	engine	high	inline accessor of igParticleRecord the update routines call: returns the address of that member of the record
+0x00181850	igParticleRecord_GetSize	engine	high	inline accessor of igParticleRecord the update routines call: returns the address of that member of the record
+0x00181860	igParticleArray_EvaluateLinearVec3	engine	high	the igParticleArray update routines' template for one attribute: value + velocity * time
+0x001818a0	igParticleRecord_GetVelocity	engine	high	inline accessor of igParticleRecord the update routines call: returns the address of that member of the record
+0x001818b0	igParticleRecord_GetPosition	engine	high	inline accessor of igParticleRecord the update routines call: returns the address of that member of the record
+0x00181b30	igParticleArray_EvaluateQuadraticFloat	engine	high	the igParticleArray update routines' template for one attribute: value + velocity * time + acceleration * time squared
+0x00181b50	igParticleRecord_GetSizeAcceleration	engine	high	inline accessor of igParticleRecord the update routines call: returns the address of that member of the record
+0x00181df0	igParticleArray_EvaluateQuadraticVec2	engine	high	the igParticleArray update routines' template for one attribute: value + velocity * time + acceleration * time squared
+0x00182090	igParticleArray_EvaluateLinearVec4	engine	high	the igParticleArray update routines' template for one attribute: value + velocity * time
+0x001820f0	igParticleRecord_GetColorVelocity	engine	high	inline accessor of igParticleRecord the update routines call: returns the address of that member of the record
+0x00182100	igParticleRecord_GetColor	engine	high	inline accessor of igParticleRecord the update routines call: returns the address of that member of the record
+0x00182420	igParticleArray_EvaluateLinearFloat	engine	high	the igParticleArray update routines' template for one attribute: value + velocity * time
+0x00182440	igParticleArray_EvaluateQuadraticVec4	engine	high	the igParticleArray update routines' template for one attribute: value + velocity * time + acceleration * time squared
+0x001824c0	igParticleRecord_GetColorAcceleration	engine	high	inline accessor of igParticleRecord the update routines call: returns the address of that member of the record
+0x00183f60	igParticleArray_EvaluateQuadraticVec3	engine	high	the igParticleArray update routines' template for one attribute: value + velocity * time + acceleration * time squared
+0x00183fc0	igParticleRecord_GetAcceleration	engine	high	inline accessor of igParticleRecord the update routines call: returns the address of that member of the record
+0x001810c0	igPsx2LongList_GetElementSize	engine	high	igTDataList<long long>::getElementSize, slot 21 of igPsx2LongList's vtable: returns 8
+0x002daab0	igDriverDatabase_ApplyInternalSettings	engine	high	the kit's igDriverDatabase::applyInternalSettings(destination, defaultSectionHandle, replaceDuplicates): applySettings' signature, called after it by loadDefaultDriverDatabase; applies nothing and returns true

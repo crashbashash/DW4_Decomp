@@ -1,47 +1,45 @@
-igMetaObject *g_beTextureCtrlInfoList_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beTextureCtrlInfoList_GetMetaObject(void) {
-    igMetaObject *g = g_beTextureCtrlInfoList_metaObject;
-    int t;
-    if (!g || !(t = (g->_validity & 4) != 0))
-        beTextureCtrlInfoList_EnsureRegistered();
-    return g_beTextureCtrlInfoList_metaObject;
-}
+igMetaObject *beTextureCtrlInfoList::_Meta;
 
-int beTextureCtrlInfoList_GetVTable(void) {
-    beTextureCtrlInfoList obj;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beTextureCtrlInfoList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beTextureCtrlInfoList_EnsureRegistered(void)
+igMetaObject *beTextureCtrlInfoList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beTextureCtrlInfoList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beTextureCtrlInfoList_callbackList[] = { beTextureCtrlInfo_EnsureRegistered, 0 };
+void *beTextureCtrlInfoList::retrieveVTablePointer()
+{
+    beTextureCtrlInfoList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beTextureCtrlInfoList_Register(void) {
+void beTextureCtrlInfoList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beTextureCtrlInfoList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beTextureCtrlInfo::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beTextureCtrlInfoList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beTextureCtrlInfoList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beTextureCtrlInfoList",
-        0x14, /* instance size */
-        beTextureCtrlInfoList_GetVTable,
+        sizeof(beTextureCtrlInfoList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beTextureCtrlInfoList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beTextureCtrlInfoList_GetMetaObjectFunction(void)
-{
-    beTextureCtrlInfoList_GetMetaObject();
+}
 }
 

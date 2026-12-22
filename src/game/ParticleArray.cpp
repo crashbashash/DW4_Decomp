@@ -20,7 +20,6 @@
 #include <math.h>
 #include "dw4/maths/igVec4f.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
-#include "dw4/gfx/igPointSpriteExt.h"
 
 #pragma push
 #pragma readonly_strings on
@@ -30,7 +29,7 @@ extern "C" {
 int ParticleTimer_TraversalFunction(igObject *traversal, igObject *node);
 void ParticleTimer_resetFields(ParticleTimer *self, int flags);
 int ParticleTimer_Traverse(ParticleTimer *timer, igCommonTraversal *traversal);
-void ParticleArray_resetFields(ParticleArray *self);
+void ParticleArray_resetFields(ParticleArray *self, int flag);
 int ParticleArray_UsesBaseUpdate(ParticleArray *self);
 int ParticleArray_Update(ParticleArray *self, unsigned int num, unsigned int offset, int *status, float time);
 igMetaObject *ParticleArray_GetMeta(void);
@@ -47,7 +46,7 @@ struct Particle : public igParticleRecord {
 };
 
 /* ABI view only: never instantiated. */
-class ParticleArrayDispatchView : public igParticleArrayDispatchView {
+class ParticleArrayDispatchView : public Gap::Gfx::igParticleArray {
 public:
     virtual int usesBaseUpdate();   /* whether igParticleArray's own update is enough */
 };
@@ -59,20 +58,17 @@ static inline void assignReference(int &field, igObject *object) {
     field = (int)object;
 }
 
+static inline Gap::Gfx::igPointSpriteExt *pointSprite(ParticleArray *self) {
+    return (Gap::Gfx::igPointSpriteExt *)self->_pointSpriteInterface;
+}
+
 /* Gives the point-sprite interface the vertex array it writes the sprites into. */
 static inline void setSpriteVertexArray(ParticleArray *self, igObject *array) {
-    igPointSpriteExt *sprite = (igPointSpriteExt *)self->_pointSpriteInterface;
-    if (array != 0) array->_refCount = array->_refCount + 1;
-    igObject::release((igObject *)sprite->_vertexArray);
-    sprite->_vertexArray = (int)array;
+    pointSprite(self)->setVertexArray((Gap::Gfx::igVertexArray *)array);
 }
 
-static inline igPointSpriteExtDispatchView *pointSprite(ParticleArray *self) {
-    return (igPointSpriteExtDispatchView *)self->_pointSpriteInterface;
-}
-
-static inline igParticleFormat *particleFormat(ParticleArray *self) {
-    return (igParticleFormat *)self->_particleFormat;
+static inline Gap::Gfx::igParticleFormat *particleFormat(ParticleArray *self) {
+    return (Gap::Gfx::igParticleFormat *)self->_particleFormat;
 }
 
 /* Whether an attribute moves over the particle's life rather than keeping its start value. */
@@ -85,7 +81,7 @@ static inline void createContext(ParticleArray *self) {
     if (self->_context == 0) {
         assignReference(self->_context, igVisualContext_FindFirst());
         if (self->_configured && particleFormat(self)->_spriteType != 0 && self->_pointSpriteInterface == 0) {
-            assignReference(self->_pointSpriteInterface, ((Gap::Gfx::igVisualContext *)self->_context)->getExt("igPointSpriteExt"));
+            assignReference(self->_pointSpriteInterface, (igObject *)((Gap::Gfx::igVisualContext *)self->_context)->getExt("igPointSpriteExt"));
         }
     }
 }
@@ -157,8 +153,8 @@ int ParticleTimer_Traverse(ParticleTimer *timer, igCommonTraversal *traversal)
     return result;
 }
 
-void ParticleArray_resetFields(ParticleArray *self) {
-    Gap__Gfx__igParticleArray__resetFields((igParticleArray *)self);
+void ParticleArray_resetFields(ParticleArray *self, int flag) {
+    ((Gap::Gfx::igParticleArray *)self)->Gap::Gfx::igParticleArray::resetFields(flag);
     if (self->_particleDataSize == 0) {
         self->_particleDataSize = sizeof(Particle);
     }
@@ -184,13 +180,13 @@ int ParticleArray_Update(ParticleArray *self, unsigned int num, unsigned int off
     }
     self->_currentTime -= start;
     if (((ParticleArrayDispatchView *)self)->usesBaseUpdate()) {
-        return igParticleArray_Update((igParticleArrayDispatchView *)self, num, offset, status, self->_currentTime);
+        return ((Gap::Gfx::igParticleArray *)self)->Gap::Gfx::igParticleArray::update(num, offset, status, self->_currentTime);
     }
     if (self->_context == 0) {
         createContext(self);
         if (self->_context != 0) {
             if (!self->_configured) {
-                ((igParticleArrayDispatchView *)self)->configure(particleFormat(self), self->_maxNum, (Gap::Gfx::igVisualContext *)self->_context, self->_particleLifeStart, self->_particleLifeEnd);
+                ((Gap::Gfx::igParticleArray *)self)->configure(particleFormat(self), self->_maxNum, (Gap::Gfx::igVisualContext *)self->_context, self->_particleLifeStart, self->_particleLifeEnd);
             }
         } else {
             *status = 1;
@@ -201,7 +197,7 @@ int ParticleArray_Update(ParticleArray *self, unsigned int num, unsigned int off
     self->_particleOffset = offset;
     self->_aliveParticleNum = num;
     if (self->_pointSpriteInterface == 0) {
-        assignReference(self->_pointSpriteInterface, ((Gap::Gfx::igVisualContext *)self->_context)->getExt("igPointSpriteExt"));
+        assignReference(self->_pointSpriteInterface, (igObject *)((Gap::Gfx::igVisualContext *)self->_context)->getExt("igPointSpriteExt"));
     }
     if (self->_vertexArray1 == 0) {
         int allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
@@ -215,8 +211,8 @@ int ParticleArray_Update(ParticleArray *self, unsigned int num, unsigned int off
         format.setHasVertexColors(true);
         if (particleFormat(self)->_textureCoord != IG_GFX_PARTICLE_COORD_NONE) format.setTextureCoordCount(1);
         format.setPointSpriteCoordCount(2);
-        pointSprite(self)->configureVertexArray((Gap::Gfx::igVertexArray *)self->_vertexArray1, &format, self->_maxNum, 4);
-        pointSprite(self)->configureVertexArray((Gap::Gfx::igVertexArray *)self->_vertexArray2, &format, self->_maxNum, 4);
+        pointSprite(self)->configureVertexArray((Gap::Gfx::igVertexArray *)self->_vertexArray1, format, self->_maxNum, 4);
+        pointSprite(self)->configureVertexArray((Gap::Gfx::igVertexArray *)self->_vertexArray2, format, self->_maxNum, 4);
         setSpriteVertexArray(self, (igObject *)self->_vertexArray1);
         assignReference(self->_internalVertexArray, (igObject *)self->_vertexArray1);
     }
@@ -231,10 +227,10 @@ int ParticleArray_Update(ParticleArray *self, unsigned int num, unsigned int off
     assignReference(self->_internalVertexArray, (igObject *)nextArray);
     unsigned char *constantsWritten = self->_whichVertexArray ? &self->_setConstant2 : &self->_setConstant1;
     setSpriteVertexArray(self, (igObject *)self->_internalVertexArray);
-    IG_GFX_SPRITE_SIZE_SPACE sizeSpace = ((igParticleArrayDispatchView *)self)->getParticleFormat()->getSpriteSpace();
+    IG_GFX_SPRITE_SIZE_SPACE sizeSpace = ((Gap::Gfx::igParticleArray *)self)->getParticleFormat()->getSpriteSpace();
     pointSprite(self)->setSpriteSizeSpace(sizeSpace);
     for (unsigned int i = offset; i < offset + num; i++) {
-        Particle *particle = (Particle *)((igParticleArrayDispatchView *)self)->getParticle(i);
+        Particle *particle = (Particle *)((Gap::Gfx::igParticleArray *)self)->getParticle(i);
         igVec3f position;
         igVec4f color;
         igVec2f size;

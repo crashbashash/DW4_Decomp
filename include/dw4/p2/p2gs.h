@@ -189,8 +189,8 @@ extern p2GsImrImage p2GsImr;
 extern p2GsPmodeImage p2GsPmode;
 extern p2GsSmode2Image p2GsSmode2;
 
-void FUN_001f7330(void);
-void FUN_001f8320(void);
+void p2InitGs(void);
+void p2InitGsSiglblid(void);
 void p2FlushGsRegisters(void);
 void p2InitGsInterrupt(void);
 void p2InitGsRegisterAddresses(void);

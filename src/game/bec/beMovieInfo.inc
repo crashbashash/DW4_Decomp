@@ -1,52 +1,43 @@
-igMetaObject *g_beMovieInfo_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beMovieInfo_GetMetaObject(void) {
-    igMetaObject *g = g_beMovieInfo_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beMovieInfo_EnsureRegistered();
-    }
-    return g_beMovieInfo_metaObject;
-}
+igMetaObject *beMovieInfo::_Meta;
 
-int beMovieInfo_GetVTable(void) {
-    beMovieInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beMovieInfo_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beMovieInfo_vtable[0];
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-void beMovieInfo_EnsureRegistered(void)
+igMetaObject *beMovieInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beMovieInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beMovieInfo_Register(void) {
+void *beMovieInfo::retrieveVTablePointer()
+{
+    beMovieInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beMovieInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beMovieInfo::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beMovieInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beMovieInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beMovieInfo",
-        0x1c, /* instance size */
-        beMovieInfo_GetVTable,
+        sizeof(beMovieInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beMovieInfo_GetMetaObjectFunction(void)
-{
-    beMovieInfo_GetMetaObject();
+}
 }
 

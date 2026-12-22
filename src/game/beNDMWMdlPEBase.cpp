@@ -210,7 +210,7 @@ void beNDMWShinkaCtrl_BuildFormList(beNDMWShinkaCtrl *self) {
     igProperty_GetRecordIntList((igObject *)self->_playerParameter, "BASE_LEVEL");
     for (form = 0; form < FORM_COUNT; form++) {
         if (isUse->_data[form] != 0) {
-            igSmartPointer<beNDMWShinkaObject> entry(beNDMWShinkaObject_CreateInstance(OwnAllocator(self)));
+            igSmartPointer<beNDMWShinkaObject> entry((beNDMWShinkaObject *)Gap::Bec::beNDMWShinkaObject::_instantiateFromPool((igMemoryPoolView *)OwnAllocator(self)));
             igObject *inserted[1];
             beNDMWShinkaObject_Load(entry.p, (beNDMWGameRam *)self->_gameRam, self->_playerNo, form);
             if (form == FORM_DORUMON) {

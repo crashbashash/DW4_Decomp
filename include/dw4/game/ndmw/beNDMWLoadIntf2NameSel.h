@@ -3,8 +3,5 @@
 
 struct beNDMWLoadIntf2NameSel;
 
-extern "C" {
-beNDMWLoadIntf2NameSel *beNDMWLoadIntf2NameSel_Create(int allocator);
-}
 
 #endif

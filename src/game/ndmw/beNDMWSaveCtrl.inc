@@ -51,7 +51,7 @@ CallbackArray *beNDMWSaveCtrl_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWSaveCtrl_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beNDMWSaveCtrl_GetMetaObject,
         "beNDMWSaveCtrl",

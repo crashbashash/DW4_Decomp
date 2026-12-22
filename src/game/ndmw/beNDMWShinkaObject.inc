@@ -1,171 +1,81 @@
-igMetaObject *g_beNDMWShinkaObject_metaObject;
-igMetaField *g_beNDMWShinkaObject_idMetaField;
-igMetaField *g_beNDMWShinkaObject_nameMetaField;
-igMetaField *g_beNDMWShinkaObject_levelMetaField;
-igMetaField *g_beNDMWShinkaObject_hpMaxMetaField;
-igMetaField *g_beNDMWShinkaObject_mpMaxMetaField;
-igMetaField *g_beNDMWShinkaObject_tsuyosaMetaField;
-igMetaField *g_beNDMWShinkaObject_mamoriMetaField;
-igMetaField *g_beNDMWShinkaObject_kashikosaMetaField;
-igMetaField *g_beNDMWShinkaObject_seishinMetaField;
-igMetaField *g_beNDMWShinkaObject_subayasaMetaField;
-igMetaField *g_beNDMWShinkaObject_bluntMetaField;
-igMetaField *g_beNDMWShinkaObject_slashMetaField;
-igMetaField *g_beNDMWShinkaObject_stabMetaField;
-igMetaField *g_beNDMWShinkaObject_bashMetaField;
-igMetaField *g_beNDMWShinkaObject_shotMetaField;
-igMetaField *g_beNDMWShinkaObject_crushMetaField;
-igMetaField *g_beNDMWShinkaObject_blastMetaField;
-igMetaField *g_beNDMWShinkaObject_healMetaField;
-igMetaField *g_beNDMWShinkaObject_forceMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWShinkaObject *beNDMWShinkaObject_CreateInstance(int allocator) {
-    beNDMWShinkaObject_EnsureRegistered();
-    return (beNDMWShinkaObject *)igMetaObject_CreateInstance(g_beNDMWShinkaObject_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWShinkaObject::_Meta;
+igMetaField *beNDMWShinkaObject::k_id;
+igMetaField *beNDMWShinkaObject::k_name;
+igMetaField *beNDMWShinkaObject::k_level;
+igMetaField *beNDMWShinkaObject::k_hpMax;
+igMetaField *beNDMWShinkaObject::k_mpMax;
+igMetaField *beNDMWShinkaObject::k_tsuyosa;
+igMetaField *beNDMWShinkaObject::k_mamori;
+igMetaField *beNDMWShinkaObject::k_kashikosa;
+igMetaField *beNDMWShinkaObject::k_seishin;
+igMetaField *beNDMWShinkaObject::k_subayasa;
+igMetaField *beNDMWShinkaObject::k_blunt;
+igMetaField *beNDMWShinkaObject::k_slash;
+igMetaField *beNDMWShinkaObject::k_stab;
+igMetaField *beNDMWShinkaObject::k_bash;
+igMetaField *beNDMWShinkaObject::k_shot;
+igMetaField *beNDMWShinkaObject::k_crush;
+igMetaField *beNDMWShinkaObject::k_blast;
+igMetaField *beNDMWShinkaObject::k_heal;
+igMetaField *beNDMWShinkaObject::k_force;
 
-igMetaObject *beNDMWShinkaObject_ResolveMetaObject(void) {
-    igMetaObject *g = g_beNDMWShinkaObject_metaObject;
-    int t;
-    if (!g || !(t = (g->_validity & 4) != 0))
-        beNDMWShinkaObject_EnsureRegistered();
-    return g_beNDMWShinkaObject_metaObject;
-}
-
-int beNDMWShinkaObject_GetVTable(void) {
-    beNDMWShinkaObject obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    *(int **)&obj._vtable = &g_beNDMWShinkaObject_vtable[0];
-    obj._name = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWShinkaObject_vtable[0];
-    if (&obj._name != 0) {
-        releaseString((const char *)obj._name);
-    }
-    return vtable;
-}
-
-void beNDMWShinkaObject_EnsureRegistered(void)
+beNDMWShinkaObject *beNDMWShinkaObject::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWShinkaObject_Register);
+    arkRegister();
+    return (beNDMWShinkaObject *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWShinkaObject_Register(void) {
+igMetaObject *beNDMWShinkaObject::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWShinkaObject::retrieveVTablePointer()
+{
+    beNDMWShinkaObject temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWShinkaObject::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWShinkaObject::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWShinkaObject_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        beNDMWShinkaObject_GetMetaObject,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWShinkaObject",
-        0x54, /* instance size */
-        beNDMWShinkaObject_GetVTable,
-        beNDMWShinkaObject_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beNDMWShinkaObject),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beNDMWShinkaObject_GetMetaObject(void)
+void beNDMWShinkaObject::arkRegisterInitialize()
 {
-    beNDMWShinkaObject_ResolveMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igStringMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_id", "_name", "_level", "_hpMax", "_mpMax", "_tsuyosa", "_mamori", "_kashikosa", "_seishin", "_subayasa", "_blunt", "_slash", "_stab", "_bash", "_shot", "_crush", "_blast", "_heal", "_force" };
+    static igMetaField **enumStorage[] = { &k_id, &k_name, &k_level, &k_hpMax, &k_mpMax, &k_tsuyosa, &k_mamori, &k_kashikosa, &k_seishin, &k_subayasa, &k_blunt, &k_slash, &k_stab, &k_bash, &k_shot, &k_crush, &k_blast, &k_heal, &k_force };
+    static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 19);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWShinkaObject_ctorTable[] = {
-    igIntMetaField_Create,
-    igStringMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWShinkaObject_fieldTable[] = {
-    "_id",
-    "_name",
-    "_level",
-    "_hpMax",
-    "_mpMax",
-    "_tsuyosa",
-    "_mamori",
-    "_kashikosa",
-    "_seishin",
-    "_subayasa",
-    "_blunt",
-    "_slash",
-    "_stab",
-    "_bash",
-    "_shot",
-    "_crush",
-    "_blast",
-    "_heal",
-    "_force",
-};
-static igMetaField **g_beNDMWShinkaObject_fieldHandles[] = {
-    &g_beNDMWShinkaObject_idMetaField,
-    &g_beNDMWShinkaObject_nameMetaField,
-    &g_beNDMWShinkaObject_levelMetaField,
-    &g_beNDMWShinkaObject_hpMaxMetaField,
-    &g_beNDMWShinkaObject_mpMaxMetaField,
-    &g_beNDMWShinkaObject_tsuyosaMetaField,
-    &g_beNDMWShinkaObject_mamoriMetaField,
-    &g_beNDMWShinkaObject_kashikosaMetaField,
-    &g_beNDMWShinkaObject_seishinMetaField,
-    &g_beNDMWShinkaObject_subayasaMetaField,
-    &g_beNDMWShinkaObject_bluntMetaField,
-    &g_beNDMWShinkaObject_slashMetaField,
-    &g_beNDMWShinkaObject_stabMetaField,
-    &g_beNDMWShinkaObject_bashMetaField,
-    &g_beNDMWShinkaObject_shotMetaField,
-    &g_beNDMWShinkaObject_crushMetaField,
-    &g_beNDMWShinkaObject_blastMetaField,
-    &g_beNDMWShinkaObject_healMetaField,
-    &g_beNDMWShinkaObject_forceMetaField,
-};
-static int g_beNDMWShinkaObject_fieldOffsets[] = {
-    8,
-    12,
-    16,
-    20,
-    24,
-    28,
-    32,
-    36,
-    40,
-    44,
-    48,
-    52,
-    56,
-    60,
-    64,
-    68,
-    72,
-    76,
-    80,
-};
-
-void beNDMWShinkaObject_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beNDMWShinkaObject_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWShinkaObject_ctorTable, 0x13);
-    igMetaObject_NameFields(meta, g_beNDMWShinkaObject_fieldTable, g_beNDMWShinkaObject_fieldHandles, g_beNDMWShinkaObject_fieldOffsets, base);
+}
 }
 

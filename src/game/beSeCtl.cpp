@@ -87,13 +87,13 @@ int beResetNode_Traverse(beResetNode *node, igCommonTraversal *trav) {
 }
 
 void beResetNode_RegisterTraversal(void) {
-    igMetaObject *meta = (igMetaObject *)beResetNode_GetMetaObject();
+    igMetaObject *meta = (igMetaObject *)Gap::Bec::beResetNode::getClassTypeSafe();
     Gap::Sg::igTraversal::_setFunction(Gap::Sg::igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)beResetNode_TraverseCallback);
 }
 
 void beSeCtl_Prepare(beSeCtl *self) {
     if (self->_sndMng == 0) {
-        self->_sndMng = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSound_metaObject);
+        self->_sndMng = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beSound::getClassMeta());
     }
 }
 
@@ -104,7 +104,7 @@ void beSeCtl_OnAddRam(beSeCtl * p0, int p1, char * p2, int p3, int p4)
 
 igMetaObject *beSeCtl_GetInfoMeta(void)
 {
-    return g_beSeInfo_metaObject;
+    return Gap::Bec::beSeInfo::getClassMeta();
 }
 
 void beSeCtl_UpdateRam(void)

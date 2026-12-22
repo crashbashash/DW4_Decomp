@@ -1,47 +1,45 @@
-igMetaObject *g_beNumberCtrlInfoList_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beNumberCtrlInfoList_GetMetaObject(void) {
-    igMetaObject *g = g_beNumberCtrlInfoList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNumberCtrlInfoList_EnsureRegistered();
-    }
-    return g_beNumberCtrlInfoList_metaObject;
-}
+igMetaObject *beNumberCtrlInfoList::_Meta;
 
-int beNumberCtrlInfoList_GetVTable(void) {
-    beNumberCtrlInfoList obj;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beNumberCtrlInfoList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beNumberCtrlInfoList_EnsureRegistered(void)
+igMetaObject *beNumberCtrlInfoList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beNumberCtrlInfoList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beNumberCtrlInfoList_callbackList[] = { beNumberCtrlInfo_EnsureRegistered, 0 };
+void *beNumberCtrlInfoList::retrieveVTablePointer()
+{
+    beNumberCtrlInfoList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beNumberCtrlInfoList_Register(void) {
+void beNumberCtrlInfoList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNumberCtrlInfoList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNumberCtrlInfo::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNumberCtrlInfoList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beNumberCtrlInfoList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNumberCtrlInfoList",
-        0x14, /* instance size */
-        beNumberCtrlInfoList_GetVTable,
+        sizeof(beNumberCtrlInfoList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beNumberCtrlInfoList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beNumberCtrlInfoList_GetMetaObjectFunction(void)
-{
-    beNumberCtrlInfoList_GetMetaObject();
+}
 }
 

@@ -74,7 +74,6 @@
 #include "src/engine/core/igMedia.inc"
 #include "src/engine/core/igPsx2Media.inc"
 #include "src/engine/core/igLongTimer.inc"
-#include "src/engine/core/igPsx2LongTimer.inc"
 #include "src/engine/core/igLongMetaField.inc"
 #include "src/engine/core/igLongArrayMetaField.inc"
 #include "src/engine/core/igLocationTable.inc"
@@ -273,9 +272,7 @@
 #include "src/engine/core/igPsx2Thread_tail2.inc"
 #include "src/engine/core/igPsx2ThreadManager_tail3.inc"
 #include "src/engine/core/igPsx2Thread_tail3.inc"
-#include "src/engine/core/igPsx2Semaphore_tail3.inc"
 #include "src/engine/core/igPsx2Media_tail3.inc"
-#include "src/engine/core/igPsx2LongTimer_tail3.inc"
 #include "src/engine/core/InlineTail.inc"
 #pragma pop
 

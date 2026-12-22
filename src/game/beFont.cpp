@@ -347,7 +347,7 @@ void beFont_Prepare(beFont *self) {
 
 igMetaObject *beFont_GetInfoMeta(void)
 {
-    return g_beFontInfo_metaObject;
+    return Gap::Bec::beFontInfo::getClassMeta();
 }
 
 void beFont_UpdateRam(void)

@@ -203,7 +203,7 @@ CallbackArray *beNDMWGameRam_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWGameRam_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beNDMWGameRam_GetMetaObject,
         "beNDMWGameRam",

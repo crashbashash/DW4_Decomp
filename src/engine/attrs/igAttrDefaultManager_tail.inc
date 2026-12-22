@@ -32,19 +32,19 @@ igSmartPointer<igAttr> igAttrPool::getSharedAttr(igSmartPointer<igAttr> attribut
         return igSmartPointer<igAttr>(0, kRetainReference);
     }
     igMetaObject *type = ((igAttr *)attribute.get())->getMeta();
-    ::igTDataList<igMetaObject *> *nonSharable = (::igTDataList<igMetaObject *> *)(::igMetaObjectList *)_nonSharableMetaList;
+    ::igTDataList<igMetaObject *> *nonSharable = (::igTDataList<igMetaObject *> *)(::igMetaObjectList *)_nonSharableMetaList.p;
     if (nonSharable->sortedIndex(type)) {
         return attribute;
     }
     igMetaObject *meta = ((igAttr *)attribute.get())->getMeta();
-    ::igTDataList<igMetaObject *> *metaList = (::igTDataList<igMetaObject *> *)(::igMetaObjectList *)_metaList;
+    ::igTDataList<igMetaObject *> *metaList = (::igTDataList<igMetaObject *> *)(::igMetaObjectList *)_metaList.p;
     int index = metaList->sortedIndex(meta);
     igSmartPointer< ::igAttrList> list((::igAttrList *)0, kRetainReference);
     if (index == -1) {
         igMemoryPoolView *allocator = getMemoryPool();
         list.release();
         list.p = (::igAttrList *)igAttrList::_instantiateFromPool(allocator);
-        int at = insertObjectSorted((void *)(::igMetaObjectList *)_metaList, meta);
+        int at = insertObjectSorted((void *)(::igMetaObjectList *)_metaList.p, meta);
         insertHeld((void *)(::igAttrListList *)_attributeList, at, HeldWord(list));
     } else {
         list = (::igAttrList *)((igAttrListList *)(::igAttrListList *)_attributeList)->get(index);
@@ -78,13 +78,18 @@ namespace Attrs {
 
 igAttrPool *igAttrPool::getStaticAttrPool()
 {
-    int allocator;
     if (g_igAttrPool_instance == 0) {
-        if (g_useOwnerAllocator != 0) { int owner = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent); allocator = owner; } else { int fallback = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleAttribute); allocator = fallback; }
-        g_igAttrPool_instance.release();
-        g_igAttrPool_instance.p = (::igAttrPool *)_instantiateFromPool((igMemoryPoolView *)allocator);
+        igMemoryPoolView *pool;
+        if (g_useOwnerAllocator) {
+            igMemoryPoolView *current = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent);
+            pool = current;
+        } else {
+            igMemoryPoolView *attribute = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleAttribute);
+            pool = attribute;
+        }
+        g_igAttrPool_instance = igAttrPool::_instantiateRefFromPool(pool);
     }
-    return (igAttrPool *)g_igAttrPool_instance.p;
+    return g_igAttrPool_instance;
 }
 
 void igAttrPool::userUnregister()

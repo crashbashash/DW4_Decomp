@@ -1,53 +1,43 @@
-igMetaObject *g_beGroupKeep_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beGroupKeep_GetMetaObject(void) {
-    igMetaObject *g = g_beGroupKeep_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beGroupKeep_EnsureRegistered();
-    }
-    return g_beGroupKeep_metaObject;
-}
+igMetaObject *beGroupKeep::_Meta;
 
-int beGroupKeep_GetVTable(void) {
-    beGroupKeep obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._bound = 0;
-    obj._parentList = 0;
-    obj._childList = 0;
-    obj._vtable = (int)&g_beGroupKeep_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beGroupKeep_vtable[0];
-    igGroup_Destroy((igGroup *)&obj, 0);
-    return vtable;
-}
-
-void beGroupKeep_EnsureRegistered(void)
+igMetaObject *beGroupKeep::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beGroupKeep_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beGroupKeep_Register(void) {
+void *beGroupKeep::retrieveVTablePointer()
+{
+    beGroupKeep temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beGroupKeep::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beGroupKeep::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beGroupKeep_metaObject,
+        false,
+        &_Meta,
         Gap::Sg::igGroup::arkRegisterInternal,
         Gap::Sg::igGroup::getClassMeta,
-        beGroupKeep_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beGroupKeep",
-        0x20, /* instance size */
-        beGroupKeep_GetVTable,
+        sizeof(beGroupKeep),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beGroupKeep_GetMetaObjectFunction(void)
-{
-    beGroupKeep_GetMetaObject();
+}
 }
 

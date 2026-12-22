@@ -171,7 +171,7 @@ int beModelCtrlNode2_Traverse(beModelCtrlNode2 *node, igCommonTraversal *trav) {
 }
 
 void beModelCtrlNode2_RegisterTraversalFunction(void) {
-    igMetaObject *meta = (igMetaObject *)beModelCtrlNode2_ResolveMetaObject();
+    igMetaObject *meta = (igMetaObject *)Gap::Bec::beModelCtrlNode2::getClassTypeSafe();
     Gap::Sg::igTraversal::_setFunction(Gap::Sg::igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)beModelCtrlNode2_TraversalFunction);
 }
 

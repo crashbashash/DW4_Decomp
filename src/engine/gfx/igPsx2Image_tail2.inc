@@ -32,8 +32,7 @@ void igPsx2Image::releaseDefaults()
 void igPsx2Image::copy(const igImage *src, bool copyImage)
 {
     igImage::copy(src, copyImage);
-    /* The Xbox build's igDxImage::copy (default.xbe 0x51050) copies its DDS header at this test, which a PNG image,
-       having none, skips; igPsx2Image holds no platform header, so the branch is empty. */
+    /* Other platforms copy the source's platform header here, which a PNG image has none of; nor has the PS2's. */
     if (src->getMeta() != igFileImagePng::getClassMeta()) {
     }
 }
@@ -161,23 +160,23 @@ bool igPsx2Image::platformLoad(const char *fileName)
 
 bool igPsx2Image::platformLoad(igFile *file)
 {
-    unsigned int b;
-    unsigned int a;
+    unsigned int unused;
+    unsigned int bitDepths;
     file->fread(&_imageSize, 4, 1);
     file->fread(&_px, 4, 1);
     file->fread(&_py, 4, 1);
     file->fread(&_pz, 4, 1);
     file->fread(&_ps, 4, 1);
-    file->fread(&a, 4, 1);
-    _bitsRed = (a >> 24) & 0xFF;
-    _bitsGrn = (a >> 16) & 0xFF;
-    _bitsBlu = (a >> 8) & 0xFF;
-    _bitsAlpha = (unsigned char)a;
+    file->fread(&bitDepths, 4, 1);
+    _bitsRed = (bitDepths >> 24) & 0xFF;
+    _bitsGrn = (bitDepths >> 16) & 0xFF;
+    _bitsBlu = (bitDepths >> 8) & 0xFF;
+    _bitsAlpha = (unsigned char)bitDepths;
     _bitsIdx = 0;
     _bitsInt = 0;
     _bitsDepth = 0;
-    file->fread(&b, 4, 1);
-    file->fread(&b, 4, 1);
+    file->fread(&unused, 4, 1);
+    file->fread(&unused, 4, 1);
     _pImage = (unsigned char *)mallocAligned(_imageSize, 0x80);
     _localImage = true;
     file->fread(_pImage, 1, _imageSize);

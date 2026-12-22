@@ -52,14 +52,14 @@ void beNDMWLogo_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWLogo_Register);
 }
 
-static igMetaObjectCallback g_beNDMWLogo_callbackList[] = { bePadManager_EnsureRegistered, beSystem_EnsureRegistered, beNDMWMcUtilCtrl_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWLogo_callbackList[] = { bePadManager_EnsureRegistered, beSystem_EnsureRegistered, Gap::Bec::beNDMWMcUtilCtrl::arkRegister, 0 };
 
 CallbackArray *beNDMWLogo_Register(void) {
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWLogo_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beNDMWLogo_GetMetaObject,
         "beNDMWLogo",
@@ -146,7 +146,7 @@ void beNDMWLogo_InitFields(void) {
     ((igObjectRefMetaField *)system)->_metaObject = (int)beSystem_GetOrCreateMetaObject();
     ((igObjectRefMetaField *)system)->_refCounted = 0;
     mcUtilCtrl = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)mcUtilCtrl)->_metaObject = (int)beNDMWMcUtilCtrl_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)mcUtilCtrl)->_metaObject = (int)Gap::Bec::beNDMWMcUtilCtrl::getClassTypeLazy();
     ((Gap::Core::igBoolMetaField *)(igMetaObject_GetFieldAt(meta, base + 6)))->setDefault(1);
     ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 9)))->setDefault(-1);
     igMetaObject_NameFields(meta, g_beNDMWLogo_fieldTable, g_beNDMWLogo_fieldHandles, g_beNDMWLogo_fieldOffsets, base);

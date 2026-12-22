@@ -3,8 +3,5 @@
 
 struct beNDMWStatusInfoWork;
 
-extern "C" {
-beNDMWStatusInfoWork *beNDMWStatusInfoWork_Create(int allocator);
-}
 
 #endif

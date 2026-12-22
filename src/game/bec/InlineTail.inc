@@ -13,79 +13,9 @@ void ParticleInfo_resetFields(ParticleInfo *self, int clearControls) {
     }
 }
 
-igMetaObject *beAction2Info_GetMeta(void)
-{
-    return g_beAction2Info_metaObject;
-}
-
-igMetaObject *beAction2InfoList_GetMeta(void)
-{
-    return g_beAction2InfoList_metaObject;
-}
-
-igMetaObject *beAction2InfoRam_GetMeta(void)
-{
-    return g_beAction2InfoRam_metaObject;
-}
-
-igMetaObject *beActionStarterInfo_GetMeta(void)
-{
-    return g_beActionStarterInfo_metaObject;
-}
-
-igMetaObject *beActionStarterInfoRam_GetMeta(void)
-{
-    return g_beActionStarterInfoRam_metaObject;
-}
-
-igMetaObject *beBaseInfoList_GetMeta(void)
-{
-    return g_beBaseInfoList_metaObject;
-}
-
-igMetaObject *beBaseInfoManagerList_GetMeta(void)
-{
-    return g_beBaseInfoManagerList_metaObject;
-}
-
 igMetaObject *beBaseInfoRamTimer_GetMeta(void)
 {
     return g_beBaseInfoRamTimer_metaObject;
-}
-
-igMetaObject *beBaseInfoRamList_GetMetaObject_Virtual(void)
-{
-    return g_beBaseInfoRamList_metaObject;
-}
-
-igMetaObject *beBkColorInfo_GetMeta(void)
-{
-    return g_beBkColorInfo_metaObject;
-}
-
-igMetaObject *beCameraCtrlInfo_GetMeta(void)
-{
-    return g_beCameraCtrlInfo_metaObject;
-}
-
-igMetaObject *beChangePosTransformInfo_GetMeta(void)
-{
-    return g_beChangePosTransformInfo_metaObject;
-}
-
-igMetaObject *beChangePosTransformInfoRam_GetMeta(void)
-{
-    return g_beChangePosTransformInfoRam_metaObject;
-}
-
-igMetaObject *beCopyModelCtrl2_GetMeta(void)
-{
-    return g_beCopyModelCtrl2_metaObject;
-}
-
-igMetaObject *beCopyTransform_GetMeta(void)
-{
-    return g_beCopyTransform_metaObject;
 }
 
 namespace Gap {
@@ -106,94 +36,14 @@ igMetaObject *beCriAudio_GetMeta(void)
     return g_beCriAudio_metaObject;
 }
 
-igMetaObject *beCriFxInfo_GetMeta(void)
-{
-    return g_beCriFxInfo_metaObject;
-}
-
-igMetaObject *beDBManagerInfo_GetMeta(void)
-{
-    return g_beDBManagerInfo_metaObject;
-}
-
-igMetaObject *beFileListInfo_GetMeta(void)
-{
-    return g_beFileListInfo_metaObject;
-}
-
 igMetaObject *beFontImageList_GetMeta(void)
 {
     return g_beFontImageList_metaObject;
 }
 
-igMetaObject *beFontInfo_GetMeta(void)
-{
-    return g_beFontInfo_metaObject;
-}
-
-igMetaObject *beGeneraterInfo_GetMeta(void)
-{
-    return g_beGeneraterInfo_metaObject;
-}
-
-igMetaObject *beGeneraterInfoRam_GetMeta(void)
-{
-    return g_beGeneraterInfoRam_metaObject;
-}
-
-igMetaObject *beGroupKeep_GetMeta(void)
-{
-    return g_beGroupKeep_metaObject;
-}
-
-igMetaObject *beGroupKeepList_GetMeta(void)
-{
-    return g_beGroupKeepList_metaObject;
-}
-
-igMetaObject *beHitLandDelivInfo_GetMeta(void)
-{
-    return g_beHitLandDelivInfo_metaObject;
-}
-
-igMetaObject *beHitLandDelivInfoRam_GetMeta(void)
-{
-    return g_beHitLandDelivInfoRam_metaObject;
-}
-
 igMetaObject *beHitLandModelTraversal_GetMeta(void)
 {
     return g_beHitLandModelTraversal_metaObject;
-}
-
-igMetaObject *beHitLandModelInfo_GetMeta(void)
-{
-    return g_beHitLandModelInfo_metaObject;
-}
-
-igMetaObject *beHitLandModelInfoRam_GetMeta(void)
-{
-    return g_beHitLandModelInfoRam_metaObject;
-}
-
-igMetaObject *beLOA_GetMeta(void)
-{
-    return g_beLOA_metaObject;
-}
-
-igMetaObject *beLayerInfo_GetMeta(void)
-{
-    return g_beLayerInfo_metaObject;
-}
-
-igMetaObject *beLayerInfoRam_GetMeta(void)
-{
-    return g_beLayerInfoRam_metaObject;
-}
-
-igMetaObject *beLightCtrlInfo_GetMeta(void)
-{
-    return g_beLightCtrlInfo_metaObject;
 }
 
 namespace Gap {
@@ -212,56 +62,6 @@ void beLuaDataObject::userDestruct() {
 }
 }
 
-igMetaObject *beLuaDataObjectist_GetMeta(void)
-{
-    return g_beLuaDataObjectist_metaObject;
-}
-
-igMetaObject *beLuaInfo_GetMeta(void)
-{
-    return g_beLuaInfo_metaObject;
-}
-
-igMetaObject *beMatCtrlInfo_GetMeta(void)
-{
-    return g_beMatCtrlInfo_metaObject;
-}
-
-igMetaObject *beMatCtrlInfoRam_GetMeta(void)
-{
-    return g_beMatCtrlInfoRam_metaObject;
-}
-
-igMetaObject *beMeterCtrlInfo_GetMeta(void)
-{
-    return g_beMeterCtrlInfo_metaObject;
-}
-
-igMetaObject *beMeterCtrlInfoList_GetMeta(void)
-{
-    return g_beMeterCtrlInfoList_metaObject;
-}
-
-igMetaObject *beMeterCtrlNode_GetMeta(void)
-{
-    return g_beMeterCtrlNode_metaObject;
-}
-
-igMetaObject *beModelCtrlAIMAP_GetMeta(void)
-{
-    return g_beModelCtrlAIMAP_metaObject;
-}
-
-igMetaObject *beModelCtrlInfo_GetMeta(void)
-{
-    return g_beModelCtrlInfo_metaObject;
-}
-
-igMetaObject *beModelCtrlInfoList_GetMeta(void)
-{
-    return g_beModelCtrlInfoList_metaObject;
-}
-
 igMetaObject *beModelCtrlInfoRideOn_GetMeta(void)
 {
     return g_beModelCtrlInfoRideOn_metaObject;
@@ -276,11 +76,6 @@ igMetaObject *beModelCtrlInfoWork_GetMeta(void)
     return g_beModelCtrlInfoWork_metaObject;
 }
 
-igMetaObject *beModelCtrlNode2_GetMeta(void)
-{
-    return g_beModelCtrlNode2_metaObject;
-}
-
 int beModelCtrlSubComBase_Update(void)
 {
     return 1;
@@ -288,11 +83,6 @@ int beModelCtrlSubComBase_Update(void)
 
 void beModelCtrlSCHitBox_Stop(void)
 {
-}
-
-igMetaObject *beMovieInfo_GetMeta(void)
-{
-    return g_beMovieInfo_metaObject;
 }
 
 igMetaObject *beLoadingNode_GetMeta(void)
@@ -303,16 +93,6 @@ igMetaObject *beLoadingNode_GetMeta(void)
 igMetaObject *beNodeAnim_GetMeta(void)
 {
     return g_beNodeAnim_metaObject;
-}
-
-igMetaObject *beNumberCtrlInfo_GetMeta(void)
-{
-    return g_beNumberCtrlInfo_metaObject;
-}
-
-igMetaObject *beNumberCtrlInfoList_GetMeta(void)
-{
-    return g_beNumberCtrlInfoList_metaObject;
 }
 
 namespace Gap {
@@ -352,36 +132,6 @@ void beNumVerData::userDestruct() {
     Gap__Core__igObject__userDestruct((::beNumVerData *)this);
 }
 }
-}
-
-igMetaObject *beNumberCtrlInfoRam_GetMeta(void)
-{
-    return g_beNumberCtrlInfoRam_metaObject;
-}
-
-igMetaObject *beOptInfo_GetMeta(void)
-{
-    return g_beOptInfo_metaObject;
-}
-
-igMetaObject *beParticleCtrl2Info_GetMeta(void)
-{
-    return g_beParticleCtrl2Info_metaObject;
-}
-
-igMetaObject *beParticleCtrl2InfoRam_GetMeta(void)
-{
-    return g_beParticleCtrl2InfoRam_metaObject;
-}
-
-igMetaObject *bePoint01Info_GetMeta(void)
-{
-    return g_bePoint01Info_metaObject;
-}
-
-igMetaObject *beResetNode_GetMeta(void)
-{
-    return g_beResetNode_metaObject;
 }
 
 namespace Gap {
@@ -463,61 +213,6 @@ void beXboxImage24k::userDestruct() {
 }
 }
 
-igMetaObject *beSaveUtilInfo_GetMeta(void)
-{
-    return g_beSaveUtilInfo_metaObject;
-}
-
-igMetaObject *beSaveUtilInfoRam_GetMeta(void)
-{
-    return g_beSaveUtilInfoRam_metaObject;
-}
-
-igMetaObject *beSeInfo_GetMeta(void)
-{
-    return g_beSeInfo_metaObject;
-}
-
-igMetaObject *beSelectCtrlInfo_GetMeta(void)
-{
-    return g_beSelectCtrlInfo_metaObject;
-}
-
-igMetaObject *beShadow01Info_GetMeta(void)
-{
-    return g_beShadow01Info_metaObject;
-}
-
-igMetaObject *beShadow01InfoList_GetMeta(void)
-{
-    return g_beShadow01InfoList_metaObject;
-}
-
-igMetaObject *beSoundInfo_GetMeta(void)
-{
-    return g_beSoundInfo_metaObject;
-}
-
-igMetaObject *beStaticInfo_GetMeta(void)
-{
-    return g_beStaticInfo_metaObject;
-}
-
-igMetaObject *beSwitchCtrlInfo_GetMeta(void)
-{
-    return g_beSwitchCtrlInfo_metaObject;
-}
-
-igMetaObject *beTextureCtrlInfo_GetMeta(void)
-{
-    return g_beTextureCtrlInfo_metaObject;
-}
-
-igMetaObject *beTextureCtrlInfoList_GetMeta(void)
-{
-    return g_beTextureCtrlInfoList_metaObject;
-}
-
 igMetaObject *beTransformSync_GetMeta(void)
 {
     return g_beTransformSync_metaObject;
@@ -542,16 +237,6 @@ void beTransformSync_SetMatrix(beTransformSync *self, const float *matrix) {
     }
 }
 
-igMetaObject *beWaterPlainInfo_GetMeta(void)
-{
-    return g_beWaterPlainInfo_metaObject;
-}
-
-igMetaObject *beWaterPlainInfoRam_GetMeta(void)
-{
-    return g_beWaterPlainInfoRam_metaObject;
-}
-
 igMetaObject *igModelViewMatrixBoneSelectList_GetMeta(void)
 {
     return g_igModelViewMatrixBoneSelectListBec_metaObject;
@@ -567,69 +252,9 @@ igMetaObject *beWeaponAttachDataList_GetMeta(void)
     return g_beWeaponAttachDataList_metaObject;
 }
 
-igMetaObject *beWeaponInfo_GetMeta(void)
-{
-    return g_beWeaponInfo_metaObject;
-}
-
-igMetaObject *beBaseInfo_GetMeta(void)
-{
-    return g_beBaseInfo_metaObject;
-}
-
-igMetaObject *beWeaponInfoRam_GetMeta(void)
-{
-    return g_beWeaponInfoRam_metaObject;
-}
-
-igMetaObject *beBaseInfoRam_GetMeta(void)
-{
-    return g_beBaseInfoRam_metaObject;
-}
-
-igMetaObject *beAction2InfoList_GetElementMeta(void)
-{
-    return g_beAction2Info_metaObject;
-}
-
 igMetaObject *beFontImageList_GetElementMeta(void)
 {
     return Gap::Bec::beFontImage::getClassMeta();
-}
-
-igMetaObject *beGroupKeepList_GetElementMeta(void)
-{
-    return g_beGroupKeep_metaObject;
-}
-
-igMetaObject *beLuaDataObjectist_GetElementMeta(void)
-{
-    return Gap::Bec::beLuaDataObject::getClassMeta();
-}
-
-igMetaObject *beMeterCtrlInfoList_GetElementMeta(void)
-{
-    return g_beMeterCtrlInfo_metaObject;
-}
-
-igMetaObject *beModelCtrlInfoList_GetElementMeta(void)
-{
-    return g_beModelCtrlInfo_metaObject;
-}
-
-igMetaObject *beNumberCtrlInfoList_GetElementMeta(void)
-{
-    return g_beNumberCtrlInfo_metaObject;
-}
-
-igMetaObject *beShadow01InfoList_GetElementMeta(void)
-{
-    return g_beShadow01Info_metaObject;
-}
-
-igMetaObject *beTextureCtrlInfoList_GetElementMeta(void)
-{
-    return g_beTextureCtrlInfo_metaObject;
 }
 
 igMetaObject *beWeaponAttachDataList_GetElementMeta(void)
@@ -637,17 +262,3 @@ igMetaObject *beWeaponAttachDataList_GetElementMeta(void)
     return g_beWeaponAttachData_metaObject;
 }
 
-igMetaObject *beBaseInfoManagerList_GetElementMeta(void)
-{
-    return g_beBaseInfoManager_metaObject;
-}
-
-igMetaObject *beBaseInfoRamList_GetElementMeta(void)
-{
-    return g_beBaseInfoRam_metaObject;
-}
-
-igMetaObject *beBaseInfoList_GetElementMeta(void)
-{
-    return g_beBaseInfo_metaObject;
-}

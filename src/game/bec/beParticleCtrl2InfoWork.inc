@@ -38,7 +38,7 @@ void beParticleCtrl2InfoWork::arkRegister()
 
 CallbackArray *beParticleCtrl2InfoWork::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { beModelCtrlNode2_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beModelCtrlNode2::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -68,7 +68,7 @@ void beParticleCtrl2InfoWork::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 2);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)beModelCtrlNode2_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beModelCtrlNode2::getClassTypeLazy();
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }

@@ -28,9 +28,9 @@ void igPluginHelper_LoadPluginsFromRegistry(void *self) {
             if (!((Gap::Core::igRegistry *)ini)->getKeyName(section, i, *(igStringObjRef *)&key)) {
                 dropKey(key);
             } else {
-                *(igTDataList<char *> **)&values = ((igTDataList<char *> *)igStringRefList_Create(((int)((Gap::Core::igObject *)self)->getMemoryPool())));
+                *(igTDataList<char *> **)&values = ((igTDataList<char *> *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)((Gap::Core::igObject *)self)->getMemoryPool()));
                 held = values;
-                if (!((Gap::Core::igRegistry *)ini)->getValue(section, keyText(key), (igStringRefList *)held, 0)) {
+                if (!((Gap::Core::igRegistry *)ini)->getValue(section, keyText(key), (Gap::Core::igStringRefList *)held, 0)) {
                     dropValues(values);
                     dropKey(key);
                 } else {

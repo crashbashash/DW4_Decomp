@@ -1,122 +1,80 @@
-igMetaObject *g_igContextExtInfo_metaObject;
-igMetaField *g_igContextExtInfo_pMetaMetaField;
-igMetaField *g_igContextExtInfo_pNameMetaField;
-igMetaField *g_igContextExtInfo_pVendorNameMetaField;
+namespace Gap {
+namespace Core {
 
-void * igContextExtInfo_Create(int allocator) {
-    igContextExtInfo_EnsureRegistered();
-    return (void *)(igMetaObject_CreateInstance(g_igContextExtInfo_metaObject, (igMemoryPoolView *)allocator));
-}
+igMetaObject *igContextExtInfo::_Meta;
+igMetaField *igContextExtInfo::k_pMeta;
+igMetaField *igContextExtInfo::k_pName;
+igMetaField *igContextExtInfo::k_pVendorName;
 
-igMetaObject *igContextExtInfo_GetMetaObject(void)
+igContextExtInfo *igContextExtInfo::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igContextExtInfo_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igContextExtInfo_EnsureRegistered();
-    return g_igContextExtInfo_metaObject;
+    arkRegister();
+    return (igContextExtInfo *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igContextExtInfo_GetVTable(void) {
-    igContextExtInfo info;
-    int vtable;
-    int *nameSlot;
-    igObject *metaSlot;
-    int *text;
-    int *header;
-    int count;
-
-    igObject_InitHeader((igObject *)&info);
-    info._vtable = (int)&g_igContextExtInfo_vtable[0];
-    metaSlot = (igObject *)&info._pMeta;
-    *(int *)metaSlot = 0;
-    nameSlot = &info._pName;
-    *(int *)nameSlot = 0;
-    vtable = *(int *)((char *)&info + g_objectSystem->vtableProbeOffset);
-    info._vtable = (int)&g_igContextExtInfo_vtable[0];
-    if (nameSlot != 0) {
-        text = *(int **)nameSlot;
-        if (text != 0) {
-            header = text - 2;
-            count = text[-1] - 1;
-            text[-1] = count;
-            if (count == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)(*header), (StringTokenHeader *)header);
-            }
-        }
-    }
-    if (metaSlot != 0) {
-        metaSlot = *(igObject **)metaSlot;
-        igObject::release(metaSlot);
-    }
-    return vtable;
-}
-
-void igContextExtInfo_EnsureRegistered(void)
+igMetaObject *igContextExtInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igContextExtInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igContextExtInfo_callbackList[] = { igMetaObject_EnsureRegistered, 0 };
+void *igContextExtInfo::retrieveVTablePointer()
+{
+    igContextExtInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igContextExtInfo_Register(void) {
+void igContextExtInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igContextExtInfo::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { igMetaObject_EnsureRegistered, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igContextExtInfo_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igContextExtInfo_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igContextExtInfo",
-        0x14,
-        igContextExtInfo_GetVTable,
-        igContextExtInfo_InitFields,
+        sizeof(igContextExtInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
-        g_igContextExtInfo_callbackList
+        regFunctions
     );
 }
 
-void igContextExtInfo_GetMetaObjectFunction(void) {
-    igContextExtInfo_GetMetaObject();
+void igContextExtInfo::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igStringMetaField_Create, igMemoryRefMetaField_Create };
+    static const char *names[] = { "_pMeta", "_pName", "_pVendorName" };
+    static igMetaField **enumStorage[] = { &k_pMeta, &k_pName, &k_pVendorName };
+    static int offsets[] = { 8, 12, 16 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)igMetaObject_GetOrCreateMetaObject();
+    }
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->setDefault(0);
+        metaField->_destruct = 1;
+    }
+    {
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_memType = (int)Gap::Core::igCharMetaField::getMetaField();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igContextExtInfo_ctorTable[] = {
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igStringMetaField_Create,
-    (FieldFactory)igMemoryRefMetaField_Create,
-};
-static const char *g_igContextExtInfo_fieldTable[] = {
-    "_pMeta",
-    "_pName",
-    "_pVendorName",
-};
-static igMetaField **g_igContextExtInfo_fieldDescriptors[] = {
-    &g_igContextExtInfo_pMetaMetaField,
-    &g_igContextExtInfo_pNameMetaField,
-    &g_igContextExtInfo_pVendorNameMetaField,
-};
-static int g_igContextExtInfo_fieldOffsets[] = {
-    8,
-    12,
-    16,
-};
-
-void igContextExtInfo_InitFields(void) {
-    int base;
-    void *nameField;
-    void *vendorNameField;
-    void *metaField;
-    void *meta;
-
-    meta = (void *)g_igContextExtInfo_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igContextExtInfo_ctorTable, 3);
-    metaField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base)));
-    ((igObjectRefMetaField *)metaField)->_metaObject = (int)igMetaObject_GetOrCreateMetaObject();
-    nameField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1)));
-    ((Gap::Core::igStringMetaField *)nameField)->setDefault(0);
-    ((igStringMetaField *)nameField)->_destruct = 1;
-    vendorNameField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 2)));
-    ((igMemoryRefMetaField *)vendorNameField)->_memType = (int)Gap::Core::igCharMetaField::getMetaField();
-    igMetaObject_NameFields((igMetaObject *)meta, g_igContextExtInfo_fieldTable, g_igContextExtInfo_fieldDescriptors, g_igContextExtInfo_fieldOffsets, base);
+}
 }
 

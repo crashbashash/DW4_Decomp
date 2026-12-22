@@ -123,12 +123,13 @@ enum p2Capability {
     P2_CAP_TEXTURE_COMBINE = 10,
     P2_CAP_COLOUR_MATERIAL = 12,
     P2_CAP_TEXTURE_MATRIX = 13,
-    P2_CAP_15 = 15,                     /* 15 and 16: meaning not known */
+    P2_CAP_CULL_FRONT = 15,
+    P2_CAP_CULL_BACK = 16,
     P2_CAP_NORMALIZE_NORMALS = 18,
     P2_CAP_SEPARATE_PROGRAMS = 19,      /* a program for each feature, not the ones that merge several */
     P2_CAP_ARRAY_FORMAT = 22,           /* the format follows the bound arrays outside recording too */
     P2_CAP_MULTIPASS = 23,
-    P2_CAP_25 = 25,                     /* meaning not known */
+    P2_CAP_GUARD_BAND_CLIPPING = 25,    /* leaves clipping to the guard band: no full clipping program */
     P2_CAP_FIXED_POINT = 27
 };
 /* p2DisplayFlags */
@@ -209,9 +210,9 @@ typedef union p2GsScissor {
 
 typedef struct p2GsXyoffsetField {
     short ofx;
-    short f2;
+    short unused0;
     short ofy;
-    short f6;
+    short unused1;
 } p2GsXyoffsetField;
 
 typedef union p2GsXyoffset {

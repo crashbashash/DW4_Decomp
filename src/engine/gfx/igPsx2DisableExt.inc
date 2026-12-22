@@ -1,11 +1,15 @@
-igMetaObject *g_igPsx2DisableExt_metaObject;
-igMetaField *g_igPsx2DisableExt_contextMetaField;
+namespace Gap {
+namespace Gfx {
 
-void FUN_0014f8a0(void) {
-    *(int *)((char *)(g_igDisableExt_metaObject) + 60) = (int)(&igPsx2DisableExt_GetMetaObjectFunction);
+igMetaObject *igPsx2DisableExt::_Meta;
+igMetaField *igPsx2DisableExt::k_context;
+
+void igDisableExt::arkRegisterInitialize()
+{
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+
+    *(void (**)())&metaObject->_abstractProxy = (void (*)())Gap::Gfx::igPsx2DisableExt::getClassMetaSafe;
 }
-
-void igPsx2DisableExt_GetMetaObjectFunction(void) {
-    igPsx2DisableExt_GetMetaObject();
+}
 }
 

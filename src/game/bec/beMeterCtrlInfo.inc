@@ -1,87 +1,64 @@
-igMetaObject *g_beMeterCtrlInfo_metaObject;
-igMetaField *g_beMeterCtrlInfo_oneDataListMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beMeterCtrlInfo_GetMetaObject(void) {
-    bool ok;
-    if (g_beMeterCtrlInfo_metaObject == 0) goto make;
-    ok = !!(g_beMeterCtrlInfo_metaObject->_validity & 4);
-    if (ok != false) goto done;
-make:
-    beMeterCtrlInfo_EnsureRegistered();
-done:;
-    return g_beMeterCtrlInfo_metaObject;
-}
+igMetaObject *beMeterCtrlInfo::_Meta;
+igMetaField *beMeterCtrlInfo::k_oneDataList;
 
-int beMeterCtrlInfo_GetVTable(void) {
-    beMeterCtrlInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beMeterCtrlInfo_vtable[0];
-    obj._oneDataList = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beMeterCtrlInfo_vtable[0];
-    igSmartPointer_igNamedObjectList_Destruct((igSmartPointer<igObject> *)&obj._oneDataList, -1);
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-void beMeterCtrlInfo_EnsureRegistered(void)
+igMetaObject *beMeterCtrlInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beMeterCtrlInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beMeterCtrlInfo_callbackList[] = { igNamedObjectList_EnsureRegistered, 0 };
+void *beMeterCtrlInfo::retrieveVTablePointer()
+{
+    beMeterCtrlInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beMeterCtrlInfo_Register(void) {
+void beMeterCtrlInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beMeterCtrlInfo::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igNamedObjectList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beMeterCtrlInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beMeterCtrlInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beMeterCtrlInfo",
-        0x20, /* instance size */
-        beMeterCtrlInfo_GetVTable,
-        beMeterCtrlInfo_InitFields,
-        0, /* extra callback item */
-        g_beMeterCtrlInfo_callbackList /* callback list */
+        sizeof(beMeterCtrlInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beMeterCtrlInfo_GetMetaObjectFunction(void)
+void beMeterCtrlInfo::arkRegisterInitialize()
 {
-    beMeterCtrlInfo_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_oneDataList" };
+    static igMetaField **enumStorage[] = { &k_oneDataList };
+    static int offsets[] = { 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Core::igNamedObjectList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beMeterCtrlInfo_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beMeterCtrlInfo_fieldTable[] = {
-    "_oneDataList",
-};
-static igMetaField **g_beMeterCtrlInfo_fieldHandles[] = {
-    &g_beMeterCtrlInfo_oneDataListMetaField,
-};
-static int g_beMeterCtrlInfo_fieldOffsets[] = {
-    28,
-};
-
-void beMeterCtrlInfo_InitFields(void) {
-    int base;
-    void *oneDataList;
-    igMetaObject *meta;
-
-    meta = g_beMeterCtrlInfo_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beMeterCtrlInfo_ctorTable, 1);
-    oneDataList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)oneDataList)->_metaObject = (int)igNamedObjectList_GetOrCreateMetaObject();
-    ((igRefMetaField *)oneDataList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beMeterCtrlInfo_fieldTable, g_beMeterCtrlInfo_fieldHandles, g_beMeterCtrlInfo_fieldOffsets, base);
+}
 }
 

@@ -1,44 +1,49 @@
-igMetaObject *g_igUserUCodeExt_metaObject;
+namespace Gap {
+namespace Gfx {
 
-igMetaObject *igUserUCodeExt_GetMetaObject(void)
+igMetaObject *igUserUCodeExt::_Meta;
+
+igMetaObject *igUserUCodeExt::getClassTypeSafe()
 {
-    igMetaObject *g = g_igUserUCodeExt_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igUserUCodeExt_EnsureRegistered();
-    return g_igUserUCodeExt_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-void igUserUCodeExt_EnsureRegistered(void)
+void igUserUCodeExt::arkRegister()
 {
-    igMetaObject_RunStaticInit(igUserUCodeExt_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *igUserUCodeExt_Register(void) {
+CallbackArray *igUserUCodeExt::arkRegisterInternal()
+{
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igUserUCodeExt_metaObject,
-        igContextExt_Register,
-        igContextExt_GetPublishedMetaObject,
-        igUserUCodeExt_GetMetaObjectFunction,
+        true,
+        &_Meta,
+        Gap::Core::igContextExt::arkRegisterInternal,
+        Gap::Core::igContextExt::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igUserUCodeExt",
-        0x14, /* instance size */
+        sizeof(igUserUCodeExt),
         0,
-        FUN_0014bc50,
-        0, /* extra callback item */
-        0 /* callback list */
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
-
-void igUserUCodeExt_GetMetaObjectFunction(void) {
-    igUserUCodeExt_GetMetaObject();
+}
 }
 
-int FUN_0014bc40(void) {
-    return (int)g_igContextExt_metaObject;
-}
+namespace Gap {
+namespace Gfx {
 
-void FUN_0014bc50(void) {
-    *(int *)((char *)(g_igUserUCodeExt_metaObject) + 60) = (int)(&igPsx2UserUCodeExt_GetMetaObjectFunction);
+void igUserUCodeExt::arkRegisterInitialize()
+{
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+
+    *(void (**)())&metaObject->_abstractProxy = (void (*)())Gap::Gfx::igPsx2UserUCodeExt::getClassMetaSafe;
+}
+}
 }
 

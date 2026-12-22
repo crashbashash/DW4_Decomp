@@ -1,0 +1,108 @@
+#ifndef DW4_IGSELFSHADOWSHADER_H
+#define DW4_IGSELFSHADOWSHADER_H
+
+#include "dw4/support/reflected.h"
+#include "dw4/maths/igMatrix44f.h"
+
+namespace Gap {
+namespace Sg {
+
+/* A shader that casts the shadows of its casters on its own children: it renders the light's depth into a texture,
+ * marks in the stencil buffer what lies behind it and darkens that. The game does not register the class and no kit
+ * header has it; the members are named after igProjectiveShadowShader's, which it follows, and the classes of the
+ * shared attributes are inferred from the calls made on them: nothing in the game creates them. */
+class igSelfShadowShader : public Gap::Sg::igGroup {
+public:
+    bool _inited;                                                                          /* +32 */
+    igVec3f _lightPos;                                                                     /* +36 */
+    igVec3f _lightDir;                                                                     /* +48 */
+    float _cutoff;                                                                         /* +60 */
+    float _zNear;                                                                          /* +64 */
+    float _zFar;                                                                           /* +68 */
+    igVec3f _upVector;                                                                     /* +72 */
+    igSmartPointer<igNodeList> _shadowCasters;                                             /* +84 */
+    int _reserved88;
+    igSmartPointer<igModelViewMatrixAttr> _lightMVMAttr;                                   /* +92 */
+    igSmartPointer<igProjectionMatrixAttr> _lightProjAttr;                                 /* +96 */
+    igSmartPointer<igTextureMatrixAttr> _viewToProjectedLightTextureMatrix;                /* +100 */
+    igSmartPointer<igTextureMatrixAttr> _textureMatrix1;                                   /* +104 */
+    float _depthBias;                                                                      /* +108 */
+    igVec4f _shadowColor;                                                                  /* +112 */
+    int _shadowTexW;                                                                       /* +128 */
+    int _shadowTexH;                                                                       /* +132 */
+    int _shadowTexFormat;                                                                  /* +136 */
+    bool _updateShadowMap;                                                                 /* +140 */
+    igSmartPointer<igRenderDestinationAttr> _pShadowTexRD;                                 /* +144 */
+    igSmartPointer<igSetRenderDestinationAttr> _pSetShadowTexRD;                           /* +148 */
+    igSmartPointer<igTextureAttr> _pShadowTex;                                             /* +152 */
+    igSmartPointer<igTextureBindAttr> _pShadowTexBind0;                                    /* +156 */
+    igSmartPointer<igTextureBindAttr> _pShadowTexBind1;                                    /* +160 */
+    igSmartPointer<igTextureBindAttr> _pShadowTexBind2;                                    /* +164 */
+    igSmartPointer<igCopyRenderDestinationAttr> _shadowCopyBack;                           /* +168 */
+    igSmartPointer<igImage> _shadowCopyBackImage;                                          /* +172 */
+    igSmartPointer<igViewportAttr> _shadowViewport;                                        /* +176 */
+    int _reserved180;
+    igSmartPointer<igTextureBindAttr> _noTexBind1;                                         /* +184 */
+    int _reserved188;
+    igSmartPointer<igLightAttr> _light;                                                    /* +192 */
+    igSmartPointer<igTexGenMatrixAttr> _lightDepthTexGenMatrix;                            /* +196 */
+    igSmartPointer<igTexGenMatrixAttr> _viewDepthTexGenMatrix;                             /* +200 */
+    igSmartPointer<igColorAttr> _shadowColorAttr;                                          /* +204 */
+    bool _useOrthographic;                                                                 /* +208 */
+    float _top;                                                                            /* +212 */
+    float _bottom;                                                                         /* +216 */
+    float _right;                                                                          /* +220 */
+    float _left;                                                                           /* +224 */
+    igSmartPointer<igViewportAttr> _shadowInnerViewport;                                   /* +228 */
+
+    void shade(igCommonTraversal *ct);
+    void updateMatrices(const igMatrix44f &inverseViewMatrix);
+    void setShadowColor(const igVec4f &color);
+
+private:
+    void initAttrs();
+    static void initStaticAttrs();
+    /* The functions of the two passes: casters without the effects of other shaders and lights, receivers with the
+     * shaders that draw several passes left out. */
+    static void initTraversalFunctions();
+
+    static igTraversalFunctionList *_casterFunctions;
+    static igTraversalFunctionList *_receiverFunctions;
+    static igRenderDestinationAttr *_frameBufferRD;
+    static igLightingStateAttr *_lightingDisable;
+    static igClearAttr *_depthClear;
+    static igTextureStateAttr *_pTexStage0On;
+    static igTextureStateAttr *_pTexStage0Off;
+    static igTextureStateAttr *_pTexStage1On;
+    static igTextureStateAttr *_pTexStage2On;
+    static igTextureStateAttr *_pTexStage3On;
+    static igTextureStateAttr *_pTexStage4On;
+    static igTextureFunctionAttr *_textureFunction0;
+    static igClearAttr *_pOneClear;
+    static igTextureCoordSourceAttr *_texgenCameraXYZ0;
+    static igTextureMatrixStateAttr *_texGenMatrixEnable0;
+    static igTextureMatrixStateAttr *_texGenMatrixEnable1;
+    static igTextureMatrixStateAttr *_texGenMatrixEnable2;
+    static igTextureMatrixStateAttr *_textureMatrixEnable0;
+    static igTextureMatrixStateAttr *_textureMatrixEnable1;
+    static igTextureMatrixStateAttr *_textureMatrixEnable2;
+    static igColorMaskAttr *_colorMaskNone;
+    static igColorMaskAttr *_colorMaskAlpha;
+    static igColorMaskAttr *_colorMaskRGB;
+    static igFogStateAttr *_fogDisable;
+    static igGeometry *_quadGeom;
+    static igProjectionMatrixAttr *_quadProjAttr;
+    static igModelViewMatrixAttr *_quadMVMAttr;
+    static igDepthStateAttr *_pDepthOff;
+    static igDepthWriteStateAttr *_pDepthWriteOff;
+    static igColorAttr *_opaqueBlack;
+    static igCullFaceAttr *_cullFrontFaces;
+    static igStencilFunctionAttr *_stencilFunction;
+    static igStencilStateAttr *_stencilOn;
+    static igBlendStateAttr *_pBlendOn;
+    static igBlendFunctionAttr *_pBlendFunc;
+};
+}
+}
+
+#endif

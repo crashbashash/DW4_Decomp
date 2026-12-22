@@ -7,7 +7,6 @@
 #include "dw4/maths/igVec3f.h"
 #include "dw4/gui/igBitmapFont.h"
 #include "dw4/gui/igBoxComponent.h"
-#include "dw4/gui/igGuiComponent.h"
 #include "dw4/gui/igMouseCursor.h"
 #include "dw4/gui/igRenderer.h"
 #include "dw4/scenegraph/igHit.h"

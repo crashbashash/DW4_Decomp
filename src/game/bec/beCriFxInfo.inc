@@ -1,117 +1,83 @@
-igMetaObject *g_beCriFxInfo_metaObject;
-igMetaField *g_beCriFxInfo_targetMetaField;
-igMetaField *g_beCriFxInfo_reverbMetaField;
-igMetaField *g_beCriFxInfo_delayMetaField;
-igMetaField *g_beCriFxInfo_xbFxParamMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beCriFxInfo_GetMetaObject(void) {
-    bool ok;
-    if (g_beCriFxInfo_metaObject == 0) goto make;
-    ok = !!(g_beCriFxInfo_metaObject->_validity & 4);
-    if (ok != false) goto done;
-make:
-    beCriFxInfo_EnsureRegistered();
-done:;
-    return g_beCriFxInfo_metaObject;
-}
+igMetaObject *beCriFxInfo::_Meta;
+igMetaField *beCriFxInfo::k_target;
+igMetaField *beCriFxInfo::k_reverb;
+igMetaField *beCriFxInfo::k_delay;
+igMetaField *beCriFxInfo::k_xbFxParam;
 
-int beCriFxInfo_GetVTable(void) {
-    beCriFxInfo obj;
-    int vtable;
-    int *xbFxParamSlot;
-    int *targetSlot;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._vtable = (int)&g_beCriFxInfo_vtable[0];
-    targetSlot = &obj._target;
-    *targetSlot = 0;
-    xbFxParamSlot = &obj._xbFxParam;
-    *xbFxParamSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beCriFxInfo_vtable[0];
-    igSmartPointer_beCriFxXbData_Destruct((igSmartPointer<igObject> *)xbFxParamSlot, -1);
-    igStringRef_Destruct((igStringRef *)targetSlot, -1);
-    igInfo_Destroy((igInfo *)&obj, 0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beCriFxXbData_Destruct(igSmartPointer<igObject> *self, int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beCriFxInfo_EnsureRegistered(void)
+igMetaObject *beCriFxInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beCriFxInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beCriFxInfo_callbackList[] = { Gap::Bec::beCriFxXbData::arkRegister, 0 };
+void *beCriFxInfo::retrieveVTablePointer()
+{
+    beCriFxInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
 
-CallbackArray *beCriFxInfo_Register(void) {
+namespace Gap {
+namespace Bec {
+
+void beCriFxInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beCriFxInfo::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beCriFxXbData::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beCriFxInfo_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igInfo::arkRegisterInternal,
-        igInfo_GetPublishedMetaObject,
-        beCriFxInfo_GetMetaObjectFunction,
+        Gap::Core::igInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beCriFxInfo",
-        0x24, /* instance size */
-        beCriFxInfo_GetVTable,
-        beCriFxInfo_InitFields,
-        0, /* extra callback item */
-        g_beCriFxInfo_callbackList /* callback list */
+        sizeof(beCriFxInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beCriFxInfo_GetMetaObjectFunction(void)
+void beCriFxInfo::arkRegisterInitialize()
 {
-    beCriFxInfo_GetMetaObject();
+    static FieldFactory instFuncs[] = { igStringMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static const char *names[] = { "_target", "_reverb", "_delay", "_xbFxParam" };
+    static igMetaField **enumStorage[] = { &k_target, &k_reverb, &k_delay, &k_xbFxParam };
+    static int offsets[] = { 20, 24, 28, 32 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(0);
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->setDefault(-1);
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->setDefault(-1);
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Bec::beCriFxXbData::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beCriFxInfo_ctorTable[] = {
-    igStringMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beCriFxInfo_fieldTable[] = {
-    "_target",
-    "_reverb",
-    "_delay",
-    "_xbFxParam",
-};
-static igMetaField **g_beCriFxInfo_fieldHandles[] = {
-    &g_beCriFxInfo_targetMetaField,
-    &g_beCriFxInfo_reverbMetaField,
-    &g_beCriFxInfo_delayMetaField,
-    &g_beCriFxInfo_xbFxParamMetaField,
-};
-static int g_beCriFxInfo_fieldOffsets[] = {
-    20,
-    24,
-    28,
-    32,
-};
-
-void beCriFxInfo_InitFields(void) {
-    int base;
-    void *xbFxParam;
-    igMetaObject *meta;
-
-    meta = g_beCriFxInfo_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beCriFxInfo_ctorTable, 4);
-    ((Gap::Core::igStringMetaField *)(igMetaObject_GetFieldAt(meta, base)))->setDefault(0);
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 1)))->setDefault(-1);
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 2)))->setDefault(-1);
-    xbFxParam = (void *)(igMetaObject_GetFieldAt(meta, base + 3));
-    ((igObjectRefMetaField *)xbFxParam)->_metaObject = (int)Gap::Bec::beCriFxXbData::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beCriFxInfo_fieldTable, g_beCriFxInfo_fieldHandles, g_beCriFxInfo_fieldOffsets, base);
+}
 }
 

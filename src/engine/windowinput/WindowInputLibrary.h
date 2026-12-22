@@ -42,6 +42,6 @@ struct PadActAlign {
 #include "dw4/support/softfloat.h"
 #include "dw4/sony/libmtap.h"
 #include "dw4/core/igPsx2File.h"
-extern "C" void igNonRefCountedObjectStack_TrimCapacity(igDataList *arg0);
+extern "C" void igNonRefCountedObjectStack_TrimCapacity(igDataList *list);
 
 #endif

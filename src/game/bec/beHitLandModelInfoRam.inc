@@ -1,56 +1,43 @@
-igMetaObject *g_beHitLandModelInfoRam_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beHitLandModelInfoRam_GetMetaObject(void) {
-    igMetaObject *g = g_beHitLandModelInfoRam_metaObject;
-    if (g != 0) {
-        int b = !!(g->_validity & 4);
-        if (b) goto done;
-    }
-    beHitLandModelInfoRam_EnsureRegistered();
-done:
-    return g_beHitLandModelInfoRam_metaObject;
-}
+igMetaObject *beHitLandModelInfoRam::_Meta;
 
-int beHitLandModelInfoRam_GetVTable(void) {
-    beHitLandModelInfoRam obj;
-    int vtable;
-    igObject **dataListSlot;
-
-    igObject_InitHeader(&obj);
-    dataListSlot = (igObject **)&obj._dataList;
-    *dataListSlot = 0;
-    obj._vtable = (int)&g_beBaseInfoRam_vtable[0];
-    obj._vtable = (int)&g_beHitLandModelInfoRam_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beBaseInfoRam_vtable[0];
-    igObjectRef_Release(dataListSlot);
-    return vtable;
-}
-
-void beHitLandModelInfoRam_EnsureRegistered(void)
+igMetaObject *beHitLandModelInfoRam::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beHitLandModelInfoRam_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beHitLandModelInfoRam_Register(void) {
+void *beHitLandModelInfoRam::retrieveVTablePointer()
+{
+    beHitLandModelInfoRam temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beHitLandModelInfoRam::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beHitLandModelInfoRam::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beHitLandModelInfoRam_metaObject,
-        beBaseInfoRam_Register,
-        beBaseInfoRam_GetPublishedMetaObject,
-        beHitLandModelInfoRam_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfoRam::arkRegisterInternal,
+        Gap::Bec::beBaseInfoRam::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beHitLandModelInfoRam",
-        0x2c, /* instance size */
-        beHitLandModelInfoRam_GetVTable,
+        sizeof(beHitLandModelInfoRam),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beHitLandModelInfoRam_GetMetaObjectFunction(void)
-{
-    beHitLandModelInfoRam_GetMetaObject();
+}
 }
 

@@ -3,12 +3,7 @@
 
 #include "dw4/support/reflected.h"
 
-/* How a clock goes on past its end (alchemy-kit_202309 igUtils). */
-enum IG_UTILS_PLAY_MODE {
-    IG_UTILS_PLAY_MODE_REPEAT = 0,
-    IG_UTILS_PLAY_MODE_CLAMP = 1,
-    IG_UTILS_PLAY_MODE_BOUNCE = 2
-};
+#include "dw4/core/igUtils.h"
 
 namespace Gap {
 namespace Sg {

@@ -50,7 +50,7 @@ void beNDMWShopCtrlDigilabo_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWShopCtrlDigilabo_Register);
 }
 
-static igMetaObjectCallback g_beNDMWShopCtrlDigilabo_callbackList[] = { Gap::Core::igIntList::arkRegister, igIntListList_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWShopCtrlDigilabo_callbackList[] = { Gap::Core::igIntList::arkRegister, Gap::Core::igIntListList::arkRegister, 0 };
 
 CallbackArray *beNDMWShopCtrlDigilabo_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -128,7 +128,7 @@ void beNDMWShopCtrlDigilabo_InitFields(void) {
     ((igObjectRefMetaField *)digimonNoList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
     ((igRefMetaField *)digimonNoList)->_construct = 1;
     wpuNoListList = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)wpuNoListList)->_metaObject = (int)igIntListList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)wpuNoListList)->_metaObject = (int)Gap::Core::igIntListList::getClassTypeLazy();
     ((igRefMetaField *)wpuNoListList)->_construct = 1;
     igMetaObject_NameFields(meta, g_beNDMWShopCtrlDigilabo_fieldTable, g_beNDMWShopCtrlDigilabo_fieldHandles, g_beNDMWShopCtrlDigilabo_fieldOffsets, base);
 }

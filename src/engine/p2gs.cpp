@@ -140,7 +140,7 @@ void p2SetColour(unsigned int colour) {
     p2EndVif1Write(p);
 }
 
-void FUN_001f7330(void)
+void p2InitGs(void)
 {
 }
 
@@ -278,8 +278,8 @@ void p2UploadGsRegisters(int count, int *regs) {
                 *p = ad.quad;
                 p++;
             }
-            *p = p2GsRegisterPacketTail.quad;
-            p2EndVif1Write((unsigned int *)(p + 1));
+            *p++ = p2GsRegisterPacketTail.quad;
+            p2EndVif1Write((unsigned int *)p);
         }
     } else {
         p2UploadGsRegistersGif(count, regs, 1);
@@ -360,8 +360,8 @@ void p2UploadDirtyGsRegisters(void) {
                 head++;
                 *head++ = p2GsRegisterPacketHead.quad;
                 *head = p2DirtyGsRegisterGifTag.quad;
-                *p = p2GsRegisterPacketTail.quad;
-                p2EndVif1Write((unsigned int *)(p + 1));
+                *p++ = p2GsRegisterPacketTail.quad;
+                p2EndVif1Write((unsigned int *)p);
             }
         } while (more);
     }
@@ -602,7 +602,7 @@ void p2writeGSPrivRegister(int registerIndex) {
     }
 }
 
-void FUN_001f8320(void) {
+void p2InitGsSiglblid(void) {
     if (p2FirstOpen != 0) {
         p2readGSPrivRegister(GSPRIV_SIGLBLID);
     }

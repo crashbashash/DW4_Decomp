@@ -1,18 +1,22 @@
-igMetaObject *g_igPsx2MultiTextureExt_metaObject;
-igMetaField *g_igPsx2MultiTextureExt_contextMetaField;
-igMetaField *g_igPsx2MultiTextureExt_blendFunctionMetaField;
-igMetaField *g_igPsx2MultiTextureExt_blendingStateMetaField;
-igMetaField *g_igPsx2MultiTextureExt_blendAMetaField;
-igMetaField *g_igPsx2MultiTextureExt_blendBMetaField;
-igMetaField *g_igPsx2MultiTextureExt_blendCMetaField;
-igMetaField *g_igPsx2MultiTextureExt_blendDMetaField;
-igMetaField *g_igPsx2MultiTextureExt_blendFIXMetaField;
+namespace Gap {
+namespace Gfx {
 
-void FUN_0014d650(void) {
-    *(int *)((char *)(g_igMultiTextureExt_metaObject) + 60) = (int)(&igPsx2MultiTextureExt_GetMetaObjectFunction);
+igMetaObject *igPsx2MultiTextureExt::_Meta;
+igMetaField *igPsx2MultiTextureExt::k_context;
+igMetaField *igPsx2MultiTextureExt::k_blendFunction;
+igMetaField *igPsx2MultiTextureExt::k_blendingState;
+igMetaField *igPsx2MultiTextureExt::k_blendA;
+igMetaField *igPsx2MultiTextureExt::k_blendB;
+igMetaField *igPsx2MultiTextureExt::k_blendC;
+igMetaField *igPsx2MultiTextureExt::k_blendD;
+igMetaField *igPsx2MultiTextureExt::k_blendFIX;
+
+void igMultiTextureExt::arkRegisterInitialize()
+{
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+
+    *(void (**)())&metaObject->_abstractProxy = (void (*)())Gap::Gfx::igPsx2MultiTextureExt::getClassMetaSafe;
 }
-
-void igPsx2MultiTextureExt_GetMetaObjectFunction(void) {
-    igPsx2MultiTextureExt_GetMetaObject();
+}
 }
 

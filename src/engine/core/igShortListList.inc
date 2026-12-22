@@ -1,58 +1,58 @@
-igMetaObject *g_igShortListList_metaObject;
+namespace Gap {
+namespace Core {
 
-igTDataList<igTDataList<short> *> *igShortListList_Create(igMemoryPoolView *pool) {
-    igShortListList_EnsureRegistered();
-    return (igTDataList<igTDataList<short> *> *)igMetaObject_CreateInstance(g_igShortListList_metaObject, pool);
-}
+igMetaObject *igShortListList::_Meta;
 
-igMetaObject *igShortListList_GetOrCreateMetaObject(void) {
-    if (g_igShortListList_metaObject == 0) {
-        g_igShortListList_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igShortListList_metaObject;
-}
-
-igMetaObject *igShortListList_GetMetaObject(void)
+igShortListList *igShortListList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igShortListList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igShortListList_EnsureRegistered();
-    return g_igShortListList_metaObject;
+    arkRegister();
+    return (igShortListList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igShortListList_GetVTable(void) {
-    igShortListList list;
-
-    igObject_InitHeader((igObject *)&list);
-    list._vtable = (int)&g_igShortListList_vtable[0];
-    return *(int *)((char *)&list + g_objectSystem->vtableProbeOffset);
-}
-
-void igShortListList_EnsureRegistered(void)
+igMetaObject *igShortListList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(igShortListList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igShortListList_callbackList[] = { Gap::Core::igShortList::arkRegister, 0 };
+igMetaObject *igShortListList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *igShortListList_Register(void) {
+void *igShortListList::retrieveVTablePointer()
+{
+    igShortListList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igShortListList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igShortListList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igShortList::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igShortListList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igShortListList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igShortListList",
-        0x14,
-        igShortListList_GetVTable,
+        sizeof(igShortListList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
         0,
-        g_igShortListList_callbackList
+        regFunctions
     );
 }
-
-void igShortListList_GetMetaObjectFunction(void) {
-    igShortListList_GetMetaObject();
+}
 }
 

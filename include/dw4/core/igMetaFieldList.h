@@ -6,8 +6,6 @@ struct igMetaObject;
 #ifdef __cplusplus
 extern "C" {
 #endif
-void igMetaFieldList_EnsureRegistered(void);
-struct igMetaObject *igMetaFieldList_GetOrCreateMetaObject(void);
 
 #ifdef __cplusplus
 }

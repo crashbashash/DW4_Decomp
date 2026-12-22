@@ -171,7 +171,7 @@ void igViewerRenderer_Traverse(igViewerRenderer *self) {
 }
 
 void igViewerRenderer_InitializeDrawing(igViewerRenderer *self) {
-    igObject *extension = ((Gap::Gfx::igVisualContext *)self->_visualContext)->getExt((char *)text_igDisableExt);
+    igObject *extension = (igObject *)((Gap::Gfx::igVisualContext *)self->_visualContext)->getExt((char *)text_igDisableExt);
     igObject::ref(extension);
     igObject *previous = (igObject *)self->_disableExtension;
     igObject::release(previous);
@@ -186,13 +186,6 @@ void igViewerRenderer_InitializeDrawing(igViewerRenderer *self) {
     igViewerRenderer_UpdateScene(self);
 }
 
-/* The disable-feature extension's slot 29 switches a render feature on or off.
- * ABI view only: never instantiated. */
-class igDisableExtensionDispatchView : public igObjectDispatchView {
-public:
-    virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28();
-    virtual void setDisabled(int feature, bool disabled);
-};
 /* A render output's slot 22 renders it into a visual context.
  * ABI view only: never instantiated. */
 class igRenderOutputDispatchView : public igObjectDispatchView {
@@ -217,7 +210,8 @@ void Gap__Viewer__igViewerRenderer__Render(igViewerRenderer *self) {
         for (i = 0; i < count; i++) {
             if (g_viewerDisableFeatures[i].supported
                 && BitMask_IsSet((igBitMask *)((igViewerParameters *)self->_parameters)->_disables, i)) {
-                ((igDisableExtensionDispatchView *)self->_disableExtension)->setDisabled(g_viewerDisableFeatures[i].feature, true);
+                ((Gap::Gfx::igDisableExt *)self->_disableExtension)->setDisableCapability(
+                    (Gap::Gfx::igDisableExt::IG_GFX_DISABLE_STATE)g_viewerDisableFeatures[i].feature, true);
             }
         }
     }
@@ -231,7 +225,8 @@ void Gap__Viewer__igViewerRenderer__Render(igViewerRenderer *self) {
         for (j = 0; j < count; j++) {
             if (g_viewerDisableFeatures[j].supported
                 && BitMask_IsSet((igBitMask *)((igViewerParameters *)self->_parameters)->_disables, j)) {
-                ((igDisableExtensionDispatchView *)self->_disableExtension)->setDisabled(g_viewerDisableFeatures[j].feature, false);
+                ((Gap::Gfx::igDisableExt *)self->_disableExtension)->setDisableCapability(
+                    (Gap::Gfx::igDisableExt::IG_GFX_DISABLE_STATE)g_viewerDisableFeatures[j].feature, false);
             }
         }
     }

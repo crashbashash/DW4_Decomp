@@ -8,18 +8,20 @@
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igMathConstants.h"
 
-extern "C" void beChangePosTransform_Prepare(void);
-extern "C" igMetaObject *beChangePosTransform_GetInfoMeta(void);
-extern "C" void beChangePosTransform_UpdateRam(beChangePosTransform *self, beChangePosTransformInfoRam *info);
 extern "C" igMetaObject *beChangePosTransform_GetMeta(void);
 
-void beChangePosTransform_Prepare(void)
+namespace Gap {
+namespace Bec {
+
+void beChangePosTransform::prepare()
 {
 }
 
-igMetaObject *beChangePosTransform_GetInfoMeta(void)
+igMetaObject *beChangePosTransform::getInfoMeta()
 {
-    return g_beChangePosTransformInfo_metaObject;
+    return Gap::Bec::beChangePosTransformInfo::getClassMeta();
+}
+}
 }
 
 static inline void DivideByCount(igVec3f &v, int count)
@@ -51,21 +53,25 @@ static inline bool IsFar(const igVec3f &a, const igVec3f &b)
     return (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]) >= 40.0f * 40.0f;
 }
 
+namespace Gap {
+namespace Bec {
+
 /* State 0 puts the transform at the players' centre. State 1 follows the centre while every player is within
  * 40 units of it on the ground plane, and otherwise holds the last position. */
-void beChangePosTransform_UpdateRam(beChangePosTransform *self, beChangePosTransformInfoRam *info)
+void beChangePosTransform::updateRam(beBaseInfoRam *ram)
 {
+    beChangePosTransformInfoRam *info = (beChangePosTransformInfoRam *)ram;
     igVec3f translations[4];
     switch (info->_st0) {
     case 0: {
         igVec3f centre = g_vec3Zero;
-        beMessenger_SendGroup((beMessenger *)self->_messenger, "PLAYER", "GETMATRIX");
-        if (beMessenger_GetMatrixCount((beMessenger *)self->_messenger) != 0) {
-            int count = beMessenger_GetMatrixCount((beMessenger *)self->_messenger);
+        beMessenger_SendGroup(_messenger, "PLAYER", "GETMATRIX");
+        if (beMessenger_GetMatrixCount(_messenger) != 0) {
+            int count = beMessenger_GetMatrixCount(_messenger);
             for (int i = 0; i < count; i++) {
                 float playerMatrix[16];
                 igVec3f translation;
-                beMessenger_GetMatrix(playerMatrix, (beMessenger *)self->_messenger, i);
+                beMessenger_GetMatrix(playerMatrix, _messenger, i);
                 igMatrix44f_GetTranslation(playerMatrix, (float *)&translation);
                 centre[0] += translation[0];
                 centre[1] += translation[1];
@@ -73,8 +79,8 @@ void beChangePosTransform_UpdateRam(beChangePosTransform *self, beChangePosTrans
             }
             DivideByCount(centre, count);
         }
-        float *transformMatrix = ((igTransform *)info->_transform)->_m;
-        self->_oldPos = centre;
+        float *transformMatrix = info->_transform->_m.m;
+        _oldPos = centre;
         igMatrix44f_SetTranslation(transformMatrix, centre.vec);
         info->_st0++;
         info->_st3 = 0;
@@ -83,13 +89,13 @@ void beChangePosTransform_UpdateRam(beChangePosTransform *self, beChangePosTrans
         break;
     }
     case 1: {
-        beMessenger_SendGroup((beMessenger *)self->_messenger, "PLAYER", "GETMATRIX");
-        if (beMessenger_GetMatrixCount((beMessenger *)self->_messenger) != 0) {
+        beMessenger_SendGroup(_messenger, "PLAYER", "GETMATRIX");
+        if (beMessenger_GetMatrixCount(_messenger) != 0) {
             igVec3f centre = g_vec3Zero;
-            int count = beMessenger_GetMatrixCount((beMessenger *)self->_messenger);
+            int count = beMessenger_GetMatrixCount(_messenger);
             for (int i = 0; i < count; i++) {
                 float playerMatrix[16];
-                beMessenger_GetMatrix(playerMatrix, (beMessenger *)self->_messenger, i);
+                beMessenger_GetMatrix(playerMatrix, _messenger, i);
                 igMatrix44f_GetTranslation(playerMatrix, (float *)&translations[i]);
                 centre[0] += translations[i][0];
                 centre[1] += translations[i][1];
@@ -106,12 +112,12 @@ void beChangePosTransform_UpdateRam(beChangePosTransform *self, beChangePosTrans
                     break;
                 }
             }
-            float *transformMatrix = ((igTransform *)info->_transform)->_m;
+            float *transformMatrix = info->_transform->_m.m;
             /* matching construct: hand search — `== false` tests the flag as an int (andi 0xff); `!allNear` does not */
             if (allNear == false) {
-                igMatrix44f_SetTranslation(transformMatrix, self->_oldPos.vec);
+                igMatrix44f_SetTranslation(transformMatrix, _oldPos.vec);
             } else {
-                self->_oldPos = centre;
+                _oldPos = centre;
                 igMatrix44f_SetTranslation(transformMatrix, centre.vec);
             }
         }
@@ -122,10 +128,12 @@ void beChangePosTransform_UpdateRam(beChangePosTransform *self, beChangePosTrans
         break;
     }
 }
+}
+}
 
 igMetaObject *beChangePosTransform_GetMeta(void)
 {
-    return g_beChangePosTransform_metaObject;
+    return Gap::Bec::beChangePosTransform::getClassMeta();
 }
 
 #pragma pop

@@ -39,9 +39,10 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import units  # noqa: E402
 
-_QUALIFIED = re.compile(r"\bGap\s*::\s*([A-Za-z_]\w*)\s*::\s*([A-Za-z_]\w*)\s*::\s*"
+# `Gap::<library>::<class>::` or, for a class the kit declares in Gap itself, `Gap::ig<Class>::`
+_QUALIFIED = re.compile(r"\bGap\s*::\s*(?:(?!ig[A-Z])([A-Za-z_]\w*)\s*::\s*([A-Za-z_]\w*)|(ig[A-Z]\w*))\s*::\s*"
                         r"(operator\s*(?:new|delete)\b(?:\s*\[\s*\])?|~?\s*[A-Za-z_]\w*)")
-_BLOCK_HEAD = re.compile(r"(?m)^namespace Gap \{\nnamespace ([A-Za-z_]\w*) \{\n")
+_BLOCK_HEAD = re.compile(r"(?m)^namespace Gap \{\n(?:namespace ([A-Za-z_]\w*) \{\n)?")
 
 
 def gap_namespace(lib):
@@ -107,7 +108,8 @@ def _statement_start(clean, pos):
 
 def _strip_namespace(text, library):
     """`text` with each `Gap::<library>::` qualification dropped (the block's scope finds the name)."""
-    return re.sub(r"\bGap\s*::\s*%s\s*::\s*" % re.escape(library), "", text)
+    scope = gap_namespace(library).split("::")
+    return re.sub(r"\b%s\s*::\s*" % r"\s*::\s*".join(map(re.escape, scope)), "", text)
 
 
 def _items(text, clean):
@@ -128,9 +130,9 @@ def _items(text, clean):
         if not found:
             continue
         m = found[-1]
-        library = m.group(1)
+        library = m.group(1) or "Gap"
         edits = [(start, start + m.start(), _strip_namespace(text[start:start + m.start()], library)),
-                 (start + m.start(), start + m.end(), "%s::%s" % (m.group(2), _member_name(m.group(3))))]
+                 (start + m.start(), start + m.end(), "%s::%s" % (m.group(2) or m.group(3), _member_name(m.group(4))))]
         items.append((start, end, library, edits))
     for m in _QUALIFIED.finditer(clean):
         if inside(m.start()) or any(s <= m.start() < e for _n, s, e in defs):
@@ -144,9 +146,9 @@ def _items(text, clean):
         end = clean.find(";", m.end())
         if end < 0:
             continue
-        library = m.group(1)
+        library = m.group(1) or "Gap"
         edits = [(start, m.start(), _strip_namespace(text[start:m.start()], library)),
-                 (m.start(), m.end(), "%s::%s" % (m.group(2), m.group(3)))]
+                 (m.start(), m.end(), "%s::%s" % (m.group(2) or m.group(3), m.group(4)))]
         items.append((start, end + 1, library, edits))
     return sorted(items)
 
@@ -212,16 +214,17 @@ def merge_blocks(text, joins):
     joins = set(joins)
     while True:
         clean = units._clean(text)
-        heads = [(m.start(), m.group(1), units._match_brace(clean, m.start() + len("namespace Gap "))) for m in
+        heads = [(m.start(), m.group(1) or "Gap", units._match_brace(clean, m.start() + len("namespace Gap "))) for m in
                  _BLOCK_HEAD.finditer(text) if not clean[clean.rfind("\n", 0, m.start()) + 1:m.start()].strip()]
         merged = False
         for (_a_start, a_lib, a_end), (b_start, b_lib, _b_end) in zip(heads, heads[1:]):
-            closers = text.rfind("}\n}", 0, a_end)
-            if a_lib != b_lib or text[a_end:b_start].strip() or closers != a_end - 3 or \
+            closing = "\n".join(close_lines(gap_namespace(a_lib)))
+            closers = text.rfind(closing, 0, a_end)
+            if a_lib != b_lib or text[a_end:b_start].strip() or closers != a_end - len(closing) or \
                     not any(a_end <= j <= b_start for j in joins):
                 continue
             body_end = text.rfind("\n", 0, closers) + 1           # the inner block's last line ends here
-            head_end = b_start + len("namespace Gap {\nnamespace %s {\n" % b_lib)
+            head_end = b_start + len("".join(line + "\n" for line in open_lines(gap_namespace(b_lib))))
             if text[head_end:head_end + 1] == "\n":
                 head_end += 1
             between = text[a_end + 1:b_start] or "\n"

@@ -5,17 +5,18 @@ static const char *g_igEnbayaAnimationSource_playModeNames[] = {
 static int g_igEnbayaAnimationSource_playModeValues[] = {
     0, 1, 2, 3, 4,
 };
-igMetaEnum *g_igEnbayaAnimationSource_playModeMetaEnum;
-
-igMetaEnum *FUN_001a21b0(void) {
-    if (g_igEnbayaAnimationSource_playModeMetaEnum == 0) {
-        g_igEnbayaAnimationSource_playModeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("PLAY_MODE", g_igEnbayaAnimationSource_playModeNames, g_igEnbayaAnimationSource_playModeValues, 5);
-    }
-    return g_igEnbayaAnimationSource_playModeMetaEnum;
-}
-
 namespace Gap {
 namespace Sg {
+
+igMetaEnum *igEnbayaAnimationSource::PLAY_MODE_Meta;
+
+igMetaEnum *igEnbayaAnimationSource::getPLAY_MODEMetaEnum()
+{
+    if (PLAY_MODE_Meta == 0) {
+        PLAY_MODE_Meta = igMetaEnum::createMetaEnum("PLAY_MODE", g_igEnbayaAnimationSource_playModeNames, g_igEnbayaAnimationSource_playModeValues, 5);
+    }
+    return PLAY_MODE_Meta;
+}
 
 igMetaObject *igEnbayaAnimationSource::_Meta;
 igMetaField *igEnbayaAnimationSource::k_enbayaAnimationStream;
@@ -63,7 +64,7 @@ CallbackArray *igEnbayaAnimationSource::arkRegisterInternal()
         sizeof(igEnbayaAnimationSource),
         (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         &arkRegisterInitialize,
-        FUN_001a24d0,
+        arkRegisterUser,
         0
     );
 }
@@ -95,7 +96,7 @@ void igEnbayaAnimationSource::arkRegisterInitialize()
     }
     {
         igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())FUN_001a21b0;
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())getPLAY_MODEMetaEnum;
     }
     {
         igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
@@ -108,16 +109,17 @@ void igEnbayaAnimationSource::arkRegisterInitialize()
         metaField->_persistent = 0;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    igMetaObject_AddExitCallback((int)FUN_001a24e0);
-}
-}
+    igMetaObject_AddExitCallback((int)_classDestructor);
 }
 
-void FUN_001a24d0(void) {
-    FUN_001c07d0();
+void igEnbayaAnimationSource::arkRegisterUser()
+{
+    userRegister();
 }
 
-void FUN_001a24e0(void) {
-    FUN_001c07e0();
+void igEnbayaAnimationSource::_classDestructor()
+{
+    userUnregister();
 }
-
+}
+}

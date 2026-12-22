@@ -20,7 +20,7 @@ CallbackArray *beModelCtrl_Register(void) {
     return igMetaObject_RegisterClass(
         1, /* abstract */
         &g_beModelCtrl_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beModelCtrl_GetMetaObjectFunction,
         "beModelCtrl",

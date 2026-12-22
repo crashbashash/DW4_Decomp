@@ -80,7 +80,7 @@ void beLayerCtl_OnAddRam(beLayerCtl *self, int receiver)
 
 igMetaObject *beLayerCtl__GetInfoMeta(void)
 {
-    return g_beLayerInfo_metaObject;
+    return Gap::Bec::beLayerInfo::getClassMeta();
 }
 
 void beLayerCtl_UpdateRam(void)

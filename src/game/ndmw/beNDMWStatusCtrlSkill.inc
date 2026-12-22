@@ -46,7 +46,7 @@ void beNDMWStatusCtrlSkill_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWStatusCtrlSkill_Register);
 }
 
-static igMetaObjectCallback g_beNDMWStatusCtrlSkill_callbackList[] = { beNDMWShinkaCtrl_EnsureRegistered, Gap::Core::igIntList::arkRegister, 0 };
+static igMetaObjectCallback g_beNDMWStatusCtrlSkill_callbackList[] = { Gap::Bec::beNDMWShinkaCtrl::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
 
 CallbackArray *beNDMWStatusCtrlSkill_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -101,7 +101,7 @@ void beNDMWStatusCtrlSkill_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beNDMWStatusCtrlSkill_ctorTable, 3);
     shinkaCtrl = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)shinkaCtrl)->_metaObject = (int)beNDMWShinkaCtrl_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)shinkaCtrl)->_metaObject = (int)Gap::Bec::beNDMWShinkaCtrl::getClassTypeLazy();
     ((igRefMetaField *)shinkaCtrl)->_construct = 1;
     skillList = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
     ((igObjectRefMetaField *)skillList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();

@@ -48,7 +48,7 @@ CallbackArray *igSemaphore::arkRegisterInternal()
 
 void igSemaphore::arkRegisterInitialize()
 {
-    _Meta->_abstractProxy = (int)&igPsx2Semaphore_GetMetaObjectFunction;
+    _Meta->_abstractProxy = (int)&Gap::Core::igPsx2Semaphore::getClassMetaSafe;
 }
 }
 }

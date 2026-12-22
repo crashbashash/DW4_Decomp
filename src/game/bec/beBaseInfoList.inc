@@ -1,57 +1,52 @@
-igMetaObject *g_beBaseInfoList_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beBaseInfoList_GetOrCreateMetaObject(void) {
-    if (g_beBaseInfoList_metaObject == 0) {
-        g_beBaseInfoList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beBaseInfoList_metaObject;
-}
+igMetaObject *beBaseInfoList::_Meta;
 
-igMetaObject *beBaseInfoList_GetMetaObject(void) {
-    igMetaObject *g = g_beBaseInfoList_metaObject;
-    if (g != 0) {
-        int b = !!(g->_validity & 4);
-        if (b) goto done;
-    }
-    beBaseInfoList_EnsureRegistered();
-done:
-    return g_beBaseInfoList_metaObject;
-}
-
-int beBaseInfoList_GetVTable(void) {
-    beBaseInfoList obj;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beBaseInfoList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beBaseInfoList_EnsureRegistered(void)
+igMetaObject *beBaseInfoList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beBaseInfoList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beBaseInfoList_callbackList[] = { beBaseInfo_EnsureRegistered, 0 };
+igMetaObject *beBaseInfoList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beBaseInfoList_Register(void) {
+void *beBaseInfoList::retrieveVTablePointer()
+{
+    beBaseInfoList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beBaseInfoList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beBaseInfoList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beBaseInfo::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beBaseInfoList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beBaseInfoList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beBaseInfoList",
-        0x14, /* instance size */
-        beBaseInfoList_GetVTable,
+        sizeof(beBaseInfoList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beBaseInfoList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beBaseInfoList_GetMetaObjectFunction(void)
-{
-    beBaseInfoList_GetMetaObject();
+}
 }
 

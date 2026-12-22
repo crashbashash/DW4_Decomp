@@ -569,7 +569,7 @@ void beNDMWGameRam_BuildDataList(beNDMWGameRam *self, igObjectList *out, const D
             igSmartPointer<beDataObjStringList> s5((beDataObjStringList *)Gap::Bec::beDataObjStringList::_instantiateFromPool((igMemoryPoolView *)alloc));
             ((Gap::Core::igNamedObject *)s5.p)->setName((const char *)entry->name);
             RESERVE(igStringRefList, s5.p, 4)
-            StringList_Resize((igTDataList<char *> *)(void *)s5.p->_data, entry->count);
+            ((Gap::Core::igStringRefList *)((igTDataList<char *> *)(void *)s5.p->_data))->setCount(entry->count);
             Fill::emptyStrings(s5.p, StringRef(0), n5, d5, i5);
             ((Gap::Core::igObjectList *)out)->append((Gap::Core::igObject *)s5.p);
             break;
@@ -808,10 +808,10 @@ int beNDMWGameRam_AddInfo(beNDMWGameRam *self) {
     if (infos->_count == 0) {
         allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
         allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        igSmartPointer<beNDMWGameRamInfo> info(beNDMWGameRamInfo_Create(allocator));
+        igSmartPointer<beNDMWGameRamInfo> info((beNDMWGameRamInfo *)Gap::Bec::beNDMWGameRamInfo::_instantiateFromPool((igMemoryPoolView *)allocator));
         allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
         allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        RamRef ram(beNDMWGameRamInfoRam_Create(allocator));
+        RamRef ram((beNDMWGameRamInfoRam *)Gap::Bec::beNDMWGameRamInfoRam::_instantiateFromPool((igMemoryPoolView *)allocator));
         ((Gap::Core::igNamedObject *)info.p)->setName("gameram");
         ram.p->_parentInfo = (int)info.p;
         ram.p->_parentManager = (int)self;

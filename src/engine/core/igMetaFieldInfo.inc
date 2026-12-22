@@ -1,63 +1,42 @@
-igMetaObject *igMetaFieldInfo_GetMetaObject(void)
+namespace Gap {
+namespace Core {
+
+igMetaObject *igMetaFieldInfo::getClassTypeSafe()
 {
-    igMetaObject *g = g_igMetaFieldInfo_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igMetaFieldInfo_EnsureRegistered();
-    return g_igMetaFieldInfo_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igMetaFieldInfo_GetVTable(void) {
-    igMetaFieldInfo info;
-    int s0;
-    char *ps;
-    int *v1;
-    int *a1;
-    int v0;
-    igObject_InitHeader((igObject *)&info);
-    ps = (char *)&info._name;
-    *(int *)ps = 0;
-    info._vtable = (int)&g_igNamedObject_vtable[0];
-    info._vtable = (int)&g_igMetaFieldInfo_vtable[0];
-    s0 = *(int *)((char *)&info + g_objectSystem->vtableProbeOffset);
-    info._vtable = (int)&g_igNamedObject_vtable[0];
-    if (ps != 0) {
-        v1 = *(int **)ps;
-        if (v1 != 0) {
-            a1 = v1 - 2;
-            v0 = v1[-1] - 1;
-            v1[-1] = v0;
-            if (v0 == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)(*a1), (StringTokenHeader *)a1);
-            }
-        }
-    }
-    return s0;
-}
-
-void igMetaFieldInfo_EnsureRegistered(void)
+void *igMetaFieldInfo::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igMetaFieldInfo_Register);
+    igMetaFieldInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *igMetaFieldInfo_Register(void) {
+void igMetaFieldInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igMetaFieldInfo::arkRegisterInternal()
+{
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igMetaFieldInfo_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igInfo::arkRegisterInternal,
-        (igMetaObjectGetFunction)igInfo_GetPublishedMetaObject,
-        igMetaFieldInfo_GetMetaObjectFunction,
+        Gap::Core::igInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igMetaFieldInfo",
-        0x14,
-        igMetaFieldInfo_GetVTable,
+        sizeof(igMetaFieldInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
         0,
         0
     );
 }
-
-void igMetaFieldInfo_GetMetaObjectFunction(void) {
-    igMetaFieldInfo_GetMetaObject();
+}
 }
 
 static const char *g_igMetaField_resetTypeNames[] = {

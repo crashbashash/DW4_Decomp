@@ -111,24 +111,18 @@ void igPsx2VertexArray1_1::blendVertices(unsigned int blendIndex, const igMatrix
 }
 
 /* A new vertex data, its reference adopted: the old one is released first. */
-static inline void createOwned(igSmartPointer<igVertexData> &holder, AdoptReference) {
-    igVertexData *old = holder.p;
-    if (old != 0) {
-        old->_refCount = old->_refCount - 1;
-        if ((old->_refCount & 0x7FFFFF) == 0) igObject_Destroy(old);
-    }
-    holder.p = (igVertexData *)igVertexData_Create(0);
+static inline void createOwned(igSmartPointer<Gap::Gfx::igVertexData> &holder, AdoptReference) {
+    holder.release();
+    holder.p = Gap::Gfx::igVertexData::_instantiateFromPool(0);
 }
 
 /* Makes `list` the component list of `owner`, taking a counted reference to it. */
-static inline void setComponentList(const igSmartPointer<igVertexData> &owner, const igSmartPointer<Gap::Math::igVec3fList> &list) {
-    Gap::Math::igVec3fList *held = list.p;
-    igVertexData *target = owner.p;
-    igObject *old;
-    Gap::Core::igObject::ref(held);
-    old = (igObject *)target->_data;
-    igObject::release(old);
-    target->_data = (int)held;
+static inline void setComponentList(const igSmartPointer<Gap::Gfx::igVertexData> &owner, const igSmartPointer<Gap::Math::igVec3fList> &list) {
+    Gap::Core::igDataList *held = (Gap::Core::igDataList *)list.p;
+    Gap::Gfx::igVertexData *target = owner.p;
+    Gap::Core::igDataList::ref(held);
+    Gap::Core::igDataList::release(target->_data.p);
+    target->_data.p = held;
 }
 
 namespace Gap {
@@ -139,15 +133,15 @@ namespace Gfx {
  * has none, the inverse-transpose matrices are refreshed for the normals, and the weights and indices go to the
  * blend routine. */
 void igPsx2VisualContext::blendVertexStream(igPsx2VertexStream *stream, int count) {
-    igVertexData *srcNormals;
-    igVertexData *indices;
-    igVertexData *srcPositions;
-    igVertexDataList *list;
-    igVertexData *weights;
-    list = (igVertexDataList *)stream->_vertexDataList.p;
+    Gap::Gfx::igVertexData *srcNormals;
+    Gap::Gfx::igVertexData *indices;
+    Gap::Gfx::igVertexData *srcPositions;
+    Gap::Gfx::igVertexDataList *list;
+    Gap::Gfx::igVertexData *weights;
+    list = (Gap::Gfx::igVertexDataList *)stream->_vertexDataList.p;
     srcNormals = 0;
-    igSmartPointer<igVertexData> outPositions((igVertexData *)0, kRetainReference);
-    igSmartPointer<igVertexData> outNormals((igVertexData *)0, kRetainReference);
+    igSmartPointer<Gap::Gfx::igVertexData> outPositions((Gap::Gfx::igVertexData *)0, kRetainReference);
+    igSmartPointer<Gap::Gfx::igVertexData> outNormals((Gap::Gfx::igVertexData *)0, kRetainReference);
     weights = igVertexDataList_FindVertexData(list, IG_VERTEX_COMPONENT_WEIGHT, 0);
     indices = igVertexDataList_FindVertexData(list, IG_VERTEX_COMPONENT_INDEX, 0);
     if (_bLightingEnabled != 0 || _texCoordSource[0] == 2) {
@@ -188,14 +182,14 @@ void igPsx2VisualContext::blendVertexStream(igPsx2VertexStream *stream, int coun
 }
 
 /* The elements of the list a vertex data component holds. */
-static inline Gap::Core::igDataList *componentElements(igVertexData *data) { return (Gap::Core::igDataList *)data->_data; }
+static inline Gap::Core::igDataList *componentElements(Gap::Gfx::igVertexData *data) { return (Gap::Core::igDataList *)data->_data; }
 
 namespace Gap {
 namespace Gfx {
 
 /* Blends the positions, and the normals when there are any, of a stream's components into the lists of the output
  * components, with `weightCount` matrices to a vertex. */
-void igPsx2VisualContext::blendVertexData(igVertexData *srcPositions, igVertexData *outPositions, igVertexData *srcNormals, igVertexData *outNormals, igVertexData *weights, igVertexData *indices, unsigned int weightCount) {
+void igPsx2VisualContext::blendVertexData(Gap::Gfx::igVertexData *srcPositions, Gap::Gfx::igVertexData *outPositions, Gap::Gfx::igVertexData *srcNormals, Gap::Gfx::igVertexData *outNormals, Gap::Gfx::igVertexData *weights, Gap::Gfx::igVertexData *indices, unsigned int weightCount) {
     const float *positions = (const float *)componentElements(srcPositions)->_data;
     float *blendedPositions = (float *)componentElements(outPositions)->_data;
     int count;

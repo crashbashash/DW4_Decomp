@@ -50,7 +50,7 @@ igResult igPsx2AudioContext::vfunc_37(int index, int value)
     if (source->_flag9_1)
         return g_resultSuccess;
     if (_immediateMode) {
-        igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, index | 0x260000, value, 0, 0);
+        igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandSetValue28, value, 0, 0);
     } else {
         source->_value28 = value;
         source->_changed._value28 = 1;
@@ -81,7 +81,7 @@ void igPsx2AudioContext::flush()
         if (!source->_used) continue;
         if (source->_pending == 0) continue;
         if (source->_changed._source) {
-            command[0] = i | 0xD0000;
+            command[0] = i | kSoundCommandSetFlags;
             command[1] = packSourceFlags(source);
             source->_changed._source = 0;
             source->_dirty = 0;
@@ -90,25 +90,25 @@ void igPsx2AudioContext::flush()
         }
         if (source->_changed._pitch) {
             sent++;
-            command[0] = i | 0x250000;
+            command[0] = i | kSoundCommandSetPitch;
             command[1] = source->_pitch;
             command += 4;
         }
         if (source->_changed._volume) {
-            command[0] = i | 0x270000;
+            command[0] = i | kSoundCommandSetVolume;
             command[1] = packVolume(source);
             sent++;
             command += 4;
         }
         if (source->_changed._value28) {
             sent++;
-            command[0] = i | 0x260000;
+            command[0] = i | kSoundCommandSetValue28;
             command[1] = source->_value28;
             command += 4;
         }
         if (source->_changed._stop) {
             sent++;
-            command[0] = i | 0x2D0000;
+            command[0] = i | kSoundCommandPause;
             command += 4;
         }
         if (source->_changed._play) {
@@ -116,24 +116,24 @@ void igPsx2AudioContext::flush()
                 command[1] = packVolume(source);
                 command[2] = source->_pitch;
                 if (source->_dirty) {
-                    command[0] = i | 0x200000;
+                    command[0] = i | kSoundCommandPlayWithFlags;
                     command[3] = packSourceFlags(source);
                     source->_dirty = 0;
                 } else {
-                    command[0] = i | 0x2A0000;
+                    command[0] = i | kSoundCommandPlay;
                 }
                 sent++;
                 command += 4;
             } else {
                 sent++;
-                command[0] = i | 0x210000;
+                command[0] = i | kSoundCommandStop;
                 command += 4;
             }
         }
         source->_pending = 0;
     }
     if (sent <= 256 && sent != 0) {
-        igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, 0x50000, _batchMemory + _batchOffset, sent * 16, 0, 0, 0);
+        igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, kSoundCommandBatch, _batchMemory + _batchOffset, sent * 16, 0, 0, 0);
         _batchOffset = 1024 - _batchOffset;
     }
 }

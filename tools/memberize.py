@@ -1125,6 +1125,8 @@ class Planner:
             parts = m.group(0).split("::")
             if len(parts) >= 3 and parts[0] == "Gap" and parts[2] in self.converted:
                 parts = parts[2:]
+            elif len(parts) >= 2 and parts[0] == "Gap" and self.converted.get(parts[1]) == "Gap":
+                parts = parts[1:]
             if len(parts) > 1:
                 hit = self.scope.nested_owner(cls, parts[-1])
                 if hit and hit[0] == parts[-2]:
@@ -1493,7 +1495,7 @@ class Planner:
             spans = _arg_spans(fr.clean, open_, close, fr.text)
             if len(spans) == 2 and re.fullmatch(r"\(?\s*[1-9]\d*\s*\)?", fr.clean[spans[1][0]:spans[1][1]]):
                 e = _strip_parens(fr.text[spans[0][0]:spans[0][1]])
-                declared = re.search(r"\bGap\s*::\s*\w+\s*::\s*(\w+)\s*\*\s*%s\b" % re.escape(e),
+                declared = re.search(r"\bGap\s*::\s*(?:\w+\s*::\s*)?(\w+)\s*\*\s*%s\b" % re.escape(e),
                                      fr.text[ctx[1]:ctx[2]]) if re.fullmatch(r"\w+", e) else None
                 if declared and self.classes.derives(declared.group(1), conv.base):
                     stmt = re.match(r"\s*;", fr.clean[close + 1:])
@@ -1875,7 +1877,7 @@ class Planner:
         plist = ", ".join(("%s %s" % (t, n) if not t.endswith(("*", "&")) else "%s%s" % (t, n)) if n else t
                           for t, n in params)
         if conv.cls.startswith("Gap::"):                 # in the class's scope a converted class is its bare name
-            plist = re.sub(r"\bGap\s*::\s*\w+\s*::\s*(\w+)\b",
+            plist = re.sub(r"\bGap\s*::\s*(?:\w+\s*::\s*)?(\w+)\b",
                            lambda m: m.group(1) if m.group(1) in self.converted else m.group(0), plist)
         new_head = "%s%s%s(%s)%s%s%s" % (ret, "" if ret.endswith(("*", "&")) or not ret else " ", conv.qualified,
                                          plist, " const" if conv.const else "", initializer, head[close + 1:])
@@ -1940,8 +1942,10 @@ class Planner:
                                                                                   reverse=True)))
         for m in names.finditer(fr.clean, start, end):
             p = m.start()
+            # `igObject::ref/release(p)` named the flat struct's static, whose argument is a flat pointer
             if re.search(r"(?:::|\.|->)\s*$", fr.clean[max(start, p - 4):p]) or \
-                    re.compile(r"\s*::").match(fr.clean, m.end()):
+                    (re.compile(r"\s*::").match(fr.clean, m.end())
+                     and not re.compile(r"\s*::\s*(?:ref|release)\s*\(").match(fr.clean, m.end())):
                 continue
             fr.edits.append((p, p, " ::" if fr.clean[p - 1] == "<" else "::"))
 
@@ -2195,6 +2199,9 @@ def _flat_form(mangled, converted):
         if len(scope) >= 3 and scope[0] == ("Gap", None) and scope[1][1] is None and scope[2][1] is None and \
                 converted.get(scope[2][0]) == scope[1][0]:
             return scope[2:]
+        if len(scope) >= 2 and scope[0] == ("Gap", None) and scope[1][1] is None and \
+                converted.get(scope[1][0]) == "Gap":
+            return scope[1:]
         return scope
     return map_scopes(mangled, flat) or mangled
 
@@ -2310,7 +2317,7 @@ def _scope_classes(mangled):
     def collect(scope, _depth):
         names = [identifier for identifier, _args in scope]
         if names[:1] == ["Gap"]:
-            names = names[2:]
+            names = names[1:] if names[1:2] and names[1].startswith("ig") else names[2:]
         elif names[:1] == ["std"]:
             names = names[1:]
         out.update(names)

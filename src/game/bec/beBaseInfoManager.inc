@@ -1,97 +1,78 @@
-igMetaObject *g_beBaseInfoManager_metaObject;
-igMetaField *g_beBaseInfoManager_systemMetaField;
-igMetaField *g_beBaseInfoManager_messengerMetaField;
-igMetaField *g_beBaseInfoManager_infoListMetaField;
-igMetaField *g_beBaseInfoManager_isUpdateRunMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beBaseInfoManager_GetOrCreateMetaObject(void) {
-    if (g_beBaseInfoManager_metaObject == 0) {
-        g_beBaseInfoManager_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beBaseInfoManager_metaObject;
-}
+igMetaObject *beBaseInfoManager::_Meta;
+igMetaField *beBaseInfoManager::k_system;
+igMetaField *beBaseInfoManager::k_messenger;
+igMetaField *beBaseInfoManager::k_infoList;
+igMetaField *beBaseInfoManager::k_isUpdateRun;
 
-igMetaObject *beBaseInfoManager_GetMetaObject(void) {
-    igMetaObject *g = g_beBaseInfoManager_metaObject;
-    int t;
-    if (!g || !(t = (g->_validity & 4) != 0))
-        beBaseInfoManager_EnsureRegistered();
-    return g_beBaseInfoManager_metaObject;
-}
-
-void beBaseInfoManager_EnsureRegistered(void)
+igMetaObject *beBaseInfoManager::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beBaseInfoManager_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beBaseInfoManager_callbackList[] = { beSystem_EnsureRegistered, beMessenger_EnsureRegistered, beBaseInfoList_EnsureRegistered, 0 };
+igMetaObject *beBaseInfoManager::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beBaseInfoManager_Register(void) {
+void beBaseInfoManager::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beBaseInfoManager::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { beSystem_EnsureRegistered, beMessenger_EnsureRegistered, Gap::Bec::beBaseInfoList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_beBaseInfoManager_metaObject,
+        true,
+        &_Meta,
         Gap::Insight::igInfoManager::arkRegisterInternal,
         Gap::Insight::igInfoManager::getClassMeta,
-        beBaseInfoManager_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beBaseInfoManager",
-        0x20, /* instance size */
+        sizeof(beBaseInfoManager),
         0,
-        beBaseInfoManager_InitFields,
-        0, /* extra callback item */
-        g_beBaseInfoManager_callbackList /* callback list */
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beBaseInfoManager_GetMetaObjectFunction(void)
+void beBaseInfoManager::arkRegisterInitialize()
 {
-    beBaseInfoManager_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create };
+    static const char *names[] = { "_system", "_messenger", "_infoList", "_isUpdateRun" };
+    static igMetaField **enumStorage[] = { &k_system, &k_messenger, &k_infoList, &k_isUpdateRun };
+    static int offsets[] = { 16, 20, 24, 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)beSystem_GetOrCreateMetaObject();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Bec::beBaseInfoList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beBaseInfoManager_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igBoolMetaField_Create,
-};
-static const char *g_beBaseInfoManager_fieldTable[] = {
-    "_system",
-    "_messenger",
-    "_infoList",
-    "_isUpdateRun",
-};
-static igMetaField **g_beBaseInfoManager_fieldHandles[] = {
-    &g_beBaseInfoManager_systemMetaField,
-    &g_beBaseInfoManager_messengerMetaField,
-    &g_beBaseInfoManager_infoListMetaField,
-    &g_beBaseInfoManager_isUpdateRunMetaField,
-};
-static int g_beBaseInfoManager_fieldOffsets[] = {
-    16,
-    20,
-    24,
-    28,
-};
-
-void beBaseInfoManager_InitFields(void) {
-    int base;
-    void *infoList;
-    void *messenger;
-    void *system;
-    igMetaObject *meta;
-
-    meta = g_beBaseInfoManager_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beBaseInfoManager_ctorTable, 4);
-    system = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)system)->_metaObject = (int)beSystem_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)system)->_refCounted = 0;
-    messenger = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)messenger)->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)messenger)->_refCounted = 0;
-    infoList = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)infoList)->_metaObject = (int)beBaseInfoList_GetOrCreateMetaObject();
-    ((igRefMetaField *)infoList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beBaseInfoManager_fieldTable, g_beBaseInfoManager_fieldHandles, g_beBaseInfoManager_fieldOffsets, base);
+}
 }
 

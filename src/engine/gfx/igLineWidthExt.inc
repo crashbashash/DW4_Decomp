@@ -1,68 +1,55 @@
-igMetaObject *g_igLineWidthExt_metaObject;
-igMetaField *g_igLineWidthExt_fWidthMetaField;
+namespace Gap {
+namespace Gfx {
 
-igMetaObject *igLineWidthExt_GetMetaObject(void)
+igMetaObject *igLineWidthExt::_Meta;
+igMetaField *igLineWidthExt::k_fWidth;
+
+igMetaObject *igLineWidthExt::getClassTypeSafe()
 {
-    igMetaObject *meta = g_igLineWidthExt_metaObject;
-    bool ready;
-
-    if (meta) {
-        ready = meta->_validity & 4;
-        if (ready != false)
-            goto end;
-    }
-    igLineWidthExt_EnsureRegistered();
-end:
-    return g_igLineWidthExt_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-void igLineWidthExt_EnsureRegistered(void)
+void igLineWidthExt::arkRegister()
 {
-    igMetaObject_RunStaticInit(igLineWidthExt_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *igLineWidthExt_Register(void) {
+CallbackArray *igLineWidthExt::arkRegisterInternal()
+{
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igLineWidthExt_metaObject,
-        igContextExt_Register,
-        igContextExt_GetPublishedMetaObject,
-        thunk_igLineWidthExt_GetMetaObject_0014d750,
+        true,
+        &_Meta,
+        Gap::Core::igContextExt::arkRegisterInternal,
+        Gap::Core::igContextExt::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igLineWidthExt",
-        0x18, /* instance size */
+        sizeof(igLineWidthExt),
         0,
-        &igLineWidthExt_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void igLineWidthExt_GetMetaObjectFunction(void) {
-    igLineWidthExt_GetMetaObject();
+void igLineWidthExt::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static const char *names[] = { "_fWidth" };
+    static igMetaField **enumStorage[] = { &k_fWidth };
+    static int offsets[] = { 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(1.0f);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igLineWidthExt_ctorTable[] = {
-    (FieldFactory)igFloatMetaField_Create,
-};
-static const char *g_igLineWidthExt_fieldTable[] = {
-    "_fWidth",
-};
-static igMetaField **g_igLineWidthExt_fieldHandles[] = {
-    &g_igLineWidthExt_fWidthMetaField,
-};
-static int g_igLineWidthExt_fieldOffsets[] = {
-    20,
-};
-
-void igLineWidthExt_InitFields(void) {
-    int fieldStart;
-    igMetaObject *meta;
-
-    meta = g_igLineWidthExt_metaObject;
-    fieldStart = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_igLineWidthExt_ctorTable, 1);
-    ((Gap::Core::igFloatMetaField *)(igMetaObject_GetFieldAt(meta, fieldStart)))->setDefault(1.0f);
-    igMetaObject_NameFields(meta, g_igLineWidthExt_fieldTable, g_igLineWidthExt_fieldHandles, g_igLineWidthExt_fieldOffsets, fieldStart);
+}
 }
 

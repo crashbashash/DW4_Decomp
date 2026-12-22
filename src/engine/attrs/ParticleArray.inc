@@ -1,4 +1,9 @@
-float igParticleArray_GetLifeEnd(ParticleArray *arg0) {
-    return arg0->_particleLifeEnd;
+namespace Gap {
+namespace Gfx {
+
+float igParticleArray::getLifeEnd() {
+    return _particleLifeEnd;
+}
+}
 }
 

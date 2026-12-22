@@ -9,9 +9,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-void *beBaseInfo_Destroy(struct beBaseInfo *self, short delete_storage);
-struct igMetaObject *beBaseInfo_GetPublishedMetaObject(void);
-struct CallbackArray *beBaseInfo_Register(void);
 
 #ifdef __cplusplus
 }

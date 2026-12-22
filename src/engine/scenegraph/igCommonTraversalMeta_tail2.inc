@@ -12,9 +12,9 @@ void thunk_igCommonTraversal_UserUnregister(void) {
     Gap::Sg::igCommonTraversal::userUnregister();
 }
 
-int *igSmartPointer_igMetaObjectList_Construct(int *p)
+igSmartPointer<igObject> *igSmartPointer_igMetaObjectList_Construct(igSmartPointer<igObject> *self)
 {
-    *(int *)((char *)p + 0) = 0;
-    return p;
+    self->p = 0;
+    return self;
 }
 

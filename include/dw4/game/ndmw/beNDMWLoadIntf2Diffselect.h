@@ -3,8 +3,5 @@
 
 struct beNDMWLoadIntf2Diffselect;
 
-extern "C" {
-beNDMWLoadIntf2Diffselect *beNDMWLoadIntf2Diffselect_Create(int allocator);
-}
 
 #endif

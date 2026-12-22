@@ -98,7 +98,7 @@ void igItemDataBaseField::arkRegisterCompoundFields(igMetaFieldList *fieldList) 
             ((Gap::Core::igMetaField *)field)->setFieldName((void **)&name.p);
         }
         ((Gap::Core::igMetaField *)field)->_offset = 4;
-        field->_metaObject = (int)igMetaObjectList_GetOrCreateMetaObject();
+        field->_metaObject = (int)Gap::Core::igMetaObjectList::getClassTypeLazy();
         field->_construct = 1;
         ((Gap::Core::igMetaField *)field)->validate();
         ((Gap::Core::igObjectList *)fieldList)->append((Gap::Core::igObject *)field);
@@ -111,15 +111,15 @@ void igItemDataBaseField::arkRegisterCompoundFields(igMetaFieldList *fieldList) 
             ((Gap::Core::igMetaField *)field)->setFieldName((void **)&name.p);
         }
         ((Gap::Core::igMetaField *)field)->_offset = 8;
-        field->_metaObject = (int)igStringRefList_GetOrCreateMetaObject();
+        field->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
         field->_construct = 1;
         ((Gap::Core::igMetaField *)field)->validate();
         ((Gap::Core::igObjectList *)fieldList)->append((Gap::Core::igObject *)field);
         ((::igObject *)field)->release();
     }
     igMetaObject_EnsureRegistered();
-    igMetaObjectList_EnsureRegistered();
-    igStringRefList_EnsureRegistered();
+    Gap::Core::igMetaObjectList::arkRegister();
+    Gap::Core::igStringRefList::arkRegister();
 }
 }
 }

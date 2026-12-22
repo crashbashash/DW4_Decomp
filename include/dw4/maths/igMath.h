@@ -4,6 +4,22 @@
 #include <math.h>
 
 /* The maths library's enums, function types and float helpers (alchemy-kit_202309 igMath/igMath.h). */
+
+/* The channels of a transform key, as a mask. */
+enum IG_MATH_TRANSFORM {
+    IG_MATH_TRANSFORM_TRANSLATION = 1,
+    IG_MATH_TRANSFORM_QUATERNION_ROTATION = 2,
+    IG_MATH_TRANSFORM_EULER_ROTATION = 4,
+    IG_MATH_TRANSFORM_SCALE = 8
+};
+
+enum IG_MATH_INTERPOLATION {
+    IG_MATH_INTERPOLATION_NONE,
+    IG_MATH_INTERPOLATION_LINEAR,
+    IG_MATH_INTERPOLATION_BEZIER,
+    IG_MATH_INTERPOLATION_SLERP
+};
+
 #ifdef __cplusplus
 enum IG_MATH_CONTAINMENT_RESULTS {
     IG_MATH_CONTAINMENT_RESULTS_NONE,
@@ -114,6 +130,9 @@ static inline float igAbsf(float value) {
 }
 
 static inline float igAsinf(float a) { return asinf(IGMIN(IGMAX(a, -1.0f), 1.0f)); }
+static inline float degToRad(const float degrees) { return 0.0174532924f * degrees; }
+static inline float radToDeg(const float radians) { return radians * 57.29578f; }
+
 
 #ifdef __cplusplus
 extern "C" {

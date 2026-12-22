@@ -142,7 +142,7 @@ int LuaFunction_CallOverload(lua_State *L) {
         }
         return LuaFunction_Call(chosen, L);
     }
-    LuaError("Cannot find enum or function %s::%s with appropriate arguments.\n"
+    Gap::Lua::igLuaState::reportError("Cannot find enum or function %s::%s with appropriate arguments.\n"
              "Make sure you use the obj:foo() syntax for member functions!!!", owner->name, name);
     return 0;
 }
@@ -173,7 +173,7 @@ int LuaClass_GetMember(lua_State *L, igLuaGlue::Class *luaClass, const char *nam
         lua_pushnumber(L, constant->value);
         return 1;
     }
-    LuaError("Cannot find field \"%s\" on class \"%s\"", name, luaClass->name);
+    Gap::Lua::igLuaState::reportError("Cannot find field \"%s\" on class \"%s\"", name, luaClass->name);
     return 0;
 }
 
@@ -187,7 +187,7 @@ int LuaClass_GetIndexed(lua_State *L, igLuaGlue::Class *luaClass) {
             return c->indexGetter->function(L);
         }
     }
-    LuaError("Class \"%s\" does not have operator[] - cannot index this object", luaClass->name);
+    Gap::Lua::igLuaState::reportError("Class \"%s\" does not have operator[] - cannot index this object", luaClass->name);
     return 0;
 }
 
@@ -239,9 +239,9 @@ int LuaClass_SetTable(lua_State *L) {
     }
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (keyType == LUA_TSTRING) {
-        LuaError("Cannot find field \"%s\" on class \"%s\"", name, luaClass->name);
+        Gap::Lua::igLuaState::reportError("Cannot find field \"%s\" on class \"%s\"", name, luaClass->name);
     } else {
-        LuaError("Class \"%s\" does not have operator[] - cannot index this object", luaClass->name);
+        Gap::Lua::igLuaState::reportError("Class \"%s\" does not have operator[] - cannot index this object", luaClass->name);
     }
     return 0;
 }
@@ -280,7 +280,7 @@ int LuaObject_GetTable(lua_State *L) {
         }
         return 0;
     }
-    LuaError("Class \"%s\" does not have operator[] - cannot index this object", meta->_name);
+    Gap::Lua::igLuaState::reportError("Class \"%s\" does not have operator[] - cannot index this object", meta->_name);
     return 0;
 }
 
@@ -311,7 +311,7 @@ int LuaObject_SetTable(lua_State *L) {
         key = lua_tostring(L, 2);
         LuaObject_SetField(L, igMetaObject_FindFieldByName(meta, key), object, key, 3);
     } else {
-        LuaError("Class \"%s\" does not have operator[] - cannot index this object", meta->_name);
+        Gap::Lua::igLuaState::reportError("Class \"%s\" does not have operator[] - cannot index this object", meta->_name);
     }
     return 0;
 }
@@ -355,7 +355,7 @@ void LuaPeer_NoteSetError(const char *message, void *data) {
 /* Writes a key of such a table: to the object when it has the field, else to the table. */
 int LuaPeer_SetTable(lua_State *L) {
     void *data;
-    LuaErrorHandler handler;
+    Gap::Lua::igLuaState::ErrorHandler handler;
 
     lua_pushvalue(L, 2);
     lua_rawget(L, 1);
@@ -363,13 +363,13 @@ int LuaPeer_SetTable(lua_State *L) {
         lua_settop(L, -2);
         lua_pushstring(L, "peer");
         lua_rawget(L, 1);
-        handler = LuaBinding_GetErrorHandler(&data);
-        LuaBinding_SetErrorHandler(LuaPeer_NoteSetError, L);
+        handler = Gap::Lua::igLuaState::getErrorHandler(&data);
+        Gap::Lua::igLuaState::setErrorHandler(LuaPeer_NoteSetError, L);
         s_peerSetFailed = 0;
         lua_pushvalue(L, 2);
         lua_pushvalue(L, 3);
         lua_settable(L, -3);
-        LuaBinding_SetErrorHandler(handler, data);
+        Gap::Lua::igLuaState::setErrorHandler(handler, data);
         if (s_peerSetFailed == 0) {
             return 0;
         }
@@ -382,11 +382,11 @@ int LuaPeer_SetTable(lua_State *L) {
 
 void LuaObject_SetField(lua_State *L, igMetaField *field, LuaBoundObject *object, const char *key, int index) {
     if (field == 0) {
-        LuaError("Cannot find field \"%s\" on class \"%s\"", key, object->getMeta()->_name);
+        Gap::Lua::igLuaState::reportError("Cannot find field \"%s\" on class \"%s\"", key, object->getMeta()->_name);
         return;
     }
     if (LuaObject_StoreField(L, field, object, index) == 0) {
-        LuaError("Unsupported field \"%s\" on class \"%s\"", key, object->getMeta()->_name);
+        Gap::Lua::igLuaState::reportError("Unsupported field \"%s\" on class \"%s\"", key, object->getMeta()->_name);
     }
 }
 

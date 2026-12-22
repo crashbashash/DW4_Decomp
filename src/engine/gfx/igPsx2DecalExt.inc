@@ -1,8 +1,9 @@
-igMetaObject *g_igPsx2DecalExt_metaObject;
-igMetaField *g_igPsx2DecalExt_contextMetaField;
-igMetaField *g_igPsx2DecalExt_offsetUnitsMetaField;
+namespace Gap {
+namespace Gfx {
 
-void igPsx2DecalExt_GetMetaObjectFunction(void) {
-    igPsx2DecalExt_GetMetaObject();
+igMetaObject *igPsx2DecalExt::_Meta;
+igMetaField *igPsx2DecalExt::k_context;
+igMetaField *igPsx2DecalExt::k_offsetUnits;
+}
 }
 

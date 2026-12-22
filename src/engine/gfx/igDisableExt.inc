@@ -1,36 +1,37 @@
-igMetaObject *g_igDisableExt_metaObject;
+namespace Gap {
+namespace Gfx {
 
-igMetaObject *igDisableExt_GetMetaObject(void)
+igMetaObject *igDisableExt::_Meta;
+
+igMetaObject *igDisableExt::getClassTypeSafe()
 {
-    igMetaObject *g = g_igDisableExt_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igDisableExt_EnsureRegistered();
-    return g_igDisableExt_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-void igDisableExt_EnsureRegistered(void)
+void igDisableExt::arkRegister()
 {
-    igMetaObject_RunStaticInit(igDisableExt_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *igDisableExt_Register(void) {
+CallbackArray *igDisableExt::arkRegisterInternal()
+{
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igDisableExt_metaObject,
-        igContextExt_Register,
-        igContextExt_GetPublishedMetaObject,
-        igDisableExt_GetMetaObjectFunction,
+        true,
+        &_Meta,
+        Gap::Core::igContextExt::arkRegisterInternal,
+        Gap::Core::igContextExt::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igDisableExt",
-        0x14, /* instance size */
+        sizeof(igDisableExt),
         0,
-        igDisableExt_SetAbstractProxy_0014f8a0,   /* post-init hook */
-        0, /* extra callback item */
-        0 /* callback list */
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
-
-void igDisableExt_GetMetaObjectFunction(void) {
-    igDisableExt_GetMetaObject();
+}
 }
 

@@ -13,137 +13,74 @@
 #include "dw4/support/emptyString.h"
 #include "dw4/support/list-services.h"
 
-extern "C" igMetaObject *beTextureCtrl_GetInfoMeta(void);
 extern "C" igMetaObject *beTextureCtrl_GetMeta(void);
-/* kept local: the hidden igResult return slot is passed first; Core's copy is the only declaration */
-extern "C" void beTextureCtrl_Prepare(beTextureCtrl *self);
-extern "C" void beTextureCtrl_OnAddRam(beTextureCtrl *self, beBaseInfoRam *ram);
-extern "C" void beTextureCtrl_UpdateRam(beTextureCtrl *self, beBaseInfoRam *ram);
 
-void beTextureCtrl_Prepare(beTextureCtrl *self) {
-    beTextureCtrlWork *work;
+namespace Gap {
+namespace Bec {
 
-    self->_isFirstTime = 1;
-    work = (beTextureCtrlWork *)self->_work;
-    IG_OBJECT_RELEASE(work);
-    self->_work = 0;
+void beTextureCtrl::prepare() {
+    _isFirstTime = 1;
+    _work = 0;
 }
 
-igMetaObject *beTextureCtrl_GetInfoMeta(void)
+igMetaObject *beTextureCtrl::getInfoMeta()
 {
-    return g_beTextureCtrlInfo_metaObject;
+    return Gap::Bec::beTextureCtrlInfo::getClassMeta();
 }
 
-void beTextureCtrl_OnAddRam(beTextureCtrl *self, beBaseInfoRam *ram) {
-    beTextureCtrlInfo *info;
-    int count;
-    int i;
-    int offset;
-    int allocator;
-    igObject *old;
-
-    if (self->_work == 0) {
-        allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        if (g_useOwnerAllocator != 0) {
-            allocator = (int)allocator;
-        } else {
-            allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        }
-        old = (igObject *)self->_work;
-        igObject::release(old);
-        self->_work = (int)Gap::Bec::beTextureCtrlWork::_instantiateFromPool((igMemoryPoolView *)allocator);
+void beTextureCtrl::onAddRam(beBaseInfoRam *ram) {
+    if (_work == 0) {
+        void *pool = getMemoryPool();
+        pool = g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
+        _work = beTextureCtrlWork::_instantiateRefFromPool((igMemoryPoolView *)pool);
     }
-    info = (beTextureCtrlInfo *)ram->_parentInfo;
+    beTextureCtrlInfo *info = (beTextureCtrlInfo *)ram->_parentInfo;
     if (info->_isTexture != 0) {
-        count = ((igObjectList *)info->_dataList_)->_count;
-        i = 0;
-        if (0 < count) {
-            offset = 0;
-            do {
-                ((Gap::Core::igObjectList *)(((beTextureCtrlWork *)self->_work)->_textureList))->append((Gap::Core::igObject *)(*(igObject **)((char *)((igObjectList *)info->_dataList_)->_data + offset)));
-                i += 1;
-                offset += 4;
-            } while (i < count);
+        int count = info->_dataList_->getCount();
+        for (int i = 0; i < count; i++) {
+            _work->_textureList->append(info->_dataList_->get(i));
         }
     } else {
-        count = ((igObjectList *)info->_dataList_)->_count;
-        i = 0;
-        if (0 < count) {
-            offset = 0;
-            do {
-                ((Gap::Core::igObjectList *)(((beTextureCtrlWork *)self->_work)->_attributeList))->append((Gap::Core::igObject *)(*(igObject **)((char *)((igObjectList *)info->_dataList_)->_data + offset)));
-                i += 1;
-                offset += 4;
-            } while (i < count);
+        int count = info->_dataList_->getCount();
+        for (int i = 0; i < count; i++) {
+            _work->_attributeList->append(info->_dataList_->get(i));
         }
     }
 }
 
-/* Owning stack reference to the texture attribute object created per matching property; released
- * on scope exit, after the attribute set has retained it (reference count in the low 23 bits of
- * _refCount). */
-
-void beTextureCtrl_UpdateRam(beTextureCtrl *self, beBaseInfoRam *ram) {
-    int attributeCount;
-    beTextureCtrlAttr *entry;
-    int boundIndex;
-    int offset;
-    int *name;
-    igAttrSet *attrSet;
-    int allocator;
-    beTextureCtrlWork *work;
-    beTextureCtrlData *property;
-    igObjectDispatchView *existing;
-    int boundCount;
-    igMetaObject *bindMeta;
-    int attributeIndex;
-    if (self->_isFirstTime != 0) {
+/* On the first frame, binds to each attribute set the texture whose name its entry gives. */
+void beTextureCtrl::updateRam(beBaseInfoRam *ram) {
+    if (_isFirstTime != 0) {
         if (((beTextureCtrlInfo *)ram->_parentInfo)->_isTexture == 0) {
-            attributeCount = ((igObjectList *)((beTextureCtrlWork *)self->_work)->_attributeList)->_count;
-            attributeIndex = 0;
-            if (0 < attributeCount) {
-                offset = 0;
-                do {
-                    work = (beTextureCtrlWork *)self->_work;
-                    entry = (beTextureCtrlAttr *)*(int *)(((igObjectList *)work->_attributeList)->_data + offset);
-                    name = (int *)entry->_name;
-                    if (name != 0) {
-                        name = (int *)name;
-                    } else {
-                        name = (int *)emptyString;
-                    }
-                    property = (beTextureCtrlData *)((Gap::Core::igObjectList *)work->_textureList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, (const char *)name);
-                    if (property != 0) {
-                        allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-                        allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-                        igSmartPointer<igTextureBindAttrDispatchView> attr((igTextureBindAttrDispatchView *)Gap::Attrs::igTextureBindAttr::_instantiateFromPool((igMemoryPoolView *)allocator));
-                        attr.p->setTexture((igObject *)property->_tex);
-                        attrSet = (igAttrSet *)entry->_attrSet;
-                        boundCount = ((igAttrList *)attrSet->_attributes)->_count;
-                        boundIndex = 0;
-                        if (0 < boundCount) {
-                            do {
-                                bindMeta = Gap::Attrs::igTextureBindAttr::getClassMeta();
-                                existing = (igObjectDispatchView *)((int *)((igAttrList *)attrSet->_attributes)->_data)[boundIndex];
-                                if (bindMeta == existing->GetMeta()) {
-                                    ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)attrSet->_attributes))->removeByValue((Gap::Core::igObject *)existing, 0);
-                                    break;
-                                }
-                                boundIndex++;
-                            } while (boundIndex < boundCount);
+            int attributeCount = _work->_attributeList->getCount();
+            for (int attributeIndex = 0; attributeIndex < attributeCount; attributeIndex++) {
+                beTextureCtrlAttr *entry = (beTextureCtrlAttr *)_work->_attributeList->get(attributeIndex);
+                beTextureCtrlData *texture = (beTextureCtrlData *)_work->_textureList->search((igStringMetaField *)igNamedObject::k_name, entry->getName());
+                if (texture != 0) {
+                    void *pool = getMemoryPool();
+                    pool = g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
+                    igSmartPointer<igTextureBindAttr> attr(igTextureBindAttr::_instantiateFromPool((igMemoryPoolView *)pool));
+                    attr->setTexture(texture->_tex);
+                    igAttrSet *attrSet = entry->_attrSet;
+                    int boundCount = attrSet->_attributes->getCount();
+                    for (int boundIndex = 0; boundIndex < boundCount; boundIndex++) {
+                        igAttr *existing = attrSet->_attributes->get(boundIndex);
+                        if (igTextureBindAttr::getClassMeta() == existing->getMeta()) {
+                            attrSet->_attributes->removeByValue(existing, 0);
+                            break;
                         }
-                        ((Gap::Core::igObjectList *)attrSet->_attributes)->append((Gap::Core::igObject *)attr.p);
                     }
-                    attributeIndex++;
-                    offset += 4;
-                } while (attributeIndex < attributeCount);
+                    attrSet->_attributes->append(attr);
+                }
             }
         }
-        self->_isFirstTime = 0;
+        _isFirstTime = 0;
     }
+}
+}
 }
 
 igMetaObject *beTextureCtrl_GetMeta(void)
 {
-    return g_beTextureCtrl_metaObject;
+    return Gap::Bec::beTextureCtrl::getClassMeta();
 }

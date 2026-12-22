@@ -67,62 +67,77 @@ void igActor::arkRegisterInitialize() {
     static const char *names[] = { "_animationSystem", "_boneMatrixCacheArray", "_blendMatrixCacheArray", "_appearance", "_animationDatabase", "_modifierList", "_transform", "_forceActorCacheUse", "_actorCacheUsed", "_mvmWhenTraversed", "_inverseViewWhenTraversed", "_update", "_render" };
     static igMetaField **enumStorage[] = { &k_animationSystem, &k_boneMatrixCacheArray, &k_blendMatrixCacheArray, &k_appearance, &k_animationDatabase, &k_modifierList, &k_transform, &k_forceActorCacheUse, &k_actorCacheUsed, &k_mvmWhenTraversed, &k_inverseViewWhenTraversed, &k_update, &k_render };
     static int offsets[] = { 32, 36, 40, 44, 48, 52, 56, 120, 121, 124, 188, 252, 253 };
-    int temp_s1;
-    void *temp_s0;
-    void *temp_s2;
-    void *temp_s2_2;
-    void *temp_s2_3;
-    void *temp_s2_4;
-    void *temp_s2_5;
-    void *temp_s2_6;
-    void *temp_s2_7;
-    void *temp_s2_8;
-    void *temp_s2_9;
-    void *temp_v0;
-    void *temp_v0_2;
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
 
-    temp_s0 = (void *)_Meta;
-    temp_s1 = igMetaObject_GetFieldCount((igMetaObject *)temp_s0);
-    igMetaObject_CreateFields((igMetaObject *)temp_s0, instFuncs, 0xD);
-    temp_s2 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1)));
-    ((::igObjectRefMetaField *)temp_s2)->_metaObject = (int)Gap::Sg::igAnimationSystem::getClassTypeLazy();
-    temp_s2_2 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 1)));
-    ((::igMemoryRefMetaField *)temp_s2_2)->_memType = (int)Gap::Math::igMatrix44fMetaField::getMetaField();
-    ((::igRefMetaField *)temp_s2_2)->_destruct = 1;
-    ((::igMemoryRefMetaField *)temp_s2_2)->_releaseOnCopy = 1;
-    ((::igMemoryRefMetaField *)temp_s2_2)->_releaseOnReset = 1;
-    temp_s2_3 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 2)));
-    ((::igMemoryRefMetaField *)temp_s2_3)->_memType = (int)Gap::Math::igMatrix44fMetaField::getMetaField();
-    ((::igRefMetaField *)temp_s2_3)->_destruct = 1;
-    ((::igMemoryRefMetaField *)temp_s2_3)->_releaseOnCopy = 1;
-    ((::igMemoryRefMetaField *)temp_s2_3)->_releaseOnReset = 1;
-    temp_s2_4 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 3)));
-    ((::igObjectRefMetaField *)temp_s2_4)->_metaObject = (int)Gap::Sg::igAppearance::getClassTypeLazy();
-    temp_s2_5 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 4)));
-    ((::igObjectRefMetaField *)temp_s2_5)->_metaObject = (int)Gap::Sg::igAnimationDatabase::getClassTypeLazy();
-    temp_s2_6 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 5)));
-    ((::igObjectRefMetaField *)temp_s2_6)->_metaObject = (int)Gap::Sg::igAnimationModifierList::getClassTypeLazy();
-    ((::igRefMetaField *)temp_s2_6)->_construct = 1;
-    temp_s2_7 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 6)));
-    ((Gap::Math::igMatrix44fMetaField *)temp_s2_7)->setDefault(igMatrix44f(igVec4f(1.0f, 0.0f, 0.0f, 0.0f), igVec4f(0.0f, 1.0f, 0.0f, 0.0f),
-                                                       igVec4f(0.0f, 0.0f, 1.0f, 0.0f), igVec4f(0.0f, 0.0f, 0.0f, 1.0f)));
-    ((::igMetaField *)((void *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 7)))->_persistent = 0;
-    ((::igMetaField *)((void *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 8)))->_persistent = 0;
-    temp_s2_8 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 9)));
-    ((Gap::Math::igMatrix44fMetaField *)temp_s2_8)->setDefault(igMatrix44f(igVec4f(1.0f, 0.0f, 0.0f, 0.0f), igVec4f(0.0f, 1.0f, 0.0f, 0.0f),
-                                                       igVec4f(0.0f, 0.0f, 1.0f, 0.0f), igVec4f(0.0f, 0.0f, 0.0f, 1.0f)));
-    ((::igMetaField *)temp_s2_8)->_persistent = 0;
-    temp_s2_9 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 0xA)));
-    ((Gap::Math::igMatrix44fMetaField *)temp_s2_9)->setDefault(igMatrix44f(igVec4f(1.0f, 0.0f, 0.0f, 0.0f), igVec4f(0.0f, 1.0f, 0.0f, 0.0f),
-                                                       igVec4f(0.0f, 0.0f, 1.0f, 0.0f), igVec4f(0.0f, 0.0f, 0.0f, 1.0f)));
-    ((::igMetaField *)temp_s2_9)->_persistent = 0;
-    temp_v0 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 0xB)));
-    ((Gap::Core::igBoolMetaField *)temp_v0)->setDefault(1);
-    ((::igMetaField *)temp_v0)->_persistent = 0;
-    temp_v0_2 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 0xC)));
-    ((Gap::Core::igBoolMetaField *)temp_v0_2)->setDefault(1);
-    ((::igMetaField *)temp_v0_2)->_persistent = 0;
-    igMetaObject_NameFields((igMetaObject *)temp_s0, names, enumStorage, offsets, temp_s1);
+    igMetaObject_CreateFields(metaObject, instFuncs, 13);
+    {
+        ::igObjectRefMetaField *metaField = (::igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Sg::igAnimationSystem::getClassTypeLazy();
+    }
+    {
+        ::igMemoryRefMetaField *metaField = (::igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_memType = (int)Gap::Math::igMatrix44fMetaField::getMetaField();
+        metaField->_destruct = 1;
+        metaField->_releaseOnCopy = 1;
+        metaField->_releaseOnReset = 1;
+    }
+    {
+        ::igMemoryRefMetaField *metaField = (::igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_memType = (int)Gap::Math::igMatrix44fMetaField::getMetaField();
+        metaField->_destruct = 1;
+        metaField->_releaseOnCopy = 1;
+        metaField->_releaseOnReset = 1;
+    }
+    {
+        ::igObjectRefMetaField *metaField = (::igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Sg::igAppearance::getClassTypeLazy();
+    }
+    {
+        ::igObjectRefMetaField *metaField = (::igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->_metaObject = (int)Gap::Sg::igAnimationDatabase::getClassTypeLazy();
+    }
+    {
+        ::igObjectRefMetaField *metaField = (::igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->_metaObject = (int)Gap::Sg::igAnimationModifierList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        Gap::Math::igMatrix44fMetaField *metaField = (Gap::Math::igMatrix44fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        metaField->setDefault(igMatrix44f(igVec4f(1.0f, 0.0f, 0.0f, 0.0f), igVec4f(0.0f, 1.0f, 0.0f, 0.0f),
+                                         igVec4f(0.0f, 0.0f, 1.0f, 0.0f), igVec4f(0.0f, 0.0f, 0.0f, 1.0f)));
+    }
+    {
+        ::igMetaField *metaField = (::igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
+        metaField->_persistent = 0;
+    }
+    {
+        ::igMetaField *metaField = (::igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
+        metaField->_persistent = 0;
+    }
+    {
+        Gap::Math::igMatrix44fMetaField *metaField = (Gap::Math::igMatrix44fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
+        metaField->setDefault(igMatrix44f(igVec4f(1.0f, 0.0f, 0.0f, 0.0f), igVec4f(0.0f, 1.0f, 0.0f, 0.0f),
+                                         igVec4f(0.0f, 0.0f, 1.0f, 0.0f), igVec4f(0.0f, 0.0f, 0.0f, 1.0f)));
+        metaField->_persistent = 0;
+    }
+    {
+        Gap::Math::igMatrix44fMetaField *metaField = (Gap::Math::igMatrix44fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 10);
+        metaField->setDefault(igMatrix44f(igVec4f(1.0f, 0.0f, 0.0f, 0.0f), igVec4f(0.0f, 1.0f, 0.0f, 0.0f),
+                                         igVec4f(0.0f, 0.0f, 1.0f, 0.0f), igVec4f(0.0f, 0.0f, 0.0f, 1.0f)));
+        metaField->_persistent = 0;
+    }
+    {
+        Gap::Core::igBoolMetaField *metaField = (Gap::Core::igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 11);
+        metaField->setDefault(1);
+        metaField->_persistent = 0;
+    }
+    {
+        Gap::Core::igBoolMetaField *metaField = (Gap::Core::igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 12);
+        metaField->setDefault(1);
+        metaField->_persistent = 0;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
 }
 }

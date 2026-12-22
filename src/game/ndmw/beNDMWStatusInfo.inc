@@ -1,52 +1,43 @@
-igMetaObject *g_beNDMWStatusInfo_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beNDMWStatusInfo_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWStatusInfo_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWStatusInfo_EnsureRegistered();
-    }
-    return g_beNDMWStatusInfo_metaObject;
-}
+igMetaObject *beNDMWStatusInfo::_Meta;
 
-int beNDMWStatusInfo_GetVTable(void) {
-    beNDMWStatusInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    *(int **)&obj._vtable = &g_beNDMWStatusInfo_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWStatusInfo_vtable[0];
-    beBaseInfo_Destroy((beBaseInfo *)&obj, 0);
-    return vtable;
-}
-
-void beNDMWStatusInfo_EnsureRegistered(void)
+igMetaObject *beNDMWStatusInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beNDMWStatusInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beNDMWStatusInfo_Register(void) {
+void *beNDMWStatusInfo::retrieveVTablePointer()
+{
+    beNDMWStatusInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWStatusInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWStatusInfo::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWStatusInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beNDMWStatusInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWStatusInfo",
-        0x1c, /* instance size */
-        beNDMWStatusInfo_GetVTable,
+        sizeof(beNDMWStatusInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beNDMWStatusInfo_GetMetaObjectFunction(void)
-{
-    beNDMWStatusInfo_GetMetaObject();
+}
 }
 

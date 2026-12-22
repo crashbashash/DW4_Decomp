@@ -9,7 +9,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beBaseInfoData *beBaseInfoData_Destroy(struct beBaseInfoData *self, short delete_storage);
 
 #ifdef __cplusplus
 }

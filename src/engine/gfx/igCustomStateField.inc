@@ -1,125 +1,70 @@
-igMetaObject *g_igCustomStateField_metaObject;
-igMetaField *g_igCustomStateField_stateCollectionHandleMetaField;
-igMetaField *g_igCustomStateField_stateFieldMetaField;
+namespace Gap {
+namespace Gfx {
 
-igCustomStateFieldView *igCustomStateField_Create(int arg0) {
-    igCustomStateField_EnsureRegistered();
-    return (igCustomStateFieldView *)igMetaObject_CreateInstance(g_igCustomStateField_metaObject, (igMemoryPoolView *)arg0);
-}
+igMetaObject *igCustomStateField::_Meta;
+igMetaField *igCustomStateField::k_stateCollectionHandle;
+igMetaField *igCustomStateField::k_stateField;
 
-igMetaObject *igCustomStateField_GetMetaObject(void)
+igCustomStateField *igCustomStateField::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igCustomStateField_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igCustomStateField_EnsureRegistered();
-    return g_igCustomStateField_metaObject;
+    arkRegister();
+    return (igCustomStateField *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igCustomStateField_GetVTable(void) {
-    union U_14eb70 u;
-    int temp_s0;
-    S_ref *q0;
-    char *q1;
-    int *temp_v1;
-    int *temp_a1;
-    int temp_v0;
-
-    igObject_InitHeader((igObject *)u.b);
-    q1 = &u.b[8];
-    *(int *)q1 = 0;
-    u.vt = (int)&g_igCustomStateField_vtable[0];
-    q0 = (S_ref *)&u.b[16];
-    *(int *)q0 = 0;
-    temp_s0 = *(int *)&u.b[g_objectSystem->vtableProbeOffset];
-    u.vt = (int)&g_igCustomStateField_vtable[0];
-    if (q0 != 0) {
-        q0 = *(S_ref **)q0;
-        if (q0 != 0) {
-            q0->f4 = (int)((int) (q0->f4 - 1));
-            if (((unsigned long long) ((long long) q0->f4 << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((igObject *)q0);
-            }
-        }
-    }
-    u.vt = (int)&g_igNamedObject_vtable[0];
-    if (q1 != 0) {
-        temp_v1 = *(int **)q1;
-        if (temp_v1 != 0) {
-            temp_a1 = temp_v1 - 2;
-            temp_v0 = temp_v1[-1] - 1;
-            temp_v1[-1] = temp_v0;
-            if (temp_v0 == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)*temp_a1, (StringTokenHeader *)temp_a1);
-            }
-        }
-    }
-    return temp_s0;
-}
-
-igSmartPointer<igObject> *igSmartPointer_igMetaField_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (deleteFlag > 0) operator delete(self);
-    }
-    return self;
-}
-
-void igCustomStateField_EnsureRegistered(void)
+igMetaObject *igCustomStateField::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igCustomStateField_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igCustomStateField_callbackList[] = { Gap::Core::igMetaField::arkRegister, 0 };
+void *igCustomStateField::retrieveVTablePointer()
+{
+    igCustomStateField temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igCustomStateField_Register(void) {
+void igCustomStateField::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igCustomStateField::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igMetaField::arkRegister, 0 };
+
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igCustomStateField_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igNamedObject::arkRegisterInternal,
-        igNamedObject_GetPublishedMetaObject,
-        igCustomStateField_GetMetaObjectFunction,
+        Gap::Core::igNamedObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igCustomStateField",
-        0x14, /* instance size */
-        igCustomStateField_GetVTable,
-        &igCustomStateField_InitFields,
-        0, /* extra callback item */
-        g_igCustomStateField_callbackList /* callback list */
+        sizeof(igCustomStateField),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void igCustomStateField_GetMetaObjectFunction(void) {
-    igCustomStateField_GetMetaObject();
+void igCustomStateField::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igUnsignedIntMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_stateCollectionHandle", "_stateField" };
+    static igMetaField **enumStorage[] = { &k_stateCollectionHandle, &k_stateField };
+    static int offsets[] = { 12, 16 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Core::igMetaField::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igCustomStateField_ctorTable[] = {
-    (FieldFactory)igUnsignedIntMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-};
-static const char *g_igCustomStateField_fieldTable[] = {
-    "_stateCollectionHandle",
-    "_stateField",
-};
-static igMetaField **g_igCustomStateField_fieldHandles[] = {
-    &g_igCustomStateField_stateCollectionHandleMetaField,
-    &g_igCustomStateField_stateFieldMetaField,
-};
-static int g_igCustomStateField_fieldOffsets[] = {
-    12,
-    16,
-};
-
-void igCustomStateField_InitFields(void) {
-    int fieldStart;
-    void *temp_s1;
-    igMetaObject *meta;
-
-    meta = g_igCustomStateField_metaObject;
-    fieldStart = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_igCustomStateField_ctorTable, 2);
-    temp_s1 = (void *)(igMetaObject_GetFieldAt(meta, fieldStart + 1));
-    ((igObjectRefMetaField *)temp_s1)->_metaObject = (int)Gap::Core::igMetaField::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_igCustomStateField_fieldTable, g_igCustomStateField_fieldHandles, g_igCustomStateField_fieldOffsets, fieldStart);
+}
 }
 

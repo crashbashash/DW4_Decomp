@@ -1,36 +1,37 @@
-igMetaObject *g_igMultiTextureExt_metaObject;
+namespace Gap {
+namespace Gfx {
 
-igMetaObject *igMultiTextureExt_GetMetaObject(void)
+igMetaObject *igMultiTextureExt::_Meta;
+
+igMetaObject *igMultiTextureExt::getClassTypeSafe()
 {
-    igMetaObject *g = g_igMultiTextureExt_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igMultiTextureExt_EnsureRegistered();
-    return g_igMultiTextureExt_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-void igMultiTextureExt_EnsureRegistered(void)
+void igMultiTextureExt::arkRegister()
 {
-    igMetaObject_RunStaticInit(igMultiTextureExt_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *igMultiTextureExt_Register(void) {
+CallbackArray *igMultiTextureExt::arkRegisterInternal()
+{
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igMultiTextureExt_metaObject,
-        igContextExt_Register,
-        igContextExt_GetPublishedMetaObject,
-        igMultiTextureExt_GetMetaObjectFunction,
+        true,
+        &_Meta,
+        Gap::Core::igContextExt::arkRegisterInternal,
+        Gap::Core::igContextExt::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igMultiTextureExt",
-        0x14, /* instance size */
+        sizeof(igMultiTextureExt),
         0,
-        igMultiTextureExt_InitFields_0014d650,
-        0, /* extra callback item */
-        0 /* callback list */
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
-
-void igMultiTextureExt_GetMetaObjectFunction(void) {
-    igMultiTextureExt_GetMetaObject();
+}
 }
 

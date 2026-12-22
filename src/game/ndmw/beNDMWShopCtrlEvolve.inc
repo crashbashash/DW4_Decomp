@@ -54,7 +54,7 @@ void beNDMWShopCtrlEvolve_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWShopCtrlEvolve_Register);
 }
 
-static igMetaObjectCallback g_beNDMWShopCtrlEvolve_callbackList[] = { beNDMWShinkaCtrl_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWShopCtrlEvolve_callbackList[] = { Gap::Bec::beNDMWShinkaCtrl::arkRegister, 0 };
 
 CallbackArray *beNDMWShopCtrlEvolve_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -100,7 +100,7 @@ void beNDMWShopCtrlEvolve_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beNDMWShopCtrlEvolve_ctorTable, 1);
     shinkaCtrl = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)shinkaCtrl)->_metaObject = (int)beNDMWShinkaCtrl_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)shinkaCtrl)->_metaObject = (int)Gap::Bec::beNDMWShinkaCtrl::getClassTypeLazy();
     ((igRefMetaField *)shinkaCtrl)->_construct = 1;
     igMetaObject_NameFields(meta, g_beNDMWShopCtrlEvolve_fieldTable, g_beNDMWShopCtrlEvolve_fieldHandles, g_beNDMWShopCtrlEvolve_fieldOffsets, base);
 }

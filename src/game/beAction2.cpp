@@ -16,8 +16,6 @@
 #include "dw4/game/beMessenger.h"
 #include "dw4/game/beModelCtrlNode2.h"
 #include "dw4/scenegraph/igActor.h"
-#include "dw4/scenegraph/igAnimationCombiner.h"
-#include "dw4/scenegraph/igAnimationState.h"
 #include "dw4/attrs/igBlendStateAttr.h"
 #include "dw4/attrs/igColorAttr.h"
 #include "dw4/core/igDataLists.h"
@@ -139,8 +137,6 @@ void beAction2_StartComponents(beAction2 *manager, beAction2InfoRam *ram);
 void beAction2_UpdateRam(beAction2 *self, beAction2InfoRam *ram);
 int beAction2_OnMessageText(beAction2 *self, beAction2InfoRam *ram, void *name);
 igMetaObject *beAction2_GetMeta(void);
-void beBaseInfoManager_OnAddInfo(void);
-int beBaseInfoManager_OnMessage(void);
 
 float g_randomWaitMinimum;
 }
@@ -152,7 +148,7 @@ void beAction2_Prepare(void)
 
 igMetaObject *beAction2_GetInfoMeta(void)
 {
-    return g_beAction2Info_metaObject;
+    return Gap::Bec::beAction2Info::getClassMeta();
 }
 
 /* Registers the ram as the receiver of ACTION messages and clears its running flag. */
@@ -284,7 +280,7 @@ void beAction2WAITCHECK_Update(beAction2 *manager, beAction2InfoRam *ram) {
                 getCycleTime(offset - startTime, duration, &remainder);
                 remainder += startTime;
             }
-            igAnimationState_UpdateLocalTime(state, beModelCtrlNode2_LocalTime((beModelCtrlNode2 *)ram->_node, ((igInsightCore *)manager->_insight)->_worldTime));
+            ((Gap::Sg::igAnimationState *)state)->updateLocalTime(beModelCtrlNode2_LocalTime((beModelCtrlNode2 *)ram->_node, ((igInsightCore *)manager->_insight)->_worldTime));
             if (duration <= state->_localTime) {
                 work->_waitSt0 = 0;
                 beAction2_StartComponents(manager, ram);
@@ -629,9 +625,9 @@ unsigned char beAction2MOTIONSET_Start(beAction2 *manager, beAction2InfoRam *ram
         transitionTime = __fixsfdi(1e9f * component->_hokanTime / 60.0f);
         blend = 0.0f;
     }
-    if (((igAnimationStateList *)combiner->_animationStateList)->_count >= 2) igAnimationCombiner_ResetToPose(combiner, 0);
+    if (((igAnimationStateList *)combiner->_animationStateList)->_count >= 2) ((Gap::Sg::igAnimationCombiner *)combiner)->addPausedFromCacheMatrix(0);
     int priority = animation->_priority;
-    igAnimationCombiner_AddAnimationBlend(combiner, animation, 1, 1, 1, &priority, 0, transitionTime, blend, 1.0f, 0);
+    ((Gap::Sg::igAnimationCombiner *)combiner)->add((Gap::Sg::igAnimation *)animation, 1, 1, 1, &priority, 0, transitionTime, blend, 1.0f, 0);
     long long now = beModelCtrlNode2_LocalTime((beModelCtrlNode2 *)ram->_node, ((igInsightCore *)manager->_insight)->_worldTime);
     ((Gap::Sg::igAnimationCombiner *)combiner)->updateAnimStates(now);
     if (((char *)component->_hokanMode)[0] == 'S') {
@@ -892,7 +888,7 @@ int beAction2_OnMessageText(beAction2 *self, beAction2InfoRam *ram, void *name)
                 int buffer;
                 int buffer2;
                 if (combiners != 0) {
-                    igAnimationCombiner_RemoveAllStates((igAnimationCombiner *)(((int *)combiners->_data)[ram->_ramNo]));
+                    ((Gap::Sg::igAnimationCombiner *)((int *)combiners->_data)[ram->_ramNo])->removeAll();
                 }
                 actorCount = ((igObjectList *)ram->_actorList)->_count;
                 for (k = 0; k < actorCount; k++) {
@@ -945,7 +941,7 @@ int beAction2_OnMessageText(beAction2 *self, beAction2InfoRam *ram, void *name)
                         if (hasCache) break;
                         igActor_SetAnimationSystem(actor, combiner);
                     }
-                    igAnimationCombiner_AddAnimation(combiner, (igAnimation *)(((int *)((igObjectList *)((igAnimationDatabase *)info->_animationDatabase)->_animationList)->_data)[0]), 0, 4, 0);
+                    ((Gap::Sg::igAnimationCombiner *)combiner)->add((Gap::Sg::igAnimation *)(((int *)((igObjectList *)((igAnimationDatabase *)info->_animationDatabase)->_animationList)->_data)[0]), 0, 4, 0);
                 }
             }
         } else {
@@ -981,14 +977,19 @@ igMetaObject *beAction2_GetMeta(void)
  * constant. The slot number is the only name evidence, so the bodies are documented by what they
  * do. */
 
+namespace Gap {
+namespace Bec {
+
 /* Slot 28 default: empty. */
-void beBaseInfoManager_OnAddInfo(void)
+void beBaseInfoManager::onAddInfo(beBaseInfo *info)
 {
 }
 
 /* Slot 34 default: always 0. */
-int beBaseInfoManager_OnMessage(void) {
+int beBaseInfoManager::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
     return 0;
+}
+}
 }
 
 #pragma pop

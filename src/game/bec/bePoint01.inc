@@ -1,97 +1,70 @@
-igMetaObject *g_bePoint01_metaObject;
-igMetaField *g_bePoint01_pointNoMetaField;
+namespace Gap {
+namespace Bec {
 
-bePoint01 *bePoint01_CreateInstance(int allocator) {
-    bePoint01_EnsureRegistered();
-    return (bePoint01 *)igMetaObject_CreateInstance(g_bePoint01_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *bePoint01::_Meta;
+igMetaField *bePoint01::k_pointNo;
 
-igMetaObject *bePoint01_GetOrCreateMetaObject(void) {
-    if (g_bePoint01_metaObject == 0) {
-        g_bePoint01_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_bePoint01_metaObject;
-}
-
-void *bePoint01_GetMetaObject(void) {
-    bool ok;
-    if (g_bePoint01_metaObject == 0) goto make;
-    ok = !!(g_bePoint01_metaObject->_validity & 4);
-    if (ok != false) goto done;
-make:
-    bePoint01_EnsureRegistered();
-done:;
-    return g_bePoint01_metaObject;
-}
-
-int bePoint01_GetVTable(void) {
-    bePoint01 obj;
-    int vtable;
-    igObject **infoListSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beBaseInfoManager_vtable[0];
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    infoListSlot = (igObject **)&obj._infoList;
-    *infoListSlot = 0;
-    obj._vtable = (int)&g_bePoint01_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beBaseInfoManager_vtable[0];
-    igObjectRef_Release(infoListSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void bePoint01_EnsureRegistered(void)
+bePoint01 *bePoint01::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(bePoint01_Register);
+    arkRegister();
+    return (bePoint01 *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *bePoint01_Register(void) {
+igMetaObject *bePoint01::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
+
+igMetaObject *bePoint01::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *bePoint01::retrieveVTablePointer()
+{
+    bePoint01 temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void bePoint01::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *bePoint01::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_bePoint01_metaObject,
-        beBaseInfoManager_Register,
-        beBaseInfoManager_GetPublishedMetaObject,
-        bePoint01_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "bePoint01",
-        0x24, /* instance size */
-        bePoint01_GetVTable,
-        bePoint01_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(bePoint01),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void bePoint01_GetMetaObjectFunction(void)
+void bePoint01::arkRegisterInitialize()
 {
-    bePoint01_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_pointNo" };
+    static igMetaField **enumStorage[] = { &k_pointNo };
+    static int offsets[] = { 32 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_bePoint01_ctorTable[] = {
-    igIntMetaField_Create,
-};
-static const char *g_bePoint01_fieldTable[] = {
-    "_pointNo",
-};
-static igMetaField **g_bePoint01_fieldHandles[] = {
-    &g_bePoint01_pointNoMetaField,
-};
-static int g_bePoint01_fieldOffsets[] = {
-    32,
-};
-
-void bePoint01_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_bePoint01_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_bePoint01_ctorTable, 1);
-    igMetaObject_NameFields(meta, g_bePoint01_fieldTable, g_bePoint01_fieldHandles, g_bePoint01_fieldOffsets, base);
+}
 }
 

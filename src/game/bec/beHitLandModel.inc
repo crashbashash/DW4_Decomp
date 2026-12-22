@@ -60,7 +60,7 @@ CallbackArray *beHitLandModel_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beHitLandModel_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beHitLandModel_GetMetaObjectFunction,
         "beHitLandModel",

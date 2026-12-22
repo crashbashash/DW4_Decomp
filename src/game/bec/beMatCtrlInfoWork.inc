@@ -38,7 +38,7 @@ void beMatCtrlInfoWork::arkRegister()
 
 CallbackArray *beMatCtrlInfoWork::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igBoolList::arkRegister, igIntListList_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igBoolList::arkRegister, Gap::Core::igIntListList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -73,7 +73,7 @@ void beMatCtrlInfoWork::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)igIntListList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igIntListList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

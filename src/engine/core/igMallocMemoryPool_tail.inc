@@ -1,7 +1,7 @@
-igResult igMallocMemoryPool_Configure(igMallocMemoryPool *self, igMemoryPoolInfo *info) {
+igResult igMallocMemoryPool_Configure(igMallocMemoryPool *self, Gap::Core::igMemoryPoolInfo *info) {
     igResult result;
     result = igMemoryPool_Configure((void **)self, (void *)info);
-    const char *messages = igMemoryPoolInfo_messages(info);
+    const char *messages = info->getReleaseMessages();
     if (messages != 0) {
         int level = self->_messageLevel;
         if (strstr(messages, (char *)"NoMessages") != 0) {

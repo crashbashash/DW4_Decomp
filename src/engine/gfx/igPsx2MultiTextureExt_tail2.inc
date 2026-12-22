@@ -1,77 +1,99 @@
-/* Setter: stores the owning visual context in the extension's `_context`. */
+/* The visual context's texture function each TEXTURE_STAGE_TYPE stands for. */
+static const int g_textureStageFunctions[] = {0, 0, 1, 2, 3};
 
-void Gap__Gfx__igPsx2MultiTextureExt__vfunc_29(igPsx2MultiTextureExt *self, int context) {
-    self->_context = context;
-}
+namespace Gap {
+namespace Gfx {
 
-void Gap__Gfx__igPsx2MultiTextureExt__vfunc_30(igPsx2MultiTextureExt *self, int unit, int, int mode)
+void igPsx2MultiTextureExt::setContext(igContext *context)
 {
-    ((Gap::Gfx::igVisualContext *)self->_context)->setTextureStageFunc(unit, DAT_004df5e0[mode]);
+    _context = (igPsx2VisualContext *)context;
 }
 
-void Gap__Gfx__igPsx2MultiTextureExt__vfunc_31(int a0, int a1, int a2, int a3) {
-    *(int *)((char *)a0 + 24) = (int)a3;
-    FUN_0016fea0((A_16fea0 *)a0, a1, a2, a3);
+void igPsx2MultiTextureExt::setTextureStageType(int stage, TEXTURE_FUNCTION_TYPE functionType, TEXTURE_STAGE_TYPE type)
+{
+    _context->setTextureStageFunc(stage, g_textureStageFunctions[type]);
 }
 
-void Gap__Gfx__igPsx2MultiTextureExt__vfunc_32(void) {
+void igPsx2MultiTextureExt::setTextureStageFunction(int stage, TEXTURE_FUNCTION_TYPE functionType, TEXTURE_FUNCTION function)
+{
+    _blendFunction = function;
+    applyBlendFunction(stage, functionType, function);
 }
 
-void FUN_0016fea0(A_16fea0 *arg0, int arg1, int arg2, int arg3) {
-    int var_a0;
-    unsigned int temp_v1;
+void igPsx2MultiTextureExt::setTextureStageArgument(int stage, TEXTURE_FUNCTION_TYPE functionType, int argumentNumber, TEXTURE_ARGUMENT argument, unsigned int modifierFlags)
+{
+}
 
-    if (arg1 > 1) {
-        var_a0 = arg1 - 1;
+/* Sets the GS blend equation of the pass that draws `stage`: the one of the reflected selectors while _blendingState
+ * is set, otherwise the one _blendFunction stands for. */
+void igPsx2MultiTextureExt::applyBlendFunction(int stage, TEXTURE_FUNCTION_TYPE functionType, TEXTURE_FUNCTION function)
+{
+    int registerSet;
+
+    if (stage > 1) {
+        registerSet = stage - 1;
     } else {
-        var_a0 = 0;
+        registerSet = 0;
     }
-    p2CurrentProgram = arg1;
-    p2CurrentGsRegisters = &p2GsRegisterSets[0] + var_a0;
-    if (arg0->f28 != 0) {
-        p2SetBlendEquation(arg0->f32, arg0->f36, arg0->f40, arg0->f44, arg0->f48);
+    p2CurrentProgram = stage;
+    p2CurrentGsRegisters = &p2GsRegisterSets[0] + registerSet;
+    if (_blendingState) {
+        p2SetBlendEquation(_blendA, _blendB, _blendC, _blendD, _blendFIX);
     } else {
-        temp_v1 = arg0->f24;
-        switch (temp_v1) {
-        case 0:
-            p2SetBlendEquation(0, 2, 2, 2, 0x80U);
+        switch (_blendFunction) {
+        case IG_MULTITEXTURE_FUNCTION_REPLACE:
+            p2SetBlendEquation(IG_MULTITEXTURE_BLENDING_COLOR_SOURCE, IG_MULTITEXTURE_BLENDING_COLOR_ZERO,
+                               IG_MULTITEXTURE_BLENDING_ALPHA_FIX, IG_MULTITEXTURE_BLENDING_COLOR_ZERO, 128);
             break;
-        case 2:
-            p2SetBlendEquation(0, 2, 2, 1, 0x80U);
+        case IG_MULTITEXTURE_FUNCTION_ADD:
+            p2SetBlendEquation(IG_MULTITEXTURE_BLENDING_COLOR_SOURCE, IG_MULTITEXTURE_BLENDING_COLOR_ZERO,
+                               IG_MULTITEXTURE_BLENDING_ALPHA_FIX, IG_MULTITEXTURE_BLENDING_COLOR_DESTINATION, 128);
             break;
-        case 3:
-            p2SetBlendEquation(0, 1, 2, 2, 0x80U);
+        case IG_MULTITEXTURE_FUNCTION_SUBTRACT:
+            p2SetBlendEquation(IG_MULTITEXTURE_BLENDING_COLOR_SOURCE, IG_MULTITEXTURE_BLENDING_COLOR_DESTINATION,
+                               IG_MULTITEXTURE_BLENDING_ALPHA_FIX, IG_MULTITEXTURE_BLENDING_COLOR_ZERO, 128);
             break;
-        case 4:
-            p2SetBlendEquation(1, 0, 2, 2, 0x80U);
+        case IG_MULTITEXTURE_FUNCTION_DESTINATION_MINUS_SOURCE:
+            p2SetBlendEquation(IG_MULTITEXTURE_BLENDING_COLOR_DESTINATION, IG_MULTITEXTURE_BLENDING_COLOR_SOURCE,
+                               IG_MULTITEXTURE_BLENDING_ALPHA_FIX, IG_MULTITEXTURE_BLENDING_COLOR_ZERO, 128);
             break;
-        case 1:
-            p2SetBlendEquation(0, 2, 0, 2, 0x80U);
+        case IG_MULTITEXTURE_FUNCTION_MODULATE_ALPHA:
+            p2SetBlendEquation(IG_MULTITEXTURE_BLENDING_COLOR_SOURCE, IG_MULTITEXTURE_BLENDING_COLOR_ZERO,
+                               IG_MULTITEXTURE_BLENDING_ALPHA_SOURCE, IG_MULTITEXTURE_BLENDING_COLOR_ZERO, 128);
             break;
-        case 5:
-            p2SetBlendEquation(0, 2, 0, 1, 0x80U);
+        case IG_MULTITEXTURE_FUNCTION_MODULATE_ALPHA_ADD_COLOR:
+            p2SetBlendEquation(IG_MULTITEXTURE_BLENDING_COLOR_SOURCE, IG_MULTITEXTURE_BLENDING_COLOR_ZERO,
+                               IG_MULTITEXTURE_BLENDING_ALPHA_SOURCE, IG_MULTITEXTURE_BLENDING_COLOR_DESTINATION, 128);
             break;
-        case 6:
-            p2SetBlendEquation(0, 1, 0, 2, 0x80U);
+        case IG_MULTITEXTURE_FUNCTION_MODULATE_ALPHA_SUBTRACT:
+            p2SetBlendEquation(IG_MULTITEXTURE_BLENDING_COLOR_SOURCE, IG_MULTITEXTURE_BLENDING_COLOR_DESTINATION,
+                               IG_MULTITEXTURE_BLENDING_ALPHA_SOURCE, IG_MULTITEXTURE_BLENDING_COLOR_ZERO, 128);
             break;
-        case 7:
-            p2SetBlendEquation(1, 0, 0, 2, 0x80U);
+        case IG_MULTITEXTURE_FUNCTION_MODULATE_ALPHA_DESTINATION_MINUS_SOURCE:
+            p2SetBlendEquation(IG_MULTITEXTURE_BLENDING_COLOR_DESTINATION, IG_MULTITEXTURE_BLENDING_COLOR_SOURCE,
+                               IG_MULTITEXTURE_BLENDING_ALPHA_SOURCE, IG_MULTITEXTURE_BLENDING_COLOR_ZERO, 128);
             break;
-        case 8:
-            p2SetBlendEquation(0, 2, 1, 2, 0x80U);
+        case IG_MULTITEXTURE_FUNCTION_MODULATE_DESTINATION_ALPHA:
+            p2SetBlendEquation(IG_MULTITEXTURE_BLENDING_COLOR_SOURCE, IG_MULTITEXTURE_BLENDING_COLOR_ZERO,
+                               IG_MULTITEXTURE_BLENDING_ALPHA_DESTINATION, IG_MULTITEXTURE_BLENDING_COLOR_ZERO, 128);
             break;
-        case 9:
-            p2SetBlendEquation(0, 2, 1, 1, 0x80U);
+        case IG_MULTITEXTURE_FUNCTION_MODULATE_DESTINATION_ALPHA_ADD_COLOR:
+            p2SetBlendEquation(IG_MULTITEXTURE_BLENDING_COLOR_SOURCE, IG_MULTITEXTURE_BLENDING_COLOR_ZERO,
+                               IG_MULTITEXTURE_BLENDING_ALPHA_DESTINATION, IG_MULTITEXTURE_BLENDING_COLOR_DESTINATION, 128);
             break;
-        case 10:
-            p2SetBlendEquation(0, 1, 1, 2, 0x80U);
+        case IG_MULTITEXTURE_FUNCTION_MODULATE_DESTINATION_ALPHA_SUBTRACT:
+            p2SetBlendEquation(IG_MULTITEXTURE_BLENDING_COLOR_SOURCE, IG_MULTITEXTURE_BLENDING_COLOR_DESTINATION,
+                               IG_MULTITEXTURE_BLENDING_ALPHA_DESTINATION, IG_MULTITEXTURE_BLENDING_COLOR_ZERO, 128);
             break;
-        case 11:
-            p2SetBlendEquation(1, 0, 1, 2, 0x80U);
+        case IG_MULTITEXTURE_FUNCTION_MODULATE_DESTINATION_ALPHA_DESTINATION_MINUS_SOURCE:
+            p2SetBlendEquation(IG_MULTITEXTURE_BLENDING_COLOR_DESTINATION, IG_MULTITEXTURE_BLENDING_COLOR_SOURCE,
+                               IG_MULTITEXTURE_BLENDING_ALPHA_DESTINATION, IG_MULTITEXTURE_BLENDING_COLOR_ZERO, 128);
             break;
         }
     }
     p2CurrentProgram = 0;
     p2CurrentGsRegisters = &p2GsRegisterSets[0];
+}
+}
 }
 

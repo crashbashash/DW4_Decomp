@@ -10,7 +10,6 @@ extern "C" {
 
 struct igMetaEnum *beHitLandDelivInfo_GetMessageEnum(void);
 
-extern struct igMetaObject *g_beHitLandDelivInfo_metaObject;
 
 #ifdef __cplusplus
 }

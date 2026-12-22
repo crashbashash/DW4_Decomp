@@ -1,104 +1,71 @@
-igMetaObject *g_beParticleCtrl2Info_metaObject;
-igMetaField *g_beParticleCtrl2Info_mainSwitchMetaField;
-igMetaField *g_beParticleCtrl2Info_subSwitchMetaField;
-igMetaField *g_beParticleCtrl2Info_endTimeFloatMetaField;
-igMetaField *g_beParticleCtrl2Info_endTimeLongMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beParticleCtrl2Info_GetMetaObject(void) {
-    igMetaObject *g = g_beParticleCtrl2Info_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beParticleCtrl2Info_EnsureRegistered();
-    }
-    return g_beParticleCtrl2Info_metaObject;
-}
+igMetaObject *beParticleCtrl2Info::_Meta;
+igMetaField *beParticleCtrl2Info::k_mainSwitch;
+igMetaField *beParticleCtrl2Info::k_subSwitch;
+igMetaField *beParticleCtrl2Info::k_endTimeFloat;
+igMetaField *beParticleCtrl2Info::k_endTimeLong;
 
-int beParticleCtrl2Info_GetVTable(void) {
-    beParticleCtrl2Info obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beParticleCtrl2Info_vtable[0];
-    obj._mainSwitch = 0;
-    obj._subSwitch = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beParticleCtrl2Info_vtable[0];
-    igSmartPointer_igSwitch_Destruct((igSmartPointer<igObject> *)&obj._subSwitch, -1);
-    igSmartPointer_igSwitch_Destruct((igSmartPointer<igObject> *)&obj._mainSwitch, -1);
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-void beParticleCtrl2Info_EnsureRegistered(void)
+igMetaObject *beParticleCtrl2Info::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beParticleCtrl2Info_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beParticleCtrl2Info_callbackList[] = { Gap::Sg::igSwitch::arkRegister, 0 };
+void *beParticleCtrl2Info::retrieveVTablePointer()
+{
+    beParticleCtrl2Info temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beParticleCtrl2Info_Register(void) {
+void beParticleCtrl2Info::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beParticleCtrl2Info::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igSwitch::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beParticleCtrl2Info_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beParticleCtrl2Info_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beParticleCtrl2Info",
-        0x30, /* instance size */
-        beParticleCtrl2Info_GetVTable,
-        beParticleCtrl2Info_InitFields,
-        0, /* extra callback item */
-        g_beParticleCtrl2Info_callbackList /* callback list */
+        sizeof(beParticleCtrl2Info),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beParticleCtrl2Info_GetMetaObjectFunction(void)
+void beParticleCtrl2Info::arkRegisterInitialize()
 {
-    beParticleCtrl2Info_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
+    static const char *names[] = { "_mainSwitch", "_subSwitch", "_endTimeFloat", "_endTimeLong" };
+    static igMetaField **enumStorage[] = { &k_mainSwitch, &k_subSwitch, &k_endTimeFloat, &k_endTimeLong };
+    static int offsets[] = { 28, 32, 36, 40 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Sg::igSwitch::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Sg::igSwitch::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beParticleCtrl2Info_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igFloatMetaField_Create,
-    igLongMetaField_Create,
-};
-static const char *g_beParticleCtrl2Info_fieldTable[] = {
-    "_mainSwitch",
-    "_subSwitch",
-    "_endTimeFloat",
-    "_endTimeLong",
-};
-static igMetaField **g_beParticleCtrl2Info_fieldHandles[] = {
-    &g_beParticleCtrl2Info_mainSwitchMetaField,
-    &g_beParticleCtrl2Info_subSwitchMetaField,
-    &g_beParticleCtrl2Info_endTimeFloatMetaField,
-    &g_beParticleCtrl2Info_endTimeLongMetaField,
-};
-static int g_beParticleCtrl2Info_fieldOffsets[] = {
-    28,
-    32,
-    36,
-    40,
-};
-
-void beParticleCtrl2Info_InitFields(void) {
-    int base;
-    void *subSwitch;
-    void *mainSwitch;
-    igMetaObject *meta;
-
-    meta = g_beParticleCtrl2Info_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beParticleCtrl2Info_ctorTable, 4);
-    mainSwitch = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)mainSwitch)->_metaObject = (int)Gap::Sg::igSwitch::getClassTypeLazy();
-    subSwitch = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)subSwitch)->_metaObject = (int)Gap::Sg::igSwitch::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beParticleCtrl2Info_fieldTable, g_beParticleCtrl2Info_fieldHandles, g_beParticleCtrl2Info_fieldOffsets, base);
+}
 }
 
 igMetaEnum *g_beParticleCtrl2Info_messageMetaEnum;

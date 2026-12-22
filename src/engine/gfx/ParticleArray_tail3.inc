@@ -1,8 +1,13 @@
-float igParticleArray_GetCurrentTime(igParticleArrayDispatchView *self) {
-    return self->_currentTime;
+namespace Gap {
+namespace Gfx {
+
+float igParticleArray::getCurrentTime() {
+    return _currentTime;
 }
 
-float igParticleArray_GetLifeStart(igParticleArrayDispatchView *self) {
-    return self->_particleLifeStart;
+float igParticleArray::getLifeStart() {
+    return _particleLifeStart;
+}
+}
 }
 

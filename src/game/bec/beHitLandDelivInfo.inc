@@ -1,53 +1,44 @@
-igMetaObject *g_beHitLandDelivInfo_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beHitLandDelivInfo_GetMetaObject(void) {
-    igMetaObject *g = g_beHitLandDelivInfo_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beHitLandDelivInfo_EnsureRegistered();
-    }
-    return g_beHitLandDelivInfo_metaObject;
-}
+igMetaObject *beHitLandDelivInfo::_Meta;
 
-int beHitLandDelivInfo_GetVTable(void) {
-    beHitLandDelivInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beHitLandDelivInfo_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beHitLandDelivInfo_vtable[0];
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-void beHitLandDelivInfo_EnsureRegistered(void)
+igMetaObject *beHitLandDelivInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beHitLandDelivInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beHitLandDelivInfo_Register(void) {
+void *beHitLandDelivInfo::retrieveVTablePointer()
+{
+    beHitLandDelivInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beHitLandDelivInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beHitLandDelivInfo::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beHitLandDelivInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beHitLandDelivInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beHitLandDelivInfo",
-        0x1c, /* instance size */
-        beHitLandDelivInfo_GetVTable,
+        sizeof(beHitLandDelivInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beHitLandDelivInfo_GetMetaObjectFunction(void)
-{
-    beHitLandDelivInfo_GetMetaObject();
+}
 }
 
 igMetaEnum *g_beHitLandDelivInfo_messageMetaEnum;

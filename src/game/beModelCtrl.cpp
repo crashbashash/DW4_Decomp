@@ -398,7 +398,7 @@ int beMeterCtrlNode_Traverse(void *node, igCommonTraversal *traversal, void *dat
             if (i != 0) {
                 /* matching construct: the offset through a named const reference; `translation +=` the
                  * field itself moves the x load of translation behind the offset's */
-                const igVec3f &offset = meter->_numberOffset;
+                const igVec3f &offset = *(const igVec3f *)meter->_numberOffset;
                 translation += offset;
             }
             igMatrix44f_SetTranslation(modelView, translation.vec);
@@ -429,7 +429,7 @@ int beMeterCtrlNode_Traverse(void *node, igCommonTraversal *traversal, void *dat
 }
 
 void beMeterCtrlNode_RegisterTraversalFunction(void) {
-    igMetaObject *meta = (igMetaObject *)beMeterCtrlNode_ResolveMetaObject();
+    igMetaObject *meta = (igMetaObject *)Gap::Bec::beMeterCtrlNode::getClassTypeSafe();
     Gap::Sg::igTraversal::_setFunction(Gap::Sg::igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)beMeterCtrlNode_TraversalFunction);
 }
 
@@ -524,7 +524,7 @@ void beModelCtrl_Prepare(beModelCtrl *self) {
 /* Slot 30 default: first word of the beModelCtrlInfo MetaObject record. */
 igMetaObject *beModelCtrl_GetInfoMeta(void)
 {
-    return g_beModelCtrlInfo_metaObject;
+    return Gap::Bec::beModelCtrlInfo::getClassMeta();
 }
 
 int beModelCtrl_AddInfo(beModelCtrl *self, beModelCtrlInfo *info) {
@@ -1579,7 +1579,7 @@ void beModelCtrlInfoWork_SetSeqLabel(beModelCtrl *self, beBaseInfoRam *ram, beMo
         }
         released = listRef.p;
         igObject::release(released);
-        listRef.p = (igObject *)igStringRefList_Create(allocator);
+        listRef.p = (igObject *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)allocator);
         created = listRef.p;
         if (created != 0) created->_refCount = created->_refCount + 1;
         released = (igObject *)work->_labelSeqList;
@@ -1595,7 +1595,7 @@ void beModelCtrlInfoWork_SetSeqLabel(beModelCtrl *self, beBaseInfoRam *ram, beMo
         }
         released = listRef.p;
         igObject::release(released);
-        listRef.p = (igObject *)igStringRefList_Create(allocator);
+        listRef.p = (igObject *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)allocator);
         created = listRef.p;
         if (created != 0) created->_refCount = created->_refCount + 1;
         released = (igObject *)work->_labelNameList;
@@ -1985,7 +1985,7 @@ void beModelCtrl_RunCommands(beModelCtrl *self, beModelCtrlInfo *info, beBaseInf
             } else if (Gap::Bec::beModelCtrlLUACALL::getClassMeta() == command->GetMeta()) {
                 next = beModelCtrl_RunLuaCall(self, (beBaseInfo *)info, ram, work, (beModelCtrlLUACALL *)command);
                 index += 1;
-            } else if (g_beModelCtrlAIMAP_metaObject == command->GetMeta()) {
+            } else if (Gap::Bec::beModelCtrlAIMAP::getClassMeta() == command->GetMeta()) {
                 next = beModelCtrl_RunAiMap(self, info, ram, work, (beModelCtrlAIMAP *)command);
                 index += 1;
             } else if (Gap::Bec::beModelCtrlMSGBOX::getClassMeta() == command->GetMeta()) {
@@ -2823,7 +2823,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
                                         float *mt = (float *)MODEL_NODE->_m;
                     {
                         ALLOCATOR(b, self)
-                        ObjRef<5> r2((igObject *)beModelCtrlNode2_Create(b));
+                        ObjRef<5> r2((igObject *)Gap::Bec::beModelCtrlNode2::_instantiateFromPool((igMemoryPoolView *)b));
                         ((igTransformDispatchView *)r2.p)->SetMatrix(mt);
                         node2 = r2.p;
                         held = (beModelCtrlInfoRideOn *)r.p;
@@ -2858,7 +2858,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
                     igMatrix44f_SetTranslation((float *)quicksandMatrix, (const float *)&quicksandPos);
                     {
                         ALLOCATOR(b, self)
-                        ObjRef<5> r2((igObject *)beModelCtrlNode2_Create(b));
+                        ObjRef<5> r2((igObject *)Gap::Bec::beModelCtrlNode2::_instantiateFromPool((igMemoryPoolView *)b));
                         ((igTransformDispatchView *)r2.p)->SetMatrix(quicksandMatrix);
                         node2 = r2.p;
                         held = (beModelCtrlInfoRideOn *)r.p;
@@ -2897,7 +2897,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
                     igMatrix44f_SetTranslation((float *)floorMatrix, (const float *)&floorPos);
                     {
                         ALLOCATOR(b, self)
-                        ObjRef<5> r2((igObject *)beModelCtrlNode2_Create(b));
+                        ObjRef<5> r2((igObject *)Gap::Bec::beModelCtrlNode2::_instantiateFromPool((igMemoryPoolView *)b));
                         ((igTransformDispatchView *)r2.p)->SetMatrix(floorMatrix);
                         node2 = r2.p;
                         held = (beModelCtrlInfoRideOn *)r.p;

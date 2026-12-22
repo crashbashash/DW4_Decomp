@@ -54,7 +54,7 @@ extern p2DmaTag p2MatrixTag;
 extern p2VifCode p2MatrixUnpack;
 extern p2VifCode p2MatrixMark;
 extern p2VifCode p2MatrixNop;
-extern float DAT_00491090[16];
+extern float p2NormalMatrix[16];
 /* p2RefreshLightState's light classification: whether the four-infinite-light program lights the
  * draw, how many local (point and spot) lights there are, whether one of them has an ambient colour,
  * how many of them attenuate linearly only, and which local-light programs are selected (1 local,
@@ -1361,7 +1361,7 @@ static inline void p2CopyMatrix(float *dst, const float *src) {
 
 /* Uploads one matrix of the VU1 matrix stack: a packet that unpacks it to p2MatrixAddresses[slot] (the
  * projection, slot 3, scaled by the viewport), then marks the slot changed in p2MatricesChanged and keeps
- * the copies lighting reads (slot 0 in p2LightMatrix, slot 2 in DAT_00491090). */
+ * the copies lighting reads (slot 0 in p2LightMatrix, slot 2 in p2NormalMatrix). */
 void p2SetMatrix(int slot, const float *matrix) {
     unsigned __int128 *q;
     float scale;
@@ -1405,7 +1405,7 @@ void p2SetMatrix(int slot, const float *matrix) {
         p2MatricesChanged |= 8;
         break;
     case 2:
-        p2CopyMatrix(DAT_00491090, matrix);
+        p2CopyMatrix(p2NormalMatrix, matrix);
         p2MatricesChanged &= ~3;
         break;
     }

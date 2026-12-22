@@ -236,7 +236,7 @@ int LuaBinding_GetClassTags(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, 1);
     if (luaClass == 0) {
-        LuaError("function getClassTags() requires class as argument");
+        Gap::Lua::igLuaState::reportError("function getClassTags() requires class as argument");
         return 0;
     }
     lua_pushnumber(L, luaClass->classTag);

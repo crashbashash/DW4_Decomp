@@ -131,7 +131,6 @@ igSmartPointer<igObject> *igSmartPointer_beModelCtrlSubCom_Destruct(igSmartPoint
 igSmartPointer<igObject> *igSmartPointer_igGeometryAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igTextureAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igWindow_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
-igSmartPointer<igObject> *igSmartPointer_igTimer_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igGraphPath_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igIntersectTraversal_igSmartPointer_igObject_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igModelViewMatrixAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
@@ -145,7 +144,6 @@ igSmartPointer<igObject> *igSmartPointer_igAttrSet_Destruct(igSmartPointer<igObj
 igSmartPointer<igObject> *igSmartPointer_igBlendFunctionAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igBlendStateAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igBoolList_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
-igSmartPointer<igObject> *igSmartPointer_igCharList_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igCharMetricsList_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igColorAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igDirectoryList_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
@@ -164,9 +162,7 @@ igSmartPointer<igObject> *igSmartPointer_igIterateGraph_Destruct(igSmartPointer<
 igSmartPointer<igObject> *igSmartPointer_igLightingStateAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igLongList_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igMatrix44fList_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
-igSmartPointer<igObject> *igSmartPointer_igMemoryPool_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igMetaFieldList_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
-igSmartPointer<igObject> *igSmartPointer_igMetaField_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igMetaObjectList_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igMetaObject_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igModelViewMatrixBoneSelect_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
@@ -180,7 +176,6 @@ igSmartPointer<igObject> *igSmartPointer_igPointerList_Destruct(igSmartPointer<i
 igSmartPointer<igObject> *igSmartPointer_igRegistry_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igRendererOrderedList_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igSceneInfo_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
-igSmartPointer<igObject> *igSmartPointer_igShortList_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igStringObjList_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igStringObj_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igStringRefListList_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
@@ -203,10 +198,11 @@ igSmartPointer<igObject> *igSmartPointer_igLightSet_Destruct(igSmartPointer<igOb
 igSmartPointer<igObject> *igSmartPointer_igCamera_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igTextureBindAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igViewportAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
+igSmartPointer<igObject> *igSmartPointer_igCommonTraversal_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igStringRef *igStringRef_Destruct(igStringRef *self, short deleteFlag);
 igSmartPointer<igObject> igObject_Clone(igObjectDispatchView *source, int copyMode);
 int *igSmartPointer_igIntList_Construct(int *p);
-int *igSmartPointer_igMetaObjectList_Construct(int *p);
+igSmartPointer<igObject> *igSmartPointer_igMetaObjectList_Construct(igSmartPointer<igObject> *self);
 int *igSmartPointer_igObjectList_Construct(int *p);
 int *igSmartPointer_igCullFaceAttr_Construct(int *p);
 int *igSmartPointer_igDisplayListAttr_Construct(int *p);

@@ -61,7 +61,7 @@ void beWeapon_Prepare(beWeapon *self) {
 
 igMetaObject *beWeapon_GetInfoMeta(void)
 {
-    return g_beWeaponInfo_metaObject;
+    return Gap::Bec::beWeaponInfo::getClassMeta();
 }
 
 class ObjectRef {

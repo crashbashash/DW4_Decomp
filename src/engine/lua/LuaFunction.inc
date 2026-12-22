@@ -74,7 +74,7 @@ LuaFunction *LuaFunction_Resolve(LuaFunction *function, lua_State *L, int first,
                     return overload;
                 }
                 if (score == bestScore) {
-                    LuaError("%s::%s - Overloads have similar conversions", owner->name, function->name);
+                    Gap::Lua::igLuaState::reportError("%s::%s - Overloads have similar conversions", owner->name, function->name);
                 }
                 if (score < bestScore) {
                     bestScore = score;

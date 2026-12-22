@@ -9,9 +9,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct igMetaObject *igStringRefList_GetOrCreateMetaObject(void);
-void igStringRefList_EnsureRegistered(void);
-void StringList_Resize(igTDataList<char *> *list, int count);
 
 #ifdef __cplusplus
 }

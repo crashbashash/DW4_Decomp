@@ -1,24 +1,29 @@
-void igParticleArray_SetPrimLengthArray(igParticleArrayDispatchView *self, Gap::Gfx::igPrimLengthArray *lengthArray, int num, int offset) {
-    self->_primLengthArray = lengthArray;
-    self->_primLengthArrayNum = num;
-    self->_primLengthArrayOffset = offset;
+namespace Gap {
+namespace Gfx {
+
+void igParticleArray::setPrimLengthArray(igPrimLengthArray *lengthArray, int num, int offset) {
+    _primLengthArray = lengthArray;
+    _primLengthArrayNum = num;
+    _primLengthArrayOffset = offset;
 }
 
-igParticleFormat *igParticleArray_GetParticleFormat(igParticleArrayDispatchView *self) {
-    return self->_particleFormat;
+igParticleFormat *igParticleArray::getParticleFormat() {
+    return _particleFormat;
 }
 
-unsigned int igParticleArray_GetMaxNum(igParticleArrayDispatchView *self) {
-    return self->_maxNum;
+unsigned int igParticleArray::getMaxNum() {
+    return _maxNum;
 }
 
-void igParticleArray_ReleaseDefaults(igParticleArrayDispatchView *self) {
-    if (self->_particleArray != 0) {
-        Memory_FreeBuffer(self->_particleArray);
+void igParticleArray::releaseDefaults() {
+    if (_particleArray != 0) {
+        Memory_FreeBuffer(_particleArray);
     }
-    self->_particleArray = 0;
-    if (self->_pointSpriteInterface != 0 && self->_pointSpriteInterface->_vertexArray == self->_internalVertexArray) {
-        self->_pointSpriteInterface->setVertexArray(0);
+    _particleArray = 0;
+    if (_pointSpriteInterface != 0 && _pointSpriteInterface->_vertexArray == _internalVertexArray) {
+        _pointSpriteInterface->setVertexArray(0);
     }
+}
+}
 }
 

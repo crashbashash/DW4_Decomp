@@ -11,7 +11,6 @@ extern "C" void beActionStarter_Prepare(void);
 extern "C" igMetaObject *beActionStarter_GetInfoMeta(void);
 extern "C" void beActionStarter_UpdateRam(void);
 extern "C" igMetaObject *beActionStarter_GetMeta(void);
-extern "C" int beBaseInfoManager_OnMessageText(void);
 extern "C" char ACTION_BROADCAST_2[];
 extern "C" void beActionStarter_OnAddRam(beActionStarter * p0, int p1, char * p2, int p3, int p4);
 extern "C" int MODELCTRL_10[4];
@@ -36,7 +35,7 @@ void beActionStarter_OnAddRam(beActionStarter * p0, int p1, char * p2, int p3, i
 
 igMetaObject *beActionStarter_GetInfoMeta(void)
 {
-    return g_beActionStarterInfo_metaObject;
+    return Gap::Bec::beActionStarterInfo::getClassMeta();
 }
 
 void beActionStarter_UpdateRam(void)
@@ -112,8 +111,13 @@ igMetaObject *beActionStarter_GetMeta(void)
     return g_beActionStarter_metaObject;
 }
 
+namespace Gap {
+namespace Bec {
+
 /* Slot 33 default: always 0. */
-int beBaseInfoManager_OnMessageText(void) {
+int beBaseInfoManager::onMessageText(beBaseInfoRam *ram, const char *message) {
     return 0;
+}
+}
 }
 

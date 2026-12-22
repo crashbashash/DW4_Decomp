@@ -13,7 +13,7 @@ extern "C" igMetaObject *beHitLandDeliv_GetInfoMeta(void);
 extern "C" void beHitLandDeliv_UpdateRam(void);
 extern "C" igMetaObject *beHitLandDeliv_GetMeta(void);
 extern "C" void beHitLandDeliv_OnAddRam(beHitLandDeliv *self, int ram, char *unused);
-extern "C" int beHitLandDeliv_OnMessageText(beHitLandDeliv *self, beHitLandDelivInfoRam *ram, const char *message);
+extern "C" int beHitLandDeliv_OnMessageText(beHitLandDeliv *self, Gap::Bec::beHitLandDelivInfoRam *ram, const char *message);
 
 enum beHitLandDelivMessage {
     HITWALL,
@@ -29,7 +29,7 @@ void beHitLandDeliv_Prepare(void)
 
 igMetaObject *beHitLandDeliv_GetInfoMeta(void)
 {
-    return g_beHitLandDelivInfo_metaObject;
+    return Gap::Bec::beHitLandDelivInfo::getClassMeta();
 }
 
 void beHitLandDeliv_OnAddRam(beHitLandDeliv *self, int ram, char *unused)
@@ -41,13 +41,13 @@ void beHitLandDeliv_UpdateRam(void)
 {
 }
 
-static inline float *TransformMatrix(beHitLandDelivInfoRam *ram)
+static inline float *TransformMatrix(Gap::Bec::beHitLandDelivInfoRam *ram)
 {
-    return ((igTransform *)ram->_transform)->_m;
+    return ((igTransform *)ram->_transform.p)->_m;
 }
 
 /* The ray settings every HITLANDMODEL check takes after its vectors. */
-static inline void AppendRayRange(beHitLandDeliv *self, beHitLandDelivInfoRam *ram)
+static inline void AppendRayRange(beHitLandDeliv *self, Gap::Bec::beHitLandDelivInfoRam *ram)
 {
     beMessenger_AppendFloat((beMessenger *)self->_messenger, ram->_halfWidth);
     beMessenger_AppendFloat((beMessenger *)self->_messenger, ram->_upRange);
@@ -56,7 +56,7 @@ static inline void AppendRayRange(beHitLandDeliv *self, beHitLandDelivInfoRam *r
 }
 
 /* Whether the last wall check touched a wall, kept as 1 or 0 in _pos.x. */
-static inline void AppendTouching(beHitLandDeliv *self, beHitLandDelivInfoRam *ram)
+static inline void AppendTouching(beHitLandDeliv *self, Gap::Bec::beHitLandDelivInfoRam *ram)
 {
     if (ram->_pos[0] == 0.0f) {
         beMessenger_AppendInt((beMessenger *)self->_messenger, 0);
@@ -65,7 +65,7 @@ static inline void AppendTouching(beHitLandDeliv *self, beHitLandDelivInfoRam *r
     }
 }
 
-static inline void SetTouching(beHitLandDelivInfoRam *ram, unsigned char hitWall)
+static inline void SetTouching(Gap::Bec::beHitLandDelivInfoRam *ram, unsigned char hitWall)
 {
     igVec3f touching;
     if (hitWall == 1) {
@@ -76,7 +76,7 @@ static inline void SetTouching(beHitLandDelivInfoRam *ram, unsigned char hitWall
     ram->_pos = touching;
 }
 
-int beHitLandDeliv_OnMessageText(beHitLandDeliv *self, beHitLandDelivInfoRam *ram, const char *message)
+int beHitLandDeliv_OnMessageText(beHitLandDeliv *self, Gap::Bec::beHitLandDelivInfoRam *ram, const char *message)
 {
     unsigned kind = beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beHitLandDelivInfo_GetMessageEnum(), message);
     switch (kind) {

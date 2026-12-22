@@ -1,53 +1,43 @@
-igMetaObject *g_beLayerInfoRam_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beLayerInfoRam_GetMetaObject(void) {
-    igMetaObject *g = g_beLayerInfoRam_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beLayerInfoRam_EnsureRegistered();
-    }
-    return g_beLayerInfoRam_metaObject;
-}
+igMetaObject *beLayerInfoRam::_Meta;
 
-int beLayerInfoRam_GetVTable(void) {
-    beLayerInfoRam obj;
-    int vtable;
-    igObject **dataListSlot;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beBaseInfoRam_vtable[0];
-    dataListSlot = (igObject **)&obj._dataList;
-    *dataListSlot = 0;
-    obj._vtable = (int)&g_beLayerInfoRam_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beBaseInfoRam_vtable[0];
-    igObjectRef_Release(dataListSlot);
-    return vtable;
-}
-
-void beLayerInfoRam_EnsureRegistered(void)
+igMetaObject *beLayerInfoRam::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beLayerInfoRam_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beLayerInfoRam_Register(void) {
+void *beLayerInfoRam::retrieveVTablePointer()
+{
+    beLayerInfoRam temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beLayerInfoRam::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beLayerInfoRam::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beLayerInfoRam_metaObject,
-        beBaseInfoRam_Register,
-        beBaseInfoRam_GetPublishedMetaObject,
-        beLayerInfoRam_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfoRam::arkRegisterInternal,
+        Gap::Bec::beBaseInfoRam::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beLayerInfoRam",
-        0x2c, /* instance size */
-        beLayerInfoRam_GetVTable,
+        sizeof(beLayerInfoRam),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beLayerInfoRam_GetMetaObjectFunction(void)
-{
-    beLayerInfoRam_GetMetaObject();
+}
 }
 

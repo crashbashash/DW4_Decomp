@@ -1,101 +1,57 @@
 namespace Gap {
 namespace Sg {
 
-void igPlanarShadowShader::userConstruct(int arg1) {
-    igNode_userConstruct((void * *)(void * *)this, arg1);
-    if (igMetaObject_CountInstances((igMetaObject *)(((DW4VC_88_0 *)((void * *)this))->vX()), 1) == 0) {
-        DAT_00562798[0] = (void **)(((void * *)Gap::Attrs::igBlendFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem))));
-        DAT_005627a0[0] = (void **)(((void * *)Gap::Attrs::igBlendFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem))));
-        ((DW4VC_128_1 *)(DAT_005627a0[0]))->vX((int)(0));
-        ((DW4VC_132_1 *)(DAT_005627a0[0]))->vX((int)(0));
-        DAT_005627a8[0] = (void **)(((void * *)Gap::Attrs::igBlendStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem))));
-        ((DW4VC_128_1 *)(DAT_005627a8[0]))->vX((int)(1));
-        DAT_005627b0[0] = (void **)(((void * *)Gap::Attrs::igLightingStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem))));
-        ((DW4VC_128_1 *)(DAT_005627b0[0]))->vX((int)(0));
-        DAT_005627b8[0] = (void **)(((void * *)Gap::Attrs::igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem))));
-        ((DW4VC_128_1 *)(DAT_005627b8[0]))->vX((int)(0));
-        DAT_005627c8[0] = (void **)(((void * *)Gap::Attrs::igAlphaStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem))));
-        ((DW4VC_128_1 *)(DAT_005627c8[0]))->vX((int)(0));
-        DAT_005627c0[0] = (void *)(Gap::Attrs::igGeometryMaskAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
-        *(int *)((char *)(DAT_005627c0[0]) + 12) = 1;
-        DAT_005627d0[0] = (void **)(Gap::Attrs::igStencilFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
-        ((DW4VC_128_1 *)(DAT_005627d0[0]))->vX((int)(1));
-        ((DW4VC_136_1 *)(DAT_005627d0[0]))->vX((int)(2));
-        ((DW4VC_140_3 *)(DAT_005627d0[0]))->vX((int)(0), (int)(3), (int)(3));
-        DAT_005627d8[0] = (void **)(Gap::Attrs::igCullFaceAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
-        ((DW4VC_132_1 *)(DAT_005627d8[0]))->vX((int)(0));
+igBlendFunctionAttr *igPlanarShadowShader::bf_blend;
+igBlendFunctionAttr *igPlanarShadowShader::bf_black;
+igBlendStateAttr *igPlanarShadowShader::blendEnable0;
+igLightingStateAttr *igPlanarShadowShader::lightDisable0;
+igTextureStateAttr *igPlanarShadowShader::textureDisable0;
+igGeometryMaskAttr *igPlanarShadowShader::gm;
+igAlphaStateAttr *igPlanarShadowShader::alphaDisable;
+igStencilFunctionAttr *igPlanarShadowShader::sf;
+igCullFaceAttr *igPlanarShadowShader::cullingDisable;
+
+void igPlanarShadowShader::userConstruct(int flag)
+{
+    igNode::userConstruct(flag);
+    if (igMetaObject_CountInstances(getMeta(), 1) == 0) {
+        bf_blend = igBlendFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        bf_black = igBlendFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        bf_black->setSource(IG_GFX_BLENDING_FUNCTION_ZERO);
+        bf_black->setDestination(IG_GFX_BLENDING_FUNCTION_ZERO);
+        blendEnable0 = igBlendStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        blendEnable0->setState(true);
+        lightDisable0 = igLightingStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        lightDisable0->setState(false);
+        textureDisable0 = igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        textureDisable0->setState(false);
+        alphaDisable = igAlphaStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        alphaDisable->setState(false);
+        gm = igGeometryMaskAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        gm->_mask = 1;
+        sf = igStencilFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        sf->setRefVal(1);
+        sf->setFunc(IG_GFX_STENCIL_FUNCTION_EQUAL);
+        sf->setOperations(IG_GFX_STENCIL_OPERATION_KEEP, IG_GFX_STENCIL_OPERATION_INCR, IG_GFX_STENCIL_OPERATION_INCR);
+        cullingDisable = igCullFaceAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        cullingDisable->setState(false);
     }
 }
 
 void igPlanarShadowShader::userDestruct()
 {
-    Obj_1d39b0 *o;
-    if (igMetaObject_CountInstances((igMetaObject *)(((T_1d39b0 *)this)->vX()), 1) == 0) {
-        o = ((Obj_1d39b0 * *)DAT_00562798)[0];
-        if (o != 0) {
-            o->references = o->references - 1;
-            if (((unsigned long long)((long long)o->references << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((::igObject *)o);
-            }
-        }
-        o = ((Obj_1d39b0 * *)DAT_005627a0)[0];
-        if (o != 0) {
-            o->references = o->references - 1;
-            if (((unsigned long long)((long long)o->references << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((::igObject *)o);
-            }
-        }
-        o = ((Obj_1d39b0 * *)DAT_005627a8)[0];
-        if (o != 0) {
-            o->references = o->references - 1;
-            if (((unsigned long long)((long long)o->references << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((::igObject *)o);
-            }
-        }
-        o = ((Obj_1d39b0 * *)DAT_005627b0)[0];
-        if (o != 0) {
-            o->references = o->references - 1;
-            if (((unsigned long long)((long long)o->references << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((::igObject *)o);
-            }
-        }
-        o = ((Obj_1d39b0 * *)DAT_005627b8)[0];
-        if (o != 0) {
-            o->references = o->references - 1;
-            if (((unsigned long long)((long long)o->references << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((::igObject *)o);
-            }
-        }
-        o = ((Obj_1d39b0 * *)DAT_005627c8)[0];
-        if (o != 0) {
-            o->references = o->references - 1;
-            if (((unsigned long long)((long long)o->references << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((::igObject *)o);
-            }
-        }
-        o = ((Obj_1d39b0 * *)DAT_005627c0)[0];
-        if (o != 0) {
-            o->references = o->references - 1;
-            if (((unsigned long long)((long long)o->references << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((::igObject *)o);
-            }
-        }
-        o = ((Obj_1d39b0 * *)DAT_005627d0)[0];
-        if (o != 0) {
-            o->references = o->references - 1;
-            if (((unsigned long long)((long long)o->references << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((::igObject *)o);
-            }
-        }
-        o = ((Obj_1d39b0 * *)DAT_005627d8)[0];
-        if (o != 0) {
-            o->references = o->references - 1;
-            if (((unsigned long long)((long long)o->references << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((::igObject *)o);
-            }
-        }
+    if (igMetaObject_CountInstances(getMeta(), 1) == 0) {
+        igObject::release(bf_blend);
+        igObject::release(bf_black);
+        igObject::release(blendEnable0);
+        igObject::release(lightDisable0);
+        igObject::release(textureDisable0);
+        igObject::release(alphaDisable);
+        igObject::release(gm);
+        igObject::release(sf);
+        igObject::release(cullingDisable);
     }
-    igGroup_userDestruct((T_1c5e20 *)this);
+    igGroup::userDestruct();
 }
 
 void igPlanarShadowShader::appendGeometry(igGeometry *geom, igModelViewMatrixAttr *mvm, igAttr *blend)
@@ -147,69 +103,58 @@ void igPlanarShadowShader::computeProjectionMatrices(igCommonTraversal *ct) {
     }
 }
 
-void igPlanarShadowShader::shade(igCommonTraversal *arg1) {
-    int sp70[16];
-    igAttrStackManager *s1 = (igAttrStackManager *)arg1->_attrStack;
+/* Draws the children once per lit light, flattened onto the plane in the shadow colour: the projection onto the plane is
+ * put, in world space, in front of the projection matrix. */
+void igPlanarShadowShader::shade(igCommonTraversal *ct)
+{
+    float shadow[16];
+    igAttrStackManager *manager = ct->_attrStack;
     int i;
-    ((VA_1d3e20 *)_shadowColorAttr.get())->v30(_shadowColor.vec);
-    ((VB *)_stencilState.get())->v30(_shadowUseStencil);
-    ((igAttrStackManager *)s1)->pushOverride((igAttr *)((int *)DAT_005627a8)[0]);
-    ((igAttrStackManager *)s1)->pushOverride((igAttr *)((int *)DAT_005627b0)[0]);
-    ((igAttrStackManager *)s1)->pushOverride((igAttr *)((int *)DAT_005627b8)[0]);
-    ((igAttrStackManager *)s1)->pushOverride((igAttr *)_shadowColorAttr.get());
-    ((igAttrStackManager *)s1)->pushOverride((igAttr *)((int *)DAT_005627c8)[0]);
-    ((igAttrStackManager *)s1)->pushOverride((igAttr *)((int *)DAT_005627c0)[0]);
-    ((igAttrStackManager *)s1)->pushOverride((igAttr *)_stencilState.get());
-    ((igAttrStackManager *)s1)->pushOverride((igAttr *)((int *)DAT_005627d0)[0]);
-    ((igAttrStackManager *)s1)->pushOverride((igAttr *)((int *)DAT_005627d8)[0]);
-    if (_shadowUseBlend != 0) {
-        ((igAttrStackManager *)s1)->pushOverride((igAttr *)((int *)DAT_00562798)[0]);
+    _shadowColorAttr->set(_shadowColor);
+    _stencilState->setState(_shadowUseStencil);
+    manager->pushOverride(blendEnable0);
+    manager->pushOverride(lightDisable0);
+    manager->pushOverride(textureDisable0);
+    manager->pushOverride(_shadowColorAttr);
+    manager->pushOverride(alphaDisable);
+    manager->pushOverride(gm);
+    manager->pushOverride(_stencilState);
+    manager->pushOverride(sf);
+    manager->pushOverride(cullingDisable);
+    if (_shadowUseBlend) {
+        manager->pushOverride(bf_blend);
     } else {
-        ((igAttrStackManager *)s1)->pushOverride((igAttr *)((int *)DAT_005627a0)[0]);
+        manager->pushOverride(bf_black);
     }
-    computeProjectionMatrices(arg1);
-    for (i = 0; i < ((::igDataList *)_lights.get())->_count; i++) {
-        if (s1->getLightState((igLightAttr *)(((::igLightAttr **)((::igDataList *)_lights.get())->_data)[i]))) {
-            int *m = (int *)((int *)((::igDataList *)_mvmList.get())->_data)[i];
-            ::igAttrStack *nd;
-            int *s5;
-            ::igObjectPool *pool;
-            char *o;
-            igMatrix44f_Copy((float *)sp70, (const float *)&arg1->_viewMatInv);
-            igMatrix44f_Multiply((float *)sp70, (const float *)sp70, (const float *)((char *)m + 12));
-            igMatrix44f_Multiply((float *)sp70, (const float *)sp70, (const float *)&arg1->_viewMat);
-            nd = (::igAttrStack *)((int *)s1->_attrStacks->_data)[s1->_attrStackIndexTable[((igMetaObject *)Gap::Attrs::igProjectionMatrixAttr::getClassMeta())->_id]];
-            if (nd->_cachedOverride >= 0) {
-                s5 = (int *)((int *)nd->_data)[nd->_cachedOverride];
-            } else if (nd->_count != 0) {
-                int k = nd->_count - 1;
-                s5 = (int *)((int *)nd->_data)[k];
-            } else {
-                s5 = (int *)nd->_default;
-            }
-            pool = (::igObjectPool *)arg1->_projectionMatrixPool.get();
-            if (pool->_freeIndex >= pool->_count) ((Gap::Sg::igObjectPool *)pool)->grow((Gap::Core::igObject *(*)(igMemoryPoolView *))((void *)&Gap::Attrs::igProjectionMatrixAttr::_instantiateFromPool));
-            o = (char *)((int *)pool->_data)[pool->_freeIndex++];
-            igMatrix44f_Multiply((float *)(o + 12), (const float *)sp70, (const float *)((char *)s5 + 12));
-            ((igAttrStackManager *)s1)->pushAttr((igAttr *)o);
-            igTraversal_TraverseChildren((::igTraversal *)arg1, (::igNode *)this);
-            ((igAttrStackManager *)s1)->popAttr((igAttr *)o);
+    computeProjectionMatrices(ct);
+    for (i = 0; i < _lights->_count; i++) {
+        if (manager->getLightState(_lights->get(i))) {
+            igModelViewMatrixAttr *projection = _mvmList->get(i);
+            igMatrix44f_Copy(shadow, ct->_viewMatInv.m);
+            igMatrix44f_Multiply(shadow, shadow, projection->_m.m);
+            igMatrix44f_Multiply(shadow, shadow, ct->_viewMat.m);
+            igProjectionMatrixAttr *current = (igProjectionMatrixAttr *)manager->getTopOrDefault(igProjectionMatrixAttr::getClassMeta());
+            igProjectionMatrixAttr *attr = ct->_projectionMatrixPool->allocate();
+            igMatrix44f_Multiply(attr->_m.m, shadow, current->_m.m);
+            manager->pushAttr(attr);
+            igTraversal_TraverseChildren((::igTraversal *)ct, (::igNode *)this);
+            manager->popAttr(attr);
         }
     }
-    if (_shadowUseBlend != 0) {
-        ((igAttrStackManager *)s1)->popOverride((igAttr *)((int *)DAT_00562798)[0]);
+    if (_shadowUseBlend) {
+        manager->popOverride(bf_blend);
     } else {
-        ((igAttrStackManager *)s1)->popOverride((igAttr *)((int *)DAT_005627a0)[0]);
+        manager->popOverride(bf_black);
     }
-    ((igAttrStackManager *)s1)->popOverride((igAttr *)((int *)DAT_005627d8)[0]);
-    ((igAttrStackManager *)s1)->popOverride((igAttr *)((int *)DAT_005627d0)[0]);
-    ((igAttrStackManager *)s1)->popOverride((igAttr *)_stencilState.get());
-    ((igAttrStackManager *)s1)->popOverride((igAttr *)((int *)DAT_005627c0)[0]);
-    ((igAttrStackManager *)s1)->popOverride((igAttr *)((int *)DAT_005627c8)[0]);
-    ((igAttrStackManager *)s1)->popOverride((igAttr *)_shadowColorAttr.get());
-    ((igAttrStackManager *)s1)->popOverride((igAttr *)((int *)DAT_005627b8)[0]);
-    ((igAttrStackManager *)s1)->popOverride((igAttr *)((int *)DAT_005627b0)[0]);
-    ((igAttrStackManager *)s1)->popOverride((igAttr *)((int *)DAT_005627a8)[0]);
+    manager->popOverride(cullingDisable);
+    manager->popOverride(sf);
+    manager->popOverride(_stencilState);
+    manager->popOverride(gm);
+    manager->popOverride(alphaDisable);
+    manager->popOverride(_shadowColorAttr);
+    manager->popOverride(textureDisable0);
+    manager->popOverride(lightDisable0);
+    manager->popOverride(blendEnable0);
 }
 }
 }

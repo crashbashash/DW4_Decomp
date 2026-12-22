@@ -1,8 +1,13 @@
-void igParticleArray_UserPostLoad(igParticleArrayDispatchView *self) {
+namespace Gap {
+namespace Gfx {
+
+void igParticleArray::userPostLoad() {
     Gap::Gfx::igVisualContext *context = (Gap::Gfx::igVisualContext *)igVisualContext_FindFirst();
     if (context != 0) {
-        self->configure(self->_particleFormat, self->_maxNum, context, self->_particleLifeStart, self->_particleLifeEnd);
+        configure(_particleFormat, _maxNum, context, _particleLifeStart, _particleLifeEnd);
     }
+}
+}
 }
 
 /* One attribute of a particle at `time`: its start value moved by its velocity and, in the second form, by its
@@ -44,7 +49,7 @@ inline void evaluateParticle(const igParticleRecord *particle, igVec3f &position
 /* Writes `count` particles from `first` on at `time` into `vertexArray`, through `sprites` when the particles are
  * sprites: the position and each attribute whose IG_GFX_PARTICLE_COORD says it moves. */
 template <IG_GFX_PARTICLE_COORD positionCoord, IG_GFX_PARTICLE_COORD colorCoord, IG_GFX_PARTICLE_COORD sizeCoord, class Size>
-void updateParticles(float time, int count, unsigned int first, const void *particles, unsigned int particleSize, Gap::Gfx::igVertexArray *vertexArray, igPointSpriteExtDispatchView *sprites)
+void updateParticles(float time, int count, unsigned int first, const void *particles, unsigned int particleSize, Gap::Gfx::igVertexArray *vertexArray, Gap::Gfx::igPointSpriteExt *sprites)
 {
     igVec3f position;
     igVec4f color;
@@ -87,13 +92,16 @@ void updateParticles(float time, int count, unsigned int first, const void *part
         {updateParticles<position, color, IG_GFX_PARTICLE_COORD_QUADRATIC, float>, updateParticles<position, color, IG_GFX_PARTICLE_COORD_QUADRATIC, igVec2f>}, \
     }
 
-void igParticleArray_SelectUpdateFunction(igParticleArrayDispatchView *self, const igVertexFormat &format) {
-    bool hasLifetime = self->_particleFormat->getLifetime() > IG_GFX_PARTICLE_COORD_NONE;
+namespace Gap {
+namespace Gfx {
+
+void igParticleArray::selectUpdateFunction(const igVertexFormat &format) {
+    bool hasLifetime = _particleFormat->getLifetime() > IG_GFX_PARTICLE_COORD_NONE;
     bool hasRadians = format.hasSpriteRadians();
     int spriteCoords = format.getPointSpriteCoordCount() - 1;
-    int position = self->_particleFormat->getPosition() - IG_GFX_PARTICLE_COORD_LINEAR;
-    int color = self->_particleFormat->getColor() - IG_GFX_PARTICLE_COORD_CONSTANT;
-    int width = self->_particleFormat->getWidth() - IG_GFX_PARTICLE_COORD_CONSTANT;
+    int position = _particleFormat->getPosition() - IG_GFX_PARTICLE_COORD_LINEAR;
+    int color = _particleFormat->getColor() - IG_GFX_PARTICLE_COORD_CONSTANT;
+    int width = _particleFormat->getWidth() - IG_GFX_PARTICLE_COORD_CONSTANT;
     if (color < 0) {
         color = 0;
     }
@@ -116,200 +124,166 @@ void igParticleArray_SelectUpdateFunction(igParticleArrayDispatchView *self, con
         },
     };
     if (position >= 0 && !hasRadians && !hasLifetime) {
-        self->_updateFunction = functions[position][color][width][spriteCoords];
+        _updateFunction = functions[position][color][width][spriteCoords];
     }
 }
 
 /* Lets go of the context and what was made with it. */
-void igParticleArray_ReleaseContext(igParticleArrayDispatchView *self) {
-    self->_context.clear();
-    if (self->_pointSpriteInterface != 0) {
-        if (self->_pointSpriteInterface->_vertexArray == self->_internalVertexArray) {
-            self->_pointSpriteInterface->setVertexArray(0);
+void igParticleArray::releaseContext() {
+    _context.clear();
+    if (_pointSpriteInterface != 0) {
+        if (_pointSpriteInterface->_vertexArray == _internalVertexArray) {
+            _pointSpriteInterface->setVertexArray(0);
         }
-        self->_pointSpriteInterface.clear();
+        _pointSpriteInterface.clear();
     }
-    if (self->_internalVertexArray != 0) {
-        self->_internalVertexArray->reset();
+    if (_internalVertexArray != 0) {
+        _internalVertexArray->reset();
     }
 }
 
-void igPointSpriteExt_SetContext(int a0, int a1)
+void igPointSpriteExt::setContext(igContext *context)
 {
-    *(int *)((char *)a0 + 20) = a1;
+    _context = (igVisualContext *)context;
 }
 
-int igPointSpriteExt_ConfigureVertexArray(O_15cb50 *arg0, A1 *arg1, int *arg2, unsigned int arg3, int arg4) {
-    Rc_15cb50 *a0;
-    V2 sp90;
-    int sp9C;
-    V2 sp88;
-    V2 sp80;
-    int s5;
-    int s3;
-    unsigned int s6;
-    int m;
-    int r1;
-    unsigned char t;
-    int t2;
-    int x;
+int igPointSpriteExt::configureVertexArray(igVertexArray *vertexArray, const igVertexFormat &format, unsigned int maxNum, int usageFlags)
+{
     unsigned int i;
+    int size;
 
-    if (0 != arg1) {
-        arg1->u.w = arg1->u.w + 1;
+    _vertexArray = vertexArray;
+    igVertexFormat quadFormat(format);
+    if (format.getTextureCoordCount() == 0) {
+        quadFormat.setTextureCoordCount(1);
     }
-    a0 = (Rc_15cb50 *)arg0->f24;
-    if (a0 != 0) {
-        a0->u.w = a0->u.w - 1;
-        if (a0->u.b.cnt == 0) {
-            igObject_Destroy((igObject *)a0);
+    unsigned int vertexCount = maxNum * 6;
+    size = _vertexArray->configure(quadFormat, vertexCount, usageFlags, 0);
+    int centerSize = maxNum * 12;
+    void *centers = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleDefault)->Allocate(centerSize);
+    _vertexArray->_vdata[16] = centers;
+    size = centerSize + size;
+    unsigned int sizeCoordCount = format.getPointSpriteCoordCount();
+    if (sizeCoordCount != 0) {
+        int quadSize = maxNum * 24;
+        void *sizes = _vertexArray->_vdata[15];
+        int oldSize = quadSize * (unsigned char)sizeCoordCount;
+        void *buffer;
+        int newSize;
+
+        if (sizes != 0) {
+            Memory_FreeBuffer(sizes);
+            size -= oldSize;
+            _vertexArray->_vdata[15] = 0;
+        }
+        newSize = format.getPointSpriteCoordCount() * 4 * maxNum;
+        buffer = ((igMemoryPoolView *)((igVertexArray1_1 *)vertexArray)->_memPool.get())->Allocate(newSize);
+        size += newSize;
+        _vertexArray->_vdata[15] = buffer;
+    }
+    if (format.hasSpriteRadians()) {
+        void *radians = _vertexArray->_vdata[19];
+        int oldSize = maxNum * 24;
+        void *buffer;
+        int newSize;
+
+        if (radians != 0) {
+            Memory_FreeBuffer(radians);
+            size -= oldSize;
+            _vertexArray->_vdata[19] = 0;
+        }
+        newSize = maxNum * 4;
+        buffer = ((igMemoryPoolView *)((igVertexArray1_1 *)vertexArray)->_memPool.get())->Allocate(newSize);
+        size += newSize;
+        _vertexArray->_vdata[19] = buffer;
+    }
+    for (i = 0; i < vertexCount; i++) {
+        igVec2f coord;
+
+        coord.vec[0] = 0.0f;
+        coord.vec[1] = 0.0f;
+        _vertexArray->setTextureCoord(0, i, coord);
+    }
+    if (format.getTextureCoordCount() == 0) {
+        for (i = 0; i < maxNum; i++) {
+            igVec2f corner0;
+            igVec2f corner1;
+
+            corner0.vec[0] = 0.0f;
+            corner0.vec[1] = 0.0f;
+            setTextureCoord(0, i, corner0);
+            corner1.vec[0] = 1.0f;
+            corner1.vec[1] = 1.0f;
+            setTextureCoord(1, i, corner1);
         }
     }
-    arg0->f24 = (Obj2 *)arg1;
-    sp9C = *arg2;
-    if ((((unsigned int)(*arg2 & 0xF0000) >> 0x10) & 0xFF) == 0) {
-        t2 = sp9C & 0xFFF0FFFF;
-        sp9C = t2;
-        sp9C = 0x10000 | sp9C;
-    }
-    s6 = arg3 * 6;
-    arg4 = arg0->f24->v96((int *)&sp9C, s6, arg4, 0);
-    s5 = arg3 * 12;
-    arg0->f24->f8->f64 = ((Al *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleDefault))->v216(s5);
-    t = 0xFF & ((unsigned int)(*arg2 & 0x300000) >> 0x14);
-    arg4 = s5 + arg4;
-    if (t != 0) {
-        m = arg3 * 24;
-        x = arg0->f24->f8->f60;
-        s5 = m * (t & 0xFF);
-        if (x != 0) {
-            Memory_FreeBuffer((void *)x);
-            arg4 -= s5;
-            arg0->f24->f8->f60 = 0;
-        }
-        s5 = ((((unsigned int)(*arg2 & 0x300000) >> 0x14) & 0xFF) * 4) * arg3;
-        r1 = arg1->f24->v216(s5);
-        arg4 += s5;
-        arg0->f24->f8->f60 = r1;
-    }
-    if (*arg2 & 0x01000000) {
-        x = arg0->f24->f8->f76;
-        s5 = arg3 * 24;
-        if (0 != x) {
-            Memory_FreeBuffer((void *)x);
-            arg4 = arg4 - s5;
-            arg0->f24->f8->f76 = 0;
-        }
-        s3 = arg3 * 4;
-        arg0->f24->f8->f76 = (arg1->f24->v216(s3));
-        arg4 += s3;
-    }
-    for (i = 0; i < s6; i++) {
-        sp90.a = 0;
-        sp90.b = 0;
-        arg0->f24->v200(0, i, &sp90);
-    }
-    if ((((unsigned int)(*arg2 & 0xF0000) >> 0x10) & 0xFF) == 0) {
-        for (i = 0; i < arg3; i++) {
-            sp88.a = 0;
-            sp88.b = 0;
-            arg0->v168(0, i, &sp88);
-            sp80.a = 0x3F800000;
-            sp80.b = 0x3F800000;
-            arg0->v168(1, i, &sp80);
-        }
-    }
-    return arg4;
+    return size;
 }
 
-void igPointSpriteExt_BeginSprites(OO *arg0) {
-    RR *temp_v0;
-    RR *old;
-
-    arg0->f32 = 1;
-    temp_v0 = (RR *)((DW4VC_244_0 *)(arg0->f20))->vX();
-    if (temp_v0 != 0) {
-        temp_v0->rc = temp_v0->rc + 1;
-    }
-    old = arg0->f24;
-    if (old != 0) {
-        old->rc = old->rc - 1;
-        if ((old->rc & 0x7FFFFF) == 0) {
-            igObject_Destroy((igObject *)old);
-        }
-    }
-    arg0->f24 = temp_v0;
-    ((DW4VC_832_2 *)(arg0->f20))->vX(1, (char *)arg0 + 0x28);
-    ((DW4VC_812_2 *)(arg0->f20))->vX(1, (char *)&g_matrix44Identity);
-    if (arg0->f36 == 1) {
-        ((DW4VC_832_2 *)(arg0->f20))->vX(0, (char *)arg0 + 0x68);
-        FUN_0015d4d0((S4d0 *)arg0);
-        ((DW4VC_812_2 *)(arg0->f20))->vX(0, (char *)arg0 + 0xA8);
+void igPointSpriteExt::beginSprites()
+{
+    _inSpriteMode = true;
+    _vertexArray = _context->getVertexArray();
+    _context->getMatrix(IG_GFX_MATRIX_STACK_MODELVIEW, _previousModelview);
+    _context->setMatrix(IG_GFX_MATRIX_STACK_MODELVIEW, *(const igMatrix44f *)&g_matrix44Identity);
+    if (_spriteSizeSpace == IG_GFX_SPRITE_SIZE_SCREEN_COORDINATE) {
+        _context->getMatrix(IG_GFX_MATRIX_STACK_PROJECTION, _previousProjection);
+        updateScreenMatrices();
+        _context->setMatrix(IG_GFX_MATRIX_STACK_PROJECTION, _orthoMatrix);
         return;
     }
-    igMatrix44f_Copy((float *)((int)arg0 + 0xE8), (float *)((int)arg0 + 0x28));
+    igMatrix44f_Copy(_modelviewMatrix.m, _previousModelview.m);
 }
 
-void igPointSpriteExt_EndSprites(Y *arg0) {
-    R_15cb50 *temp_a0_3;
-
-    arg0->b32 = 0;
-    arg0->dev->vX(1, (char *)arg0 + 0x28);
-    if (arg0->w36 == 1) {
-        arg0->dev->vX(0, (char *)arg0 + 0x68);
+void igPointSpriteExt::endSprites()
+{
+    _inSpriteMode = false;
+    _context->setMatrix(IG_GFX_MATRIX_STACK_MODELVIEW, _previousModelview);
+    if (_spriteSizeSpace == IG_GFX_SPRITE_SIZE_SCREEN_COORDINATE) {
+        _context->setMatrix(IG_GFX_MATRIX_STACK_PROJECTION, _previousProjection);
     }
-    temp_a0_3 = arg0->obj;
-    if (temp_a0_3 != 0) {
-        temp_a0_3->refs = temp_a0_3->refs - 1;
-        if (((unsigned long long)((long long)temp_a0_3->refs << 0x29) >> 0x29) == 0) {
-            igObject_Destroy((igObject *)temp_a0_3);
-        }
-    }
-    arg0->obj = 0;
+    _vertexArray = 0;
 }
 
-void FUN_0015d050(void *arg0, int dummy1, void *arg2) {
-    float temp_f0;
+void igPointSpriteExt::getUniformHalfSize(unsigned int index, igVec2f &half)
+{
+    float size = 0.5f * _spriteSize;
 
-    temp_f0 = 0.5f * *(float *)((char *)(arg0) + 28);
-    *(float *)((char *)(arg2) + 0) = temp_f0;
-    *(float *)((char *)(arg2) + 4) = temp_f0;
+    half.vec[0] = size;
+    half.vec[1] = size;
 }
 
-void FUN_0015d070(igPointSpriteExt *arg0, int arg1, void *arg2) {
-    float temp_f0;
-    int b, idx, c;
-    b = ((igVertexArray1_1 *)arg0->_vertexArray)->_vdata;
-    idx = arg1 * 4;
-    c = *(int *)(b + 60);
-    temp_f0 = *(float *)(c + idx);
-    *(float *)((char *)(arg2) + 0) = temp_f0;
-    *(float *)((char *)(arg2) + 4) = temp_f0;
+void igPointSpriteExt::getArrayHalfSize(unsigned int index, igVec2f &half)
+{
+    float size = ((const float *)((igVertexArray *)_vertexArray)->_vdata[15])[index];
+
+    half.vec[0] = size;
+    half.vec[1] = size;
 }
 
-void FUN_0015d0a0(igPointSpriteExt *arg0, int arg1, void *arg2) {
-    void *temp_v1;
+void igPointSpriteExt::getArrayHalfExtents(unsigned int index, igVec2f &half)
+{
+    const igVec2f *sizes = (const igVec2f *)((igVertexArray *)_vertexArray)->_vdata[15];
 
-    temp_v1 = (void *)(*(int *)((char *)(((igVertexArray *)(arg0->_vertexArray))->_vdata) + 60) + (arg1 * 8));
-    *(float *)((char *)(arg2) + 0) = (float) *(float *)((char *)(temp_v1) + 0);
-    *(float *)((char *)(arg2) + 4) = (float) *(float *)((char *)(temp_v1) + 4);
+    half.vec[0] = sizes[index].vec[0];
+    half.vec[1] = sizes[index].vec[1];
 }
 
 /* The point sprites drawn as camera-facing quads: each sprite becomes two triangles (six vertices) around its
  * transformed centre, turned by its rotation (when the format carries one) and sized by its size source
  * (uniform, per-sprite float, or per-sprite pair). */
-void igPointSpriteExt_Draw(PointSpriteDraw *self, int count, int first) {
-    VertexArrayLock lock;
+void igPointSpriteExt::draw(int count, int first) {
+    igVertexArrayLock lock;
     bool rotate;
     int sizeMode;  /* an int, not the byte the format returns: the byte takes another register */
     int i;
-    igVertexArrayLock_Init((igVertexArrayLock *)&lock);
-    lock.f4 = 0;
-    lock.f0 = 0;
-    self->_vertexArray->v27(&lock, 1);
-    self->_vertexArray->v28(&lock, 2);
-    rotate = self->_vertexArray->v25()->hasSpriteRadians();
-    sizeMode = self->_vertexArray->v25()->getPointSpriteCoordCount();
+    igVertexArrayLock_Init(&lock);
+    lock.component = 0;
+    lock.firstVertex = 0;
+    _vertexArray->getEditableComponent(&lock, 1);
+    _vertexArray->commitComponentEdits(lock, 2);
+    rotate = _vertexArray->getVertexFormat().hasSpriteRadians();
+    sizeMode = _vertexArray->getVertexFormat().getPointSpriteCoordCount();
     for (i = 0; i < count; i++) {
         igVec3f center;
         igVec3f corner;
@@ -330,30 +304,30 @@ void igPointSpriteExt_Draw(PointSpriteDraw *self, int count, int first) {
          * vertex base recompute (a shared sum would drop two instructions) */
         index = (unsigned int)first + (unsigned int)i;
         if (sizeMode == 0) {
-            FUN_0015d050(self, index, &half);
+            getUniformHalfSize(index, half);
         } else if (sizeMode == 1) {
-            FUN_0015d070((igPointSpriteExt *)self, index, &half);
+            getArrayHalfSize(index, half);
         } else if (sizeMode == 2) {
-            FUN_0015d0a0((igPointSpriteExt *)self, index, &half);
+            getArrayHalfExtents(index, half);
         }
-        if (self->_space == 1) {
+        if (_spriteSizeSpace == IG_GFX_SPRITE_SIZE_SCREEN_COORDINATE) {
             igVec4f projected;
             float w;
             float inverse;
-            self->getPosition(first + i, &center);
-            projected.transformPoint(center, *(igMatrix44f *)self->_matrix);
+            getPosition(first + i, center);
+            projected.transformPoint(center, _modelviewMatrix);
             w = projected.vec[3];
             inverse = 1.0f / w;
             center.vec[0] = inverse * projected.vec[0];
             center.vec[1] = inverse * projected.vec[1];
             center.vec[2] = -w;
         } else {
-            self->getPosition(first + i, &center);
-            Vec3f_TransformProjective(center.vec, center.vec, self->_matrix);
+            getPosition(first + i, center);
+            Vec3f_TransformProjective(center.vec, center.vec, _modelviewMatrix.m);
         }
         vertex = (first + i) * 6;
         if (rotate) {
-            angle = self->getRotation(index);
+            angle = getRadian(index);
         } else {
             angle = 0.0f;
         }
@@ -368,177 +342,181 @@ void igPointSpriteExt_Draw(PointSpriteDraw *self, int count, int first) {
         corner.vec[0] = center.vec[0] - x0;
         corner.vec[1] = y0 + center.vec[1];
         corner.vec[2] = center.vec[2];
-        self->_vertexArray->setPosition(vertex, &corner);
+        _vertexArray->setPosition(vertex, corner);
         float a2 = a - b;
         float d2 = d + e;
         corner.vec[0] = center.vec[0] - a2;
         corner.vec[1] = center.vec[1] - d2;
         corner.vec[2] = center.vec[2];
-        self->_vertexArray->setPosition(vertex + 1, &corner);
-        self->_vertexArray->setPosition(vertex + 5, &corner);
+        _vertexArray->setPosition(vertex + 1, corner);
+        _vertexArray->setPosition(vertex + 5, corner);
         corner.vec[0] = a2 + center.vec[0];
         corner.vec[1] = d2 + center.vec[1];
         corner.vec[2] = center.vec[2];
-        self->_vertexArray->setPosition(vertex + 2, &corner);
-        self->_vertexArray->setPosition(vertex + 4, &corner);
+        _vertexArray->setPosition(vertex + 2, corner);
+        _vertexArray->setPosition(vertex + 4, corner);
         corner.vec[0] = x0 + center.vec[0];
         corner.vec[1] = center.vec[1] - y0;
         corner.vec[2] = center.vec[2];
-        self->_vertexArray->setPosition(vertex + 3, &corner);
+        _vertexArray->setPosition(vertex + 3, corner);
     }
-    self->_context->draw(IG_GFX_DRAW_TRIANGLES, count * 2, first * 6);
+    _context->draw(IG_GFX_DRAW_TRIANGLES, count * 2, first * 6);
 }
 
 
-void FUN_0015d4d0(S4d0 *s)
+void igPointSpriteExt::updateScreenMatrices()
 {
-  int sw, sh;
-  int r = s->o->v48();
-  s->o->v51(r, &sw, &sh);
-  if (s->w == sw) { if (s->h != sh) goto L; } else { L:
-    s->w = sw; s->h = sh;
-    float hw = (float)sw / 2.0f;
-    float hh = (float)sh / 2.0f;
-    igMatrix44f_GetFrustumParameters((float *)((char *)s + 0x68), &s->nl, &s->nr, &s->nb, &s->nt, &s->nn, &s->nf);
-    igMatrix44f_MakeOrthographic((float *)((char *)s + 0xA8), -hw, hw, -hh, hh, s->nn, s->nf);
-    float rw = 1.0f / (s->nr - s->nl);
-    s->m[0] = 2.0f * s->nn * rw;
-    s->m[4] = 0;
-    s->m[8] = rw * (s->nr + s->nl);
-    s->m[12] = 0;
-    float rh = 1.0f / (s->nt - s->nb);
-    s->m[1] = 0;
-    s->m[5] = 2.0f * s->nn * rh;
-    s->m[9] = rh * (s->nt + s->nb);
-    s->m[13] = 0;
-    s->m[2] = 0; s->m[6] = 0; s->m[10] = 0; s->m[14] = -1.0f;
-    s->m[3] = 0; s->m[7] = 0; s->m[11] = -1.0f; s->m[15] = 0;
-    igVec3f v;
-    v[2] = 1.0f;
-    v[0] = 0.5f * (float)sw;
-    v[1] = 0.5f * (float)sh;
-    igMatrix44f_PostScale((float *)((char *)s + 0x128), v);
-  }
-  igMatrix44f_Multiply((float *)((char*)s + 0xE8), (const float *)((char*)s + 0x28), (const float *)((char*)s + 0x128));
+    int width;
+    int height;
+    int destination = _context->getCurrentRenderDestination();
+
+    _context->getRenderDestinationSize(destination, width, height);
+    if (_currentWindowWidth != width || _currentWindowHeight != height) {
+        float halfWidth;
+        float halfHeight;
+
+        _currentWindowWidth = width;
+        _currentWindowHeight = height;
+        halfWidth = (float)width / 2.0f;
+        halfHeight = (float)height / 2.0f;
+        igMatrix44f_GetFrustumParameters(_previousProjection.m, &_frustumLeft, &_frustumRight, &_frustumBottom, &_frustumTop,
+                     &_frustumNear, &_frustumFar);
+        igMatrix44f_MakeOrthographic(_orthoMatrix.m, -halfWidth, halfWidth, -halfHeight, halfHeight, _frustumNear, _frustumFar);
+        float inverseWidth = 1.0f / (_frustumRight - _frustumLeft);
+        _modelviewMatrixFrustum.m[0] = 2.0f * _frustumNear * inverseWidth;
+        _modelviewMatrixFrustum.m[4] = 0;
+        _modelviewMatrixFrustum.m[8] = inverseWidth * (_frustumRight + _frustumLeft);
+        _modelviewMatrixFrustum.m[12] = 0;
+        float inverseHeight = 1.0f / (_frustumTop - _frustumBottom);
+        _modelviewMatrixFrustum.m[1] = 0;
+        _modelviewMatrixFrustum.m[5] = 2.0f * _frustumNear * inverseHeight;
+        _modelviewMatrixFrustum.m[9] = inverseHeight * (_frustumTop + _frustumBottom);
+        _modelviewMatrixFrustum.m[13] = 0;
+        _modelviewMatrixFrustum.m[2] = 0;
+        _modelviewMatrixFrustum.m[6] = 0;
+        _modelviewMatrixFrustum.m[10] = 0;
+        _modelviewMatrixFrustum.m[14] = -1.0f;
+        _modelviewMatrixFrustum.m[3] = 0;
+        _modelviewMatrixFrustum.m[7] = 0;
+        _modelviewMatrixFrustum.m[11] = -1.0f;
+        _modelviewMatrixFrustum.m[15] = 0;
+        igVec3f scale;
+        scale[2] = 1.0f;
+        scale[0] = 0.5f * (float)width;
+        scale[1] = 0.5f * (float)height;
+        igMatrix44f_PostScale(_modelviewMatrixFrustum.m, scale);
+    }
+    igMatrix44f_Multiply(_modelviewMatrix.m, _previousModelview.m, _modelviewMatrixFrustum.m);
 }
 
-void igPointSpriteExt_SetPosition(void *arg0, int arg1, void *arg2) {
-    int temp_a0;
-    float *var_v1;
-    float *src = (float *)arg2;
-    temp_a0 = *(int *)((char *)(*(int *)((char *)(*(int *)((char *)(arg0) + 24)) + 8)) + 64);
-    var_v1 = temp_a0 ? (float *)(temp_a0 + arg1 * 0xC) : 0;
-    var_v1[0] = src[0];
-    var_v1[1] = src[1];
-    var_v1[2] = src[2];
+void igPointSpriteExt::setPosition(unsigned int index, const igVec3f &position)
+{
+    igVec3f *centers = (igVec3f *)((igVertexArray *)_vertexArray)->_vdata[16];
+    igVec3f *center = centers != 0 ? &centers[index] : 0;
+
+    *center = position;
 }
 
-/* The pointer is reused across the stride multiply (p = idx*12; p = base + p) with the base as the
- * first addend. */
-void igPointSpriteExt_GetPosition(igPsx2PointSpriteExt *arg0, int arg1, void *arg2) {
-    int temp_a0;
-    char *var_v1;
-    temp_a0 = *(int *)((char *)(((igVertexArray *)arg0->_vertexArray)->_vdata) + 64);
-    if (temp_a0 != 0) { var_v1 = (char *)(arg1 * 0xC); var_v1 = (char *)(temp_a0 + (int)var_v1); } else { var_v1 = 0; }
-    *(float *)((char *)(arg2) + 0) = (float) *(float *)((char *)(var_v1) + 0);
-    *(float *)((char *)(arg2) + 4) = (float) *(float *)((char *)(var_v1) + 4);
-    *(float *)((char *)(arg2) + 8) = (float) *(float *)((char *)(var_v1) + 8);
+void igPointSpriteExt::getPosition(unsigned int index, igVec3f &position) const
+{
+    const igVec3f *centers = (const igVec3f *)((igVertexArray *)_vertexArray)->_vdata[16];
+    const igVec3f *center = centers != 0 ? &centers[index] : 0;
+
+    position = *center;
 }
 
-void igPointSpriteExt_SetColorPacked(S740 *arg0, int arg1, int arg2) {
+void igPointSpriteExt::setColor(unsigned int index, unsigned int abgr)
+{
     int i;
 
     for (i = 0; i < 6; i++) {
-        arg0->f24->vX(i + arg1 * 6, arg2);
+        _vertexArray->setColor(i + index * 6, abgr);
     }
 }
 
-void igPointSpriteExt_SetColor(S7c0 *arg0, int arg1, int arg2) {
+void igPointSpriteExt::setColor(unsigned int index, const igVec4f &rgba)
+{
     int i;
 
     for (i = 0; i < 6; i++) {
-        arg0->f24->vX(i + arg1 * 6, arg2);
+        _vertexArray->setColor(i + index * 6, rgba);
     }
 }
 
-void igPointSpriteExt_GetColorPacked(igPointSpriteExtView *self, unsigned int index)
+unsigned int igPointSpriteExt::getColor(unsigned int index) const
 {
-    self->_vertexArray->vfunc_41(index * 6);
+    return _vertexArray->getColor(index * 6);
 }
 
-void igPointSpriteExt_GetColor(igPointSpriteExtView *self, unsigned int index)
+void igPointSpriteExt::getColor(unsigned int index, igVec4f &rgba) const
 {
-    self->_vertexArray->vfunc_42(index * 6);
+    _vertexArray->getColor(index * 6, rgba);
 }
 
-void igPointSpriteExt_SetTextureCoord(O880 *arg0, int arg1, int arg2, float *arg3) {
-    float v[2];
+void igPointSpriteExt::setTextureCoord(int which, unsigned int index, const igVec2f &coord)
+{
+    igVec2f vertexCoord;
     int base;
-    int i2, i1;
-    unsigned char z;
-    if (arg1 == 0) {
-        base = arg2 * 6;
-        arg0->p->m200(0, base);
+    int second;
+    int first;
+    unsigned char other;
+
+    if (which == 0) {
+        base = index * 6;
+        _vertexArray->setTextureCoord(0, base, coord);
     } else {
-        base = arg2 * 6;
-        arg0->p->m200(0, base + 3);
+        base = index * 6;
+        _vertexArray->setTextureCoord(0, base + 3, coord);
     }
-    i2 = base + 2;
-    arg0->p->m204(0, i2, v);
-    z = !arg1;
-    v[z] = arg3[z];
-    arg0->p->m200(0, i2, v);
-    arg0->p->m200(0, base + 4, v);
-    i1 = base + 1;
-    arg0->p->m204(0, i1, v);
-    v[arg1] = arg3[arg1];
-    arg0->p->m200(0, i1, v);
-    arg0->p->m200(0, base + 5, v);
+    second = base + 2;
+    _vertexArray->getTextureCoord(0, second, vertexCoord);
+    other = !which;
+    vertexCoord.vec[other] = coord.vec[other];
+    _vertexArray->setTextureCoord(0, second, vertexCoord);
+    _vertexArray->setTextureCoord(0, base + 4, vertexCoord);
+    first = base + 1;
+    _vertexArray->getTextureCoord(0, first, vertexCoord);
+    vertexCoord.vec[which] = coord.vec[which];
+    _vertexArray->setTextureCoord(0, first, vertexCoord);
+    _vertexArray->setTextureCoord(0, base + 5, vertexCoord);
 }
 
-void igPointSpriteExt_GetTextureCoord(igPointSpriteExt *self, int arg1, int arg2) {
-    void **temp_a0;
-    void **temp_a0_2;
-
-    if (arg1 == 0) {
-        temp_a0 = (void **)(self->_vertexArray);
-        ((DW4VC_204_2 *)(temp_a0))->vX((int)(0), (int)(arg2 * 6));
+void igPointSpriteExt::getTextureCoord(int which, unsigned int index, igVec2f &coord) const
+{
+    if (which == 0) {
+        _vertexArray->getTextureCoord(0, index * 6, coord);
         return;
     }
-    temp_a0_2 = (void **)(self->_vertexArray);
-    ((DW4VC_204_2 *)(temp_a0_2))->vX((int)(0), (int)((arg2 * 6) + 3));
+    _vertexArray->getTextureCoord(0, index * 6 + 3, coord);
 }
 
-void igPointSpriteExt_GetTextureCoordPointer(igPointSpriteExt *self, int arg1, int arg2) {
-    void **temp_a0;
-    void **temp_a0_2;
-
-    if (arg1 == 0) {
-        temp_a0 = (void **)(self->_vertexArray);
-        ((DW4VC_208_2 *)(temp_a0))->vX((int)(0), (int)(arg2 * 6));
-        return;
+const igVec2f *igPointSpriteExt::getTextureCoord(int which, unsigned int index) const
+{
+    if (which == 0) {
+        return _vertexArray->getTextureCoord(0, index * 6);
     }
-    temp_a0_2 = (void **)(self->_vertexArray);
-    ((DW4VC_208_2 *)(temp_a0_2))->vX((int)(0), (int)((arg2 * 6) + 3));
+    return _vertexArray->getTextureCoord(0, index * 6 + 3);
 }
 
-void igPointSpriteExtDispatchView::setPointSpriteSize(unsigned int index, float size)
+void igPointSpriteExt::setPointSpriteSize(unsigned int index, float size)
 {
     _vertexArray->setPointSpriteSize(index, size);
 }
 
-void igPointSpriteExtDispatchView::setPointSpriteSize(unsigned int index, igVec2f size)
+void igPointSpriteExt::setPointSpriteSize(unsigned int index, igVec2f size)
 {
     _vertexArray->setPointSpriteSize(index, size);
 }
 
-void igPointSpriteExt_SetRadian(igPointSpriteExtView *self)
+void igPointSpriteExt::setRadian(unsigned int index, float radian)
 {
-    self->_vertexArray->vfunc_55();
+    _vertexArray->setPointSpriteRadian(index, radian);
 }
 
-void igPointSpriteExt_GetRadian(igPointSpriteExtView *self)
+float igPointSpriteExt::getRadian(unsigned int index) const
 {
-    self->_vertexArray->vfunc_56();
+    return _vertexArray->getPointSpriteRadian(index);
+}
+}
 }
 

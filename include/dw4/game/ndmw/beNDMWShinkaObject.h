@@ -3,8 +3,5 @@
 
 struct beNDMWShinkaObject;
 
-extern "C" {
-beNDMWShinkaObject *beNDMWShinkaObject_CreateInstance(int allocator);
-}
 
 #endif

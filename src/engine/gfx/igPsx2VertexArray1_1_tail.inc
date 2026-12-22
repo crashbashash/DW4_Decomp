@@ -28,7 +28,7 @@ void igPsx2VertexArray1_1::arkRegister()
 
 CallbackArray *igPsx2VertexArray1_1::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igPointerList::arkRegister, igPsx2LongList_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igPointerList::arkRegister, Gap::Gfx::igPsx2LongList::arkRegister, 0 };
 
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -68,7 +68,7 @@ void igPsx2VertexArray1_1::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = igPsx2LongList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gfx::igPsx2LongList::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
@@ -92,18 +92,19 @@ void igPsx2VertexArray1_1::arkRegisterInitialize()
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
     *(void (**)())&_Meta->_writeProxy = (void (*)())Gap::Gfx::igVertexArray1_1::getClassMetaSafe;
 }
-}
+
+igPsx2LongList *igPsx2LongList::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igPsx2LongList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igPsx2LongList_Create(int arg0) {
-    igPsx2LongList_EnsureRegistered();
-    return (int)igMetaObject_CreateInstance(g_igPsx2LongList_metaObject, (igMemoryPoolView *)arg0);
+igMetaObject *igPsx2LongList::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
-
-int igPsx2LongList_GetOrCreateMetaObject(void) {
-    if (g_igPsx2LongList_metaObject == 0) {
-        g_igPsx2LongList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return (int)g_igPsx2LongList_metaObject;
+}
 }
 

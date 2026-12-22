@@ -1,44 +1,45 @@
-igMetaObject *g_beLuaDataObjectist_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beLuaDataObjectist_GetMetaObject(void) {
-    if (g_beLuaDataObjectist_metaObject == 0 || !isValid(g_beLuaDataObjectist_metaObject)) beLuaDataObjectist_EnsureRegistered();
-    return g_beLuaDataObjectist_metaObject;
-}
+igMetaObject *beLuaDataObjectist::_Meta;
 
-int beLuaDataObjectist_GetVTable(void) {
-    beLuaDataObjectist obj;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beLuaDataObjectist_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beLuaDataObjectist_EnsureRegistered(void)
+igMetaObject *beLuaDataObjectist::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beLuaDataObjectist_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beLuaDataObjectist_callbackList[] = { Gap::Bec::beLuaDataObject::arkRegister, 0 };
+void *beLuaDataObjectist::retrieveVTablePointer()
+{
+    beLuaDataObjectist temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beLuaDataObjectist_Register(void) {
+void beLuaDataObjectist::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beLuaDataObjectist::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beLuaDataObject::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beLuaDataObjectist_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beLuaDataObjectist_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beLuaDataObjectist",
-        0x14, /* instance size */
-        beLuaDataObjectist_GetVTable,
+        sizeof(beLuaDataObjectist),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beLuaDataObjectist_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beLuaDataObjectist_GetMetaObjectFunction(void)
-{
-    beLuaDataObjectist_GetMetaObject();
+}
 }
 

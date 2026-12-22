@@ -69,8 +69,8 @@ extern "C" {
 void igPsx2AudioContext_OnSourceEnd(void *packet);
 void igPsx2AudioContext_OnStreamRequest(void *packet);
 void igPsx2AudioContext_StreamingThread(int (*callback)(int));
-igResult Gap__Core__igPsx2Thread__vfunc_35(igPsx2Thread *self, void *arg);
-igResult Gap__Core__igPsx2Thread__vfunc_33(igPsx2Thread *self, void *function);
+igResult igPsx2Thread_SetArg(igPsx2Thread *self, void *arg);
+igResult igPsx2Thread_SetFunction(igPsx2Thread *self, void *function);
 }
 
 #endif

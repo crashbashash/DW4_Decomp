@@ -51,7 +51,7 @@ CallbackArray *igTransformSequence1_5::arkRegisterInternal()
         sizeof(igTransformSequence1_5),
         (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         &arkRegisterInitialize,
-        thunk_FUN_001ddfd0,
+        arkRegisterUser,
         regFunctions
     );
 }

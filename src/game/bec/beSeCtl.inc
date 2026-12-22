@@ -50,14 +50,14 @@ void beSeCtl_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beSeCtl_Register);
 }
 
-static igMetaObjectCallback g_beSeCtl_callbackList[] = { beSound_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beSeCtl_callbackList[] = { Gap::Bec::beSound::arkRegister, 0 };
 
 CallbackArray *beSeCtl_Register(void) {
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beSeCtl_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beSeCtl_GetMetaObjectFunction,
         "beSeCtl",
@@ -96,7 +96,7 @@ void beSeCtl_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beSeCtl_ctorTable, 1);
     sndMng = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)sndMng)->_metaObject = (int)beSound_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)sndMng)->_metaObject = (int)Gap::Bec::beSound::getClassTypeLazy();
     ((igObjectRefMetaField *)sndMng)->_refCounted = 0;
     igMetaObject_NameFields(meta, g_beSeCtl_fieldTable, g_beSeCtl_fieldHandles, g_beSeCtl_fieldOffsets, base);
 }

@@ -5,7 +5,6 @@
 struct LuaTagList;
 
 /* Receives each message LuaError formats, with the data registered alongside. */
-typedef void (*LuaErrorHandler)(const char *message, void *data);
 
 extern "C" {
 
@@ -25,8 +24,6 @@ int LuaBinding_GetClassTags(lua_State *L);
 void *LuaBinding_GetPeer(lua_State *L, int index);
 int LuaBinding_New(lua_State *L);
 int LuaBinding_Cast(lua_State *L);
-void LuaBinding_SetErrorHandler(LuaErrorHandler handler, void *data);
-LuaErrorHandler LuaBinding_GetErrorHandler(void **data);
 
 }
 

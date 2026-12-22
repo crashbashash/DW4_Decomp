@@ -63,13 +63,6 @@ void igCommonTraversal::setup(igAttrDefaultManager *defaultManager, igCapability
     _attrStack->setup(igAttr::getClassMeta(), _defaultManager, _capabilityManager);
 }
 
-static inline void setContext(::igVisualContextCapabilityManager *manager, igVisualContext *vc)
-{
-    igObject::ref(vc);
-    igObject::release((igObject *)manager->_visualContext);
-    manager->_visualContext = (int)vc;
-}
-
 void igCommonTraversal::setVisualContext(igVisualContext *vc)
 {
     _vc = vc;
@@ -87,9 +80,9 @@ void igCommonTraversal::setVisualContext(igVisualContext *vc)
             changed = true;
         }
         if (_capabilityManager == 0) {
-            igSmartPointer< ::igVisualContextCapabilityManager> manager((::igVisualContextCapabilityManager *)igVisualContextCapabilityManager_Create(getMemoryPool()));
-            setContext(manager, vc);
-            _capabilityManager = (igCapabilityManager *)manager.get();
+            igSmartPointer<igVisualContextCapabilityManager> manager(igVisualContextCapabilityManager::_instantiateFromPool(getMemoryPool()));
+            manager->setVisualContext(vc);
+            _capabilityManager = manager;
             changed = true;
         }
     }
@@ -255,7 +248,7 @@ int igCommonTraversal_TraverseMorphInstance2(Gap::Sg::igCommonTraversal *travers
     if (instance->_flags & Gap::Sg::igNode::IS_INVISIBLE) {
         return 0;
     }
-    FUN_001d1760(instance, traversal->getTime());
+    ((Gap::Sg::igMorphInstance2 *)instance)->update(traversal->getTime());
     traversal->_attrStack->pushAttr(traversal->_normalizeNormalsEnable);
     const int result = igCommonTraversal_TraverseGeometry((igCommonTraversal *)traversal, (igGeometry *)instance);
     traversal->_attrStack->popAttr(traversal->_normalizeNormalsEnable);
@@ -264,7 +257,7 @@ int igCommonTraversal_TraverseMorphInstance2(Gap::Sg::igCommonTraversal *travers
 
 /* Draws the mesh at a resolution chosen by the distance of its centre from the viewer: full up to the near one,
  * none from the far one on, and between them by the instance's falloff. */
-int igCommonTraversal_TraverseMultiResolutionMeshInstance(Gap::Sg::igCommonTraversal *traversal, igMultiResolutionMeshInstance *instance) {
+int igCommonTraversal_TraverseMultiResolutionMeshInstance(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igMultiResolutionMeshInstance *instance) {
     igVec3f viewCenter;
     igVec3f center = instance->_center;
     Gap::Attrs::igModelViewMatrixAttr *mvm = (Gap::Attrs::igModelViewMatrixAttr *)traversal->_attrStack->getTopOrDefault(Gap::Attrs::igModelViewMatrixAttr::getClassMeta());
@@ -277,17 +270,17 @@ int igCommonTraversal_TraverseMultiResolutionMeshInstance(Gap::Sg::igCommonTrave
     const float farDistance = instance->_farDistance;
     const float distance = viewCenter.length();
     if (distance <= nearDistance || instance->_falloff == 3) {
-        FUN_001d1da0(instance, 1.0f);
+        instance->setResolution(1.0f);
     } else if (!(distance < farDistance)) {
-        FUN_001d1da0(instance, 0.0f);
+        instance->setResolution(0.0f);
     } else {
         const float resolution = (farDistance - distance) / (farDistance - nearDistance);
         if (instance->_falloff == 0) {
-            FUN_001d1da0(instance, resolution);
+            instance->setResolution(resolution);
         } else if (instance->_falloff == 1) {
-            FUN_001d1da0(instance, resolution * resolution);
+            instance->setResolution(resolution * resolution);
         } else if (instance->_falloff == 2) {
-            FUN_001d1da0(instance, sqrtf(resolution));
+            instance->setResolution(sqrtf(resolution));
         }
     }
     return igCommonTraversal_TraverseGeometry((igCommonTraversal *)traversal, (igGeometry *)instance);

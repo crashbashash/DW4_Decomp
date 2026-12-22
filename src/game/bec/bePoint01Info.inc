@@ -1,104 +1,75 @@
-igMetaObject *g_bePoint01Info_metaObject;
-igMetaField *g_bePoint01Info_switchMetaField;
-igMetaField *g_bePoint01Info_dataListMetaField;
+namespace Gap {
+namespace Bec {
 
-void *bePoint01Info_GetMetaObject(void) {
-    igMetaObject *g = g_bePoint01Info_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        bePoint01Info_EnsureRegistered();
-    }
-    return g_bePoint01Info_metaObject;
-}
+igMetaObject *bePoint01Info::_Meta;
+igMetaField *bePoint01Info::k_switch;
+igMetaField *bePoint01Info::k_dataList;
 
-int bePoint01Info_GetVTable(void) {
-    bePoint01Info obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_bePoint01Info_vtable[0];
-    obj._switch = 0;
-    obj._dataList_ = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_bePoint01Info_vtable[0];
-    igSmartPointer_beGroupKeepList_Destruct((igSmartPointer<igObject> *)&obj._dataList_, -1);
-    igSmartPointer_igSwitch_Destruct((igSmartPointer<igObject> *)&obj._switch, -1);
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beGroupKeepList_Destruct(igSmartPointer<igObject> *self, int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void bePoint01Info_EnsureRegistered(void)
+igMetaObject *bePoint01Info::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(bePoint01Info_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_bePoint01Info_callbackList[] = { Gap::Sg::igSwitch::arkRegister, beGroupKeepList_EnsureRegistered, 0 };
+void *bePoint01Info::retrieveVTablePointer()
+{
+    bePoint01Info temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
 
-CallbackArray *bePoint01Info_Register(void) {
+namespace Gap {
+namespace Bec {
+
+void bePoint01Info::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *bePoint01Info::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igSwitch::arkRegister, Gap::Bec::beGroupKeepList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_bePoint01Info_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        bePoint01Info_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "bePoint01Info",
-        0x24, /* instance size */
-        bePoint01Info_GetVTable,
-        bePoint01Info_InitFields,
-        0, /* extra callback item */
-        g_bePoint01Info_callbackList /* callback list */
+        sizeof(bePoint01Info),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void bePoint01Info_GetMetaObjectFunction(void)
+void bePoint01Info::arkRegisterInitialize()
 {
-    bePoint01Info_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_switch", "_dataList" };
+    static igMetaField **enumStorage[] = { &k_switch, &k_dataList };
+    static int offsets[] = { 28, 32 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Sg::igSwitch::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beGroupKeepList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_bePoint01Info_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_bePoint01Info_fieldTable[] = {
-    "_switch",
-    "_dataList",
-};
-static igMetaField **g_bePoint01Info_fieldHandles[] = {
-    &g_bePoint01Info_switchMetaField,
-    &g_bePoint01Info_dataListMetaField,
-};
-static int g_bePoint01Info_fieldOffsets[] = {
-    28,
-    32,
-};
-
-void bePoint01Info_InitFields(void) {
-    int base;
-    void *switchField;
-    void *dataList;
-    igMetaObject *meta;
-
-    meta = g_bePoint01Info_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_bePoint01Info_ctorTable, 2);
-    switchField = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)switchField)->_metaObject = (int)Gap::Sg::igSwitch::getClassTypeLazy();
-    dataList = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)dataList)->_metaObject = (int)beGroupKeepList_GetOrCreateMetaObject();
-    ((igRefMetaField *)dataList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_bePoint01Info_fieldTable, g_bePoint01Info_fieldHandles, g_bePoint01Info_fieldOffsets, base);
+}
 }
 
 igMetaEnum *g_bePoint01Info_msgActionMetaEnum;

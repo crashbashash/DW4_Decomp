@@ -90,7 +90,7 @@ CallbackArray *beFont_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beFont_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beFont_GetMetaObjectFunction,
         "beFont",

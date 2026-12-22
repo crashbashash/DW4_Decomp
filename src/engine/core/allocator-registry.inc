@@ -62,7 +62,7 @@ int igMemoryPool_GetPreSize(void) {
 }
 
 igResult igMemoryPool_Configure(void **pool, void *object) {
-    igMemoryPoolInfo *info = (igMemoryPoolInfo *)object;
+    Gap::Core::igMemoryPoolInfo *info = (Gap::Core::igMemoryPoolInfo *)object;
     igResult discarded;
     int maxSize;
 

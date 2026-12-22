@@ -106,7 +106,7 @@ static inline void insertWords(igObjectList *l, int at, int n, igObject **src) {
 }
 
 int beFileListInfoManager_AddInfo(beFileListInfoManager *self, igObject *info) {
-    if (g_beFileListInfo_metaObject == ((igObjectDispatchView *)info)->GetMeta()) {
+    if (Gap::Bec::beFileListInfo::getClassMeta() == ((igObjectDispatchView *)info)->GetMeta()) {
         igObjectList *list = (igObjectList *)self->_infoList;
         if (list->_count > 0) {
             igObject *first = info;
@@ -118,7 +118,7 @@ int beFileListInfoManager_AddInfo(beFileListInfoManager *self, igObject *info) {
         ((beSystem *)self->_system)->_isSResetEnable = 0;
         return 1;
     }
-    if (g_igNamedObjectInfo_metaObject == ((igObjectDispatchView *)info)->GetMeta()) {
+    if (Gap::Core::igNamedObjectInfo::getClassMeta() == ((igObjectDispatchView *)info)->GetMeta()) {
         void *found = ((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beFont_metaObject);
         if (found == 0) return 0;
         beFont_AddFontImages((beFont *)found, (igNamedObjectInfo *)info);
@@ -235,7 +235,7 @@ unsigned char beFileListInfoManager_LoadNextFile(beFileListInfoManager *self, ig
             if (i < infos->_count) {
                 offset = 0;
                 do {
-                    meta = g_beLuaInfo_metaObject;
+                    meta = Gap::Bec::beLuaInfo::getClassMeta();
                     info = *(igObjectDispatchView **)(infos->_data + offset);
                     if (meta == info->GetMeta()) {
                         ((Gap::Insight::igInsightCore *)self->_insight)->appendInfo((Gap::Core::igInfo *)info);

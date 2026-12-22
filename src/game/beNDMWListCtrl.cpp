@@ -1643,7 +1643,7 @@ void beNDMWStatus_AssignEquipment(StatusPanel *self, ItemList *slotList, int slo
                 alloc = ((Gap::Core::igObject *)self)->getMemoryPool();
                 alloc = g_useOwnerAllocator ? alloc : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
                 {
-                igSmartPointer<igObject> names((igObject *)igStringRefList_Create((int)alloc));
+                igSmartPointer<igObject> names((igObject *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)alloc));
                 StringList_AppendRetained((igStringRefList *)(int)names.p, igStringRef(TSUYOSA_2).ref());
                 StringList_AppendRetained((igStringRefList *)(int)names.p, igStringRef(KASHIKOSA_2).ref());
                 StringList_AppendRetained((igStringRefList *)(int)names.p, igStringRef(SEISHIN_2).ref());

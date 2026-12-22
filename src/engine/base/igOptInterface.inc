@@ -34,7 +34,7 @@ void igOptInterface::arkRegister()
 
 CallbackArray *igOptInterface::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igMetaObjectList_EnsureRegistered, Gap::Opt::igFileInfo::arkRegister, Gap::Core::igInfoList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igMetaObjectList::arkRegister, Gap::Opt::igFileInfo::arkRegister, Gap::Core::igInfoList::arkRegister, 0 };
 
     BaseLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -64,7 +64,7 @@ void igOptInterface::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 4);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)igMetaObjectList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igMetaObjectList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {

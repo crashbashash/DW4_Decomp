@@ -34,7 +34,7 @@ void beModelCtrlInfoRideOn_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beModelCtrlInfoRideOn_Register);
 }
 
-static igMetaObjectCallback g_beModelCtrlInfoRideOn_callbackList[] = { beModelCtrlNode2_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beModelCtrlInfoRideOn_callbackList[] = { Gap::Bec::beModelCtrlNode2::arkRegister, 0 };
 
 CallbackArray *beModelCtrlInfoRideOn_Register(void) {
     BecLibrary_MarkRegistered();
@@ -92,7 +92,7 @@ void beModelCtrlInfoRideOn_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beModelCtrlInfoRideOn_ctorTable, 4);
     modelNode = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)modelNode)->_metaObject = (int)beModelCtrlNode2_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)modelNode)->_metaObject = (int)Gap::Bec::beModelCtrlNode2::getClassTypeLazy();
     igMetaObject_NameFields(meta, g_beModelCtrlInfoRideOn_fieldTable, g_beModelCtrlInfoRideOn_fieldHandles, g_beModelCtrlInfoRideOn_fieldOffsets, base);
 }
 

@@ -89,13 +89,6 @@
 0x00464af0	igViewManager_ApplyDeadZone	engine	medium	moves both stick axes toward zero by the dead-zone width, clamping inside it; used by the controller motion handler
 0x004660f0	igRotateMode_MouseMotionNormal	engine	medium	kit igRotateMode::mouseMotionNormal(delta): zooms, rotates head/pitch or translates by the normalised mouse delta per button state
 0x00467030	igActorManager_AddUniqueActor	engine	medium	appends the actor to _actors (+24) unless the list already holds it
-0x00280b50	EnbayaDefaultAllocator_Allocate	engine	medium	slot 3 of the default allocator vtable Enbaya_InitMemoryManagement installs: malloc(size)
-0x00280b60	EnbayaDefaultAllocator_Free	engine	medium	slot 4 of the same vtable: free(p)
-0x00280b70	EnbayaDefaultAllocator_Reallocate	engine	medium	slot 5: realloc(p, size)
-0x00280b80	EnbayaDefaultAllocator_AllocateCleared	engine	medium	slot 6: calloc(count, size)
-0x00280a70	Enbaya_CreateDefaultAllocator	engine	medium	Enbaya_InitMemoryManagement's helper: stores the caller's allocator or a malloc'd object with the default allocator vtable
-0x00280ad0	EnbayaAllocator_Destruct	engine	medium	deleting destructor in slot 2 of the allocator base vtable
-0x00280b20	EnbayaDefaultAllocator_Destruct	engine	medium	destructor in slot 2 of the default allocator vtable, resetting to the base vtable
 0x001f74e0	p2SequenceFinishedPredicate	engine	medium	DMA predicate p2AllocTextureMemory adds to the GIF channel: true once the recorded finished VIF1 sequence reaches its argument
 0x001f7500	p2RecordFinishedSequence	engine	medium	finish function p2AllocTextureMemory queues with p2AddFinishFunc: keeps the newest finished VIF1 sequence (p2FinishFunc.sequence) that p2SequenceFinishedPredicate tests
 0x0020a590	p2CopyFramebufferToTexture	engine	medium	local-to-local GS transfer from the draw buffer (or the Z buffer when the last argument is set) into a texture record, the source row flipped by the buffer height. Alternative p2CopyScreenToTexture

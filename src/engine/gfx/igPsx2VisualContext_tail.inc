@@ -50,29 +50,6 @@ void *igPsx2VisualContext::retrieveVTablePointer()
     igPsx2VisualContext temporary;
     return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
-}
-}
-
-igSmartPointer<igObject> *igSmartPointer_igMemoryPool_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (deleteFlag > 0) operator delete(self);
-    }
-    return self;
-}
-
-igSmartPointer<igObject> *igSmartPointer_igTimer_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (deleteFlag > 0) operator delete(self);
-    }
-    return self;
-}
-
-namespace Gap {
-namespace Gfx {
 
 void igPsx2VisualContext::arkRegister()
 {
@@ -81,7 +58,7 @@ void igPsx2VisualContext::arkRegister()
 
 CallbackArray *igPsx2VisualContext::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igIntList::arkRegister, Gap::Gfx::igPsx2VertexArray1_1::arkRegister, Gap::Gfx::igIndexArray::arkRegister, Gap::Gfx::igPrimLengthArray::arkRegister, Gap::Utils::igMatrixStack::arkRegister, igPsx2ScissorExt_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igIntList::arkRegister, Gap::Gfx::igPsx2VertexArray1_1::arkRegister, Gap::Gfx::igIndexArray::arkRegister, Gap::Gfx::igPrimLengthArray::arkRegister, Gap::Utils::igMatrixStack::arkRegister, Gap::Gfx::igPsx2ScissorExt::arkRegister, 0 };
 
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -337,7 +314,7 @@ void igPsx2VisualContext::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 72);
-        metaField->_metaObject = (int)igPsx2ScissorExt_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gfx::igPsx2ScissorExt::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {

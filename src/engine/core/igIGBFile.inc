@@ -103,7 +103,7 @@ void igIGBFile::arkRegister()
 
 CallbackArray *igIGBFile::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igFile::arkRegister, igMetaFieldList_EnsureRegistered, igMetaObjectList_EnsureRegistered, Gap::Core::igMetaField::arkRegister, Gap::Core::igIntList::arkRegister, igMemoryPool_EnsureRegistered, Gap::Core::igObjectList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igFile::arkRegister, Gap::Core::igMetaFieldList::arkRegister, Gap::Core::igMetaObjectList::arkRegister, Gap::Core::igMetaField::arkRegister, Gap::Core::igIntList::arkRegister, igMemoryPool_EnsureRegistered, Gap::Core::igObjectList::arkRegister, 0 };
 
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -224,11 +224,11 @@ void igIGBFile::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 25);
-        metaField->_metaObject = (int)igMetaFieldList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igMetaFieldList::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 26);
-        metaField->_metaObject = (int)igMetaObjectList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igMetaObjectList::getClassTypeLazy();
     }
     {
         igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 28);

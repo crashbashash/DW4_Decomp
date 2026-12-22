@@ -13,7 +13,7 @@ igResult igMetaEnum::getEnumValue(const char *enumName, igEnum &value) const
         count = _names->_count;
         for (index = 0; index < count; ++index) {
             {
-                igStringRef retained = StringList_CopyRetained(_names, index);
+                igStringRef retained = StringList_CopyRetained((::igStringRefList *)_names.p, index);
                 match = strcmp(retained.p, enumName) == 0;
             }
             if (match) {
@@ -37,7 +37,7 @@ igStringRef igMetaEnum::getEnumName(igEnum enumValue) const
         goto test;
 body:
         if (enumValue == _values->get(i)) {
-            return StringList_CopyRetained(names, i);
+            return StringList_CopyRetained((::igStringRefList *)names, i);
         }
         i++;
 test:
@@ -58,7 +58,7 @@ igStringRef igMetaEnum::getIndexedEnumName(int index) const
     igStringRefList *names = _names;
 
     if ((names != 0) && (index >= 0) && (index < names->_count)) {
-        return StringList_CopyRetained(names, index);
+        return StringList_CopyRetained((::igStringRefList *)names, index);
     }
     return igStringRef();
 }
@@ -117,8 +117,8 @@ igMetaEnum *igMetaEnum::createMetaEnum(const char *name, const char **names, igE
     metaEnum->name = interned;
     pool = ((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
     dropEnumNames(metaEnum->names);
-    metaEnum->names = ((::igTDataList<char *> *)igStringRefList_Create(pool));
-    StringList_Resize(metaEnum->names, count);
+    metaEnum->names = ((::igTDataList<char *> *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)pool));
+    ((igStringRefList *)metaEnum->names)->setCount(count);
     pool = ((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
     dropValues(metaEnum->values);
     metaEnum->values = ((::igTDataList<int> *)igIntList_Create(pool));

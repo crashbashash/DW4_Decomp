@@ -166,7 +166,7 @@ void beDBManager_Prepare(void)
 
 igMetaObject *beDBManager_GetInfoMeta(void)
 {
-    return g_beDBManagerInfo_metaObject;
+    return Gap::Bec::beDBManagerInfo::getClassMeta();
 }
 
 void beDBManager_OnAddRam(beDBManager *p0, int p1, char *p2)

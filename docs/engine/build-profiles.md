@@ -320,8 +320,9 @@ bottom-up inlining leaves calls to them.
   above and names them `duplicates`; the verifier compiles the file again under the SceneGraph and Gfx profile,
   which has to be bottom-up for the copies to exist there.
 
-The static-initialiser placeholder rows and `enbaya` keep `-O4,s -sdatathreshold 2 -RTTI off`: an initialiser
-follows its owner when it moves, and `enbaya` matches with and without the flag, so nothing decides it.
+The static-initialiser placeholder rows keep `-O4,s -sdatathreshold 2 -RTTI off`: an initialiser follows its owner
+when it moves. `enbaya` needs the flag: its stream header's accessors are a chain of fourteen inline functions, each
+the one before plus a size, and only a bottom-up pass of eight levels stops the expansion where retail does.
 
 **A library is one build, so a unit never crosses a library boundary.** Retail records two of the builds.
 Alchemy carries one stamp, `Intrinsic Alchemy v3.2 -0810 (Static/Release)`, dated 10 August 2004. CRI's

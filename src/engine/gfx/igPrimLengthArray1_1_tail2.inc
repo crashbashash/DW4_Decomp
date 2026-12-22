@@ -19,16 +19,10 @@ unsigned int igPrimLengthArray1_1::configure(unsigned int num, int dataSize, igV
     return size;
 }
 
-/* Stores the length `length` of primitive strip `stripIndex` in the per-strip length table
- * (_lengthData is an int array, _numStrips entries). */
-
 void igPrimLengthArray1_1::setPrimLength(unsigned int stripNumber, unsigned int value)
 {
     ((unsigned int *)_lengthData)[stripNumber] = value;
 }
-
-/* Returns the length of primitive strip `stripIndex` from the per-strip length table (_lengthData
- * is an int array, _numStrips entries); the getter paired with the setter in vfunc_26. */
 
 unsigned int igPrimLengthArray1_1::getPrimLength(unsigned int stripNumber) const
 {

@@ -60,7 +60,7 @@ void beFileListInfoManager_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beFileListInfoManager_Register);
 }
 
-static igMetaObjectCallback g_beFileListInfoManager_callbackList[] = { beSystem_EnsureRegistered, beMessenger_EnsureRegistered, igViewerSceneInfoManager_EnsureRegistered, igStringRefList_EnsureRegistered, Gap::Core::igInfoList::arkRegister, Gap::Core::igDirectoryList::arkRegister, 0 };
+static igMetaObjectCallback g_beFileListInfoManager_callbackList[] = { beSystem_EnsureRegistered, beMessenger_EnsureRegistered, igViewerSceneInfoManager_EnsureRegistered, Gap::Core::igStringRefList::arkRegister, Gap::Core::igInfoList::arkRegister, Gap::Core::igDirectoryList::arkRegister, 0 };
 
 CallbackArray *beFileListInfoManager_Register(void) {
     BecLibrary_MarkRegistered();
@@ -167,7 +167,7 @@ void beFileListInfoManager_InitFields(void) {
     ((igObjectRefMetaField *)sceneInfoManager)->_refCounted = 0;
     ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 4)))->setDefault(-1);
     fnames = (void *)(igMetaObject_GetFieldAt(meta, base + 5));
-    ((igObjectRefMetaField *)fnames)->_metaObject = (int)igStringRefList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)fnames)->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
     ((igRefMetaField *)fnames)->_construct = 1;
     infoList = (void *)(igMetaObject_GetFieldAt(meta, base + 6));
     ((igObjectRefMetaField *)infoList)->_metaObject = (int)Gap::Core::igInfoList::getClassTypeLazy();

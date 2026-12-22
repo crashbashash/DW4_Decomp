@@ -1,76 +1,61 @@
-igMetaObject *g_beModelCtrlInfo_metaObject;
-igMetaField *g_beModelCtrlInfo_kindStringMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beModelCtrlInfo_GetMetaObject(void) {
-    if (g_beModelCtrlInfo_metaObject == 0 || !isValid(g_beModelCtrlInfo_metaObject)) beModelCtrlInfo_EnsureRegistered();
-    return g_beModelCtrlInfo_metaObject;
-}
+igMetaObject *beModelCtrlInfo::_Meta;
+igMetaField *beModelCtrlInfo::k_kindString;
 
-int beModelCtrlInfo_GetVTable(void) {
-    beModelCtrlInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beModelCtrlInfo_vtable[0];
-    obj._kindString = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beModelCtrlInfo_vtable[0];
-    igStringRef_Destruct((igStringRef *)&obj._kindString, -1);
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-void beModelCtrlInfo_EnsureRegistered(void)
+igMetaObject *beModelCtrlInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beModelCtrlInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beModelCtrlInfo_Register(void) {
+void *beModelCtrlInfo::retrieveVTablePointer()
+{
+    beModelCtrlInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beModelCtrlInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beModelCtrlInfo::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beModelCtrlInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beModelCtrlInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beModelCtrlInfo",
-        0x20, /* instance size */
-        beModelCtrlInfo_GetVTable,
-        beModelCtrlInfo_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beModelCtrlInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beModelCtrlInfo_GetMetaObjectFunction(void)
+void beModelCtrlInfo::arkRegisterInitialize()
 {
-    beModelCtrlInfo_GetMetaObject();
+    static FieldFactory instFuncs[] = { igStringMetaField_Create };
+    static const char *names[] = { "_kindString" };
+    static igMetaField **enumStorage[] = { &k_kindString };
+    static int offsets[] = { 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(0);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beModelCtrlInfo_ctorTable[] = {
-    igStringMetaField_Create,
-};
-static const char *g_beModelCtrlInfo_fieldTable[] = {
-    "_kindString",
-};
-static igMetaField **g_beModelCtrlInfo_fieldHandles[] = {
-    &g_beModelCtrlInfo_kindStringMetaField,
-};
-static int g_beModelCtrlInfo_fieldOffsets[] = {
-    28,
-};
-
-void beModelCtrlInfo_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beModelCtrlInfo_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beModelCtrlInfo_ctorTable, 1);
-    ((Gap::Core::igStringMetaField *)(igMetaObject_GetFieldAt(meta, base)))->setDefault(0);
-    igMetaObject_NameFields(meta, g_beModelCtrlInfo_fieldTable, g_beModelCtrlInfo_fieldHandles, g_beModelCtrlInfo_fieldOffsets, base);
+}
 }
 

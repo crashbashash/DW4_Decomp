@@ -1,0 +1,47 @@
+0x001f7330	p2InitGs	engine	medium	empty function p2OpenDisplay calls between p2InitVifRegisters and p2InitVuPrograms, in its row of one initialiser per part of the renderer; it stands in the GS file after the register uploads; alt p2InitGsPath
+0x001f8320	p2InitGsSiglblid	engine	medium	at the first opening only, reads the SIGLBLID register into its image p2GsSiglblid, right after p2OpenDisplay sent the first LABEL value; alt p2ReadGsSiglblid
+0x0027ede0	PgAnimationContextImp_GetSize	engine	high	the class igEnbayaAnimationState::_context points at in the kit's header; the bytes a context takes for a track count, (n - 1) * 96 + 272, which the context pool allocates before create
+0x0027ee00	PgAnimationContextImp_Create	engine	high	static maker: constructs the context in the given memory, for a track count; the kit's unoptimised library has it with its constructor in the same order
+0x0027eed0	PgAnimationContextImp_ResetReaders	engine	medium	sets the three readers (first key, changes, run lengths) back to the starts kept at +116; initialize and moveTo's restart call it; alt RewindReaders
+0x0027ef50	PgAnimationContextImp_Initialize	engine	medium	takes a stream into use: interval from the sample rate, the start of each block, no key yet; igEnbayaAnimationState::activate calls it on a pooled context; alt SetStream
+0x0027f1c0	PgAnimationStreamImp_GetRunCodes	engine	high	start of the block whose size is +56, the codes the run-length reader takes first
+0x0027f200	PgAnimationStreamImp_GetChangeBytes	engine	high	start of the block whose size is +44, the change reader's bytes
+0x0027f240	PgAnimationStreamImp_GetChangeNibbles	engine	high	start of the block whose size is +40, the change reader's 4-bit numbers
+0x0027f280	PgAnimationStreamImp_GetChangeCodes	engine	high	start of the block whose size is +36, the change reader's 2-bit codes
+0x0027f2d0	PgAnimationStreamImp_GetFirstKeyBytes	engine	high	start of the block whose size is +24, the first-key reader's bytes
+0x0027f310	PgAnimationStreamImp_GetRunBytes	engine	high	start of the block whose size is +60, the run-length reader's bytes
+0x0027f350	PgAnimationContextImp_GetLaterKey	engine	high	address of the track's key number _laterKey, whose time is the end of the interval
+0x0027f3b0	PgAnimationContextImp_GetEarlierKey	engine	high	the track's other key, the start of the interval
+0x0027f410	PgAnimationContextImp_ComputeNextKeys	engine	high	for every track: last key plus delta * scale, the quaternion normalised by vrsqrt, the time in the eighth lane
+0x0027f510	PgAnimationContextImp_ComputeFirstKeys	engine	high	the same from the first key's numbers into both keys with time 0, clearing the deltas and storing the first change masks
+0x0027f5c0	PgAnimationContextImp_MoveTo	engine	medium	decodes key by key, forward or back or from the start, until the two keys are around a time; alt Advance
+0x0027fa60	PgAnimationContextImp_GetKeyframes	engine	high	returns a track's keys before and after a time, moving there first when it lies outside them; the animation source interpolates between the two
+0x0027fb50	PgAnimationContextImp_ReadFirstKey	engine	high	reads seven numbers per track with the first-key reader into the deltas, for ComputeFirstKeys
+0x0027fc70	PgAnimationContextImp_AddChanges	engine	high	adds a change to each delta whose mask bit is set, tracks and channels in order
+0x0027fe90	PgAnimationContextImp_SubtractChanges	engine	high	the reverse: channels and tracks from the last, the numbers read backwards and subtracted
+0x002800c0	PgAnimationContextImp_LoadFastCache	engine	medium	empty; moveTo starts with it, before the readers that relocateToFastCache pointed into the scratchpad are used, where the copy of the stream belongs; "fast cache" is the reflected _fastCacheDecodingState; alt BeginFastCache
+0x002800d0	PgAnimationContextImp_StoreFastCache	engine	medium	empty; called after a context whose tracks stand in the scratchpad was moved, and by igEnbayaAnimationState::postVisit, where the tracks would be written back; alt ReleaseFastCache
+0x002800e0	PgAnimationContextImp_RelocateToFastCache	engine	high	rebases the thirteen starts from the stream to 0x70000000, the scratchpad, when it fits 16 KB, and the tracks behind it
+0x00280240	PgAnimationContextImp_Place	engine	medium	returns the memory it is given: what the placement operator new calls; alt OperatorNew
+0x00280250	Enbaya_Initialize	engine	medium	jumps to Enbaya_InitMemoryManagement with its argument; igEnbayaAnimationSource::userRegister calls it with 0 at start-up; the kit's library has a second such forwarder that tears the memory management down; alt Enbaya_InitMemory
+0x00280260	PgMaskRun_Start	engine	medium	reads the first run length; class named for what it holds: how far the run of unchanged mask bits has gone; alt PgMaskRunDecoder_Init
+0x00280330	PgMaskRun_StepForward	engine	medium	brings the change masks to the next key: flips the bit after each run and reads the next length; alt ApplyForward
+0x002805a0	PgMaskRun_StepBackward	engine	medium	the reverse, flipping from the last channel back; alt ApplyBackward
+0x00280810	PgAnimationStreamImp_Construct	engine	high	the kit's library names the class in its RTTI (PgAnimationStreamImp over PgAnimationStream) with the same six slots; sets the two vtables and the data pointer behind the 80-byte header
+0x00280840	PgAnimationStream_Destruct	engine	high	deleting destructor in the abstract base's vtable
+0x00280890	PgAnimationStreamImp_Destruct	engine	high	deleting destructor in slot 0 of the class's vtable
+0x002808f0	PgAnimationStreamImp_Create	engine	high	static maker: constructs the header in place over the stream's bytes
+0x00280920	PgAnimationStreamImp_GetSize	engine	high	slot 1: 80 plus the fourteen block sizes
+0x002809b0	PgAnimationStreamImp_GetHeaderSize	engine	high	slot 2: 80, the size of the header
+0x002809c0	PgAnimationStreamImp_GetTrackCount	engine	high	slot 3: the word the kit's encoder sets to the number of tracks
+0x002809d0	PgAnimationStreamImp_GetDuration	engine	high	slot 4: the duration in seconds; the animation source turns it into nanoseconds
+0x002809e0	PgAnimationStreamImp_OperatorDelete	engine	high	the class's empty operator delete, called by its deleting destructor
+0x002809f0	PgAnimationStreamImp_OperatorNew	engine	high	the class's placement operator new
+0x00280a70	PgMemoryManagement_Initialize	engine	medium	keeps the given memory interface, or a new default one, in the holder Enbaya_InitMemoryManagement allocates; alt Construct
+0x00280ad0	PgMemoryManagementInterface_Destruct	engine	high	the kit's library names the class in its RTTI; deleting destructor in the abstract base's vtable
+0x00280b20	PgMemoryManagementDefault_Destruct	engine	medium	destructor of the implementation over the C library, which the kit's RTTI calls PgMemoryManagementWin32; alt PgMemoryManagementPs2
+0x00280b50	PgMemoryManagementDefault_Allocate	engine	medium	slot 1: malloc(size)
+0x00280b60	PgMemoryManagementDefault_Free	engine	medium	slot 2: free(memory)
+0x00280b70	PgMemoryManagementDefault_Reallocate	engine	medium	slot 3: realloc(memory, size)
+0x00280b80	PgMemoryManagementDefault_AllocateArray	engine	medium	slot 4: calloc(count, size); the kit's encoder allocates its arrays with it; alt AllocateCleared
+0x00280b90	PgMemoryManagementDefault_FreeArray	engine	medium	slot 5: free(memory); the kit's encoder frees what slot 4 gave with it

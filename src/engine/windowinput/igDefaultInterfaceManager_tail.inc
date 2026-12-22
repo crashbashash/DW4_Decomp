@@ -119,8 +119,7 @@ void igDefaultInterfaceManager::controllerPointOfView(igWindow *window, igContro
 void igInterfaceManager::removeAllEventProducers()
 {
     _devices->removeAll();
-    if (0 >= _devices->getCount())
-        _devices->setCapacity(0, sizeof(igObject *));
+    _devices->setCapacity(0);
 }
 
 void igInterfaceManager::handleEvents()

@@ -32,7 +32,7 @@ void beNDMWStageCtl_OnAddRam(beNDMWStageCtl * p0, int p1, char * p2, int p3, int
 
 int beNDMWStageCtl_GetInfoMeta(void)
 {
-    return (int)g_beNDMWStageCtlInfo_metaObject;
+    return (int)Gap::Bec::beNDMWStageCtlInfo::getClassMeta();
 }
 
 void beNDMWStageCtl_UpdateRam(beNDMWStageCtl *self, beNDMWStageCtlInfoRam *ram) {

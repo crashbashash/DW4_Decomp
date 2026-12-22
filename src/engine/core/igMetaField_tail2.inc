@@ -545,5 +545,5 @@ done:
     return result;
 }
 
-static inline igMetaField *cast0(igMetaField *o) { if (o != 0 && ((Gap::Core::igObject *)o)->isOfType(Gap::Core::igMetaField::getClassMeta()) != 0) { return o; } return 0; }
+static inline Gap::Core::igMetaField *cast0(Gap::Core::igMetaField *o) { if (o != 0 && o->isOfType(Gap::Core::igMetaField::getClassMeta()) != 0) { return o; } return 0; }
 

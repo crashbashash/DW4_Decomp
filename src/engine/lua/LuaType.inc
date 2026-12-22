@@ -183,7 +183,7 @@ void LuaType_PushPointer(LuaType *type, lua_State *L, int mode, LuaBoundObject *
         LuaType_PushObject(type, L, object, mode);
         return;
     }
-    LuaError("Unexpected return type");
+    Gap::Lua::igLuaState::reportError("Unexpected return type");
 }
 
 /* How well the Lua value at `index` converts to `type`: 0 when it cannot. */
@@ -283,7 +283,7 @@ LuaType LuaType_FromMetaField(LuaMetaFieldView *field) {
             *suffix = 'M';
         }
         if (result.luaClass == 0) {
-            LuaError("Unsupported metafield type %s\n", meta->_name);
+            Gap::Lua::igLuaState::reportError("Unsupported metafield type %s\n", meta->_name);
         }
     }
     LuaType_UpdateAccepted(&result);
@@ -392,7 +392,7 @@ LuaValue::LuaValue(LuaType *type, lua_State *L, int index) {
                 if (callback != 0) {
                     data.object = (void *)callback->function;
                 } else {
-                    LuaError("Could not find callback with name %s\n", name);
+                    Gap::Lua::igLuaState::reportError("Could not find callback with name %s\n", name);
                 }
             }
             break;
@@ -416,7 +416,7 @@ LuaValue::LuaValue(LuaType *type, lua_State *L, int index) {
     }
     return;
 wrongType:
-    LuaError("Type has wrong value!");
+    Gap::Lua::igLuaState::reportError("Type has wrong value!");
 }
 
 /* Stores a value back into slot 1 of the table at `table` (an argument passed in a table). */
@@ -534,7 +534,7 @@ bool LuaObject_PushField(lua_State *L, igMetaField *field, LuaBoundObject *objec
         return true;
     }
 unsupported:
-    LuaError("Unsupported field \"%s\" on class \"%s\"", field->_fieldName, object->getMeta()->_name);
+    Gap::Lua::igLuaState::reportError("Unsupported field \"%s\" on class \"%s\"", field->_fieldName, object->getMeta()->_name);
     return false;
 }
 
@@ -604,6 +604,6 @@ int LuaObject_StoreField(lua_State *L, igMetaField *field, LuaBoundObject *objec
         return true;
     }
 unsupported:
-    LuaError("Unsupported field \"%s\" on class \"%s\"", field->_fieldName, object->getMeta()->_name);
+    Gap::Lua::igLuaState::reportError("Unsupported field \"%s\" on class \"%s\"", field->_fieldName, object->getMeta()->_name);
     return false;
 }

@@ -24,7 +24,7 @@ void beSwitchCtrl_Prepare(void)
 
 igMetaObject *beSwitchCtrl__GetInfoMeta(void)
 {
-    return g_beSwitchCtrlInfo_metaObject;
+    return Gap::Bec::beSwitchCtrlInfo::getClassMeta();
 }
 
 void beSwitchCtrl_OnAddRam(beSwitchCtrl *self, beBaseInfoRam *ram)

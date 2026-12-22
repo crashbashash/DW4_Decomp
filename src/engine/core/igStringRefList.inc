@@ -1,74 +1,73 @@
-igMetaObject *g_igStringRefList_metaObject;
-int g_igStringRefList_dataDescriptorCell;
+namespace Gap {
+namespace Core {
 
-igStringRefList *igStringRefList_Create(int allocator) {
-    igStringRefList_EnsureRegistered();
-    return (igStringRefList *)igMetaObject_CreateInstance(g_igStringRefList_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *igStringRefList::_Meta;
+igMetaField *igStringRefList::k_data;
 
-igMetaObject *igStringRefList_GetOrCreateMetaObject(void) {
-    if (g_igStringRefList_metaObject == 0) {
-        g_igStringRefList_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igStringRefList_metaObject;
-}
-
-igMetaObject *igStringRefList_GetMetaObject(void)
+igStringRefList *igStringRefList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igStringRefList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igStringRefList_EnsureRegistered();
-    return g_igStringRefList_metaObject;
+    arkRegister();
+    return (igStringRefList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igStringRefList_GetVTable(void) {
-    igStringRefList list;
-
-    igObject_InitHeader((igObject *)&list);
-    list._vtable = (int)&g_igStringRefList_vtable[0];
-    return *(int *)((char *)&list + g_objectSystem->vtableProbeOffset);
-}
-
-void igStringRefList_EnsureRegistered(void)
+igMetaObject *igStringRefList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(igStringRefList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-CallbackArray *igStringRefList_Register(void) {
+igMetaObject *igStringRefList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *igStringRefList::retrieveVTablePointer()
+{
+    igStringRefList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igStringRefList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igStringRefList::arkRegisterInternal()
+{
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igStringRefList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igDataList::arkRegisterInternal,
         Gap::Core::igDataList::getClassMeta,
-        igStringRefList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igStringRefList",
-        0x14,
-        igStringRefList_GetVTable,
-        igStringRefList_InitFields,
+        sizeof(igStringRefList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
         0
     );
 }
 
-void igStringRefList_GetMetaObjectFunction(void) {
-    igStringRefList_GetMetaObject();
+void igStringRefList::arkRegisterInitialize()
+{
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+
+    {
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_data");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igMemoryRefMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->_memType = (int)Gap::Core::igStringMetaField::getMetaField();
+        metaField->_memSize = 0;
+        metaField->_externalEnumStorage = (int)&k_data;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
+    }
 }
-
-void igStringRefList_InitFields(void) {
-    igMemoryRefMetaField *field;
-    int index;
-    void **found;
-    igMetaObject *meta;
-
-    meta = (igMetaObject *)((void *)g_igStringRefList_metaObject);
-    found = (void **)(((void **)igMetaObject_FindFieldByName(meta, data)));
-    index = ((Gap::Core::__internalNonRefCountedObjectList *)meta->_metaFields)->find((Gap::Core::igObject *)found);
-    field = (igMemoryRefMetaField *)(((igObjectDispatchView *)(found))->CloneViaMetadata((int)(1)));
-    field->_memType = (int)Gap::Core::igStringMetaField::getMetaField();
-    field->_memSize = 0;
-    field->_externalEnumStorage = (int)(&g_igStringRefList_dataDescriptorCell);
-    igMetaObject_FinalizeAndReplaceField(meta, index, (igMetaField *)field);
-    field->release();
+}
 }
 

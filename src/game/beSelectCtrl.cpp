@@ -160,7 +160,7 @@ void beSelectCtrl_Prepare(beSelectCtrl *self)
 
 igMetaObject *beSelectCtrl_GetInfoMeta(void)
 {
-    return g_beSelectCtrlInfo_metaObject;
+    return Gap::Bec::beSelectCtrlInfo::getClassMeta();
 }
 
 void beSelectCtrl_OnAddRam(beSelectCtrl *self, int info)

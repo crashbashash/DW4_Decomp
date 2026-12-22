@@ -48,12 +48,8 @@ CallbackArray *igTimer::arkRegisterInternal()
 
 void igTimer::arkRegisterInitialize()
 {
-    _Meta->_abstractProxy = (int)&igLongTimer_GetMetaObjectFunction;
+    _Meta->_abstractProxy = (int)&Gap::Core::igLongTimer::getClassMetaSafe;
 }
 }
-}
-
-void igLongTimer_GetMetaObjectFunction(void) {
-    igLongTimer_GetMetaObject();
 }
 

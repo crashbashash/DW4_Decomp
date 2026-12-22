@@ -53,12 +53,6 @@ enum CriDataType { CRI_DATA_ADX = 0, CRI_DATA_SFP = 1 };
 #include "dw4/support/emptyString.h"
 #include "dw4/support/list-services.h"
 extern "C" {
-void beSound_Prepare(beSound *self);
-void beSound_OnAddRam(beSound *self, beBaseInfoRam *ram);
-igMetaObject *beSound_GetInfoMeta(void);
-void beSound_UpdateRam(beSound *self, beBaseInfoRam *ram);
-int beSound_OnMessage(beSound *self, beBaseInfoRam *ram, beMessengerWork *message);
-int beSound_FindData(beSound *self, beBaseInfoRam *ram, const char *name);
 igMetaObject *beSound_GetMeta(void);
 
 }
@@ -129,121 +123,84 @@ struct GlobalStrRef {
     ~GlobalStrRef() { igObject::release(p); }
 };
 
-/* Drops the list's share of every object it holds and empties it. */
-static inline void ReleaseAll(igObjectList *list) {
-    int count = list->_count;
-    int i;
-    for (i = 0; i < count; i++) {
-        igObject::release(((igObject **)list->_data)[i]);
+namespace Gap {
+namespace Bec {
+
+void beSound::prepare() {
+    if (_cri == 0) {
+        _cri = (beCri *)_insight->getManagerByType(g_beCri_metaObject);
     }
-    {
-        int size = list->_count;
-        int j;
-        for (j = 0; j < size; j++) {
-            ((igObject **)list->_data)[j] = 0;
-        }
-    }
-    list->_count = 0;
+    _playSEs->removeAll();
+    _playSEs->setCapacity(0);
 }
 
-/* Gives an emptied list its first block again. */
-static inline void ReserveIfEmpty(igObjectList *list) {
-    bool hasEntries = list->_count > 0;
-    if (hasEntries == false) {
-        ((Gap::Core::igDataList *)list)->setCapacity(0, 4);
-    }
-}
-
-/* The play rows as the object list they are, with the list's inline accessors. */
-struct PlaySEList : igObjectList {
-    int getCount() const { return _count; }
-    bePlaySE *get(int index) const { return ((bePlaySE **)_data)[index]; }
-};
-
-/* beSound::_playSEs as the class holds it: a smart pointer to that list. */
-typedef igSmartPointer<PlaySEList> PlaySEListRef;
-
-void beSound_Prepare(beSound *self) {
-    if (self->_cri == 0) {
-        igObject *cri = (igObject *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beCri_metaObject);
-        igObject::ref(cri);
-        igObject::release((igObject *)self->_cri);
-        self->_cri = (int)cri;
-    }
-    ReleaseAll((igObjectList *)self->_playSEs);
-    ReserveIfEmpty((igObjectList *)self->_playSEs);
-}
-
-void beSound_OnAddRam(beSound *self, beBaseInfoRam *ram) {
-    beSoundInfo *info;
-    beMessenger_RegisterReceiver((beMessenger *)self->_messenger, ram, "SOUND", 0, -1);
-    info = (beSoundInfo *)ram->_parentInfo;
-    ((beCri *)self->_cri)->_baseVolume = info->_baseVolume;
-    beCri_SetSndfVolume((beCri *)self->_cri, info->_sndfVolume);
+void beSound::onAddRam(beBaseInfoRam *ram) {
+    beMessenger_RegisterReceiver(_messenger, (::beBaseInfoRam *)ram, "SOUND", 0, -1);
+    beSoundInfo *info = (beSoundInfo *)ram->_parentInfo;
+    _cri->_baseVolume = info->_baseVolume;
+    beCri_SetSndfVolume(_cri, info->_sndfVolume);
     if (info->_dataType == 0) {
-        SetString(&info->_dataType, "acx");
+        info->_dataType = "acx";
     }
-    if (strcmp((char *)info->_dataType, "acx") == 0) {
-        ((beCri *)self->_cri)->_dataType = CRI_DATA_ADX;
+    if (strcmp(info->_dataType.p, "acx") == 0) {
+        _cri->_dataType = CRI_DATA_ADX;
     } else {
-        ((beCri *)self->_cri)->_dataType = CRI_DATA_SFP;
+        _cri->_dataType = CRI_DATA_SFP;
     }
 }
 
-igMetaObject *beSound_GetInfoMeta(void)
+igMetaObject *beSound::getInfoMeta()
 {
-    return g_beSoundInfo_metaObject;
+    return Gap::Bec::beSoundInfo::getClassMeta();
 }
 
-void beSound_UpdateRam(beSound *self, beBaseInfoRam *ram) {
-    igObjectList *infos;
+void beSound::updateRam(beBaseInfoRam *ram) {
+    beBaseInfoList *infos;
     long long now;
     beBaseInfo *info;
     int infoIndex;
     switch (ram->_st0) {
     case STATE_START:
-        beMessenger_SendGroup((beMessenger *)self->_messenger, "STATICINFO", "GETINFOLIST");
-        if (beMessenger_GetObjectCount((beMessenger *)self->_messenger) <= 0) break;
-        infos = (igObjectList *)(beMessenger_GetObject((beMessenger *)self->_messenger, 0));
+        beMessenger_SendGroup(_messenger, "STATICINFO", "GETINFOLIST");
+        if (beMessenger_GetObjectCount(_messenger) <= 0) break;
+        infos = (beBaseInfoList *)beMessenger_GetObject(_messenger, 0);
         infoIndex = 0;
-        if (0 < infos->_count) do {
-            info = ((beBaseInfo **)infos->_data)[infoIndex];
-            if (NameOf(info->_name) == 0) {
+        while (infoIndex < infos->getCount()) {
+            info = infos->getArray()[infoIndex];
+            if (info->getName() == 0) {
                 infoIndex++;
                 continue;
             }
-            if (strcmp(NameOf(info->_name), "_common") == 0) {
+            if (strcmp(info->getName(), "_common") == 0) {
                 infoIndex++;
                 continue;
             }
-            ReleaseAll((igObjectList *)info->_dataList);
-            ReserveIfEmpty((igObjectList *)info->_dataList);
-            igObject::release(((igObject **)infos->_data)[infoIndex]);
-            List_RemoveWordAt((igDataList *)infos, infoIndex);
-            ((igObject **)infos->_data)[infos->_count] = 0;
-        } while (infoIndex < infos->_count);
-        beCri_SetFx((beCri *)self->_cri, "REVERB");
+            info->_dataList->removeAll();
+            info->_dataList->setCapacity(0);
+            infos->remove(infoIndex);
+        }
+        beCri_SetFx(_cri, "REVERB");
         ram->_st0++;
         ram->_st3 = 0;
         ram->_st2 = 0;
         ram->_st1 = 0;
     case STATE_RUN:
-        now = ((igInsightCore *)self->_insight)->_worldTime;
-        for (int i = 0; i < ((PlaySEListRef &)self->_playSEs)->getCount(); i++) {
-            bePlaySE *playSE = ((PlaySEListRef &)self->_playSEs)->get(i);
+        now = _insight->_worldTime;
+        for (int i = 0; i < _playSEs->getCount(); i++) {
+            bePlaySE *playSE = _playSEs->get(i);
             if (playSE->_time < now) {
-                ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)((PlaySEListRef &)self->_playSEs).p))->removeByValue((Gap::Core::igObject *)playSE, i);
+                _playSEs->removeByValue(playSE, i);
                 i--;
             }
         }
     }
 }
 
-int beSound_OnMessage(beSound *self, beBaseInfoRam *ram, beMessengerWork *message) {
-    igObjectList *infos;
+int beSound::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
+    beBaseInfoList *infos;
     beSoundInfo *info;
     igNamedObject *object;
-    igObjectList *fileNames;
+    igNamedObjectList *fileNames;
     char *direction;
     char *name;
     float from, to, frames, span;
@@ -260,162 +217,162 @@ int beSound_OnMessage(beSound *self, beBaseInfoRam *ram, beMessengerWork *messag
     int objectIndex;
     beSoundData *data;
     void *allocator;
-    igObjectList *dataList;
+    beBaseInfoDataList *dataList;
     int dataCount;
     int dataIndex;
     long long now;
 
     info = (beSoundInfo *)ram->_parentInfo;
-    switch (beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beSound_GetMessageEnum(), (const char *)message->_message)) {
+    switch (beMessenger_ResolveEnumValue(_messenger, beSound_GetMessageEnum(), (const char *)message->_message)) {
     case MESSAGE_STOP:
-        if (beMessenger_GetLongCount((beMessenger *)self->_messenger) == 0) return 0;
-        beCri_StopByID((beCri *)self->_cri, beMessenger_GetLong((beMessenger *)self->_messenger, 0));
+        if (beMessenger_GetLongCount(_messenger) == 0) return 0;
+        beCri_StopByID(_cri.p, beMessenger_GetLong(_messenger, 0));
         break;
     case MESSAGE_PLAYatPAUSE:
-        ((beCri *)self->_cri)->_pauseOnetime = 1;
+        _cri->_pauseOnetime = 1;
     case MESSAGE_PLAY:
-        if ((index = beSound_FindData(self, ram, beMessenger_GetString((beMessenger *)self->_messenger, 0))) == -1) return 0;
-        data = ((beSoundData **)((igObjectList *)info->_dataList)->_data)[index];
+        if ((index = findData(ram, beMessenger_GetString(_messenger, 0))) == -1) return 0;
+        data = (beSoundData *)info->_dataList->get(index);
         switch (data->_type) {
         case SOUND_BGM:
-            if (self->_currentBGM != 0 && strcmp(NameOf(data->_name), (char *)self->_currentBGM) == 0) return 1;
-            if (beCri_PlayStream((beCri *)self->_cri, (igObjectList *)info->_fnameList, data) == 0) {
-                beMessenger_PrepareDelayedGroup((beMessenger *)self->_messenger, "SOUND");
-                beMessenger_AppendString((beMessenger *)self->_messenger, NameOf(data->_name));
-                beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "PLAY", PLAY_RETRY_DELAY);
+            if (_currentBGM != 0 && strcmp(data->getName(), _currentBGM.p) == 0) return 1;
+            if (beCri_PlayStream(_cri, (::igObjectList *)info->_fnameList.get(), (::beSoundData *)data) == 0) {
+                beMessenger_PrepareDelayedGroup(_messenger, "SOUND");
+                beMessenger_AppendString(_messenger, data->getName());
+                beMessenger_EnqueueSelected(_messenger, "PLAY", PLAY_RETRY_DELAY);
             } else {
-                SetString(&self->_currentBGM, NameOf(data->_name));
+                _currentBGM = data->getName();
             }
             break;
         case SOUND_ENV:
-            if (beCri_PlayStream((beCri *)self->_cri, (igObjectList *)info->_fnameList, data) == 0) {
-                beMessenger_PrepareDelayedGroup((beMessenger *)self->_messenger, "SOUND");
-                beMessenger_AppendString((beMessenger *)self->_messenger, NameOf(data->_name));
-                beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "PLAY", PLAY_RETRY_DELAY);
+            if (beCri_PlayStream(_cri, (::igObjectList *)info->_fnameList.get(), (::beSoundData *)data) == 0) {
+                beMessenger_PrepareDelayedGroup(_messenger, "SOUND");
+                beMessenger_AppendString(_messenger, data->getName());
+                beMessenger_EnqueueSelected(_messenger, "PLAY", PLAY_RETRY_DELAY);
             }
             break;
         default:
-            now = ((igInsightCore *)self->_insight)->_worldTime;
-            for (int i = 0; i < ((PlaySEListRef &)self->_playSEs)->getCount(); i++) {
-                bePlaySE *playSE = ((PlaySEListRef &)self->_playSEs)->get(i);
+            now = _insight->_worldTime;
+            for (int i = 0; i < _playSEs->getCount(); i++) {
+                bePlaySE *playSE = _playSEs->get(i);
                 if (playSE->_id == index && playSE->_time > now) {
-                    beMessenger_AppendInt((beMessenger *)self->_messenger, 0);
-                    beMessenger_AppendLong((beMessenger *)self->_messenger, 0);
+                    beMessenger_AppendInt(_messenger, 0);
+                    beMessenger_AppendLong(_messenger, 0);
                     return 1;
                 }
             }
-            handle = beCri_PlayEffect((beCri *)self->_cri, (igObjectList *)info->_fnameList, data);
-            beMessenger_AppendInt((beMessenger *)self->_messenger, data->_type);
-            beMessenger_AppendLong((beMessenger *)self->_messenger, handle);
+            handle = beCri_PlayEffect(_cri, (::igObjectList *)info->_fnameList.get(), (::beSoundData *)data);
+            beMessenger_AppendInt(_messenger, data->_type);
+            beMessenger_AppendLong(_messenger, handle);
             if (handle > 0) {
-                allocator = AllocatorFor(self);
-                igSmartPointer<Gap::Bec::bePlaySE> row(Gap::Bec::bePlaySE::_instantiateFromPool((igMemoryPoolView *)allocator));
+                allocator = AllocatorFor(this);
+                igSmartPointer<bePlaySE> row(bePlaySE::_instantiateFromPool((igMemoryPoolView *)allocator));
                 row->_id = index;
                 row->_time = now + EFFECT_REPEAT_HOLD;
-                ((Gap::Core::igObjectList *)self->_playSEs)->append((Gap::Core::igObject *)row.p);
+                _playSEs->append(row);
             }
             break;
         }
         break;
     case MESSAGE_PAUSEOFF:
-        cri = (beCri *)self->_cri;
-        beCri_UnpauseByName(cri, beMessenger_GetString((beMessenger *)self->_messenger, 0));
+        cri = _cri;
+        beCri_UnpauseByName(cri, beMessenger_GetString(_messenger, 0));
         break;
     case MESSAGE_VOLUMECTL:
-        direction = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 0));
-        if (beMessenger_GetLongCount((beMessenger *)self->_messenger) > 0) {
+        direction = (char *)(beMessenger_GetString(_messenger, 0));
+        if (beMessenger_GetLongCount(_messenger) > 0) {
             if (strcmp(direction, "UP") == 0) {
-                cri = (beCri *)self->_cri;
-                beCri_FadeByID(cri, beMessenger_GetLong((beMessenger *)self->_messenger, 0), 0.0f, 1.0f, VOLUMECTL_FADE_FRAMES);
+                cri = _cri;
+                beCri_FadeByID(cri, beMessenger_GetLong(_messenger, 0), 0.0f, 1.0f, VOLUMECTL_FADE_FRAMES);
             } else if (strcmp(direction, "DOWN") == 0) {
-                cri = (beCri *)self->_cri;
-                beCri_FadeByID(cri, beMessenger_GetLong((beMessenger *)self->_messenger, 0), 1.0f, 0.0f, VOLUMECTL_FADE_FRAMES);
+                cri = _cri;
+                beCri_FadeByID(cri, beMessenger_GetLong(_messenger, 0), 1.0f, 0.0f, VOLUMECTL_FADE_FRAMES);
             }
             break;
         }
-        if (beMessenger_GetStringCount((beMessenger *)self->_messenger) <= 1) break;
-        name = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 1));
+        if (beMessenger_GetStringCount(_messenger) <= 1) break;
+        name = (char *)(beMessenger_GetString(_messenger, 1));
         if (strcmp(direction, "UP") == 0) {
-            beCri_FadeByName((beCri *)self->_cri, name, 0.0f, 1.0f, VOLUMECTL_FADE_FRAMES);
+            beCri_FadeByName(_cri, name, 0.0f, 1.0f, VOLUMECTL_FADE_FRAMES);
         } else if (strcmp(direction, "DOWN") == 0) {
-            beCri_FadeByName((beCri *)self->_cri, name, 1.0f, 0.0f, VOLUMECTL_FADE_FRAMES);
+            beCri_FadeByName(_cri, name, 1.0f, 0.0f, VOLUMECTL_FADE_FRAMES);
         }
-        if (self->_currentBGM != 0 && strcmp(name, (char *)self->_currentBGM) == 0) {
-            SetString(&self->_currentBGM, 0);
+        if (_currentBGM != 0 && strcmp(name, _currentBGM.p) == 0) {
+            _currentBGM = (const char *)0;
         }
         break;
     case MESSAGE_VOLUMECTL2:
-        if (beMessenger_GetStringCount((beMessenger *)self->_messenger) <= 0) return 0;
-        if (beMessenger_GetFloatCount((beMessenger *)self->_messenger) < 3) return 0;
-        name = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 0));
-        from = beMessenger_GetFloat((beMessenger *)self->_messenger, 0);
-        to = beMessenger_GetFloat((beMessenger *)self->_messenger, 1);
-        frames = beMessenger_GetFloat((beMessenger *)self->_messenger, 2);
+        if (beMessenger_GetStringCount(_messenger) <= 0) return 0;
+        if (beMessenger_GetFloatCount(_messenger) < 3) return 0;
+        name = (char *)(beMessenger_GetString(_messenger, 0));
+        from = beMessenger_GetFloat(_messenger, 0);
+        to = beMessenger_GetFloat(_messenger, 1);
+        frames = beMessenger_GetFloat(_messenger, 2);
         span = Abs(from - to); /* retail computes the size of the change and never uses it */
-        beCri_FadeByName((beCri *)self->_cri, name, from, to, frames);
+        beCri_FadeByName(_cri, name, from, to, frames);
         break;
     case MESSAGE_BGMSTOP:
-        beCri_StopGroup((beCri *)self->_cri, CRI_GROUP_BGM);
-        SetString(&self->_currentBGM, 0);
+        beCri_StopGroup(_cri, CRI_GROUP_BGM);
+        _currentBGM = (const char *)0;
         break;
     case MESSAGE_ENVSTOP:
-        beCri_StopGroup((beCri *)self->_cri, CRI_GROUP_ENV);
+        beCri_StopGroup(_cri, CRI_GROUP_ENV);
         break;
     case MESSAGE_SESTOP:
-        beCri_StopGroup((beCri *)self->_cri, CRI_GROUP_EFFECTS);
+        beCri_StopGroup(_cri, CRI_GROUP_EFFECTS);
         break;
     case MESSAGE_FXCTL:
-        beCri_SetFx((beCri *)self->_cri, beMessenger_GetString((beMessenger *)self->_messenger, 0));
+        beCri_SetFx(_cri.p, beMessenger_GetString(_messenger, 0));
         break;
     case MESSAGE_GETWORDLIST:
-        dataList = (igObjectList *)info->_dataList;
-        dataCount = dataList->_count;
+        dataList = info->_dataList;
+        dataCount = dataList->getCount();
         for (dataIndex = 0; dataIndex < dataCount; dataIndex++) {
-            beMessenger_AppendString((beMessenger *)self->_messenger, NameOf(((beSoundData **)dataList->_data)[dataIndex]->_name));
+            beMessenger_AppendString(_messenger, dataList->get(dataIndex)->getName());
         }
         break;
     case MESSAGE_ISREADY:
     case MESSAGE_ISALLREADY:
-        if (beMessenger_GetStringCount((beMessenger *)self->_messenger) <= 0) {
+        if (beMessenger_GetStringCount(_messenger) <= 0) {
             name = "ALL";
         } else {
-            name = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 0));
+            name = (char *)(beMessenger_GetString(_messenger, 0));
         }
         /* matching construct: retail widens the one-byte answer (andi) before passing it on */
-        beMessenger_AppendBool((beMessenger *)self->_messenger, (int)beCri_IsReady((beCri *)self->_cri, name));
+        beMessenger_AppendBool(_messenger, (int)beCri_IsReady(_cri.p, name));
         break;
     case MESSAGE_ISBGMREADY:
-        beMessenger_AppendBool((beMessenger *)self->_messenger, (int)beCri_IsReady((beCri *)self->_cri, HandleName(((beCri *)self->_cri)->_hdBGM)));
+        beMessenger_AppendBool(_messenger, (int)beCri_IsReady(_cri.p, HandleName(_cri->_hdBGM)));
         break;
     case MESSAGE_ISENVREADY:
-        beMessenger_AppendBool((beMessenger *)self->_messenger, (int)beCri_IsReady((beCri *)self->_cri, HandleName(((beCri *)self->_cri)->_hdENV)));
+        beMessenger_AppendBool(_messenger, (int)beCri_IsReady(_cri.p, HandleName(_cri->_hdENV)));
         break;
     case MESSAGE_SNDFVOLUME:
-        beCri_SetSndfVolume((beCri *)self->_cri, beMessenger_GetInt((beMessenger *)self->_messenger, 0));
+        beCri_SetSndfVolume(_cri.p, beMessenger_GetInt(_messenger, 0));
         break;
     case MESSAGE_ONFREEZE:
-        beCri_SetFreezeAudible((beCri *)self->_cri, 0);
+        beCri_SetFreezeAudible(_cri, 0);
         break;
     case MESSAGE_OFFREEZE:
-        beCri_SetFreezeAudible((beCri *)self->_cri, 1);
+        beCri_SetFreezeAudible(_cri, 1);
         break;
     case MESSAGE_MAKEBINLIST:
         if (info->_dataType == 0) return 0;
-        beMessenger_SendGroup((beMessenger *)self->_messenger, "STATICINFO", "GETINFOLIST");
-        if (beMessenger_GetObjectCount((beMessenger *)self->_messenger) <= 0) return 0;
-        infos = (igObjectList *)(beMessenger_GetObject((beMessenger *)self->_messenger, 0));
-        fileNames = (igObjectList *)info->_fnameList;
-        allocator = AllocatorFor(self);
+        beMessenger_SendGroup(_messenger, "STATICINFO", "GETINFOLIST");
+        if (beMessenger_GetObjectCount(_messenger) <= 0) return 0;
+        infos = (beBaseInfoList *)beMessenger_GetObject(_messenger, 0);
+        fileNames = info->_fnameList;
+        allocator = AllocatorFor(this);
         {
-            NameListRef banks(igStringRefList_Create((int)allocator));
-            GlobalStrRef scratch((igStringObj *)((beSystem *)self->_system)->_globalStrObj);
-            for (fileIndex = 0; fileIndex < fileNames->_count; fileIndex++) {
-                igStringObj_Set(scratch.p, NameOf(((igNamedObject **)fileNames->_data)[fileIndex]->_name));
+            NameListRef banks((::igStringRefList *)igStringRefList::_instantiateFromPool((igMemoryPoolView *)allocator));
+            GlobalStrRef scratch((igStringObj *)_system->_globalStrObj);
+            for (fileIndex = 0; fileIndex < fileNames->getCount(); fileIndex++) {
+                igStringObj_Set(scratch.p, fileNames->get(fileIndex)->getName());
                 igStringObj_KeepExtension(scratch.p);
                 igStringObj_Erase(scratch.p, 0, 1);
-                char *dataType = (char *)info->_dataType;
+                const char *dataType = info->_dataType.p;
                 if (strcmp(dataType, TextOf(scratch.p)) == 0) {
-                    igStringObj_Set(scratch.p, NameOf(((igNamedObject **)fileNames->_data)[fileIndex]->_name));
+                    igStringObj_Set(scratch.p, fileNames->get(fileIndex)->getName());
                     igStringObj_StripDirectory(scratch.p);
                     igStringObj_ToLower(scratch.p);
                     known = false;
@@ -434,12 +391,12 @@ int beSound_OnMessage(beSound *self, beBaseInfoRam *ram, beMessengerWork *messag
             for (nameIndex = 0; nameIndex < banks.p->_count; nameIndex++) {
                 bankName = StringList_CopyRetained(banks.p, nameIndex).p;
                 bankFound = false;
-                for (infoIndex = 0; infoIndex < infos->_count; infoIndex++) {
-                    igObjectList *objects = (igObjectList *)((beBaseInfo **)infos->_data)[infoIndex]->_dataList;
-                    for (objectIndex = 0; objectIndex < objects->_count; objectIndex++) {
-                        object = ((igNamedObject **)objects->_data)[objectIndex];
-                        if (strcmp(NameOf(object->_name), bankName) == 0) {
-                            ((Gap::Core::igObjectList *)(((beCri *)self->_cri)->_lsBinObjs))->append((Gap::Core::igObject *)object);
+                for (infoIndex = 0; infoIndex < infos->getCount(); infoIndex++) {
+                    beBaseInfoDataList *objects = infos->get(infoIndex)->_dataList;
+                    for (objectIndex = 0; objectIndex < objects->getCount(); objectIndex++) {
+                        object = objects->get(objectIndex);
+                        if (strcmp(object->getName(), bankName) == 0) {
+                            ((igObjectList *)_cri->_lsBinObjs)->append(object);
                             bankFound = true;
                             break;
                         }
@@ -448,14 +405,14 @@ int beSound_OnMessage(beSound *self, beBaseInfoRam *ram, beMessengerWork *messag
                 }
             }
         }
-        beCri_StartSfpTransfers((beCri *)self->_cri);
+        beCri_StartSfpTransfers(_cri);
         break;
     case MESSAGE_ISDONETRANS:
-        beMessenger_AppendBool((beMessenger *)self->_messenger, (int)beCri_IsTransferDone((beCri *)self->_cri));
+        beMessenger_AppendBool(_messenger, (int)beCri_IsTransferDone(_cri));
         break;
     case MESSAGE_FREESFPDATA:
-        if (((beCri *)self->_cri)->_dataType == CRI_DATA_SFP) {
-            beCri_FreeSfpData((beCri *)self->_cri, 1);
+        if (_cri->_dataType == CRI_DATA_SFP) {
+            beCri_FreeSfpData(_cri, 1);
         }
         break;
     default:
@@ -464,24 +421,22 @@ int beSound_OnMessage(beSound *self, beBaseInfoRam *ram, beMessengerWork *messag
     return 1;
 }
 
-int beSound_FindData(beSound *self, beBaseInfoRam *ram, const char *name) {
-    int i;
-    igObjectList *list;
-    int count;
-
-    list = (igObjectList *)((beSoundInfo *)ram->_parentInfo)->_dataList;
-    count = list->_count;
-    for (i = 0; i < count; i++) {
-        if (strcmp(name, NameOf(((beSoundData **)list->_data)[i]->_name)) == 0) {
+int beSound::findData(beBaseInfoRam *ram, const char *name) {
+    beBaseInfoDataList *list = ram->_parentInfo->_dataList;
+    int count = list->getCount();
+    for (int i = 0; i < count; i++) {
+        if (strcmp(name, list->get(i)->getName()) == 0) {
             return i;
         }
     }
     return -1;
 }
+}
+}
 
 igMetaObject *beSound_GetMeta(void)
 {
-    return g_beSound_metaObject;
+    return Gap::Bec::beSound::getClassMeta();
 }
 
 #pragma pop

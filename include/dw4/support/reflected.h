@@ -27,7 +27,9 @@
 
 #ifdef __cplusplus
 #include "dw4/core/igObjectMacros.h"
+#include "dw4/enbaya/PgAnimationContext.h"
 #include "dw4/gfx/GfxMetaEnums.h"
+#include "dw4/gfx/igParticleUpdateFunction.h"
 #include "dw4/gfx/igVertexArrayLock.h"
 #include "dw4/gfx/igVertexComponentFilter.h"
 #include "dw4/gfx/igVertexData.h"
@@ -44,7 +46,11 @@
 #include "dw4/scenegraph/igSg.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/windowinput/igInputEnums.h"
+struct MwsfdPly;
+struct AdxtObj;
 struct igMatrix44f;
+struct igParticleRecord;
+struct Psx2ParticleFormat;
 struct igCapabilityManager;
 struct igVertexArrayLock;
 struct igComponentEditInfo2;
@@ -61,6 +67,7 @@ struct igPsx2AudioSource;
 struct PlayRequest;
 struct igParameterSet;
 struct igParameterSetConstraintList;
+struct lua_State;
 #endif
 
 /* handle 0x587198, 2 field(s), sizeof 8 (registered instance size) */
@@ -739,11 +746,7 @@ typedef struct beBkColorInfo {
     char _pad17[3];
     int _dataList;                                 /* +20   igObjectRefMetaField */
     int _ramList;                                  /* +24   igObjectRefMetaField */
-#ifdef __cplusplus
-    igVec4f _rgba;                                 /* +28   igVec4fMetaField */
-#else
     float _rgba[4];                                /* +28   igVec4fMetaField */
-#endif
 } beBkColorInfo;
 
 #ifdef __cplusplus
@@ -890,11 +893,7 @@ typedef struct beChangePosTransform {
     int _infoList;                                 /* +24   igObjectRefMetaField */
     unsigned char _isUpdateRun;                    /* +28   igBoolMetaField */
     char _pad29[3];
-#ifdef __cplusplus
-    igVec3f _oldPos;                               /* +32   igVec3fMetaField */
-#else
     float _oldPos[3];                              /* +32   igVec3fMetaField */
-#endif
 } beChangePosTransform;
 
 #ifdef __cplusplus
@@ -1890,21 +1889,9 @@ typedef struct beHitLandDelivInfoRam {
     float _halfWidth;                              /* +52   igFloatMetaField */
     float _upRange;                                /* +56   igFloatMetaField */
     float _downRange;                              /* +60   igFloatMetaField */
-#ifdef __cplusplus
-    igVec3f _pos;                                  /* +64   igVec3fMetaField */
-#else
     float _pos[3];                                 /* +64   igVec3fMetaField */
-#endif
-#ifdef __cplusplus
-    igVec3f _oldPos;                               /* +76   igVec3fMetaField */
-#else
     float _oldPos[3];                              /* +76   igVec3fMetaField */
-#endif
-#ifdef __cplusplus
-    igVec3f _landPos;                              /* +88   igVec3fMetaField */
-#else
     float _landPos[3];                             /* +88   igVec3fMetaField */
-#endif
     unsigned char _landPosOK;                      /* +100  igBoolMetaField */
     char _pad101[3];
 } beHitLandDelivInfoRam;
@@ -2083,11 +2070,7 @@ typedef struct beLOA {
     char _pad44[4];
     long long _oldTime;                            /* +48   igLongMetaField */
     int _status;                                   /* +56   igIntMetaField */
-#ifdef __cplusplus
-    igVec4f _color;                                /* +60   igVec4fMetaField */
-#else
     float _color[4];                               /* +60   igVec4fMetaField */
-#endif
     int _overrideAttrList;                         /* +76   igObjectRefMetaField */
     int _blendStateAttr;                           /* +80   igObjectRefMetaField */
     int _blendFunctionAttr;                        /* +84   igObjectRefMetaField */
@@ -2721,11 +2704,7 @@ typedef struct beMeterCtrlNode {
     unsigned char _isMeter;                        /* +32   igBoolMetaField */
     char _pad33[3];
     int _timeList;                                 /* +36   igObjectRefMetaField */
-#ifdef __cplusplus
-    igVec3f _numberOffset;                         /* +40   igVec3fMetaField */
-#else
     float _numberOffset[3];                        /* +40   igVec3fMetaField */
-#endif
 } beMeterCtrlNode;
 
 #ifdef __cplusplus
@@ -5657,11 +5636,7 @@ typedef struct beNDMWSaveIntfComMdlCtrl {
     int _messenger;                                /* +16   igObjectRefMetaField */
     int _openDataList;                             /* +20   igObjectRefMetaField */
     int _closeDataList;                            /* +24   igObjectRefMetaField */
-#ifdef __cplusplus
-    igVec3f _pos;                                  /* +28   igVec3fMetaField */
-#else
     float _pos[3];                                 /* +28   igVec3fMetaField */
-#endif
 } beNDMWSaveIntfComMdlCtrl;
 
 #ifdef __cplusplus
@@ -8654,11 +8629,7 @@ typedef struct beShadow01 {
     unsigned char _isUpdateRun;                    /* +28   igBoolMetaField */
     char _pad29[3];
     int _svInfoList;                               /* +32   igObjectRefMetaField */
-#ifdef __cplusplus
-    igVec3f _savePos;                              /* +36   igVec3fMetaField */
-#else
     float _savePos[3];                             /* +36   igVec3fMetaField */
-#endif
 } beShadow01;
 
 #ifdef __cplusplus
@@ -9681,21 +9652,9 @@ typedef struct beWaterPlainInfoRam {
     int _dplist2VertexNO;                          /* +92   igObjectRefMetaField */
     unsigned int _mapWidth;                        /* +96   igUnsignedIntMetaField */
     unsigned int _mapHeight;                       /* +100  igUnsignedIntMetaField */
-#ifdef __cplusplus
-    igVec3f _pos;                                  /* +104  igVec3fMetaField */
-#else
     float _pos[3];                                 /* +104  igVec3fMetaField */
-#endif
-#ifdef __cplusplus
-    igVec3f _areaMax;                              /* +116  igVec3fMetaField */
-#else
     float _areaMax[3];                             /* +116  igVec3fMetaField */
-#endif
-#ifdef __cplusplus
-    igVec3f _areaMin;                              /* +128  igVec3fMetaField */
-#else
     float _areaMin[3];                             /* +128  igVec3fMetaField */
-#endif
     float _xsize;                                  /* +140  igFloatMetaField */
     float _zsize;                                  /* +144  igFloatMetaField */
     float _cellSize;                               /* +148  igFloatMetaField */
@@ -16527,18 +16486,6 @@ typedef struct igParticleFormat {
     int _spriteSpace;                              /* +36   igEnumMetaField */
     int _rotation;                                 /* +40   igEnumMetaField */
     int _lifetime;                                 /* +44   igEnumMetaField */
-#ifdef __cplusplus
-    inline IG_GFX_PARTICLE_COORD getPosition() const { return (IG_GFX_PARTICLE_COORD)_position; }
-    inline IG_GFX_PARTICLE_COORD getColor() const { return (IG_GFX_PARTICLE_COORD)_color; }
-    inline IG_GFX_PARTICLE_COORD getWidth() const { return (IG_GFX_PARTICLE_COORD)_width; }
-    inline IG_GFX_PARTICLE_COORD getHeight() const { return (IG_GFX_PARTICLE_COORD)_height; }
-    inline IG_GFX_PARTICLE_COORD getTextureCoord() const { return (IG_GFX_PARTICLE_COORD)_textureCoord; }
-    inline IG_GFX_DRAW getPrimType() const { return (IG_GFX_DRAW)_primType; }
-    inline IG_GFX_SPRITE_TYPE getSpriteType() const { return (IG_GFX_SPRITE_TYPE)_spriteType; }
-    inline IG_GFX_SPRITE_SIZE_SPACE getSpriteSpace() const { return (IG_GFX_SPRITE_SIZE_SPACE)_spriteSpace; }
-    inline IG_GFX_PARTICLE_COORD getRotation() const { return (IG_GFX_PARTICLE_COORD)_rotation; }
-    inline IG_GFX_PARTICLE_COORD getLifetime() const { return (IG_GFX_PARTICLE_COORD)_lifetime; }
-#endif
 } igParticleFormat;
 
 #ifdef __cplusplus
@@ -20749,14 +20696,15 @@ typedef struct libNdmwRuntimePlugin {
 namespace Gap {
 namespace Attrs { class igAlphaFunctionAttr; class igAlphaStateAttr; class igAttr; class igAttrDefaultManager; class igAttrList; class igAttrListList; class igAttrPool; class igBlendFunctionAttr; class igBlendMatricesAttr; class igBlendMatrixPaletteAttr; class igBlendMatrixPaletteAttrList; class igBlendStateAttr; class igClearAttr; class igClippingStateAttr; class igColorAttr; class igColorMaskAttr; class igCopyRenderDestinationAttr; class igCullFaceAttr; class igDepthStateAttr; class igDepthWriteStateAttr; class igDisplayListAttr; class igFogAttr; class igFogStateAttr; class igGenericAttrDefaultManager; class igGeometryAttr; class igGeometryAttr1_5; class igGeometryAttrList; class igGeometryMaskAttr; class igGeometrySetAttr; class igImageMipMapList; class igLightAttr; class igLightList; class igLightStateAttr; class igLightStateAttrList; class igLightingStateAttr; class igMaterialAttr; class igMatrixOptStateAttr; class igModelViewMatrixAttr; class igModelViewMatrixAttrList; class igMultiPassStateAttr; class igNonRefCountedAttrList; class igNormalizeNormalsStateAttr; class igPixelPipelineModeAttr; class igPolygonModeAttr; class igProjectionMatrixAttr; class igRenderDestinationAttr; class igRenderListAttr; class igSetRenderDestinationAttr; class igShadeModelAttr; class igStencilFunctionAttr; class igStencilStateAttr; class igTexGenMatrixAttr; class igTextureAttr; class igTextureBindAttr; class igTextureCoordSourceAttr; class igTextureCubeAttr; class igTextureFunctionAttr; class igTextureList; class igTextureMatrixAttr; class igTextureMatrixStateAttr; class igTextureStateAttr; class igTextureUnloadAttr; class igTimeAttr; class igVertexBlendMatrixAttr; class igVertexBlendStateAttr; class igViewportAttr; class igVisualAttribute; class igVisualContextAttrDefaultManager; }
 namespace Audio { class igAudioContext; class igPsx2AudioContext; class igPsx2AudioSourceList; }
-namespace Bec { class beAction2Data; class beAction2DataList; class beAction2FADESET; class beAction2FLASHSET; class beAction2InfoWork; class beAction2JOINTSET; class beAction2MOTIONSET; class beAction2WAITCHECK; class beActionStarterData; class beActionStarterData2; class beActionStarterDataList; class beAsTargetModelData; class beAsTargetModelDataList; class beBaseInfoData; class beBaseInfoDataList; class beBinDataObject; class beCameraBoxData; class beCameraCtrlInfoRamShake; class beCameraDemoData; class beCountry; class beCriAcxData; class beCriFxXbData; class beCriHandle; class beCriHandleList; class beCriSfpData; class beCriSndf; class beCriVolume; class beDataBase; class beDataBaseList; class beDataObjBool; class beDataObjBoolList; class beDataObjFloatList; class beDataObjInt; class beDataObjIntList; class beDataObjList; class beDataObjListList; class beDataObjObjectList; class beDataObjString; class beDataObjStringList; class beDemoKeepMes; class beDemoKeepMesList; class beDemoManagerWork; class beDemoManagerWorkList; class beFile; class beFileChkObj; class beFontGeomAttrPair; class beFontGeomAttrPairList; class beFontImage; class beFontInfoData; class beGeneraterData; class beGeneraterDataList; class beGeneraterInfoWork; class beGeneraterItemData; class beGeneraterItemDataList; class beGeneraterItemDataOne; class beGeneraterItemDataOneList; class beGeneraterPlayerData; class beGeneraterPlayerDataList; class beHitLandResultData; class beHitLandResultDataList; class beLayerGroup; class beLayerGroupList; class beLuaData; class beLuaDataList; class beLuaDataObject; class beMatCtrlData; class beMatCtrlDataList; class beMatCtrlInfoWork; class beMatCtrlSearch; class beMatCtrlSearchList; class beMessengerArgData; class beMessengerArgDataList; class beMessengerDelay; class beMessengerDelayList; class beMessengerGroup; class beMessengerGroupList; class beMessengerWork; class beMessengerWorkList; class beMeterCtrlOneData; class beModelCtrlACTION; class beModelCtrlAIData; class beModelCtrlAIDataList; class beModelCtrlAIMap; class beModelCtrlAIMapList; class beModelCtrlCTRL; class beModelCtrlData; class beModelCtrlDataList; class beModelCtrlHITBOX; class beModelCtrlInfoAI; class beModelCtrlInfoDataAIH; class beModelCtrlInfoDataAIM; class beModelCtrlInfoDataHit; class beModelCtrlInfoDataSeq; class beModelCtrlInfoDataTrc; class beModelCtrlInfoHitBody; class beModelCtrlInfoRamData; class beModelCtrlJUMP; class beModelCtrlLABEL; class beModelCtrlLABELCTRL; class beModelCtrlLUACALL; class beModelCtrlMOVE; class beModelCtrlMOVEEX; class beModelCtrlMOVERL; class beModelCtrlMSGBOX; class beModelCtrlMUTEKI; class beModelCtrlMoveObject; class beModelCtrlMoveObjectList; class beModelCtrlPDMOVE; class beModelCtrlSubCom; class beModelCtrlSubComBase; class beModelCtrlWCHECK; class beMovieInfoData; class beNumVerData; class beNumVerDataList; class beNumVerInsideData; class beNumVerInsideDataList; class beNumberCtrlInfoWork; class bePadData; class bePadDataList; class beParticleCtrl2InfoWork; class bePlaySE; class bePlaySEList; class beSaveDataDeliver; class beSeData; class beSeDataList; class beSeInfoData; class beSelectCtrlInfoRamData; class beSelectCtrlInfoWork; class beSoundData; class beSvDeliver; class beSvPlatBaseData; class beSvPlatDataGC; class beSvPlatDataPC; class beSvPlatDataPS2; class beSvPlatDataXbox; class beSvPs2McImage128k; class beSvSlotData; class beSvSlotDataList; class beSvSlotGC; class beSvSlotPS2; class beSvSlotXbox; class beTextureCtrlAttr; class beTextureCtrlData; class beTextureCtrlWork; class beTimerData; class beTimerDataList; class beUnicode; class beUnicodeObj; class beUnicodeObjList; class beWaterMove; class beWaterMoveData; class beWaterMoveDataList; class beWeaponSeqData; class beWeaponSeqDataList; class beXboxImage24k; class igAppearanceListList; class igLightSetList; }
-namespace Collision { class igBoundingSphereMaker; class igCollisionCell; class igCollisionCellList; class igCollisionGrid; class igCollisionGridHelper; class igCollisionGroup; class igCollisionGroupList; class igCollisionInfo; }
-namespace Core { class __internalNonRefCountedObjectList; class __internalObjectList; class igBitMask; class igBoolArrayMetaField; class igBoolList; class igBoolMetaField; class igCharArrayMetaField; class igCharList; class igCharListNoClean; class igCharMetaField; class igCompoundMetaField; class igContext; class igDataList; class igDependencyList; class igDependencyOrderedList; class igDirEntry; class igDirectory; class igDirectoryList; class igDoubleArrayMetaField; class igDoubleList; class igDoubleMetaField; class igEnumArrayMetaField; class igEnumMetaField; class igExternalDirEntry; class igExternalIndexedEntry; class igExternalInfoEntry; class igFile; class igFloatArrayMetaField; class igFloatList; class igFloatMetaField; class igFolder; class igIGBFile; class igInfo; class igInfoList; class igIntArrayMetaField; class igIntList; class igIntListNoClean; class igIntMetaField; class igLongArrayMetaField; class igLongList; class igLongMetaField; class igMedia; class igMediaFile; class igMediaList; class igMemoryDirEntry; class igMemoryFile; class igMemoryFileEntry; class igMemoryFileEntryList; class igMemoryRefArrayMetaField; class igMemoryRefMetaField; class igMetaEnum; class igMetaField; class igNamedObject; class igNonRefCountedObjectList; class igObject; class igObjectDirEntry; class igObjectList; class igObjectRefArrayMetaField; class igObjectRefMetaField; class igPointerList; class igPsx2File; class igPsx2Folder; class igRawRefArrayMetaField; class igRawRefMetaField; class igRefMetaField; class igRegistry; class igRegistryValue; class igRegistryValueList; class igResource; class igSemaphore; class igShortArrayMetaField; class igShortList; class igShortMetaField; class igStringArrayMetaField; class igStringMetaField; class igStructMetaField; class igTimer; class igUnsignedCharArrayMetaField; class igUnsignedCharList; class igUnsignedCharMetaField; class igUnsignedIntArrayMetaField; class igUnsignedIntList; class igUnsignedIntListNoClean; class igUnsignedIntMetaField; class igUnsignedLongArrayMetaField; class igUnsignedLongMetaField; class igUnsignedShortArrayMetaField; class igUnsignedShortList; class igUnsignedShortMetaField; class igVirtualCFuncMetaField; }
+namespace Bec { class beAction2Data; class beAction2DataList; class beAction2FADESET; class beAction2FLASHSET; class beAction2Info; class beAction2InfoList; class beAction2InfoRam; class beAction2InfoWork; class beAction2JOINTSET; class beAction2MOTIONSET; class beAction2WAITCHECK; class beActionStarterData; class beActionStarterData2; class beActionStarterDataList; class beActionStarterInfo; class beActionStarterInfoRam; class beAsTargetModelData; class beAsTargetModelDataList; class beBaseInfo; class beBaseInfoData; class beBaseInfoDataList; class beBaseInfoList; class beBaseInfoManager; class beBaseInfoManagerList; class beBaseInfoRam; class beBaseInfoRamList; class beBinDataObject; class beBkColor; class beBkColorInfo; class beCameraBoxData; class beCameraCtrlInfo; class beCameraCtrlInfoRamShake; class beCameraDemoData; class beChangePosTransform; class beChangePosTransformInfo; class beChangePosTransformInfoRam; class beCopyModelCtrl2; class beCopyTransform; class beCountry; class beCriAcxData; class beCriFxInfo; class beCriFxXbData; class beCriHandle; class beCriHandleList; class beCriSfpData; class beCriSndf; class beCriVolume; class beDBManagerInfo; class beDataBase; class beDataBaseList; class beDataObjBool; class beDataObjBoolList; class beDataObjFloatList; class beDataObjInt; class beDataObjIntList; class beDataObjList; class beDataObjListList; class beDataObjObjectList; class beDataObjString; class beDataObjStringList; class beDemoKeepMes; class beDemoKeepMesList; class beDemoManagerWork; class beDemoManagerWorkList; class beFile; class beFileChkObj; class beFileListInfo; class beFontGeomAttrPair; class beFontGeomAttrPairList; class beFontImage; class beFontInfo; class beFontInfoData; class beGeneraterData; class beGeneraterDataList; class beGeneraterInfo; class beGeneraterInfoRam; class beGeneraterInfoWork; class beGeneraterItemData; class beGeneraterItemDataList; class beGeneraterItemDataOne; class beGeneraterItemDataOneList; class beGeneraterPlayerData; class beGeneraterPlayerDataList; class beGroupKeep; class beGroupKeepList; class beHitLandDelivInfo; class beHitLandDelivInfoRam; class beHitLandModelInfo; class beHitLandModelInfoRam; class beHitLandResultData; class beHitLandResultDataList; class beLOA; class beLayerGroup; class beLayerGroupList; class beLayerInfo; class beLayerInfoRam; class beLightCtrlInfo; class beLoadIntf2ComMdlData; class beLoadIntf2ComMdlDataList; class beLuaData; class beLuaDataList; class beLuaDataObject; class beLuaDataObjectist; class beLuaInfo; class beMatCtrlData; class beMatCtrlDataList; class beMatCtrlInfo; class beMatCtrlInfoRam; class beMatCtrlInfoWork; class beMatCtrlSearch; class beMatCtrlSearchList; class beMessengerArgData; class beMessengerArgDataList; class beMessengerDelay; class beMessengerDelayList; class beMessengerGroup; class beMessengerGroupList; class beMessengerWork; class beMessengerWorkList; class beMeterCtrlInfo; class beMeterCtrlInfoList; class beMeterCtrlNode; class beMeterCtrlOneData; class beModelCtrlACTION; class beModelCtrlAIData; class beModelCtrlAIDataList; class beModelCtrlAIMAP; class beModelCtrlAIMap; class beModelCtrlAIMapList; class beModelCtrlCTRL; class beModelCtrlData; class beModelCtrlDataList; class beModelCtrlHITBOX; class beModelCtrlInfo; class beModelCtrlInfoAI; class beModelCtrlInfoDataAIH; class beModelCtrlInfoDataAIM; class beModelCtrlInfoDataHit; class beModelCtrlInfoDataSeq; class beModelCtrlInfoDataTrc; class beModelCtrlInfoHitBody; class beModelCtrlInfoList; class beModelCtrlInfoRamData; class beModelCtrlJUMP; class beModelCtrlLABEL; class beModelCtrlLABELCTRL; class beModelCtrlLUACALL; class beModelCtrlMOVE; class beModelCtrlMOVEEX; class beModelCtrlMOVERL; class beModelCtrlMSGBOX; class beModelCtrlMUTEKI; class beModelCtrlMoveObject; class beModelCtrlMoveObjectList; class beModelCtrlNode2; class beModelCtrlPDMOVE; class beModelCtrlSubCom; class beModelCtrlSubComBase; class beModelCtrlWCHECK; class beMovie; class beMovieInfo; class beMovieInfoData; class beNDMWAfsSetupData; class beNDMWAfsSetupDataList; class beNDMWAfsSetupInfo; class beNDMWDegiData; class beNDMWDegiDataList; class beNDMWGameRamInfo; class beNDMWGameRamInfoRam; class beNDMWLoadCtrl2CommonIntf; class beNDMWLoadCtrl2CtrlData; class beNDMWLoadCtrl2Info; class beNDMWLoadIntf2ChrDataSel; class beNDMWLoadIntf2ComMdlCtrl; class beNDMWLoadIntf2CtrlData; class beNDMWLoadIntf2DataSelIntf; class beNDMWLoadIntf2DegiState; class beNDMWLoadIntf2DegiStateCtrl; class beNDMWLoadIntf2DegiStateList; class beNDMWLoadIntf2Diffselect; class beNDMWLoadIntf2Info; class beNDMWLoadIntf2MakeChr; class beNDMWLoadIntf2MesWin; class beNDMWLoadIntf2NameSel; class beNDMWLoadIntf2SelSlot; class beNDMWLoadIntf2TextOrder; class beNDMWLoadSavePlWork; class beNDMWLoadSavePlWorkList; class beNDMWLoadSlotPlayer; class beNDMWLoadSlotPlayerList; class beNDMWLogoCtrlData; class beNDMWLogoInfo; class beNDMWMcUtilCtrl; class beNDMWPanelWazaInfo; class beNDMWPanelWazaInfoRam; class beNDMWPanelWazaInfoWork; class beNDMWSaveCtrlCtrlData; class beNDMWSaveCtrlInfo; class beNDMWSaveIntfComMdlCtrl; class beNDMWSaveIntfCtrlData; class beNDMWSaveIntfInfo; class beNDMWShinkaCtrl; class beNDMWShinkaObject; class beNDMWShinkaObjectList; class beNDMWStageCtlInfo; class beNDMWStageCtlInfoRam; class beNDMWStatusInfo; class beNDMWStatusInfoRam; class beNDMWStatusInfoWork; class beNDMWTitle2CtrlData; class beNDMWTitle2Info; class beNDMWTitle2Option; class beNumVerData; class beNumVerDataList; class beNumVerInsideData; class beNumVerInsideDataList; class beNumberCtrlInfo; class beNumberCtrlInfoList; class beNumberCtrlInfoRam; class beNumberCtrlInfoWork; class beOptInfo; class bePadData; class bePadDataList; class beParticleCtrl2Info; class beParticleCtrl2InfoRam; class beParticleCtrl2InfoWork; class bePlaySE; class bePlaySEList; class bePoint01; class bePoint01Info; class beResetNode; class beSaveDataDeliver; class beSaveIntfComMdlData; class beSaveIntfComMdlDataList; class beSaveUtilInfo; class beSaveUtilInfoRam; class beSeData; class beSeDataList; class beSeInfo; class beSeInfoData; class beSelectCtrlInfo; class beSelectCtrlInfoRamData; class beSelectCtrlInfoWork; class beShadow01; class beShadow01Info; class beShadow01InfoList; class beSound; class beSoundData; class beSoundInfo; class beStaticInfo; class beStaticInfoCtl; class beSvDeliver; class beSvPlatBaseData; class beSvPlatDataGC; class beSvPlatDataPC; class beSvPlatDataPS2; class beSvPlatDataXbox; class beSvPs2McImage128k; class beSvSlotData; class beSvSlotDataList; class beSvSlotGC; class beSvSlotPS2; class beSvSlotXbox; class beSwitchCtrlInfo; class beTextureCtrl; class beTextureCtrlAttr; class beTextureCtrlData; class beTextureCtrlInfo; class beTextureCtrlInfoList; class beTextureCtrlWork; class beTimerData; class beTimerDataList; class beUnicode; class beUnicodeObj; class beUnicodeObjList; class beWaterMove; class beWaterMoveData; class beWaterMoveDataList; class beWaterPlainInfo; class beWaterPlainInfoRam; class beWeaponInfo; class beWeaponInfoRam; class beWeaponSeqData; class beWeaponSeqDataList; class beXboxImage24k; class igAppearanceListList; class igLightSetList; }
+namespace Collision { class igBoundingSphereMaker; class igCollisionCell; class igCollisionCellList; class igCollisionGrid; class igCollisionGridHelper; class igCollisionGroup; class igCollisionGroupList; class igCollisionInfo; class igCreateCollisionDatabase; }
+namespace Core { class __internalNonRefCountedObjectList; class __internalObjectList; class igBitMask; class igBoolArrayMetaField; class igBoolList; class igBoolMetaField; class igCharArrayMetaField; class igCharList; class igCharListNoClean; class igCharMetaField; class igCompoundMetaField; class igContext; class igContextExt; class igContextExtInfo; class igContextExtInfoList; class igContextExtList; class igContextList; class igDataList; class igDependencyList; class igDependencyOrderedList; class igDirEntry; class igDirectory; class igDirectoryList; class igDoubleArrayMetaField; class igDoubleList; class igDoubleMetaField; class igEnumArrayMetaField; class igEnumMetaField; class igExternalDirEntry; class igExternalIndexedEntry; class igExternalInfoEntry; class igFile; class igFloatArrayMetaField; class igFloatList; class igFloatListList; class igFloatMetaField; class igFolder; class igIGBFile; class igInfo; class igInfoList; class igIntArrayMetaField; class igIntList; class igIntListList; class igIntListNoClean; class igIntMetaField; class igLibrary; class igLibraryList; class igLongArrayMetaField; class igLongList; class igLongMetaField; class igLongTimer; class igMedia; class igMediaFile; class igMediaList; class igMemoryDirEntry; class igMemoryFile; class igMemoryFileEntry; class igMemoryFileEntryList; class igMemoryPoolInfo; class igMemoryPoolInfoList; class igMemoryRefArrayMetaField; class igMemoryRefMetaField; class igMetaEnum; class igMetaField; class igMetaFieldInfo; class igMetaFieldList; class igMetaObjectList; class igMetaObjectListList; class igNamedObject; class igNamedObjectInfo; class igNamedObjectList; class igNonRefCountedObjectList; class igObject; class igObjectDirEntry; class igObjectList; class igObjectListList; class igObjectRefArrayMetaField; class igObjectRefMetaField; class igPointerList; class igPointerListList; class igPsx2File; class igPsx2Folder; class igPsx2LongTimer; class igPsx2Semaphore; class igRawRefArrayMetaField; class igRawRefMetaField; class igRefMetaField; class igRegistry; class igRegistryValue; class igRegistryValueList; class igResource; class igSemaphore; class igShortArrayMetaField; class igShortList; class igShortListList; class igShortMetaField; class igStringArrayMetaField; class igStringMetaField; class igStringRefList; class igStringRefListList; class igStructMetaField; class igTimer; class igUnsignedCharArrayMetaField; class igUnsignedCharList; class igUnsignedCharMetaField; class igUnsignedIntArrayMetaField; class igUnsignedIntList; class igUnsignedIntListNoClean; class igUnsignedIntMetaField; class igUnsignedLongArrayMetaField; class igUnsignedLongMetaField; class igUnsignedShortArrayMetaField; class igUnsignedShortList; class igUnsignedShortMetaField; class igVirtualCFuncMetaField; }
 namespace Display { class igController; class igControllerList; class igControllerManager; class igDefaultInterfaceManager; class igEventProducer; class igEventProducerList; class igInterfaceManager; class igPsx2Controller; class igPsx2ControllerManager; class igPsx2Window; class igWindow; }
-class igSearchSceneGraph;
-namespace Gfx { class igCapabilityManager; class igClut; class igExternalImageEntry; class igFileImage; class igFileImagePng; class igGenericCapabilityManager; class igImage; class igImageConvert; class igImageLoader; class igImageUtils; class igIndexArray; class igMemoryImage; class igPrimLengthArray; class igPrimLengthArray1_1; class igPsx2Clut; class igPsx2Image; class igPsx2ImageConvert; class igPsx2IndexArray; class igPsx2VertexArray1_1; class igPsx2VertexArray2; class igPsx2VertexStream; class igPsx2VisualContext; class igTgaLoader; class igVertexArray; class igVertexArray1_1; class igVertexArray2; class igVertexArray2Helper; class igVertexStream; class igVisualContext; }
+class igAdx; class igAdxAfsFile; class igAdxAfsFileList; class igAdxAudio; class igAdxFile; class igCriMovieCodec; class igCriMovieData; class igFileName; class igFileNameList; class igMovieCodec; class igMovieCodecList; class igMovieInfo; class igMovieInfoList; class igMovieManager; class igMoviePlugin; class igMovieRenderer; class igSearchSceneGraph; class igTextureBindAttrList;
+namespace Gfx { class igBlendEquationExt; class igCapabilityManager; class igClut; class igCustomState; class igCustomStateCollection; class igCustomStateCollectionList; class igCustomStateField; class igCustomStateFieldList; class igDecalExt; class igDisableExt; class igExternalImageEntry; class igFileImage; class igFileImagePng; class igGenericCapabilityManager; class igImage; class igImageConvert; class igImageLoader; class igImageUtils; class igIndexArray; class igLineWidthExt; class igMemoryImage; class igMultiTextureExt; class igParticleArray; class igParticleFormat; class igPointSpriteExt; class igPrimLengthArray; class igPrimLengthArray1_1; class igPsx2BlendEquationExt; class igPsx2Clut; class igPsx2DecalExt; class igPsx2DisableExt; class igPsx2Image; class igPsx2ImageConvert; class igPsx2IndexArray; class igPsx2LongList; class igPsx2MultiTextureExt; class igPsx2ParticleArray; class igPsx2PointSpriteExt; class igPsx2ScissorExt; class igPsx2UserUCodeExt; class igPsx2VertexArray1_1; class igPsx2VertexArray2; class igPsx2VertexStream; class igPsx2VisualContext; class igScissorExt; class igTgaLoader; class igTrackedElementMetaField; class igUserUCodeExt; class igVertexArray; class igVertexArray1_1; class igVertexArray2; class igVertexArray2Helper; class igVertexData; class igVertexDataList; class igVertexStream; class igVisualContext; class igVisualContextCapabilityManager; class igVisualContextList; }
 namespace Gui { class igAction; class igActiveComponentsObserver; class igBasicColorChanger; class igBitmapFont; class igBoxComponent; class igCharMetricsList; class igCharMetricsMetaField; class igClearRenderer; class igColorChanger; class igDefaultAspect; class igDefaultAspectElement; class igDefaultAspectElementList; class igEventDispatcher; class igEventReceiver; class igEventReceiverOrderedList; class igFieldChangeView; class igFieldChangeViewList; class igFieldSynchronizer; class igFont; class igGeometryElement; class igGuiComponent; class igGuiComponentAspect; class igGuiComponentController; class igGuiComponentList; class igGuiComponentModel; class igGuiComponentNode; class igGuiSystem; class igGuiSystemModel; class igGuiSystemRenderer; class igHotKeyBinding; class igHotKeyBindingList; class igHotKeyEventReceiver; class igModel; class igMouseCursor; class igMousePosObserver; class igNonRefCountedViewList; class igOnOffColorChanger; class igOnOffModel; class igOnOffValueObserver; class igOnOffValueObserverList; class igRadioGroup; class igRadioGroupModel; class igRadioGroupSelectedObserver; class igRenderer; class igRendererOrderedList; class igTextElement; class igView; class igViewList; class igWindowSizeObserver; }
 namespace Insight { class igFilterMessageDispatcher; class igFlushRenderer; class igInfoManager; class igInfoManagerList; class igInfoManagerOrderedList; class igInsightCore; class igInsightPlugin; class igInsightPluginList; class igInsightScheduler; class igMessage; class igMessageDefaultReceiver; class igMessageDispatcher; class igMessageFilter; class igMessageFilterList; class igMessageReceiver; class igMessageReceiverList; class igMessenger; class igSerialScheduler; class igViewportResizedMessage; class igWindowResizeEventReceiver; }
+namespace Lua { class igLuaState; }
 namespace Math { class igAABox; class igAABoxList; class igContainsFunctionList; class igContainsRayFunctionList; class igContainsVecFunctionList; class igEmptyFunctionList; class igExtendByFunctionList; class igExtendByRayFunctionList; class igExtendByVecFunctionList; class igGetCenterFunctionList; class igIntersectionFunctionList; class igIsEmptyFunctionList; class igMatrix44fList; class igMatrix44fMetaField; class igPlane; class igQuaternionfList; class igRay; class igRayIntersectionFunctionList; class igRayList; class igSphere; class igTransformFunctionList; class igVec2fList; class igVec2fMetaField; class igVec3fList; class igVec3fMetaField; class igVec4fArrayMetaField; class igVec4fMetaField; class igVec4ucList; class igVec4ucMetaField; class igVectorBlending; class igVectorMorphing; class igVolume; class igVolumeList; }
 namespace Opt { class igBase; class igCompoundList; class igFileInfo; class igFileInfoList; class igInterface; class igInterfaced; class igItemBase; class igItemDataBaseField; class igItemDataBaseList; class igItemInterface; class igIterateDerived; class igIterateField; class igIterateGraph; class igIterator; class igListenerBase; class igListenerInterface; class igListenerList; class igListenerListList; class igLockBase; class igLockInterface; class igLogInterface; class igMessageBase; class igMessageInterface; class igMessageList; class igOptBase; class igOptConfiguration; class igOptInterface; }
 namespace Sg { class igActor; class igActorInfo; class igActorList; class igAnimation; class igAnimationBinding; class igAnimationBindingList; class igAnimationCombiner; class igAnimationCombinerBoneInfo; class igAnimationCombinerBoneInfoList; class igAnimationCombinerBoneInfoListList; class igAnimationCombinerBoneInfoPool; class igAnimationCombinerList; class igAnimationDatabase; class igAnimationHierarchy; class igAnimationList; class igAnimationModifier; class igAnimationModifierList; class igAnimationSequence; class igAnimationState; class igAnimationStateList; class igAnimationStatePool; class igAnimationSystem; class igAnimationTrack; class igAnimationTrackList; class igAnimationTransitionDefinition; class igAnimationTransitionDefinitionList; class igAnimationTransitionParams; class igAnimationTransitionPoint; class igAnimationTransitionPointList; class igAppearance; class igAppearanceList; class igAttrSet; class igAttrStack; class igAttrStackList; class igAttrStackManager; class igBillboard; class igBlendListRecord; class igBlendMatricesAttrPool; class igBlendMatrixSelect; class igBoundingBoxesMaker; class igCamera; class igCommonTraversal; class igCompileTraversal; class igCompiledTransform; class igCompiledTransformList; class igCompressedAnimationSequenceQS; class igCompressedTransformSequence1_5Data; class igEnbayaAnimationSource; class igEnbayaAnimationState; class igEnbayaContextPool; class igEnbayaTransformSource; class igEnvironmentMapShader2; class igEnvironmentMapShader2List; class igFrustCullTraversal; class igGeometry; class igGeometryList; class igGraphPath; class igGraphPathList; class igGroup; class igIniShaderFactory; class igInterpretedShaderData; class igIntersectTraversal; class igLightSet; class igLightStateAttrPool; class igLightStateSet; class igLod; class igMatrixObjectPool; class igModelViewMatrixAttrPool; class igModelViewMatrixBoneSelect; class igModelViewMatrixBoneSelectList; class igNode; class igNodeList; class igNodeListList; class igNonRefCountedAttrStackManagerList; class igNonRefCountedNodeList; class igNonRefCountedTransformList; class igObjectPool; class igOverrideAttrSet; class igPlanarShadowShader; class igProbe; class igProjectionMatrixAttrPool; class igProjectiveShadowShader; class igPsx2EnvironmentMapShader; class igRenderPackage; class igRenderPackageList; class igRenderPackagePool; class igSceneInfo; class igSegment; class igShaderData; class igShaderFactory; class igShaderFactoryList; class igShaderInfo; class igShaderProcessor; class igSkeleton; class igSkeletonBoneInfo; class igSkeletonBoneInfoList; class igSkeletonList; class igSkin; class igSkinList; class igSorter; class igSwitch; class igTextureMatrixAttrPool; class igTimeAttrPool; class igTransform; class igTransformList; class igTransformRecorder; class igTransformSequence; class igTransformSequence1_5; class igTransformSource; class igTransformStack; class igTransientShaderData; class igTraversal; class igTraversalFunctionList; class igVertexBlendMatrixAttrPool; class igVertexBlendMatrixListAttrPool; }
@@ -20768,6 +20716,9 @@ using Bec::beAction2Data;
 using Bec::beAction2DataList;
 using Bec::beAction2FADESET;
 using Bec::beAction2FLASHSET;
+using Bec::beAction2Info;
+using Bec::beAction2InfoList;
+using Bec::beAction2InfoRam;
 using Bec::beAction2InfoWork;
 using Bec::beAction2JOINTSET;
 using Bec::beAction2MOTIONSET;
@@ -20775,22 +20726,40 @@ using Bec::beAction2WAITCHECK;
 using Bec::beActionStarterData;
 using Bec::beActionStarterData2;
 using Bec::beActionStarterDataList;
+using Bec::beActionStarterInfo;
+using Bec::beActionStarterInfoRam;
 using Bec::beAsTargetModelData;
 using Bec::beAsTargetModelDataList;
+using Bec::beBaseInfo;
 using Bec::beBaseInfoData;
 using Bec::beBaseInfoDataList;
+using Bec::beBaseInfoList;
+using Bec::beBaseInfoManager;
+using Bec::beBaseInfoManagerList;
+using Bec::beBaseInfoRam;
+using Bec::beBaseInfoRamList;
 using Bec::beBinDataObject;
+using Bec::beBkColor;
+using Bec::beBkColorInfo;
 using Bec::beCameraBoxData;
+using Bec::beCameraCtrlInfo;
 using Bec::beCameraCtrlInfoRamShake;
 using Bec::beCameraDemoData;
+using Bec::beChangePosTransform;
+using Bec::beChangePosTransformInfo;
+using Bec::beChangePosTransformInfoRam;
+using Bec::beCopyModelCtrl2;
+using Bec::beCopyTransform;
 using Bec::beCountry;
 using Bec::beCriAcxData;
+using Bec::beCriFxInfo;
 using Bec::beCriFxXbData;
 using Bec::beCriHandle;
 using Bec::beCriHandleList;
 using Bec::beCriSfpData;
 using Bec::beCriSndf;
 using Bec::beCriVolume;
+using Bec::beDBManagerInfo;
 using Bec::beDataBase;
 using Bec::beDataBaseList;
 using Bec::beDataObjBool;
@@ -20809,12 +20778,16 @@ using Bec::beDemoManagerWork;
 using Bec::beDemoManagerWorkList;
 using Bec::beFile;
 using Bec::beFileChkObj;
+using Bec::beFileListInfo;
 using Bec::beFontGeomAttrPair;
 using Bec::beFontGeomAttrPairList;
 using Bec::beFontImage;
+using Bec::beFontInfo;
 using Bec::beFontInfoData;
 using Bec::beGeneraterData;
 using Bec::beGeneraterDataList;
+using Bec::beGeneraterInfo;
+using Bec::beGeneraterInfoRam;
 using Bec::beGeneraterInfoWork;
 using Bec::beGeneraterItemData;
 using Bec::beGeneraterItemDataList;
@@ -20822,15 +20795,31 @@ using Bec::beGeneraterItemDataOne;
 using Bec::beGeneraterItemDataOneList;
 using Bec::beGeneraterPlayerData;
 using Bec::beGeneraterPlayerDataList;
+using Bec::beGroupKeep;
+using Bec::beGroupKeepList;
+using Bec::beHitLandDelivInfo;
+using Bec::beHitLandDelivInfoRam;
+using Bec::beHitLandModelInfo;
+using Bec::beHitLandModelInfoRam;
 using Bec::beHitLandResultData;
 using Bec::beHitLandResultDataList;
+using Bec::beLOA;
 using Bec::beLayerGroup;
 using Bec::beLayerGroupList;
+using Bec::beLayerInfo;
+using Bec::beLayerInfoRam;
+using Bec::beLightCtrlInfo;
+using Bec::beLoadIntf2ComMdlData;
+using Bec::beLoadIntf2ComMdlDataList;
 using Bec::beLuaData;
 using Bec::beLuaDataList;
 using Bec::beLuaDataObject;
+using Bec::beLuaDataObjectist;
+using Bec::beLuaInfo;
 using Bec::beMatCtrlData;
 using Bec::beMatCtrlDataList;
+using Bec::beMatCtrlInfo;
+using Bec::beMatCtrlInfoRam;
 using Bec::beMatCtrlInfoWork;
 using Bec::beMatCtrlSearch;
 using Bec::beMatCtrlSearchList;
@@ -20842,16 +20831,21 @@ using Bec::beMessengerGroup;
 using Bec::beMessengerGroupList;
 using Bec::beMessengerWork;
 using Bec::beMessengerWorkList;
+using Bec::beMeterCtrlInfo;
+using Bec::beMeterCtrlInfoList;
+using Bec::beMeterCtrlNode;
 using Bec::beMeterCtrlOneData;
 using Bec::beModelCtrlACTION;
 using Bec::beModelCtrlAIData;
 using Bec::beModelCtrlAIDataList;
+using Bec::beModelCtrlAIMAP;
 using Bec::beModelCtrlAIMap;
 using Bec::beModelCtrlAIMapList;
 using Bec::beModelCtrlCTRL;
 using Bec::beModelCtrlData;
 using Bec::beModelCtrlDataList;
 using Bec::beModelCtrlHITBOX;
+using Bec::beModelCtrlInfo;
 using Bec::beModelCtrlInfoAI;
 using Bec::beModelCtrlInfoDataAIH;
 using Bec::beModelCtrlInfoDataAIM;
@@ -20859,6 +20853,7 @@ using Bec::beModelCtrlInfoDataHit;
 using Bec::beModelCtrlInfoDataSeq;
 using Bec::beModelCtrlInfoDataTrc;
 using Bec::beModelCtrlInfoHitBody;
+using Bec::beModelCtrlInfoList;
 using Bec::beModelCtrlInfoRamData;
 using Bec::beModelCtrlJUMP;
 using Bec::beModelCtrlLABEL;
@@ -20871,28 +20866,103 @@ using Bec::beModelCtrlMSGBOX;
 using Bec::beModelCtrlMUTEKI;
 using Bec::beModelCtrlMoveObject;
 using Bec::beModelCtrlMoveObjectList;
+using Bec::beModelCtrlNode2;
 using Bec::beModelCtrlPDMOVE;
 using Bec::beModelCtrlSubCom;
 using Bec::beModelCtrlSubComBase;
 using Bec::beModelCtrlWCHECK;
+using Bec::beMovie;
+using Bec::beMovieInfo;
 using Bec::beMovieInfoData;
+using Bec::beNDMWAfsSetupData;
+using Bec::beNDMWAfsSetupDataList;
+using Bec::beNDMWAfsSetupInfo;
+using Bec::beNDMWDegiData;
+using Bec::beNDMWDegiDataList;
+using Bec::beNDMWGameRamInfo;
+using Bec::beNDMWGameRamInfoRam;
+using Bec::beNDMWLoadCtrl2CommonIntf;
+using Bec::beNDMWLoadCtrl2CtrlData;
+using Bec::beNDMWLoadCtrl2Info;
+using Bec::beNDMWLoadIntf2ChrDataSel;
+using Bec::beNDMWLoadIntf2ComMdlCtrl;
+using Bec::beNDMWLoadIntf2CtrlData;
+using Bec::beNDMWLoadIntf2DataSelIntf;
+using Bec::beNDMWLoadIntf2DegiState;
+using Bec::beNDMWLoadIntf2DegiStateCtrl;
+using Bec::beNDMWLoadIntf2DegiStateList;
+using Bec::beNDMWLoadIntf2Diffselect;
+using Bec::beNDMWLoadIntf2Info;
+using Bec::beNDMWLoadIntf2MakeChr;
+using Bec::beNDMWLoadIntf2MesWin;
+using Bec::beNDMWLoadIntf2NameSel;
+using Bec::beNDMWLoadIntf2SelSlot;
+using Bec::beNDMWLoadIntf2TextOrder;
+using Bec::beNDMWLoadSavePlWork;
+using Bec::beNDMWLoadSavePlWorkList;
+using Bec::beNDMWLoadSlotPlayer;
+using Bec::beNDMWLoadSlotPlayerList;
+using Bec::beNDMWLogoCtrlData;
+using Bec::beNDMWLogoInfo;
+using Bec::beNDMWMcUtilCtrl;
+using Bec::beNDMWPanelWazaInfo;
+using Bec::beNDMWPanelWazaInfoRam;
+using Bec::beNDMWPanelWazaInfoWork;
+using Bec::beNDMWSaveCtrlCtrlData;
+using Bec::beNDMWSaveCtrlInfo;
+using Bec::beNDMWSaveIntfComMdlCtrl;
+using Bec::beNDMWSaveIntfCtrlData;
+using Bec::beNDMWSaveIntfInfo;
+using Bec::beNDMWShinkaCtrl;
+using Bec::beNDMWShinkaObject;
+using Bec::beNDMWShinkaObjectList;
+using Bec::beNDMWStageCtlInfo;
+using Bec::beNDMWStageCtlInfoRam;
+using Bec::beNDMWStatusInfo;
+using Bec::beNDMWStatusInfoRam;
+using Bec::beNDMWStatusInfoWork;
+using Bec::beNDMWTitle2CtrlData;
+using Bec::beNDMWTitle2Info;
+using Bec::beNDMWTitle2Option;
 using Bec::beNumVerData;
 using Bec::beNumVerDataList;
 using Bec::beNumVerInsideData;
 using Bec::beNumVerInsideDataList;
+using Bec::beNumberCtrlInfo;
+using Bec::beNumberCtrlInfoList;
+using Bec::beNumberCtrlInfoRam;
 using Bec::beNumberCtrlInfoWork;
+using Bec::beOptInfo;
 using Bec::bePadData;
 using Bec::bePadDataList;
+using Bec::beParticleCtrl2Info;
+using Bec::beParticleCtrl2InfoRam;
 using Bec::beParticleCtrl2InfoWork;
 using Bec::bePlaySE;
 using Bec::bePlaySEList;
+using Bec::bePoint01;
+using Bec::bePoint01Info;
+using Bec::beResetNode;
 using Bec::beSaveDataDeliver;
+using Bec::beSaveIntfComMdlData;
+using Bec::beSaveIntfComMdlDataList;
+using Bec::beSaveUtilInfo;
+using Bec::beSaveUtilInfoRam;
 using Bec::beSeData;
 using Bec::beSeDataList;
+using Bec::beSeInfo;
 using Bec::beSeInfoData;
+using Bec::beSelectCtrlInfo;
 using Bec::beSelectCtrlInfoRamData;
 using Bec::beSelectCtrlInfoWork;
+using Bec::beShadow01;
+using Bec::beShadow01Info;
+using Bec::beShadow01InfoList;
+using Bec::beSound;
 using Bec::beSoundData;
+using Bec::beSoundInfo;
+using Bec::beStaticInfo;
+using Bec::beStaticInfoCtl;
 using Bec::beSvDeliver;
 using Bec::beSvPlatBaseData;
 using Bec::beSvPlatDataGC;
@@ -20905,8 +20975,12 @@ using Bec::beSvSlotDataList;
 using Bec::beSvSlotGC;
 using Bec::beSvSlotPS2;
 using Bec::beSvSlotXbox;
+using Bec::beSwitchCtrlInfo;
+using Bec::beTextureCtrl;
 using Bec::beTextureCtrlAttr;
 using Bec::beTextureCtrlData;
+using Bec::beTextureCtrlInfo;
+using Bec::beTextureCtrlInfoList;
 using Bec::beTextureCtrlWork;
 using Bec::beTimerData;
 using Bec::beTimerDataList;
@@ -20916,6 +20990,10 @@ using Bec::beUnicodeObjList;
 using Bec::beWaterMove;
 using Bec::beWaterMoveData;
 using Bec::beWaterMoveDataList;
+using Bec::beWaterPlainInfo;
+using Bec::beWaterPlainInfoRam;
+using Bec::beWeaponInfo;
+using Bec::beWeaponInfoRam;
 using Bec::beWeaponSeqData;
 using Bec::beWeaponSeqDataList;
 using Bec::beXboxImage24k;
@@ -20973,6 +21051,7 @@ using Gui::igBasicColorChanger;
 using Sg::igBillboard;
 using Core::igBitMask;
 using Gui::igBitmapFont;
+using Gfx::igBlendEquationExt;
 using Attrs::igBlendFunctionAttr;
 using Sg::igBlendListRecord;
 using Attrs::igBlendMatricesAttr;
@@ -21024,17 +21103,29 @@ using Math::igContainsFunctionList;
 using Math::igContainsRayFunctionList;
 using Math::igContainsVecFunctionList;
 using Core::igContext;
+using Core::igContextExt;
+using Core::igContextExtInfo;
+using Core::igContextExtInfoList;
+using Core::igContextExtList;
+using Core::igContextList;
 using Display::igController;
 using Display::igControllerList;
 using Display::igControllerManager;
 using Attrs::igCopyRenderDestinationAttr;
+using Collision::igCreateCollisionDatabase;
 using Attrs::igCullFaceAttr;
+using Gfx::igCustomState;
+using Gfx::igCustomStateCollection;
+using Gfx::igCustomStateCollectionList;
+using Gfx::igCustomStateField;
+using Gfx::igCustomStateFieldList;
 using Core::igDataList;
 using Utils::igDataPump;
 using Utils::igDataPumpInfo;
 using Utils::igDataPumpInterface;
 using Utils::igDataPumpList;
 using Utils::igDataPumpManager;
+using Gfx::igDecalExt;
 using Gui::igDefaultAspect;
 using Gui::igDefaultAspectElement;
 using Gui::igDefaultAspectElementList;
@@ -21046,6 +21137,7 @@ using Attrs::igDepthWriteStateAttr;
 using Core::igDirEntry;
 using Core::igDirectory;
 using Core::igDirectoryList;
+using Gfx::igDisableExt;
 using Attrs::igDisplayListAttr;
 using Core::igDoubleArrayMetaField;
 using Core::igDoubleList;
@@ -21082,6 +21174,7 @@ using Opt::igFileInfoList;
 using Insight::igFilterMessageDispatcher;
 using Core::igFloatArrayMetaField;
 using Core::igFloatList;
+using Core::igFloatListList;
 using Core::igFloatMetaField;
 using Utils::igFloatObject;
 using Insight::igFlushRenderer;
@@ -21136,6 +21229,7 @@ using Insight::igInsightPluginList;
 using Insight::igInsightScheduler;
 using Core::igIntArrayMetaField;
 using Core::igIntList;
+using Core::igIntListList;
 using Core::igIntListNoClean;
 using Core::igIntMetaField;
 using Utils::igIntObject;
@@ -21154,6 +21248,8 @@ using Opt::igIterateDerived;
 using Opt::igIterateField;
 using Opt::igIterateGraph;
 using Opt::igIterator;
+using Core::igLibrary;
+using Core::igLibraryList;
 using Attrs::igLightAttr;
 using Attrs::igLightList;
 using Sg::igLightSet;
@@ -21163,6 +21259,7 @@ using Attrs::igLightStateAttrList;
 using Sg::igLightStateAttrPool;
 using Sg::igLightStateSet;
 using Attrs::igLightingStateAttr;
+using Gfx::igLineWidthExt;
 using Opt::igListenerBase;
 using Opt::igListenerInterface;
 using Opt::igListenerList;
@@ -21176,6 +21273,8 @@ using Core::igLongArrayMetaField;
 using Core::igLongList;
 using Core::igLongMetaField;
 using Utils::igLongStack;
+using Core::igLongTimer;
+using Lua::igLuaState;
 using Attrs::igMaterialAttr;
 using Math::igMatrix44fList;
 using Math::igMatrix44fMetaField;
@@ -21192,6 +21291,8 @@ using Core::igMemoryFile;
 using Core::igMemoryFileEntry;
 using Core::igMemoryFileEntryList;
 using Gfx::igMemoryImage;
+using Core::igMemoryPoolInfo;
+using Core::igMemoryPoolInfoList;
 using Core::igMemoryRefArrayMetaField;
 using Core::igMemoryRefMetaField;
 using Utils::igMersenneTwisterRandomNumber;
@@ -21208,6 +21309,10 @@ using Insight::igMessageReceiverList;
 using Insight::igMessenger;
 using Core::igMetaEnum;
 using Core::igMetaField;
+using Core::igMetaFieldInfo;
+using Core::igMetaFieldList;
+using Core::igMetaObjectList;
+using Core::igMetaObjectListList;
 using Gui::igModel;
 using Attrs::igModelViewMatrixAttr;
 using Attrs::igModelViewMatrixAttrList;
@@ -21217,7 +21322,10 @@ using Sg::igModelViewMatrixBoneSelectList;
 using Gui::igMouseCursor;
 using Gui::igMousePosObserver;
 using Attrs::igMultiPassStateAttr;
+using Gfx::igMultiTextureExt;
 using Core::igNamedObject;
+using Core::igNamedObjectInfo;
+using Core::igNamedObjectList;
 using Sg::igNode;
 using Sg::igNodeList;
 using Sg::igNodeListList;
@@ -21234,6 +21342,7 @@ using Viewer::igNormalsRenderer;
 using Core::igObject;
 using Core::igObjectDirEntry;
 using Core::igObjectList;
+using Core::igObjectListList;
 using Sg::igObjectPool;
 using Core::igObjectRefArrayMetaField;
 using Core::igObjectRefMetaField;
@@ -21245,11 +21354,15 @@ using Opt::igOptBase;
 using Opt::igOptConfiguration;
 using Opt::igOptInterface;
 using Sg::igOverrideAttrSet;
+using Gfx::igParticleArray;
+using Gfx::igParticleFormat;
 using Viewer::igPickMode;
 using Attrs::igPixelPipelineModeAttr;
 using Sg::igPlanarShadowShader;
 using Math::igPlane;
+using Gfx::igPointSpriteExt;
 using Core::igPointerList;
+using Core::igPointerListList;
 using Attrs::igPolygonModeAttr;
 using Gfx::igPrimLengthArray;
 using Gfx::igPrimLengthArray1_1;
@@ -21259,15 +21372,26 @@ using Sg::igProjectionMatrixAttrPool;
 using Sg::igProjectiveShadowShader;
 using Audio::igPsx2AudioContext;
 using Audio::igPsx2AudioSourceList;
+using Gfx::igPsx2BlendEquationExt;
 using Gfx::igPsx2Clut;
 using Display::igPsx2Controller;
 using Display::igPsx2ControllerManager;
+using Gfx::igPsx2DecalExt;
+using Gfx::igPsx2DisableExt;
 using Sg::igPsx2EnvironmentMapShader;
 using Core::igPsx2File;
 using Core::igPsx2Folder;
 using Gfx::igPsx2Image;
 using Gfx::igPsx2ImageConvert;
 using Gfx::igPsx2IndexArray;
+using Gfx::igPsx2LongList;
+using Core::igPsx2LongTimer;
+using Gfx::igPsx2MultiTextureExt;
+using Gfx::igPsx2ParticleArray;
+using Gfx::igPsx2PointSpriteExt;
+using Gfx::igPsx2ScissorExt;
+using Core::igPsx2Semaphore;
+using Gfx::igPsx2UserUCodeExt;
 using Gfx::igPsx2VertexArray1_1;
 using Gfx::igPsx2VertexArray2;
 using Gfx::igPsx2VertexStream;
@@ -21297,6 +21421,7 @@ using Gui::igRendererOrderedList;
 using Core::igResource;
 using Viewer::igRotateMode;
 using Sg::igSceneInfo;
+using Gfx::igScissorExt;
 using Sg::igSegment;
 using Core::igSemaphore;
 using Insight::igSerialScheduler;
@@ -21309,6 +21434,7 @@ using Sg::igShaderInfo;
 using Sg::igShaderProcessor;
 using Core::igShortArrayMetaField;
 using Core::igShortList;
+using Core::igShortListList;
 using Core::igShortMetaField;
 using Sg::igSkeleton;
 using Sg::igSkeletonBoneInfo;
@@ -21324,6 +21450,8 @@ using Attrs::igStencilFunctionAttr;
 using Attrs::igStencilStateAttr;
 using Core::igStringArrayMetaField;
 using Core::igStringMetaField;
+using Core::igStringRefList;
+using Core::igStringRefListList;
 using Core::igStructMetaField;
 using Sg::igSwitch;
 using Attrs::igTexGenMatrixAttr;
@@ -21343,6 +21471,7 @@ using Gfx::igTgaLoader;
 using Attrs::igTimeAttr;
 using Sg::igTimeAttrPool;
 using Core::igTimer;
+using Gfx::igTrackedElementMetaField;
 using Sg::igTransform;
 using Math::igTransformFunctionList;
 using Sg::igTransformList;
@@ -21366,6 +21495,7 @@ using Core::igUnsignedLongMetaField;
 using Core::igUnsignedShortArrayMetaField;
 using Core::igUnsignedShortList;
 using Core::igUnsignedShortMetaField;
+using Gfx::igUserUCodeExt;
 using Math::igVec2fList;
 using Math::igVec2fMetaField;
 using Math::igVec3fList;
@@ -21384,6 +21514,8 @@ using Attrs::igVertexBlendMatrixAttr;
 using Sg::igVertexBlendMatrixAttrPool;
 using Sg::igVertexBlendMatrixListAttrPool;
 using Attrs::igVertexBlendStateAttr;
+using Gfx::igVertexData;
+using Gfx::igVertexDataList;
 using Gfx::igVertexStream;
 using Gui::igView;
 using Gui::igViewList;
@@ -21403,6 +21535,8 @@ using Core::igVirtualCFuncMetaField;
 using Attrs::igVisualAttribute;
 using Gfx::igVisualContext;
 using Attrs::igVisualContextAttrDefaultManager;
+using Gfx::igVisualContextCapabilityManager;
+using Gfx::igVisualContextList;
 using Math::igVolume;
 using Math::igVolumeList;
 using Display::igWindow;
@@ -21489,6 +21623,7 @@ public:
     inline void release() const { _refAndMemPool._both--; if (_refAndMemPool._either._refCount == 0) internalRelease(); }
     static inline void release(const igObject *obj) { if (obj != 0) obj->release(); }
     static inline void ref(const igObject *obj) { if (obj != 0) obj->ref(); }
+    inline int getRefCount() const { return _refAndMemPool._either._refCount; }
     inline void ref() const { _refAndMemPool._both++; }
     int isOfType(const igMetaObject *meta) const;
     void copy(igObject *source, int copyMode);
@@ -21563,19 +21698,6 @@ public:
     void setName(const char *name);
     inline const char *getName() const { return _name.p ? (const char *)_name.p : ""; }
     inline const igStringRef &getNameRef() const { return _name; }
-};
-}
-}
-
-namespace Gap {
-namespace Bec {
-/* handle 0x58a010, 4 field(s), sizeof 16 (registered instance size) */
-class beAction2Data : public Gap::Core::igNamedObject {
-public:
-    igSmartPointer<igNamedObjectList> _comList;    /* +12   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(beAction2Data)
-private:
-    static igMetaField *k_comList;
 };
 }
 }
@@ -21662,6 +21784,29 @@ private:
 #include "dw4/core/igTObjectList.h"
 
 namespace Gap {
+namespace Core {
+/* handle 0x585bd0, 5 field(s), sizeof 20 (registered instance size) */
+class igNamedObjectList : public Gap::Core::igTObjectList<igNamedObject> {
+public:
+    IG_OBJECT_DEFINE(igNamedObjectList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58a010, 4 field(s), sizeof 16 (registered instance size) */
+class beAction2Data : public Gap::Core::igNamedObject {
+public:
+    igSmartPointer<igNamedObjectList> _comList;    /* +12   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beAction2Data)
+private:
+    static igMetaField *k_comList;
+};
+}
+}
+
+namespace Gap {
 namespace Bec {
 /* handle 0x58a008, 5 field(s), sizeof 20 (registered instance size) */
 class beAction2DataList : public Gap::Core::igTObjectList<beAction2Data> {
@@ -21698,309 +21843,24 @@ public:
 }
 
 namespace Gap {
-namespace Attrs {
-/* handle 0x55f468, 4 field(s), sizeof 12 (registered instance size) */
-class igAttr : public Gap::Core::igObject {
+namespace Core {
+/* handle 0x586128, 5 field(s), sizeof 20 (registered instance size) */
+class igInfo : public Gap::Core::igNamedObject {
 public:
-    short _cachedAttrIndex;                        /* +8    igShortMetaField */
-    short _cachedUnitID;                           /* +10   igShortMetaField */
-    IG_ABSTRACT_OBJECT_DEFINE(igAttr)
+    igDirectory *_directory;                       /* +12   igObjectRefMetaField */
+    bool _resolveState;                            /* +16   igBoolMetaField */
+    char _pad17[3];
+    IG_OBJECT_DEFINE(igInfo)
 private:
-    static igMetaField *k_cachedAttrIndex;
-protected:
-    static igMetaField *k_cachedUnitID;
-private:
-    static short _gNextAttrIndex;
+    static igMetaField *k_directory;
 public:
-    static void userRegister();
-    virtual void resetFields(int flag);
-    inline int getAttrIndex() const { return (int)_cachedAttrIndex; }
-    static void registerClass(igMetaObject *meta);
-    inline virtual void apply(igContext *context) {}
-    inline virtual void apply(igVisualContext *vc) {}
-    inline short getUnitID() const { return _cachedUnitID; }
-    virtual void setUnitID(short id);
-    inline virtual void synchronizeDefault(igVisualContext *vc) {}
-    inline virtual void synchronizeDefault(igContext *context) {}
-    inline virtual void reset() {}
-    inline virtual void setup(igVisualContext *vc) {}
-    inline virtual void setup(igContext *vc) {}
-    inline virtual int getUnitCount(igCapabilityManager *capabilityManager) { return 1; }
-    inline void setCachedUnitID(short id) { _cachedUnitID = id; }
-    virtual void userPostLoad();
-};
-}
-}
-
-namespace Gap {
-namespace Attrs {
-/* handle 0x55ebd0, 4 field(s), sizeof 12 (registered instance size) */
-class igVisualAttribute : public Gap::Attrs::igAttr {
-public:
-    IG_ABSTRACT_OBJECT_DEFINE(igVisualAttribute)
-    virtual void setup(igVisualContext *vc);
-};
-}
-}
-
-namespace Gap {
-namespace Attrs {
-/* handle 0x55f2e0, 6 field(s), sizeof 32 (registered instance size) */
-class igColorAttr : public Gap::Attrs::igVisualAttribute {
-public:
-    igVec4f _color;                                /* +12   igVec4fMetaField */
-    unsigned int _colorPacked;                     /* +28   igUnsignedIntMetaField */
-    IG_OBJECT_DEFINE(igColorAttr)
-private:
-    static igMetaField *k_color;
-    static igMetaField *k_colorPacked;
-    static void colorChanged(igObject *obj);
-public:
-    virtual void initDefaults();
-    virtual void userPostLoad();
-    virtual void apply(igVisualContext *vc);
-    inline virtual void set(const igVec4f &color) { _color = color; colorChanged(this); }
-    virtual void synchronizeDefault(igVisualContext *vc);
-};
-}
-}
-
-namespace Gap {
-namespace Attrs {
-/* handle 0x55f348, 5 field(s), sizeof 16 (registered instance size) */
-class igBlendStateAttr : public Gap::Attrs::igVisualAttribute {
-public:
-    bool _enabled;                                 /* +12   igBoolMetaField */
-    char _pad13[3];
-    IG_OBJECT_DEFINE(igBlendStateAttr)
-private:
-    static igMetaField *k_enabled;
-public:
-    virtual void apply(igVisualContext *vc);
-    virtual void setState(bool enabled);
-    inline bool getState() const { return _enabled; }
-    virtual void synchronizeDefault(igVisualContext *vc);
-};
-}
-}
-
-namespace Gap {
-namespace Attrs {
-/* handle 0x55eca8, 6 field(s), sizeof 20 (registered instance size) */
-class igTextureStateAttr : public Gap::Attrs::igVisualAttribute {
-public:
-    bool _enabled;                                 /* +12   igBoolMetaField */
-    char _pad13[3];
-    int _unitID;                                   /* +16   igIntMetaField */
-    IG_OBJECT_DEFINE(igTextureStateAttr)
-private:
-    static igMetaField *k_enabled;
-    static igMetaField *k_unitID;
-    static void synchronizeCachedUnitID(igObject *obj);
-public:
-    virtual void apply(igVisualContext *vc);
-    virtual void setState(bool enb);
-    inline bool getState() const { return _enabled; }
-    virtual void userPostLoad();
-    inline short getNonCachedUnitID() const { return (short)_unitID; }
-    virtual void setUnitID(short id);
-    virtual void synchronizeDefault(igVisualContext *vc);
-    virtual int getUnitCount(igCapabilityManager *capabilityManager);
-};
-}
-}
-
-namespace Gap {
-namespace Attrs {
-/* handle 0x55f048, 5 field(s), sizeof 16 (registered instance size) */
-class igLightingStateAttr : public Gap::Attrs::igVisualAttribute {
-public:
-    bool _enabled;                                 /* +12   igBoolMetaField */
-    char _pad13[3];
-    IG_OBJECT_DEFINE(igLightingStateAttr)
-private:
-    static igMetaField *k_enabled;
-public:
-    virtual void apply(igVisualContext *vc);
-    virtual void setState(bool enabled);
-    inline bool getState() const { return _enabled; }
-    virtual void synchronizeDefault(igVisualContext *vc);
-};
-}
-}
-
-namespace Gap {
-namespace Bec {
-/* handle 0x589e98, 23 field(s), sizeof 96 (registered instance size) */
-class beAction2InfoWork : public Gap::Core::igObject {
-public:
-    igSmartPointer<beAction2Data> _comData;        /* +8    igObjectRefMetaField */
-    int _comIndex;                                 /* +12   igIntMetaField */
-    unsigned char _isNoHokan;                      /* +16   igBoolMetaField */
-    unsigned char _isMotion;                       /* +17   igBoolMetaField */
-    char _pad18[2];
-    int _motionSt0;                                /* +20   igIntMetaField */
-    unsigned char _motionIsEnd;                    /* +24   igBoolMetaField */
-    char _pad25[3];
-    int _jointSt0;                                 /* +28   igIntMetaField */
-    long long _jointStartTimeL;                    /* +32   igLongMetaField */
-    long long _jointEndTimeL;                      /* +40   igLongMetaField */
-    unsigned char _jointIsEnd;                     /* +48   igBoolMetaField */
-    char _pad49[3];
-    int _fadeSt0;                                  /* +52   igIntMetaField */
-    float _fadeLimitValue;                         /* +56   igFloatMetaField */
-    float _fadeAddValue;                           /* +60   igFloatMetaField */
-    float _fadeValue;                              /* +64   igFloatMetaField */
-    int _waitSt0;                                  /* +68   igIntMetaField */
-    int _flashSt0;                                 /* +72   igIntMetaField */
-    unsigned char _isFreeze;                       /* +76   igBoolMetaField */
-    char _pad77[3];
-    igSmartPointer<igColorAttr> _colorAttr;        /* +80   igObjectRefMetaField */
-    igSmartPointer<igBlendStateAttr> _blendStateAttr; /* +84   igObjectRefMetaField */
-    igSmartPointer<igTextureStateAttr> _textureStateAttr; /* +88   igObjectRefMetaField */
-    igSmartPointer<igLightingStateAttr> _lightingStateAttr; /* +92   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(beAction2InfoWork)
-private:
-    static igMetaField *k_comData;
-public:
-    static igMetaField *k_comIndex;
-    static igMetaField *k_isNoHokan;
-    static igMetaField *k_isMotion;
-    static igMetaField *k_motionSt0;
-    static igMetaField *k_motionIsEnd;
-    static igMetaField *k_jointSt0;
-    static igMetaField *k_jointStartTimeL;
-    static igMetaField *k_jointEndTimeL;
-    static igMetaField *k_jointIsEnd;
-    static igMetaField *k_fadeSt0;
-    static igMetaField *k_fadeLimitValue;
-    static igMetaField *k_fadeAddValue;
-    static igMetaField *k_fadeValue;
-    static igMetaField *k_waitSt0;
-    static igMetaField *k_flashSt0;
-    static igMetaField *k_isFreeze;
-    static igMetaField *k_colorAttr;
-    static igMetaField *k_blendStateAttr;
-    static igMetaField *k_textureStateAttr;
-    static igMetaField *k_lightingStateAttr;
-};
-}
-}
-
-namespace Gap {
-namespace Bec {
-/* handle 0x589fc8, 6 field(s), sizeof 24 (registered instance size) */
-class beAction2JOINTSET : public Gap::Core::igNamedObject {
-public:
-    float _startTime;                              /* +12   igFloatMetaField */
-    float _endTime;                                /* +16   igFloatMetaField */
-    igStringRef _loopMode;                         /* +20   igStringMetaField */
-    IG_OBJECT_DEFINE(beAction2JOINTSET)
-private:
-    static igMetaField *k_startTime;
-public:
-    static igMetaField *k_endTime;
-    static igMetaField *k_loopMode;
-};
-}
-}
-
-namespace Gap {
-namespace Bec {
-/* handle 0x589fe8, 6 field(s), sizeof 24 (registered instance size) */
-class beAction2MOTIONSET : public Gap::Core::igNamedObject {
-public:
-    igStringRef _hokanMode;                        /* +12   igStringMetaField */
-    float _hokanTime;                              /* +16   igFloatMetaField */
-    igStringRef _loopMode;                         /* +20   igStringMetaField */
-    IG_OBJECT_DEFINE(beAction2MOTIONSET)
-private:
-    static igMetaField *k_hokanMode;
-public:
-    static igMetaField *k_hokanTime;
-    static igMetaField *k_loopMode;
-};
-}
-}
-
-namespace Gap {
-namespace Bec {
-/* handle 0x589fa0, 4 field(s), sizeof 16 (registered instance size) */
-class beAction2WAITCHECK : public Gap::Core::igNamedObject {
-public:
-    float _waitTime;                               /* +12   igFloatMetaField */
-    IG_OBJECT_DEFINE(beAction2WAITCHECK)
-private:
-    static igMetaField *k_waitTime;
-};
-}
-}
-
-namespace Gap {
-namespace Bec {
-/* handle 0x589e60, 8 field(s), sizeof 36 (registered instance size) */
-class beActionStarterData : public Gap::Core::igNamedObject {
-public:
-    igStringRef _message;                          /* +12   igStringMetaField */
-    int _delay;                                    /* +16   igIntMetaField */
-    igVec3f _offset;                               /* +20   igVec3fMetaField */
-    unsigned char _isSeqDead;                      /* +32   igBoolMetaField */
-    unsigned char _isPositionLock;                 /* +33   igBoolMetaField */
-    char _pad34[2];
-    IG_OBJECT_DEFINE(beActionStarterData)
-private:
-    static igMetaField *k_message;
-public:
-    static igMetaField *k_delay;
-    static igMetaField *k_offset;
-    static igMetaField *k_isSeqDead;
-    static igMetaField *k_isPositionLock;
-};
-}
-}
-
-namespace Gap {
-namespace Bec {
-/* handle 0x589e48, 9 field(s), sizeof 48 (registered instance size) */
-class beActionStarterData2 : public Gap::Bec::beActionStarterData {
-public:
-    igVec3f _rotation;                             /* +36   igVec3fMetaField */
-    IG_OBJECT_DEFINE(beActionStarterData2)
-private:
-    static igMetaField *k_rotation;
-};
-}
-}
-
-namespace Gap {
-namespace Bec {
-/* handle 0x589e58, 5 field(s), sizeof 20 (registered instance size) */
-class beActionStarterDataList : public Gap::Core::igTObjectList<beActionStarterData> {
-public:
-    IG_OBJECT_DEFINE(beActionStarterDataList)
-};
-}
-}
-
-namespace Gap {
-namespace Bec {
-/* handle 0x589e38, 4 field(s), sizeof 16 (registered instance size) */
-class beAsTargetModelData : public Gap::Core::igNamedObject {
-public:
-    igSmartPointer<beActionStarterDataList> _dataList; /* +12   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(beAsTargetModelData)
-private:
-    static igMetaField *k_dataList;
-};
-}
-}
-
-namespace Gap {
-namespace Bec {
-/* handle 0x589e30, 5 field(s), sizeof 20 (registered instance size) */
-class beAsTargetModelDataList : public Gap::Core::igTObjectList<beAsTargetModelData> {
-public:
-    IG_OBJECT_DEFINE(beAsTargetModelDataList)
+    static igMetaField *k_resolveState;
+    inline void setDirectory(igDirectory *directoryParam) { _directory = directoryParam; }
+    inline const igDirectory *getDirectory() const { return _directory; }
+    inline void setResolveState(bool resolveStateParam) { _resolveState = resolveStateParam; }
+    inline bool getResolveState() const { return _resolveState; }
+    virtual bool attemptResolve(igDirectory *parentDir, void *ref);
+    virtual void *resolve(const char *key);
 };
 }
 }
@@ -22030,17 +21890,53 @@ public:
 
 namespace Gap {
 namespace Bec {
-/* handle 0x587e28, 6 field(s), sizeof 24 (registered instance size) */
-class beBinDataObject : public Gap::Bec::beBaseInfoData {
+/* handle 0x589d28, 11 field(s), sizeof 44 (registered instance size) */
+class beBaseInfoRam : public Gap::Core::igObject {
 public:
-    int _dataBuffer;                               /* +16   igMemoryRefMetaField */
-    int _dataSize;                                 /* +20   igIntMetaField */
-    IG_ABSTRACT_OBJECT_DEFINE(beBinDataObject)
-private:
-    static igMetaField *k_dataBuffer;
+    int _ramNo;                                    /* +8    igIntMetaField */
+    beBaseInfo *_parentInfo;                       /* +12   igObjectRefMetaField */
+    beBaseInfoManager *_parentManager;             /* +16   igObjectRefMetaField */
+    unsigned char _isRun;                          /* +20   igBoolMetaField */
+    char _pad21[3];
+    int _st0;                                      /* +24   igIntMetaField */
+    int _st1;                                      /* +28   igIntMetaField */
+    int _st2;                                      /* +32   igIntMetaField */
+    int _st3;                                      /* +36   igIntMetaField */
+    igSmartPointer<beBaseInfoDataList> _dataList;  /* +40   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beBaseInfoRam)
+    static igMetaField *k_ramNo;
+    static igMetaField *k_parentInfo;
+    static igMetaField *k_parentManager;
+    static igMetaField *k_isRun;
+    static igMetaField *k_st0;
+    static igMetaField *k_st1;
+    static igMetaField *k_st2;
+    static igMetaField *k_st3;
+    static igMetaField *k_dataList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589d20, 5 field(s), sizeof 20 (registered instance size) */
+class beBaseInfoRamList : public Gap::Core::igTObjectList<beBaseInfoRam> {
 public:
-    static igMetaField *k_dataSize;
-    virtual void userDestruct();
+    IG_OBJECT_DEFINE(beBaseInfoRamList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589de8, 7 field(s), sizeof 28 (registered instance size) */
+class beBaseInfo : public Gap::Core::igInfo {
+public:
+    igSmartPointer<beBaseInfoDataList> _dataList;  /* +20   igObjectRefMetaField */
+    igSmartPointer<beBaseInfoRamList> _ramList;    /* +24   igObjectRefMetaField */
+    IG_ABSTRACT_OBJECT_DEFINE(beBaseInfo)
+    static igMetaField *k_dataList;
+    static igMetaField *k_ramList;
 };
 }
 }
@@ -22129,6 +22025,7 @@ public:
     inline virtual void userPreWrite() { trimCapacity(); }
     inline virtual igMetaObject *getElementMeta() const { return igObject::getClassMeta(); }
     inline int sortedFind(const igObject *obj) const { return Parent::sortedFind((igObject *const &)obj); }
+    inline int sortedAdd(igObject *obj) { return Parent::sortedAdd(obj); }
 };
 }
 }
@@ -22293,11 +22190,1489 @@ public:
 }
 
 namespace Gap {
+namespace Sg {
+/* handle 0x5621e0, 4 field(s), sizeof 16 (registered instance size) */
+class igAnimationHierarchy : public Gap::Core::igNamedObject {
+public:
+    igVec3f *_boneTranslationArray;                /* +12   igMemoryRefMetaField */
+    IG_ABSTRACT_OBJECT_DEFINE(igAnimationHierarchy)
+protected:
+    static igMetaField *k_boneTranslationArray;
+public:
+    virtual void update(igCommonTraversal *traversal, igActor *actor, const igMatrix44f *animResultArray, igMatrix44f *boneMatrixResultArray, igMatrix44f *blendMatrixResultArray, igAnimationModifierList *modifierList) = 0;
+    virtual int getBoneCount() const = 0;
+    virtual int getJointCount() const = 0;
+    virtual const char *getBoneName(int index) const = 0;
+    virtual int findBoneIndex(const char *boneName) const = 0;
+    virtual int getParent(int childIndex) const = 0;
+    virtual int getChild(int parentIndex, int &startIndex) const = 0;
+    virtual int getChildCount(int boneIndex) const = 0;
+    virtual int getSpecifiedChild(int boneIndex, int number) const = 0;
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x5614d8, 6 field(s), sizeof 24 (registered instance size) */
+class igSkeletonBoneInfo : public Gap::Core::igNamedObject {
+public:
+    int _parentIdx;                                /* +12   igIntMetaField */
+    int _bmIdx;                                    /* +16   igIntMetaField */
+    int _flags;                                    /* +20   igIntMetaField */
+    IG_OBJECT_DEFINE(igSkeletonBoneInfo)
+    static igMetaField *k_parentIdx;
+    static igMetaField *k_bmIdx;
+    static igMetaField *k_flags;
+    inline int getBmIdx() const { return _bmIdx; }
+    inline int getFlags() const { return _flags; }
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x5614d0, 5 field(s), sizeof 20 (registered instance size) */
+class igSkeletonBoneInfoList : public Gap::Core::igTObjectList<igSkeletonBoneInfo> {
+public:
+    IG_OBJECT_DEFINE(igSkeletonBoneInfoList)
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x5614b0, 7 field(s), sizeof 28 (registered instance size) */
+class igSkeleton : public Gap::Sg::igAnimationHierarchy {
+public:
+    igSmartPointer<igSkeletonBoneInfoList> _boneInfoList; /* +16   igObjectRefMetaField */
+    igMatrix44f *_invJointArray;                   /* +20   igMemoryRefMetaField */
+    int _jointCount;                               /* +24   igIntMetaField */
+    IG_OBJECT_DEFINE(igSkeleton)
+protected:
+    static igMetaField *k_boneInfoList;
+public:
+    static igMetaField *k_invJointArray;
+    static igMetaField *k_jointCount;
+    inline void setBoneInfoList(igSkeletonBoneInfoList *boneInfoListParam) { _boneInfoList = boneInfoListParam; }
+    inline igSkeletonBoneInfoList *getBoneInfoList() const { return _boneInfoList; }
+    inline igMatrix44f *getInvJointArray() const { return _invJointArray; }
+    inline void setJointCount(int jointCountParam) { _jointCount = jointCountParam; }
+    virtual void update(igCommonTraversal *traversal, igActor *actor, const igMatrix44f *animResultArray, igMatrix44f *boneMatrixResultArray, igMatrix44f *blendMatrixResultArray, igAnimationModifierList *modifierList);
+    virtual int getBoneCount() const;
+    inline virtual int getJointCount() const { return _jointCount; }
+    inline virtual const char *getBoneName(int index) const { return _boneInfoList->get(index)->getName(); }
+    virtual int findBoneIndex(const char *boneName) const;
+    inline virtual int getParent(int childIndex) const { return _boneInfoList->get(childIndex)->_parentIdx; }
+    virtual int getChild(int parentIndex, int &startIndex) const;
+    virtual int getChildCount(int boneIndex) const;
+    virtual int getSpecifiedChild(int boneIndex, int number) const;
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x5614a8, 5 field(s), sizeof 20 (registered instance size) */
+class igSkeletonList : public Gap::Core::igTObjectList<igSkeleton> {
+public:
+    IG_OBJECT_DEFINE(igSkeletonList)
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x586880, 5 field(s), sizeof 20 (registered instance size) */
+class igIntList : public Gap::Core::igTDataList<int> {
+public:
+    IG_OBJECT_DEFINE(igIntList)
+private:
+    static igMetaField *k_data;
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562338, 7 field(s), sizeof 28 (registered instance size) */
+class igAnimationBinding : public Gap::Core::igObject {
+public:
+    igSmartPointer<igAnimationHierarchy> _hierarchy; /* +8    igObjectRefMetaField */
+    int *_boneTrackIdxArray;                       /* +12   igMemoryRefMetaField */
+    int _bindCount;                                /* +16   igIntMetaField */
+    igSmartPointer<igIntList> _chainSwapList;      /* +20   igObjectRefMetaField */
+    igSmartPointer<igBitMask> _reflectTrack;       /* +24   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igAnimationBinding)
+protected:
+    static igMetaField *k_hierarchy;
+public:
+    static igMetaField *k_boneTrackIdxArray;
+    static igMetaField *k_bindCount;
+    static igMetaField *k_chainSwapList;
+    static igMetaField *k_reflectTrack;
+    inline const int *getBoneTrackIdxArray() const { return _boneTrackIdxArray; }
+    inline void setBindCount(int bindCountParam) { _bindCount = bindCountParam; }
+    inline int getBindCount() const { return _bindCount; }
+    inline const igIntList *getChainSwapList() const { return _chainSwapList; }
+    inline void setReflectTrack(igBitMask *reflectTrackParam) { _reflectTrack = reflectTrackParam; }
+    inline igBitMask *getReflectTrack() const { return _reflectTrack; }
+    bool configure(igAnimationHierarchy *hierarchy);
+    inline bool configured() const { if (_hierarchy) { return true; } return false; }
+    inline int getBoneTrackIndex(int bone) const { return _boneTrackIdxArray[bone]; }
+    inline bool isReflected() const { if (_reflectTrack) { return true; } return false; }
+    inline igAnimationHierarchy *getHierarchy() const { return _hierarchy; }
+    inline void setBoneTrackIndex(int bone, int trackIndex) { _boneTrackIdxArray[bone] = trackIndex; }
+    int getBoneReflectionType(int boneIndex) const;
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562330, 5 field(s), sizeof 20 (registered instance size) */
+class igAnimationBindingList : public Gap::Core::igTObjectList<igAnimationBinding> {
+public:
+    IG_OBJECT_DEFINE(igAnimationBindingList)
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x5611d0, 2 field(s), sizeof 8 (registered instance size) */
+class igTransformSource : public Gap::Core::igObject {
+public:
+    IG_ABSTRACT_OBJECT_DEFINE(igTransformSource)
+    virtual bool getMatrix(igMatrix44f &matrix, long long time) = 0;
+    inline virtual bool getMatrix(igMatrix44f &matrix, long long time, int *cachedLastTimeFrame, int flags) { return getMatrix(matrix, time); }
+    virtual bool evaluateRotation(float *quaternion, long long time) = 0;
+    virtual bool evaluateRotation(float *quaternion, long long time, int *cachedLastTimeFrame, int flags) = 0;
+    virtual bool evaluateRotationAndTranslation(float *quaternion, float *translation, long long time) = 0;
+    virtual bool evaluateRotationAndTranslation(float *quaternion, float *translation, long long time, int *cachedLastTimeFrame, int flags);
+    inline virtual bool isTransformable() const { return false; }
+    inline virtual void transform(const igMatrix44f &matrix) { }
+    inline virtual long long getFirstFrameTime() { return 0; }
+    inline virtual long long getLastFrameTime() { return 0; }
+    inline virtual void reset() { }
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562430, 6 field(s), sizeof 44 (registered instance size) */
+class igAnimationTrack : public Gap::Core::igNamedObject {
+public:
+    igSmartPointer<igTransformSource> _source;     /* +12   igObjectRefMetaField */
+    igVec4f _constantQuaternion;                   /* +16   igVec4fMetaField */
+    igVec3f _constantTranslation;                  /* +32   igVec3fMetaField */
+    IG_OBJECT_DEFINE(igAnimationTrack)
+    static igMetaField *k_source;
+    static igMetaField *k_constantQuaternion;
+    static igMetaField *k_constantTranslation;
+    inline void setSource(igTransformSource *sourceParam) { _source = sourceParam; }
+    inline igTransformSource *getSource() const { return _source; }
+    inline igVec4f *getConstantQuaternion() { return &_constantQuaternion; }
+    inline void setConstantQuaternion(igVec4f *quaternion) { _constantQuaternion = *quaternion; }
+    inline igVec3f *getConstantTranslation() { return &_constantTranslation; }
+    inline void setConstantTranslation(const igVec3f *translation) { _constantTranslation = *translation; }
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562428, 5 field(s), sizeof 20 (registered instance size) */
+class igAnimationTrackList : public Gap::Core::igTObjectList<igAnimationTrack> {
+public:
+    IG_OBJECT_DEFINE(igAnimationTrackList)
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562400, 6 field(s), sizeof 32 (registered instance size) */
+class igAnimationTransitionParams : public Gap::Core::igObject {
+public:
+    float _startRatio;                             /* +8    igFloatMetaField */
+    float _endRatio;                               /* +12   igFloatMetaField */
+    long long _duration;                           /* +16   igLongMetaField */
+    long long _targetStartTime;                    /* +24   igLongMetaField */
+    IG_OBJECT_DEFINE(igAnimationTransitionParams)
+protected:
+    static igMetaField *k_startRatio;
+public:
+    static igMetaField *k_endRatio;
+    static igMetaField *k_duration;
+    static igMetaField *k_targetStartTime;
+    inline void setStartRatio(float startRatioParam) { _startRatio = startRatioParam; }
+    inline float getStartRatio() const { return _startRatio; }
+    inline void setEndRatio(float endRatioParam) { _endRatio = endRatioParam; }
+    inline float getEndRatio() const { return _endRatio; }
+    inline void setDuration(long long durationParam) { _duration = durationParam; }
+    inline long long getDuration() const { return _duration; }
+    inline void setTargetStartTime(long long targetStartTimeParam) { _targetStartTime = targetStartTimeParam; }
+    inline long long getTargetStartTime() const { return _targetStartTime; }
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x5623e8, 4 field(s), sizeof 24 (registered instance size) */
+class igAnimationTransitionPoint : public Gap::Core::igObject {
+public:
+    long long _transitionTime;                     /* +8    igLongMetaField */
+    igSmartPointer<igAnimationTransitionParams> _transitionParams; /* +16   igObjectRefMetaField */
+    char _pad20[4];
+    IG_OBJECT_DEFINE(igAnimationTransitionPoint)
+protected:
+    static igMetaField *k_transitionTime;
+public:
+    static igMetaField *k_transitionParams;
+    inline void setTransitionTime(long long transitionTimeParam) { _transitionTime = transitionTimeParam; }
+    inline long long getTransitionTime() const { return _transitionTime; }
+    inline void setTransitionParams(igAnimationTransitionParams *transitionParamsParam) { _transitionParams = transitionParamsParam; }
+    inline igAnimationTransitionParams *getTransitionParams() const { return _transitionParams; }
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x5623e0, 5 field(s), sizeof 20 (registered instance size) */
+class igAnimationTransitionPointList : public Gap::Core::igTObjectList<igAnimationTransitionPoint> {
+public:
+    IG_OBJECT_DEFINE(igAnimationTransitionPointList)
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x5623c0, 5 field(s), sizeof 20 (registered instance size) */
+class igAnimationTransitionDefinition : public Gap::Core::igObject {
+public:
+    igAnimation *_baseAnimation;                   /* +8    igObjectRefMetaField */
+    igSmartPointer<igAnimationTransitionPointList> _transitionPointList; /* +12   igObjectRefMetaField */
+    igSmartPointer<igAnimationTransitionParams> _params; /* +16   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igAnimationTransitionDefinition)
+protected:
+    static igMetaField *k_baseAnimation;
+public:
+    static igMetaField *k_transitionPointList;
+    static igMetaField *k_params;
+    inline const igAnimationTransitionPointList *getTransitionPointList() const { return _transitionPointList; }
+    inline const igAnimationTransitionParams *getParams() const { return _params; }
+    inline igAnimation *getBaseAnimation() const { return _baseAnimation; }
+    inline void setTransitionParams(igAnimationTransitionParams *params) { _params = params; }
+    inline igAnimationTransitionParams *getTransitionParams() { return _params; }
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x5623b8, 5 field(s), sizeof 20 (registered instance size) */
+class igAnimationTransitionDefinitionList : public Gap::Core::igTObjectList<igAnimationTransitionDefinition> {
+public:
+    IG_OBJECT_DEFINE(igAnimationTransitionDefinitionList)
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562370, 11 field(s), sizeof 64 (registered instance size) */
+class igAnimation : public Gap::Core::igNamedObject {
+public:
+    int _priority;                                 /* +12   igIntMetaField */
+    igSmartPointer<igAnimationBindingList> _bindingList; /* +16   igObjectRefMetaField */
+    igSmartPointer<igAnimationTrackList> _trackList; /* +20   igObjectRefMetaField */
+    igSmartPointer<igAnimationTransitionDefinitionList> _transitionList; /* +24   igObjectRefMetaField */
+    char _pad28[4];
+    long long _keyFrameTimeOffset;                 /* +32   igLongMetaField */
+    long long _startTime;                          /* +40   igLongMetaField */
+    long long _duration;                           /* +48   igLongMetaField */
+    igSmartPointer<igBitMask> _useAnimationTransBoolArray; /* +56   igObjectRefMetaField */
+    char _pad60[4];
+    IG_OBJECT_DEFINE(igAnimation)
+private:
+    static igMetaField *k_priority;
+public:
+    static igMetaField *k_bindingList;
+    static igMetaField *k_trackList;
+    static igMetaField *k_transitionList;
+    static igMetaField *k_keyFrameTimeOffset;
+    static igMetaField *k_startTime;
+    static igMetaField *k_duration;
+    static igMetaField *k_useAnimationTransBoolArray;
+    inline void setPriority(int priorityParam) { _priority = priorityParam; }
+    inline int getPriority() const { return _priority; }
+    inline igAnimationBindingList *getBindingList() const { return _bindingList; }
+    inline igAnimationTrackList *getTrackList() const { return _trackList; }
+    inline igAnimationTransitionDefinitionList *getTransitionList() const { return _transitionList; }
+    inline void setKeyFrameTimeOffset(long long keyFrameTimeOffsetParam) { _keyFrameTimeOffset = keyFrameTimeOffsetParam; }
+    inline long long getKeyFrameTimeOffset() const { return _keyFrameTimeOffset; }
+    inline void setStartTime(long long startTimeParam) { _startTime = startTimeParam; }
+    inline long long getStartTime() const { return _startTime; }
+    inline void setDuration(long long durationParam) { _duration = durationParam; }
+    inline long long getDuration() const { return _duration; }
+    inline void setUseAnimationTransBoolArray(igBitMask *useAnimationTransBoolArrayParam) { _useAnimationTransBoolArray = useAnimationTransBoolArrayParam; }
+    inline igBitMask *getUseAnimationTransBoolArray() const { return _useAnimationTransBoolArray; }
+    int bind(igAnimationHierarchy *hierarchy, igAnimationBinding *&bindRet);
+    int createAndAppendNewBinding(igAnimationHierarchy *hierarchy, igAnimationBinding *&bindRet);
+    int getTrackIndex(const char *name);
+    int getBinding(const igAnimationHierarchy *hierarchy, igAnimationBinding *&bind) const;
+    inline bool getUseAnimationTranslationBool(int track) { if (_useAnimationTransBoolArray) { return _useAnimationTransBoolArray->getBit((unsigned int)track); } return false; }
+    inline igAnimationTrack *getAnimationTrack(int trackIdx) const { return _trackList->get(trackIdx); }
+    inline igAnimationTrack *getAnimationTrack(const igAnimationBinding *ab, int bone) const { igAnimationTrack *at = 0; int trackIdx = ab->getBoneTrackIndex(bone); if (trackIdx != -1) { at = getAnimationTrack(trackIdx); } return at; }
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562368, 5 field(s), sizeof 20 (registered instance size) */
+class igAnimationList : public Gap::Core::igTObjectList<igAnimation> {
+public:
+    IG_OBJECT_DEFINE(igAnimationList)
+};
+}
+}
+
+namespace Gap {
+namespace Math {
+/* handle 0x5610e0, 4 field(s), sizeof 32 (registered instance size) */
+class igAABox : public Gap::Math::igVolume {
+public:
+    igVec3f _min;                                  /* +8    igVec3fMetaField */
+    igVec3f _max;                                  /* +20   igVec3fMetaField */
+    IG_OBJECT_DEFINE(igAABox)
+private:
+    static igMetaField *k_min;
+    static igMetaField *k_max;
+public:
+    static void userRegister();
+private:
+    static void arkRegisterUser();
+public:
+    void getCorners(igVec3f *corners) const;
+    void getCorner(IG_MATH_SPATIAL_REGION which, igVec3f &corner) const;
+    inline void empty() { _min[0] = _min[1] = _min[2] = IGMAXFLOAT; _max[0] = _max[1] = _max[2] = -IGMAXFLOAT; }
+    inline bool isEmpty() const { return _min[0] > _max[0]; }
+    inline void getCenter(igVec3f &center) const { center.combine(0.5f, _min, 0.5f, _max); }
+    void transform(const igMatrix44f &matrix);
+    static bool igAABoxIntersectAABox(const igVolume *aaBoxVol1, const igVolume *aaBoxVol2);
+    static bool igAABoxIntersectPlane(const igVolume *aaBoxVol, const igVolume *planeVol);
+    static bool igAABoxIntersectSphere(const igVolume *aaBoxVol, const igVolume *sphereVol);
+    static bool igAABoxIntersectRay(const igVolume *aaBoxVol, const igRay *ray);
+    static IG_MATH_CONTAINMENT_RESULTS igAABoxContainsPlane(const igVolume *aaBoxVol, const igVolume *planeVol);
+    static IG_MATH_CONTAINMENT_RESULTS igAABoxContainsAABox(const igVolume *aaBoxVol1, const igVolume *aaBoxVol2);
+    static IG_MATH_CONTAINMENT_RESULTS igAABoxContainsSphere(const igVolume *aaBoxVol, const igVolume *sphereVol);
+    static IG_MATH_CONTAINMENT_RESULTS igAABoxContainsRay(const igVolume *aaBoxVol, const igRay *ray);
+    static IG_MATH_CONTAINMENT_RESULTS igAABoxContainsVec(const igVolume *aaBoxVol, const igVec3f &point);
+    static void igAABoxExtendByRay(igVolume *aaBoxVol, const igRay *ray);
+    static void igAABoxExtendByAABox(igVolume *aaBoxVol1, const igVolume *aaBoxVol2);
+    static void igAABoxExtendBySphere(igVolume *aaBoxVol, const igVolume *sphereVol);
+    static void igAABoxExtendByVec(igVolume *aaBoxVol, const igVec3f &point);
+    static void igAABoxTransform(igVolume *aaBoxVol, const igMatrix44f &matrix);
+    static void igAABoxEmpty(igVolume *aaBoxVol);
+    static bool igAABoxIsEmpty(const igVolume *aaBoxVol);
+    static void igAABoxGetCenter(const igVolume *aaBoxVol, igVec3f &center);
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x561490, 5 field(s), sizeof 20 (registered instance size) */
+class igSkin : public Gap::Core::igNamedObject {
+public:
+    igSmartPointer<igNode> _skinnedGraph;          /* +12   igObjectRefMetaField */
+    igSmartPointer<igAABox> _bound;                /* +16   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igSkin)
+protected:
+    static igMetaField *k_skinnedGraph;
+public:
+    static igMetaField *k_bound;
+    inline void setSkinnedGraph(igNode *skinnedGraphParam) { _skinnedGraph = skinnedGraphParam; }
+    inline void setBound(igAABox *boundParam) { _bound = boundParam; }
+    inline igAABox *getBound() const { return _bound; }
+    int traverse(igTraversal *traversal);
+    inline igNode *getSkinnedGraph() { return _skinnedGraph; }
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x561488, 5 field(s), sizeof 20 (registered instance size) */
+class igSkinList : public Gap::Core::igTObjectList<igSkin> {
+public:
+    IG_OBJECT_DEFINE(igSkinList)
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x561888, 9 field(s), sizeof 36 (registered instance size) */
+class igModelViewMatrixBoneSelect : public Gap::Sg::igGroup {
+public:
+    int _matrixIndex;                              /* +32   igIntMetaField */
+    IG_OBJECT_DEFINE(igModelViewMatrixBoneSelect)
+private:
+    static igMetaField *k_matrixIndex;
+public:
+    inline void setMatrixIndex(int index) { _matrixIndex = index; }
+    inline int getMatrixIndex() const { return _matrixIndex; }
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x561880, 5 field(s), sizeof 20 (from the fields; no registrar found) */
+class igModelViewMatrixBoneSelectList : public Gap::Core::igTObjectList<igModelViewMatrixBoneSelect> {
+public:
+    IG_OBJECT_DEFINE(igModelViewMatrixBoneSelectList)
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562098, 8 field(s), sizeof 32 (registered instance size) */
+class igAppearance : public Gap::Core::igNamedObject {
+public:
+    igSmartPointer<igSkin> _skin;                  /* +12   igObjectRefMetaField */
+    igSmartPointer<igSkinList> _attachedSkins;     /* +16   igObjectRefMetaField */
+    igSmartPointer<igModelViewMatrixBoneSelectList> _attachedGraphs; /* +20   igObjectRefMetaField */
+    igSmartPointer<igStringObjList> _segmentOverrideNameList; /* +24   igObjectRefMetaField */
+    igSmartPointer<igNodeList> _segmentOverrideGraphList; /* +28   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igAppearance)
+private:
+    static igMetaField *k_skin;
+    static igMetaField *k_attachedSkins;
+    static igMetaField *k_attachedGraphs;
+    static igMetaField *k_segmentOverrideNameList;
+    static igMetaField *k_segmentOverrideGraphList;
+public:
+    void attachGraph(igNode *graph);
+    bool detachGraph(igNode *graph);
+    int traverse(igCommonTraversal *traversal);
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562090, 5 field(s), sizeof 20 (registered instance size) */
+class igAppearanceList : public Gap::Core::igTObjectList<igAppearance> {
+public:
+    IG_OBJECT_DEFINE(igAppearanceList)
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x5620c8, 4 field(s), sizeof 16 (registered instance size) */
+class igAnimationSystem : public Gap::Core::igNamedObject {
+public:
+    igSmartPointer<igAnimationHierarchy> _animHierarchy; /* +12   igObjectRefMetaField */
+    IG_ABSTRACT_OBJECT_DEFINE(igAnimationSystem)
+protected:
+    static igMetaField *k_animHierarchy;
+public:
+    inline virtual bool configured() const { return _animHierarchy != 0; }
+    virtual igMatrix44f *update(igTraversal *traversal, igActor *actor) = 0;
+    inline int getBoneCount() { return _animHierarchy->getBoneCount(); }
+    inline int getJointCount() { return _animHierarchy->getJointCount(); }
+    virtual bool getHierarchyUpdated() const = 0;
+    virtual void setHierarchyUpdated(bool flag) = 0;
+    virtual igMatrix44f *getBoneMatrixArray() = 0;
+    virtual igMatrix44f *getBoneMatrix(unsigned int index) = 0;
+    virtual igMatrix44f *getBlendMatrixArray() = 0;
+    virtual igMatrix44f *getBlendMatrix(unsigned int index) = 0;
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562100, 28 field(s), sizeof 160 (registered instance size) */
+class igAnimationState : public Gap::Core::igObject {
+public:
+    enum CombineMode { kOverride, kBlend, kTween };
+    enum TransitionMode { kEaseIn, kEaseInReplace, kEaseOut, kManual, kNone, kEaseInReplaceAll };
+    enum Status { kPlaying, kPaused, kAwaitingTransitionPoint, kFinished };
+    igSmartPointer<igAnimation> _animation;        /* +8    igObjectRefMetaField */
+    int _combineMode;                              /* +12   igEnumMetaField */
+    int _transitionMode;                           /* +16   igEnumMetaField */
+    int _status;                                   /* +20   igEnumMetaField */
+    igSmartPointer<igAnimationState> _baseState;   /* +24   igObjectRefMetaField */
+    unsigned char _new;                            /* +28   igBoolMetaField */
+    char _pad29[3];
+    float _currentBlendRatio;                      /* +32   igFloatMetaField */
+    char _pad36[4];
+    long long _localTime;                          /* +40   igLongMetaField */
+    long long _baseTransitionTime;                 /* +48   igLongMetaField */
+    float _timeScale;                              /* +56   igFloatMetaField */
+    char _pad60[4];
+    long long _timeBias;                           /* +64   igLongMetaField */
+    long long _blendStartTime;                     /* +72   igLongMetaField */
+    float _blendStartRatio;                        /* +80   igFloatMetaField */
+    float _blendRatioRange;                        /* +84   igFloatMetaField */
+    long long _blendDuration;                      /* +88   igLongMetaField */
+    long long _animationStartTime;                 /* +96   igLongMetaField */
+    long long _cachedCycleTime;                    /* +104  igLongMetaField */
+    unsigned long long _cachedCycleNumber;         /* +112  igUnsignedLongMetaField */
+    igSmartPointer<igAnimationState> _cycleMatchTargetState; /* +120  igObjectRefMetaField */
+    unsigned char _isCycleMatchTarget;             /* +124  igBoolMetaField */
+    unsigned char _cycleMatchDisable;              /* +125  igBoolMetaField */
+    unsigned char _manualCycleMatch;               /* +126  igBoolMetaField */
+    char _pad127[1];
+    long long _cycleMatchBaseDuration;             /* +128  igLongMetaField */
+    long long _cycleMatchDurationRange;            /* +136  igLongMetaField */
+    long long _cycleMatchTargetDuration;           /* +144  igLongMetaField */
+    long long _timeRequested;                      /* +152  igLongMetaField */
+    IG_OBJECT_DEFINE(igAnimationState)
+    static igMetaEnum *getCombineModeMetaEnum();
+private:
+    static igMetaEnum *CombineMode_Meta;
+public:
+    static igMetaEnum *getTransitionModeMetaEnum();
+private:
+    static igMetaEnum *TransitionMode_Meta;
+public:
+    static igMetaEnum *getStatusMetaEnum();
+private:
+    static igMetaEnum *Status_Meta;
+protected:
+    static igMetaField *k_animation;
+public:
+    static igMetaField *k_combineMode;
+    static igMetaField *k_transitionMode;
+    static igMetaField *k_status;
+    static igMetaField *k_baseState;
+    static igMetaField *k_new;
+    static igMetaField *k_currentBlendRatio;
+    static igMetaField *k_localTime;
+    static igMetaField *k_baseTransitionTime;
+    static igMetaField *k_timeScale;
+    static igMetaField *k_timeBias;
+    static igMetaField *k_blendStartTime;
+    static igMetaField *k_blendStartRatio;
+    static igMetaField *k_blendRatioRange;
+    static igMetaField *k_blendDuration;
+    static igMetaField *k_animationStartTime;
+    static igMetaField *k_cachedCycleTime;
+    static igMetaField *k_cachedCycleNumber;
+    static igMetaField *k_cycleMatchTargetState;
+    static igMetaField *k_isCycleMatchTarget;
+    static igMetaField *k_cycleMatchDisable;
+    static igMetaField *k_manualCycleMatch;
+    static igMetaField *k_cycleMatchBaseDuration;
+    static igMetaField *k_cycleMatchDurationRange;
+    static igMetaField *k_cycleMatchTargetDuration;
+    static igMetaField *k_timeRequested;
+    virtual void activate();
+    virtual void deactivate();
+    virtual void preVisit();
+    virtual void postVisit();
+    inline float getCurrentBlendRatio() const { return _currentBlendRatio; }
+    inline long long getCycleMatchDurationRange() const { return _cycleMatchDurationRange; }
+    inline void setAnimationTime(long long newLocalTime, long long currentAbsoluteTime) { float currentTimeFloat = (float)((unsigned int)(currentAbsoluteTime >> 18)); currentTimeFloat *= _timeScale; long long currentTimeLong = (long long)currentTimeFloat; currentTimeLong <<= 18; _timeBias = newLocalTime - currentTimeLong; }
+    inline void setPlaySpeed(float newPlaySpeed, long long currentAbsoluteTime) { float currentTimeFloat = (float)((unsigned int)(currentAbsoluteTime >> 18)); float currentTimeFloatWithScale = currentTimeFloat * _timeScale; long long currentTimeLong = (long long)currentTimeFloatWithScale; currentTimeLong <<= 18; currentTimeLong += _timeBias; _timeBias = currentTimeLong; float currentTimeWithNewPlayspeed = currentTimeFloat * newPlaySpeed; long long currentTimeWithNewPlayspeedLong = (long long)currentTimeWithNewPlayspeed; currentTimeWithNewPlayspeedLong <<= 18; _timeBias -= currentTimeWithNewPlayspeedLong; _timeScale = newPlaySpeed; }
+    inline igAnimation *getAnimation() const { return _animation; }
+    inline void configure(igAnimation *animation, int combineMode, int transitionMode, int status) { _animation = animation; _combineMode = combineMode; _transitionMode = transitionMode; _status = status; _new = true; }
+    void updateLocalTime(long long currentAbsoluteTime);
+    static inline long long scaleLongTime(long long time, float fScale) { float tempTime = (float)((unsigned int)(time >> 18)); tempTime *= fScale; return ((long long)(unsigned int)tempTime) << 18; }
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562268, 10 field(s), sizeof 60 (registered instance size) */
+class igAnimationCombinerBoneInfo : public Gap::Core::igObject {
+public:
+    int _lastKeyframe;                             /* +8    igIntMetaField */
+    igSmartPointer<igAnimationState> _animationState; /* +12   igObjectRefMetaField */
+    igSmartPointer<igTransformSource> _transformSource; /* +16   igObjectRefMetaField */
+    igVec4f _constantQuaternion;                   /* +20   igVec4fMetaField */
+    igVec3f _constantTranslation;                  /* +36   igVec3fMetaField */
+    int _priority;                                 /* +48   igIntMetaField */
+    unsigned char _useAnimationTranslation;        /* +52   igBoolMetaField */
+    char _pad53[3];
+    int _reflect;                                  /* +56   igIntMetaField */
+    IG_OBJECT_DEFINE(igAnimationCombinerBoneInfo)
+    static igMetaField *k_lastKeyframe;
+protected:
+    static igMetaField *k_animationState;
+public:
+    static igMetaField *k_transformSource;
+    static igMetaField *k_constantQuaternion;
+    static igMetaField *k_constantTranslation;
+    static igMetaField *k_priority;
+    static igMetaField *k_useAnimationTranslation;
+    static igMetaField *k_reflect;
+    inline void setAnimationState(igAnimationState *animationStateParam) { _animationState = animationStateParam; }
+    inline void setTransformSource(igTransformSource *transformSourceParam) { _transformSource = transformSourceParam; }
+    inline const igTransformSource *getTransformSource() const { return _transformSource; }
+    inline void setPriority(int priorityParam) { _priority = priorityParam; }
+    inline int getPriority() const { return _priority; }
+    inline void setLastKeyframe(int lastKeyframeParam) { _lastKeyframe = lastKeyframeParam; }
+    inline int getLastKeyframe() const { return _lastKeyframe; }
+    inline void setReflect(int reflectParam) { _reflect = reflectParam; }
+    inline int getReflect() const { return _reflect; }
+    inline igAnimationState *getAnimationState() { return _animationState; }
+    inline void reset() { _animationState = (igAnimationState *)0; _transformSource = (igTransformSource *)0; _constantQuaternion.set(0.0f, 0.0f, 0.0f, 0.0f); _constantTranslation.set(0.0f, 0.0f, 0.0f); _priority = 0; _useAnimationTranslation = 0; _lastKeyframe = 1; _reflect = -1; }
+    inline void configure(igAnimationState *animationState, igTransformSource *transformSource, int priority, bool useAnimationTranslation) { _animationState = animationState; _transformSource = transformSource; _priority = priority; _useAnimationTranslation = useAnimationTranslation; }
+    inline void configure(igAnimationState *animationState, const igVec4f *constantQuaternion, const igVec3f *constantTranslation, int priority) { _animationState = animationState; _constantQuaternion = *constantQuaternion; _constantTranslation = *constantTranslation; _priority = priority; }
+    inline void setConstantTranslation(const igVec3f *translation) { _constantTranslation = *translation; }
+    inline void setConstantTranslation(float tx, float ty, float tz) { _constantTranslation[0] = tx; _constantTranslation[1] = ty; _constantTranslation[2] = tz; }
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562260, 5 field(s), sizeof 20 (registered instance size) */
+class igAnimationCombinerBoneInfoList : public Gap::Core::igTObjectList<igAnimationCombinerBoneInfo> {
+public:
+    IG_OBJECT_DEFINE(igAnimationCombinerBoneInfoList)
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562258, 5 field(s), sizeof 20 (registered instance size) */
+class igAnimationCombinerBoneInfoListList : public Gap::Core::igTObjectList<igAnimationCombinerBoneInfoList> {
+public:
+    IG_OBJECT_DEFINE(igAnimationCombinerBoneInfoListList)
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x5620e0, 5 field(s), sizeof 20 (registered instance size) */
+class igAnimationStateList : public Gap::Core::igTObjectList<igAnimationState> {
+public:
+    IG_OBJECT_DEFINE(igAnimationStateList)
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x5622b8, 18 field(s), sizeof 96 (registered instance size) */
+class igAnimationCombiner : public Gap::Sg::igAnimationSystem {
+public:
+    long long _animationStateTime;                 /* +16   igLongMetaField */
+    long long _lastCleanStatesTime;                /* +24   igLongMetaField */
+    long long _cleanStatesTimeThreshold;           /* +32   igLongMetaField */
+    long long _cleanStatesTransitionMargin;        /* +40   igLongMetaField */
+    igSmartPointer<igAnimationCombinerBoneInfoListList> _boneInfoListList; /* +48   igObjectRefMetaField */
+    igSmartPointer<igIntList> _boneInfoListBase;   /* +52   igObjectRefMetaField */
+    igSmartPointer<igAnimationStateList> _animationStateList; /* +56   igObjectRefMetaField */
+    igVec4f *_resultQuaternionArray;               /* +60   igMemoryRefMetaField */
+    igMatrix44f *_animationCacheMatrixArray;       /* +64   igMemoryRefMetaField */
+    char _pad68[4];
+    long long _cacheTime;                          /* +72   igLongMetaField */
+    unsigned char _cacheValid;                     /* +80   igBoolMetaField */
+    bool _hierarchyUpdated;                        /* +81   igBoolMetaField */
+    char _pad82[2];
+    igMatrix44f *_boneMatrixArray;                 /* +84   igMemoryRefMetaField */
+    igMatrix44f *_blendMatrixArray;                /* +88   igMemoryRefMetaField */
+    char _pad92[4];
+    IG_OBJECT_DEFINE(igAnimationCombiner)
+private:
+    static igMetaField *k_animationStateTime;
+public:
+    static igMetaField *k_lastCleanStatesTime;
+    static igMetaField *k_cleanStatesTimeThreshold;
+    static igMetaField *k_cleanStatesTransitionMargin;
+protected:
+    static igMetaField *k_boneInfoListList;
+public:
+    static igMetaField *k_boneInfoListBase;
+    static igMetaField *k_animationStateList;
+    static igMetaField *k_resultQuaternionArray;
+    static igMetaField *k_animationCacheMatrixArray;
+    static igMetaField *k_cacheTime;
+    static igMetaField *k_cacheValid;
+    static igMetaField *k_hierarchyUpdated;
+    static igMetaField *k_boneMatrixArray;
+    static igMetaField *k_blendMatrixArray;
+    inline void setCacheTime(long long cacheTimeParam) { _cacheTime = cacheTimeParam; }
+    inline long long getCacheTime() const { return _cacheTime; }
+    inline void setAnimationStateTime(long long animationStateTimeParam) { _animationStateTime = animationStateTimeParam; }
+    inline void setCleanStatesTimeThreshold(long long cleanStatesTimeThresholdParam) { _cleanStatesTimeThreshold = cleanStatesTimeThresholdParam; }
+    inline long long getCleanStatesTimeThreshold() const { return _cleanStatesTimeThreshold; }
+    inline void setCleanStatesTransitionMargin(long long cleanStatesTransitionMarginParam) { _cleanStatesTransitionMargin = cleanStatesTransitionMarginParam; }
+    inline long long getCleanStatesTransitionMargin() const { return _cleanStatesTransitionMargin; }
+    virtual void userPostLoad();
+    virtual void userDestruct();
+    virtual igMatrix44f *update(igTraversal *traversal, igActor *actor);
+    virtual bool configured() const;
+    inline virtual bool getHierarchyUpdated() const { return _hierarchyUpdated; }
+    virtual void setHierarchyUpdated(bool flag);
+    inline virtual igMatrix44f *getBoneMatrixArray() { return _boneMatrixArray; }
+    inline virtual igMatrix44f *getBoneMatrix(unsigned int index) { return &_boneMatrixArray[index]; }
+    inline virtual igMatrix44f *getBlendMatrixArray() { return _blendMatrixArray; }
+    inline virtual igMatrix44f *getBlendMatrix(unsigned int index) { return &_blendMatrixArray[index]; }
+    int updateAnimStates(long long time);
+    long long getAnimationStateTime();
+    inline void setCacheValid(bool cacheValidParam) { _cacheValid = cacheValidParam; }
+    igAnimationState *determineBase(igAnimationState *state, igAnimationTransitionDefinition **definition);
+    inline int getBoneListBase(int bone) { return _boneInfoListBase->get(bone); }
+    inline void setBoneListBase(int bone, int baseIndex) { _boneInfoListBase->set(bone, baseIndex); setCacheValid(false); }
+    void recomputeBoneListBases();
+    void addBoneInfo(igAnimationCombinerBoneInfo *cbi, int bone);
+    bool endCycleMatchTarget(igAnimationState *target);
+    bool add(igAnimation *animation, int combineMode, int transitionMode, int status);
+    bool add(igAnimation *animation, int combineMode, int transitionMode, int status, const int *priorities, bool priorityPerBone);
+    bool add(igAnimation *animation, int combineMode, int transitionMode, int status, const int *priorities, bool priorityPerBone, igAnimationBinding *binding);
+    bool add(igAnimation *animation, int combineMode, int transitionMode, int status, const int *priorities, bool priorityPerBone, long long blendDuration, float startRatio, float endRatio, long long animationStartTime);
+    bool remove(igAnimationState *removalState);
+    bool removeAll();
+    bool addPausedFromCacheMatrix(igAnimationCombiner *srcCmb);
+protected:
+    void cleanStates();
+public:
+    void finishAllBaseStates(igAnimationState *target);
+    static void userRegister();
+    static void userUnregister();
+private:
+    static void arkRegisterUser();
+public:
+    static void _classDestructor();
+    static igSmartPointer<igAnimationCombinerBoneInfoPool> boneInfoPool;
+    static igSmartPointer<igAnimationStatePool> statePool;
+    static igSmartPointer<igAnimation> pausedDummyAnim;
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x5622b0, 5 field(s), sizeof 20 (registered instance size) */
+class igAnimationCombinerList : public Gap::Core::igTObjectList<igAnimationCombiner> {
+public:
+    IG_OBJECT_DEFINE(igAnimationCombinerList)
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562220, 10 field(s), sizeof 40 (registered instance size) */
+class igAnimationDatabase : public Gap::Core::igInfo {
+public:
+    igSmartPointer<igSkeletonList> _skeletonList;  /* +20   igObjectRefMetaField */
+    igSmartPointer<igAnimationList> _animationList; /* +24   igObjectRefMetaField */
+    igSmartPointer<igSkinList> _skinList;          /* +28   igObjectRefMetaField */
+    igSmartPointer<igAppearanceList> _appearanceList; /* +32   igObjectRefMetaField */
+    igSmartPointer<igAnimationCombinerList> _combinerList; /* +36   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igAnimationDatabase)
+private:
+    static igMetaField *k_skeletonList;
+public:
+    static igMetaField *k_animationList;
+    static igMetaField *k_skinList;
+    static igMetaField *k_appearanceList;
+    static igMetaField *k_combinerList;
+    inline void setSkeletonList(igSkeletonList *skeletonListParam) { _skeletonList = skeletonListParam; }
+    inline igSkeletonList *getSkeletonList() const { return _skeletonList; }
+    inline void setAnimationList(igAnimationList *animationListParam) { _animationList = animationListParam; }
+    inline igAnimationList *getAnimationList() const { return _animationList; }
+    inline void setSkinList(igSkinList *skinListParam) { _skinList = skinListParam; }
+    inline igSkinList *getSkinList() const { return _skinList; }
+    inline void setAppearanceList(igAppearanceList *appearanceListParam) { _appearanceList = appearanceListParam; }
+    inline igAppearanceList *getAppearanceList() const { return _appearanceList; }
+    inline void setCombinerList(igAnimationCombinerList *combinerListParam) { _combinerList = combinerListParam; }
+    inline igAnimationCombinerList *getCombinerList() const { return _combinerList; }
+    virtual bool attemptResolve(igDirectory *parentDir, void *ref);
+    virtual void *resolve(const char *key);
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589f78, 10 field(s), sizeof 40 (registered instance size) */
+class beAction2Info : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<igSwitch> _switch;              /* +28   igObjectRefMetaField */
+    igSmartPointer<igAnimationDatabase> _animationDatabase; /* +32   igObjectRefMetaField */
+    igSmartPointer<beAction2DataList> _dataList_;  /* +36   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beAction2Info)
+    static igMetaField *k_switch;
+    static igMetaField *k_animationDatabase;
+    static igMetaField *k_dataList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589f70, 5 field(s), sizeof 20 (registered instance size) */
+class beAction2InfoList : public Gap::Core::igTObjectList<beAction2Info> {
+public:
+    IG_OBJECT_DEFINE(beAction2InfoList)
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55f468, 4 field(s), sizeof 12 (registered instance size) */
+class igAttr : public Gap::Core::igObject {
+public:
+    short _cachedAttrIndex;                        /* +8    igShortMetaField */
+    short _cachedUnitID;                           /* +10   igShortMetaField */
+    IG_ABSTRACT_OBJECT_DEFINE(igAttr)
+private:
+    static igMetaField *k_cachedAttrIndex;
+protected:
+    static igMetaField *k_cachedUnitID;
+private:
+    static short _gNextAttrIndex;
+public:
+    static void userRegister();
+    virtual void resetFields(int flag);
+    inline int getAttrIndex() const { return (int)_cachedAttrIndex; }
+    static void registerClass(igMetaObject *meta);
+    inline virtual void apply(igContext *context) {}
+    inline virtual void apply(igVisualContext *vc) {}
+    inline short getUnitID() const { return _cachedUnitID; }
+    virtual void setUnitID(short id);
+    inline virtual void synchronizeDefault(igVisualContext *vc) {}
+    inline virtual void synchronizeDefault(igContext *context) {}
+    inline virtual void reset() {}
+    inline virtual void setup(igVisualContext *vc) {}
+    inline virtual void setup(igContext *vc) {}
+    inline virtual int getUnitCount(igCapabilityManager *capabilityManager) { return 1; }
+    inline void setCachedUnitID(short id) { _cachedUnitID = id; }
+    virtual void userPostLoad();
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55ebd0, 4 field(s), sizeof 12 (registered instance size) */
+class igVisualAttribute : public Gap::Attrs::igAttr {
+public:
+    IG_ABSTRACT_OBJECT_DEFINE(igVisualAttribute)
+    virtual void setup(igVisualContext *vc);
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x5612b0, 12 field(s), sizeof 108 (registered instance size) */
+class igTransform : public Gap::Sg::igGroup {
+public:
+    igMatrix44f _m;                                /* +32   igMatrix44fMetaField */
+    int _target;                                   /* +96   igIntMetaField */
+    igSmartPointer<igVisualAttribute> _mvm;        /* +100  igObjectRefMetaField */
+    igSmartPointer<igTransformSource> _transformInput; /* +104  igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igTransform)
+private:
+    static igMetaField *k_m;
+public:
+    static igMetaField *k_target;
+    static igMetaField *k_mvm;
+protected:
+    static igMetaField *k_transformInput;
+public:
+    virtual void userConstruct(int flag);
+    virtual void setMatrix(const igMatrix44f *matrix);
+    inline igMatrix44f *getMatrix() { return &_m; }
+    inline const igMatrix44f *getMatrix() const { return &_m; }
+    inline virtual void setTarget(int tgt) { _target = tgt; }
+    inline int getTarget() const { return _target; }
+    inline void setTransformSource(igTransformSource *transformInput) { _transformInput = transformInput; }
+    inline igTransformSource *getTransformSource() { return _transformInput; }
+    inline const igTransformSource *getTransformSource() const { return _transformInput; }
+    virtual void update(long long time);
+    virtual bool isTransformable() const;
+    virtual void transform(const igMatrix44f &matrix);
+    virtual void reset();
+    virtual unsigned int getInherantFlags();
+};
+}
+}
+
+namespace Gap {
 namespace Attrs {
 /* handle 0x55f460, 5 field(s), sizeof 20 (registered instance size) */
 class igAttrList : public Gap::Core::igTObjectList<igAttr> {
 public:
     IG_OBJECT_DEFINE(igAttrList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x588860, 16 field(s), sizeof 144 (registered instance size) */
+class beModelCtrlNode2 : public Gap::Sg::igTransform {
+public:
+    char _pad108[4];
+    long long _time;                               /* +112  igLongMetaField */
+    float _timeScale;                              /* +120  igFloatMetaField */
+    char _pad124[4];
+    long long _timeBias;                           /* +128  igLongMetaField */
+    igSmartPointer<igAttrList> _overrideAttrList;  /* +136  igObjectRefMetaField */
+    char _pad140[4];
+    IG_OBJECT_DEFINE(beModelCtrlNode2)
+    static igMetaField *k_time;
+    static igMetaField *k_timeScale;
+    static igMetaField *k_timeBias;
+    static igMetaField *k_overrideAttrList;
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562200, 5 field(s), sizeof 20 (registered instance size) */
+class igAnimationModifier : public Gap::Core::igObject {
+public:
+    enum ModifierType { kPre, kPost, kOverride, kOverrideOrientation };
+    int _boneIndex;                                /* +8    igIntMetaField */
+    igSmartPointer<igTransform> _transform;        /* +12   igObjectRefMetaField */
+    int _type;                                     /* +16   igEnumMetaField */
+    IG_OBJECT_DEFINE(igAnimationModifier)
+    static igMetaEnum *getModifierTypeMetaEnum();
+private:
+    static igMetaEnum *ModifierType_Meta;
+protected:
+    static igMetaField *k_boneIndex;
+public:
+    static igMetaField *k_transform;
+    static igMetaField *k_type;
+    inline void setBoneIndex(int boneIndexParam) { _boneIndex = boneIndexParam; }
+    inline int getBoneIndex() const { return _boneIndex; }
+    inline void setTransform(igTransform *transformParam) { _transform = transformParam; }
+    inline igTransform *getTransform() const { return _transform; }
+    inline void setType(ModifierType typeParam) { _type = typeParam; }
+    inline ModifierType getType() const { return (ModifierType)_type; }
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x5621f0, 5 field(s), sizeof 20 (registered instance size) */
+class igAnimationModifierList : public Gap::Core::igTObjectList<igAnimationModifier> {
+public:
+    IG_OBJECT_DEFINE(igAnimationModifierList)
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562488, 21 field(s), sizeof 256 (registered instance size) */
+class igActor : public Gap::Sg::igGroup {
+public:
+    igSmartPointer<igAnimationSystem> _animationSystem; /* +32   igObjectRefMetaField */
+    igMatrix44f *_boneMatrixCacheArray;            /* +36   igMemoryRefMetaField */
+    igMatrix44f *_blendMatrixCacheArray;           /* +40   igMemoryRefMetaField */
+    igSmartPointer<igAppearance> _appearance;      /* +44   igObjectRefMetaField */
+    igSmartPointer<igAnimationDatabase> _animationDatabase; /* +48   igObjectRefMetaField */
+    igSmartPointer<igAnimationModifierList> _modifierList; /* +52   igObjectRefMetaField */
+    igMatrix44f _transform;                        /* +56   igMatrix44fMetaField */
+    unsigned char _forceActorCacheUse;             /* +120  igBoolMetaField */
+    unsigned char _actorCacheUsed;                 /* +121  igBoolMetaField */
+    char _pad122[2];
+    igMatrix44f _mvmWhenTraversed;                 /* +124  igMatrix44fMetaField */
+    igMatrix44f _inverseViewWhenTraversed;         /* +188  igMatrix44fMetaField */
+    unsigned char _update;                         /* +252  igBoolMetaField */
+    unsigned char _render;                         /* +253  igBoolMetaField */
+    char _pad254[2];
+    IG_OBJECT_DEFINE(igActor)
+protected:
+    static igMetaField *k_animationSystem;
+public:
+    static igMetaField *k_boneMatrixCacheArray;
+    static igMetaField *k_blendMatrixCacheArray;
+    static igMetaField *k_appearance;
+    static igMetaField *k_animationDatabase;
+    static igMetaField *k_modifierList;
+    static igMetaField *k_transform;
+    static igMetaField *k_forceActorCacheUse;
+    static igMetaField *k_actorCacheUsed;
+    static igMetaField *k_mvmWhenTraversed;
+    static igMetaField *k_inverseViewWhenTraversed;
+    static igMetaField *k_update;
+    static igMetaField *k_render;
+    inline void setAppearance(igAppearance *appearanceParam) { _appearance = appearanceParam; }
+    inline void setAnimationDatabase(igAnimationDatabase *animationDatabaseParam) { _animationDatabase = animationDatabaseParam; }
+    inline void setModifierList(igAnimationModifierList *modifierListParam) { _modifierList = modifierListParam; }
+    inline igAnimationModifierList *getModifierList() const { return _modifierList; }
+    inline void setForceActorCacheUse(bool forceActorCacheUseParam) { _forceActorCacheUse = forceActorCacheUseParam; }
+    inline bool getForceActorCacheUse() const { return _forceActorCacheUse; }
+    inline void setActorCacheUsed(bool actorCacheUsedParam) { _actorCacheUsed = actorCacheUsedParam; }
+    inline bool getActorCacheUsed() const { return _actorCacheUsed; }
+    inline void setUpdate(bool updateParam) { _update = updateParam; }
+    inline bool getUpdate() const { return _update; }
+    inline void setRender(bool renderParam) { _render = renderParam; }
+    inline bool getRender() const { return _render; }
+    inline igAppearance *getAppearance() { return _appearance; }
+    inline bool configured() { return (_animationSystem != 0); }
+    inline igAnimationSystem *getAnimationSystem() { return _animationSystem; }
+    virtual int traverse(igCommonTraversal *trav);
+    inline virtual bool isTransformable() const { return false; }
+    inline igMatrix44f *getBoneMatrixCacheArray() { if (_actorCacheUsed) { return _boneMatrixCacheArray; } return _animationSystem->getBoneMatrixArray(); }
+    inline igMatrix44f *getBlendMatrixCacheArray() { if (_actorCacheUsed) { return _blendMatrixCacheArray; } return _animationSystem->getBlendMatrixArray(); }
+protected:
+    void pushMatrixPalettes(igCommonTraversal *trav);
+public:
+    void popMatrixPalettes(igCommonTraversal *trav);
+    int render(igCommonTraversal *trav);
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x562480, 5 field(s), sizeof 20 (registered instance size) */
+class igActorList : public Gap::Core::igTObjectList<igActor> {
+public:
+    IG_OBJECT_DEFINE(igActorList)
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55f2e0, 6 field(s), sizeof 32 (registered instance size) */
+class igColorAttr : public Gap::Attrs::igVisualAttribute {
+public:
+    igVec4f _color;                                /* +12   igVec4fMetaField */
+    unsigned int _colorPacked;                     /* +28   igUnsignedIntMetaField */
+    IG_OBJECT_DEFINE(igColorAttr)
+private:
+    static igMetaField *k_color;
+    static igMetaField *k_colorPacked;
+    static void colorChanged(igObject *obj);
+public:
+    virtual void initDefaults();
+    virtual void userPostLoad();
+    virtual void apply(igVisualContext *vc);
+    inline virtual void set(const igVec4f &color) { _color = color; colorChanged(this); }
+    virtual void synchronizeDefault(igVisualContext *vc);
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55f348, 5 field(s), sizeof 16 (registered instance size) */
+class igBlendStateAttr : public Gap::Attrs::igVisualAttribute {
+public:
+    bool _enabled;                                 /* +12   igBoolMetaField */
+    char _pad13[3];
+    IG_OBJECT_DEFINE(igBlendStateAttr)
+private:
+    static igMetaField *k_enabled;
+public:
+    virtual void apply(igVisualContext *vc);
+    virtual void setState(bool enabled);
+    inline bool getState() const { return _enabled; }
+    virtual void synchronizeDefault(igVisualContext *vc);
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55eca8, 6 field(s), sizeof 20 (registered instance size) */
+class igTextureStateAttr : public Gap::Attrs::igVisualAttribute {
+public:
+    bool _enabled;                                 /* +12   igBoolMetaField */
+    char _pad13[3];
+    int _unitID;                                   /* +16   igIntMetaField */
+    IG_OBJECT_DEFINE(igTextureStateAttr)
+private:
+    static igMetaField *k_enabled;
+    static igMetaField *k_unitID;
+    static void synchronizeCachedUnitID(igObject *obj);
+public:
+    virtual void apply(igVisualContext *vc);
+    virtual void setState(bool enb);
+    inline bool getState() const { return _enabled; }
+    virtual void userPostLoad();
+    inline short getNonCachedUnitID() const { return (short)_unitID; }
+    virtual void setUnitID(short id);
+    virtual void synchronizeDefault(igVisualContext *vc);
+    virtual int getUnitCount(igCapabilityManager *capabilityManager);
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55f048, 5 field(s), sizeof 16 (registered instance size) */
+class igLightingStateAttr : public Gap::Attrs::igVisualAttribute {
+public:
+    bool _enabled;                                 /* +12   igBoolMetaField */
+    char _pad13[3];
+    IG_OBJECT_DEFINE(igLightingStateAttr)
+private:
+    static igMetaField *k_enabled;
+public:
+    virtual void apply(igVisualContext *vc);
+    virtual void setState(bool enabled);
+    inline bool getState() const { return _enabled; }
+    virtual void synchronizeDefault(igVisualContext *vc);
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589e98, 23 field(s), sizeof 96 (registered instance size) */
+class beAction2InfoWork : public Gap::Core::igObject {
+public:
+    igSmartPointer<beAction2Data> _comData;        /* +8    igObjectRefMetaField */
+    int _comIndex;                                 /* +12   igIntMetaField */
+    unsigned char _isNoHokan;                      /* +16   igBoolMetaField */
+    unsigned char _isMotion;                       /* +17   igBoolMetaField */
+    char _pad18[2];
+    int _motionSt0;                                /* +20   igIntMetaField */
+    unsigned char _motionIsEnd;                    /* +24   igBoolMetaField */
+    char _pad25[3];
+    int _jointSt0;                                 /* +28   igIntMetaField */
+    long long _jointStartTimeL;                    /* +32   igLongMetaField */
+    long long _jointEndTimeL;                      /* +40   igLongMetaField */
+    unsigned char _jointIsEnd;                     /* +48   igBoolMetaField */
+    char _pad49[3];
+    int _fadeSt0;                                  /* +52   igIntMetaField */
+    float _fadeLimitValue;                         /* +56   igFloatMetaField */
+    float _fadeAddValue;                           /* +60   igFloatMetaField */
+    float _fadeValue;                              /* +64   igFloatMetaField */
+    int _waitSt0;                                  /* +68   igIntMetaField */
+    int _flashSt0;                                 /* +72   igIntMetaField */
+    unsigned char _isFreeze;                       /* +76   igBoolMetaField */
+    char _pad77[3];
+    igSmartPointer<igColorAttr> _colorAttr;        /* +80   igObjectRefMetaField */
+    igSmartPointer<igBlendStateAttr> _blendStateAttr; /* +84   igObjectRefMetaField */
+    igSmartPointer<igTextureStateAttr> _textureStateAttr; /* +88   igObjectRefMetaField */
+    igSmartPointer<igLightingStateAttr> _lightingStateAttr; /* +92   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beAction2InfoWork)
+private:
+    static igMetaField *k_comData;
+public:
+    static igMetaField *k_comIndex;
+    static igMetaField *k_isNoHokan;
+    static igMetaField *k_isMotion;
+    static igMetaField *k_motionSt0;
+    static igMetaField *k_motionIsEnd;
+    static igMetaField *k_jointSt0;
+    static igMetaField *k_jointStartTimeL;
+    static igMetaField *k_jointEndTimeL;
+    static igMetaField *k_jointIsEnd;
+    static igMetaField *k_fadeSt0;
+    static igMetaField *k_fadeLimitValue;
+    static igMetaField *k_fadeAddValue;
+    static igMetaField *k_fadeValue;
+    static igMetaField *k_waitSt0;
+    static igMetaField *k_flashSt0;
+    static igMetaField *k_isFreeze;
+    static igMetaField *k_colorAttr;
+    static igMetaField *k_blendStateAttr;
+    static igMetaField *k_textureStateAttr;
+    static igMetaField *k_lightingStateAttr;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589f48, 15 field(s), sizeof 60 (registered instance size) */
+class beAction2InfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    igSmartPointer<beModelCtrlNode2> _node;        /* +44   igObjectRefMetaField */
+    igSmartPointer<igAppearanceList> _appearanceList; /* +48   igObjectRefMetaField */
+    igSmartPointer<igActorList> _actorList;        /* +52   igObjectRefMetaField */
+    igSmartPointer<beAction2InfoWork> _work;       /* +56   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beAction2InfoRam)
+    static igMetaField *k_node;
+    static igMetaField *k_appearanceList;
+    static igMetaField *k_actorList;
+    static igMetaField *k_work;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589fc8, 6 field(s), sizeof 24 (registered instance size) */
+class beAction2JOINTSET : public Gap::Core::igNamedObject {
+public:
+    float _startTime;                              /* +12   igFloatMetaField */
+    float _endTime;                                /* +16   igFloatMetaField */
+    igStringRef _loopMode;                         /* +20   igStringMetaField */
+    IG_OBJECT_DEFINE(beAction2JOINTSET)
+private:
+    static igMetaField *k_startTime;
+public:
+    static igMetaField *k_endTime;
+    static igMetaField *k_loopMode;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589fe8, 6 field(s), sizeof 24 (registered instance size) */
+class beAction2MOTIONSET : public Gap::Core::igNamedObject {
+public:
+    igStringRef _hokanMode;                        /* +12   igStringMetaField */
+    float _hokanTime;                              /* +16   igFloatMetaField */
+    igStringRef _loopMode;                         /* +20   igStringMetaField */
+    IG_OBJECT_DEFINE(beAction2MOTIONSET)
+private:
+    static igMetaField *k_hokanMode;
+public:
+    static igMetaField *k_hokanTime;
+    static igMetaField *k_loopMode;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589fa0, 4 field(s), sizeof 16 (registered instance size) */
+class beAction2WAITCHECK : public Gap::Core::igNamedObject {
+public:
+    float _waitTime;                               /* +12   igFloatMetaField */
+    IG_OBJECT_DEFINE(beAction2WAITCHECK)
+private:
+    static igMetaField *k_waitTime;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589e60, 8 field(s), sizeof 36 (registered instance size) */
+class beActionStarterData : public Gap::Core::igNamedObject {
+public:
+    igStringRef _message;                          /* +12   igStringMetaField */
+    int _delay;                                    /* +16   igIntMetaField */
+    igVec3f _offset;                               /* +20   igVec3fMetaField */
+    unsigned char _isSeqDead;                      /* +32   igBoolMetaField */
+    unsigned char _isPositionLock;                 /* +33   igBoolMetaField */
+    char _pad34[2];
+    IG_OBJECT_DEFINE(beActionStarterData)
+private:
+    static igMetaField *k_message;
+public:
+    static igMetaField *k_delay;
+    static igMetaField *k_offset;
+    static igMetaField *k_isSeqDead;
+    static igMetaField *k_isPositionLock;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589e48, 9 field(s), sizeof 48 (registered instance size) */
+class beActionStarterData2 : public Gap::Bec::beActionStarterData {
+public:
+    igVec3f _rotation;                             /* +36   igVec3fMetaField */
+    IG_OBJECT_DEFINE(beActionStarterData2)
+private:
+    static igMetaField *k_rotation;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589e58, 5 field(s), sizeof 20 (registered instance size) */
+class beActionStarterDataList : public Gap::Core::igTObjectList<beActionStarterData> {
+public:
+    IG_OBJECT_DEFINE(beActionStarterDataList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589e38, 4 field(s), sizeof 16 (registered instance size) */
+class beAsTargetModelData : public Gap::Core::igNamedObject {
+public:
+    igSmartPointer<beActionStarterDataList> _dataList; /* +12   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beAsTargetModelData)
+private:
+    static igMetaField *k_dataList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589e30, 5 field(s), sizeof 20 (registered instance size) */
+class beAsTargetModelDataList : public Gap::Core::igTObjectList<beAsTargetModelData> {
+public:
+    IG_OBJECT_DEFINE(beAsTargetModelDataList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589e20, 8 field(s), sizeof 32 (registered instance size) */
+class beActionStarterInfo : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<beAsTargetModelDataList> _modelList; /* +28   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beActionStarterInfo)
+    static igMetaField *k_modelList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589e18, 11 field(s), sizeof 44 (registered instance size) */
+class beActionStarterInfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    IG_OBJECT_DEFINE(beActionStarterInfoRam)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589de0, 5 field(s), sizeof 20 (registered instance size) */
+class beBaseInfoList : public Gap::Core::igTObjectList<beBaseInfo> {
+public:
+    IG_OBJECT_DEFINE(beBaseInfoList)
+};
+}
+}
+
+namespace Gap {
+namespace Insight {
+/* handle 0x56dc38, 4 field(s), sizeof 16 (registered instance size) */
+class igInfoManager : public Gap::Core::igNamedObject {
+public:
+    igInsightCore *_insight;                       /* +12   igObjectRefMetaField */
+    IG_ABSTRACT_OBJECT_DEFINE(igInfoManager)
+protected:
+    static igMetaField *k_insight;
+public:
+    virtual void registerToInsight() = 0;
+    virtual void unRegisterFromInsight() = 0;
+    virtual void begin() = 0;
+    virtual void end() = 0;
+    virtual bool appendInfo(igInfo *info) = 0;
+    virtual void removeAllInfos() = 0;
+    virtual void update() = 0;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589db8, 8 field(s), sizeof 32 (registered instance size) */
+class beBaseInfoManager : public Gap::Insight::igInfoManager {
+public:
+    beSystem *_system;                             /* +16   igObjectRefMetaField */
+    beMessenger *_messenger;                       /* +20   igObjectRefMetaField */
+    igSmartPointer<beBaseInfoList> _infoList;      /* +24   igObjectRefMetaField */
+    unsigned char _isUpdateRun;                    /* +28   igBoolMetaField */
+    char _pad29[3];
+    IG_ABSTRACT_OBJECT_DEFINE(beBaseInfoManager)
+    static igMetaField *k_system;
+    static igMetaField *k_messenger;
+    static igMetaField *k_infoList;
+    static igMetaField *k_isUpdateRun;
+    virtual void registerToInsight();
+    virtual void unRegisterFromInsight();
+    virtual void begin();
+    virtual void end();
+    virtual bool appendInfo(igInfo *info);
+    virtual void removeAllInfos();
+    virtual void update();
+    virtual void onAddInfo(beBaseInfo *info);
+    virtual void onAddRam(beBaseInfoRam *ram);
+    virtual igMetaObject *getInfoMeta() = 0;
+    virtual void updateRam(beBaseInfoRam *ram) = 0;
+    virtual void prepare() = 0;
+    virtual int onMessageText(beBaseInfoRam *ram, const char *message);
+    virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589db0, 5 field(s), sizeof 20 (registered instance size) */
+class beBaseInfoManagerList : public Gap::Core::igTObjectList<beBaseInfoManager> {
+public:
+    IG_OBJECT_DEFINE(beBaseInfoManagerList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587e28, 6 field(s), sizeof 24 (registered instance size) */
+class beBinDataObject : public Gap::Bec::beBaseInfoData {
+public:
+    int _dataBuffer;                               /* +16   igMemoryRefMetaField */
+    int _dataSize;                                 /* +20   igIntMetaField */
+    IG_ABSTRACT_OBJECT_DEFINE(beBinDataObject)
+private:
+    static igMetaField *k_dataBuffer;
+public:
+    static igMetaField *k_dataSize;
+    virtual void userDestruct();
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589d10, 9 field(s), sizeof 36 (registered instance size) */
+class beBkColor : public Gap::Bec::beBaseInfoManager {
+public:
+    unsigned char _isClear;                        /* +32   igBoolMetaField */
+    char _pad33[3];
+    IG_OBJECT_DEFINE(beBkColor)
+    static igMetaField *k_isClear;
+    virtual igMetaObject *getInfoMeta();
+    virtual void updateRam(beBaseInfoRam *ram);
+    virtual void prepare();
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589d00, 8 field(s), sizeof 44 (registered instance size) */
+class beBkColorInfo : public Gap::Bec::beBaseInfo {
+public:
+    igVec4f _rgba;                                 /* +28   igVec4fMetaField */
+    IG_OBJECT_DEFINE(beBkColorInfo)
+    static igMetaField *k_rgba;
 };
 }
 }
@@ -22320,6 +23695,42 @@ public:
     inline bool getTriggerState() const { return _trigger; }
     inline virtual void setTriggerState(bool enable) { _trigger = enable; }
     virtual void reset();
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x5868c8, 5 field(s), sizeof 20 (registered instance size) */
+class igContextExtInfo : public Gap::Core::igObject {
+public:
+    igSmartPointer< ::igMetaObject> _pMeta;        /* +8    igObjectRefMetaField */
+    igStringRef _pName;                            /* +12   igStringMetaField */
+    char *_pVendorName;                            /* +16   igMemoryRefMetaField */
+    IG_OBJECT_DEFINE(igContextExtInfo)
+    static igMetaField *k_pMeta;
+    static igMetaField *k_pName;
+    static igMetaField *k_pVendorName;
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x5868c0, 5 field(s), sizeof 20 (registered instance size) */
+class igContextExtInfoList : public Gap::Core::igTObjectList<igContextExtInfo> {
+public:
+    IG_OBJECT_DEFINE(igContextExtInfoList)
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x5868b8, 5 field(s), sizeof 20 (registered instance size) */
+class igContextExtList : public Gap::Core::igTObjectList<igContextExt> {
+public:
+    IG_OBJECT_DEFINE(igContextExtList)
 };
 }
 }
@@ -22370,6 +23781,54 @@ public:
     virtual double getResetTimeAsDouble() const = 0;
     virtual long long getResetTimeAsLong() const = 0;
     virtual bool isStopped() const = 0;
+    static inline long long getLongFromDouble(double time) { return (long long)(1000000000.0 * time); }
+    static inline double getDoubleFromLong(long long time) { return (double)(time / 1000000000) + (double)(time % 1000000000) / 1000000000.0; }
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55fa58, 9 field(s), sizeof 36 (registered instance size) */
+class igVertexData : public Gap::Core::igNamedObject {
+public:
+    igSmartPointer<igDataList> _data;              /* +12   igObjectRefMetaField */
+    int _componentType;                            /* +16   igEnumMetaField */
+    unsigned int _componentIndex;                  /* +20   igUnsignedIntMetaField */
+    unsigned int _componentSize;                   /* +24   igUnsignedIntMetaField */
+    int _userID;                                   /* +28   igIntMetaField */
+    unsigned int _componentFraction;               /* +32   igUnsignedIntMetaField */
+    IG_OBJECT_DEFINE(igVertexData)
+protected:
+    static igMetaField *k_data;
+    static igMetaField *k_componentType;
+    static igMetaField *k_componentIndex;
+    static igMetaField *k_componentSize;
+    static igMetaField *k_userID;
+    static igMetaField *k_componentFraction;
+public:
+    static igMetaEnum *getIG_VERTEX_COMPONENT_TYPEMetaEnum();
+private:
+    static igMetaEnum *IG_VERTEX_COMPONENT_TYPE_Meta;
+public:
+    inline void setComponentIndex(unsigned int componentIndexParam) { _componentIndex = componentIndexParam; }
+    inline unsigned int getComponentIndex() const { return _componentIndex; }
+    inline void setComponentSize(unsigned int componentSizeParam) { _componentSize = componentSizeParam; }
+    inline unsigned int getComponentSize() const { return _componentSize; }
+    inline void setUserID(int userIDParam) { _userID = userIDParam; }
+    inline int getUserID() const { return _userID; }
+    inline void setComponentFraction(unsigned int componentFractionParam) { _componentFraction = componentFractionParam; }
+    inline unsigned int getComponentFraction() const { return _componentFraction; }
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55fa48, 5 field(s), sizeof 20 (registered instance size) */
+class igVertexDataList : public Gap::Core::igTObjectList<igVertexData> {
+public:
+    IG_OBJECT_DEFINE(igVertexDataList)
 };
 }
 }
@@ -22446,6 +23905,185 @@ public:
     igVertexData *findVertexData(unsigned int type, unsigned int index = 0) const;
     void buildVertexDataList(igSmartPointer<igVertexDataList> list);
     bool isVertexDataSupported(const igVertexData *vertexData) const;
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55fe88, 3 field(s), sizeof 12 (registered instance size) */
+class igCustomState : public Gap::Core::igNamedObject {
+public:
+    IG_ABSTRACT_OBJECT_DEFINE(igCustomState)
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55fe70, 7 field(s), sizeof 28 (registered instance size) */
+class igCustomStateCollection : public Gap::Core::igTObjectList<igCustomState> {
+public:
+    igStringRef _name;                             /* +20   igStringMetaField */
+    unsigned int _flags;                           /* +24   igUnsignedIntMetaField */
+    IG_OBJECT_DEFINE(igCustomStateCollection)
+    void setName(const char *name) { _name = name; }
+protected:
+    static igMetaField *k_name;
+    static igMetaField *k_flags;
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55fe68, 5 field(s), sizeof 20 (registered instance size) */
+class igCustomStateCollectionList : public Gap::Core::igTObjectList<igCustomStateCollection> {
+public:
+    IG_OBJECT_DEFINE(igCustomStateCollectionList)
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x585cc8, 20 field(s), sizeof 52 (registered instance size) */
+class igMetaField : public Gap::Core::igObject {
+public:
+    int _offset;                                   /* +8    igIntMetaField */
+    igStringRef _fieldName;                        /* +12   igStringMetaField */
+    short _typeIndex;                              /* +16   igShortMetaField */
+    short _internalIndex;                          /* +18   igShortMetaField */
+    unsigned short _size;                          /* +20   igUnsignedShortMetaField */
+    char _pad22[2];
+    int _parentMetaObject;                         /* +24   igObjectRefMetaField */
+    int _externalEnumStorage;                      /* +28   igRawRefMetaField */
+    int _default;                                  /* +32   igMemoryRefMetaField */
+    char _resetMethod;                             /* +36   igCharMetaField */
+    unsigned char _isRunTime;                      /* +37   igBoolMetaField */
+    unsigned char _persistent;                     /* +38   igBoolMetaField */
+    char _shallowCopyMethod;                       /* +39   igCharMetaField */
+    char _deepCopyMethod;                          /* +40   igCharMetaField */
+    char _constructCopyMethod;                     /* +41   igCharMetaField */
+    char _isAlikeExactlyMethod;                    /* +42   igCharMetaField */
+    char _isAlikeDeepMethod;                       /* +43   igCharMetaField */
+    char _isAlikeShallowMethod;                    /* +44   igCharMetaField */
+    char _pad45[3];
+    int _invarianceFunction;                       /* +48   igRawRefMetaField */
+    IG_BOOTSTRAP_ABSTRACT_OBJECT_DEFINE(igMetaField)
+    static igMetaField *k_offset;
+    static igMetaField *k_fieldName;
+    static igMetaField *k_typeIndex;
+    static igMetaField *k_internalIndex;
+    static igMetaField *k_size;
+    static igMetaField *k_parentMetaObject;
+    static igMetaField *k_externalEnumStorage;
+    static igMetaField *k_default;
+    static igMetaField *k_resetMethod;
+    static igMetaField *k_isRunTime;
+    static igMetaField *k_persistent;
+    static igMetaField *k_shallowCopyMethod;
+    static igMetaField *k_deepCopyMethod;
+    static igMetaField *k_constructCopyMethod;
+    static igMetaField *k_isAlikeExactlyMethod;
+    static igMetaField *k_isAlikeDeepMethod;
+    static igMetaField *k_isAlikeShallowMethod;
+private:
+    static igMetaField *k_invarianceFunction;
+protected:
+    static igMetaField *_MetaField;
+    void initDefaultMemory();
+public:
+    static inline igMetaField *getMetaField() { return _MetaField; }
+    virtual igMetaField *getGenericMetaField() const;
+    static inline void setMetaField(igMetaField *val) { _MetaField = val; }
+    static __internalObjectList *getMetaFieldTypes();
+    void setBasicProperties(const char *name, igMetaField **storage, int offset, igMetaObject *parent);
+    void setFieldName(void **s);
+    inline const char *getFieldName() const { return _fieldName.p; }
+    virtual void setFromMemory(igObject *obj, const void *fieldStorage);
+    void setFromField(igObject *toObject, igMetaField *fromField, igObject *fromObject);
+private:
+    void copy(igObject *dst, const igObject *src, int copyMethod);
+public:
+    void reset(igObject *src);
+    void copyDeep(igObject *dst, const igObject *src);
+    void copyShallow(igObject *dst, const igObject *src);
+    int align(int size);
+private:
+    bool isAlike(const igObject *obj1, const igObject *obj2, int method) const;
+public:
+    bool isAlikeExactly(const igObject *obj1, const igObject *obj2) const;
+    bool isAlikeDeep(const igObject *obj1, const igObject *obj2) const;
+    bool isAlikeShallow(const igObject *obj1, const igObject *obj2) const;
+    void validate();
+    virtual unsigned short computeSize();
+    virtual int computeTypeSize();
+    virtual int computeRequiredAlignment();
+    virtual void resetByValue(igObject *src);
+    virtual void resetByNoReset(igObject *src);
+    virtual void resetByReference(igObject *src);
+    virtual void construct(igObject *src);
+    virtual void destruct(igObject *src);
+    virtual void commission(igObject *src);
+    virtual void decommission(igObject *src);
+    virtual void setDefaultMemory(const void *mem);
+    virtual void copyByValue(igObject *dst, const igObject *src);
+    virtual void copyByReference(igObject *dst, const igObject *src);
+    virtual void copyByValueShallow(igObject *dst, const igObject *src);
+    virtual void copyByReset(igObject *dst, const igObject *src);
+    virtual void copyByNoCopy(igObject *dst, const igObject *src);
+    virtual void print(const igObject *src, unsigned int deep, const char *indent);
+    virtual void traverse(igObject *obj, void *visitFunc, void *traversalData);
+    virtual int addToDirectory(igObject *obj, igDirectory *dir);
+    virtual int compare(const igObject *obj1, const igObject *obj2) const;
+    virtual bool isAlikeCompareExactly(const igObject *obj1, const igObject *obj2) const;
+    virtual bool isAlikeCompareDeep(const igObject *obj1, const igObject *obj2) const;
+    virtual bool isAlikeCompareShallow(const igObject *obj1, const igObject *obj2) const;
+    virtual bool isAlikeCompareNoCompare(const igObject *obj1, const igObject *obj2) const;
+    virtual int getIoSize(const igObject *obj) const;
+    int readFromMemoryVersion3(igObject *obj, const void *src, igDirectory *dir, bool endianSwap);
+    int readFromMemory(igObject *obj, const void *src, igDirectory *dir, bool endianSwap);
+    int writeToMemory(const igObject *obj, void *dst, igDirectory *dir, bool endianSwap);
+    virtual int writeRawFieldMemory(const void *fieldMem, void *dstMem, igDirectory *dir, bool endianSwap) const;
+    virtual int readRawFieldMemory(void *fieldMem, const void *srcMem, igDirectory *dir, bool endianSwap) const;
+    virtual void endianSwapMemory(void *fieldMem, int nFieldElts) const;
+    virtual void endianSwap(igObject *obj) const;
+    virtual int setByString(igObject *obj, const char *val, igDirectory *dir);
+    virtual igStringRef getByString(const igObject *obj, igDirectory *dir);
+    virtual int setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir);
+    virtual igStringRef getStringFromMemory(const void *srcMem, igDirectory *dir);
+    virtual igStringRef convertMemoryToString(const void *mem, int num, igDirectory *dir, const char *hdr, int fieldIndent);
+    virtual int convertStringToMemory(const char *val, void *mem, int num, igDirectory *dir);
+    virtual void userPostRead();
+    short getTypeIndex();
+    inline unsigned short getSize() const { return _size; }
+    virtual int constructPerformsReset() const;
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55fe50, 5 field(s), sizeof 20 (registered instance size) */
+class igCustomStateField : public Gap::Core::igNamedObject {
+public:
+    unsigned int _stateCollectionHandle;           /* +12   igUnsignedIntMetaField */
+    igSmartPointer<igMetaField> _stateField;       /* +16   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igCustomStateField)
+protected:
+    static igMetaField *k_stateCollectionHandle;
+    static igMetaField *k_stateField;
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55fe48, 5 field(s), sizeof 20 (registered instance size) */
+class igCustomStateFieldList : public Gap::Core::igTObjectList<igCustomStateField> {
+public:
+    IG_OBJECT_DEFINE(igCustomStateFieldList)
 };
 }
 }
@@ -22849,63 +24487,6 @@ public:
 
 namespace Gap {
 namespace Sg {
-/* handle 0x5611d0, 2 field(s), sizeof 8 (registered instance size) */
-class igTransformSource : public Gap::Core::igObject {
-public:
-    IG_ABSTRACT_OBJECT_DEFINE(igTransformSource)
-    virtual bool getMatrix(igMatrix44f &matrix, long long time) = 0;
-    inline virtual bool getMatrix(igMatrix44f &matrix, long long time, int *cachedLastTimeFrame, int flags) { return getMatrix(matrix, time); }
-    virtual bool evaluateRotation(float *quaternion, long long time) = 0;
-    virtual bool evaluateRotation(float *quaternion, long long time, int *cachedLastTimeFrame, int flags) = 0;
-    virtual bool evaluateRotationAndTranslation(float *quaternion, float *translation, long long time) = 0;
-    virtual bool evaluateRotationAndTranslation(float *quaternion, float *translation, long long time, int *cachedLastTimeFrame, int flags);
-    inline virtual bool isTransformable() const { return false; }
-    inline virtual void transform(const igMatrix44f &matrix) { }
-    inline virtual long long getFirstFrameTime() { return 0; }
-    inline virtual long long getLastFrameTime() { return 0; }
-    inline virtual void reset() { }
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x5612b0, 12 field(s), sizeof 108 (registered instance size) */
-class igTransform : public Gap::Sg::igGroup {
-public:
-    igMatrix44f _m;                                /* +32   igMatrix44fMetaField */
-    int _target;                                   /* +96   igIntMetaField */
-    igSmartPointer<igVisualAttribute> _mvm;        /* +100  igObjectRefMetaField */
-    igSmartPointer<igTransformSource> _transformInput; /* +104  igObjectRefMetaField */
-    IG_OBJECT_DEFINE(igTransform)
-private:
-    static igMetaField *k_m;
-public:
-    static igMetaField *k_target;
-    static igMetaField *k_mvm;
-protected:
-    static igMetaField *k_transformInput;
-public:
-    virtual void userConstruct(int flag);
-    virtual void setMatrix(const igMatrix44f *matrix);
-    inline igMatrix44f *getMatrix() { return &_m; }
-    inline const igMatrix44f *getMatrix() const { return &_m; }
-    inline virtual void setTarget(int tgt) { _target = tgt; }
-    inline int getTarget() const { return _target; }
-    inline void setTransformSource(igTransformSource *transformInput) { _transformInput = transformInput; }
-    inline igTransformSource *getTransformSource() { return _transformInput; }
-    inline const igTransformSource *getTransformSource() const { return _transformInput; }
-    virtual void update(long long time);
-    virtual bool isTransformable() const;
-    virtual void transform(const igMatrix44f &matrix);
-    virtual void reset();
-    virtual unsigned int getInherantFlags();
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
 /* handle 0x5612a0, 5 field(s), sizeof 20 (registered instance size) */
 class igTransformList : public Gap::Core::igTObjectList<igTransform> {
 public:
@@ -22932,6 +24513,18 @@ public:
     static igMetaField *k_transformList;
     static igMetaField *k_eyePosList;
     static igMetaField *k_intPosList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589bd8, 8 field(s), sizeof 32 (registered instance size) */
+class beCameraCtrlInfo : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<igObject> _data;                /* +28   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beCameraCtrlInfo)
+    static igMetaField *k_data;
 };
 }
 }
@@ -23017,6 +24610,67 @@ public:
 
 namespace Gap {
 namespace Bec {
+/* handle 0x589b80, 9 field(s), sizeof 44 (registered instance size) */
+class beChangePosTransform : public Gap::Bec::beBaseInfoManager {
+public:
+    igVec3f _oldPos;                               /* +32   igVec3fMetaField */
+    IG_OBJECT_DEFINE(beChangePosTransform)
+    static igMetaField *k_oldPos;
+    virtual igMetaObject *getInfoMeta();
+    virtual void updateRam(beBaseInfoRam *ram);
+    virtual void prepare();
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589b78, 7 field(s), sizeof 28 (registered instance size) */
+class beChangePosTransformInfo : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beChangePosTransformInfo)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589b68, 12 field(s), sizeof 48 (registered instance size) */
+class beChangePosTransformInfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    igSmartPointer<igTransform> _transform;        /* +44   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beChangePosTransformInfoRam)
+    static igMetaField *k_transform;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589b58, 13 field(s), sizeof 112 (registered instance size) */
+class beCopyModelCtrl2 : public Gap::Sg::igTransform {
+public:
+    igSmartPointer<beModelCtrlNode2> _srcNode;     /* +108  igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beCopyModelCtrl2)
+    static igMetaField *k_srcNode;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589b48, 13 field(s), sizeof 112 (registered instance size) */
+class beCopyTransform : public Gap::Sg::igTransform {
+public:
+    igSmartPointer<igTransform> _srcTransform;     /* +108  igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beCopyTransform)
+    static igMetaField *k_srcTransform;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
 /* handle 0x589b40, 2 field(s), sizeof 8 (registered instance size) */
 class beCountry : public Gap::Core::igObject {
 public:
@@ -23067,6 +24721,24 @@ public:
     static igMetaField *k_flDiffusion;
     static igMetaField *k_flDensity;
     static igMetaField *k_flHFReference;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x5899f8, 9 field(s), sizeof 36 (registered instance size) */
+class beCriFxInfo : public Gap::Core::igInfo {
+public:
+    igStringRef _target;                           /* +20   igStringMetaField */
+    int _reverb;                                   /* +24   igIntMetaField */
+    int _delay;                                    /* +28   igIntMetaField */
+    igSmartPointer<beCriFxXbData> _xbFxParam;      /* +32   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beCriFxInfo)
+    static igMetaField *k_target;
+    static igMetaField *k_reverb;
+    static igMetaField *k_delay;
+    static igMetaField *k_xbFxParam;
 };
 }
 }
@@ -23196,18 +24868,6 @@ private:
 
 namespace Gap {
 namespace Core {
-/* handle 0x586880, 5 field(s), sizeof 20 (registered instance size) */
-class igIntList : public Gap::Core::igTDataList<int> {
-public:
-    IG_OBJECT_DEFINE(igIntList)
-private:
-    static igMetaField *k_data;
-};
-}
-}
-
-namespace Gap {
-namespace Core {
 /* handle 0x586808, 5 field(s), sizeof 20 (registered instance size) */
 class igFloatList : public Gap::Core::igTDataList<float> {
 public:
@@ -23262,6 +24922,18 @@ public:
     static igMetaField *k_boolData;
     static igMetaField *k_stringOffsetList;
     static igMetaField *k_stringData;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589938, 8 field(s), sizeof 32 (registered instance size) */
+class beDBManagerInfo : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<beDataBase> _dataBase;          /* +28   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beDBManagerInfo)
+    static igMetaField *k_dataBase;
 };
 }
 }
@@ -23384,6 +25056,26 @@ public:
     IG_OBJECT_DEFINE(beDataObjString)
 private:
     static igMetaField *k_data;
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x5858d8, 5 field(s), sizeof 20 (registered instance size) */
+class igStringRefList : public Gap::Core::igTDataList<igStringRef> {
+public:
+    IG_OBJECT_DEFINE(igStringRefList)
+private:
+    static igMetaField *k_data;
+    typedef igTDataList<igStringRef> Parent;
+    inline void releaseStrings(int start, int num) { const int end = start + num; for (int i = start; i < end; i++) ((igStringRef *)_data)[i] = (const char *)0; }
+public:
+    void setCount(int newCount);
+    inline void removeAll() { releaseStrings(0, _count); _count = 0; }
+    virtual void releaseDefaults();
+    inline virtual void userPreWrite() { trimCapacity(); }
+    inline virtual void trimCapacity() { setCapacityToCount(); }
 };
 }
 }
@@ -23550,6 +25242,20 @@ public:
     IG_OBJECT_DEFINE(beFileChkObj)
 private:
     static igMetaField *k_fd;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589760, 7 field(s), sizeof 28 (registered instance size) */
+class beFileListInfo : public Gap::Core::igInfo {
+public:
+    igStringRef _section;                          /* +20   igStringMetaField */
+    igSmartPointer<igNamedObjectList> _fnames;     /* +24   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beFileListInfo)
+    static igMetaField *k_section;
+    static igMetaField *k_fnames;
 };
 }
 }
@@ -24178,6 +25884,42 @@ public:
 
 namespace Gap {
 namespace Bec {
+/* handle 0x589640, 4 field(s), sizeof 16 (registered instance size) */
+class beUnicodeObj : public Gap::Core::igNamedObject {
+public:
+    int _buffer;                                   /* +12   igMemoryRefMetaField */
+    IG_OBJECT_DEFINE(beUnicodeObj)
+    virtual void userDestruct();
+private:
+    static igMetaField *k_buffer;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589638, 5 field(s), sizeof 20 (registered instance size) */
+class beUnicodeObjList : public Gap::Core::igTObjectList<beUnicodeObj> {
+public:
+    IG_OBJECT_DEFINE(beUnicodeObjList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x5895e8, 8 field(s), sizeof 32 (registered instance size) */
+class beFontInfo : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<beUnicodeObjList> _unicodeList; /* +28   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beFontInfo)
+    static igMetaField *k_unicodeList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
 /* handle 0x5895f8, 11 field(s), sizeof 44 (registered instance size) */
 class beFontInfoData : public Gap::Bec::beBaseInfoData {
 public:
@@ -24344,6 +26086,18 @@ public:
 
 namespace Gap {
 namespace Bec {
+/* handle 0x5894d8, 8 field(s), sizeof 32 (registered instance size) */
+class beGeneraterInfo : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<beGeneraterDataList> _dataList_; /* +28   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beGeneraterInfo)
+    static igMetaField *k_dataList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
 /* handle 0x589478, 11 field(s), sizeof 40 (registered instance size) */
 class beGeneraterInfoWork : public Gap::Core::igObject {
 public:
@@ -24369,6 +26123,105 @@ public:
     static igMetaField *k_geneEnemyName;
     static igMetaField *k_geneEnemyRecNo;
     static igMetaField *k_geneEnemyMHp;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x5894c8, 12 field(s), sizeof 48 (registered instance size) */
+class beGeneraterInfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    igSmartPointer<beGeneraterInfoWork> _work;     /* +44   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beGeneraterInfoRam)
+    static igMetaField *k_work;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589470, 8 field(s), sizeof 32 (registered instance size) */
+class beGroupKeep : public Gap::Sg::igGroup {
+public:
+    IG_OBJECT_DEFINE(beGroupKeep)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589468, 5 field(s), sizeof 20 (registered instance size) */
+class beGroupKeepList : public Gap::Core::igTObjectList<beGroupKeep> {
+public:
+    IG_OBJECT_DEFINE(beGroupKeepList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589450, 7 field(s), sizeof 28 (registered instance size) */
+class beHitLandDelivInfo : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beHitLandDelivInfo)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589400, 20 field(s), sizeof 104 (registered instance size) */
+class beHitLandDelivInfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    igSmartPointer<igTransform> _transform;        /* +44   igObjectRefMetaField */
+    int _checkFlag;                                /* +48   igIntMetaField */
+    float _halfWidth;                              /* +52   igFloatMetaField */
+    float _upRange;                                /* +56   igFloatMetaField */
+    float _downRange;                              /* +60   igFloatMetaField */
+    igVec3f _pos;                                  /* +64   igVec3fMetaField */
+    igVec3f _oldPos;                               /* +76   igVec3fMetaField */
+    igVec3f _landPos;                              /* +88   igVec3fMetaField */
+    unsigned char _landPosOK;                      /* +100  igBoolMetaField */
+    char _pad101[3];
+    IG_OBJECT_DEFINE(beHitLandDelivInfoRam)
+    static igMetaField *k_transform;
+    static igMetaField *k_checkFlag;
+    static igMetaField *k_halfWidth;
+    static igMetaField *k_upRange;
+    static igMetaField *k_downRange;
+    static igMetaField *k_pos;
+    static igMetaField *k_oldPos;
+    static igMetaField *k_landPos;
+    static igMetaField *k_landPosOK;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589320, 11 field(s), sizeof 44 (registered instance size) */
+class beHitLandModelInfo : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<igObjectList> _nameList;        /* +28   igObjectRefMetaField */
+    igSmartPointer<igSwitch> _switchgraph;         /* +32   igObjectRefMetaField */
+    igSmartPointer<igSwitch> _checkSwitch;         /* +36   igObjectRefMetaField */
+    int _kind;                                     /* +40   igIntMetaField */
+    IG_OBJECT_DEFINE(beHitLandModelInfo)
+    static igMetaField *k_switchgraph;
+    static igMetaField *k_checkSwitch;
+    static igMetaField *k_nameList;
+    static igMetaField *k_kind;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589318, 11 field(s), sizeof 44 (registered instance size) */
+class beHitLandModelInfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    IG_OBJECT_DEFINE(beHitLandModelInfoRam)
 };
 }
 }
@@ -24401,6 +26254,132 @@ public:
 }
 
 namespace Gap {
+namespace Core {
+/* handle 0x5868e8, 5 field(s), sizeof 20 (registered instance size) */
+class igContextExt : public Gap::Core::igContext {
+public:
+    IG_ABSTRACT_OBJECT_DEFINE(igContextExt)
+    inline virtual bool checkContextRequirements(igContext *context) { return true; }
+    inline virtual void setContext(igContext *context) {}
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55ff00, 6 field(s), sizeof 24 (registered instance size) */
+class igBlendEquationExt : public Gap::Core::igContextExt {
+public:
+    enum BLEND_EQUATION { ADD = 0, SUBTRACT = 1, REVERSE_SUBTRACT = 2, BLEND_EQUATION_COUNT = 3, BLEND_CUSTOM_PSX2 = 4 };
+    int _equation;                                 /* +20   igEnumMetaField */
+    IG_ABSTRACT_OBJECT_DEFINE(igBlendEquationExt)
+private:
+    static igMetaField *k_equation;
+public:
+    inline void setEquation(int equationParam) { _equation = equationParam; }
+    inline int getEquation() const { return _equation; }
+    virtual void applyEquation() = 0;
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55f3b8, 15 field(s), sizeof 52 (registered instance size) */
+class igBlendFunctionAttr : public Gap::Attrs::igVisualAttribute {
+public:
+    int _src;                                      /* +12   igEnumMetaField */
+    int _dst;                                      /* +16   igEnumMetaField */
+    int _eq;                                       /* +20   igEnumMetaField */
+    igSmartPointer<igBlendEquationExt> _blendEquationExt; /* +24   igObjectRefMetaField */
+    unsigned char _blendConstant;                  /* +28   igUnsignedCharMetaField */
+    char _pad29[1];
+    short _blendStage;                             /* +30   igShortMetaField */
+    float _blendConstantFloat;                     /* +32   igFloatMetaField */
+    int _blendA;                                   /* +36   igEnumMetaField */
+    int _blendB;                                   /* +40   igEnumMetaField */
+    int _blendC;                                   /* +44   igEnumMetaField */
+    int _blendD;                                   /* +48   igEnumMetaField */
+    IG_OBJECT_DEFINE(igBlendFunctionAttr)
+private:
+    static igMetaField *k_src;
+    static igMetaField *k_dst;
+    static igMetaField *k_eq;
+    static igMetaField *k_blendEquationExt;
+    static igMetaField *k_blendConstant;
+    static igMetaField *k_blendStage;
+    static igMetaField *k_blendConstantFloat;
+public:
+    static igMetaEnum *getBLENDING_FUNCTION_COLOR_PSX2MetaEnum();
+private:
+    static igMetaEnum *BLENDING_FUNCTION_COLOR_PSX2_Meta;
+public:
+    static igMetaEnum *getBLENDING_FUNCTION_ALPHA_PSX2MetaEnum();
+private:
+    static igMetaEnum *BLENDING_FUNCTION_ALPHA_PSX2_Meta;
+    static void synchronizeCachedUnitID(igObject *obj);
+protected:
+    static igMetaField *k_blendA;
+    static igMetaField *k_blendB;
+    static igMetaField *k_blendC;
+    static igMetaField *k_blendD;
+private:
+    static void constantChanged(igObject *obj);
+public:
+    inline int getBlendA() const { return _blendA; }
+    inline int getBlendB() const { return _blendB; }
+    inline int getBlendC() const { return _blendC; }
+    inline int getBlendD() const { return _blendD; }
+private:
+    static igBlendEquationExt *_extension;
+public:
+    virtual void releaseDefaults();
+    virtual void apply(igVisualContext *vc);
+    virtual void setSource(IG_GFX_BLENDING_FUNCTION s);
+    inline IG_GFX_BLENDING_FUNCTION getSource() const { return (IG_GFX_BLENDING_FUNCTION)_src; }
+    virtual void setDestination(IG_GFX_BLENDING_FUNCTION d);
+    inline IG_GFX_BLENDING_FUNCTION getDestination() const { return (IG_GFX_BLENDING_FUNCTION)_dst; }
+    virtual void userPostLoad();
+    virtual void setUnitID(short id);
+    virtual void synchronizeDefault(igVisualContext *vc);
+    virtual int getUnitCount(igCapabilityManager *capabilityManager);
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x5892b0, 18 field(s), sizeof 96 (registered instance size) */
+class beLOA : public Gap::Sg::igGroup {
+public:
+    float _range;                                  /* +32   igFloatMetaField */
+    float _maxAlpha;                               /* +36   igFloatMetaField */
+    float _addAlpha;                               /* +40   igFloatMetaField */
+    char _pad44[4];
+    long long _oldTime;                            /* +48   igLongMetaField */
+    int _status;                                   /* +56   igIntMetaField */
+    igVec4f _color;                                /* +60   igVec4fMetaField */
+    igSmartPointer<igAttrList> _overrideAttrList;  /* +76   igObjectRefMetaField */
+    igSmartPointer<igBlendStateAttr> _blendStateAttr; /* +80   igObjectRefMetaField */
+    igSmartPointer<igBlendFunctionAttr> _blendFunctionAttr; /* +84   igObjectRefMetaField */
+    igSmartPointer<igColorAttr> _colorAttr;        /* +88   igObjectRefMetaField */
+    char _pad92[4];
+    IG_OBJECT_DEFINE(beLOA)
+    static igMetaField *k_range;
+    static igMetaField *k_maxAlpha;
+    static igMetaField *k_addAlpha;
+    static igMetaField *k_oldTime;
+    static igMetaField *k_status;
+    static igMetaField *k_color;
+    static igMetaField *k_overrideAttrList;
+    static igMetaField *k_blendStateAttr;
+    static igMetaField *k_blendFunctionAttr;
+    static igMetaField *k_colorAttr;
+};
+}
+}
+
+namespace Gap {
 namespace Bec {
 /* handle 0x589280, 3 field(s), sizeof 12 (registered instance size) */
 class beLayerGroup : public Gap::Core::igNamedObject {
@@ -24416,6 +26395,173 @@ namespace Bec {
 class beLayerGroupList : public Gap::Core::igTObjectList<beLayerGroup> {
 public:
     IG_OBJECT_DEFINE(beLayerGroupList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589268, 8 field(s), sizeof 32 (registered instance size) */
+class beLayerInfo : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<beLayerGroupList> _groups;      /* +28   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beLayerInfo)
+    static igMetaField *k_groups;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589260, 11 field(s), sizeof 44 (registered instance size) */
+class beLayerInfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    IG_OBJECT_DEFINE(beLayerInfoRam)
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55f088, 20 field(s), sizeof 148 (registered instance size) */
+class igLightAttr : public Gap::Attrs::igVisualAttribute {
+public:
+    int _lightType;                                /* +12   igEnumMetaField */
+    int _lightId;                                  /* +16   igIntMetaField */
+    igVec3f _position;                             /* +20   igVec3fMetaField */
+    igVec4f _ambient;                              /* +32   igVec4fMetaField */
+    igVec4f _diffuse;                              /* +48   igVec4fMetaField */
+    igVec4f _specular;                             /* +64   igVec4fMetaField */
+    igVec3f _direction;                            /* +80   igVec3fMetaField */
+    float _falloff;                                /* +92   igFloatMetaField */
+    float _cutoff;                                 /* +96   igFloatMetaField */
+    igVec3f _attenuation;                          /* +100  igVec3fMetaField */
+    float _shininess;                              /* +112  igFloatMetaField */
+    igVec3f _cachedPosition;                       /* +116  igVec3fMetaField */
+    igVec3f _cachedDirection;                      /* +128  igVec3fMetaField */
+    igSmartPointer<igVisualContext> _vc;           /* +140  igObjectRefMetaField */
+    bool _changed;                                 /* +144  igBoolMetaField */
+    bool _cacheable;                               /* +145  igBoolMetaField */
+    char _pad146[2];
+    IG_OBJECT_DEFINE(igLightAttr)
+private:
+    static igMetaField *k_lightType;
+    static igMetaField *k_lightId;
+    static igMetaField *k_position;
+    static igMetaField *k_ambient;
+    static igMetaField *k_diffuse;
+    static igMetaField *k_specular;
+    static igMetaField *k_direction;
+    static igMetaField *k_falloff;
+    static igMetaField *k_cutoff;
+    static igMetaField *k_attenuation;
+    static igMetaField *k_shininess;
+    static igMetaField *k_cachedPosition;
+    static igMetaField *k_cachedDirection;
+    static igMetaField *k_vc;
+    static igMetaField *k_changed;
+    static igMetaField *k_cacheable;
+    static void lightChanged(igObject *obj);
+public:
+    virtual void releaseDefaults();
+    virtual void apply(igVisualContext *vc);
+    inline IG_GFX_LIGHT_TYPE getType() const { return (IG_GFX_LIGHT_TYPE)_lightType; }
+    inline int getHandle() const { return _lightId; }
+    virtual void setDiffuse(const igVec4f &d);
+    virtual void setAmbient(const igVec4f &a);
+    virtual void setSpecular(const igVec4f &s);
+    virtual void setPosition(const igVec3f &p);
+    virtual void setDirection(const igVec3f &d);
+    virtual void setCutoffAngle(float c);
+    inline float getCutoffAngle() { return _cutoff; }
+    virtual void setFalloffRate(float e);
+    inline float getFalloffRate() { return _falloff; }
+    virtual void setAttenuation(const igVec3f &a);
+    virtual void synchronizeDefault(igVisualContext *vc);
+    inline virtual void setVisualContext(igVisualContext *vc) { _vc = vc; }
+    inline igVisualContext *getVisualContext() { return _vc; }
+    virtual void reset();
+    friend class Gap::Sg::igLightSet;
+    const igVec3f &getPosition() const;
+    const igVec3f &getDirection() const;
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55f080, 5 field(s), sizeof 20 (registered instance size) */
+class igLightList : public Gap::Core::igTObjectList<igLightAttr> {
+public:
+    IG_OBJECT_DEFINE(igLightList)
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x5618e8, 8 field(s), sizeof 32 (registered instance size) */
+class igLightSet : public Gap::Sg::igNode {
+public:
+    igSmartPointer<igLightList> _lights;           /* +28   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igLightSet)
+private:
+    static igMetaField *k_lights;
+public:
+    virtual void userConstruct(int flag);
+    virtual unsigned int getInherantFlags();
+    virtual void reset();
+    virtual void transform(const igMatrix44f &matrix);
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589230, 5 field(s), sizeof 20 (registered instance size) */
+class igLightSetList : public Gap::Core::igTObjectList<igLightSet> {
+public:
+    IG_OBJECT_DEFINE(igLightSetList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x589238, 8 field(s), sizeof 32 (registered instance size) */
+class beLightCtrlInfo : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<igLightSetList> _lightSetList;  /* +28   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beLightCtrlInfo)
+    static igMetaField *k_lightSetList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58be70, 5 field(s), sizeof 20 (registered instance size) */
+class beLoadIntf2ComMdlData : public Gap::Core::igObject {
+public:
+    int _ramNo;                                    /* +8    igIntMetaField */
+    igStringRef _openSQ;                           /* +12   igStringMetaField */
+    igStringRef _infoName;                         /* +16   igStringMetaField */
+    IG_OBJECT_DEFINE(beLoadIntf2ComMdlData)
+private:
+    static igMetaField *k_ramNo;
+public:
+    static igMetaField *k_openSQ;
+    static igMetaField *k_infoName;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58be68, 5 field(s), sizeof 20 (registered instance size) */
+class beLoadIntf2ComMdlDataList : public Gap::Core::igTObjectList<beLoadIntf2ComMdlData> {
+public:
+    IG_OBJECT_DEFINE(beLoadIntf2ComMdlDataList)
 };
 }
 }
@@ -24461,44 +26607,23 @@ public:
 }
 
 namespace Gap {
-namespace Math {
-/* handle 0x5610e0, 4 field(s), sizeof 32 (registered instance size) */
-class igAABox : public Gap::Math::igVolume {
+namespace Bec {
+/* handle 0x5891e8, 5 field(s), sizeof 20 (registered instance size) */
+class beLuaDataObjectist : public Gap::Core::igTObjectList<beLuaDataObject> {
 public:
-    igVec3f _min;                                  /* +8    igVec3fMetaField */
-    igVec3f _max;                                  /* +20   igVec3fMetaField */
-    IG_OBJECT_DEFINE(igAABox)
-private:
-    static igMetaField *k_min;
-    static igMetaField *k_max;
+    IG_OBJECT_DEFINE(beLuaDataObjectist)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x5891c0, 8 field(s), sizeof 32 (registered instance size) */
+class beLuaInfo : public Gap::Bec::beBaseInfo {
 public:
-    static void userRegister();
-private:
-    static void arkRegisterUser();
-public:
-    void getCorners(igVec3f *corners) const;
-    void getCorner(IG_MATH_SPATIAL_REGION which, igVec3f &corner) const;
-    inline void empty() { _min[0] = _min[1] = _min[2] = IGMAXFLOAT; _max[0] = _max[1] = _max[2] = -IGMAXFLOAT; }
-    inline bool isEmpty() const { return _min[0] > _max[0]; }
-    inline void getCenter(igVec3f &center) const { center.combine(0.5f, _min, 0.5f, _max); }
-    void transform(const igMatrix44f &matrix);
-    static bool igAABoxIntersectAABox(const igVolume *aaBoxVol1, const igVolume *aaBoxVol2);
-    static bool igAABoxIntersectPlane(const igVolume *aaBoxVol, const igVolume *planeVol);
-    static bool igAABoxIntersectSphere(const igVolume *aaBoxVol, const igVolume *sphereVol);
-    static bool igAABoxIntersectRay(const igVolume *aaBoxVol, const igRay *ray);
-    static IG_MATH_CONTAINMENT_RESULTS igAABoxContainsPlane(const igVolume *aaBoxVol, const igVolume *planeVol);
-    static IG_MATH_CONTAINMENT_RESULTS igAABoxContainsAABox(const igVolume *aaBoxVol1, const igVolume *aaBoxVol2);
-    static IG_MATH_CONTAINMENT_RESULTS igAABoxContainsSphere(const igVolume *aaBoxVol, const igVolume *sphereVol);
-    static IG_MATH_CONTAINMENT_RESULTS igAABoxContainsRay(const igVolume *aaBoxVol, const igRay *ray);
-    static IG_MATH_CONTAINMENT_RESULTS igAABoxContainsVec(const igVolume *aaBoxVol, const igVec3f &point);
-    static void igAABoxExtendByRay(igVolume *aaBoxVol, const igRay *ray);
-    static void igAABoxExtendByAABox(igVolume *aaBoxVol1, const igVolume *aaBoxVol2);
-    static void igAABoxExtendBySphere(igVolume *aaBoxVol, const igVolume *sphereVol);
-    static void igAABoxExtendByVec(igVolume *aaBoxVol, const igVec3f &point);
-    static void igAABoxTransform(igVolume *aaBoxVol, const igMatrix44f &matrix);
-    static void igAABoxEmpty(igVolume *aaBoxVol);
-    static bool igAABoxIsEmpty(const igVolume *aaBoxVol);
-    static void igAABoxGetCenter(const igVolume *aaBoxVol, igVec3f &center);
+    igSmartPointer<beLuaDataList> _dataList_;      /* +28   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beLuaInfo)
+    static igMetaField *k_dataList;
 };
 }
 }
@@ -24528,22 +26653,6 @@ public:
 
 namespace Gap {
 namespace Bec {
-/* handle 0x5890c0, 4 field(s), sizeof 16 (registered instance size) */
-class beMatCtrlInfoWork : public Gap::Core::igObject {
-public:
-    igSmartPointer<igBoolList> _runFlagList;       /* +8    igObjectRefMetaField */
-    igSmartPointer<igIntListList> _matOnPlLists;   /* +12   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(beMatCtrlInfoWork)
-private:
-    static igMetaField *k_runFlagList;
-public:
-    static igMetaField *k_matOnPlLists;
-};
-}
-}
-
-namespace Gap {
-namespace Bec {
 /* handle 0x589108, 5 field(s), sizeof 20 (registered instance size) */
 class beMatCtrlSearchList : public Gap::Core::igTObjectList<beMatCtrlSearch> {
 public:
@@ -24560,7 +26669,7 @@ public:
     float _minX;                                   /* +8    igFloatMetaField */
     float _maxX;                                   /* +12   igFloatMetaField */
     int _matNO;                                    /* +16   igIntMetaField */
-    int _parent;                                   /* +20   igObjectRefMetaField */
+    beMatCtrlSearch *_parent;                      /* +20   igObjectRefMetaField */
     igSmartPointer<beMatCtrlSearchList> _memberList; /* +24   igObjectRefMetaField */
     IG_OBJECT_DEFINE(beMatCtrlSearch)
 private:
@@ -24570,6 +26679,60 @@ public:
     static igMetaField *k_matNO;
     static igMetaField *k_parent;
     static igMetaField *k_memberList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x5890e8, 10 field(s), sizeof 40 (registered instance size) */
+class beMatCtrlInfo : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<igSwitch> _switchgraph;         /* +28   igObjectRefMetaField */
+    igSmartPointer<beMatCtrlDataList> _dataList_;  /* +32   igObjectRefMetaField */
+    igSmartPointer<beMatCtrlSearchList> _search;   /* +36   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beMatCtrlInfo)
+    static igMetaField *k_switchgraph;
+    static igMetaField *k_dataList;
+    static igMetaField *k_search;
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x5867b8, 5 field(s), sizeof 20 (registered instance size) */
+class igIntListList : public Gap::Core::igTObjectList<igIntList> {
+public:
+    IG_OBJECT_DEFINE(igIntListList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x5890c0, 4 field(s), sizeof 16 (registered instance size) */
+class beMatCtrlInfoWork : public Gap::Core::igObject {
+public:
+    igSmartPointer<igBoolList> _runFlagList;       /* +8    igObjectRefMetaField */
+    igSmartPointer<igIntListList> _matOnPlLists;   /* +12   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beMatCtrlInfoWork)
+private:
+    static igMetaField *k_runFlagList;
+public:
+    static igMetaField *k_matOnPlLists;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x5890d8, 12 field(s), sizeof 48 (registered instance size) */
+class beMatCtrlInfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    igSmartPointer<beMatCtrlInfoWork> _work;       /* +44   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beMatCtrlInfoRam)
+    static igMetaField *k_work;
 };
 }
 }
@@ -24743,6 +26906,45 @@ public:
 
 namespace Gap {
 namespace Bec {
+/* handle 0x588ea0, 8 field(s), sizeof 32 (registered instance size) */
+class beMeterCtrlInfo : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<igNamedObjectList> _oneDataList; /* +28   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beMeterCtrlInfo)
+    static igMetaField *k_oneDataList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x588e98, 5 field(s), sizeof 20 (registered instance size) */
+class beMeterCtrlInfoList : public Gap::Core::igTObjectList<beMeterCtrlInfo> {
+public:
+    IG_OBJECT_DEFINE(beMeterCtrlInfoList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x588e78, 11 field(s), sizeof 52 (registered instance size) */
+class beMeterCtrlNode : public Gap::Sg::igGroup {
+public:
+    unsigned char _isMeter;                        /* +32   igBoolMetaField */
+    char _pad33[3];
+    igSmartPointer<igLongList> _timeList;          /* +36   igObjectRefMetaField */
+    igVec3f _numberOffset;                         /* +40   igVec3fMetaField */
+    IG_OBJECT_DEFINE(beMeterCtrlNode)
+    static igMetaField *k_isMeter;
+    static igMetaField *k_timeList;
+    static igMetaField *k_numberOffset;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
 /* handle 0x588eb0, 17 field(s), sizeof 72 (registered instance size) */
 class beMeterCtrlOneData : public Gap::Core::igNamedObject {
 public:
@@ -24817,6 +27019,16 @@ namespace Bec {
 class beModelCtrlAIDataList : public Gap::Core::igTObjectList<beModelCtrlAIData> {
 public:
     IG_OBJECT_DEFINE(beModelCtrlAIDataList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x588d60, 3 field(s), sizeof 12 (registered instance size) */
+class beModelCtrlAIMAP : public Gap::Core::igNamedObject {
+public:
+    IG_OBJECT_DEFINE(beModelCtrlAIMAP)
 };
 }
 }
@@ -24914,6 +27126,18 @@ public:
     static igMetaField *k_length;
     static igMetaField *k_offset;
     static igMetaField *k_boxSize;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x588ba0, 8 field(s), sizeof 32 (registered instance size) */
+class beModelCtrlInfo : public Gap::Bec::beBaseInfo {
+public:
+    igStringRef _kindString;                       /* +28   igStringMetaField */
+    IG_OBJECT_DEFINE(beModelCtrlInfo)
+    static igMetaField *k_kindString;
 };
 }
 }
@@ -25079,7 +27303,7 @@ public:
     char _pad9[7];
     long long _calcTime;                           /* +16   igLongMetaField */
     int _count;                                    /* +24   igIntMetaField */
-    int _orgAABoxList;                             /* +28   igObjectRefMetaField */
+    igAABoxList *_orgAABoxList;                    /* +28   igObjectRefMetaField */
     igSmartPointer<igVec3fList> _AABoxMinList;     /* +32   igObjectRefMetaField */
     igSmartPointer<igVec3fList> _AABoxMaxList;     /* +36   igObjectRefMetaField */
     igSmartPointer<igAABoxList> _AABoxList;        /* +40   igObjectRefMetaField */
@@ -25094,6 +27318,16 @@ public:
     static igMetaField *k_AABoxMinList;
     static igMetaField *k_AABoxMaxList;
     static igMetaField *k_AABoxList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x588b98, 5 field(s), sizeof 20 (registered instance size) */
+class beModelCtrlInfoList : public Gap::Core::igTObjectList<beModelCtrlInfo> {
+public:
+    IG_OBJECT_DEFINE(beModelCtrlInfoList)
 };
 }
 }
@@ -25342,26 +27576,11 @@ public:
 }
 
 namespace Gap {
-namespace Core {
-/* handle 0x586128, 5 field(s), sizeof 20 (registered instance size) */
-class igInfo : public Gap::Core::igNamedObject {
+/* handle 0x587798, 5 field(s), sizeof 20 (registered instance size) */
+class igTextureBindAttrList : public Gap::Core::igTObjectList<Gap::Attrs::igTextureBindAttr> {
 public:
-    igDirectory *_directory;                       /* +12   igObjectRefMetaField */
-    bool _resolveState;                            /* +16   igBoolMetaField */
-    char _pad17[3];
-    IG_OBJECT_DEFINE(igInfo)
-private:
-    static igMetaField *k_directory;
-public:
-    static igMetaField *k_resolveState;
-    inline void setDirectory(igDirectory *directoryParam) { _directory = directoryParam; }
-    inline const igDirectory *getDirectory() const { return _directory; }
-    inline void setResolveState(bool resolveStateParam) { _resolveState = resolveStateParam; }
-    inline bool getResolveState() const { return _resolveState; }
-    virtual bool attemptResolve(igDirectory *parentDir, void *ref);
-    virtual void *resolve(const char *key);
+    IG_OBJECT_DEFINE(igTextureBindAttrList)
 };
-}
 }
 
 namespace Gap {
@@ -25421,6 +27640,293 @@ public:
 }
 
 namespace Gap {
+/* handle 0x5877b0, 26 field(s), sizeof 104 (registered instance size) */
+class igMovieInfo : public Gap::Core::igInfo {
+public:
+    enum IG_MOVIE_TYPE { IG_MOVIE_TYPE_DEFAULT, IG_MOVIE_TYPE_VIDEO, IG_MOVIE_TYPE_AUDIO, IG_MOVIE_TYPE_BOTH };
+    enum IG_MOVIE_STATE { IG_MOVIE_PLAY, IG_MOVIE_PAUSE, IG_MOVIE_ENDED };
+    igStringRef _path;                             /* +20   igStringMetaField */
+    IG_MOVIE_TYPE _type;                           /* +24   igEnumMetaField */
+    bool _loop;                                    /* +28   igBoolMetaField */
+    char _pad29[3];
+    int _width;                                    /* +32   igIntMetaField */
+    int _height;                                   /* +36   igIntMetaField */
+    int _audioChannel;                             /* +40   igIntMetaField */
+    int _audioVolume;                              /* +44   igIntMetaField */
+    igSmartPointer<igTextureBindAttrList> _videoTextures; /* +48   igObjectRefMetaField */
+    IG_GFX_TEXTURE_FILTER _minificationFilter;     /* +52   igEnumMetaField */
+    IG_GFX_TEXTURE_FILTER _magnificationFilter;    /* +56   igEnumMetaField */
+    int _tileWidth;                                /* +60   igIntMetaField */
+    int _tileHeight;                               /* +64   igIntMetaField */
+    igStringRef _codecType;                        /* +68   igStringMetaField */
+    igSmartPointer<igMovieCodec> _codec;           /* +72   igObjectRefMetaField */
+    IG_MOVIE_STATE _state;                         /* +76   igEnumMetaField */
+    igSmartPointer<igSceneInfo> _sceneInfo;        /* +80   igObjectRefMetaField */
+    igSmartPointer<igImage> _runtimeImage;         /* +84   igObjectRefMetaField */
+    igSmartPointer<igTextureList> _runtimeTextures; /* +88   igObjectRefMetaField */
+    IG_GFX_TEXTURE_FORMAT _imageFormat;            /* +92   igEnumMetaField */
+    igSmartPointer<igObject> _userdata;            /* +96   igObjectRefMetaField */
+    int _bitrate;                                  /* +100  igIntMetaField */
+    IG_OBJECT_DEFINE(igMovieInfo)
+private:
+    static igMetaField *k_path;
+public:
+    static igMetaField *k_type;
+    static igMetaField *k_loop;
+    static igMetaField *k_width;
+    static igMetaField *k_height;
+    static igMetaField *k_audioChannel;
+    static igMetaField *k_audioVolume;
+    static igMetaField *k_videoTextures;
+    static igMetaField *k_minificationFilter;
+    static igMetaField *k_magnificationFilter;
+    static igMetaField *k_tileWidth;
+    static igMetaField *k_tileHeight;
+    static igMetaField *k_codecType;
+    static igMetaField *k_codec;
+    static igMetaField *k_state;
+    static igMetaField *k_sceneInfo;
+    static igMetaField *k_runtimeImage;
+    static igMetaField *k_runtimeTextures;
+    static igMetaField *k_imageFormat;
+    static igMetaField *k_userdata;
+    static igMetaField *k_bitrate;
+    static igMetaEnum *getIG_MOVIE_TYPEMetaEnum();
+private:
+    static igMetaEnum *IG_MOVIE_TYPE_Meta;
+public:
+    static igMetaEnum *getIG_MOVIE_STATEMetaEnum();
+private:
+    static igMetaEnum *IG_MOVIE_STATE_Meta;
+public:
+    static int getTiles(igMovieInfo *mi, int &tileWidth, int &tileHeight, int &hTiles, int &vTiles);
+};
+}
+
+namespace Gap {
+/* handle 0x587790, 5 field(s), sizeof 20 (registered instance size) */
+class igMovieInfoList : public Gap::Core::igTObjectList<igMovieInfo> {
+public:
+    IG_OBJECT_DEFINE(igMovieInfoList)
+};
+}
+
+namespace Gap {
+namespace Audio {
+/* handle 0x55f540, 3 field(s), sizeof 12 (registered instance size) */
+class igAudioContext : public Gap::Core::igObject {
+public:
+    bool _immediateMode;                           /* +8    igBoolMetaField */
+    char _pad9[3];
+    IG_ABSTRACT_OBJECT_DEFINE(igAudioContext)
+private:
+    static igMetaField *k_immediateMode;
+};
+}
+}
+
+namespace Gap {
+/* handle 0x587738, 3 field(s), sizeof 12 (registered instance size) */
+class igMovieCodec : public Gap::Core::igNamedObject {
+public:
+    IG_OBJECT_DEFINE(igMovieCodec)
+    virtual int isReentrant();
+    virtual void setContext(Gap::Gfx::igVisualContext *visualContext, Gap::Audio::igAudioContext *audioContext);
+    virtual int loadMovie(igMovieInfo *mi);
+    virtual int unloadMovie(igMovieInfo *mi);
+    virtual int playMovie(igMovieInfo *mi);
+    virtual int pauseMovie(igMovieInfo *mi, igMovieInfo::IG_MOVIE_STATE state);
+    virtual int nextFrame(igMovieInfo *mi);
+    virtual int initializeDrawing(igMovieInfo *mi, igSmartPointer<Gap::Gfx::igVisualContext> visualContext);
+    virtual int releaseDrawing(igMovieInfo *mi);
+};
+}
+
+namespace Gap {
+/* handle 0x587730, 5 field(s), sizeof 20 (registered instance size) */
+class igMovieCodecList : public Gap::Core::igTObjectList<igMovieCodec> {
+public:
+    IG_OBJECT_DEFINE(igMovieCodecList)
+};
+}
+
+namespace Gap {
+namespace Gui {
+/* handle 0x58c208, 3 field(s), sizeof 12 (registered instance size) */
+class igRenderer : public Gap::Core::igObject {
+public:
+    igSmartPointer<igVisualContext> _visualContext; /* +8    igObjectRefMetaField */
+    IG_ABSTRACT_OBJECT_DEFINE(igRenderer)
+protected:
+    static igMetaField *k_visualContext;
+public:
+    void setVisualContext(igVisualContext *context);
+    virtual void initializeDrawing() = 0;
+    virtual void terminateDrawing() = 0;
+    virtual void traverse() = 0;
+    virtual void draw() = 0;
+};
+}
+}
+
+namespace Gap {
+/* handle 0x587860, 4 field(s), sizeof 16 (registered instance size) */
+class igMovieRenderer : public Gap::Gui::igRenderer {
+public:
+    igSmartPointer<igMovieManager> _movieManager;  /* +12   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igMovieRenderer)
+private:
+    static igMetaField *k_movieManager;
+public:
+    virtual void initializeDrawing();
+    virtual void terminateDrawing();
+    virtual void traverse();
+    virtual void draw();
+};
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x586768, 5 field(s), sizeof 20 (registered instance size) */
+class igDependencyList : public Gap::Core::igTDataList<igDependency> {
+public:
+    IG_OBJECT_DEFINE(igDependencyList)
+private:
+    static igMetaField *k_data;
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x5867e0, 5 field(s), sizeof 20 (registered instance size) */
+class igPointerList : public Gap::Core::igTDataList<void *> {
+public:
+    IG_OBJECT_DEFINE(igPointerList)
+private:
+    static igMetaField *k_data;
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x586738, 7 field(s), sizeof 28 (registered instance size) */
+class igDependencyOrderedList : public Gap::Core::igObject {
+public:
+    igSmartPointer<igObjectList> _objectList;      /* +8    igObjectRefMetaField */
+    igSmartPointer<igDependencyList> _dependencies; /* +12   igObjectRefMetaField */
+    igSmartPointer<igPointerList> _order;          /* +16   igObjectRefMetaField */
+    igSmartPointer<igStringRefList> _checkPoints;  /* +20   igObjectRefMetaField */
+    bool _hasCircularDependencies;                 /* +24   igBoolMetaField */
+    char _pad25[3];
+    IG_OBJECT_DEFINE(igDependencyOrderedList)
+private:
+    static igMetaField *k_objectList;
+public:
+    static igMetaField *k_dependencies;
+    static igMetaField *k_order;
+    static igMetaField *k_checkPoints;
+    static igMetaField *k_hasCircularDependencies;
+    inline bool getHasCircularDependencies() const { return _hasCircularDependencies; }
+    inline unsigned int getCount() const { return (unsigned int)_objectList->getCount(); }
+    inline igObject *get(unsigned int index) const { return _objectList->get((int)index); }
+    inline void append(igObject *object) { internalAppend(object, false); }
+    inline void appendUnique(igObject *object) { internalAppend(object, true); }
+    igResult remove(igObject *object);
+    void removeAll();
+    inline int find(igObject *object) const { return _objectList->find(object, 0); }
+    void appendCheckPoint(const char *name);
+    void appendDependency(const void *before, const void *after);
+    igResult removeDependency(const void *before, const void *after);
+    void removeAllDependencies(const void *object);
+private:
+    void computeOrder();
+public:
+    void reOrderObjects();
+    void internalAppend(igObject *object, bool unique);
+};
+}
+}
+
+#include "dw4/core/igTDependencyOrderedList.h"
+
+namespace Gap {
+namespace Gui {
+/* handle 0x58c200, 7 field(s), sizeof 28 (registered instance size) */
+class igRendererOrderedList : public Gap::Core::igTDependencyOrderedList<igRenderer> {
+public:
+    IG_OBJECT_DEFINE(igRendererOrderedList)
+};
+}
+}
+
+namespace Gap {
+/* handle 0x587870, 10 field(s), sizeof 40 (registered instance size) */
+class igMovieManager : public Gap::Insight::igInfoManager {
+public:
+    igSmartPointer<igMovieInfoList> _movieList;    /* +16   igObjectRefMetaField */
+    bool _audioDisabled;                           /* +20   igBoolMetaField */
+    char _pad21[3];
+    igSmartPointer<igAudioContext> _audio;         /* +24   igObjectRefMetaField */
+    igSmartPointer<igMovieCodecList> _codecList;   /* +28   igObjectRefMetaField */
+    igSmartPointer<igMovieRenderer> _movieRenderer; /* +32   igObjectRefMetaField */
+    igSmartPointer<igRendererOrderedList> _rendererList; /* +36   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igMovieManager)
+private:
+    static igMetaField *k_movieList;
+public:
+    static igMetaField *k_audioDisabled;
+    static igMetaField *k_audio;
+    static igMetaField *k_codecList;
+    static igMetaField *k_movieRenderer;
+    static igMetaField *k_rendererList;
+    virtual void registerToInsight();
+    virtual void unRegisterFromInsight();
+    virtual void begin();
+    virtual void end();
+    virtual bool appendInfo(igInfo *info);
+    virtual void removeAllInfos();
+    virtual void update();
+    virtual bool removeInfo(igInfo *info);
+    virtual int buildScene(igMovieInfo *mi);
+    virtual int getMovieState(const char *path);
+    void initializeDrawing(igSmartPointer<Gap::Gfx::igVisualContext> visualContext);
+    void releaseDrawing();
+    void updateMovies();
+};
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x588788, 10 field(s), sizeof 40 (registered instance size) */
+class beMovie : public Gap::Bec::beBaseInfoManager {
+public:
+    igSmartPointer<igMovieManager> _movie;         /* +32   igObjectRefMetaField */
+    igStringRef _playingName;                      /* +36   igStringMetaField */
+    IG_OBJECT_DEFINE(beMovie)
+    static igMetaField *k_movie;
+    static igMetaField *k_playingName;
+    virtual void onAddRam(beBaseInfoRam *ram);
+    virtual igMetaObject *getInfoMeta();
+    virtual void updateRam(beBaseInfoRam *ram);
+    virtual void prepare();
+    virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x588758, 7 field(s), sizeof 28 (registered instance size) */
+class beMovieInfo : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beMovieInfo)
+};
+}
+}
+
+namespace Gap {
 namespace Bec {
 /* handle 0x588760, 7 field(s), sizeof 28 (registered instance size) */
 class beMovieInfoData : public Gap::Bec::beBaseInfoData {
@@ -25434,6 +27940,1351 @@ private:
 public:
     static igMetaField *k_callLuaName;
     static igMetaField *k_sceneInfo;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58c130, 4 field(s), sizeof 16 (registered instance size) */
+class beNDMWAfsSetupData : public Gap::Core::igNamedObject {
+public:
+    int _fileCount;                                /* +12   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWAfsSetupData)
+private:
+    static igMetaField *k_fileCount;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58c128, 5 field(s), sizeof 20 (registered instance size) */
+class beNDMWAfsSetupDataList : public Gap::Core::igTObjectList<beNDMWAfsSetupData> {
+public:
+    IG_OBJECT_DEFINE(beNDMWAfsSetupDataList)
+};
+}
+}
+
+namespace Gap {
+/* handle 0x587658, 4 field(s), sizeof 16 (registered instance size) */
+class igFileName : public Gap::Core::igNamedObject {
+public:
+    igSmartPointer<igNamedObjectList> _pathList;   /* +12   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igFileName)
+private:
+    static igMetaField *k_pathList;
+};
+}
+
+namespace Gap {
+/* handle 0x587638, 6 field(s), sizeof 20 (registered instance size) */
+class igAdxAfsFile : public Gap::igFileName {
+public:
+    short _ptNumber;                               /* +16   igShortMetaField */
+    short _fileNumber;                             /* +18   igShortMetaField */
+    IG_OBJECT_DEFINE(igAdxAfsFile)
+private:
+    static igMetaField *k_ptNumber;
+public:
+    static igMetaField *k_fileNumber;
+    void getPath(char *path);
+};
+}
+
+namespace Gap {
+/* handle 0x587630, 5 field(s), sizeof 20 (registered instance size) */
+class igAdxAfsFileList : public Gap::Core::igTObjectList<igAdxAfsFile> {
+public:
+    IG_OBJECT_DEFINE(igAdxAfsFileList)
+};
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58c110, 7 field(s), sizeof 28 (registered instance size) */
+class beNDMWAfsSetupInfo : public Gap::Core::igInfo {
+public:
+    igSmartPointer<igAdxAfsFileList> _insideFiles; /* +20   igObjectRefMetaField */
+    igSmartPointer<beNDMWAfsSetupDataList> _dataList; /* +24   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beNDMWAfsSetupInfo)
+private:
+    static igMetaField *k_insideFiles;
+public:
+    static igMetaField *k_dataList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58bd28, 15 field(s), sizeof 76 (registered instance size) */
+class beNDMWDegiData : public Gap::Core::igObject {
+public:
+    unsigned short _dmNameUni[10];                 /* +8    igUnsignedShortArrayMetaField */
+    int _data;                                     /* +28   igMemoryRefMetaField */
+    igInsightCore *_insight;                       /* +32   igObjectRefMetaField */
+    int _dataSize;                                 /* +36   igIntMetaField */
+    unsigned char _isUse;                          /* +40   igBoolMetaField */
+    char _pad41[3];
+    int _id;                                       /* +44   igIntMetaField */
+    igStringRef _dmkind;                           /* +48   igStringMetaField */
+    igStringRef _dmName;                           /* +52   igStringMetaField */
+    int _lv;                                       /* +56   igIntMetaField */
+    int _hp;                                       /* +60   igIntMetaField */
+    int _maxHp;                                    /* +64   igIntMetaField */
+    int _mp;                                       /* +68   igIntMetaField */
+    int _maxMp;                                    /* +72   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWDegiData)
+private:
+    static igMetaField *k_insight;
+public:
+    static igMetaField *k_isUse;
+    static igMetaField *k_id;
+    static igMetaField *k_dmkind;
+    static igMetaField *k_dmName;
+    static igMetaField *k_dmNameUni;
+    static igMetaField *k_lv;
+    static igMetaField *k_hp;
+    static igMetaField *k_maxHp;
+    static igMetaField *k_mp;
+    static igMetaField *k_maxMp;
+    static igMetaField *k_dataSize;
+    static igMetaField *k_data;
+    virtual void userConstruct(int flag);
+    virtual void userDestruct();
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58bd20, 5 field(s), sizeof 20 (registered instance size) */
+class beNDMWDegiDataList : public Gap::Core::igTObjectList<beNDMWDegiData> {
+public:
+    IG_OBJECT_DEFINE(beNDMWDegiDataList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58c108, 7 field(s), sizeof 28 (registered instance size) */
+class beNDMWGameRamInfo : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beNDMWGameRamInfo)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58c100, 11 field(s), sizeof 44 (registered instance size) */
+class beNDMWGameRamInfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    IG_OBJECT_DEFINE(beNDMWGameRamInfoRam)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58bd00, 5 field(s), sizeof 20 (registered instance size) */
+class beNDMWLoadSlotPlayer : public Gap::Core::igObject {
+public:
+    int _connectNO;                                /* +8    igIntMetaField */
+    igSmartPointer<beNDMWDegiDataList> _saveDataList; /* +12   igObjectRefMetaField */
+    igSmartPointer<igIntList> _accessPlList;       /* +16   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beNDMWLoadSlotPlayer)
+private:
+    static igMetaField *k_connectNO;
+public:
+    static igMetaField *k_saveDataList;
+    static igMetaField *k_accessPlList;
+    virtual void userConstruct(int flag);
+    virtual void userDestruct();
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58bcf8, 5 field(s), sizeof 20 (registered instance size) */
+class beNDMWLoadSlotPlayerList : public Gap::Core::igTObjectList<beNDMWLoadSlotPlayer> {
+public:
+    IG_OBJECT_DEFINE(beNDMWLoadSlotPlayerList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58bc18, 16 field(s), sizeof 52 (registered instance size) */
+class beNDMWLoadSavePlWork : public Gap::Core::igObject {
+public:
+    int _sysCount0;                                /* +8    igIntMetaField */
+    unsigned char _isEntry;                        /* +12   igBoolMetaField */
+    unsigned char _isRdy;                          /* +13   igBoolMetaField */
+    unsigned char _isClose;                        /* +14   igBoolMetaField */
+    unsigned char _isCtrl;                         /* +15   igBoolMetaField */
+    unsigned char _isCutConnect;                   /* +16   igBoolMetaField */
+    char _pad17[3];
+    int _utilReturn;                               /* +20   igIntMetaField */
+    int _utilNext;                                 /* +24   igIntMetaField */
+    unsigned char _isHaveSaveData;                 /* +28   igBoolMetaField */
+    char _pad29[3];
+    beNDMWLoadSlotPlayer *_haveSaveData;           /* +32   igObjectRefMetaField */
+    int _sysStat0;                                 /* +36   igIntMetaField */
+    int _sysStat1;                                 /* +40   igIntMetaField */
+    int _sysStat2;                                 /* +44   igIntMetaField */
+    int _sysStat3;                                 /* +48   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWLoadSavePlWork)
+private:
+    static igMetaField *k_isEntry;
+public:
+    static igMetaField *k_isRdy;
+    static igMetaField *k_isClose;
+    static igMetaField *k_isCtrl;
+    static igMetaField *k_isCutConnect;
+    static igMetaField *k_utilReturn;
+    static igMetaField *k_utilNext;
+    static igMetaField *k_isHaveSaveData;
+    static igMetaField *k_haveSaveData;
+    static igMetaField *k_sysStat0;
+    static igMetaField *k_sysStat1;
+    static igMetaField *k_sysStat2;
+    static igMetaField *k_sysStat3;
+    static igMetaField *k_sysCount0;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58bc10, 5 field(s), sizeof 20 (registered instance size) */
+class beNDMWLoadSavePlWorkList : public Gap::Core::igTObjectList<beNDMWLoadSavePlWork> {
+public:
+    IG_OBJECT_DEFINE(beNDMWLoadSavePlWorkList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x5883b0, 4 field(s), sizeof 16 (registered instance size) */
+class beSaveDataDeliver : public Gap::Core::igObject {
+public:
+    int _data;                                     /* +8    igMemoryRefMetaField */
+    int _size;                                     /* +12   igIntMetaField */
+    IG_OBJECT_DEFINE(beSaveDataDeliver)
+private:
+    static igMetaField *k_size;
+public:
+    static igMetaField *k_data;
+    virtual void userConstruct(int flag);
+    virtual void userDestruct();
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58bb80, 19 field(s), sizeof 64 (registered instance size) */
+class beNDMWMcUtilCtrl : public Gap::Core::igObject {
+public:
+    beMessenger *_messenger;                       /* +8    igObjectRefMetaField */
+    unsigned char _isUseUtil;                      /* +12   igBoolMetaField */
+    unsigned char _isRdy;                          /* +13   igBoolMetaField */
+    unsigned char _isRun;                          /* +14   igBoolMetaField */
+    unsigned char _isMtap;                         /* +15   igBoolMetaField */
+    unsigned char _isFormatRun;                    /* +16   igBoolMetaField */
+    char _pad17[3];
+    int _tgCon;                                    /* +20   igIntMetaField */
+    int _usePlNo;                                  /* +24   igIntMetaField */
+    int _kind;                                     /* +28   igIntMetaField */
+    int _result;                                   /* +32   igIntMetaField */
+    unsigned char _isResult;                       /* +36   igBoolMetaField */
+    char _pad37[3];
+    igSmartPointer<beSaveDataDeliver> _svData;     /* +40   igObjectRefMetaField */
+    igSmartPointer<beNDMWMcSlotList> _slot;        /* +44   igObjectRefMetaField */
+    int _st0;                                      /* +48   igIntMetaField */
+    int _st1;                                      /* +52   igIntMetaField */
+    int _st2;                                      /* +56   igIntMetaField */
+    int _st3;                                      /* +60   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWMcUtilCtrl)
+private:
+    static igMetaField *k_messenger;
+public:
+    static igMetaField *k_isUseUtil;
+    static igMetaField *k_isRdy;
+    static igMetaField *k_isRun;
+    static igMetaField *k_isMtap;
+    static igMetaField *k_isFormatRun;
+    static igMetaField *k_tgCon;
+    static igMetaField *k_usePlNo;
+    static igMetaField *k_kind;
+    static igMetaField *k_result;
+    static igMetaField *k_isResult;
+    static igMetaField *k_svData;
+    static igMetaField *k_slot;
+    static igMetaField *k_st0;
+    static igMetaField *k_st1;
+    static igMetaField *k_st2;
+    static igMetaField *k_st3;
+    virtual void userConstruct(int flag);
+    virtual void userDestruct();
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58bb00, 18 field(s), sizeof 72 (registered instance size) */
+class beNDMWLoadCtrl2CommonIntf : public Gap::Bec::beBaseInfoData {
+public:
+    beMessenger *_messenger;                       /* +16   igObjectRefMetaField */
+    beSystem *_system;                             /* +20   igObjectRefMetaField */
+    beBaseInfoRam *_inforam;                       /* +24   igObjectRefMetaField */
+    igInsightCore *_insight;                       /* +28   igObjectRefMetaField */
+    igSmartPointer<beNDMWLoadSlotPlayerList> _slotSaveData; /* +32   igObjectRefMetaField */
+    igSmartPointer<beNDMWDegiDataList> _gameUseData; /* +36   igObjectRefMetaField */
+    igSmartPointer<beNDMWLoadSavePlWorkList> _flagWork; /* +40   igObjectRefMetaField */
+    int _nextStat;                                 /* +44   igIntMetaField */
+    int _intfStat;                                 /* +48   igIntMetaField */
+    igSmartPointer<beNDMWMcUtilCtrl> _mcUtilCtrl;  /* +52   igObjectRefMetaField */
+    int _kindHard;                                 /* +56   igIntMetaField */
+    int _difficultMode;                            /* +60   igIntMetaField */
+    unsigned char _isTitle;                        /* +64   igBoolMetaField */
+    char _pad65[3];
+    int _utilUsePlNo;                              /* +68   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWLoadCtrl2CommonIntf)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_messenger;
+    static igMetaField *k_system;
+    static igMetaField *k_inforam;
+    static igMetaField *k_insight;
+    static igMetaField *k_slotSaveData;
+    static igMetaField *k_gameUseData;
+    static igMetaField *k_flagWork;
+    static igMetaField *k_nextStat;
+    static igMetaField *k_intfStat;
+    static igMetaField *k_mcUtilCtrl;
+    static igMetaField *k_kindHard;
+    static igMetaField *k_difficultMode;
+    static igMetaField *k_isTitle;
+    static igMetaField *k_utilUsePlNo;
+    virtual void userDestruct();
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58beb0, 9 field(s), sizeof 36 (registered instance size) */
+class beNDMWLoadCtrl2CtrlData : public Gap::Bec::beBaseInfoData {
+public:
+    unsigned char _isTitle;                        /* +16   igBoolMetaField */
+    char _pad17[3];
+    int _st0;                                      /* +20   igIntMetaField */
+    int _st1;                                      /* +24   igIntMetaField */
+    int _st2;                                      /* +28   igIntMetaField */
+    int _st3;                                      /* +32   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWLoadCtrl2CtrlData)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_isTitle;
+    static igMetaField *k_st0;
+    static igMetaField *k_st1;
+    static igMetaField *k_st2;
+    static igMetaField *k_st3;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58baf0, 8 field(s), sizeof 32 (registered instance size) */
+class beNDMWLoadCtrl2Info : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<igObjectList> _nameSelList;     /* +28   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beNDMWLoadCtrl2Info)
+private:
+    static igMetaField *k_nameSelList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b6b0, 20 field(s), sizeof 76 (registered instance size) */
+class beNDMWLoadIntf2ChrDataSel : public Gap::Bec::beBaseInfoData {
+public:
+    beMessenger *_messenger;                       /* +16   igObjectRefMetaField */
+    bePadManager *_padManager;                     /* +20   igObjectRefMetaField */
+    beNDMWLoadIntf2ComMdlCtrl *_comMdlCtrl;        /* +24   igObjectRefMetaField */
+    beNDMWLoadCtrl2CommonIntf *_commonIntf;        /* +28   igObjectRefMetaField */
+    int _kindHard;                                 /* +32   igIntMetaField */
+    int _oldPadData;                               /* +36   igIntMetaField */
+    int _selMax;                                   /* +40   igIntMetaField */
+    int _ramNo;                                    /* +44   igIntMetaField */
+    unsigned char _isCansel;                       /* +48   igBoolMetaField */
+    unsigned char _isEnd;                          /* +49   igBoolMetaField */
+    char _pad50[2];
+    int _selPoint;                                 /* +52   igIntMetaField */
+    int _mcSelPoint;                               /* +56   igIntMetaField */
+    int _st0;                                      /* +60   igIntMetaField */
+    int _st1;                                      /* +64   igIntMetaField */
+    int _st2;                                      /* +68   igIntMetaField */
+    int _st3;                                      /* +72   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWLoadIntf2ChrDataSel)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_messenger;
+    static igMetaField *k_padManager;
+    static igMetaField *k_comMdlCtrl;
+    static igMetaField *k_commonIntf;
+    static igMetaField *k_kindHard;
+    static igMetaField *k_oldPadData;
+    static igMetaField *k_selMax;
+    static igMetaField *k_ramNo;
+    static igMetaField *k_isCansel;
+    static igMetaField *k_isEnd;
+    static igMetaField *k_selPoint;
+    static igMetaField *k_mcSelPoint;
+    static igMetaField *k_st0;
+    static igMetaField *k_st1;
+    static igMetaField *k_st2;
+    static igMetaField *k_st3;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58be38, 8 field(s), sizeof 40 (registered instance size) */
+class beNDMWLoadIntf2ComMdlCtrl : public Gap::Bec::beBaseInfoData {
+public:
+    beMessenger *_messenger;                       /* +16   igObjectRefMetaField */
+    igSmartPointer<beLoadIntf2ComMdlDataList> _openDataList; /* +20   igObjectRefMetaField */
+    igSmartPointer<beLoadIntf2ComMdlDataList> _closeDataList; /* +24   igObjectRefMetaField */
+    igVec3f _pos;                                  /* +28   igVec3fMetaField */
+    IG_OBJECT_DEFINE(beNDMWLoadIntf2ComMdlCtrl)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_messenger;
+    static igMetaField *k_openDataList;
+    static igMetaField *k_closeDataList;
+    static igMetaField *k_pos;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58ba30, 20 field(s), sizeof 52 (registered instance size) */
+class beNDMWLoadIntf2CtrlData : public Gap::Bec::beBaseInfoData {
+public:
+    unsigned char _isRun;                          /* +16   igBoolMetaField */
+    unsigned char _isRdy;                          /* +17   igBoolMetaField */
+    unsigned char _isEntry;                        /* +18   igBoolMetaField */
+    unsigned char _isCtrl;                         /* +19   igBoolMetaField */
+    unsigned char _isCansel;                       /* +20   igBoolMetaField */
+    unsigned char _isMesWin;                       /* +21   igBoolMetaField */
+    unsigned char _isSystem;                       /* +22   igBoolMetaField */
+    unsigned char _isNoSelMdl;                     /* +23   igBoolMetaField */
+    int _newLoadSel;                               /* +24   igIntMetaField */
+    unsigned char _isNewMake;                      /* +28   igBoolMetaField */
+    unsigned char _isRdyCancel;                    /* +29   igBoolMetaField */
+    char _pad30[2];
+    int _oldPadData;                               /* +32   igIntMetaField */
+    int _st0;                                      /* +36   igIntMetaField */
+    int _st1;                                      /* +40   igIntMetaField */
+    int _st2;                                      /* +44   igIntMetaField */
+    int _st3;                                      /* +48   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWLoadIntf2CtrlData)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_isRun;
+    static igMetaField *k_isRdy;
+    static igMetaField *k_isEntry;
+    static igMetaField *k_isCtrl;
+    static igMetaField *k_isCansel;
+    static igMetaField *k_isMesWin;
+    static igMetaField *k_isSystem;
+    static igMetaField *k_isNoSelMdl;
+    static igMetaField *k_newLoadSel;
+    static igMetaField *k_isNewMake;
+    static igMetaField *k_isRdyCancel;
+    static igMetaField *k_oldPadData;
+    static igMetaField *k_st0;
+    static igMetaField *k_st1;
+    static igMetaField *k_st2;
+    static igMetaField *k_st3;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b890, 27 field(s), sizeof 92 (registered instance size) */
+class beNDMWLoadIntf2DataSelIntf : public Gap::Bec::beBaseInfoData {
+public:
+    int _mcSelPoint;                               /* +16   igIntMetaField */
+    int _svDataSelPoint;                           /* +20   igIntMetaField */
+    bePadManager *_padManager;                     /* +24   igObjectRefMetaField */
+    beNDMWLoadIntf2ComMdlCtrl *_comMdlCtrl;        /* +28   igObjectRefMetaField */
+    beNDMWLoadIntf2TextOrder *_textOrder;          /* +32   igObjectRefMetaField */
+    beNDMWLoadCtrl2CommonIntf *_commonIntf;        /* +36   igObjectRefMetaField */
+    beNDMWLoadIntf2MesWin *_mesWin;                /* +40   igObjectRefMetaField */
+    beNDMWLoadIntf2DegiStateCtrl *_statDisp;       /* +44   igObjectRefMetaField */
+    unsigned char _isSaveArea;                     /* +48   igBoolMetaField */
+    unsigned char _isUpStatWin;                    /* +49   igBoolMetaField */
+    unsigned char _isDownStatWin;                  /* +50   igBoolMetaField */
+    unsigned char _isSlotWin;                      /* +51   igBoolMetaField */
+    unsigned char _isSelCur;                       /* +52   igBoolMetaField */
+    char _pad53[3];
+    int _kind;                                     /* +56   igIntMetaField */
+    int _plNo;                                     /* +60   igIntMetaField */
+    int _mesKind;                                  /* +64   igIntMetaField */
+    int _result;                                   /* +68   igIntMetaField */
+    unsigned char _isEnd;                          /* +72   igBoolMetaField */
+    unsigned char _isCancel;                       /* +73   igBoolMetaField */
+    char _pad74[2];
+    int _st0;                                      /* +76   igIntMetaField */
+    int _st1;                                      /* +80   igIntMetaField */
+    int _st2;                                      /* +84   igIntMetaField */
+    int _st3;                                      /* +88   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWLoadIntf2DataSelIntf)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_mcSelPoint;
+    static igMetaField *k_svDataSelPoint;
+    static igMetaField *k_padManager;
+    static igMetaField *k_comMdlCtrl;
+    static igMetaField *k_textOrder;
+    static igMetaField *k_commonIntf;
+    static igMetaField *k_mesWin;
+    static igMetaField *k_statDisp;
+    static igMetaField *k_isSaveArea;
+    static igMetaField *k_isUpStatWin;
+    static igMetaField *k_isDownStatWin;
+    static igMetaField *k_isSlotWin;
+    static igMetaField *k_isSelCur;
+    static igMetaField *k_kind;
+    static igMetaField *k_plNo;
+    static igMetaField *k_mesKind;
+    static igMetaField *k_result;
+    static igMetaField *k_isEnd;
+    static igMetaField *k_isCancel;
+    static igMetaField *k_st0;
+    static igMetaField *k_st1;
+    static igMetaField *k_st2;
+    static igMetaField *k_st3;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b978, 18 field(s), sizeof 68 (registered instance size) */
+class beNDMWLoadIntf2DegiState : public Gap::Core::igObject {
+public:
+    beMessenger *_messenger;                       /* +8    igObjectRefMetaField */
+    beNDMWLoadIntf2ComMdlCtrl *_comMdlCtrl;        /* +12   igObjectRefMetaField */
+    beNDMWLoadIntf2TextOrder *_textOrder;          /* +16   igObjectRefMetaField */
+    beNDMWLoadCtrl2CommonIntf *_commonIntf;        /* +20   igObjectRefMetaField */
+    int _plNo;                                     /* +24   igIntMetaField */
+    int _dispPos;                                  /* +28   igIntMetaField */
+    unsigned char _isEnd;                          /* +32   igBoolMetaField */
+    unsigned char _isAnmEnd;                       /* +33   igBoolMetaField */
+    char _pad34[2];
+    int _closeKind;                                /* +36   igIntMetaField */
+    int _kind;                                     /* +40   igIntMetaField */
+    int _dataNo;                                   /* +44   igIntMetaField */
+    unsigned char _isUseData;                      /* +48   igBoolMetaField */
+    char _pad49[3];
+    int _st0;                                      /* +52   igIntMetaField */
+    int _st1;                                      /* +56   igIntMetaField */
+    int _st2;                                      /* +60   igIntMetaField */
+    int _st3;                                      /* +64   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWLoadIntf2DegiState)
+private:
+    static igMetaField *k_comMdlCtrl;
+public:
+    static igMetaField *k_textOrder;
+    static igMetaField *k_commonIntf;
+    static igMetaField *k_messenger;
+    static igMetaField *k_plNo;
+    static igMetaField *k_dispPos;
+    static igMetaField *k_isEnd;
+    static igMetaField *k_isAnmEnd;
+    static igMetaField *k_closeKind;
+    static igMetaField *k_kind;
+    static igMetaField *k_dataNo;
+    static igMetaField *k_isUseData;
+    static igMetaField *k_st0;
+    static igMetaField *k_st1;
+    static igMetaField *k_st2;
+    static igMetaField *k_st3;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b970, 5 field(s), sizeof 20 (registered instance size) */
+class beNDMWLoadIntf2DegiStateList : public Gap::Core::igTObjectList<beNDMWLoadIntf2DegiState> {
+public:
+    IG_OBJECT_DEFINE(beNDMWLoadIntf2DegiStateList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b958, 5 field(s), sizeof 20 (registered instance size) */
+class beNDMWLoadIntf2DegiStateCtrl : public Gap::Bec::beBaseInfoData {
+public:
+    igSmartPointer<beNDMWLoadIntf2DegiStateList> _statDataList; /* +16   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beNDMWLoadIntf2DegiStateCtrl)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_statDataList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b800, 20 field(s), sizeof 76 (registered instance size) */
+class beNDMWLoadIntf2Diffselect : public Gap::Bec::beBaseInfoData {
+public:
+    int _selectPoint;                              /* +16   igIntMetaField */
+    int _maxSel;                                   /* +20   igIntMetaField */
+    int _plNo;                                     /* +24   igIntMetaField */
+    int _result;                                   /* +28   igIntMetaField */
+    int _kind;                                     /* +32   igIntMetaField */
+    unsigned char _isEnd;                          /* +36   igBoolMetaField */
+    unsigned char _isCancel;                       /* +37   igBoolMetaField */
+    char _pad38[2];
+    bePadManager *_padManager;                     /* +40   igObjectRefMetaField */
+    beNDMWLoadIntf2ComMdlCtrl *_comMdlCtrl;        /* +44   igObjectRefMetaField */
+    beNDMWLoadIntf2TextOrder *_textOrder;          /* +48   igObjectRefMetaField */
+    beNDMWLoadCtrl2CommonIntf *_commonIntf;        /* +52   igObjectRefMetaField */
+    beNDMWLoadIntf2MesWin *_mesWin;                /* +56   igObjectRefMetaField */
+    int _st0;                                      /* +60   igIntMetaField */
+    int _st1;                                      /* +64   igIntMetaField */
+    int _st2;                                      /* +68   igIntMetaField */
+    int _st3;                                      /* +72   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWLoadIntf2Diffselect)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_selectPoint;
+    static igMetaField *k_maxSel;
+    static igMetaField *k_plNo;
+    static igMetaField *k_result;
+    static igMetaField *k_kind;
+    static igMetaField *k_isEnd;
+    static igMetaField *k_isCancel;
+    static igMetaField *k_padManager;
+    static igMetaField *k_comMdlCtrl;
+    static igMetaField *k_textOrder;
+    static igMetaField *k_commonIntf;
+    static igMetaField *k_mesWin;
+    static igMetaField *k_st0;
+    static igMetaField *k_st1;
+    static igMetaField *k_st2;
+    static igMetaField *k_st3;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b5d0, 7 field(s), sizeof 28 (registered instance size) */
+class beNDMWLoadIntf2Info : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beNDMWLoadIntf2Info)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58ba00, 8 field(s), sizeof 60 (registered instance size) */
+class beNDMWLoadIntf2MakeChr : public Gap::Bec::beBaseInfoData {
+public:
+    char _degiName[32];                            /* +16   igCharArrayMetaField */
+    int _chaSelDegi;                               /* +48   igIntMetaField */
+    int _nameCur;                                  /* +52   igIntMetaField */
+    int _mojiSelPoint;                             /* +56   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWLoadIntf2MakeChr)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_chaSelDegi;
+    static igMetaField *k_degiName;
+    static igMetaField *k_nameCur;
+    static igMetaField *k_mojiSelPoint;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58bd98, 22 field(s), sizeof 64 (registered instance size) */
+class beNDMWLoadIntf2MesWin : public Gap::Bec::beBaseInfoData {
+public:
+    beMessenger *_messenger;                       /* +16   igObjectRefMetaField */
+    bePadManager *_padManager;                     /* +20   igObjectRefMetaField */
+    beNDMWLoadIntf2TextOrder *_textOrder;          /* +24   igObjectRefMetaField */
+    unsigned char _isWinOpen;                      /* +28   igBoolMetaField */
+    unsigned char _isWinClose;                     /* +29   igBoolMetaField */
+    unsigned char _isSelect;                       /* +30   igBoolMetaField */
+    unsigned char _isSystemMes;                    /* +31   igBoolMetaField */
+    unsigned char _isMesErase;                     /* +32   igBoolMetaField */
+    unsigned char _isMesCom;                       /* +33   igBoolMetaField */
+    unsigned char _isCtrl;                         /* +34   igBoolMetaField */
+    unsigned char _isDisp;                         /* +35   igBoolMetaField */
+    int _kindCtrl;                                 /* +36   igIntMetaField */
+    int _statCtrl;                                 /* +40   igIntMetaField */
+    int _ramNo;                                    /* +44   igIntMetaField */
+    int _curPoint;                                 /* +48   igIntMetaField */
+    int _mesNo;                                    /* +52   igIntMetaField */
+    int _sysMesNo;                                 /* +56   igIntMetaField */
+    int _sysStat;                                  /* +60   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWLoadIntf2MesWin)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_messenger;
+    static igMetaField *k_padManager;
+    static igMetaField *k_textOrder;
+    static igMetaField *k_isWinOpen;
+    static igMetaField *k_isWinClose;
+    static igMetaField *k_isSelect;
+    static igMetaField *k_isSystemMes;
+    static igMetaField *k_isMesErase;
+    static igMetaField *k_isMesCom;
+    static igMetaField *k_isCtrl;
+    static igMetaField *k_isDisp;
+    static igMetaField *k_kindCtrl;
+    static igMetaField *k_statCtrl;
+    static igMetaField *k_ramNo;
+    static igMetaField *k_curPoint;
+    static igMetaField *k_mesNo;
+    static igMetaField *k_sysMesNo;
+    static igMetaField *k_sysStat;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b5d8, 29 field(s), sizeof 288 (registered instance size) */
+class beNDMWLoadIntf2NameSel : public Gap::Bec::beBaseInfoData {
+public:
+    beMessenger *_messenger;                       /* +16   igObjectRefMetaField */
+    bePadManager *_padManager;                     /* +20   igObjectRefMetaField */
+    beNDMWLoadIntf2ComMdlCtrl *_comMdlCtrl;        /* +24   igObjectRefMetaField */
+    beNDMWLoadIntf2TextOrder *_textOrder;          /* +28   igObjectRefMetaField */
+    int _ramNo;                                    /* +32   igIntMetaField */
+    int _selDataNo;                                /* +36   igIntMetaField */
+    int _langID;                                   /* +40   igIntMetaField */
+    int _tateMax;                                  /* +44   igIntMetaField */
+    int _tateMin;                                  /* +48   igIntMetaField */
+    int _tatePoint;                                /* +52   igIntMetaField */
+    int _yokoPoint;                                /* +56   igIntMetaField */
+    int _yokoCurPos;                               /* +60   igIntMetaField */
+    int _oldPadData;                               /* +64   igIntMetaField */
+    int _nameMojiMax;                              /* +68   igIntMetaField */
+    int _nameCurPos;                               /* +72   igIntMetaField */
+    unsigned char _isEnd;                          /* +76   igBoolMetaField */
+    unsigned char _isMakeName;                     /* +77   igBoolMetaField */
+    unsigned char _isQuestion;                     /* +78   igBoolMetaField */
+    unsigned char _isAnswer;                       /* +79   igBoolMetaField */
+    unsigned char _isNameOK;                       /* +80   igBoolMetaField */
+    unsigned char _isSideCur;                      /* +81   igBoolMetaField */
+    char _pad82[2];
+    int _st0;                                      /* +84   igIntMetaField */
+    int _st1;                                      /* +88   igIntMetaField */
+    int _st2;                                      /* +92   igIntMetaField */
+    int _st3;                                      /* +96   igIntMetaField */
+    char _pad100[188];
+    IG_OBJECT_DEFINE(beNDMWLoadIntf2NameSel)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_messenger;
+    static igMetaField *k_padManager;
+    static igMetaField *k_comMdlCtrl;
+    static igMetaField *k_textOrder;
+    static igMetaField *k_ramNo;
+    static igMetaField *k_selDataNo;
+    static igMetaField *k_langID;
+    static igMetaField *k_tateMax;
+    static igMetaField *k_tateMin;
+    static igMetaField *k_tatePoint;
+    static igMetaField *k_yokoPoint;
+    static igMetaField *k_yokoCurPos;
+    static igMetaField *k_oldPadData;
+    static igMetaField *k_nameMojiMax;
+    static igMetaField *k_nameCurPos;
+    static igMetaField *k_isEnd;
+    static igMetaField *k_isMakeName;
+    static igMetaField *k_isQuestion;
+    static igMetaField *k_isAnswer;
+    static igMetaField *k_isNameOK;
+    static igMetaField *k_isSideCur;
+    static igMetaField *k_st0;
+    static igMetaField *k_st1;
+    static igMetaField *k_st2;
+    static igMetaField *k_st3;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b740, 26 field(s), sizeof 92 (registered instance size) */
+class beNDMWLoadIntf2SelSlot : public Gap::Bec::beBaseInfoData {
+public:
+    beMessenger *_messenger;                       /* +16   igObjectRefMetaField */
+    bePadManager *_padManager;                     /* +20   igObjectRefMetaField */
+    beNDMWLoadIntf2ComMdlCtrl *_comMdlCtrl;        /* +24   igObjectRefMetaField */
+    beNDMWLoadIntf2TextOrder *_textOrder;          /* +28   igObjectRefMetaField */
+    beNDMWLoadCtrl2CommonIntf *_commonIntf;        /* +32   igObjectRefMetaField */
+    int _kindHard;                                 /* +36   igIntMetaField */
+    int _oldPadData;                               /* +40   igIntMetaField */
+    int _selMax;                                   /* +44   igIntMetaField */
+    int _ramNo;                                    /* +48   igIntMetaField */
+    unsigned char _isOpen;                         /* +52   igBoolMetaField */
+    unsigned char _isSelect;                       /* +53   igBoolMetaField */
+    unsigned char _isCansel;                       /* +54   igBoolMetaField */
+    unsigned char _isReOpenReq;                    /* +55   igBoolMetaField */
+    unsigned char _isEnd;                          /* +56   igBoolMetaField */
+    char _pad57[3];
+    int _selPoint;                                 /* +60   igIntMetaField */
+    int _mcSelPoint;                               /* +64   igIntMetaField */
+    int _mode;                                     /* +68   igIntMetaField */
+    int _mcStat;                                   /* +72   igIntMetaField */
+    int _st0;                                      /* +76   igIntMetaField */
+    int _st1;                                      /* +80   igIntMetaField */
+    int _st2;                                      /* +84   igIntMetaField */
+    int _st3;                                      /* +88   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWLoadIntf2SelSlot)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_messenger;
+    static igMetaField *k_padManager;
+    static igMetaField *k_comMdlCtrl;
+    static igMetaField *k_textOrder;
+    static igMetaField *k_commonIntf;
+    static igMetaField *k_kindHard;
+    static igMetaField *k_oldPadData;
+    static igMetaField *k_selMax;
+    static igMetaField *k_ramNo;
+    static igMetaField *k_isOpen;
+    static igMetaField *k_isSelect;
+    static igMetaField *k_isCansel;
+    static igMetaField *k_isReOpenReq;
+    static igMetaField *k_isEnd;
+    static igMetaField *k_selPoint;
+    static igMetaField *k_mcSelPoint;
+    static igMetaField *k_mode;
+    static igMetaField *k_mcStat;
+    static igMetaField *k_st0;
+    static igMetaField *k_st1;
+    static igMetaField *k_st2;
+    static igMetaField *k_st3;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58be90, 6 field(s), sizeof 24 (registered instance size) */
+class beNDMWLoadIntf2TextOrder : public Gap::Bec::beBaseInfoData {
+public:
+    beMessenger *_messenger;                       /* +16   igObjectRefMetaField */
+    beLua *_lua;                                   /* +20   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beNDMWLoadIntf2TextOrder)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_messenger;
+    static igMetaField *k_lua;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b530, 8 field(s), sizeof 32 (registered instance size) */
+class beNDMWLogoCtrlData : public Gap::Bec::beBaseInfoData {
+public:
+    int _st0;                                      /* +16   igIntMetaField */
+    int _st1;                                      /* +20   igIntMetaField */
+    int _st2;                                      /* +24   igIntMetaField */
+    int _st3;                                      /* +28   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWLogoCtrlData)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_st0;
+    static igMetaField *k_st1;
+    static igMetaField *k_st2;
+    static igMetaField *k_st3;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b528, 7 field(s), sizeof 28 (registered instance size) */
+class beNDMWLogoInfo : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beNDMWLogoInfo)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b1e8, 7 field(s), sizeof 28 (registered instance size) */
+class beNDMWPanelWazaInfo : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beNDMWPanelWazaInfo)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b200, 13 field(s), sizeof 48 (registered instance size) */
+class beNDMWPanelWazaInfoWork : public Gap::Core::igObject {
+public:
+    int _page;                                     /* +8    igIntMetaField */
+    unsigned char _isWindowGenerate;               /* +12   igBoolMetaField */
+    unsigned char _isCursorGenerate;               /* +13   igBoolMetaField */
+    char _pad14[2];
+    igSmartPointer<beNDMWPanelObjectWaza> _panelWaza; /* +16   igObjectRefMetaField */
+    igSmartPointer<beNDMWPanelObjectItem> _panelItem; /* +20   igObjectRefMetaField */
+    igSmartPointer<beNDMWPanelObjectStat> _panelStat; /* +24   igObjectRefMetaField */
+    unsigned char _retIsFire;                      /* +28   igBoolMetaField */
+    char _pad29[3];
+    igStringRef _retWazaLabel;                     /* +32   igStringMetaField */
+    igSmartPointer<beNDMWMdlPlayerInfoWork> _playerWork; /* +36   igObjectRefMetaField */
+    igSmartPointer<igStringRefList> _textSetList;  /* +40   igObjectRefMetaField */
+    igSmartPointer<igIntList> _textColorList;      /* +44   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beNDMWPanelWazaInfoWork)
+private:
+    static igMetaField *k_page;
+public:
+    static igMetaField *k_isWindowGenerate;
+    static igMetaField *k_isCursorGenerate;
+    static igMetaField *k_panelWaza;
+    static igMetaField *k_panelItem;
+    static igMetaField *k_panelStat;
+    static igMetaField *k_retIsFire;
+    static igMetaField *k_retWazaLabel;
+    static igMetaField *k_playerWork;
+    static igMetaField *k_textSetList;
+    static igMetaField *k_textColorList;
+    virtual void userConstruct(int flag);
+    virtual void trimCapacity();
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b1f0, 12 field(s), sizeof 48 (registered instance size) */
+class beNDMWPanelWazaInfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    igSmartPointer<beNDMWPanelWazaInfoWork> _work; /* +44   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beNDMWPanelWazaInfoRam)
+private:
+    static igMetaField *k_work;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b188, 11 field(s), sizeof 44 (registered instance size) */
+class beNDMWSaveCtrlCtrlData : public Gap::Bec::beBaseInfoData {
+public:
+    int _order;                                    /* +16   igIntMetaField */
+    int _tgPlayer;                                 /* +20   igIntMetaField */
+    unsigned char _isSelect;                       /* +24   igBoolMetaField */
+    char _pad25[3];
+    int _st0;                                      /* +28   igIntMetaField */
+    int _st1;                                      /* +32   igIntMetaField */
+    int _st2;                                      /* +36   igIntMetaField */
+    int _st3;                                      /* +40   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWSaveCtrlCtrlData)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_order;
+    static igMetaField *k_tgPlayer;
+    static igMetaField *k_isSelect;
+    static igMetaField *k_st0;
+    static igMetaField *k_st1;
+    static igMetaField *k_st2;
+    static igMetaField *k_st3;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b180, 7 field(s), sizeof 28 (registered instance size) */
+class beNDMWSaveCtrlInfo : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beNDMWSaveCtrlInfo)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b0b0, 5 field(s), sizeof 20 (registered instance size) */
+class beSaveIntfComMdlData : public Gap::Core::igObject {
+public:
+    int _ramNo;                                    /* +8    igIntMetaField */
+    igStringRef _openSQ;                           /* +12   igStringMetaField */
+    igStringRef _infoName;                         /* +16   igStringMetaField */
+    IG_OBJECT_DEFINE(beSaveIntfComMdlData)
+private:
+    static igMetaField *k_ramNo;
+public:
+    static igMetaField *k_openSQ;
+    static igMetaField *k_infoName;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b0a8, 5 field(s), sizeof 20 (registered instance size) */
+class beSaveIntfComMdlDataList : public Gap::Core::igTObjectList<beSaveIntfComMdlData> {
+public:
+    IG_OBJECT_DEFINE(beSaveIntfComMdlDataList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b078, 8 field(s), sizeof 40 (registered instance size) */
+class beNDMWSaveIntfComMdlCtrl : public Gap::Bec::beBaseInfoData {
+public:
+    beMessenger *_messenger;                       /* +16   igObjectRefMetaField */
+    igSmartPointer<beSaveIntfComMdlDataList> _openDataList; /* +20   igObjectRefMetaField */
+    igSmartPointer<beSaveIntfComMdlDataList> _closeDataList; /* +24   igObjectRefMetaField */
+    igVec3f _pos;                                  /* +28   igVec3fMetaField */
+    IG_OBJECT_DEFINE(beNDMWSaveIntfComMdlCtrl)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_messenger;
+    static igMetaField *k_openDataList;
+    static igMetaField *k_closeDataList;
+    static igMetaField *k_pos;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b0d0, 19 field(s), sizeof 52 (registered instance size) */
+class beNDMWSaveIntfCtrlData : public Gap::Bec::beBaseInfoData {
+public:
+    unsigned char _isRun;                          /* +16   igBoolMetaField */
+    unsigned char _isRdy;                          /* +17   igBoolMetaField */
+    unsigned char _isEntry;                        /* +18   igBoolMetaField */
+    unsigned char _isCtrl;                         /* +19   igBoolMetaField */
+    unsigned char _isCansel;                       /* +20   igBoolMetaField */
+    unsigned char _isMesWin;                       /* +21   igBoolMetaField */
+    unsigned char _isSystem;                       /* +22   igBoolMetaField */
+    unsigned char _isOneSave;                      /* +23   igBoolMetaField */
+    int _newLoadSel;                               /* +24   igIntMetaField */
+    unsigned char _isCharMake;                     /* +28   igBoolMetaField */
+    char _pad29[3];
+    int _oldPadData;                               /* +32   igIntMetaField */
+    int _st0;                                      /* +36   igIntMetaField */
+    int _st1;                                      /* +40   igIntMetaField */
+    int _st2;                                      /* +44   igIntMetaField */
+    int _st3;                                      /* +48   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWSaveIntfCtrlData)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_isRun;
+    static igMetaField *k_isRdy;
+    static igMetaField *k_isEntry;
+    static igMetaField *k_isCtrl;
+    static igMetaField *k_isCansel;
+    static igMetaField *k_isMesWin;
+    static igMetaField *k_isSystem;
+    static igMetaField *k_isOneSave;
+    static igMetaField *k_newLoadSel;
+    static igMetaField *k_isCharMake;
+    static igMetaField *k_oldPadData;
+    static igMetaField *k_st0;
+    static igMetaField *k_st1;
+    static igMetaField *k_st2;
+    static igMetaField *k_st3;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b070, 7 field(s), sizeof 28 (registered instance size) */
+class beNDMWSaveIntfInfo : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beNDMWSaveIntfInfo)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58bff0, 21 field(s), sizeof 84 (registered instance size) */
+class beNDMWShinkaObject : public Gap::Core::igObject {
+public:
+    int _id;                                       /* +8    igIntMetaField */
+    igStringRef _name;                             /* +12   igStringMetaField */
+    int _level;                                    /* +16   igIntMetaField */
+    int _hpMax;                                    /* +20   igIntMetaField */
+    int _mpMax;                                    /* +24   igIntMetaField */
+    int _tsuyosa;                                  /* +28   igIntMetaField */
+    int _mamori;                                   /* +32   igIntMetaField */
+    int _kashikosa;                                /* +36   igIntMetaField */
+    int _seishin;                                  /* +40   igIntMetaField */
+    int _subayasa;                                 /* +44   igIntMetaField */
+    int _blunt;                                    /* +48   igIntMetaField */
+    int _slash;                                    /* +52   igIntMetaField */
+    int _stab;                                     /* +56   igIntMetaField */
+    int _bash;                                     /* +60   igIntMetaField */
+    int _shot;                                     /* +64   igIntMetaField */
+    int _crush;                                    /* +68   igIntMetaField */
+    int _blast;                                    /* +72   igIntMetaField */
+    int _heal;                                     /* +76   igIntMetaField */
+    int _force;                                    /* +80   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWShinkaObject)
+private:
+    static igMetaField *k_id;
+public:
+    static igMetaField *k_name;
+    static igMetaField *k_level;
+    static igMetaField *k_hpMax;
+    static igMetaField *k_mpMax;
+    static igMetaField *k_tsuyosa;
+    static igMetaField *k_mamori;
+    static igMetaField *k_kashikosa;
+    static igMetaField *k_seishin;
+    static igMetaField *k_subayasa;
+    static igMetaField *k_blunt;
+    static igMetaField *k_slash;
+    static igMetaField *k_stab;
+    static igMetaField *k_bash;
+    static igMetaField *k_shot;
+    static igMetaField *k_crush;
+    static igMetaField *k_blast;
+    static igMetaField *k_heal;
+    static igMetaField *k_force;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58bfe8, 5 field(s), sizeof 20 (registered instance size) */
+class beNDMWShinkaObjectList : public Gap::Core::igTObjectList<beNDMWShinkaObject> {
+public:
+    IG_OBJECT_DEFINE(beNDMWShinkaObjectList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58bfb0, 8 field(s), sizeof 32 (registered instance size) */
+class beNDMWShinkaCtrl : public Gap::Core::igObject {
+public:
+    beMessenger *_messenger;                       /* +8    igObjectRefMetaField */
+    beNDMWGameRam *_gameRam;                       /* +12   igObjectRefMetaField */
+    int _playerNo;                                 /* +16   igIntMetaField */
+    igSmartPointer<beDataObjList> _playerParameter; /* +20   igObjectRefMetaField */
+    igSmartPointer<beDataBase> _dBShinka;          /* +24   igObjectRefMetaField */
+    igSmartPointer<beNDMWShinkaObjectList> _list;  /* +28   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beNDMWShinkaCtrl)
+private:
+    static igMetaField *k_messenger;
+public:
+    static igMetaField *k_gameRam;
+    static igMetaField *k_playerNo;
+    static igMetaField *k_playerParameter;
+    static igMetaField *k_dBShinka;
+    static igMetaField *k_list;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b050, 7 field(s), sizeof 28 (registered instance size) */
+class beNDMWStageCtlInfo : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beNDMWStageCtlInfo)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58b048, 11 field(s), sizeof 44 (registered instance size) */
+class beNDMWStageCtlInfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    IG_OBJECT_DEFINE(beNDMWStageCtlInfoRam)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58ac30, 7 field(s), sizeof 28 (registered instance size) */
+class beNDMWStatusInfo : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beNDMWStatusInfo)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58ac48, 9 field(s), sizeof 36 (registered instance size) */
+class beNDMWStatusInfoWork : public Gap::Core::igObject {
+public:
+    igSmartPointer<igIntList> _parameter;          /* +8    igObjectRefMetaField */
+    igSmartPointer<igIntList> _preview;            /* +12   igObjectRefMetaField */
+    igSmartPointer<beNDMWItemBaseList> _weaponSalesList; /* +16   igObjectRefMetaField */
+    igSmartPointer<beNDMWItemBaseList> _armorSalesList; /* +20   igObjectRefMetaField */
+    igSmartPointer<beNDMWItemBaseList> _chipSalesList; /* +24   igObjectRefMetaField */
+    igSmartPointer<beNDMWItemBaseList> _junkSalesList; /* +28   igObjectRefMetaField */
+    int _junkGift;                                 /* +32   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWStatusInfoWork)
+private:
+    static igMetaField *k_parameter;
+public:
+    static igMetaField *k_preview;
+    static igMetaField *k_weaponSalesList;
+    static igMetaField *k_armorSalesList;
+    static igMetaField *k_chipSalesList;
+    static igMetaField *k_junkSalesList;
+    static igMetaField *k_junkGift;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58ac38, 12 field(s), sizeof 48 (registered instance size) */
+class beNDMWStatusInfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    igSmartPointer<beNDMWStatusInfoWork> _work;    /* +44   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beNDMWStatusInfoRam)
+private:
+    static igMetaField *k_work;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58aab8, 12 field(s), sizeof 48 (registered instance size) */
+class beNDMWTitle2CtrlData : public Gap::Bec::beBaseInfoData {
+public:
+    unsigned char _isRun;                          /* +16   igBoolMetaField */
+    char _pad17[3];
+    int _logoCount;                                /* +20   igIntMetaField */
+    int _gameMenuCnt;                              /* +24   igIntMetaField */
+    int _gameMenuNext;                             /* +28   igIntMetaField */
+    int _st0;                                      /* +32   igIntMetaField */
+    int _st1;                                      /* +36   igIntMetaField */
+    int _st2;                                      /* +40   igIntMetaField */
+    int _st3;                                      /* +44   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWTitle2CtrlData)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_isRun;
+    static igMetaField *k_logoCount;
+    static igMetaField *k_gameMenuCnt;
+    static igMetaField *k_gameMenuNext;
+    static igMetaField *k_st0;
+    static igMetaField *k_st1;
+    static igMetaField *k_st2;
+    static igMetaField *k_st3;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58aa50, 7 field(s), sizeof 28 (registered instance size) */
+class beNDMWTitle2Info : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beNDMWTitle2Info)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x58aa58, 14 field(s), sizeof 56 (registered instance size) */
+class beNDMWTitle2Option : public Gap::Bec::beBaseInfoData {
+public:
+    beMessenger *_messenger;                       /* +16   igObjectRefMetaField */
+    int _selLang;                                  /* +20   igIntMetaField */
+    int _ctrlPos;                                  /* +24   igIntMetaField */
+    unsigned char _isOK;                           /* +28   igBoolMetaField */
+    char _pad29[3];
+    int _comConf;                                  /* +32   igIntMetaField */
+    int _lightConf;                                /* +36   igIntMetaField */
+    int _oldCountry;                               /* +40   igIntMetaField */
+    int _dispComConf;                              /* +44   igIntMetaField */
+    int _dispLightConf;                            /* +48   igIntMetaField */
+    int _dispCountryConf;                          /* +52   igIntMetaField */
+    IG_OBJECT_DEFINE(beNDMWTitle2Option)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_messenger;
+    static igMetaField *k_selLang;
+    static igMetaField *k_ctrlPos;
+    static igMetaField *k_isOK;
+    static igMetaField *k_comConf;
+    static igMetaField *k_lightConf;
+    static igMetaField *k_oldCountry;
+    static igMetaField *k_dispComConf;
+    static igMetaField *k_dispLightConf;
+    static igMetaField *k_dispCountryConf;
 };
 }
 }
@@ -25494,6 +29345,26 @@ public:
 
 namespace Gap {
 namespace Bec {
+/* handle 0x5886d0, 7 field(s), sizeof 28 (registered instance size) */
+class beNumberCtrlInfo : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beNumberCtrlInfo)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x5886c8, 5 field(s), sizeof 20 (registered instance size) */
+class beNumberCtrlInfoList : public Gap::Core::igTObjectList<beNumberCtrlInfo> {
+public:
+    IG_OBJECT_DEFINE(beNumberCtrlInfoList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
 /* handle 0x588630, 5 field(s), sizeof 20 (registered instance size) */
 class beNumberCtrlInfoWork : public Gap::Core::igObject {
 public:
@@ -25506,6 +29377,47 @@ private:
 public:
     static igMetaField *k_realNum;
     static igMetaField *k_changeNum;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x588650, 17 field(s), sizeof 68 (registered instance size) */
+class beNumberCtrlInfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    igSmartPointer<igGeometry> _geometry;          /* +44   igObjectRefMetaField */
+    float _offsetNext;                             /* +48   igFloatMetaField */
+    int _maxValue;                                 /* +52   igIntMetaField */
+    int _mode;                                     /* +56   igIntMetaField */
+    igSmartPointer<beNumVerDataList> _numList;     /* +60   igObjectRefMetaField */
+    igSmartPointer<beNumberCtrlInfoWork> _work;    /* +64   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beNumberCtrlInfoRam)
+    static igMetaField *k_geometry;
+    static igMetaField *k_offsetNext;
+    static igMetaField *k_maxValue;
+    static igMetaField *k_mode;
+    static igMetaField *k_numList;
+    static igMetaField *k_work;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x588608, 9 field(s), sizeof 36 (registered instance size) */
+class beOptInfo : public Gap::Core::igInfo {
+public:
+    int _buildNo;                                  /* +20   igIntMetaField */
+    unsigned char _isAsm;                          /* +24   igBoolMetaField */
+    char _pad25[3];
+    igStringRef _libOpt;                           /* +28   igStringMetaField */
+    igStringRef _libAsm;                           /* +32   igStringMetaField */
+    IG_OBJECT_DEFINE(beOptInfo)
+    static igMetaField *k_buildNo;
+    static igMetaField *k_isAsm;
+    static igMetaField *k_libOpt;
+    static igMetaField *k_libAsm;
 };
 }
 }
@@ -25581,6 +29493,24 @@ public:
 
 namespace Gap {
 namespace Bec {
+/* handle 0x5884e0, 11 field(s), sizeof 48 (registered instance size) */
+class beParticleCtrl2Info : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<igSwitch> _mainSwitch;          /* +28   igObjectRefMetaField */
+    igSmartPointer<igSwitch> _subSwitch;           /* +32   igObjectRefMetaField */
+    float _endTimeFloat;                           /* +36   igFloatMetaField */
+    long long _endTimeLong;                        /* +40   igLongMetaField */
+    IG_OBJECT_DEFINE(beParticleCtrl2Info)
+    static igMetaField *k_mainSwitch;
+    static igMetaField *k_subSwitch;
+    static igMetaField *k_endTimeFloat;
+    static igMetaField *k_endTimeLong;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
 /* handle 0x5884c8, 4 field(s), sizeof 24 (registered instance size) */
 class beParticleCtrl2InfoWork : public Gap::Core::igObject {
 public:
@@ -25591,6 +29521,22 @@ private:
     static igMetaField *k_positionLockNode;
 public:
     static igMetaField *k_positionLockOffset;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x5884a8, 14 field(s), sizeof 56 (registered instance size) */
+class beParticleCtrl2InfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    igSmartPointer<igTransform> _transform;        /* +44   igObjectRefMetaField */
+    igSmartPointer<ParticleTimer> _particleTimer;  /* +48   igObjectRefMetaField */
+    igSmartPointer<beParticleCtrl2InfoWork> _work; /* +52   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beParticleCtrl2InfoRam)
+    static igMetaField *k_transform;
+    static igMetaField *k_particleTimer;
+    static igMetaField *k_work;
 };
 }
 }
@@ -25624,128 +29570,58 @@ public:
 
 namespace Gap {
 namespace Bec {
-/* handle 0x5883b0, 4 field(s), sizeof 16 (registered instance size) */
-class beSaveDataDeliver : public Gap::Core::igObject {
+/* handle 0x588498, 9 field(s), sizeof 36 (registered instance size) */
+class bePoint01 : public Gap::Bec::beBaseInfoManager {
 public:
-    int _data;                                     /* +8    igMemoryRefMetaField */
-    int _size;                                     /* +12   igIntMetaField */
-    IG_OBJECT_DEFINE(beSaveDataDeliver)
+    int _pointNo;                                  /* +32   igIntMetaField */
+    IG_OBJECT_DEFINE(bePoint01)
+    static igMetaField *k_pointNo;
+    virtual void onAddRam(beBaseInfoRam *ram);
+    virtual igMetaObject *getInfoMeta();
+    virtual void updateRam(beBaseInfoRam *ram);
+    virtual void prepare();
+    virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
 private:
-    static igMetaField *k_size;
-public:
-    static igMetaField *k_data;
-    virtual void userConstruct(int flag);
-    virtual void userDestruct();
+    void getMatrix(bePoint01Info *info, int pointIndex, int childIndex);
 };
 }
 }
 
 namespace Gap {
 namespace Bec {
-/* handle 0x587fd0, 5 field(s), sizeof 20 (registered instance size) */
-class beSeData : public Gap::Core::igNamedObject {
+/* handle 0x588478, 9 field(s), sizeof 36 (registered instance size) */
+class bePoint01Info : public Gap::Bec::beBaseInfo {
 public:
-    igStringRef _sound;                            /* +12   igStringMetaField */
-    short _delay;                                  /* +16   igShortMetaField */
-    char _pad18[2];
-    IG_OBJECT_DEFINE(beSeData)
-private:
-    static igMetaField *k_sound;
-public:
-    static igMetaField *k_delay;
+    igSmartPointer<igSwitch> _switch;              /* +28   igObjectRefMetaField */
+    igSmartPointer<beGroupKeepList> _dataList_;    /* +32   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(bePoint01Info)
+    static igMetaField *k_switch;
+    static igMetaField *k_dataList;
 };
 }
 }
 
 namespace Gap {
 namespace Bec {
-/* handle 0x587fc8, 5 field(s), sizeof 20 (registered instance size) */
-class beSeDataList : public Gap::Core::igTObjectList<beSeData> {
+/* handle 0x588460, 10 field(s), sizeof 36 (registered instance size) */
+class beResetNode : public Gap::Sg::igGroup {
 public:
-    IG_OBJECT_DEFINE(beSeDataList)
+    unsigned char _isResetTime;                    /* +32   igBoolMetaField */
+    unsigned char _isResetRotAndScale;             /* +33   igBoolMetaField */
+    char _pad34[2];
+    IG_OBJECT_DEFINE(beResetNode)
+    static igMetaField *k_isResetTime;
+    static igMetaField *k_isResetRotAndScale;
 };
 }
 }
 
 namespace Gap {
 namespace Bec {
-/* handle 0x587fb8, 5 field(s), sizeof 20 (registered instance size) */
-class beSeInfoData : public Gap::Bec::beBaseInfoData {
+/* handle 0x588010, 7 field(s), sizeof 28 (registered instance size) */
+class beSaveUtilInfo : public Gap::Bec::beBaseInfo {
 public:
-    igSmartPointer<beSeDataList> _actionList;      /* +16   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(beSeInfoData)
-private:
-    static igMetaField *k_actionList;
-};
-}
-}
-
-namespace Gap {
-namespace Bec {
-/* handle 0x587f60, 7 field(s), sizeof 36 (registered instance size) */
-class beSelectCtrlInfoWork : public Gap::Core::igObject {
-public:
-    igVec3f _offsetPos;                            /* +8    igVec3fMetaField */
-    int _selectMax;                                /* +20   igIntMetaField */
-    unsigned char _isCancel;                       /* +24   igBoolMetaField */
-    char _pad25[3];
-    igStringRef _svSeqName;                        /* +28   igStringMetaField */
-    igSmartPointer<igBoolList> _decideList;        /* +32   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(beSelectCtrlInfoWork)
-private:
-    static igMetaField *k_offsetPos;
-public:
-    static igMetaField *k_selectMax;
-    static igMetaField *k_isCancel;
-    static igMetaField *k_svSeqName;
-    static igMetaField *k_decideList;
-};
-}
-}
-
-namespace Gap {
-namespace Bec {
-/* handle 0x587f30, 8 field(s), sizeof 32 (registered instance size) */
-class beSelectCtrlInfoRamData : public Gap::Bec::beBaseInfoData {
-public:
-    unsigned char _isTateSelect;                   /* +16   igBoolMetaField */
-    char _pad17[3];
-    int _maxSelect;                                /* +20   igIntMetaField */
-    int _selectNo;                                 /* +24   igIntMetaField */
-    igSmartPointer<beSelectCtrlInfoWork> _work;    /* +28   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(beSelectCtrlInfoRamData)
-private:
-    static igMetaField *k_name;
-public:
-    static igMetaField *k_isTateSelect;
-    static igMetaField *k_maxSelect;
-    static igMetaField *k_selectNo;
-    static igMetaField *k_work;
-};
-}
-}
-
-namespace Gap {
-namespace Bec {
-/* handle 0x587e68, 10 field(s), sizeof 32 (registered instance size) */
-class beSoundData : public Gap::Bec::beBaseInfoData {
-public:
-    short _type;                                   /* +16   igShortMetaField */
-    short _fnameIdx;                               /* +18   igShortMetaField */
-    int _memoryIdx;                                /* +20   igIntMetaField */
-    short _channel;                                /* +24   igShortMetaField */
-    short _volume;                                 /* +26   igShortMetaField */
-    short _priority;                               /* +28   igShortMetaField */
-    char _pad30[2];
-    IG_OBJECT_DEFINE(beSoundData)
-private:
-    static igMetaField *k_type;
-public:
-    static igMetaField *k_fnameIdx;
-    static igMetaField *k_memoryIdx;
-    static igMetaField *k_channel;
-    static igMetaField *k_volume;
-    static igMetaField *k_priority;
+    IG_OBJECT_DEFINE(beSaveUtilInfo)
 };
 }
 }
@@ -25808,7 +29684,7 @@ namespace Bec {
 /* handle 0x5883c8, 20 field(s), sizeof 68 (registered instance size) */
 class beSvDeliver : public Gap::Core::igObject {
 public:
-    int _gameData;                                 /* +8    igObjectRefMetaField */
+    beSaveDataDeliver *_gameData;                  /* +8    igObjectRefMetaField */
     igSmartPointer<igIntList> _actConnect;         /* +12   igObjectRefMetaField */
     int _targetConnect;                            /* +16   igIntMetaField */
     int _saveVer;                                  /* +20   igIntMetaField */
@@ -25848,6 +29724,689 @@ public:
     static igMetaField *k_totalSizeList;
     static igMetaField *k_gameData;
     static igMetaField *k_platformData;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587ff8, 13 field(s), sizeof 52 (registered instance size) */
+class beSaveUtilInfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    unsigned char _isRdy;                          /* +44   igBoolMetaField */
+    char _pad45[3];
+    igSmartPointer<beSvDeliver> _deliver;          /* +48   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beSaveUtilInfoRam)
+    static igMetaField *k_isRdy;
+    static igMetaField *k_deliver;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587fd0, 5 field(s), sizeof 20 (registered instance size) */
+class beSeData : public Gap::Core::igNamedObject {
+public:
+    igStringRef _sound;                            /* +12   igStringMetaField */
+    short _delay;                                  /* +16   igShortMetaField */
+    char _pad18[2];
+    IG_OBJECT_DEFINE(beSeData)
+private:
+    static igMetaField *k_sound;
+public:
+    static igMetaField *k_delay;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587fc8, 5 field(s), sizeof 20 (registered instance size) */
+class beSeDataList : public Gap::Core::igTObjectList<beSeData> {
+public:
+    IG_OBJECT_DEFINE(beSeDataList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587fb0, 7 field(s), sizeof 28 (registered instance size) */
+class beSeInfo : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beSeInfo)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587fb8, 5 field(s), sizeof 20 (registered instance size) */
+class beSeInfoData : public Gap::Bec::beBaseInfoData {
+public:
+    igSmartPointer<beSeDataList> _actionList;      /* +16   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beSeInfoData)
+private:
+    static igMetaField *k_actionList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587f28, 7 field(s), sizeof 28 (registered instance size) */
+class beSelectCtrlInfo : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beSelectCtrlInfo)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587f60, 7 field(s), sizeof 36 (registered instance size) */
+class beSelectCtrlInfoWork : public Gap::Core::igObject {
+public:
+    igVec3f _offsetPos;                            /* +8    igVec3fMetaField */
+    int _selectMax;                                /* +20   igIntMetaField */
+    unsigned char _isCancel;                       /* +24   igBoolMetaField */
+    char _pad25[3];
+    igStringRef _svSeqName;                        /* +28   igStringMetaField */
+    igSmartPointer<igBoolList> _decideList;        /* +32   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beSelectCtrlInfoWork)
+private:
+    static igMetaField *k_offsetPos;
+public:
+    static igMetaField *k_selectMax;
+    static igMetaField *k_isCancel;
+    static igMetaField *k_svSeqName;
+    static igMetaField *k_decideList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587f30, 8 field(s), sizeof 32 (registered instance size) */
+class beSelectCtrlInfoRamData : public Gap::Bec::beBaseInfoData {
+public:
+    unsigned char _isTateSelect;                   /* +16   igBoolMetaField */
+    char _pad17[3];
+    int _maxSelect;                                /* +20   igIntMetaField */
+    int _selectNo;                                 /* +24   igIntMetaField */
+    igSmartPointer<beSelectCtrlInfoWork> _work;    /* +28   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beSelectCtrlInfoRamData)
+private:
+    static igMetaField *k_name;
+public:
+    static igMetaField *k_isTateSelect;
+    static igMetaField *k_maxSelect;
+    static igMetaField *k_selectNo;
+    static igMetaField *k_work;
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55f458, 5 field(s), sizeof 20 (registered instance size) */
+class igNonRefCountedAttrList : public Gap::Core::igTNonRefCountedObjectList<igAttr> {
+public:
+    IG_OBJECT_DEFINE(igNonRefCountedAttrList)
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55efe8, 5 field(s), sizeof 76 (registered instance size) */
+class igModelViewMatrixAttr : public Gap::Attrs::igVisualAttribute {
+public:
+    igMatrix44f _m;                                /* +12   igMatrix44fMetaField */
+    IG_OBJECT_DEFINE(igModelViewMatrixAttr)
+private:
+    static igMetaField *k_m;
+public:
+    virtual void apply(igVisualContext *vc);
+    virtual void setMatrix(const igMatrix44f &matrix);
+    inline igMatrix44f *getMatrix() { return &_m; }
+    virtual void synchronizeDefault(igVisualContext *vc);
+    static void userRegister();
+    static void userUnregister();
+    static igModelViewMatrixAttr *getIdentityAttr();
+private:
+    static void arkRegisterUser();
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55ef50, 5 field(s), sizeof 76 (registered instance size) */
+class igProjectionMatrixAttr : public Gap::Attrs::igVisualAttribute {
+public:
+    igMatrix44f _m;                                /* +12   igMatrix44fMetaField */
+    IG_OBJECT_DEFINE(igProjectionMatrixAttr)
+private:
+    static igMetaField *k_m;
+public:
+    virtual void apply(igVisualContext *vc);
+    virtual void setMatrix(const igMatrix44f &matrix);
+    inline igMatrix44f *getMatrix() { return (igMatrix44f *)&_m; }
+    virtual void synchronizeDefault(igVisualContext *vc);
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55ecd8, 8 field(s), sizeof 84 (registered instance size) */
+class igTextureMatrixAttr : public Gap::Attrs::igVisualAttribute {
+public:
+    igMatrix44f _m;                                /* +12   igMatrix44fMetaField */
+    int _unitID;                                   /* +76   igIntMetaField */
+    short _outputElementCount;                     /* +80   igShortMetaField */
+    unsigned char _isProjective;                   /* +82   igBoolMetaField */
+    char _pad83[1];
+    IG_OBJECT_DEFINE(igTextureMatrixAttr)
+private:
+    static igMetaField *k_m;
+    static igMetaField *k_unitID;
+    static igMetaField *k_outputElementCount;
+    static igMetaField *k_isProjective;
+    static void synchronizeCachedUnitID(igObject *obj);
+public:
+    virtual void apply(igVisualContext *vc);
+    virtual void setMatrix(const igMatrix44f &matrix);
+    inline igMatrix44f *getMatrix() { return (igMatrix44f *)((char *)this + k_m->_offset); }
+    inline void setOutputElementCount(int n) { _outputElementCount = (short)n; }
+    inline int getOutputElementCount() const { return _outputElementCount; }
+    inline void setProjectiveState(bool en) { _isProjective = en; }
+    inline bool getProjectiveState() const { return _isProjective; }
+    virtual void userPostLoad();
+    inline short getNonCachedUnitID() const { return (short)_unitID; }
+    virtual void setUnitID(short id);
+    virtual void synchronizeDefault(igVisualContext *vc);
+    virtual int getUnitCount(igCapabilityManager *capabilityManager);
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55eed8, 18 field(s), sizeof 68 (registered instance size) */
+class igRenderDestinationAttr : public Gap::Attrs::igVisualAttribute {
+public:
+    enum RENDERDESTINATION_CREATE_MODE { RENDERDESTINATION_CREATE_MODE_INHERIT = 0, RENDERDESTINATION_CREATE_MODE_AUTONOMOUS = 1, RENDERDESTINATION_CREATE_MODE_USE_DEFAULT = 2 };
+    enum RENDERDESTINATION_TEXTURE_CREATE_MODE { RENDERDESTINATION_TEXTURE_CREATE_MODE_AUTO_CREATE = 0, RENDERDESTINATION_TEXTURE_CREATE_MODE_USE_SPECIFIED = 1 };
+    int _iCreateMode;                              /* +12   igEnumMetaField */
+    int _iTexCreateMode;                           /* +16   igEnumMetaField */
+    int _iRDHandle;                                /* +20   igIntMetaField */
+    bool _bEnabled;                                /* +24   igBoolMetaField */
+    char _pad25[3];
+    int _iPrevRDHandle;                            /* +28   igIntMetaField */
+    igSmartPointer<igTextureAttr> _pTex;           /* +32   igObjectRefMetaField */
+    int _iType;                                    /* +36   igEnumMetaField */
+    int _iSizeX;                                   /* +40   igIntMetaField */
+    int _iSizeY;                                   /* +44   igIntMetaField */
+    int _iColorBitCount;                           /* +48   igIntMetaField */
+    int _iAlphaBitCount;                           /* +52   igIntMetaField */
+    int _iDepthBitCount;                           /* +56   igIntMetaField */
+    int _iStencilBitCount;                         /* +60   igIntMetaField */
+    igSmartPointer<igVisualContext> _vc;           /* +64   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igRenderDestinationAttr)
+private:
+    static igMetaField *k_iCreateMode;
+    static igMetaField *k_iTexCreateMode;
+    static igMetaField *k_iRDHandle;
+    static igMetaField *k_bEnabled;
+    static igMetaField *k_iPrevRDHandle;
+    static igMetaField *k_pTex;
+    static igMetaField *k_iType;
+    static igMetaField *k_iSizeX;
+    static igMetaField *k_iSizeY;
+    static igMetaField *k_iColorBitCount;
+    static igMetaField *k_iAlphaBitCount;
+    static igMetaField *k_iDepthBitCount;
+    static igMetaField *k_iStencilBitCount;
+    static igMetaField *k_vc;
+public:
+    static igMetaEnum *getRENDERDESTINATION_CREATE_MODEMetaEnum();
+private:
+    static igMetaEnum *RENDERDESTINATION_CREATE_MODE_Meta;
+public:
+    static igMetaEnum *getRENDERDESTINATION_TEXTURE_CREATE_MODEMetaEnum();
+private:
+    static igMetaEnum *RENDERDESTINATION_TEXTURE_CREATE_MODE_Meta;
+public:
+    virtual void releaseDefaults();
+    virtual void apply(igVisualContext *vc);
+    inline void setState(bool bEnable) { _bEnabled = bEnable; }
+    inline void setType(IG_GFX_RENDERDESTINATION_TYPE iType) { _iType = iType; }
+    inline IG_GFX_RENDERDESTINATION_TYPE getType(void) const { return (IG_GFX_RENDERDESTINATION_TYPE)_iType; }
+    inline void setCreateMode(RENDERDESTINATION_CREATE_MODE iMode) { _iCreateMode = iMode; }
+    inline RENDERDESTINATION_CREATE_MODE getCreateMode(void) { return (RENDERDESTINATION_CREATE_MODE)_iCreateMode; }
+    inline void setHandle(int iRDHandle) { _iRDHandle = iRDHandle; }
+    inline int getHandle(void) { return _iRDHandle; }
+    inline void setSize(int w, int h) { _iSizeX = w; _iSizeY = h; }
+    inline void setTexture(igTextureAttr *pTexture) { _pTex = pTexture; }
+    inline igTextureAttr *getTexture(void) { return _pTex; }
+    inline void setTextureCreateMode(RENDERDESTINATION_TEXTURE_CREATE_MODE iMode) { _iTexCreateMode = iMode; }
+    inline RENDERDESTINATION_TEXTURE_CREATE_MODE getTextureCreateMode(void) { return (RENDERDESTINATION_TEXTURE_CREATE_MODE)_iTexCreateMode; }
+    inline void setDepthBitsPerPixel(int iBits) { _iDepthBitCount = iBits; }
+    inline void setStencilBitsPerPixel(int iBits) { _iStencilBitCount = iBits; }
+    virtual void synchronizeDefault(igVisualContext *pVC);
+    virtual void reset();
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55eea0, 5 field(s), sizeof 16 (registered instance size) */
+class igSetRenderDestinationAttr : public Gap::Attrs::igVisualAttribute {
+public:
+    igSmartPointer<igRenderDestinationAttr> _pRDAttr; /* +12   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igSetRenderDestinationAttr)
+private:
+    static igMetaField *k_pRDAttr;
+public:
+    virtual void releaseDefaults();
+    virtual void reset();
+    virtual void apply(igVisualContext *pVC);
+    inline void setRenderDestinationAttr(igRenderDestinationAttr *pRDAttr) { _pRDAttr = pRDAttr; }
+    inline igRenderDestinationAttr *getRenderDestinationAttr(void) { return _pRDAttr; }
+    virtual void synchronizeDefault(igVisualContext *vc);
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55f258, 14 field(s), sizeof 52 (registered instance size) */
+class igCopyRenderDestinationAttr : public Gap::Attrs::igVisualAttribute {
+public:
+    enum CopyType { NOT_SET, FROM_RENDERDESTINATION_TO_TEXTURE, FROM_RENDERDESTINATION_TO_MEMORY, FROM_RENDERDESTINATION_DEPTH_TO_TEXTURE, FROM_RENDERDESTINATION_DEPTH_TO_MEMORY };
+    int _copyType;                                 /* +12   igEnumMetaField */
+    igSmartPointer<igRenderDestinationAttr> _pRDAttr; /* +16   igObjectRefMetaField */
+    igSmartPointer<igImage> _pImage;               /* +20   igObjectRefMetaField */
+    igSmartPointer<igTextureAttr> _pTextureAttr;   /* +24   igObjectRefMetaField */
+    int _sourceX;                                  /* +28   igIntMetaField */
+    int _sourceY;                                  /* +32   igIntMetaField */
+    int _destinationX;                             /* +36   igIntMetaField */
+    int _destinationY;                             /* +40   igIntMetaField */
+    int _sizeW;                                    /* +44   igIntMetaField */
+    int _sizeH;                                    /* +48   igIntMetaField */
+    IG_OBJECT_DEFINE(igCopyRenderDestinationAttr)
+protected:
+    static igMetaField *k_copyType;
+    static igMetaField *k_pRDAttr;
+    static igMetaField *k_pImage;
+    static igMetaField *k_pTextureAttr;
+    static igMetaField *k_sourceX;
+    static igMetaField *k_sourceY;
+    static igMetaField *k_destinationX;
+    static igMetaField *k_destinationY;
+    static igMetaField *k_sizeW;
+    static igMetaField *k_sizeH;
+public:
+    static igMetaEnum *getCopyTypeMetaEnum();
+private:
+    static igMetaEnum *CopyType_Meta;
+public:
+    virtual void apply(igVisualContext *pVC);
+    inline void setSourceX(int sourceXParam) { _sourceX = sourceXParam; }
+    inline void setSourceY(int sourceYParam) { _sourceY = sourceYParam; }
+    inline void setDestinationX(int destinationXParam) { _destinationX = destinationXParam; }
+    inline void setDestinationY(int destinationYParam) { _destinationY = destinationYParam; }
+    inline void setRenderDestinationAttr(igRenderDestinationAttr *pRDAttr) { _pRDAttr = pRDAttr; }
+    inline void setImage(igImage *pImage) { _pImage = pImage; }
+    inline void setTexture(igTextureAttr *pTextureAttr) { _pTextureAttr = pTextureAttr; }
+    inline void setCopyType(CopyType mode) { _copyType = mode; }
+    inline igRenderDestinationAttr *getRenderDestinationAttr(void) { return _pRDAttr; }
+    inline igTextureAttr *getTexture(void) { return _pTextureAttr; }
+    inline CopyType getCopyType(void) { return (CopyType)_copyType; }
+    virtual void synchronizeDefault(igVisualContext *vc);
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55faf8, 5 field(s), sizeof 20 (registered instance size) */
+class igScissorExt : public Gap::Core::igContextExt {
+public:
+    IG_ABSTRACT_OBJECT_DEFINE(igScissorExt)
+    virtual void setState(bool enable) = 0;
+    virtual bool getState() const = 0;
+    virtual void setWindow(int orgX, int orgY, int width, int height) = 0;
+    virtual void getWindow(int &orgX, int &orgY, int &width, int &height) const = 0;
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
+/* handle 0x55ebd8, 11 field(s), sizeof 40 (registered instance size) */
+class igViewportAttr : public Gap::Attrs::igVisualAttribute {
+public:
+    int _x;                                        /* +12   igIntMetaField */
+    int _y;                                        /* +16   igIntMetaField */
+    int _w;                                        /* +20   igIntMetaField */
+    int _h;                                        /* +24   igIntMetaField */
+    igSmartPointer<igScissorExt> _scissorExt;      /* +28   igObjectRefMetaField */
+    float _nearZ;                                  /* +32   igFloatMetaField */
+    float _farZ;                                   /* +36   igFloatMetaField */
+    IG_OBJECT_DEFINE(igViewportAttr)
+private:
+    static igMetaField *k_x;
+    static igMetaField *k_y;
+    static igMetaField *k_w;
+    static igMetaField *k_h;
+    static igMetaField *k_scissorExt;
+    static igMetaField *k_nearZ;
+    static igMetaField *k_farZ;
+public:
+    virtual void apply(igVisualContext *vc);
+    inline virtual void setRegion(int x, int y, int w, int h, float nearZ = 0.f, float farZ = 1.f) { _x = x; _y = y; _w = w; _h = h; _nearZ = nearZ; _farZ = farZ; }
+    inline void getRegion(int &x, int &y, int &w, int &h) const { x = _x; y = _y; w = _w; h = _h; }
+    virtual void synchronizeDefault(igVisualContext *vc);
+};
+}
+}
+
+namespace Gap {
+namespace Sg {
+/* handle 0x561620, 56 field(s), sizeof 240 (registered instance size) */
+class igProjectiveShadowShader : public Gap::Sg::igGroup {
+public:
+    igVec3f _lightPos;                             /* +32   igVec3fMetaField */
+    igVec3f _lightDir;                             /* +44   igVec3fMetaField */
+    float _cutoff;                                 /* +56   igFloatMetaField */
+    igSmartPointer<igNodeList> _shadowCasters;     /* +60   igObjectRefMetaField */
+    igSmartPointer<igNodeList> _shadowReceivers;   /* +64   igObjectRefMetaField */
+    float _shadowFactor;                           /* +68   igFloatMetaField */
+    int _shadowTexW;                               /* +72   igIntMetaField */
+    int _shadowTexH;                               /* +76   igIntMetaField */
+    float _shadowLightness;                        /* +80   igFloatMetaField */
+    igSmartPointer<igNonRefCountedAttrList> _viewToProjectedLightTextureMatrixpAttrList; /* +84   igObjectRefMetaField */
+    igSmartPointer<igModelViewMatrixAttr> _lightMVMAttr; /* +88   igObjectRefMetaField */
+    igSmartPointer<igProjectionMatrixAttr> _lightProjAttr; /* +92   igObjectRefMetaField */
+    igSmartPointer<igModelViewMatrixAttr> _blurMVMAttr; /* +96   igObjectRefMetaField */
+    igSmartPointer<igProjectionMatrixAttr> _blurProjAttr; /* +100  igObjectRefMetaField */
+    int _inited;                                   /* +104  igIntMetaField */
+    igSmartPointer<igGeometry> _quadsGeom;         /* +108  igObjectRefMetaField */
+    igSmartPointer<igGeometryAttr> _unused;        /* +112  igObjectRefMetaField */
+    igSmartPointer<igColorAttr> _shadowColor;      /* +116  igObjectRefMetaField */
+    unsigned char _blurState;                      /* +120  igBoolMetaField */
+    char _pad121[3];
+    float _zNear;                                  /* +124  igFloatMetaField */
+    float _zFar;                                   /* +128  igFloatMetaField */
+    igVec3f _upVector;                             /* +132  igVec3fMetaField */
+    igSmartPointer<igTextureMatrixAttr> _viewToProjectedLightTextureMatrix; /* +144  igObjectRefMetaField */
+    unsigned char _drawReceiver;                   /* +148  igBoolMetaField */
+    unsigned char _updateShadowMap;                /* +149  igBoolMetaField */
+    char _pad150[2];
+    igSmartPointer<igRenderDestinationAttr> _pShadowTexRD; /* +152  igObjectRefMetaField */
+    igSmartPointer<igSetRenderDestinationAttr> _pSetShadowTexRD; /* +156  igObjectRefMetaField */
+    igSmartPointer<igTextureAttr> _pShadowTex;     /* +160  igObjectRefMetaField */
+    igSmartPointer<igTextureBindAttr> _pShadowTexBind; /* +164  igObjectRefMetaField */
+    igSmartPointer<igRenderDestinationAttr> _pBlurTexRD; /* +168  igObjectRefMetaField */
+    igSmartPointer<igSetRenderDestinationAttr> _pSetBlurTexRD; /* +172  igObjectRefMetaField */
+    igSmartPointer<igTextureAttr> _pBlurTex;       /* +176  igObjectRefMetaField */
+    igSmartPointer<igTextureBindAttr> _pBlurTexBind; /* +180  igObjectRefMetaField */
+    igSmartPointer<igCopyRenderDestinationAttr> _shadowCopyBack; /* +184  igObjectRefMetaField */
+    igSmartPointer<igImage> _shadowCopyBackImage;  /* +188  igObjectRefMetaField */
+    igSmartPointer<igViewportAttr> _shadowViewport; /* +192  igObjectRefMetaField */
+    igSmartPointer<igViewportAttr> _shadowInnerViewport; /* +196  igObjectRefMetaField */
+    igSmartPointer<igLightAttr> _light;            /* +200  igObjectRefMetaField */
+    igSmartPointer<igTextureBindAttr> _pShadowTexBind1; /* +204  igObjectRefMetaField */
+    unsigned char _useOrthographic;                /* +208  igBoolMetaField */
+    char _pad209[3];
+    float _top;                                    /* +212  igFloatMetaField */
+    float _bottom;                                 /* +216  igFloatMetaField */
+    float _right;                                  /* +220  igFloatMetaField */
+    float _left;                                   /* +224  igFloatMetaField */
+    igSmartPointer<igTextureUnloadAttr> _unloadShadowTexRD; /* +228  igObjectRefMetaField */
+    igSmartPointer<igTextureUnloadAttr> _unloadBlurTexRD; /* +232  igObjectRefMetaField */
+    unsigned char _releaseRenderDestinationAfterDraw; /* +236  igBoolMetaField */
+    unsigned char _useShadowFactor;                /* +237  igBoolMetaField */
+    char _pad238[2];
+    IG_OBJECT_DEFINE(igProjectiveShadowShader)
+private:
+    static igMetaField *k_lightPos;
+    static igMetaField *k_lightDir;
+    static igMetaField *k_cutoff;
+    static igMetaField *k_shadowCasters;
+    static igMetaField *k_shadowReceivers;
+    static igMetaField *k_shadowFactor;
+    static igMetaField *k_shadowTexW;
+    static igMetaField *k_shadowTexH;
+    static igMetaField *k_shadowLightness;
+    static igMetaField *k_viewToProjectedLightTextureMatrixpAttrList;
+    static igMetaField *k_lightMVMAttr;
+    static igMetaField *k_lightProjAttr;
+    static igMetaField *k_blurMVMAttr;
+    static igMetaField *k_blurProjAttr;
+    static igMetaField *k_inited;
+    static igMetaField *k_quadsGeom;
+    static igMetaField *k_unused;
+    static igMetaField *k_shadowColor;
+    static igMetaField *k_blurState;
+    static igMetaField *k_zNear;
+    static igMetaField *k_zFar;
+    static igMetaField *k_upVector;
+    static igMetaField *k_viewToProjectedLightTextureMatrix;
+    static igMetaField *k_drawReceiver;
+    static igMetaField *k_updateShadowMap;
+    static igMetaField *k_pShadowTexRD;
+    static igMetaField *k_pSetShadowTexRD;
+    static igMetaField *k_pShadowTex;
+    static igMetaField *k_pShadowTexBind;
+    static igMetaField *k_pBlurTexRD;
+    static igMetaField *k_pSetBlurTexRD;
+    static igMetaField *k_pBlurTex;
+    static igMetaField *k_pBlurTexBind;
+    static igMetaField *k_shadowCopyBack;
+    static igMetaField *k_shadowCopyBackImage;
+    static igMetaField *k_shadowViewport;
+    static igMetaField *k_shadowInnerViewport;
+    static igMetaField *k_light;
+    static igMetaField *k_pShadowTexBind1;
+    static igMetaField *k_useOrthographic;
+    static igMetaField *k_top;
+    static igMetaField *k_bottom;
+    static igMetaField *k_right;
+    static igMetaField *k_left;
+    static igMetaField *k_unloadShadowTexRD;
+    static igMetaField *k_unloadBlurTexRD;
+    static igMetaField *k_releaseRenderDestinationAfterDraw;
+    static igMetaField *k_useShadowFactor;
+public:
+    virtual void userConstruct(int flag);
+    virtual void userDestruct();
+    virtual void userPostLoad();
+    virtual void reset();
+private:
+    static igRenderDestinationAttr *_frameBufferRD;
+public:
+    static igTextureStateAttr *_pTexStage0On;
+    static igTextureStateAttr *_pTexStage1On;
+    static igTextureStateAttr *_pTexStage0Off;
+    static igBlendFunctionAttr *_pBlendFunc;
+    static igBlendFunctionAttr *_pBlendAdd;
+    static igBlendStateAttr *_pBlendOn;
+    static igBlendStateAttr *_pBlendOff;
+    static igLightingStateAttr *_lightingDisable;
+    static igAlphaFunctionAttr *_pAlphaFuncGreater;
+    static igAlphaStateAttr *_pAlphaOn;
+    static igClearAttr *_pOneClear;
+    static igClearAttr *_pZeroClear;
+    static igClearAttr *_frameBufferClear;
+    static igDepthStateAttr *_pDepthOff;
+    static igTextureCoordSourceAttr *_texgenCameraXYZ0;
+    static igTextureCoordSourceAttr *_texgenCameraXYZ1;
+    static igTextureFunctionAttr *_textureFunctionModulate0;
+    static igTextureFunctionAttr *_textureFunctionModulate1;
+    static igTextureMatrixStateAttr *_textureMatrixEnable0;
+    static igTextureMatrixStateAttr *_textureMatrixEnable1;
+    static igAlphaStateAttr *_pAlphaOff;
+    static igTextureBindAttr *_whiteTexBind;
+    static void createStatics();
+    static void destructStatics();
+    static void initStaticAttrs();
+    void initAttrs();
+    inline igTextureFunctionAttr *getShadowTextureFunctionAttr() { return _textureFunctionModulate0; }
+    inline void initializeInternalState() { if (_inited == false) { initStaticAttrs(); initAttrs(); _inited = true; } }
+    void shade(igCommonTraversal *pCT);
+    void shadeAlphaBlend(igCommonTraversal *pCT);
+    igTextureBindAttr *updateShadowMapAlphaBlend(igCommonTraversal *ct);
+    void releaseResource(igCommonTraversal *ct);
+    void updateMatrices(const igMatrix44f &inverseViewMatrix);
+    void dispatchCasters(igCommonTraversal *ct);
+    void dispatchReceivers(igCommonTraversal *ct);
+    void computeViewToProjectedLight(const igMatrix44f &inverseViewMatrix, const igMatrix44f &lightView, const igMatrix44f &lightProj, igMatrix44f &result);
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587ef0, 10 field(s), sizeof 40 (registered instance size) */
+class beShadow01Info : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<igNode> _receiverNode;          /* +28   igObjectRefMetaField */
+    igSmartPointer<igNode> _casterNode;            /* +32   igObjectRefMetaField */
+    igSmartPointer<igProjectiveShadowShader> _projShadowShader; /* +36   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beShadow01Info)
+    static igMetaField *k_receiverNode;
+    static igMetaField *k_casterNode;
+    static igMetaField *k_projShadowShader;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587ee8, 5 field(s), sizeof 20 (registered instance size) */
+class beShadow01InfoList : public Gap::Core::igTObjectList<beShadow01Info> {
+public:
+    IG_OBJECT_DEFINE(beShadow01InfoList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587f10, 10 field(s), sizeof 48 (registered instance size) */
+class beShadow01 : public Gap::Bec::beBaseInfoManager {
+public:
+    igSmartPointer<beShadow01InfoList> _svInfoList; /* +32   igObjectRefMetaField */
+    igVec3f _savePos;                              /* +36   igVec3fMetaField */
+    IG_OBJECT_DEFINE(beShadow01)
+    static igMetaField *k_svInfoList;
+    static igMetaField *k_savePos;
+    virtual bool appendInfo(igInfo *info);
+    virtual igMetaObject *getInfoMeta();
+    virtual void updateRam(beBaseInfoRam *ram);
+    virtual void prepare();
+private:
+    void attachPendingInfos(beShadow01Info *info);
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587ea8, 11 field(s), sizeof 44 (registered instance size) */
+class beSound : public Gap::Bec::beBaseInfoManager {
+public:
+    igSmartPointer<beCri> _cri;                    /* +32   igObjectRefMetaField */
+    igStringRef _currentBGM;                       /* +36   igStringMetaField */
+    igSmartPointer<bePlaySEList> _playSEs;         /* +40   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beSound)
+    static igMetaField *k_cri;
+    static igMetaField *k_currentBGM;
+    static igMetaField *k_playSEs;
+    virtual void onAddRam(beBaseInfoRam *ram);
+    virtual igMetaObject *getInfoMeta();
+    virtual void updateRam(beBaseInfoRam *ram);
+    virtual void prepare();
+    virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+private:
+    int findData(beBaseInfoRam *ram, const char *name);
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587e68, 10 field(s), sizeof 32 (registered instance size) */
+class beSoundData : public Gap::Bec::beBaseInfoData {
+public:
+    short _type;                                   /* +16   igShortMetaField */
+    short _fnameIdx;                               /* +18   igShortMetaField */
+    int _memoryIdx;                                /* +20   igIntMetaField */
+    short _channel;                                /* +24   igShortMetaField */
+    short _volume;                                 /* +26   igShortMetaField */
+    short _priority;                               /* +28   igShortMetaField */
+    char _pad30[2];
+    IG_OBJECT_DEFINE(beSoundData)
+private:
+    static igMetaField *k_type;
+public:
+    static igMetaField *k_fnameIdx;
+    static igMetaField *k_memoryIdx;
+    static igMetaField *k_channel;
+    static igMetaField *k_volume;
+    static igMetaField *k_priority;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587e40, 11 field(s), sizeof 40 (registered instance size) */
+class beSoundInfo : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<igNamedObjectList> _fnameList;  /* +28   igObjectRefMetaField */
+    igStringRef _dataType;                         /* +32   igStringMetaField */
+    short _baseVolume;                             /* +36   igShortMetaField */
+    short _sndfVolume;                             /* +38   igShortMetaField */
+    IG_OBJECT_DEFINE(beSoundInfo)
+    static igMetaField *k_fnameList;
+    static igMetaField *k_dataType;
+    static igMetaField *k_baseVolume;
+    static igMetaField *k_sndfVolume;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587e20, 7 field(s), sizeof 28 (registered instance size) */
+class beStaticInfo : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beStaticInfo)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587e10, 9 field(s), sizeof 36 (registered instance size) */
+class beStaticInfoCtl : public Gap::Bec::beBaseInfoManager {
+public:
+    igSmartPointer<beBaseInfoList> _staticInfoList; /* +32   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beStaticInfoCtl)
+    static igMetaField *k_staticInfoList;
+    virtual void end();
+    virtual void onAddRam(beBaseInfoRam *ram);
+    virtual igMetaObject *getInfoMeta();
+    virtual void updateRam(beBaseInfoRam *ram);
+    virtual void prepare();
+    virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
 };
 }
 }
@@ -26061,6 +30620,53 @@ public:
 
 namespace Gap {
 namespace Bec {
+/* handle 0x587de0, 8 field(s), sizeof 32 (registered instance size) */
+class beSwitchCtrlInfo : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<igSwitch> _switchNode;          /* +28   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beSwitchCtrlInfo)
+    static igMetaField *k_switchNode;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587cd0, 4 field(s), sizeof 16 (registered instance size) */
+class beTextureCtrlWork : public Gap::Core::igObject {
+public:
+    igSmartPointer<igNamedObjectList> _textureList; /* +8    igObjectRefMetaField */
+    igSmartPointer<igNamedObjectList> _attributeList; /* +12   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beTextureCtrlWork)
+private:
+    static igMetaField *k_textureList;
+public:
+    static igMetaField *k_attributeList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587cb8, 10 field(s), sizeof 40 (registered instance size) */
+class beTextureCtrl : public Gap::Bec::beBaseInfoManager {
+public:
+    unsigned char _isFirstTime;                    /* +32   igBoolMetaField */
+    char _pad33[3];
+    igSmartPointer<beTextureCtrlWork> _work;       /* +36   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beTextureCtrl)
+    static igMetaField *k_isFirstTime;
+    static igMetaField *k_work;
+    virtual void onAddRam(beBaseInfoRam *ram);
+    virtual igMetaObject *getInfoMeta();
+    virtual void updateRam(beBaseInfoRam *ram);
+    virtual void prepare();
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
 /* handle 0x587c98, 4 field(s), sizeof 16 (registered instance size) */
 class beTextureCtrlAttr : public Gap::Core::igNamedObject {
 public:
@@ -26087,16 +30693,25 @@ private:
 
 namespace Gap {
 namespace Bec {
-/* handle 0x587cd0, 4 field(s), sizeof 16 (registered instance size) */
-class beTextureCtrlWork : public Gap::Core::igObject {
+/* handle 0x587c80, 9 field(s), sizeof 36 (registered instance size) */
+class beTextureCtrlInfo : public Gap::Bec::beBaseInfo {
 public:
-    igSmartPointer<igNamedObjectList> _textureList; /* +8    igObjectRefMetaField */
-    igSmartPointer<igNamedObjectList> _attributeList; /* +12   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(beTextureCtrlWork)
-private:
-    static igMetaField *k_textureList;
+    unsigned char _isTexture;                      /* +28   igBoolMetaField */
+    char _pad29[3];
+    igSmartPointer<igNamedObjectList> _dataList_;  /* +32   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beTextureCtrlInfo)
+    static igMetaField *k_isTexture;
+    static igMetaField *k_dataList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587c78, 5 field(s), sizeof 20 (registered instance size) */
+class beTextureCtrlInfoList : public Gap::Core::igTObjectList<beTextureCtrlInfo> {
 public:
-    static igMetaField *k_attributeList;
+    IG_OBJECT_DEFINE(beTextureCtrlInfoList)
 };
 }
 }
@@ -26137,30 +30752,6 @@ namespace Bec {
 class beUnicode : public Gap::Core::igObject {
 public:
     IG_OBJECT_DEFINE(beUnicode)
-};
-}
-}
-
-namespace Gap {
-namespace Bec {
-/* handle 0x589640, 4 field(s), sizeof 16 (registered instance size) */
-class beUnicodeObj : public Gap::Core::igNamedObject {
-public:
-    int _buffer;                                   /* +12   igMemoryRefMetaField */
-    IG_OBJECT_DEFINE(beUnicodeObj)
-    virtual void userDestruct();
-private:
-    static igMetaField *k_buffer;
-};
-}
-}
-
-namespace Gap {
-namespace Bec {
-/* handle 0x589638, 5 field(s), sizeof 20 (registered instance size) */
-class beUnicodeObjList : public Gap::Core::igTObjectList<beUnicodeObj> {
-public:
-    IG_OBJECT_DEFINE(beUnicodeObjList)
 };
 }
 }
@@ -26217,6 +30808,91 @@ public:
 
 namespace Gap {
 namespace Bec {
+/* handle 0x587be0, 7 field(s), sizeof 28 (registered instance size) */
+class beWaterPlainInfo : public Gap::Bec::beBaseInfo {
+public:
+    IG_OBJECT_DEFINE(beWaterPlainInfo)
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x586800, 5 field(s), sizeof 20 (registered instance size) */
+class igFloatListList : public Gap::Core::igTObjectList<igFloatList> {
+public:
+    IG_OBJECT_DEFINE(igFloatListList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587aa8, 38 field(s), sizeof 184 (registered instance size) */
+class beWaterPlainInfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    float _dampeningCoefficient;                   /* +44   igFloatMetaField */
+    float _A;                                      /* +48   igFloatMetaField */
+    float _B;                                      /* +52   igFloatMetaField */
+    float _waveSpeed;                              /* +56   igFloatMetaField */
+    float _shallmin;                               /* +60   igFloatMetaField */
+    float _shallmax;                               /* +64   igFloatMetaField */
+    float _shalldamp;                              /* +68   igFloatMetaField */
+    float _deepmin;                                /* +72   igFloatMetaField */
+    float _deepmax;                                /* +76   igFloatMetaField */
+    float _deepdamp;                               /* +80   igFloatMetaField */
+    igSmartPointer<igVertexArray> _vertexArray;    /* +84   igObjectRefMetaField */
+    igSmartPointer<igFloatList> _dampeningGrid;    /* +88   igObjectRefMetaField */
+    igSmartPointer<igIntList> _dplist2VertexNO;    /* +92   igObjectRefMetaField */
+    unsigned int _mapWidth;                        /* +96   igUnsignedIntMetaField */
+    unsigned int _mapHeight;                       /* +100  igUnsignedIntMetaField */
+    igVec3f _pos;                                  /* +104  igVec3fMetaField */
+    igVec3f _areaMax;                              /* +116  igVec3fMetaField */
+    igVec3f _areaMin;                              /* +128  igVec3fMetaField */
+    float _xsize;                                  /* +140  igFloatMetaField */
+    float _zsize;                                  /* +144  igFloatMetaField */
+    float _cellSize;                               /* +148  igFloatMetaField */
+    igSmartPointer<igFloatListList> _gridLists;    /* +152  igObjectRefMetaField */
+    float _maxY;                                   /* +156  igFloatMetaField */
+    float _minY;                                   /* +160  igFloatMetaField */
+    float _defaultY;                               /* +164  igFloatMetaField */
+    long long _updateTime;                         /* +168  igLongMetaField */
+    igSmartPointer<beWaterMove> _waterMove;        /* +176  igObjectRefMetaField */
+    char _pad180[4];
+    IG_OBJECT_DEFINE(beWaterPlainInfoRam)
+    static igMetaField *k_dampeningCoefficient;
+    static igMetaField *k_A;
+    static igMetaField *k_B;
+    static igMetaField *k_waveSpeed;
+    static igMetaField *k_shallmin;
+    static igMetaField *k_shallmax;
+    static igMetaField *k_shalldamp;
+    static igMetaField *k_deepmin;
+    static igMetaField *k_deepmax;
+    static igMetaField *k_deepdamp;
+    static igMetaField *k_vertexArray;
+    static igMetaField *k_dampeningGrid;
+    static igMetaField *k_dplist2VertexNO;
+    static igMetaField *k_mapWidth;
+    static igMetaField *k_mapHeight;
+    static igMetaField *k_pos;
+    static igMetaField *k_areaMax;
+    static igMetaField *k_areaMin;
+    static igMetaField *k_xsize;
+    static igMetaField *k_zsize;
+    static igMetaField *k_cellSize;
+    static igMetaField *k_gridLists;
+    static igMetaField *k_maxY;
+    static igMetaField *k_minY;
+    static igMetaField *k_defaultY;
+    static igMetaField *k_updateTime;
+    static igMetaField *k_waterMove;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
 /* handle 0x587a50, 4 field(s), sizeof 16 (registered instance size) */
 class beWeaponSeqData : public Gap::Core::igNamedObject {
 public:
@@ -26234,6 +30910,32 @@ namespace Bec {
 class beWeaponSeqDataList : public Gap::Core::igTObjectList<beWeaponSeqData> {
 public:
     IG_OBJECT_DEFINE(beWeaponSeqDataList)
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587a28, 10 field(s), sizeof 40 (registered instance size) */
+class beWeaponInfo : public Gap::Bec::beBaseInfo {
+public:
+    igSmartPointer<igNodeList> _nodeList;          /* +28   igObjectRefMetaField */
+    igSmartPointer<igNamedObjectList> _boneNameList; /* +32   igObjectRefMetaField */
+    igSmartPointer<beWeaponSeqDataList> _seqDataList; /* +36   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(beWeaponInfo)
+    static igMetaField *k_nodeList;
+    static igMetaField *k_boneNameList;
+    static igMetaField *k_seqDataList;
+};
+}
+}
+
+namespace Gap {
+namespace Bec {
+/* handle 0x587a20, 11 field(s), sizeof 44 (registered instance size) */
+class beWeaponInfoRam : public Gap::Bec::beBaseInfoRam {
+public:
+    IG_OBJECT_DEFINE(beWeaponInfoRam)
 };
 }
 }
@@ -26480,807 +31182,6 @@ public:
 
 namespace Gap {
 namespace Sg {
-/* handle 0x5621e0, 4 field(s), sizeof 16 (registered instance size) */
-class igAnimationHierarchy : public Gap::Core::igNamedObject {
-public:
-    igVec3f *_boneTranslationArray;                /* +12   igMemoryRefMetaField */
-    IG_ABSTRACT_OBJECT_DEFINE(igAnimationHierarchy)
-protected:
-    static igMetaField *k_boneTranslationArray;
-public:
-    virtual void update(igCommonTraversal *traversal, igActor *actor, const igMatrix44f *animResultArray, igMatrix44f *boneMatrixResultArray, igMatrix44f *blendMatrixResultArray, igAnimationModifierList *modifierList) = 0;
-    virtual int getBoneCount() const = 0;
-    virtual int getJointCount() const = 0;
-    virtual const char *getBoneName(int index) const = 0;
-    virtual int findBoneIndex(const char *boneName) const = 0;
-    virtual int getParent(int childIndex) const = 0;
-    virtual int getChild(int parentIndex, int &startIndex) const = 0;
-    virtual int getChildCount(int boneIndex) const = 0;
-    virtual int getSpecifiedChild(int boneIndex, int number) const = 0;
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x5620c8, 4 field(s), sizeof 16 (registered instance size) */
-class igAnimationSystem : public Gap::Core::igNamedObject {
-public:
-    igSmartPointer<igAnimationHierarchy> _animHierarchy; /* +12   igObjectRefMetaField */
-    IG_ABSTRACT_OBJECT_DEFINE(igAnimationSystem)
-protected:
-    static igMetaField *k_animHierarchy;
-public:
-    inline virtual bool configured() const { return _animHierarchy != 0; }
-    virtual igMatrix44f *update(igTraversal *traversal, igActor *actor) = 0;
-    inline int getBoneCount() { return _animHierarchy->getBoneCount(); }
-    inline int getJointCount() { return _animHierarchy->getJointCount(); }
-    virtual bool getHierarchyUpdated() const = 0;
-    virtual void setHierarchyUpdated(bool flag) = 0;
-    virtual igMatrix44f *getBoneMatrixArray() = 0;
-    virtual igMatrix44f *getBoneMatrix(unsigned int index) = 0;
-    virtual igMatrix44f *getBlendMatrixArray() = 0;
-    virtual igMatrix44f *getBlendMatrix(unsigned int index) = 0;
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x561490, 5 field(s), sizeof 20 (registered instance size) */
-class igSkin : public Gap::Core::igNamedObject {
-public:
-    igSmartPointer<igNode> _skinnedGraph;          /* +12   igObjectRefMetaField */
-    igSmartPointer<igAABox> _bound;                /* +16   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(igSkin)
-protected:
-    static igMetaField *k_skinnedGraph;
-public:
-    static igMetaField *k_bound;
-    inline void setSkinnedGraph(igNode *skinnedGraphParam) { _skinnedGraph = skinnedGraphParam; }
-    inline void setBound(igAABox *boundParam) { _bound = boundParam; }
-    inline igAABox *getBound() const { return _bound; }
-    int traverse(igTraversal *traversal);
-    inline igNode *getSkinnedGraph() { return _skinnedGraph; }
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x561488, 5 field(s), sizeof 20 (registered instance size) */
-class igSkinList : public Gap::Core::igTObjectList<igSkin> {
-public:
-    IG_OBJECT_DEFINE(igSkinList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x561888, 9 field(s), sizeof 36 (registered instance size) */
-class igModelViewMatrixBoneSelect : public Gap::Sg::igGroup {
-public:
-    int _matrixIndex;                              /* +32   igIntMetaField */
-    IG_OBJECT_DEFINE(igModelViewMatrixBoneSelect)
-private:
-    static igMetaField *k_matrixIndex;
-public:
-    inline void setMatrixIndex(int index) { _matrixIndex = index; }
-    inline int getMatrixIndex() const { return _matrixIndex; }
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x561880, 5 field(s), sizeof 20 (from the fields; no registrar found) */
-class igModelViewMatrixBoneSelectList : public Gap::Core::igTObjectList<igModelViewMatrixBoneSelect> {
-public:
-    IG_OBJECT_DEFINE(igModelViewMatrixBoneSelectList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562098, 8 field(s), sizeof 32 (registered instance size) */
-class igAppearance : public Gap::Core::igNamedObject {
-public:
-    igSmartPointer<igSkin> _skin;                  /* +12   igObjectRefMetaField */
-    igSmartPointer<igSkinList> _attachedSkins;     /* +16   igObjectRefMetaField */
-    igSmartPointer<igModelViewMatrixBoneSelectList> _attachedGraphs; /* +20   igObjectRefMetaField */
-    igSmartPointer<igStringObjList> _segmentOverrideNameList; /* +24   igObjectRefMetaField */
-    igSmartPointer<igNodeList> _segmentOverrideGraphList; /* +28   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(igAppearance)
-private:
-    static igMetaField *k_skin;
-    static igMetaField *k_attachedSkins;
-    static igMetaField *k_attachedGraphs;
-    static igMetaField *k_segmentOverrideNameList;
-    static igMetaField *k_segmentOverrideGraphList;
-public:
-    void attachGraph(igNode *graph);
-    bool detachGraph(igNode *graph);
-    int traverse(igCommonTraversal *traversal);
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x5614d8, 6 field(s), sizeof 24 (registered instance size) */
-class igSkeletonBoneInfo : public Gap::Core::igNamedObject {
-public:
-    int _parentIdx;                                /* +12   igIntMetaField */
-    int _bmIdx;                                    /* +16   igIntMetaField */
-    int _flags;                                    /* +20   igIntMetaField */
-    IG_OBJECT_DEFINE(igSkeletonBoneInfo)
-    static igMetaField *k_parentIdx;
-    static igMetaField *k_bmIdx;
-    static igMetaField *k_flags;
-    inline int getBmIdx() const { return _bmIdx; }
-    inline int getFlags() const { return _flags; }
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x5614d0, 5 field(s), sizeof 20 (registered instance size) */
-class igSkeletonBoneInfoList : public Gap::Core::igTObjectList<igSkeletonBoneInfo> {
-public:
-    IG_OBJECT_DEFINE(igSkeletonBoneInfoList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x5614b0, 7 field(s), sizeof 28 (registered instance size) */
-class igSkeleton : public Gap::Sg::igAnimationHierarchy {
-public:
-    igSmartPointer<igSkeletonBoneInfoList> _boneInfoList; /* +16   igObjectRefMetaField */
-    igMatrix44f *_invJointArray;                   /* +20   igMemoryRefMetaField */
-    int _jointCount;                               /* +24   igIntMetaField */
-    IG_OBJECT_DEFINE(igSkeleton)
-protected:
-    static igMetaField *k_boneInfoList;
-public:
-    static igMetaField *k_invJointArray;
-    static igMetaField *k_jointCount;
-    inline void setBoneInfoList(igSkeletonBoneInfoList *boneInfoListParam) { _boneInfoList = boneInfoListParam; }
-    inline igSkeletonBoneInfoList *getBoneInfoList() const { return _boneInfoList; }
-    inline igMatrix44f *getInvJointArray() const { return _invJointArray; }
-    inline void setJointCount(int jointCountParam) { _jointCount = jointCountParam; }
-    virtual void update(igCommonTraversal *traversal, igActor *actor, const igMatrix44f *animResultArray, igMatrix44f *boneMatrixResultArray, igMatrix44f *blendMatrixResultArray, igAnimationModifierList *modifierList);
-    virtual int getBoneCount() const;
-    inline virtual int getJointCount() const { return _jointCount; }
-    inline virtual const char *getBoneName(int index) const { return _boneInfoList->get(index)->getName(); }
-    virtual int findBoneIndex(const char *boneName) const;
-    inline virtual int getParent(int childIndex) const { return _boneInfoList->get(childIndex)->_parentIdx; }
-    virtual int getChild(int parentIndex, int &startIndex) const;
-    virtual int getChildCount(int boneIndex) const;
-    virtual int getSpecifiedChild(int boneIndex, int number) const;
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x5614a8, 5 field(s), sizeof 20 (registered instance size) */
-class igSkeletonList : public Gap::Core::igTObjectList<igSkeleton> {
-public:
-    IG_OBJECT_DEFINE(igSkeletonList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562338, 7 field(s), sizeof 28 (registered instance size) */
-class igAnimationBinding : public Gap::Core::igObject {
-public:
-    igSmartPointer<igAnimationHierarchy> _hierarchy; /* +8    igObjectRefMetaField */
-    int _boneTrackIdxArray;                        /* +12   igMemoryRefMetaField */
-    int _bindCount;                                /* +16   igIntMetaField */
-    igSmartPointer<igIntList> _chainSwapList;      /* +20   igObjectRefMetaField */
-    igSmartPointer<igBitMask> _reflectTrack;       /* +24   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(igAnimationBinding)
-protected:
-    static igMetaField *k_hierarchy;
-public:
-    static igMetaField *k_boneTrackIdxArray;
-    static igMetaField *k_bindCount;
-    static igMetaField *k_chainSwapList;
-    static igMetaField *k_reflectTrack;
-    inline const int *getBoneTrackIdxArray() const { return (const int *)_boneTrackIdxArray; }
-    inline void setBindCount(int bindCountParam) { _bindCount = bindCountParam; }
-    inline int getBindCount() const { return _bindCount; }
-    inline const igIntList *getChainSwapList() const { return _chainSwapList; }
-    inline void setReflectTrack(igBitMask *reflectTrackParam) { _reflectTrack = reflectTrackParam; }
-    inline igBitMask *getReflectTrack() const { return _reflectTrack; }
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562330, 5 field(s), sizeof 20 (registered instance size) */
-class igAnimationBindingList : public Gap::Core::igTObjectList<igAnimationBinding> {
-public:
-    IG_OBJECT_DEFINE(igAnimationBindingList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562430, 6 field(s), sizeof 44 (registered instance size) */
-class igAnimationTrack : public Gap::Core::igNamedObject {
-public:
-    igSmartPointer<igTransformSource> _source;     /* +12   igObjectRefMetaField */
-    igVec4f _constantQuaternion;                   /* +16   igVec4fMetaField */
-    igVec3f _constantTranslation;                  /* +32   igVec3fMetaField */
-    IG_OBJECT_DEFINE(igAnimationTrack)
-    static igMetaField *k_source;
-    static igMetaField *k_constantQuaternion;
-    static igMetaField *k_constantTranslation;
-    inline void setSource(igTransformSource *sourceParam) { _source = sourceParam; }
-    inline igTransformSource *getSource() const { return _source; }
-    inline igVec4f *getConstantQuaternion() { return &_constantQuaternion; }
-    inline void setConstantQuaternion(igVec4f *quaternion) { _constantQuaternion = *quaternion; }
-    inline igVec3f *getConstantTranslation() { return &_constantTranslation; }
-    inline void setConstantTranslation(const igVec3f *translation) { _constantTranslation = *translation; }
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562428, 5 field(s), sizeof 20 (registered instance size) */
-class igAnimationTrackList : public Gap::Core::igTObjectList<igAnimationTrack> {
-public:
-    IG_OBJECT_DEFINE(igAnimationTrackList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562400, 6 field(s), sizeof 32 (registered instance size) */
-class igAnimationTransitionParams : public Gap::Core::igObject {
-public:
-    float _startRatio;                             /* +8    igFloatMetaField */
-    float _endRatio;                               /* +12   igFloatMetaField */
-    long long _duration;                           /* +16   igLongMetaField */
-    long long _targetStartTime;                    /* +24   igLongMetaField */
-    IG_OBJECT_DEFINE(igAnimationTransitionParams)
-protected:
-    static igMetaField *k_startRatio;
-public:
-    static igMetaField *k_endRatio;
-    static igMetaField *k_duration;
-    static igMetaField *k_targetStartTime;
-    inline void setStartRatio(float startRatioParam) { _startRatio = startRatioParam; }
-    inline float getStartRatio() const { return _startRatio; }
-    inline void setEndRatio(float endRatioParam) { _endRatio = endRatioParam; }
-    inline float getEndRatio() const { return _endRatio; }
-    inline void setDuration(long long durationParam) { _duration = durationParam; }
-    inline long long getDuration() const { return _duration; }
-    inline void setTargetStartTime(long long targetStartTimeParam) { _targetStartTime = targetStartTimeParam; }
-    inline long long getTargetStartTime() const { return _targetStartTime; }
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x5623e8, 4 field(s), sizeof 24 (registered instance size) */
-class igAnimationTransitionPoint : public Gap::Core::igObject {
-public:
-    long long _transitionTime;                     /* +8    igLongMetaField */
-    igSmartPointer<igAnimationTransitionParams> _transitionParams; /* +16   igObjectRefMetaField */
-    char _pad20[4];
-    IG_OBJECT_DEFINE(igAnimationTransitionPoint)
-protected:
-    static igMetaField *k_transitionTime;
-public:
-    static igMetaField *k_transitionParams;
-    inline void setTransitionTime(long long transitionTimeParam) { _transitionTime = transitionTimeParam; }
-    inline long long getTransitionTime() const { return _transitionTime; }
-    inline void setTransitionParams(igAnimationTransitionParams *transitionParamsParam) { _transitionParams = transitionParamsParam; }
-    inline igAnimationTransitionParams *getTransitionParams() const { return _transitionParams; }
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x5623e0, 5 field(s), sizeof 20 (registered instance size) */
-class igAnimationTransitionPointList : public Gap::Core::igTObjectList<igAnimationTransitionPoint> {
-public:
-    IG_OBJECT_DEFINE(igAnimationTransitionPointList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x5623c0, 5 field(s), sizeof 20 (registered instance size) */
-class igAnimationTransitionDefinition : public Gap::Core::igObject {
-public:
-    igAnimation *_baseAnimation;                   /* +8    igObjectRefMetaField */
-    igSmartPointer<igAnimationTransitionPointList> _transitionPointList; /* +12   igObjectRefMetaField */
-    igSmartPointer<igAnimationTransitionParams> _params; /* +16   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(igAnimationTransitionDefinition)
-protected:
-    static igMetaField *k_baseAnimation;
-public:
-    static igMetaField *k_transitionPointList;
-    static igMetaField *k_params;
-    inline const igAnimationTransitionPointList *getTransitionPointList() const { return _transitionPointList; }
-    inline const igAnimationTransitionParams *getParams() const { return _params; }
-    inline igAnimation *getBaseAnimation() const { return _baseAnimation; }
-    inline void setTransitionParams(igAnimationTransitionParams *params) { _params = params; }
-    inline igAnimationTransitionParams *getTransitionParams() { return _params; }
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x5623b8, 5 field(s), sizeof 20 (registered instance size) */
-class igAnimationTransitionDefinitionList : public Gap::Core::igTObjectList<igAnimationTransitionDefinition> {
-public:
-    IG_OBJECT_DEFINE(igAnimationTransitionDefinitionList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562370, 11 field(s), sizeof 64 (registered instance size) */
-class igAnimation : public Gap::Core::igNamedObject {
-public:
-    int _priority;                                 /* +12   igIntMetaField */
-    igSmartPointer<igAnimationBindingList> _bindingList; /* +16   igObjectRefMetaField */
-    igSmartPointer<igAnimationTrackList> _trackList; /* +20   igObjectRefMetaField */
-    igSmartPointer<igAnimationTransitionDefinitionList> _transitionList; /* +24   igObjectRefMetaField */
-    char _pad28[4];
-    long long _keyFrameTimeOffset;                 /* +32   igLongMetaField */
-    long long _startTime;                          /* +40   igLongMetaField */
-    long long _duration;                           /* +48   igLongMetaField */
-    igSmartPointer<igBitMask> _useAnimationTransBoolArray; /* +56   igObjectRefMetaField */
-    char _pad60[4];
-    IG_OBJECT_DEFINE(igAnimation)
-private:
-    static igMetaField *k_priority;
-public:
-    static igMetaField *k_bindingList;
-    static igMetaField *k_trackList;
-    static igMetaField *k_transitionList;
-    static igMetaField *k_keyFrameTimeOffset;
-    static igMetaField *k_startTime;
-    static igMetaField *k_duration;
-    static igMetaField *k_useAnimationTransBoolArray;
-    inline void setPriority(int priorityParam) { _priority = priorityParam; }
-    inline int getPriority() const { return _priority; }
-    inline igAnimationBindingList *getBindingList() const { return _bindingList; }
-    inline igAnimationTrackList *getTrackList() const { return _trackList; }
-    inline igAnimationTransitionDefinitionList *getTransitionList() const { return _transitionList; }
-    inline void setKeyFrameTimeOffset(long long keyFrameTimeOffsetParam) { _keyFrameTimeOffset = keyFrameTimeOffsetParam; }
-    inline long long getKeyFrameTimeOffset() const { return _keyFrameTimeOffset; }
-    inline void setStartTime(long long startTimeParam) { _startTime = startTimeParam; }
-    inline long long getStartTime() const { return _startTime; }
-    inline void setDuration(long long durationParam) { _duration = durationParam; }
-    inline long long getDuration() const { return _duration; }
-    inline void setUseAnimationTransBoolArray(igBitMask *useAnimationTransBoolArrayParam) { _useAnimationTransBoolArray = useAnimationTransBoolArrayParam; }
-    inline igBitMask *getUseAnimationTransBoolArray() const { return _useAnimationTransBoolArray; }
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562368, 5 field(s), sizeof 20 (registered instance size) */
-class igAnimationList : public Gap::Core::igTObjectList<igAnimation> {
-public:
-    IG_OBJECT_DEFINE(igAnimationList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562090, 5 field(s), sizeof 20 (registered instance size) */
-class igAppearanceList : public Gap::Core::igTObjectList<igAppearance> {
-public:
-    IG_OBJECT_DEFINE(igAppearanceList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562100, 28 field(s), sizeof 160 (registered instance size) */
-class igAnimationState : public Gap::Core::igObject {
-public:
-    enum CombineMode { kOverride, kBlend, kTween };
-    enum TransitionMode { kEaseIn, kEaseInReplace, kEaseOut, kManual, kNone, kEaseInReplaceAll };
-    enum Status { kPlaying, kPaused, kAwaitingTransitionPoint, kFinished };
-    igSmartPointer<igAnimation> _animation;        /* +8    igObjectRefMetaField */
-    int _combineMode;                              /* +12   igEnumMetaField */
-    int _transitionMode;                           /* +16   igEnumMetaField */
-    int _status;                                   /* +20   igEnumMetaField */
-    igSmartPointer<igAnimationState> _baseState;   /* +24   igObjectRefMetaField */
-    unsigned char _new;                            /* +28   igBoolMetaField */
-    char _pad29[3];
-    float _currentBlendRatio;                      /* +32   igFloatMetaField */
-    char _pad36[4];
-    long long _localTime;                          /* +40   igLongMetaField */
-    long long _baseTransitionTime;                 /* +48   igLongMetaField */
-    float _timeScale;                              /* +56   igFloatMetaField */
-    char _pad60[4];
-    long long _timeBias;                           /* +64   igLongMetaField */
-    long long _blendStartTime;                     /* +72   igLongMetaField */
-    float _blendStartRatio;                        /* +80   igFloatMetaField */
-    float _blendRatioRange;                        /* +84   igFloatMetaField */
-    long long _blendDuration;                      /* +88   igLongMetaField */
-    long long _animationStartTime;                 /* +96   igLongMetaField */
-    long long _cachedCycleTime;                    /* +104  igLongMetaField */
-    unsigned long long _cachedCycleNumber;         /* +112  igUnsignedLongMetaField */
-    igSmartPointer<igAnimationState> _cycleMatchTargetState; /* +120  igObjectRefMetaField */
-    unsigned char _isCycleMatchTarget;             /* +124  igBoolMetaField */
-    unsigned char _cycleMatchDisable;              /* +125  igBoolMetaField */
-    unsigned char _manualCycleMatch;               /* +126  igBoolMetaField */
-    char _pad127[1];
-    long long _cycleMatchBaseDuration;             /* +128  igLongMetaField */
-    long long _cycleMatchDurationRange;            /* +136  igLongMetaField */
-    long long _cycleMatchTargetDuration;           /* +144  igLongMetaField */
-    long long _timeRequested;                      /* +152  igLongMetaField */
-    IG_OBJECT_DEFINE(igAnimationState)
-    static igMetaEnum *getCombineModeMetaEnum();
-private:
-    static igMetaEnum *CombineMode_Meta;
-public:
-    static igMetaEnum *getTransitionModeMetaEnum();
-private:
-    static igMetaEnum *TransitionMode_Meta;
-public:
-    static igMetaEnum *getStatusMetaEnum();
-private:
-    static igMetaEnum *Status_Meta;
-protected:
-    static igMetaField *k_animation;
-public:
-    static igMetaField *k_combineMode;
-    static igMetaField *k_transitionMode;
-    static igMetaField *k_status;
-    static igMetaField *k_baseState;
-    static igMetaField *k_new;
-    static igMetaField *k_currentBlendRatio;
-    static igMetaField *k_localTime;
-    static igMetaField *k_baseTransitionTime;
-    static igMetaField *k_timeScale;
-    static igMetaField *k_timeBias;
-    static igMetaField *k_blendStartTime;
-    static igMetaField *k_blendStartRatio;
-    static igMetaField *k_blendRatioRange;
-    static igMetaField *k_blendDuration;
-    static igMetaField *k_animationStartTime;
-    static igMetaField *k_cachedCycleTime;
-    static igMetaField *k_cachedCycleNumber;
-    static igMetaField *k_cycleMatchTargetState;
-    static igMetaField *k_isCycleMatchTarget;
-    static igMetaField *k_cycleMatchDisable;
-    static igMetaField *k_manualCycleMatch;
-    static igMetaField *k_cycleMatchBaseDuration;
-    static igMetaField *k_cycleMatchDurationRange;
-    static igMetaField *k_cycleMatchTargetDuration;
-    static igMetaField *k_timeRequested;
-    virtual void activate();
-    virtual void deactivate();
-    virtual void preVisit();
-    virtual void postVisit();
-    inline float getCurrentBlendRatio() const { return _currentBlendRatio; }
-    inline long long getCycleMatchDurationRange() const { return _cycleMatchDurationRange; }
-    inline void setAnimationTime(long long newLocalTime, long long currentAbsoluteTime) { float currentTimeFloat = (float)((unsigned int)(currentAbsoluteTime >> 18)); currentTimeFloat *= _timeScale; long long currentTimeLong = (long long)currentTimeFloat; currentTimeLong <<= 18; _timeBias = newLocalTime - currentTimeLong; }
-    inline void setPlaySpeed(float newPlaySpeed, long long currentAbsoluteTime) { float currentTimeFloat = (float)((unsigned int)(currentAbsoluteTime >> 18)); float currentTimeFloatWithScale = currentTimeFloat * _timeScale; long long currentTimeLong = (long long)currentTimeFloatWithScale; currentTimeLong <<= 18; currentTimeLong += _timeBias; _timeBias = currentTimeLong; float currentTimeWithNewPlayspeed = currentTimeFloat * newPlaySpeed; long long currentTimeWithNewPlayspeedLong = (long long)currentTimeWithNewPlayspeed; currentTimeWithNewPlayspeedLong <<= 18; _timeBias -= currentTimeWithNewPlayspeedLong; _timeScale = newPlaySpeed; }
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562268, 10 field(s), sizeof 60 (registered instance size) */
-class igAnimationCombinerBoneInfo : public Gap::Core::igObject {
-public:
-    int _lastKeyframe;                             /* +8    igIntMetaField */
-    igSmartPointer<igAnimationState> _animationState; /* +12   igObjectRefMetaField */
-    igSmartPointer<igTransformSource> _transformSource; /* +16   igObjectRefMetaField */
-    igVec4f _constantQuaternion;                   /* +20   igVec4fMetaField */
-    igVec3f _constantTranslation;                  /* +36   igVec3fMetaField */
-    int _priority;                                 /* +48   igIntMetaField */
-    unsigned char _useAnimationTranslation;        /* +52   igBoolMetaField */
-    char _pad53[3];
-    int _reflect;                                  /* +56   igIntMetaField */
-    IG_OBJECT_DEFINE(igAnimationCombinerBoneInfo)
-    static igMetaField *k_lastKeyframe;
-protected:
-    static igMetaField *k_animationState;
-public:
-    static igMetaField *k_transformSource;
-    static igMetaField *k_constantQuaternion;
-    static igMetaField *k_constantTranslation;
-    static igMetaField *k_priority;
-    static igMetaField *k_useAnimationTranslation;
-    static igMetaField *k_reflect;
-    inline void setAnimationState(igAnimationState *animationStateParam) { _animationState = animationStateParam; }
-    inline void setTransformSource(igTransformSource *transformSourceParam) { _transformSource = transformSourceParam; }
-    inline const igTransformSource *getTransformSource() const { return _transformSource; }
-    inline void setPriority(int priorityParam) { _priority = priorityParam; }
-    inline int getPriority() const { return _priority; }
-    inline void setLastKeyframe(int lastKeyframeParam) { _lastKeyframe = lastKeyframeParam; }
-    inline int getLastKeyframe() const { return _lastKeyframe; }
-    inline void setReflect(int reflectParam) { _reflect = reflectParam; }
-    inline int getReflect() const { return _reflect; }
-    inline igAnimationState *getAnimationState() { return _animationState; }
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562260, 5 field(s), sizeof 20 (registered instance size) */
-class igAnimationCombinerBoneInfoList : public Gap::Core::igTObjectList<igAnimationCombinerBoneInfo> {
-public:
-    IG_OBJECT_DEFINE(igAnimationCombinerBoneInfoList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562258, 5 field(s), sizeof 20 (registered instance size) */
-class igAnimationCombinerBoneInfoListList : public Gap::Core::igTObjectList<igAnimationCombinerBoneInfoList> {
-public:
-    IG_OBJECT_DEFINE(igAnimationCombinerBoneInfoListList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x5620e0, 5 field(s), sizeof 20 (registered instance size) */
-class igAnimationStateList : public Gap::Core::igTObjectList<igAnimationState> {
-public:
-    IG_OBJECT_DEFINE(igAnimationStateList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x5622b8, 18 field(s), sizeof 96 (registered instance size) */
-class igAnimationCombiner : public Gap::Sg::igAnimationSystem {
-public:
-    long long _animationStateTime;                 /* +16   igLongMetaField */
-    long long _lastCleanStatesTime;                /* +24   igLongMetaField */
-    long long _cleanStatesTimeThreshold;           /* +32   igLongMetaField */
-    long long _cleanStatesTransitionMargin;        /* +40   igLongMetaField */
-    igSmartPointer<igAnimationCombinerBoneInfoListList> _boneInfoListList; /* +48   igObjectRefMetaField */
-    igSmartPointer<igIntList> _boneInfoListBase;   /* +52   igObjectRefMetaField */
-    igSmartPointer<igAnimationStateList> _animationStateList; /* +56   igObjectRefMetaField */
-    igVec4f *_resultQuaternionArray;               /* +60   igMemoryRefMetaField */
-    igMatrix44f *_animationCacheMatrixArray;       /* +64   igMemoryRefMetaField */
-    char _pad68[4];
-    long long _cacheTime;                          /* +72   igLongMetaField */
-    unsigned char _cacheValid;                     /* +80   igBoolMetaField */
-    bool _hierarchyUpdated;                        /* +81   igBoolMetaField */
-    char _pad82[2];
-    igMatrix44f *_boneMatrixArray;                 /* +84   igMemoryRefMetaField */
-    igMatrix44f *_blendMatrixArray;                /* +88   igMemoryRefMetaField */
-    char _pad92[4];
-    IG_OBJECT_DEFINE(igAnimationCombiner)
-private:
-    static igMetaField *k_animationStateTime;
-public:
-    static igMetaField *k_lastCleanStatesTime;
-    static igMetaField *k_cleanStatesTimeThreshold;
-    static igMetaField *k_cleanStatesTransitionMargin;
-protected:
-    static igMetaField *k_boneInfoListList;
-public:
-    static igMetaField *k_boneInfoListBase;
-    static igMetaField *k_animationStateList;
-    static igMetaField *k_resultQuaternionArray;
-    static igMetaField *k_animationCacheMatrixArray;
-    static igMetaField *k_cacheTime;
-    static igMetaField *k_cacheValid;
-    static igMetaField *k_hierarchyUpdated;
-    static igMetaField *k_boneMatrixArray;
-    static igMetaField *k_blendMatrixArray;
-    inline void setCacheTime(long long cacheTimeParam) { _cacheTime = cacheTimeParam; }
-    inline long long getCacheTime() const { return _cacheTime; }
-    inline void setAnimationStateTime(long long animationStateTimeParam) { _animationStateTime = animationStateTimeParam; }
-    inline void setCleanStatesTimeThreshold(long long cleanStatesTimeThresholdParam) { _cleanStatesTimeThreshold = cleanStatesTimeThresholdParam; }
-    inline long long getCleanStatesTimeThreshold() const { return _cleanStatesTimeThreshold; }
-    inline void setCleanStatesTransitionMargin(long long cleanStatesTransitionMarginParam) { _cleanStatesTransitionMargin = cleanStatesTransitionMarginParam; }
-    inline long long getCleanStatesTransitionMargin() const { return _cleanStatesTransitionMargin; }
-    virtual void userPostLoad();
-    virtual void userDestruct();
-    virtual igMatrix44f *update(igTraversal *traversal, igActor *actor);
-    virtual bool configured() const;
-    inline virtual bool getHierarchyUpdated() const { return _hierarchyUpdated; }
-    virtual void setHierarchyUpdated(bool flag);
-    inline virtual igMatrix44f *getBoneMatrixArray() { return _boneMatrixArray; }
-    inline virtual igMatrix44f *getBoneMatrix(unsigned int index) { return &_boneMatrixArray[index]; }
-    inline virtual igMatrix44f *getBlendMatrixArray() { return _blendMatrixArray; }
-    inline virtual igMatrix44f *getBlendMatrix(unsigned int index) { return &_blendMatrixArray[index]; }
-    int updateAnimStates(long long time);
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x5622b0, 5 field(s), sizeof 20 (registered instance size) */
-class igAnimationCombinerList : public Gap::Core::igTObjectList<igAnimationCombiner> {
-public:
-    IG_OBJECT_DEFINE(igAnimationCombinerList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562220, 10 field(s), sizeof 40 (registered instance size) */
-class igAnimationDatabase : public Gap::Core::igInfo {
-public:
-    igSmartPointer<igSkeletonList> _skeletonList;  /* +20   igObjectRefMetaField */
-    igSmartPointer<igAnimationList> _animationList; /* +24   igObjectRefMetaField */
-    igSmartPointer<igSkinList> _skinList;          /* +28   igObjectRefMetaField */
-    igSmartPointer<igAppearanceList> _appearanceList; /* +32   igObjectRefMetaField */
-    igSmartPointer<igAnimationCombinerList> _combinerList; /* +36   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(igAnimationDatabase)
-private:
-    static igMetaField *k_skeletonList;
-public:
-    static igMetaField *k_animationList;
-    static igMetaField *k_skinList;
-    static igMetaField *k_appearanceList;
-    static igMetaField *k_combinerList;
-    inline void setSkeletonList(igSkeletonList *skeletonListParam) { _skeletonList = skeletonListParam; }
-    inline igSkeletonList *getSkeletonList() const { return _skeletonList; }
-    inline void setAnimationList(igAnimationList *animationListParam) { _animationList = animationListParam; }
-    inline igAnimationList *getAnimationList() const { return _animationList; }
-    inline void setSkinList(igSkinList *skinListParam) { _skinList = skinListParam; }
-    inline igSkinList *getSkinList() const { return _skinList; }
-    inline void setAppearanceList(igAppearanceList *appearanceListParam) { _appearanceList = appearanceListParam; }
-    inline igAppearanceList *getAppearanceList() const { return _appearanceList; }
-    inline void setCombinerList(igAnimationCombinerList *combinerListParam) { _combinerList = combinerListParam; }
-    inline igAnimationCombinerList *getCombinerList() const { return _combinerList; }
-    virtual bool attemptResolve(igDirectory *parentDir, void *ref);
-    virtual void *resolve(const char *key);
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562200, 5 field(s), sizeof 20 (registered instance size) */
-class igAnimationModifier : public Gap::Core::igObject {
-public:
-    enum ModifierType { kPre, kPost, kOverride, kOverrideOrientation };
-    int _boneIndex;                                /* +8    igIntMetaField */
-    igSmartPointer<igTransform> _transform;        /* +12   igObjectRefMetaField */
-    int _type;                                     /* +16   igEnumMetaField */
-    IG_OBJECT_DEFINE(igAnimationModifier)
-    static igMetaEnum *getModifierTypeMetaEnum();
-private:
-    static igMetaEnum *ModifierType_Meta;
-protected:
-    static igMetaField *k_boneIndex;
-public:
-    static igMetaField *k_transform;
-    static igMetaField *k_type;
-    inline void setBoneIndex(int boneIndexParam) { _boneIndex = boneIndexParam; }
-    inline int getBoneIndex() const { return _boneIndex; }
-    inline void setTransform(igTransform *transformParam) { _transform = transformParam; }
-    inline igTransform *getTransform() const { return _transform; }
-    inline void setType(ModifierType typeParam) { _type = typeParam; }
-    inline ModifierType getType() const { return (ModifierType)_type; }
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x5621f0, 5 field(s), sizeof 20 (registered instance size) */
-class igAnimationModifierList : public Gap::Core::igTObjectList<igAnimationModifier> {
-public:
-    IG_OBJECT_DEFINE(igAnimationModifierList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562488, 21 field(s), sizeof 256 (registered instance size) */
-class igActor : public Gap::Sg::igGroup {
-public:
-    igSmartPointer<igAnimationSystem> _animationSystem; /* +32   igObjectRefMetaField */
-    igMatrix44f *_boneMatrixCacheArray;            /* +36   igMemoryRefMetaField */
-    igMatrix44f *_blendMatrixCacheArray;           /* +40   igMemoryRefMetaField */
-    igSmartPointer<igAppearance> _appearance;      /* +44   igObjectRefMetaField */
-    igSmartPointer<igAnimationDatabase> _animationDatabase; /* +48   igObjectRefMetaField */
-    igSmartPointer<igAnimationModifierList> _modifierList; /* +52   igObjectRefMetaField */
-    igMatrix44f _transform;                        /* +56   igMatrix44fMetaField */
-    unsigned char _forceActorCacheUse;             /* +120  igBoolMetaField */
-    unsigned char _actorCacheUsed;                 /* +121  igBoolMetaField */
-    char _pad122[2];
-    igMatrix44f _mvmWhenTraversed;                 /* +124  igMatrix44fMetaField */
-    igMatrix44f _inverseViewWhenTraversed;         /* +188  igMatrix44fMetaField */
-    unsigned char _update;                         /* +252  igBoolMetaField */
-    unsigned char _render;                         /* +253  igBoolMetaField */
-    char _pad254[2];
-    IG_OBJECT_DEFINE(igActor)
-protected:
-    static igMetaField *k_animationSystem;
-public:
-    static igMetaField *k_boneMatrixCacheArray;
-    static igMetaField *k_blendMatrixCacheArray;
-    static igMetaField *k_appearance;
-    static igMetaField *k_animationDatabase;
-    static igMetaField *k_modifierList;
-    static igMetaField *k_transform;
-    static igMetaField *k_forceActorCacheUse;
-    static igMetaField *k_actorCacheUsed;
-    static igMetaField *k_mvmWhenTraversed;
-    static igMetaField *k_inverseViewWhenTraversed;
-    static igMetaField *k_update;
-    static igMetaField *k_render;
-    inline void setAppearance(igAppearance *appearanceParam) { _appearance = appearanceParam; }
-    inline void setAnimationDatabase(igAnimationDatabase *animationDatabaseParam) { _animationDatabase = animationDatabaseParam; }
-    inline void setModifierList(igAnimationModifierList *modifierListParam) { _modifierList = modifierListParam; }
-    inline igAnimationModifierList *getModifierList() const { return _modifierList; }
-    inline void setForceActorCacheUse(bool forceActorCacheUseParam) { _forceActorCacheUse = forceActorCacheUseParam; }
-    inline bool getForceActorCacheUse() const { return _forceActorCacheUse; }
-    inline void setActorCacheUsed(bool actorCacheUsedParam) { _actorCacheUsed = actorCacheUsedParam; }
-    inline bool getActorCacheUsed() const { return _actorCacheUsed; }
-    inline void setUpdate(bool updateParam) { _update = updateParam; }
-    inline bool getUpdate() const { return _update; }
-    inline void setRender(bool renderParam) { _render = renderParam; }
-    inline bool getRender() const { return _render; }
-    inline igAppearance *getAppearance() { return _appearance; }
-    inline bool configured() { return (_animationSystem != 0); }
-    inline igAnimationSystem *getAnimationSystem() { return _animationSystem; }
-    virtual int traverse(igCommonTraversal *trav);
-    inline virtual bool isTransformable() const { return false; }
-    inline igMatrix44f *getBoneMatrixCacheArray() { if (_actorCacheUsed) { return _boneMatrixCacheArray; } return _animationSystem->getBoneMatrixArray(); }
-    inline igMatrix44f *getBlendMatrixCacheArray() { if (_actorCacheUsed) { return _blendMatrixCacheArray; } return _animationSystem->getBlendMatrixArray(); }
-protected:
-    void pushMatrixPalettes(igCommonTraversal *trav);
-public:
-    void popMatrixPalettes(igCommonTraversal *trav);
-    int render(igCommonTraversal *trav);
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x562480, 5 field(s), sizeof 20 (registered instance size) */
-class igActorList : public Gap::Core::igTObjectList<igActor> {
-public:
-    IG_OBJECT_DEFINE(igActorList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
 /* handle 0x562450, 10 field(s), sizeof 40 (registered instance size) */
 class igActorInfo : public Gap::Core::igInfo {
 public:
@@ -27324,6 +31225,147 @@ public:
     static igMetaField *k_skelAndSkin;
 };
 }
+}
+
+namespace Gap {
+/* handle 0x587628, 2 field(s), sizeof 8 (registered instance size) */
+class igAdx : public Gap::Core::igObject {
+public:
+    IG_OBJECT_DEFINE(igAdx)
+    virtual void constructFields(int flags);
+    virtual void resetFields(int flags);
+    virtual void userConstruct(int flag);
+    virtual void destructFields();
+    virtual void userDestruct();
+    static void userArkRegister();
+    static void userArkUnregister();
+    static void createScratchString();
+    static int initialize(int setupOptional);
+    static void shutdown();
+    static void setModulePath(const char *path);
+    static void setHostRootPath(const char *path);
+    static void execVsync();
+    static void execServer(int count);
+    static void setPartitionCount(int count);
+    static void addPartitionName(int partition, const char *name);
+    static int loadPartition(int partition, const char *path, int mode, int length);
+    static int findAfsFile(const char *name);
+    static void setInsideFiles(igAdxAfsFileList *files);
+};
+}
+
+namespace Gap {
+/* handle 0x5876e0, 12 field(s), sizeof 48 (registered instance size) */
+class igAdxAudio : public Gap::Core::igObject {
+public:
+    int _pWorkArea;                                /* +8    igRawRefMetaField */
+    int _iWorkSize;                                /* +12   igIntMetaField */
+    int _iMaxHandles;                              /* +16   igIntMetaField */
+    int _iMaxChannels;                             /* +20   igIntMetaField */
+    int _iType;                                    /* +24   igIntMetaField */
+    int _iMaxStreams;                              /* +28   igIntMetaField */
+    int _iMaxFrequency;                            /* +32   igIntMetaField */
+    bool _bIsInitialized;                          /* +36   igBoolMetaField */
+    char _pad37[3];
+    igStringRef _filename;                         /* +40   igStringMetaField */
+    int _adxt;                                     /* +44   igRawRefMetaField */
+    IG_OBJECT_DEFINE(igAdxAudio)
+private:
+    static igMetaField *k_pWorkArea;
+public:
+    static igMetaField *k_iWorkSize;
+    static igMetaField *k_iMaxHandles;
+    static igMetaField *k_iMaxChannels;
+    static igMetaField *k_iType;
+    static igMetaField *k_iMaxStreams;
+    static igMetaField *k_iMaxFrequency;
+    static igMetaField *k_bIsInitialized;
+    static igMetaField *k_filename;
+    virtual void userConstruct(int flag);
+    virtual void userDestruct();
+    int initialize(int maxChannels, int type, int maxStreams, int maxFrequency);
+    int createHandle(int maxChannels, int type, int maxStreams, int maxFrequency, int initializeNow);
+    int startMemory(void *data, int size);
+    unsigned char createHandleAndStartFile(const char *name, int maxChannels, int type, int maxStreams, int maxFrequency);
+    unsigned char startFile(const char *name);
+    void stop();
+    void pause(int pause);
+    int getPauseState();
+    void shutdown();
+    void setOutVolume(int volume);
+    int getOutVolume();
+    int getStatus();
+};
+}
+
+namespace Gap {
+/* handle 0x587668, 26 field(s), sizeof 104 (registered instance size) */
+class igAdxFile : public Gap::Core::igFile {
+public:
+    unsigned char _bIsOpen;                        /* +44   igBoolMetaField */
+    char _pad45[3];
+    int _pBuffer;                                  /* +48   igRawRefMetaField */
+    int _pBufferPtr;                               /* +52   igRawRefMetaField */
+    int _pTmpBuffer;                               /* +56   igRawRefMetaField */
+    bool _bUseAsync;                               /* +60   igBoolMetaField */
+    bool _bUseAlchemyAsync;                        /* +61   igBoolMetaField */
+    bool _bUseBuffer;                              /* +62   igBoolMetaField */
+    bool _bBufferFilled;                           /* +63   igBoolMetaField */
+    int _iBufferSize;                              /* +64   igIntMetaField */
+    int _iBufferPos;                               /* +68   igIntMetaField */
+    int _iSeekPosition;                            /* +72   igIntMetaField */
+    int _iFileSize;                                /* +76   igIntMetaField */
+    int _iSectorSize;                              /* +80   igIntMetaField */
+    char _pad84[4];
+    unsigned long long _lSleepTime;                /* +88   igUnsignedLongMetaField */
+    int _adxf;                                     /* +96   igRawRefMetaField */
+    char _pad100[4];
+    IG_OBJECT_DEFINE(igAdxFile)
+private:
+    static igMetaField *k_bIsOpen;
+public:
+    static igMetaField *k_pBuffer;
+    static igMetaField *k_pBufferPtr;
+    static igMetaField *k_pTmpBuffer;
+    static igMetaField *k_bUseAsync;
+    static igMetaField *k_bUseAlchemyAsync;
+    static igMetaField *k_bUseBuffer;
+    static igMetaField *k_bBufferFilled;
+    static igMetaField *k_iBufferSize;
+    static igMetaField *k_iBufferPos;
+    static igMetaField *k_iSeekPosition;
+    static igMetaField *k_iFileSize;
+    static igMetaField *k_iSectorSize;
+    static igMetaField *k_lSleepTime;
+    static void userArkRegister();
+    static void userArkUnregister();
+    virtual void constructFields(int flags);
+    virtual void destructFields();
+    virtual void userConstruct(int flag);
+    virtual void userDestruct();
+    virtual void resetFields(int persistent);
+    virtual igResult open(OpenMode mode);
+    virtual void close();
+    virtual igFile *fopen(const char *path, const char *mode);
+    virtual void fclose();
+    virtual int fread(void *ptr, int size, int nElts);
+    virtual int fwrite(const void *ptr, int size, int nElts);
+    virtual int fscanf(const char *format, ...);
+    virtual int fprintf(const char *format, ...);
+    virtual int fflush();
+    virtual int fgetc();
+    virtual int ungetc(int c);
+    virtual int fputc(int c);
+    virtual char *fgets(char *s, int n);
+    virtual int fputs(const char *s);
+    virtual int fseek(int offset, int whence);
+    virtual int ftell();
+    int getReadStatus();
+    int waitForReadEnd();
+    void setUseBuffer(bool useBuffer);
+    void setUseAsync(bool useAsync);
+    int getFileSize();
+};
 }
 
 namespace Gap {
@@ -27452,12 +31494,22 @@ public:
 }
 
 namespace Gap {
+namespace Core {
+/* handle 0x5867d0, 5 field(s), sizeof 20 (registered instance size) */
+class igMetaObjectList : public Gap::Core::igTObjectList<igMetaObject> {
+public:
+    IG_OBJECT_DEFINE(igMetaObjectList)
+};
+}
+}
+
+namespace Gap {
 namespace Attrs {
 /* handle 0x55f428, 5 field(s), sizeof 20 (registered instance size) */
 class igAttrPool : public Gap::Core::igObject {
 public:
-    igSmartPointer< ::igMetaObjectList> _metaList; /* +8    igObjectRefMetaField */
-    igSmartPointer< ::igMetaObjectList> _nonSharableMetaList; /* +12   igObjectRefMetaField */
+    igSmartPointer<igMetaObjectList> _metaList;    /* +8    igObjectRefMetaField */
+    igSmartPointer<igMetaObjectList> _nonSharableMetaList; /* +12   igObjectRefMetaField */
     igSmartPointer< ::igAttrListList> _attributeList; /* +16   igObjectRefMetaField */
     IG_OBJECT_DEFINE(igAttrPool)
 private:
@@ -27516,6 +31568,7 @@ public:
     static igMetaField *k_lastFlushedAttr;
     static igMetaField *k_cachedRenderPackage;
     inline igAttr *getTop() const { const int last = _count - 1; igAttr **data = (igAttr **)_data; return data[last]; }
+    void customReset();
     inline bool isEmpty() const { return _count == 0; }
     inline igAttr *getTopOrDefault() const { if (_cachedOverride >= 0) return ((igAttr **)_data)[_cachedOverride]; if (!isEmpty()) return getTop(); return _default; }
     inline int pushItem(igObject *const &item) { const int count = (const int &)_count; if (count < _capacity) { _count++; } else { resizeAndSetCount(count + 1, sizeof(igObject *)); } ((igObject **)_data)[count] = item; return count; }
@@ -27538,16 +31591,6 @@ public:
 }
 
 namespace Gap {
-namespace Attrs {
-/* handle 0x55f458, 5 field(s), sizeof 20 (registered instance size) */
-class igNonRefCountedAttrList : public Gap::Core::igTNonRefCountedObjectList<igAttr> {
-public:
-    IG_OBJECT_DEFINE(igNonRefCountedAttrList)
-};
-}
-}
-
-namespace Gap {
 namespace Gfx {
 /* handle 0x55fef8, 2 field(s), sizeof 8 (registered instance size) */
 class igCapabilityManager : public Gap::Core::igObject {
@@ -27555,73 +31598,6 @@ public:
     IG_ABSTRACT_OBJECT_DEFINE(igCapabilityManager)
     virtual int getCapability(IG_GFX_CAPABILITY which) const = 0;
     virtual void detectDriverDatabaseProperties(igDriverDatabase *driverDB);
-};
-}
-}
-
-namespace Gap {
-namespace Attrs {
-/* handle 0x55f088, 20 field(s), sizeof 148 (registered instance size) */
-class igLightAttr : public Gap::Attrs::igVisualAttribute {
-public:
-    int _lightType;                                /* +12   igEnumMetaField */
-    int _lightId;                                  /* +16   igIntMetaField */
-    igVec3f _position;                             /* +20   igVec3fMetaField */
-    igVec4f _ambient;                              /* +32   igVec4fMetaField */
-    igVec4f _diffuse;                              /* +48   igVec4fMetaField */
-    igVec4f _specular;                             /* +64   igVec4fMetaField */
-    igVec3f _direction;                            /* +80   igVec3fMetaField */
-    float _falloff;                                /* +92   igFloatMetaField */
-    float _cutoff;                                 /* +96   igFloatMetaField */
-    igVec3f _attenuation;                          /* +100  igVec3fMetaField */
-    float _shininess;                              /* +112  igFloatMetaField */
-    igVec3f _cachedPosition;                       /* +116  igVec3fMetaField */
-    igVec3f _cachedDirection;                      /* +128  igVec3fMetaField */
-    igSmartPointer<igVisualContext> _vc;           /* +140  igObjectRefMetaField */
-    bool _changed;                                 /* +144  igBoolMetaField */
-    bool _cacheable;                               /* +145  igBoolMetaField */
-    char _pad146[2];
-    IG_OBJECT_DEFINE(igLightAttr)
-private:
-    static igMetaField *k_lightType;
-    static igMetaField *k_lightId;
-    static igMetaField *k_position;
-    static igMetaField *k_ambient;
-    static igMetaField *k_diffuse;
-    static igMetaField *k_specular;
-    static igMetaField *k_direction;
-    static igMetaField *k_falloff;
-    static igMetaField *k_cutoff;
-    static igMetaField *k_attenuation;
-    static igMetaField *k_shininess;
-    static igMetaField *k_cachedPosition;
-    static igMetaField *k_cachedDirection;
-    static igMetaField *k_vc;
-    static igMetaField *k_changed;
-    static igMetaField *k_cacheable;
-    static void lightChanged(igObject *obj);
-public:
-    virtual void releaseDefaults();
-    virtual void apply(igVisualContext *vc);
-    inline IG_GFX_LIGHT_TYPE getType() const { return (IG_GFX_LIGHT_TYPE)_lightType; }
-    inline int getHandle() const { return _lightId; }
-    virtual void setDiffuse(const igVec4f &d);
-    virtual void setAmbient(const igVec4f &a);
-    virtual void setSpecular(const igVec4f &s);
-    virtual void setPosition(const igVec3f &p);
-    virtual void setDirection(const igVec3f &d);
-    virtual void setCutoffAngle(float c);
-    inline float getCutoffAngle() { return _cutoff; }
-    virtual void setFalloffRate(float e);
-    inline float getFalloffRate() { return _falloff; }
-    virtual void setAttenuation(const igVec3f &a);
-    virtual void synchronizeDefault(igVisualContext *vc);
-    inline virtual void setVisualContext(igVisualContext *vc) { _vc = vc; }
-    inline igVisualContext *getVisualContext() { return _vc; }
-    virtual void reset();
-    friend class Gap::Sg::igLightSet;
-    const igVec3f &getPosition() const;
-    const igVec3f &getDirection() const;
 };
 }
 }
@@ -27764,20 +31740,6 @@ private:
 }
 
 namespace Gap {
-namespace Audio {
-/* handle 0x55f540, 3 field(s), sizeof 12 (registered instance size) */
-class igAudioContext : public Gap::Core::igObject {
-public:
-    bool _immediateMode;                           /* +8    igBoolMetaField */
-    char _pad9[3];
-    IG_ABSTRACT_OBJECT_DEFINE(igAudioContext)
-private:
-    static igMetaField *k_immediateMode;
-};
-}
-}
-
-namespace Gap {
 namespace Opt {
 /* handle 0x56d9f0, 8 field(s), sizeof 32 (registered instance size) */
 class igInterfaced : public Gap::Core::igObject {
@@ -27847,29 +31809,6 @@ public:
 }
 
 namespace Gap {
-namespace Attrs {
-/* handle 0x55efe8, 5 field(s), sizeof 76 (registered instance size) */
-class igModelViewMatrixAttr : public Gap::Attrs::igVisualAttribute {
-public:
-    igMatrix44f _m;                                /* +12   igMatrix44fMetaField */
-    IG_OBJECT_DEFINE(igModelViewMatrixAttr)
-private:
-    static igMetaField *k_m;
-public:
-    virtual void apply(igVisualContext *vc);
-    virtual void setMatrix(const igMatrix44f &matrix);
-    inline igMatrix44f *getMatrix() { return &_m; }
-    virtual void synchronizeDefault(igVisualContext *vc);
-    static void userRegister();
-    static void userUnregister();
-    static igModelViewMatrixAttr *getIdentityAttr();
-private:
-    static void arkRegisterUser();
-};
-}
-}
-
-namespace Gap {
 namespace Sg {
 /* handle 0x561f68, 12 field(s), sizeof 64 (registered instance size) */
 class igBillboard : public Gap::Sg::igGroup {
@@ -27887,70 +31826,6 @@ public:
     static igMetaField *k_mvm;
     void computeTransform(igMatrix44f *result, const igMatrix44f *modelMat, const igMatrix44f *viewMatInv);
     inline virtual bool isTransformable() const { return false; }
-};
-}
-}
-
-namespace Gap {
-namespace Attrs {
-/* handle 0x55f3b8, 15 field(s), sizeof 52 (registered instance size) */
-class igBlendFunctionAttr : public Gap::Attrs::igVisualAttribute {
-public:
-    int _src;                                      /* +12   igEnumMetaField */
-    int _dst;                                      /* +16   igEnumMetaField */
-    int _eq;                                       /* +20   igEnumMetaField */
-    igSmartPointer<igBlendEquationExt> _blendEquationExt; /* +24   igObjectRefMetaField */
-    unsigned char _blendConstant;                  /* +28   igUnsignedCharMetaField */
-    char _pad29[1];
-    short _blendStage;                             /* +30   igShortMetaField */
-    float _blendConstantFloat;                     /* +32   igFloatMetaField */
-    int _blendA;                                   /* +36   igEnumMetaField */
-    int _blendB;                                   /* +40   igEnumMetaField */
-    int _blendC;                                   /* +44   igEnumMetaField */
-    int _blendD;                                   /* +48   igEnumMetaField */
-    IG_OBJECT_DEFINE(igBlendFunctionAttr)
-private:
-    static igMetaField *k_src;
-    static igMetaField *k_dst;
-    static igMetaField *k_eq;
-    static igMetaField *k_blendEquationExt;
-    static igMetaField *k_blendConstant;
-    static igMetaField *k_blendStage;
-    static igMetaField *k_blendConstantFloat;
-public:
-    static igMetaEnum *getBLENDING_FUNCTION_COLOR_PSX2MetaEnum();
-private:
-    static igMetaEnum *BLENDING_FUNCTION_COLOR_PSX2_Meta;
-public:
-    static igMetaEnum *getBLENDING_FUNCTION_ALPHA_PSX2MetaEnum();
-private:
-    static igMetaEnum *BLENDING_FUNCTION_ALPHA_PSX2_Meta;
-    static void synchronizeCachedUnitID(igObject *obj);
-protected:
-    static igMetaField *k_blendA;
-    static igMetaField *k_blendB;
-    static igMetaField *k_blendC;
-    static igMetaField *k_blendD;
-private:
-    static void constantChanged(igObject *obj);
-public:
-    inline int getBlendA() const { return _blendA; }
-    inline int getBlendB() const { return _blendB; }
-    inline int getBlendC() const { return _blendC; }
-    inline int getBlendD() const { return _blendD; }
-private:
-    static igBlendEquationExt *_extension;
-public:
-    virtual void releaseDefaults();
-    virtual void apply(igVisualContext *vc);
-    virtual void setSource(IG_GFX_BLENDING_FUNCTION s);
-    inline IG_GFX_BLENDING_FUNCTION getSource() const { return (IG_GFX_BLENDING_FUNCTION)_src; }
-    virtual void setDestination(IG_GFX_BLENDING_FUNCTION d);
-    inline IG_GFX_BLENDING_FUNCTION getDestination() const { return (IG_GFX_BLENDING_FUNCTION)_dst; }
-    virtual void userPostLoad();
-    virtual void setUnitID(short id);
-    virtual void synchronizeDefault(igVisualContext *vc);
-    virtual int getUnitCount(igCapabilityManager *capabilityManager);
 };
 }
 }
@@ -28069,124 +31944,6 @@ public:
 
 namespace Gap {
 namespace Core {
-/* handle 0x585cc8, 20 field(s), sizeof 52 (registered instance size) */
-class igMetaField : public Gap::Core::igObject {
-public:
-    int _offset;                                   /* +8    igIntMetaField */
-    igStringRef _fieldName;                        /* +12   igStringMetaField */
-    short _typeIndex;                              /* +16   igShortMetaField */
-    short _internalIndex;                          /* +18   igShortMetaField */
-    unsigned short _size;                          /* +20   igUnsignedShortMetaField */
-    char _pad22[2];
-    int _parentMetaObject;                         /* +24   igObjectRefMetaField */
-    int _externalEnumStorage;                      /* +28   igRawRefMetaField */
-    int _default;                                  /* +32   igMemoryRefMetaField */
-    char _resetMethod;                             /* +36   igCharMetaField */
-    unsigned char _isRunTime;                      /* +37   igBoolMetaField */
-    unsigned char _persistent;                     /* +38   igBoolMetaField */
-    char _shallowCopyMethod;                       /* +39   igCharMetaField */
-    char _deepCopyMethod;                          /* +40   igCharMetaField */
-    char _constructCopyMethod;                     /* +41   igCharMetaField */
-    char _isAlikeExactlyMethod;                    /* +42   igCharMetaField */
-    char _isAlikeDeepMethod;                       /* +43   igCharMetaField */
-    char _isAlikeShallowMethod;                    /* +44   igCharMetaField */
-    char _pad45[3];
-    int _invarianceFunction;                       /* +48   igRawRefMetaField */
-    IG_BOOTSTRAP_ABSTRACT_OBJECT_DEFINE(igMetaField)
-    static igMetaField *k_offset;
-    static igMetaField *k_fieldName;
-    static igMetaField *k_typeIndex;
-    static igMetaField *k_internalIndex;
-    static igMetaField *k_size;
-    static igMetaField *k_parentMetaObject;
-    static igMetaField *k_externalEnumStorage;
-    static igMetaField *k_default;
-    static igMetaField *k_resetMethod;
-    static igMetaField *k_isRunTime;
-    static igMetaField *k_persistent;
-    static igMetaField *k_shallowCopyMethod;
-    static igMetaField *k_deepCopyMethod;
-    static igMetaField *k_constructCopyMethod;
-    static igMetaField *k_isAlikeExactlyMethod;
-    static igMetaField *k_isAlikeDeepMethod;
-    static igMetaField *k_isAlikeShallowMethod;
-private:
-    static igMetaField *k_invarianceFunction;
-protected:
-    static igMetaField *_MetaField;
-    void initDefaultMemory();
-public:
-    static inline igMetaField *getMetaField() { return _MetaField; }
-    virtual igMetaField *getGenericMetaField() const;
-    static inline void setMetaField(igMetaField *val) { _MetaField = val; }
-    static __internalObjectList *getMetaFieldTypes();
-    void setBasicProperties(const char *name, igMetaField **storage, int offset, igMetaObject *parent);
-    void setFieldName(void **s);
-    inline const char *getFieldName() const { return _fieldName.p; }
-    virtual void setFromMemory(igObject *obj, const void *fieldStorage);
-    void setFromField(igObject *toObject, igMetaField *fromField, igObject *fromObject);
-private:
-    void copy(igObject *dst, const igObject *src, int copyMethod);
-public:
-    void reset(igObject *src);
-    void copyDeep(igObject *dst, const igObject *src);
-    void copyShallow(igObject *dst, const igObject *src);
-    int align(int size);
-private:
-    bool isAlike(const igObject *obj1, const igObject *obj2, int method) const;
-public:
-    bool isAlikeExactly(const igObject *obj1, const igObject *obj2) const;
-    bool isAlikeDeep(const igObject *obj1, const igObject *obj2) const;
-    bool isAlikeShallow(const igObject *obj1, const igObject *obj2) const;
-    void validate();
-    virtual unsigned short computeSize();
-    virtual int computeTypeSize();
-    virtual int computeRequiredAlignment();
-    virtual void resetByValue(igObject *src);
-    virtual void resetByNoReset(igObject *src);
-    virtual void resetByReference(igObject *src);
-    virtual void construct(igObject *src);
-    virtual void destruct(igObject *src);
-    virtual void commission(igObject *src);
-    virtual void decommission(igObject *src);
-    virtual void setDefaultMemory(const void *mem);
-    virtual void copyByValue(igObject *dst, const igObject *src);
-    virtual void copyByReference(igObject *dst, const igObject *src);
-    virtual void copyByValueShallow(igObject *dst, const igObject *src);
-    virtual void copyByReset(igObject *dst, const igObject *src);
-    virtual void copyByNoCopy(igObject *dst, const igObject *src);
-    virtual void print(const igObject *src, unsigned int deep, const char *indent);
-    virtual void traverse(igObject *obj, void *visitFunc, void *traversalData);
-    virtual int addToDirectory(igObject *obj, igDirectory *dir);
-    virtual int compare(const igObject *obj1, const igObject *obj2) const;
-    virtual bool isAlikeCompareExactly(const igObject *obj1, const igObject *obj2) const;
-    virtual bool isAlikeCompareDeep(const igObject *obj1, const igObject *obj2) const;
-    virtual bool isAlikeCompareShallow(const igObject *obj1, const igObject *obj2) const;
-    virtual bool isAlikeCompareNoCompare(const igObject *obj1, const igObject *obj2) const;
-    virtual int getIoSize(const igObject *obj) const;
-    int readFromMemoryVersion3(igObject *obj, const void *src, igDirectory *dir, bool endianSwap);
-    int readFromMemory(igObject *obj, const void *src, igDirectory *dir, bool endianSwap);
-    int writeToMemory(const igObject *obj, void *dst, igDirectory *dir, bool endianSwap);
-    virtual int writeRawFieldMemory(const void *fieldMem, void *dstMem, igDirectory *dir, bool endianSwap) const;
-    virtual int readRawFieldMemory(void *fieldMem, const void *srcMem, igDirectory *dir, bool endianSwap) const;
-    virtual void endianSwapMemory(void *fieldMem, int nFieldElts) const;
-    virtual void endianSwap(igObject *obj) const;
-    virtual int setByString(igObject *obj, const char *val, igDirectory *dir);
-    virtual igStringRef getByString(const igObject *obj, igDirectory *dir);
-    virtual int setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir);
-    virtual igStringRef getStringFromMemory(const void *srcMem, igDirectory *dir);
-    virtual igStringRef convertMemoryToString(const void *mem, int num, igDirectory *dir, const char *hdr, int fieldIndent);
-    virtual int convertStringToMemory(const char *val, void *mem, int num, igDirectory *dir);
-    virtual void userPostRead();
-    short getTypeIndex();
-    inline unsigned short getSize() const { return _size; }
-    virtual int constructPerformsReset() const;
-};
-}
-}
-
-namespace Gap {
-namespace Core {
 /* handle 0x586988, 20 field(s), sizeof 52 (registered instance size) */
 class igBoolMetaField : public Gap::Core::igMetaField {
 public:
@@ -28231,25 +31988,6 @@ public:
     IG_OBJECT_DEFINE(igBoolObject)
 private:
     static igMetaField *k_value;
-};
-}
-}
-
-namespace Gap {
-namespace Gui {
-/* handle 0x58c208, 3 field(s), sizeof 12 (registered instance size) */
-class igRenderer : public Gap::Core::igObject {
-public:
-    igSmartPointer<igVisualContext> _visualContext; /* +8    igObjectRefMetaField */
-    IG_ABSTRACT_OBJECT_DEFINE(igRenderer)
-protected:
-    static igMetaField *k_visualContext;
-public:
-    void setVisualContext(igVisualContext *context);
-    virtual void initializeDrawing() = 0;
-    virtual void terminateDrawing() = 0;
-    virtual void traverse() = 0;
-    virtual void draw() = 0;
 };
 }
 }
@@ -28409,8 +32147,8 @@ namespace Sg {
 class igBoundingBoxesMaker : public Gap::Core::igObject {
 public:
     long long _time;                               /* +8    igLongMetaField */
-    unsigned char _useWholeAnimation;              /* +16   igBoolMetaField */
-    unsigned char _setBoundingBoxes;               /* +17   igBoolMetaField */
+    bool _useWholeAnimation;                       /* +16   igBoolMetaField */
+    bool _setBoundingBoxes;                        /* +17   igBoolMetaField */
     char _pad18[2];
     igSmartPointer<igAABox> _skinnedBox;           /* +20   igObjectRefMetaField */
     igSmartPointer<igObjectStringMap> _bboxList;   /* +24   igObjectRefMetaField */
@@ -28433,6 +32171,9 @@ public:
     inline void setExclusionList(igStringObj *exclusionListParam) { _exclusionList = exclusionListParam; }
     inline void setUseWholeAnimation() { _useWholeAnimation = true; }
     inline void setTime(long long time) { _useWholeAnimation = false; _time = time; }
+    static bool extendByBoundsOfSubtree(igAABox *parentBox, igAABox *skinnedBox, igNode *node, igNode *parentNode, bool useWholeAnimation, bool updateBoundingBoxes, long long time);
+    igAABox *getBoundingBox(igNode *node);
+    void getBoundingBox(igNode *node, igAABox *result);
 };
 }
 }
@@ -28670,6 +32411,16 @@ public:
 
 namespace Gap {
 namespace Core {
+/* handle 0x5867c0, 5 field(s), sizeof 20 (registered instance size) */
+class igMetaFieldList : public Gap::Core::igTObjectList<igMetaField> {
+public:
+    IG_OBJECT_DEFINE(igMetaFieldList)
+};
+}
+}
+
+namespace Gap {
+namespace Core {
 /* handle 0x586918, 21 field(s), sizeof 56 (registered instance size) */
 class igCompoundMetaField : public Gap::Core::igMetaField {
 public:
@@ -28756,6 +32507,7 @@ public:
     virtual void apply(igVisualContext *vc);
     inline void setMode(unsigned int cmode) { _clearMode = cmode; }
     inline unsigned int getMode() { return _clearMode; }
+    inline void setColor(const igVec4f &color) { _color = color; _colorPacked = color.packColor(); }
     inline void setDepth(float depth) { _depth = depth; _depthF = depth; }
     inline float getDepth() { return _depthF; }
     inline void setStencil(unsigned int stencil) { _stencil = stencil; }
@@ -29237,7 +32989,7 @@ public:
     void addGeometry(igGeometry *geom, igAttrStackManager *amgr);
     void addLightSet(igLightSet *lightSet, igAttrStackManager *amgr);
     void sequentialStateReduce(igRenderPackageList *plist, igIntList *plistIndices, igDisplayListAttr *result, igAttrStackManager *amgr);
-    void beginCompoundRenderPackage(unsigned char isTransparent, bool isFirst = false);
+    void beginCompoundRenderPackage(bool isTransparent, bool isFirst = false);
     void endCompoundRenderPackage();
     void closeDisplayList(igAttrStackManager *amgr);
     void flushAttr(igAttr *attribute, igAttrStackManager *asmgr);
@@ -29324,40 +33076,6 @@ public:
 }
 
 namespace Gap {
-namespace Attrs {
-/* handle 0x55ecd8, 8 field(s), sizeof 84 (registered instance size) */
-class igTextureMatrixAttr : public Gap::Attrs::igVisualAttribute {
-public:
-    igMatrix44f _m;                                /* +12   igMatrix44fMetaField */
-    int _unitID;                                   /* +76   igIntMetaField */
-    short _outputElementCount;                     /* +80   igShortMetaField */
-    unsigned char _isProjective;                   /* +82   igBoolMetaField */
-    char _pad83[1];
-    IG_OBJECT_DEFINE(igTextureMatrixAttr)
-private:
-    static igMetaField *k_m;
-    static igMetaField *k_unitID;
-    static igMetaField *k_outputElementCount;
-    static igMetaField *k_isProjective;
-    static void synchronizeCachedUnitID(igObject *obj);
-public:
-    virtual void apply(igVisualContext *vc);
-    virtual void setMatrix(const igMatrix44f &matrix);
-    inline igMatrix44f *getMatrix() { return (igMatrix44f *)((char *)this + k_m->_offset); }
-    inline void setOutputElementCount(int n) { _outputElementCount = (short)n; }
-    inline int getOutputElementCount() const { return _outputElementCount; }
-    inline void setProjectiveState(bool en) { _isProjective = en; }
-    inline bool getProjectiveState() const { return _isProjective; }
-    virtual void userPostLoad();
-    inline short getNonCachedUnitID() const { return (short)_unitID; }
-    virtual void setUnitID(short id);
-    virtual void synchronizeDefault(igVisualContext *vc);
-    virtual int getUnitCount(igCapabilityManager *capabilityManager);
-};
-}
-}
-
-namespace Gap {
 namespace Sg {
 /* handle 0x561588, 8 field(s), sizeof 32 (registered instance size) */
 class igTextureMatrixAttrPool : public Gap::Sg::igTObjectPool<igTextureMatrixAttr> {
@@ -29398,24 +33116,6 @@ namespace Sg {
 class igMatrixObjectPool : public Gap::Sg::igTObjectPool<igMatrixObject> {
 public:
     IG_OBJECT_DEFINE(igMatrixObjectPool)
-};
-}
-}
-
-namespace Gap {
-namespace Attrs {
-/* handle 0x55ef50, 5 field(s), sizeof 76 (registered instance size) */
-class igProjectionMatrixAttr : public Gap::Attrs::igVisualAttribute {
-public:
-    igMatrix44f _m;                                /* +12   igMatrix44fMetaField */
-    IG_OBJECT_DEFINE(igProjectionMatrixAttr)
-private:
-    static igMetaField *k_m;
-public:
-    virtual void apply(igVisualContext *vc);
-    virtual void setMatrix(const igMatrix44f &matrix);
-    inline igMatrix44f *getMatrix() { return (igMatrix44f *)&_m; }
-    virtual void synchronizeDefault(igVisualContext *vc);
 };
 }
 }
@@ -29834,6 +33534,12 @@ public:
     virtual void getTranslation(int i, igVec3f &vec) const;
     virtual void constructInterpolatedTranslation(igVec3f &translation, int lowerBound, int upperBound, float ratio) const;
     virtual void constructInterpolatedQuaternion(igVec4f &interpolatedQuaternion, int lowerBound, int upperBound, float ratio) const;
+    void setTimeAsLong(int i, long long time);
+    void getQuaternion(int index, igVec4f &quat) const;
+protected:
+    void findKeyframe(long long partialCycleTime, int &lowerBoundKey, int &upperBoundKey, float &partialCycleFloat, float &cycleLengthFloat);
+public:
+    void computeKeyframe(bool &first, bool &last, int &lowerBoundKey, int &upperBoundKey, float &partialCycleFloat, float &cycleLengthFloat, long long time);
 };
 }
 }
@@ -29901,6 +33607,16 @@ public:
 }
 
 namespace Gap {
+namespace Core {
+/* handle 0x5868f0, 5 field(s), sizeof 20 (registered instance size) */
+class igContextList : public Gap::Core::igTNonRefCountedObjectList<igContext> {
+public:
+    IG_OBJECT_DEFINE(igContextList)
+};
+}
+}
+
+namespace Gap {
 namespace Display {
 /* handle 0x55f600, 2 field(s), sizeof 8 (registered instance size) */
 class igEventProducer : public Gap::Core::igObject {
@@ -29930,13 +33646,13 @@ public:
     virtual void setButtonCount(unsigned int count) = 0;
     virtual unsigned short getJoystickCount() const = 0;
     virtual void setJoystickCount(unsigned short count) = 0;
-    virtual int getButtonState(BUTTONS button) const = 0;
+    virtual bool getButtonState(BUTTONS button) const = 0;
     virtual float getButtonPressure(BUTTONS button) const = 0;
     virtual unsigned int getButtonsState() const = 0;
     virtual void getJoystick(unsigned short joystick, float *x, float *y) const = 0;
     virtual unsigned short getId() const = 0;
     virtual void setId(unsigned short id) = 0;
-    virtual int getConnectionState() const = 0;
+    virtual bool getConnectionState() const = 0;
     virtual igWindow *getWindow() const = 0;
     virtual void setWindow(igWindow *window) = 0;
     virtual void setMotor(int motor, float speed) = 0;
@@ -29974,114 +33690,200 @@ public:
 }
 
 namespace Gap {
-namespace Attrs {
-/* handle 0x55eed8, 18 field(s), sizeof 68 (registered instance size) */
-class igRenderDestinationAttr : public Gap::Attrs::igVisualAttribute {
+namespace Core {
+/* handle 0x585a40, 5 field(s), sizeof 20 (registered instance size) */
+class igRegistryValue : public Gap::Core::igObject {
 public:
-    enum RENDERDESTINATION_CREATE_MODE { RENDERDESTINATION_CREATE_MODE_INHERIT = 0, RENDERDESTINATION_CREATE_MODE_AUTONOMOUS = 1, RENDERDESTINATION_CREATE_MODE_USE_DEFAULT = 2 };
-    enum RENDERDESTINATION_TEXTURE_CREATE_MODE { RENDERDESTINATION_TEXTURE_CREATE_MODE_AUTO_CREATE = 0, RENDERDESTINATION_TEXTURE_CREATE_MODE_USE_SPECIFIED = 1 };
-    int _iCreateMode;                              /* +12   igEnumMetaField */
-    int _iTexCreateMode;                           /* +16   igEnumMetaField */
-    int _iRDHandle;                                /* +20   igIntMetaField */
-    bool _bEnabled;                                /* +24   igBoolMetaField */
-    char _pad25[3];
-    int _iPrevRDHandle;                            /* +28   igIntMetaField */
-    igSmartPointer<igTextureAttr> _pTex;           /* +32   igObjectRefMetaField */
-    int _iType;                                    /* +36   igEnumMetaField */
-    int _iSizeX;                                   /* +40   igIntMetaField */
-    int _iSizeY;                                   /* +44   igIntMetaField */
-    int _iColorBitCount;                           /* +48   igIntMetaField */
-    int _iAlphaBitCount;                           /* +52   igIntMetaField */
-    int _iDepthBitCount;                           /* +56   igIntMetaField */
-    int _iStencilBitCount;                         /* +60   igIntMetaField */
-    igSmartPointer<igVisualContext> _vc;           /* +64   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(igRenderDestinationAttr)
-private:
-    static igMetaField *k_iCreateMode;
-    static igMetaField *k_iTexCreateMode;
-    static igMetaField *k_iRDHandle;
-    static igMetaField *k_bEnabled;
-    static igMetaField *k_iPrevRDHandle;
-    static igMetaField *k_pTex;
-    static igMetaField *k_iType;
-    static igMetaField *k_iSizeX;
-    static igMetaField *k_iSizeY;
-    static igMetaField *k_iColorBitCount;
-    static igMetaField *k_iAlphaBitCount;
-    static igMetaField *k_iDepthBitCount;
-    static igMetaField *k_iStencilBitCount;
-    static igMetaField *k_vc;
-public:
-    static igMetaEnum *getRENDERDESTINATION_CREATE_MODEMetaEnum();
-private:
-    static igMetaEnum *RENDERDESTINATION_CREATE_MODE_Meta;
-public:
-    static igMetaEnum *getRENDERDESTINATION_TEXTURE_CREATE_MODEMetaEnum();
-private:
-    static igMetaEnum *RENDERDESTINATION_TEXTURE_CREATE_MODE_Meta;
-public:
-    virtual void releaseDefaults();
-    virtual void apply(igVisualContext *vc);
-    inline void setState(bool bEnable) { _bEnabled = bEnable; }
-    inline void setType(IG_GFX_RENDERDESTINATION_TYPE iType) { _iType = iType; }
-    inline IG_GFX_RENDERDESTINATION_TYPE getType(void) const { return (IG_GFX_RENDERDESTINATION_TYPE)_iType; }
-    inline void setCreateMode(RENDERDESTINATION_CREATE_MODE iMode) { _iCreateMode = iMode; }
-    inline RENDERDESTINATION_CREATE_MODE getCreateMode(void) { return (RENDERDESTINATION_CREATE_MODE)_iCreateMode; }
-    inline void setHandle(int iRDHandle) { _iRDHandle = iRDHandle; }
-    inline int getHandle(void) { return _iRDHandle; }
-    inline void setSize(int w, int h) { _iSizeX = w; _iSizeY = h; }
-    inline void setTexture(igTextureAttr *pTexture) { _pTex = pTexture; }
-    inline igTextureAttr *getTexture(void) { return _pTex; }
-    inline void setTextureCreateMode(RENDERDESTINATION_TEXTURE_CREATE_MODE iMode) { _iTexCreateMode = iMode; }
-    inline RENDERDESTINATION_TEXTURE_CREATE_MODE getTextureCreateMode(void) { return (RENDERDESTINATION_TEXTURE_CREATE_MODE)_iTexCreateMode; }
-    inline void setDepthBitsPerPixel(int iBits) { _iDepthBitCount = iBits; }
-    inline void setStencilBitsPerPixel(int iBits) { _iStencilBitCount = iBits; }
-    virtual void synchronizeDefault(igVisualContext *pVC);
-    virtual void reset();
+    int _section;                                  /* +8    igIntMetaField */
+    igStringObjRef _value;                         /* +12   igObjectRefMetaField */
+    igStringObjRef _valueName;                     /* +16   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igRegistryValue)
+    static igMetaField *k_section;
+    static igMetaField *k_value;
+    static igMetaField *k_valueName;
 };
 }
 }
 
 namespace Gap {
-namespace Attrs {
-/* handle 0x55f258, 14 field(s), sizeof 52 (registered instance size) */
-class igCopyRenderDestinationAttr : public Gap::Attrs::igVisualAttribute {
+namespace Core {
+/* handle 0x585a38, 5 field(s), sizeof 20 (registered instance size) */
+class igRegistryValueList : public Gap::Core::igTObjectList<igRegistryValue> {
 public:
-    enum CopyType { NOT_SET, FROM_RENDERDESTINATION_TO_TEXTURE, FROM_RENDERDESTINATION_TO_MEMORY, FROM_RENDERDESTINATION_DEPTH_TO_TEXTURE, FROM_RENDERDESTINATION_DEPTH_TO_MEMORY };
-    int _copyType;                                 /* +12   igEnumMetaField */
-    igSmartPointer<igRenderDestinationAttr> _pRDAttr; /* +16   igObjectRefMetaField */
-    igSmartPointer<igImage> _pImage;               /* +20   igObjectRefMetaField */
-    igSmartPointer<igTextureAttr> _pTextureAttr;   /* +24   igObjectRefMetaField */
-    int _sourceX;                                  /* +28   igIntMetaField */
-    int _sourceY;                                  /* +32   igIntMetaField */
-    int _destinationX;                             /* +36   igIntMetaField */
-    int _destinationY;                             /* +40   igIntMetaField */
-    int _sizeW;                                    /* +44   igIntMetaField */
-    int _sizeH;                                    /* +48   igIntMetaField */
-    IG_OBJECT_DEFINE(igCopyRenderDestinationAttr)
-protected:
-    static igMetaField *k_copyType;
-    static igMetaField *k_pRDAttr;
-    static igMetaField *k_pImage;
-    static igMetaField *k_pTextureAttr;
-    static igMetaField *k_sourceX;
-    static igMetaField *k_sourceY;
-    static igMetaField *k_destinationX;
-    static igMetaField *k_destinationY;
-    static igMetaField *k_sizeW;
-    static igMetaField *k_sizeH;
-public:
-    static igMetaEnum *getCopyTypeMetaEnum();
-private:
-    static igMetaEnum *CopyType_Meta;
-public:
-    virtual void apply(igVisualContext *pVC);
-    inline igRenderDestinationAttr *getRenderDestinationAttr(void) { return _pRDAttr; }
-    inline igTextureAttr *getTexture(void) { return _pTextureAttr; }
-    inline CopyType getCopyType(void) { return (CopyType)_copyType; }
-    virtual void synchronizeDefault(igVisualContext *vc);
+    IG_OBJECT_DEFINE(igRegistryValueList)
 };
 }
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x585a08, 7 field(s), sizeof 24 (registered instance size) */
+class igRegistry : public Gap::Core::igObject {
+public:
+    igSmartPointer<igRegistryValueList> _valueTable; /* +8    igObjectRefMetaField */
+    igSmartPointer<igFile> _registryFile;          /* +12   igObjectRefMetaField */
+    igSmartPointer< ::igStringObjList> _additionalSectionNames; /* +16   igObjectRefMetaField */
+    unsigned char _showQueries;                    /* +20   igBoolMetaField */
+    unsigned char _valueNameCaseSensitive;         /* +21   igBoolMetaField */
+    char _pad22[2];
+    IG_OBJECT_DEFINE(igRegistry)
+private:
+    static igMetaField *k_valueTable;
+    static igMetaField *k_registryFile;
+    static igMetaField *k_additionalSectionNames;
+    static igMetaField *k_showQueries;
+    static igMetaField *k_valueNameCaseSensitive;
+protected:
+    void parseRegistry(igFile *file, unsigned char replaceDuplicates);
+    bool readLine(igFile *file, char *buffer, int *lineNum);
+    igRegistryValue *findValue(int sectionHandle, const char *valueName, unsigned char create);
+    void preProcessLine(igFile *file, char *lineBuffer, int lineNum, unsigned char replaceDuplicates);
+public:
+    virtual void initDefaults();
+    bool load(const char *registryFile, const char *path);
+    bool merge(igRegistry *sourceRegistry, unsigned char replaceDuplicates);
+    void reset();
+    int findSection(const char *sectionName, unsigned char create);
+    const char *getSectionName(int sectionHandle);
+    unsigned int getKeyCount(int sectionHandle);
+    bool getKeyName(int sectionHandle, const unsigned int index, igStringObjRef &strVal);
+    bool getValue(int sectionHandle, const char *valueName, int &intVal, int defaultVal, unsigned char createValue);
+    bool getValue(int sectionHandle, const char *valueName, unsigned char &boolVal, unsigned char defaultVal, unsigned char createValue);
+    bool getValue(int sectionHandle, const char *valueName, igStringObjRef &strVal, const char *defaultVal, unsigned char createValue);
+    bool getValue(int sectionHandle, const char *valueName, igStringRef &strVal, const char *defaultVal, unsigned char createValue);
+    bool getValue(int sectionHandle, const char *valueName, igStringRefList *strListVal, unsigned char createValue);
+    bool getValue(int sectionHandle, const char *valueName, float &floatVal, float defaultVal, unsigned char createValue);
+    bool getEnumValue(int sectionHandle, const char *valueName, igMetaEnum *metaEnum, int &enumVal, int defaultVal, unsigned char createValue);
+    bool getFlagsValue(int sectionHandle, const char *valueName, igMetaEnum *metaEnum, unsigned int &flagsVal, unsigned int defaultVal, unsigned char createValue);
+    igRegistryValue *getRawValue(int index);
+    int getRawValueCount() const;
+    bool setValue(int sectionHandle, const char *valueName, int intVal);
+    bool setValue(int sectionHandle, const char *valueName, float floatVal);
+    bool setValue(int sectionHandle, const char *valueName, const char *strVal);
+    bool setValue(int sectionHandle, const char *valueName, unsigned char boolVal);
+};
+}
+}
+
+namespace Gap {
+namespace Opt {
+/* handle 0x56d888, 2 field(s), sizeof 8 (registered instance size) */
+class igOptConfiguration : public Gap::Core::igObject {
+public:
+    IG_OBJECT_DEFINE(igOptConfiguration)
+    virtual igMemoryPoolView *getCreationMemoryPool(const igOptBase *opt) const;
+};
+}
+}
+
+namespace Gap {
+namespace Opt {
+/* handle 0x56d890, 10 field(s), sizeof 40 (registered instance size) */
+class igOptBase : public Gap::Opt::igBase {
+public:
+    igSmartPointer<igRegistry> _registry;          /* +32   igObjectRefMetaField */
+    igSmartPointer<igOptConfiguration> _configuration; /* +36   igObjectRefMetaField */
+    IG_ABSTRACT_OBJECT_DEFINE(igOptBase)
+private:
+    static igMetaField *k_registry;
+public:
+    static igMetaField *k_configuration;
+    ~igOptBase();
+    virtual bool applyInfo(igInfo *info);
+    virtual bool apply(igSmartPointer<igNode> &node) = 0;
+    virtual int canOptimize(igInfo *info);
+    virtual bool applyToInfos();
+    virtual bool configure(int sectionHandle) = 0;
+    virtual bool autoConfigure(int sectionHandle);
+    virtual int canOptimize(igNode *root);
+private:
+    int checkGraph(igNode *root);
+};
+}
+}
+
+namespace Gap {
+namespace Collision {
+/* handle 0x56dc88, 17 field(s), sizeof 68 (registered instance size) */
+class igCreateCollisionDatabase : public Gap::Opt::igOptBase {
+public:
+    int _sizeX;                                    /* +40   igIntMetaField */
+    int _sizeY;                                    /* +44   igIntMetaField */
+    int _sizeZ;                                    /* +48   igIntMetaField */
+    igStringRef _fileName;                         /* +52   igStringMetaField */
+    igSmartPointer<igCollisionGrid> _grid;         /* +56   igObjectRefMetaField */
+    igSmartPointer<igMetaObject> _gridType;        /* +60   igObjectRefMetaField */
+    igSmartPointer<igMetaObject> _staticGroupType; /* +64   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igCreateCollisionDatabase)
+private:
+    static igMetaField *k_gridType;
+public:
+    static igMetaField *k_staticGroupType;
+    static igMetaField *k_sizeX;
+    static igMetaField *k_sizeY;
+    static igMetaField *k_sizeZ;
+    static igMetaField *k_fileName;
+    static igMetaField *k_grid;
+    virtual bool apply(igSmartPointer<igNode> &root);
+    virtual bool configure(int sectionHandle);
+    virtual int canOptimize(igNode *root);
+private:
+    void writeDatabase();
+};
+}
+}
+
+namespace Gap {
+/* handle 0x587740, 6 field(s), sizeof 24 (registered instance size) */
+class igCriMovieCodec : public Gap::igMovieCodec {
+public:
+    bool _initialized;                             /* +12   igBoolMetaField */
+    char _pad13[3];
+    igSmartPointer<igVisualContext> _visualContext; /* +16   igObjectRefMetaField */
+    igSmartPointer<igAudioContext> _audioContext;  /* +20   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igCriMovieCodec)
+private:
+    static igMetaField *k_initialized;
+public:
+    static igMetaField *k_visualContext;
+    static igMetaField *k_audioContext;
+    virtual void constructFields(int flags);
+    virtual void destructFields();
+    virtual int isReentrant();
+    virtual void setContext(Gap::Gfx::igVisualContext *visualContext, Gap::Audio::igAudioContext *audioContext);
+    virtual int loadMovie(igMovieInfo *mi);
+    virtual int unloadMovie(igMovieInfo *mi);
+    virtual int playMovie(igMovieInfo *mi);
+    virtual int pauseMovie(igMovieInfo *mi, igMovieInfo::IG_MOVIE_STATE state);
+    virtual int nextFrame(igMovieInfo *mi);
+    virtual int initializeDrawing(igMovieInfo *mi, igSmartPointer<Gap::Gfx::igVisualContext> visualContext);
+    virtual int releaseDrawing(igMovieInfo *mi);
+    virtual int checkState(igMovieInfo *mi);
+    static void *criMalloc(void *userObj, unsigned int size);
+    static void *criMallocAligned(void *userObj, unsigned int size, unsigned char align);
+    static void criFree(void *userObj, void *memory);
+};
+}
+
+namespace Gap {
+/* handle 0x587760, 7 field(s), sizeof 28 (registered instance size) */
+class igCriMovieData : public Gap::Core::igObject {
+public:
+    struct MwsfdPly *_mwply;                       /* +8    igStructMetaField */
+    void *_cprmbuf;                                /* +12   igRawRefMetaField */
+    struct AdxtObj *_adxt;                         /* +16   igStructMetaField */
+    void *_adxwork;                                /* +20   igRawRefMetaField */
+    int _macroFunction;                            /* +24   igStructMetaField */
+    IG_OBJECT_DEFINE(igCriMovieData)
+private:
+    static igMetaField *k_mwply;
+public:
+    static igMetaField *k_cprmbuf;
+    static igMetaField *k_adxt;
+    static igMetaField *k_adxwork;
+    static igMetaField *k_macroFunction;
+    virtual void resetFields(int flags);
+};
 }
 
 namespace Gap {
@@ -30162,6 +33964,22 @@ public:
     int update(long long time);
     int appendList(igDataPumpList *list);
     int appendInfo(igDataPumpInfo *info);
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55fea8, 6 field(s), sizeof 24 (registered instance size) */
+class igDecalExt : public Gap::Core::igContextExt {
+public:
+    unsigned int _decalOffset;                     /* +20   igUnsignedIntMetaField */
+    IG_ABSTRACT_OBJECT_DEFINE(igDecalExt)
+protected:
+    static igMetaField *k_decalOffset;
+public:
+    virtual void setDecalOffset(unsigned int offset) = 0;
+    inline unsigned int getDecalOffset() { return _decalOffset; }
 };
 }
 }
@@ -30277,7 +34095,7 @@ class igWindow : public Gap::Display::igEventProducer {
 public:
     enum DEVICE { MOUSE, KEYBOARD };
     IG_ABSTRACT_OBJECT_DEFINE(igWindow)
-    virtual int open(const char *title, int width, int height) = 0;
+    virtual bool open(const char *title, int width, int height) = 0;
     virtual void open() = 0;
     virtual void close() = 0;
     virtual void setTitle(const char *title) = 0;
@@ -30287,15 +34105,15 @@ public:
     virtual void setSize(int width, int height, bool produceEvent) = 0;
     virtual void getSize(int *width, int *height) const = 0;
     virtual void getScreenSize(int *width, int *height) const = 0;
-    virtual int setVideoMode(bool fullscreen, int width, int height, int bpp) = 0;
+    virtual bool setVideoMode(bool fullscreen, int width, int height, int bpp) = 0;
     virtual void getVideoMode(bool *fullscreen, int *width, int *height, int *bpp) = 0;
     virtual void vfunc_36() = 0;
     virtual int vfunc_37() = 0;
     virtual igVisualContext *getVisualContext() const = 0;
-    virtual int setVisualContext(igVisualContext *context) = 0;
+    virtual bool setVisualContext(igVisualContext *context) = 0;
     virtual igResult setDeviceState(DEVICE device, bool enable) = 0;
-    virtual int getDeviceState(DEVICE device) const = 0;
-    virtual int isAttached(DEVICE device) const = 0;
+    virtual bool getDeviceState(DEVICE device) const = 0;
+    virtual bool isAttached(DEVICE device) const = 0;
     virtual int isOpen() const = 0;
 };
 }
@@ -30429,70 +34247,6 @@ public:
 }
 
 namespace Gap {
-namespace Core {
-/* handle 0x586768, 5 field(s), sizeof 20 (registered instance size) */
-class igDependencyList : public Gap::Core::igTDataList<igDependency> {
-public:
-    IG_OBJECT_DEFINE(igDependencyList)
-private:
-    static igMetaField *k_data;
-};
-}
-}
-
-namespace Gap {
-namespace Core {
-/* handle 0x5867e0, 5 field(s), sizeof 20 (registered instance size) */
-class igPointerList : public Gap::Core::igTDataList<void *> {
-public:
-    IG_OBJECT_DEFINE(igPointerList)
-private:
-    static igMetaField *k_data;
-};
-}
-}
-
-namespace Gap {
-namespace Core {
-/* handle 0x586738, 7 field(s), sizeof 28 (registered instance size) */
-class igDependencyOrderedList : public Gap::Core::igObject {
-public:
-    igSmartPointer<igObjectList> _objectList;      /* +8    igObjectRefMetaField */
-    igSmartPointer<igDependencyList> _dependencies; /* +12   igObjectRefMetaField */
-    igSmartPointer<igPointerList> _order;          /* +16   igObjectRefMetaField */
-    igSmartPointer<igStringRefList> _checkPoints;  /* +20   igObjectRefMetaField */
-    bool _hasCircularDependencies;                 /* +24   igBoolMetaField */
-    char _pad25[3];
-    IG_OBJECT_DEFINE(igDependencyOrderedList)
-private:
-    static igMetaField *k_objectList;
-public:
-    static igMetaField *k_dependencies;
-    static igMetaField *k_order;
-    static igMetaField *k_checkPoints;
-    static igMetaField *k_hasCircularDependencies;
-    inline bool getHasCircularDependencies() const { return _hasCircularDependencies; }
-    inline unsigned int getCount() const { return (unsigned int)_objectList->getCount(); }
-    inline igObject *get(unsigned int index) const { return _objectList->get((int)index); }
-    inline void append(igObject *object) { internalAppend(object, false); }
-    inline void appendUnique(igObject *object) { internalAppend(object, true); }
-    igResult remove(igObject *object);
-    void removeAll();
-    inline int find(igObject *object) const { return _objectList->find(object, 0); }
-    void appendCheckPoint(const char *name);
-    void appendDependency(const void *before, const void *after);
-    igResult removeDependency(const void *before, const void *after);
-    void removeAllDependencies(const void *object);
-private:
-    void computeOrder();
-public:
-    void reOrderObjects();
-    void internalAppend(igObject *object, bool unique);
-};
-}
-}
-
-namespace Gap {
 namespace Attrs {
 /* handle 0x55f228, 5 field(s), sizeof 16 (registered instance size) */
 class igDepthStateAttr : public Gap::Attrs::igVisualAttribute {
@@ -30581,6 +34335,16 @@ public:
 
 namespace Gap {
 namespace Core {
+/* handle 0x586828, 5 field(s), sizeof 20 (registered instance size) */
+class igShortListList : public Gap::Core::igTObjectList<igShortList> {
+public:
+    IG_OBJECT_DEFINE(igShortListList)
+};
+}
+}
+
+namespace Gap {
+namespace Core {
 /* handle 0x585970, 3 field(s), sizeof 12 (registered instance size) */
 class igSemaphore : public Gap::Core::igNamedObject {
 public:
@@ -30623,7 +34387,7 @@ public:
     int _loadedRefCount;                           /* +52   igIntMetaField */
     unsigned char _concreteState;                  /* +56   igBoolMetaField */
     char _pad57[3];
-    igSmartPointer< ::igShortListList> _metaFieldPerObjectIndices; /* +60   igObjectRefMetaField */
+    igSmartPointer<igShortListList> _metaFieldPerObjectIndices; /* +60   igObjectRefMetaField */
     unsigned char _autoWriteFilePreProcessState;   /* +64   igBoolMetaField */
     unsigned char _useMemoryPoolAssignmentsState;  /* +65   igBoolMetaField */
     unsigned char _forceWriteMemoryPoolInfoFromMetaState; /* +66   igBoolMetaField */
@@ -30709,6 +34473,19 @@ private:
 }
 
 namespace Gap {
+namespace Gfx {
+/* handle 0x55fea0, 5 field(s), sizeof 20 (registered instance size) */
+class igDisableExt : public Gap::Core::igContextExt {
+public:
+    enum IG_GFX_DISABLE_STATE { IG_GFX_DISABLE_TEXTURE = 0, IG_GFX_DISABLE_LIGHTING, IG_GFX_DISABLE_BLENDING, IG_GFX_DISABLE_TEXTUREMATRIX, IG_GFX_DISABLE_FOG, IG_GFX_DISABLE_DEPTHTEST, IG_GFX_DISABLE_VERTEXBLENDING, IG_GFX_DISABLE_ALPHATEST, IG_GFX_DISABLE_CLIPPING, IG_GFX_DISABLE_CULLFACE, IG_GFX_DISABLE_VERTEXBLENDING_VU1, IG_GFX_DISABLE_MATRIX_OPTIMIZATION, IG_GFX_DISABLE_PARTICLERENDER_VU1, IG_GFX_DISABLE_STENCIL };
+    IG_ABSTRACT_OBJECT_DEFINE(igDisableExt)
+    inline virtual int getDisableCapability(IG_GFX_DISABLE_STATE state) { return -1; }
+    virtual void setDisableCapability(IG_GFX_DISABLE_STATE state, bool force) = 0;
+};
+}
+}
+
+namespace Gap {
 namespace Core {
 /* handle 0x586638, 20 field(s), sizeof 52 (registered instance size) */
 class igDoubleMetaField : public Gap::Core::igMetaField {
@@ -30770,13 +34547,14 @@ namespace Sg {
 /* handle 0x561ba0, 8 field(s), sizeof 40 (registered instance size) */
 class igEnbayaAnimationSource : public Gap::Core::igObject {
 public:
+    enum PLAY_MODE { REPEAT, CLAMP, BOUNCE, LOOP, OFFSET_CLAMP };
     unsigned char _interpolationMethod[3];         /* +8    igUnsignedCharArrayMetaField */
     unsigned char _drivenChannels;                 /* +11   igUnsignedCharMetaField */
     int _playMode;                                 /* +12   igEnumMetaField */
     float _lastUpdateTimef;                        /* +16   igFloatMetaField */
     char _pad20[4];
     long long _lastUpdateTime;                     /* +24   igLongMetaField */
-    int _enbayaAnimationStream;                    /* +32   igMemoryRefMetaField */
+    PgAnimationStream *_enbayaAnimationStream;     /* +32   igMemoryRefMetaField */
     char _pad36[4];
     IG_OBJECT_DEFINE(igEnbayaAnimationSource)
 private:
@@ -30802,6 +34580,14 @@ public:
     virtual bool evaluateRotationAndTranslation(float *quaternion, float *translation, long long time, int trackId);
     virtual bool evaluateRotationAndTranslation(float *quaternion, float *translation, long long time, int *cachedLastTimeFrame, int flags, int trackId);
     unsigned long long getDurationNs();
+    static igMetaEnum *getPLAY_MODEMetaEnum();
+private:
+    static igMetaEnum *PLAY_MODE_Meta;
+public:
+    static void userRegister();
+    static void userUnregister();
+    static void arkRegisterUser();
+    static void _classDestructor();
 };
 }
 }
@@ -30811,7 +34597,7 @@ namespace Sg {
 /* handle 0x561b80, 30 field(s), sizeof 168 (registered instance size) */
 class igEnbayaAnimationState : public Gap::Sg::igAnimationState {
 public:
-    int _context;                                  /* +160  igRawRefMetaField */
+    PgAnimationContextImp *_context;               /* +160  igRawRefMetaField */
     unsigned char _fastCacheDecodingState;         /* +164  igBoolMetaField */
     char _pad165[3];
     IG_OBJECT_DEFINE(igEnbayaAnimationState)
@@ -30827,6 +34613,26 @@ public:
     virtual void preVisit();
     virtual void postVisit();
     static void setEnbayaEnabled(int mode);
+    static igSmartPointer<igEnbayaContextPool> _contextPool;
+    static void userRegister();
+    static void userUnregister();
+    static PgAnimationContextImp *_currentContext;
+protected:
+    static int _originalAnimationStateProxy;
+private:
+    static void arkRegisterUser();
+public:
+    static void _classDestructor();
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x5867d8, 5 field(s), sizeof 20 (registered instance size) */
+class igPointerListList : public Gap::Core::igTObjectList<igPointerList> {
+public:
+    IG_OBJECT_DEFINE(igPointerListList)
 };
 }
 }
@@ -30841,15 +34647,21 @@ public:
     igSmartPointer<igUnsignedIntList> _freeIndexList; /* +16   igObjectRefMetaField */
     IG_OBJECT_DEFINE(igEnbayaContextPool)
 protected:
-    static igMetaField *k_poolList;
+    inline igPointerList *getPool(int poolIndex) const { return (igPointerList *)((igObjectList *)_poolList.get())->get(poolIndex); }
 public:
+    static igMetaField *k_poolList;
     static igMetaField *k_boneCountList;
     static igMetaField *k_freeIndexList;
     virtual void resetFields(int flag);
     virtual void destructFields();
-    void *allocate(unsigned int boneCount);
-    void deallocate(void *context, unsigned int boneCount);
+    PgAnimationContextImp *allocate(unsigned int boneCount);
+    void deallocate(PgAnimationContextImp *context, unsigned int boneCount);
     void setCapacity(unsigned int boneCount, unsigned int capacity);
+    void appendPool(unsigned int boneCount);
+protected:
+    void setPoolCapacity(igPointerList *pool, unsigned int boneCount, unsigned int capacity);
+public:
+    inline int getPoolIndex(unsigned int boneCount) { return _boneCountList->find(boneCount); }
 };
 }
 }
@@ -30950,6 +34762,7 @@ public:
     inline void setApplyType(ApplyType type) { _applyType = type; }
     inline ApplyType getApplyType() { return (ApplyType)_applyType; }
     void releaseImage(ApplyType type);
+    inline int doesSphereMapExist() { return getImage(0) != 0; }
 };
 }
 }
@@ -31036,16 +34849,16 @@ public:
     igSmartPointer<igTextureBindAttr> _diffuseTextureBind; /* +36   igObjectRefMetaField */
     int _diffuseTextureCoordIndex;                 /* +40   igIntMetaField */
     float _reflectionAmount;                       /* +44   igFloatMetaField */
-    unsigned char _isTransparent;                  /* +48   igBoolMetaField */
+    bool _isTransparent;                           /* +48   igBoolMetaField */
     char _pad49[3];
     igSmartPointer<igTextureAttr> _glossMapTexture; /* +52   igObjectRefMetaField */
     int _glossTextureCoordIndex;                   /* +56   igIntMetaField */
-    unsigned char _configured;                     /* +60   igBoolMetaField */
+    bool _configured;                              /* +60   igBoolMetaField */
     char _pad61[3];
     igSmartPointer<igAttrListList> _attrPushLists; /* +64   igObjectRefMetaField */
     igSmartPointer<igAttrListList> _attrPopLists;  /* +68   igObjectRefMetaField */
-    unsigned char _useRenderPackage;               /* +72   igBoolMetaField */
-    unsigned char _discardUnusedImages;            /* +73   igBoolMetaField */
+    bool _useRenderPackage;                        /* +72   igBoolMetaField */
+    bool _discardUnusedImages;                     /* +73   igBoolMetaField */
     char _pad74[2];
     igSmartPointer<igTextureBindAttr> _envMapTextureBind; /* +76   igObjectRefMetaField */
     igSmartPointer<igTextureCoordSourceAttr> _envMapCoordSource; /* +80   igObjectRefMetaField */
@@ -31100,6 +34913,17 @@ public:
     virtual void initAttrs(igCapabilityManager *capabilityManager);
     virtual void destroyAttrs();
     inline virtual bool isTransformable() const { return false; }
+protected:
+    static igTextureStateAttr *_texEnableStage0;
+public:
+    static igBlendStateAttr *_blendingEnable;
+    static igBlendStateAttr *_blendingDisable;
+    static igSmartPointer<igAlphaStateAttr> _alphaTestDisable;
+    static void GenerateSphereMapData(int sphereWidth, int sphereHeight, int numComponents, igImage *imagePosX, igImage *imageNegX, igImage *imagePosY, igImage *imageNegY, igImage *imagePosZ, igImage *imageNegZ, unsigned char *outputData);
+protected:
+    static void GetSpherePixel(igVec3f &ray, igImage *image, int &faceIndex, unsigned char *result);
+public:
+    static int GetFaceID(igVec3f &ray);
 };
 }
 }
@@ -31135,8 +34959,6 @@ public:
 };
 }
 }
-
-#include "dw4/core/igTDependencyOrderedList.h"
 
 namespace Gap {
 namespace Gui {
@@ -31449,8 +35271,8 @@ public:
     char *_dirBuf;                                 /* +176  igMemoryRefMetaField */
     char *_objBuf;                                 /* +180  igMemoryRefMetaField */
     char *_mfBuf;                                  /* +184  igMemoryRefMetaField */
-    igSmartPointer< ::igMetaFieldList> _metaFieldListInFile; /* +188  igObjectRefMetaField */
-    igSmartPointer< ::igMetaObjectList> _metaObjectListInFile; /* +192  igObjectRefMetaField */
+    igSmartPointer<igMetaFieldList> _metaFieldListInFile; /* +188  igObjectRefMetaField */
+    igSmartPointer<igMetaObjectList> _metaObjectListInFile; /* +192  igObjectRefMetaField */
     int _autoOpened;                               /* +196  igIntMetaField */
     char *_basePath;                               /* +200  igMemoryRefMetaField */
     igSmartPointer<igMetaField> imf;               /* +204  igObjectRefMetaField */
@@ -31600,8 +35422,8 @@ public:
     inline int getForceChunkSize() const { return _forceChunkSize; }
     inline void setEndianSwap(bool endianSwapParam) { _endianSwap = endianSwapParam; }
     inline bool getEndianSwap() const { return _endianSwap; }
-    inline const ::igMetaFieldList *getMetaFieldListInFile() const { return _metaFieldListInFile; }
-    inline ::igMetaObjectList *getMetaObjectListInFile() const { return _metaObjectListInFile; }
+    inline const igMetaFieldList *getMetaFieldListInFile() const { return _metaFieldListInFile; }
+    inline igMetaObjectList *getMetaObjectListInFile() const { return _metaObjectListInFile; }
     inline const char *getBasePath() const { return _basePath; }
     inline void setHasInfo(bool hasInfoParam) { _hasInfo = hasInfoParam; }
     inline bool getHasInfo() const { return _hasInfo; }
@@ -31727,6 +35549,14 @@ public:
     static igMetaField *k_cachedFile;
 };
 }
+}
+
+namespace Gap {
+/* handle 0x587650, 5 field(s), sizeof 20 (registered instance size) */
+class igFileNameList : public Gap::Core::igTObjectList<igFileName> {
+public:
+    IG_OBJECT_DEFINE(igFileNameList)
+};
 }
 
 namespace Gap {
@@ -31998,10 +35828,11 @@ namespace Sg {
 /* handle 0x561a50, 49 field(s), sizeof 560 (registered instance size) */
 class igFrustCullTraversal : public Gap::Sg::igCommonTraversal {
 public:
+    enum FRUST_CULL_TRAVERSAL_FLAG { FRUST_CULL = 1 << 9 };
     igSmartPointer<igAABox> _boundingBox;          /* +472  igObjectRefMetaField */
     igMatrix44f _compMat;                          /* +476  igMatrix44fMetaField */
-    int _curMVMat;                                 /* +540  igRawRefMetaField */
-    int _curProjectionMat;                         /* +544  igRawRefMetaField */
+    const igMatrix44f *_curMVMat;                  /* +540  igRawRefMetaField */
+    const igMatrix44f *_curProjectionMat;          /* +544  igRawRefMetaField */
     igSmartPointer<igClippingStateAttr> _cd;       /* +548  igObjectRefMetaField */
     float _outerFrustCullScale;                    /* +552  igFloatMetaField */
     float _outerScissorWindowScale;                /* +556  igFloatMetaField */
@@ -32037,6 +35868,10 @@ public:
     virtual void reset();
     bool setOuterFrustCullScale(float outerFrustCullScaleParam);
     void computeCompositeMatrix(const igMatrix44f *mat, const igMatrix44f *proj);
+    inline bool isCompositeMatrixCurrent(const igMatrix44f *mat, const igMatrix44f *proj) { return (_curMVMat == mat) && (_curProjectionMat == proj); }
+    inline void updateCompositeMatrix(const igMatrix44f *mat, const igMatrix44f *proj) { if (!isCompositeMatrixCurrent(mat, proj)) computeCompositeMatrix(mat, proj); }
+    inline const igMatrix44f *getCompositeMatrix() { return &_compMat; }
+    inline igClippingStateAttr *getClippingStateAttr() { return _cd; }
 };
 }
 }
@@ -32436,28 +36271,6 @@ protected:
 
 namespace Gap {
 namespace Insight {
-/* handle 0x56dc38, 4 field(s), sizeof 16 (registered instance size) */
-class igInfoManager : public Gap::Core::igNamedObject {
-public:
-    igInsightCore *_insight;                       /* +12   igObjectRefMetaField */
-    IG_ABSTRACT_OBJECT_DEFINE(igInfoManager)
-    ~igInfoManager();
-protected:
-    static igMetaField *k_insight;
-public:
-    virtual void registerToInsight() = 0;
-    virtual void unRegisterFromInsight() = 0;
-    virtual void begin() = 0;
-    virtual void end() = 0;
-    virtual bool appendInfo(igInfo *info) = 0;
-    virtual void removeAllInfos() = 0;
-    virtual void update() = 0;
-};
-}
-}
-
-namespace Gap {
-namespace Insight {
 /* handle 0x56dc30, 5 field(s), sizeof 20 (registered instance size) */
 class igInfoManagerList : public Gap::Core::igTObjectList<igInfoManager> {
 public:
@@ -32502,82 +36315,6 @@ public:
     inline FILE_CACHING_MODE getFileCachingMode() const { return _fileCachingMode; }
     virtual void resetFileCache();
     inline virtual void preloadFileCache() {}
-};
-}
-}
-
-namespace Gap {
-namespace Core {
-/* handle 0x585a40, 5 field(s), sizeof 20 (registered instance size) */
-class igRegistryValue : public Gap::Core::igObject {
-public:
-    int _section;                                  /* +8    igIntMetaField */
-    igStringObjRef _value;                         /* +12   igObjectRefMetaField */
-    igStringObjRef _valueName;                     /* +16   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(igRegistryValue)
-    static igMetaField *k_section;
-    static igMetaField *k_value;
-    static igMetaField *k_valueName;
-};
-}
-}
-
-namespace Gap {
-namespace Core {
-/* handle 0x585a38, 5 field(s), sizeof 20 (registered instance size) */
-class igRegistryValueList : public Gap::Core::igTObjectList<igRegistryValue> {
-public:
-    IG_OBJECT_DEFINE(igRegistryValueList)
-};
-}
-}
-
-namespace Gap {
-namespace Core {
-/* handle 0x585a08, 7 field(s), sizeof 24 (registered instance size) */
-class igRegistry : public Gap::Core::igObject {
-public:
-    igSmartPointer<igRegistryValueList> _valueTable; /* +8    igObjectRefMetaField */
-    igSmartPointer<igFile> _registryFile;          /* +12   igObjectRefMetaField */
-    igSmartPointer< ::igStringObjList> _additionalSectionNames; /* +16   igObjectRefMetaField */
-    unsigned char _showQueries;                    /* +20   igBoolMetaField */
-    unsigned char _valueNameCaseSensitive;         /* +21   igBoolMetaField */
-    char _pad22[2];
-    IG_OBJECT_DEFINE(igRegistry)
-private:
-    static igMetaField *k_valueTable;
-    static igMetaField *k_registryFile;
-    static igMetaField *k_additionalSectionNames;
-    static igMetaField *k_showQueries;
-    static igMetaField *k_valueNameCaseSensitive;
-protected:
-    void parseRegistry(igFile *file, unsigned char replaceDuplicates);
-    bool readLine(igFile *file, char *buffer, int *lineNum);
-    igRegistryValue *findValue(int sectionHandle, const char *valueName, unsigned char create);
-    void preProcessLine(igFile *file, char *lineBuffer, int lineNum, unsigned char replaceDuplicates);
-public:
-    virtual void initDefaults();
-    bool load(const char *registryFile, const char *path);
-    bool merge(igRegistry *sourceRegistry, unsigned char replaceDuplicates);
-    void reset();
-    int findSection(const char *sectionName, unsigned char create);
-    const char *getSectionName(int sectionHandle);
-    unsigned int getKeyCount(int sectionHandle);
-    bool getKeyName(int sectionHandle, const unsigned int index, igStringObjRef &strVal);
-    bool getValue(int sectionHandle, const char *valueName, int &intVal, int defaultVal, unsigned char createValue);
-    bool getValue(int sectionHandle, const char *valueName, unsigned char &boolVal, unsigned char defaultVal, unsigned char createValue);
-    bool getValue(int sectionHandle, const char *valueName, igStringObjRef &strVal, const char *defaultVal, unsigned char createValue);
-    bool getValue(int sectionHandle, const char *valueName, igStringRef &strVal, const char *defaultVal, unsigned char createValue);
-    bool getValue(int sectionHandle, const char *valueName, igStringRefList *strListVal, unsigned char createValue);
-    bool getValue(int sectionHandle, const char *valueName, float &floatVal, float defaultVal, unsigned char createValue);
-    bool getEnumValue(int sectionHandle, const char *valueName, igMetaEnum *metaEnum, int &enumVal, int defaultVal, unsigned char createValue);
-    bool getFlagsValue(int sectionHandle, const char *valueName, igMetaEnum *metaEnum, unsigned int &flagsVal, unsigned int defaultVal, unsigned char createValue);
-    igRegistryValue *getRawValue(int index);
-    int getRawValueCount() const;
-    bool setValue(int sectionHandle, const char *valueName, int intVal);
-    bool setValue(int sectionHandle, const char *valueName, float floatVal);
-    bool setValue(int sectionHandle, const char *valueName, const char *strVal);
-    bool setValue(int sectionHandle, const char *valueName, unsigned char boolVal);
 };
 }
 }
@@ -32715,16 +36452,6 @@ public:
     virtual void appendDependency(const void *before, const void *after) = 0;
     virtual void removeDependency(const void *before, const void *after) = 0;
     virtual void removeAllDependencies(const void *object) = 0;
-};
-}
-}
-
-namespace Gap {
-namespace Gui {
-/* handle 0x58c200, 7 field(s), sizeof 28 (registered instance size) */
-class igRendererOrderedList : public Gap::Core::igTDependencyOrderedList<igRenderer> {
-public:
-    IG_OBJECT_DEFINE(igRendererOrderedList)
 };
 }
 }
@@ -33001,7 +36728,7 @@ public:
     igSmartPointer<igNodeList> _nodeStack;         /* +36   igObjectRefMetaField */
     igSmartPointer<igProbe> _probe;                /* +40   igObjectRefMetaField */
     int _mode;                                     /* +44   igIntMetaField */
-    int _hitProc;                                  /* +48   igRawRefMetaField */
+    igHitFunction *_hitProc;                       /* +48   igRawRefMetaField */
     igSmartPointer<igVolumeList> _volumes;         /* +52   igObjectRefMetaField */
     igSmartPointer<igRay> _ray;                    /* +56   igObjectRefMetaField */
     char _pad60[4];
@@ -33037,7 +36764,10 @@ public:
     inline void setMode(int mask) { _mode |= mask; }
     void reset();
     int intersect(igNode *node);
+    inline const igMatrix44f &getTopMatrix() const { return _matStack->getTop(); }
+    inline void setHitFunction(igHitFunction *hp) { _hitProc = hp; }
 protected:
+    bool intersectRay(igAttr *geoAttr, const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, int &primIndex, int &polyIndex, int whichFaces, bool findNextIntersection);
     virtual void begin(igNode *root);
 public:
     virtual void end(igNode *root);
@@ -33114,14 +36844,34 @@ private:
 }
 
 namespace Gap {
+namespace Core {
+/* handle 0x5867c8, 5 field(s), sizeof 20 (registered instance size) */
+class igMetaObjectListList : public Gap::Core::igTObjectList<igMetaObjectList> {
+public:
+    IG_OBJECT_DEFINE(igMetaObjectListList)
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x5867a8, 5 field(s), sizeof 20 (registered instance size) */
+class igStringRefListList : public Gap::Core::igTObjectList<igStringRefList> {
+public:
+    IG_OBJECT_DEFINE(igStringRefListList)
+};
+}
+}
+
+namespace Gap {
 namespace Opt {
 /* handle 0x56d998, 13 field(s), sizeof 52 (registered instance size) */
 class igItemInterface : public Gap::Opt::igInterface {
 public:
     igSmartPointer<igItemDataBaseList> _itemDataBaseList; /* +32   igObjectRefMetaField */
-    igSmartPointer< ::igMetaObjectList> _metaList; /* +36   igObjectRefMetaField */
-    igSmartPointer< ::igMetaObjectListList> _itemList; /* +40   igObjectRefMetaField */
-    igSmartPointer< ::igStringRefListList> _itemNameList; /* +44   igObjectRefMetaField */
+    igSmartPointer<igMetaObjectList> _metaList;    /* +36   igObjectRefMetaField */
+    igSmartPointer<igMetaObjectListList> _itemList; /* +40   igObjectRefMetaField */
+    igSmartPointer<igStringRefListList> _itemNameList; /* +44   igObjectRefMetaField */
     unsigned int _currentKnownItem;                /* +48   igUnsignedIntMetaField */
     IG_OBJECT_DEFINE(igItemInterface)
 private:
@@ -33213,6 +36963,7 @@ public:
     Gap::Sg::igNode *begin(Gap::Sg::igNode *node);
     Gap::Sg::igNode *beginOfType(Gap::Sg::igNode *node, igMetaObject *meta);
     Gap::Sg::igNode *getCurrent();
+    igMatrix44f evaluateModelViewMatrix();
     bool next();
     bool isNotLast();
     Gap::Sg::igNode *getNextOfType(igMetaObject *meta);
@@ -33222,39 +36973,27 @@ public:
 }
 
 namespace Gap {
-namespace Attrs {
-/* handle 0x55f080, 5 field(s), sizeof 20 (registered instance size) */
-class igLightList : public Gap::Core::igTObjectList<igLightAttr> {
+namespace Core {
+/* handle 0x5860c0, 3 field(s), sizeof 12 (registered instance size) */
+class igLibrary : public Gap::Core::igObject {
 public:
-    IG_OBJECT_DEFINE(igLightList)
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x5618e8, 8 field(s), sizeof 32 (registered instance size) */
-class igLightSet : public Gap::Sg::igNode {
-public:
-    igSmartPointer<igLightList> _lights;           /* +28   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(igLightSet)
+    igRegisterFunctionPtr _registerFunction;       /* +8    igRawRefMetaField */
+    IG_ABSTRACT_OBJECT_DEFINE(igLibrary)
 private:
-    static igMetaField *k_lights;
+    static igMetaField *k_registerFunction;
 public:
-    virtual void userConstruct(int flag);
-    virtual unsigned int getInherantFlags();
-    virtual void reset();
-    virtual void transform(const igMatrix44f &matrix);
+    inline void setRegisterFunction(igRegisterFunction *registerFunctionParam) { _registerFunction = registerFunctionParam; }
+    inline igRegisterFunction *getRegisterFunction() const { return _registerFunction; }
 };
 }
 }
 
 namespace Gap {
-namespace Bec {
-/* handle 0x589230, 5 field(s), sizeof 20 (registered instance size) */
-class igLightSetList : public Gap::Core::igTObjectList<igLightSet> {
+namespace Core {
+/* handle 0x5860b8, 5 field(s), sizeof 20 (registered instance size) */
+class igLibraryList : public Gap::Core::igTObjectList<igLibrary> {
 public:
-    IG_OBJECT_DEFINE(igLightSetList)
+    IG_OBJECT_DEFINE(igLibraryList)
 };
 }
 }
@@ -33281,6 +37020,23 @@ private:
 public:
     virtual void userConstruct(int flag);
     virtual void reset();
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55fd18, 6 field(s), sizeof 24 (registered instance size) */
+class igLineWidthExt : public Gap::Core::igContextExt {
+public:
+    float _fWidth;                                 /* +20   igFloatMetaField */
+    IG_ABSTRACT_OBJECT_DEFINE(igLineWidthExt)
+protected:
+    static igMetaField *k_fWidth;
+public:
+    virtual void setContext(igContext *context) = 0;
+    virtual void setLineWidth(float fWidth) = 0;
+    virtual float getLineWidth() = 0;
 };
 }
 }
@@ -33325,7 +37081,7 @@ class igListenerInterface : public Gap::Opt::igInterface {
 public:
     igSmartPointer<igObjectList> _instances;       /* +32   igObjectRefMetaField */
     igSmartPointer<igListenerListList> _instancesListener; /* +36   igObjectRefMetaField */
-    igSmartPointer< ::igMetaObjectList> _types;    /* +40   igObjectRefMetaField */
+    igSmartPointer<igMetaObjectList> _types;       /* +40   igObjectRefMetaField */
     igSmartPointer<igListenerListList> _typesListener; /* +44   igObjectRefMetaField */
     IG_OBJECT_DEFINE(igListenerInterface)
 private:
@@ -33351,13 +37107,23 @@ public:
 }
 
 namespace Gap {
+namespace Core {
+/* handle 0x5867b0, 5 field(s), sizeof 20 (registered instance size) */
+class igObjectListList : public Gap::Core::igTObjectList<igObjectList> {
+public:
+    IG_OBJECT_DEFINE(igObjectListList)
+};
+}
+}
+
+namespace Gap {
 namespace Opt {
 /* handle 0x56d8d8, 11 field(s), sizeof 44 (registered instance size) */
 class igLockInterface : public Gap::Opt::igInterface {
 public:
-    igSmartPointer< ::igStringRefList> _objectCacheNames; /* +32   igObjectRefMetaField */
+    igSmartPointer<igStringRefList> _objectCacheNames; /* +32   igObjectRefMetaField */
     igSmartPointer<igBoolList> _objectCacheValids; /* +36   igObjectRefMetaField */
-    igSmartPointer< ::igObjectListList> _objectCacheLists; /* +40   igObjectRefMetaField */
+    igSmartPointer<igObjectListList> _objectCacheLists; /* +40   igObjectRefMetaField */
     IG_OBJECT_DEFINE(igLockInterface)
 private:
     static igMetaField *k_objectCacheNames;
@@ -33475,6 +37241,74 @@ public:
     inline int getNum() const { return _num; }
     virtual unsigned short computeSize();
     virtual void endianSwapMemory(void *mem, int num) const;
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x586028, 6 field(s), sizeof 40 (registered instance size) */
+class igLongTimer : public Gap::Core::igTimer {
+public:
+    long long _startTime;                          /* +8    igLongMetaField */
+    long long _additionalTime;                     /* +16   igLongMetaField */
+    long long _resetTime;                          /* +24   igLongMetaField */
+    bool _isStopped;                               /* +32   igBoolMetaField */
+    char _pad33[7];
+    IG_ABSTRACT_OBJECT_DEFINE(igLongTimer)
+private:
+    static igMetaField *k_startTime;
+    static igMetaField *k_additionalTime;
+    static igMetaField *k_resetTime;
+    static igMetaField *k_isStopped;
+protected:
+    virtual long long getTimeOfDay() const = 0;
+public:
+    inline virtual double getResolutionAsDouble() const { return getDoubleFromLong(getResolutionAsLong()); }
+    inline virtual long long getTimeAsLong() const { if (_isStopped) { return _additionalTime; } return _additionalTime + getTimeOfDay() - _startTime; }
+    inline virtual double getTimeAsDouble() const { return getDoubleFromLong(getTimeAsLong()); }
+    inline virtual void start() { if (_isStopped) { _isStopped = false; _startTime = getTimeOfDay(); } }
+    inline virtual void stop() { if (!_isStopped) { _additionalTime += getTimeOfDay() - _startTime; _isStopped = true; } }
+    inline virtual void reset() { _additionalTime = _resetTime; if (!_isStopped) { _startTime = getTimeOfDay(); } }
+    inline virtual void resetAndStop() { _isStopped = true; _additionalTime = _resetTime; }
+    inline virtual void resetAndStart() { _isStopped = false; _additionalTime = _resetTime; _startTime = getTimeOfDay(); }
+    inline virtual void setResetTime(double resetTime) { setResetTime(getLongFromDouble(resetTime)); }
+    inline virtual void setResetTime(long long resetTime) { _resetTime = resetTime; }
+    inline virtual double getResetTimeAsDouble() const { return getDoubleFromLong(getResetTimeAsLong()); }
+    inline virtual long long getResetTimeAsLong() const { return _resetTime; }
+    inline virtual bool isStopped() const { return _isStopped; }
+};
+}
+}
+
+namespace Gap {
+namespace Lua {
+/* handle 0x56de10, 5 field(s), sizeof 20 (registered instance size) */
+class igLuaState : public Gap::Core::igNamedObject {
+public:
+    lua_State *_luaState;                          /* +12   igRawRefMetaField */
+    igSmartPointer<igMemoryPool> _memPool;         /* +16   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igLuaState)
+private:
+    static igMetaField *k_luaState;
+public:
+    static igMetaField *k_memPool;
+    typedef void (*ErrorHandler)(const char *message, void *data);
+protected:
+    static ErrorHandler _ErrorHandler;
+public:
+    static void *_ErrorHandlerData;
+    static bool _Multithread;
+    static const char *errorTypes[];
+    virtual void userConstruct(int flag);
+    virtual void userDestruct();
+    static void setThreadLuaState(igLuaState *lstate);
+    virtual int runString(const char *script);
+    virtual int runFile(const char *fileName);
+    virtual int runBuffer(const char *buf, unsigned int size, const char *name);
+    static void setErrorHandler(ErrorHandler handler, void *data = 0);
+    static ErrorHandler getErrorHandler(void **data = 0);
+    static void reportError(const char *format, ...);
 };
 }
 }
@@ -33754,6 +37588,96 @@ public:
 
 namespace Gap {
 namespace Core {
+/* handle 0x585e00, 21 field(s), sizeof 84 (registered instance size) */
+class igMemoryPoolInfo : public Gap::Core::igInfo {
+public:
+    igStringRef _handleName;                       /* +20   igStringMetaField */
+    igStringRef _aliasedTo;                        /* +24   igStringMetaField */
+    int _size;                                     /* +28   igIntMetaField */
+    int _maxSize;                                  /* +32   igIntMetaField */
+    int _address;                                  /* +36   igIntMetaField */
+    igStringRef _class;                            /* +40   igStringMetaField */
+    igStringRef _arenaType;                        /* +44   igStringMetaField */
+    igStringRef _source;                           /* +48   igStringMetaField */
+    igStringRef _scope;                            /* +52   igStringMetaField */
+    igStringRef _debugOptions;                     /* +56   igStringMetaField */
+    igStringRef _releaseOptions;                   /* +60   igStringMetaField */
+    igStringRef _debugChecking;                    /* +64   igStringMetaField */
+    igStringRef _releaseChecking;                  /* +68   igStringMetaField */
+    igStringRef _debugMessages;                    /* +72   igStringMetaField */
+    igStringRef _releaseMessages;                  /* +76   igStringMetaField */
+    int _eventTrackerCapacity;                     /* +80   igIntMetaField */
+    IG_OBJECT_DEFINE(igMemoryPoolInfo)
+private:
+    static igMetaField *k_handleName;
+    static igMetaField *k_aliasedTo;
+    static igMetaField *k_size;
+    static igMetaField *k_maxSize;
+    static igMetaField *k_address;
+    static igMetaField *k_class;
+    static igMetaField *k_arenaType;
+    static igMetaField *k_source;
+    static igMetaField *k_scope;
+    static igMetaField *k_debugOptions;
+    static igMetaField *k_releaseOptions;
+    static igMetaField *k_debugChecking;
+    static igMetaField *k_releaseChecking;
+    static igMetaField *k_debugMessages;
+    static igMetaField *k_releaseMessages;
+    static igMetaField *k_eventTrackerCapacity;
+public:
+    inline void setHandleName(const char *handleNameParam) { _handleName = handleNameParam; }
+    inline const char *getHandleName() const { return _handleName; }
+    inline void setAliasedTo(const char *aliasedToParam) { _aliasedTo = aliasedToParam; }
+    inline const char *getAliasedTo() const { return _aliasedTo; }
+    inline void setSize(int sizeParam) { _size = sizeParam; }
+    inline int getSize() const { return _size; }
+    inline void setMaxSize(int maxSizeParam) { _maxSize = maxSizeParam; }
+    inline int getMaxSize() const { return _maxSize; }
+    inline void setAddress(int addressParam) { _address = addressParam; }
+    inline int getAddress() const { return _address; }
+    inline void setClass(const char *classParam) { _class = classParam; }
+    inline const char *getClass() const { return _class; }
+    inline void setArenaType(const char *arenaTypeParam) { _arenaType = arenaTypeParam; }
+    inline const char *getArenaType() const { return _arenaType; }
+    inline void setSource(const char *sourceParam) { _source = sourceParam; }
+    inline const char *getSource() const { return _source; }
+    inline void setScope(const char *scopeParam) { _scope = scopeParam; }
+    inline const char *getScope() const { return _scope; }
+    inline void setDebugOptions(const char *debugOptionsParam) { _debugOptions = debugOptionsParam; }
+    inline const char *getDebugOptions() const { return _debugOptions; }
+    inline void setReleaseOptions(const char *releaseOptionsParam) { _releaseOptions = releaseOptionsParam; }
+    inline const char *getReleaseOptions() const { return _releaseOptions; }
+    inline void setDebugChecking(const char *debugCheckingParam) { _debugChecking = debugCheckingParam; }
+    inline const char *getDebugChecking() const { return _debugChecking; }
+    inline void setReleaseChecking(const char *releaseCheckingParam) { _releaseChecking = releaseCheckingParam; }
+    inline const char *getReleaseChecking() const { return _releaseChecking; }
+    inline void setDebugMessages(const char *debugMessagesParam) { _debugMessages = debugMessagesParam; }
+    inline const char *getDebugMessages() const { return _debugMessages; }
+    inline void setReleaseMessages(const char *releaseMessagesParam) { _releaseMessages = releaseMessagesParam; }
+    inline const char *getReleaseMessages() const { return _releaseMessages; }
+    inline void setEventTrackerCapacity(int eventTrackerCapacityParam) { _eventTrackerCapacity = eventTrackerCapacityParam; }
+    inline int getEventTrackerCapacity() const { return _eventTrackerCapacity; }
+    virtual void trimCapacity();
+    virtual igResult loadFromRegistry(igRegistry *registry, const char *sectionName);
+    virtual igResult loadFromRegistry(igRegistry *registry, int sectionHandle);
+    virtual void dump();
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x585df8, 5 field(s), sizeof 20 (registered instance size) */
+class igMemoryPoolInfoList : public Gap::Core::igTObjectList<igMemoryPoolInfo> {
+public:
+    IG_OBJECT_DEFINE(igMemoryPoolInfoList)
+};
+}
+}
+
+namespace Gap {
+namespace Core {
 /* handle 0x585a60, 22 field(s), sizeof 56 (registered instance size) */
 class igRefMetaField : public Gap::Core::igMetaField {
 public:
@@ -33988,6 +37912,18 @@ public:
 }
 
 namespace Gap {
+namespace Core {
+/* handle 0x585cb8, 5 field(s), sizeof 20 (registered instance size) */
+class igMetaFieldInfo : public Gap::Core::igInfo {
+public:
+    IG_OBJECT_DEFINE(igMetaFieldInfo)
+    virtual bool attemptResolve(igDirectory *parentDir, void *ref);
+    virtual void *resolve(const char *key);
+};
+}
+}
+
+namespace Gap {
 namespace Gui {
 /* handle 0x58c380, 10 field(s), sizeof 100 (registered instance size) */
 class igMousePosObserver : public Gap::Gui::igView {
@@ -34024,6 +37960,20 @@ private:
 }
 
 namespace Gap {
+/* handle 0x5878a8, 3 field(s), sizeof 12 (registered instance size) */
+class igMoviePlugin : public Gap::Insight::igInsightPlugin {
+public:
+    igSmartPointer<igMovieManager> _movieManager;  /* +8    igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igMoviePlugin)
+private:
+    static igMetaField *k_movieManager;
+public:
+    virtual void registerPlugin(igInsightCore *insight);
+    virtual void unregisterPlugin(igInsightCore *insight);
+};
+}
+
+namespace Gap {
 namespace Attrs {
 /* handle 0x55efd0, 5 field(s), sizeof 16 (registered instance size) */
 class igMultiPassStateAttr : public Gap::Attrs::igVisualAttribute {
@@ -34037,6 +37987,43 @@ public:
     virtual void setNumPasses(int num);
     inline int getNumPasses() const { return _numPasses; }
     virtual void synchronizeDefault(igVisualContext *visualContext);
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55fd10, 5 field(s), sizeof 20 (registered instance size) */
+class igMultiTextureExt : public Gap::Core::igContextExt {
+public:
+    enum TEXTURE_FUNCTION_TYPE { IG_MULTITEXTURE_FUNCTION_TYPE_COLOR = 0, IG_MULTITEXTURE_FUNCTION_TYPE_ALPHA = 1, IG_MULTITEXTURE_FUNCTION_TYPE_COLOR_AND_ALPHA = 2 };
+    enum TEXTURE_STAGE_TYPE { IG_MULTITEXTURE_STAGE_DISABLE = 0, IG_MULTITEXTURE_STAGE_COMBINE1 = 1, IG_MULTITEXTURE_STAGE_COMBINE2 = 2 };
+    enum TEXTURE_FUNCTION { IG_MULTITEXTURE_FUNCTION_REPLACE = 0, IG_MULTITEXTURE_FUNCTION_MODULATE = 1, IG_MULTITEXTURE_FUNCTION_ADD = 2 };
+    enum TEXTURE_ARGUMENT { IG_MULTITEXTURE_ARGUMENT_PREV_STAGE_OUTPUT = 0, IG_MULTITEXTURE_ARGUMENT_DIFFUSE = 1, IG_MULTITEXTURE_ARGUMENT_SPECULAR = 2, IG_MULTITEXTURE_ARGUMENT_TEXTURE = 3 };
+    IG_ABSTRACT_OBJECT_DEFINE(igMultiTextureExt)
+    virtual void setTextureStageType(int stage, TEXTURE_FUNCTION_TYPE functionType, TEXTURE_STAGE_TYPE type) = 0;
+    virtual void setTextureStageFunction(int stage, TEXTURE_FUNCTION_TYPE functionType, TEXTURE_FUNCTION function) = 0;
+    virtual void setTextureStageArgument(int stage, TEXTURE_FUNCTION_TYPE functionType, int argumentNumber, TEXTURE_ARGUMENT argument, unsigned int modifierFlags) = 0;
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x585bc0, 6 field(s), sizeof 24 (registered instance size) */
+class igNamedObjectInfo : public Gap::Core::igInfo {
+public:
+    igSmartPointer<igNamedObjectList> _objects;    /* +20   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igNamedObjectInfo)
+private:
+    static igMetaField *k_objects;
+public:
+    virtual bool attemptResolve(igDirectory *parentDir, void *ref);
+    virtual void *resolve(const char *key);
+    inline igNamedObject *get(const char *objectName) { return (igNamedObject *)resolve(objectName); }
+    inline igNamedObject *get(int index) const { return _objects->get(index); }
+    inline int getCount() const { return _objects->getCount(); }
+    inline void append(igNamedObject *object) { _objects->append(object); }
 };
 }
 }
@@ -34270,47 +38257,10 @@ public:
 
 namespace Gap {
 namespace Opt {
-/* handle 0x56d888, 2 field(s), sizeof 8 (registered instance size) */
-class igOptConfiguration : public Gap::Core::igObject {
-public:
-    IG_OBJECT_DEFINE(igOptConfiguration)
-    virtual igMemoryPoolView *getCreationMemoryPool(const igOptBase *opt) const;
-};
-}
-}
-
-namespace Gap {
-namespace Opt {
-/* handle 0x56d890, 10 field(s), sizeof 40 (registered instance size) */
-class igOptBase : public Gap::Opt::igBase {
-public:
-    igSmartPointer<igRegistry> _registry;          /* +32   igObjectRefMetaField */
-    igSmartPointer<igOptConfiguration> _configuration; /* +36   igObjectRefMetaField */
-    IG_ABSTRACT_OBJECT_DEFINE(igOptBase)
-private:
-    static igMetaField *k_registry;
-public:
-    static igMetaField *k_configuration;
-    ~igOptBase();
-    virtual bool applyInfo(igInfo *info);
-    virtual bool apply(igSmartPointer<igNode> &node) = 0;
-    virtual int canOptimize(igInfo *info);
-    virtual bool applyToInfos();
-    virtual bool configure(int sectionHandle) = 0;
-    virtual bool autoConfigure(int sectionHandle);
-    virtual int canOptimize(igNode *root);
-private:
-    int checkGraph(igNode *root);
-};
-}
-}
-
-namespace Gap {
-namespace Opt {
 /* handle 0x56d860, 12 field(s), sizeof 48 (registered instance size) */
 class igOptInterface : public Gap::Opt::igInterface {
 public:
-    igSmartPointer< ::igMetaObjectList> _optimizationList; /* +32   igObjectRefMetaField */
+    igSmartPointer<igMetaObjectList> _optimizationList; /* +32   igObjectRefMetaField */
     igStringRef _filePath;                         /* +36   igStringMetaField */
     igSmartPointer<igFileInfo> _file;              /* +40   igObjectRefMetaField */
     igSmartPointer<igInfoList> _disabledInfos;     /* +44   igObjectRefMetaField */
@@ -34342,6 +38292,207 @@ namespace Sg {
 class igOverrideAttrSet : public Gap::Sg::igAttrSet {
 public:
     IG_OBJECT_DEFINE(igOverrideAttrSet)
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55fca0, 12 field(s), sizeof 48 (registered instance size) */
+class igParticleFormat : public Gap::Core::igObject {
+public:
+    int _position;                                 /* +8    igEnumMetaField */
+    int _color;                                    /* +12   igEnumMetaField */
+    int _width;                                    /* +16   igEnumMetaField */
+    int _height;                                   /* +20   igEnumMetaField */
+    int _textureCoord;                             /* +24   igEnumMetaField */
+    int _primType;                                 /* +28   igEnumMetaField */
+    int _spriteType;                               /* +32   igEnumMetaField */
+    int _spriteSpace;                              /* +36   igEnumMetaField */
+    int _rotation;                                 /* +40   igEnumMetaField */
+    int _lifetime;                                 /* +44   igEnumMetaField */
+    IG_OBJECT_DEFINE(igParticleFormat)
+protected:
+    static igMetaField *k_position;
+    static igMetaField *k_color;
+    static igMetaField *k_width;
+    static igMetaField *k_height;
+    static igMetaField *k_textureCoord;
+    static igMetaField *k_primType;
+    static igMetaField *k_spriteType;
+    static igMetaField *k_spriteSpace;
+    static igMetaField *k_rotation;
+    static igMetaField *k_lifetime;
+public:
+    inline IG_GFX_PARTICLE_COORD getPosition() const { return (IG_GFX_PARTICLE_COORD)_position; }
+    inline IG_GFX_PARTICLE_COORD getColor() const { return (IG_GFX_PARTICLE_COORD)_color; }
+    inline IG_GFX_PARTICLE_COORD getWidth() const { return (IG_GFX_PARTICLE_COORD)_width; }
+    inline IG_GFX_PARTICLE_COORD getHeight() const { return (IG_GFX_PARTICLE_COORD)_height; }
+    inline IG_GFX_PARTICLE_COORD getTextureCoord() const { return (IG_GFX_PARTICLE_COORD)_textureCoord; }
+    inline IG_GFX_DRAW getPrimType() const { return (IG_GFX_DRAW)_primType; }
+    inline IG_GFX_SPRITE_TYPE getSpriteType() const { return (IG_GFX_SPRITE_TYPE)_spriteType; }
+    inline IG_GFX_SPRITE_SIZE_SPACE getSpriteSpace() const { return (IG_GFX_SPRITE_SIZE_SPACE)_spriteSpace; }
+    inline IG_GFX_PARTICLE_COORD getRotation() const { return (IG_GFX_PARTICLE_COORD)_rotation; }
+    inline IG_GFX_PARTICLE_COORD getLifetime() const { return (IG_GFX_PARTICLE_COORD)_lifetime; }
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55fb40, 23 field(s), sizeof 392 (registered instance size) */
+class igPointSpriteExt : public Gap::Core::igContextExt {
+public:
+    igVisualContext *_context;                     /* +20   igObjectRefMetaField */
+    igSmartPointer<igVertexArray> _vertexArray;    /* +24   igObjectRefMetaField */
+    float _spriteSize;                             /* +28   igFloatMetaField */
+    bool _inSpriteMode;                            /* +32   igBoolMetaField */
+    char _pad33[3];
+    int _spriteSizeSpace;                          /* +36   igEnumMetaField */
+    igMatrix44f _previousModelview;                /* +40   igMatrix44fMetaField */
+    igMatrix44f _previousProjection;               /* +104  igMatrix44fMetaField */
+    igMatrix44f _orthoMatrix;                      /* +168  igMatrix44fMetaField */
+    igMatrix44f _modelviewMatrix;                  /* +232  igMatrix44fMetaField */
+    igMatrix44f _modelviewMatrixFrustum;           /* +296  igMatrix44fMetaField */
+    int _currentWindowWidth;                       /* +360  igIntMetaField */
+    int _currentWindowHeight;                      /* +364  igIntMetaField */
+    float _frustumLeft;                            /* +368  igFloatMetaField */
+    float _frustumRight;                           /* +372  igFloatMetaField */
+    float _frustumBottom;                          /* +376  igFloatMetaField */
+    float _frustumTop;                             /* +380  igFloatMetaField */
+    float _frustumNear;                            /* +384  igFloatMetaField */
+    float _frustumFar;                             /* +388  igFloatMetaField */
+    IG_OBJECT_DEFINE(igPointSpriteExt)
+protected:
+    static igMetaField *k_context;
+    static igMetaField *k_vertexArray;
+    static igMetaField *k_spriteSize;
+    static igMetaField *k_inSpriteMode;
+    static igMetaField *k_spriteSizeSpace;
+    static igMetaField *k_previousModelview;
+    static igMetaField *k_previousProjection;
+    static igMetaField *k_orthoMatrix;
+    static igMetaField *k_modelviewMatrix;
+    static igMetaField *k_modelviewMatrixFrustum;
+    static igMetaField *k_currentWindowWidth;
+    static igMetaField *k_currentWindowHeight;
+    static igMetaField *k_frustumLeft;
+    static igMetaField *k_frustumRight;
+    static igMetaField *k_frustumBottom;
+    static igMetaField *k_frustumTop;
+    static igMetaField *k_frustumNear;
+    static igMetaField *k_frustumFar;
+public:
+    virtual void setContext(igContext *context);
+    virtual void beginSprites();
+    virtual void endSprites();
+    virtual void draw(int count, int first);
+    inline virtual void setSpriteSize(float size) { _spriteSize = size; }
+    inline virtual void setSpriteSizeSpace(IG_GFX_SPRITE_SIZE_SPACE space) { _spriteSizeSpace = space; }
+    virtual int configureVertexArray(igVertexArray *vertexArray, const igVertexFormat &format, unsigned int maxNum, int usageFlags);
+    virtual void setPosition(unsigned int index, const igVec3f &position);
+    virtual void getPosition(unsigned int index, igVec3f &position) const;
+    virtual void setColor(unsigned int index, unsigned int abgr);
+    virtual void setColor(unsigned int index, const igVec4f &rgba);
+    virtual unsigned int getColor(unsigned int index) const;
+    virtual void getColor(unsigned int index, igVec4f &rgba) const;
+    virtual void setTextureCoord(int which, unsigned int index, const igVec2f &coord);
+    virtual void getTextureCoord(int which, unsigned int index, igVec2f &coord) const;
+    virtual const igVec2f *getTextureCoord(int which, unsigned int index) const;
+    virtual void setRadian(unsigned int index, float radian);
+    virtual float getRadian(unsigned int index) const;
+    inline virtual int useHardwareSprites(const igVertexFormat &format) const { return 0; }
+    igVertexArray *getVertexArray() const { return _vertexArray; }
+    void setVertexArray(igVertexArray *vertexArray) { _vertexArray = vertexArray; }
+    void setPointSpriteSize(unsigned int index, float size);
+    void setPointSpriteSize(unsigned int index, igVec2f size);
+protected:
+    void updateScreenMatrices();
+public:
+    void getUniformHalfSize(unsigned int index, igVec2f &half);
+    void getArrayHalfSize(unsigned int index, igVec2f &half);
+    void getArrayHalfExtents(unsigned int index, igVec2f &half);
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55fbe0, 24 field(s), sizeof 92 (registered instance size) */
+class igParticleArray : public Gap::Core::igObject {
+public:
+    igSmartPointer<igParticleFormat> _particleFormat; /* +8    igObjectRefMetaField */
+    unsigned int _maxNum;                          /* +12   igUnsignedIntMetaField */
+    unsigned int _arrayIndex;                      /* +16   igUnsignedIntMetaField */
+    float _particleLifeStart;                      /* +20   igFloatMetaField */
+    float _particleLifeEnd;                        /* +24   igFloatMetaField */
+    float _currentTime;                            /* +28   igFloatMetaField */
+    unsigned int _particleDataSize;                /* +32   igUnsignedIntMetaField */
+    void *_particleArray;                          /* +36   igMemoryRefMetaField */
+    igSmartPointer<igVertexArray> _internalVertexArray; /* +40   igObjectRefMetaField */
+    igSmartPointer<igVisualContext> _context;      /* +44   igObjectRefMetaField */
+    igSmartPointer<igPointSpriteExt> _pointSpriteInterface; /* +48   igObjectRefMetaField */
+    unsigned int _particleOffset;                  /* +52   igUnsignedIntMetaField */
+    unsigned int _particleNum;                     /* +56   igUnsignedIntMetaField */
+    int _primLengthArrayNum;                       /* +60   igIntMetaField */
+    int _primLengthArrayOffset;                    /* +64   igIntMetaField */
+    igSmartPointer<igPrimLengthArray> _primLengthArray; /* +68   igObjectRefMetaField */
+    bool _setConstant;                             /* +72   igBoolMetaField */
+    bool _configured;                              /* +73   igBoolMetaField */
+    char _pad74[2];
+    igParticleUpdateFunction _updateFunction;      /* +76   igRawRefMetaField */
+    int _timeControlState;                         /* +80   igEnumMetaField */
+    float _particleLifetimeEndOffset;              /* +84   igFloatMetaField */
+    unsigned int _aliveParticleNum;                /* +88   igUnsignedIntMetaField */
+    IG_OBJECT_DEFINE(igParticleArray)
+protected:
+    static igMetaField *k_particleFormat;
+    static igMetaField *k_maxNum;
+    static igMetaField *k_arrayIndex;
+    static igMetaField *k_particleLifeStart;
+    static igMetaField *k_particleLifeEnd;
+    static igMetaField *k_currentTime;
+    static igMetaField *k_particleDataSize;
+    static igMetaField *k_particleArray;
+    static igMetaField *k_internalVertexArray;
+    static igMetaField *k_context;
+    static igMetaField *k_pointSpriteInterface;
+    static igMetaField *k_particleOffset;
+    static igMetaField *k_particleNum;
+    static igMetaField *k_primLengthArrayNum;
+    static igMetaField *k_primLengthArrayOffset;
+    static igMetaField *k_primLengthArray;
+    static igMetaField *k_setConstant;
+    static igMetaField *k_configured;
+    static igMetaField *k_updateFunction;
+    static igMetaField *k_timeControlState;
+    static igMetaField *k_particleLifetimeEndOffset;
+    static igMetaField *k_aliveParticleNum;
+public:
+    virtual int configure(igParticleFormat *format, unsigned int maxNum, igVisualContext *context, float lifeStart, float lifeEnd);
+    virtual int appendParticle(const igParticleRecord *particle);
+    virtual void setParticle(const igParticleRecord *particle, unsigned int index);
+    virtual igParticleRecord *getParticle(unsigned int index);
+    virtual void commitParticle(const igParticleRecord *particle);
+    virtual int update(unsigned int num, unsigned int offset, int *status, float time);
+    virtual void draw();
+    virtual void setPrimLengthArray(igPrimLengthArray *lengthArray, int num, int offset);
+    virtual unsigned int getMaxNum();
+    virtual igParticleFormat *getParticleFormat();
+    virtual float getCurrentTime();
+    virtual void setLifeStart(float time);
+    virtual void setLifeEnd(float time);
+    virtual float getLifeStart();
+    virtual float getLifeEnd();
+    virtual void releaseContext();
+    virtual void setTimeControlState(int state);
+    virtual void releaseDefaults();
+    virtual void resetFields(int flag);
+    virtual void userPostLoad();
+    void writeConstantAttributes();
+    bool computeParticleTime(const igVec2f &lifetime, float *time);
+    void writeParticles(int checkLife, int written);
+    void selectUpdateFunction(const igVertexFormat &format);
 };
 }
 }
@@ -34442,8 +38593,8 @@ public:
     igSmartPointer<igVolume> _unused;              /* +96   igObjectRefMetaField */
     igSmartPointer<igColorAttr> _shadowColorAttr;  /* +100  igObjectRefMetaField */
     igSmartPointer<igStencilStateAttr> _stencilState; /* +104  igObjectRefMetaField */
-    unsigned char _shadowUseBlend;                 /* +108  igBoolMetaField */
-    unsigned char _shadowUseStencil;               /* +109  igBoolMetaField */
+    bool _shadowUseBlend;                          /* +108  igBoolMetaField */
+    bool _shadowUseStencil;                        /* +109  igBoolMetaField */
     char _pad110[2];
     IG_OBJECT_DEFINE(igPlanarShadowShader)
 private:
@@ -34461,6 +38612,16 @@ private:
 protected:
     static igMetaField *k_shadowUseBlend;
     static igMetaField *k_shadowUseStencil;
+private:
+    static igBlendFunctionAttr *bf_blend;
+    static igBlendFunctionAttr *bf_black;
+    static igBlendStateAttr *blendEnable0;
+    static igLightingStateAttr *lightDisable0;
+    static igTextureStateAttr *textureDisable0;
+    static igGeometryMaskAttr *gm;
+    static igAlphaStateAttr *alphaDisable;
+    static igStencilFunctionAttr *sf;
+    static igCullFaceAttr *cullingDisable;
 public:
     void shade(igCommonTraversal *ct);
     void computeProjectionMatrices(igCommonTraversal *ct);
@@ -34547,172 +38708,6 @@ public:
     virtual void commitPrimLengthEdits(unsigned int *lengths, unsigned int commitFlags, unsigned int startLength = 0, unsigned int num = 0xFFFFFFFF);
     virtual void setPrimLength(unsigned int stripNumber, unsigned int value);
     virtual unsigned int getPrimLength(unsigned int stripNumber) const;
-};
-}
-}
-
-namespace Gap {
-namespace Attrs {
-/* handle 0x55eea0, 5 field(s), sizeof 16 (registered instance size) */
-class igSetRenderDestinationAttr : public Gap::Attrs::igVisualAttribute {
-public:
-    igSmartPointer<igRenderDestinationAttr> _pRDAttr; /* +12   igObjectRefMetaField */
-    IG_OBJECT_DEFINE(igSetRenderDestinationAttr)
-private:
-    static igMetaField *k_pRDAttr;
-public:
-    virtual void releaseDefaults();
-    virtual void reset();
-    virtual void apply(igVisualContext *pVC);
-    inline void setRenderDestinationAttr(igRenderDestinationAttr *pRDAttr) { _pRDAttr = pRDAttr; }
-    inline igRenderDestinationAttr *getRenderDestinationAttr(void) { return _pRDAttr; }
-    virtual void synchronizeDefault(igVisualContext *vc);
-};
-}
-}
-
-namespace Gap {
-namespace Attrs {
-/* handle 0x55ebd8, 11 field(s), sizeof 40 (registered instance size) */
-class igViewportAttr : public Gap::Attrs::igVisualAttribute {
-public:
-    int _x;                                        /* +12   igIntMetaField */
-    int _y;                                        /* +16   igIntMetaField */
-    int _w;                                        /* +20   igIntMetaField */
-    int _h;                                        /* +24   igIntMetaField */
-    igSmartPointer<igScissorExt> _scissorExt;      /* +28   igObjectRefMetaField */
-    float _nearZ;                                  /* +32   igFloatMetaField */
-    float _farZ;                                   /* +36   igFloatMetaField */
-    IG_OBJECT_DEFINE(igViewportAttr)
-private:
-    static igMetaField *k_x;
-    static igMetaField *k_y;
-    static igMetaField *k_w;
-    static igMetaField *k_h;
-    static igMetaField *k_scissorExt;
-    static igMetaField *k_nearZ;
-    static igMetaField *k_farZ;
-public:
-    virtual void apply(igVisualContext *vc);
-    inline virtual void setRegion(int x, int y, int w, int h, float nearZ = 0.f, float farZ = 1.f) { _x = x; _y = y; _w = w; _h = h; _nearZ = nearZ; _farZ = farZ; }
-    inline void getRegion(int &x, int &y, int &w, int &h) const { x = _x; y = _y; w = _w; h = _h; }
-    virtual void synchronizeDefault(igVisualContext *vc);
-};
-}
-}
-
-namespace Gap {
-namespace Sg {
-/* handle 0x561620, 56 field(s), sizeof 240 (registered instance size) */
-class igProjectiveShadowShader : public Gap::Sg::igGroup {
-public:
-    igVec3f _lightPos;                             /* +32   igVec3fMetaField */
-    igVec3f _lightDir;                             /* +44   igVec3fMetaField */
-    float _cutoff;                                 /* +56   igFloatMetaField */
-    igSmartPointer<igNodeList> _shadowCasters;     /* +60   igObjectRefMetaField */
-    igSmartPointer<igNodeList> _shadowReceivers;   /* +64   igObjectRefMetaField */
-    float _shadowFactor;                           /* +68   igFloatMetaField */
-    int _shadowTexW;                               /* +72   igIntMetaField */
-    int _shadowTexH;                               /* +76   igIntMetaField */
-    float _shadowLightness;                        /* +80   igFloatMetaField */
-    igSmartPointer<igNonRefCountedAttrList> _viewToProjectedLightTextureMatrixpAttrList; /* +84   igObjectRefMetaField */
-    igSmartPointer<igModelViewMatrixAttr> _lightMVMAttr; /* +88   igObjectRefMetaField */
-    igSmartPointer<igProjectionMatrixAttr> _lightProjAttr; /* +92   igObjectRefMetaField */
-    igSmartPointer<igModelViewMatrixAttr> _blurMVMAttr; /* +96   igObjectRefMetaField */
-    igSmartPointer<igProjectionMatrixAttr> _blurProjAttr; /* +100  igObjectRefMetaField */
-    int _inited;                                   /* +104  igIntMetaField */
-    igSmartPointer<igGeometry> _quadsGeom;         /* +108  igObjectRefMetaField */
-    igSmartPointer<igGeometryAttr> _unused;        /* +112  igObjectRefMetaField */
-    igSmartPointer<igColorAttr> _shadowColor;      /* +116  igObjectRefMetaField */
-    unsigned char _blurState;                      /* +120  igBoolMetaField */
-    char _pad121[3];
-    float _zNear;                                  /* +124  igFloatMetaField */
-    float _zFar;                                   /* +128  igFloatMetaField */
-    igVec3f _upVector;                             /* +132  igVec3fMetaField */
-    igSmartPointer<igTextureMatrixAttr> _viewToProjectedLightTextureMatrix; /* +144  igObjectRefMetaField */
-    unsigned char _drawReceiver;                   /* +148  igBoolMetaField */
-    unsigned char _updateShadowMap;                /* +149  igBoolMetaField */
-    char _pad150[2];
-    igSmartPointer<igRenderDestinationAttr> _pShadowTexRD; /* +152  igObjectRefMetaField */
-    igSmartPointer<igSetRenderDestinationAttr> _pSetShadowTexRD; /* +156  igObjectRefMetaField */
-    igSmartPointer<igTextureAttr> _pShadowTex;     /* +160  igObjectRefMetaField */
-    igSmartPointer<igTextureBindAttr> _pShadowTexBind; /* +164  igObjectRefMetaField */
-    igSmartPointer<igRenderDestinationAttr> _pBlurTexRD; /* +168  igObjectRefMetaField */
-    igSmartPointer<igSetRenderDestinationAttr> _pSetBlurTexRD; /* +172  igObjectRefMetaField */
-    igSmartPointer<igTextureAttr> _pBlurTex;       /* +176  igObjectRefMetaField */
-    igSmartPointer<igTextureBindAttr> _pBlurTexBind; /* +180  igObjectRefMetaField */
-    igSmartPointer<igCopyRenderDestinationAttr> _shadowCopyBack; /* +184  igObjectRefMetaField */
-    igSmartPointer<igImage> _shadowCopyBackImage;  /* +188  igObjectRefMetaField */
-    igSmartPointer<igViewportAttr> _shadowViewport; /* +192  igObjectRefMetaField */
-    igSmartPointer<igViewportAttr> _shadowInnerViewport; /* +196  igObjectRefMetaField */
-    igSmartPointer<igLightAttr> _light;            /* +200  igObjectRefMetaField */
-    igSmartPointer<igTextureBindAttr> _pShadowTexBind1; /* +204  igObjectRefMetaField */
-    unsigned char _useOrthographic;                /* +208  igBoolMetaField */
-    char _pad209[3];
-    float _top;                                    /* +212  igFloatMetaField */
-    float _bottom;                                 /* +216  igFloatMetaField */
-    float _right;                                  /* +220  igFloatMetaField */
-    float _left;                                   /* +224  igFloatMetaField */
-    igSmartPointer<igTextureUnloadAttr> _unloadShadowTexRD; /* +228  igObjectRefMetaField */
-    igSmartPointer<igTextureUnloadAttr> _unloadBlurTexRD; /* +232  igObjectRefMetaField */
-    unsigned char _releaseRenderDestinationAfterDraw; /* +236  igBoolMetaField */
-    unsigned char _useShadowFactor;                /* +237  igBoolMetaField */
-    char _pad238[2];
-    IG_OBJECT_DEFINE(igProjectiveShadowShader)
-private:
-    static igMetaField *k_lightPos;
-    static igMetaField *k_lightDir;
-    static igMetaField *k_cutoff;
-    static igMetaField *k_shadowCasters;
-    static igMetaField *k_shadowReceivers;
-    static igMetaField *k_shadowFactor;
-    static igMetaField *k_shadowTexW;
-    static igMetaField *k_shadowTexH;
-    static igMetaField *k_shadowLightness;
-    static igMetaField *k_viewToProjectedLightTextureMatrixpAttrList;
-    static igMetaField *k_lightMVMAttr;
-    static igMetaField *k_lightProjAttr;
-    static igMetaField *k_blurMVMAttr;
-    static igMetaField *k_blurProjAttr;
-    static igMetaField *k_inited;
-    static igMetaField *k_quadsGeom;
-    static igMetaField *k_unused;
-    static igMetaField *k_shadowColor;
-    static igMetaField *k_blurState;
-    static igMetaField *k_zNear;
-    static igMetaField *k_zFar;
-    static igMetaField *k_upVector;
-    static igMetaField *k_viewToProjectedLightTextureMatrix;
-    static igMetaField *k_drawReceiver;
-    static igMetaField *k_updateShadowMap;
-    static igMetaField *k_pShadowTexRD;
-    static igMetaField *k_pSetShadowTexRD;
-    static igMetaField *k_pShadowTex;
-    static igMetaField *k_pShadowTexBind;
-    static igMetaField *k_pBlurTexRD;
-    static igMetaField *k_pSetBlurTexRD;
-    static igMetaField *k_pBlurTex;
-    static igMetaField *k_pBlurTexBind;
-    static igMetaField *k_shadowCopyBack;
-    static igMetaField *k_shadowCopyBackImage;
-    static igMetaField *k_shadowViewport;
-    static igMetaField *k_shadowInnerViewport;
-    static igMetaField *k_light;
-    static igMetaField *k_pShadowTexBind1;
-    static igMetaField *k_useOrthographic;
-    static igMetaField *k_top;
-    static igMetaField *k_bottom;
-    static igMetaField *k_right;
-    static igMetaField *k_left;
-    static igMetaField *k_unloadShadowTexRD;
-    static igMetaField *k_unloadBlurTexRD;
-    static igMetaField *k_releaseRenderDestinationAfterDraw;
-    static igMetaField *k_useShadowFactor;
-public:
-    virtual void userConstruct(int flag);
-    virtual void userDestruct();
-    virtual void userPostLoad();
-    virtual void reset();
 };
 }
 }
@@ -34807,6 +38802,34 @@ public:
 
 namespace Gap {
 namespace Gfx {
+/* handle 0x560628, 12 field(s), sizeof 48 (registered instance size) */
+class igPsx2BlendEquationExt : public Gap::Gfx::igBlendEquationExt {
+public:
+    Gap::Gfx::igPsx2VisualContext *_context;       /* +24   igObjectRefMetaField */
+    int _blendA;                                   /* +28   igIntMetaField */
+    int _blendB;                                   /* +32   igIntMetaField */
+    int _blendC;                                   /* +36   igIntMetaField */
+    int _blendD;                                   /* +40   igIntMetaField */
+    char _blendConstant;                           /* +44   igCharMetaField */
+    char _pad45[3];
+    IG_OBJECT_DEFINE(igPsx2BlendEquationExt)
+protected:
+    static igMetaField *k_context;
+    static igMetaField *k_blendA;
+    static igMetaField *k_blendB;
+    static igMetaField *k_blendC;
+    static igMetaField *k_blendD;
+    static igMetaField *k_blendConstant;
+public:
+    virtual void setContext(igContext *context);
+    virtual void applyEquation();
+    void setBlendFactors(int blendA, int blendB, int blendC, int blendD, char blendConstant);
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
 /* handle 0x560610, 11 field(s), sizeof 40 (registered instance size) */
 class igPsx2Clut : public Gap::Gfx::igClut {
 public:
@@ -34891,13 +38914,13 @@ public:
     virtual void setButtonCount(unsigned int count);
     virtual unsigned short getJoystickCount() const;
     virtual void setJoystickCount(unsigned short count);
-    virtual int getButtonState(BUTTONS button) const;
+    virtual bool getButtonState(BUTTONS button) const;
     virtual float getButtonPressure(BUTTONS button) const;
     virtual unsigned int getButtonsState() const;
     virtual void getJoystick(unsigned short joystick, float *x, float *y) const;
     virtual unsigned short getId() const;
     virtual void setId(unsigned short id);
-    virtual int getConnectionState() const;
+    virtual bool getConnectionState() const;
     virtual igWindow *getWindow() const;
     virtual void setWindow(igWindow *window);
     virtual void setMotor(int motor, float speed);
@@ -34939,25 +38962,36 @@ private:
 }
 
 namespace Gap {
-namespace Attrs {
-/* handle 0x55ee28, 6 field(s), sizeof 80 (registered instance size) */
-class igTexGenMatrixAttr : public Gap::Attrs::igVisualAttribute {
+namespace Gfx {
+/* handle 0x5605f8, 8 field(s), sizeof 32 (registered instance size) */
+class igPsx2DecalExt : public Gap::Gfx::igDecalExt {
 public:
-    igMatrix44f m;                                 /* +12   igMatrix44fMetaField */
-    int _unitID;                                   /* +76   igIntMetaField */
-    IG_OBJECT_DEFINE(igTexGenMatrixAttr)
-private:
-    static igMetaField *kM;
-    static igMetaField *k_unitID;
-    static void synchronizeCachedUnitID(igObject *obj);
+    Gap::Gfx::igPsx2VisualContext *_context;       /* +24   igObjectRefMetaField */
+    unsigned int _offsetUnits;                     /* +28   igUnsignedIntMetaField */
+    IG_OBJECT_DEFINE(igPsx2DecalExt)
+protected:
+    static igMetaField *k_context;
+    static igMetaField *k_offsetUnits;
 public:
-    virtual void apply(igVisualContext *vc);
-    inline virtual void setMatrix(const igMatrix44f &matrix) { igMatrix44f_Copy(m.m, matrix.m); }
-    inline igMatrix44f *getMatrix() { return &m; }
-    virtual void userPostLoad();
-    inline short getNonCachedUnitID() const { return (short)_unitID; }
-    virtual void setUnitID(short id);
-    virtual void synchronizeDefault(igVisualContext *vc);
+    virtual void setContext(igContext *context);
+    virtual void setDecalOffset(unsigned int offset);
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x5605e8, 6 field(s), sizeof 24 (registered instance size) */
+class igPsx2DisableExt : public Gap::Gfx::igDisableExt {
+public:
+    Gap::Gfx::igPsx2VisualContext *_context;       /* +20   igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igPsx2DisableExt)
+protected:
+    static igMetaField *k_context;
+public:
+    virtual void setContext(igContext *context);
+    virtual int getDisableCapability(IG_GFX_DISABLE_STATE state);
+    virtual void setDisableCapability(IG_GFX_DISABLE_STATE state, bool force);
 };
 }
 }
@@ -34967,9 +39001,9 @@ namespace Sg {
 /* handle 0x5624f8, 32 field(s), sizeof 124 (registered instance size) */
 class igPsx2EnvironmentMapShader : public Gap::Sg::igEnvironmentMapShader2 {
 public:
-    igSmartPointer< ::igBlendFunctionAttr> _envMapBlendFunc; /* +112  igObjectRefMetaField */
-    igSmartPointer<igTexGenMatrixAttr> _envMapTexGenMatrix; /* +116  igObjectRefMetaField */
-    igSmartPointer<igMultiPassStateAttr> _multiPassEnable; /* +120  igObjectRefMetaField */
+    igSmartPointer<Gap::Attrs::igBlendFunctionAttr> _envMapBlendFunc; /* +112  igObjectRefMetaField */
+    igSmartPointer<Gap::Attrs::igTexGenMatrixAttr> _envMapTexGenMatrix; /* +116  igObjectRefMetaField */
+    igSmartPointer<Gap::Attrs::igMultiPassStateAttr> _multiPassEnable; /* +120  igObjectRefMetaField */
     IG_OBJECT_DEFINE(igPsx2EnvironmentMapShader)
 private:
     static igMetaField *k_envMapBlendFunc;
@@ -34985,6 +39019,12 @@ public:
     virtual void destroyStaticAttrs();
     virtual void initAttrs(igCapabilityManager *capabilityManager);
     virtual void destroyAttrs();
+protected:
+    void configureMultiStage(igCapabilityManager *capabilityManager);
+public:
+    void configureMultiPass(igCapabilityManager *capabilityManager);
+    void configureGlossMultiPass(igCapabilityManager *capabilityManager);
+    void configureGlossMultiStage(igCapabilityManager *capabilityManager);
 };
 }
 }
@@ -35126,6 +39166,260 @@ namespace Gfx {
 class igPsx2IndexArray : public Gap::Gfx::igIndexArray {
 public:
     IG_OBJECT_DEFINE(igPsx2IndexArray)
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x5604c0, 5 field(s), sizeof 20 (registered instance size) */
+class igPsx2LongList : public Gap::Core::igTDataList<long long> {
+public:
+    IG_OBJECT_DEFINE(igPsx2LongList)
+protected:
+    static igMetaField *k_data;
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x586d40, 6 field(s), sizeof 40 (registered instance size) */
+class igPsx2LongTimer : public Gap::Core::igLongTimer {
+public:
+    IG_OBJECT_DEFINE(igPsx2LongTimer)
+protected:
+    virtual long long getTimeOfDay() const;
+public:
+    virtual long long getResolutionAsLong() const;
+    static void userRegister();
+private:
+    static void arkRegisterUser();
+public:
+    static void initTimer();
+    static bool _initialized;
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x560588, 13 field(s), sizeof 52 (registered instance size) */
+class igPsx2MultiTextureExt : public Gap::Gfx::igMultiTextureExt {
+public:
+    enum BLENDING_FUNCTION_ALPHA_PSX2 { IG_MULTITEXTURE_BLENDING_ALPHA_SOURCE, IG_MULTITEXTURE_BLENDING_ALPHA_DESTINATION, IG_MULTITEXTURE_BLENDING_ALPHA_FIX };
+    enum BLENDING_FUNCTION_COLOR_PSX2 { IG_MULTITEXTURE_BLENDING_COLOR_SOURCE, IG_MULTITEXTURE_BLENDING_COLOR_DESTINATION, IG_MULTITEXTURE_BLENDING_COLOR_ZERO };
+    enum TEXTURE_FUNCTION_PSX2 { IG_MULTITEXTURE_FUNCTION_REPLACE, IG_MULTITEXTURE_FUNCTION_MODULATE_ALPHA, IG_MULTITEXTURE_FUNCTION_ADD, IG_MULTITEXTURE_FUNCTION_SUBTRACT, IG_MULTITEXTURE_FUNCTION_DESTINATION_MINUS_SOURCE, IG_MULTITEXTURE_FUNCTION_MODULATE_ALPHA_ADD_COLOR, IG_MULTITEXTURE_FUNCTION_MODULATE_ALPHA_SUBTRACT, IG_MULTITEXTURE_FUNCTION_MODULATE_ALPHA_DESTINATION_MINUS_SOURCE, IG_MULTITEXTURE_FUNCTION_MODULATE_DESTINATION_ALPHA, IG_MULTITEXTURE_FUNCTION_MODULATE_DESTINATION_ALPHA_ADD_COLOR, IG_MULTITEXTURE_FUNCTION_MODULATE_DESTINATION_ALPHA_SUBTRACT, IG_MULTITEXTURE_FUNCTION_MODULATE_DESTINATION_ALPHA_DESTINATION_MINUS_SOURCE };
+    Gap::Gfx::igPsx2VisualContext *_context;       /* +20   igObjectRefMetaField */
+    int _blendFunction;                            /* +24   igEnumMetaField */
+    bool _blendingState;                           /* +28   igBoolMetaField */
+    char _pad29[3];
+    int _blendA;                                   /* +32   igEnumMetaField */
+    int _blendB;                                   /* +36   igEnumMetaField */
+    int _blendC;                                   /* +40   igEnumMetaField */
+    int _blendD;                                   /* +44   igEnumMetaField */
+    unsigned char _blendFIX;                       /* +48   igUnsignedCharMetaField */
+    char _pad49[3];
+    IG_OBJECT_DEFINE(igPsx2MultiTextureExt)
+protected:
+    static igMetaField *k_context;
+    static igMetaField *k_blendFunction;
+    static igMetaField *k_blendingState;
+    static igMetaField *k_blendA;
+    static igMetaField *k_blendB;
+    static igMetaField *k_blendC;
+    static igMetaField *k_blendD;
+    static igMetaField *k_blendFIX;
+public:
+    virtual void setContext(igContext *context);
+    virtual void setTextureStageType(int stage, TEXTURE_FUNCTION_TYPE functionType, TEXTURE_STAGE_TYPE type);
+    virtual void setTextureStageFunction(int stage, TEXTURE_FUNCTION_TYPE functionType, TEXTURE_FUNCTION function);
+    virtual void setTextureStageArgument(int stage, TEXTURE_FUNCTION_TYPE functionType, int argumentNumber, TEXTURE_ARGUMENT argument, unsigned int modifierFlags);
+    void applyBlendFunction(int stage, TEXTURE_FUNCTION_TYPE functionType, TEXTURE_FUNCTION function);
+    static igMetaEnum *getBLENDING_FUNCTION_ALPHA_PSX2MetaEnum();
+    static igMetaEnum *getBLENDING_FUNCTION_COLOR_PSX2MetaEnum();
+    static igMetaEnum *getTEXTURE_FUNCTION_PSX2MetaEnum();
+private:
+    static igMetaEnum *BLENDING_FUNCTION_ALPHA_PSX2_Meta;
+    static igMetaEnum *BLENDING_FUNCTION_COLOR_PSX2_Meta;
+    static igMetaEnum *TEXTURE_FUNCTION_PSX2_Meta;
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x560540, 29 field(s), sizeof 120 (registered instance size) */
+class igPsx2ParticleArray : public Gap::Gfx::igParticleArray {
+public:
+    bool _hardwareSupport;                         /* +92   igBoolMetaField */
+    char _pad93[3];
+    unsigned int _currentEditIndex;                /* +96   igUnsignedIntMetaField */
+    Psx2ParticleFormat *_ps2ParticleFormat;        /* +100  igRawRefMetaField */
+    bool _bSynchronize;                            /* +104  igBoolMetaField */
+    char _pad105[7];
+    long long _lSequence;                          /* +112  igLongMetaField */
+    IG_OBJECT_DEFINE(igPsx2ParticleArray)
+protected:
+    static igMetaField *k_hardwareSupport;
+    static igMetaField *k_currentEditIndex;
+    static igMetaField *k_ps2ParticleFormat;
+    static igMetaField *k_bSynchronize;
+    static igMetaField *k_lSequence;
+public:
+    virtual int configure(igParticleFormat *format, unsigned int maxNum, igVisualContext *context, float lifeStart, float lifeEnd);
+    virtual int appendParticle(const igParticleRecord *particle);
+    virtual void setParticle(const igParticleRecord *particle, unsigned int index);
+    virtual igParticleRecord *getParticle(unsigned int index);
+    virtual void commitParticle(const igParticleRecord *particle);
+    virtual int update(unsigned int num, unsigned int offset, int *status, float time);
+    virtual void draw();
+    virtual void setLifeStart(float time);
+    virtual void setLifeEnd(float time);
+    virtual void setTimeControlState(int state);
+    virtual void releaseDefaults();
+    virtual void userApplyWriteProxy(int value);
+    int createParticleBlock();
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x560530, 24 field(s), sizeof 396 (registered instance size) */
+class igPsx2PointSpriteExt : public Gap::Gfx::igPointSpriteExt {
+public:
+    Gap::Gfx::igPsx2VisualContext *_context_;      /* +392  igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igPsx2PointSpriteExt)
+protected:
+    static igMetaField *k_context;
+public:
+    virtual void setContext(igContext *context);
+    virtual void beginSprites();
+    virtual void endSprites();
+    virtual void draw(int count, int first);
+    virtual void setSpriteSize(float size);
+    virtual int configureVertexArray(igVertexArray *vertexArray, const igVertexFormat &format, unsigned int maxNum, int usageFlags);
+    virtual void setPosition(unsigned int index, const igVec3f &position);
+    virtual void getPosition(unsigned int index, igVec3f &position) const;
+    virtual void setColor(unsigned int index, unsigned int abgr);
+    virtual void setColor(unsigned int index, const igVec4f &rgba);
+    virtual unsigned int getColor(unsigned int index) const;
+    virtual void getColor(unsigned int index, igVec4f &rgba) const;
+    virtual void setTextureCoord(int which, unsigned int index, const igVec2f &coord);
+    virtual void getTextureCoord(int which, unsigned int index, igVec2f &coord) const;
+    virtual const igVec2f *getTextureCoord(int which, unsigned int index) const;
+    virtual void setRadian(unsigned int index, float radian);
+    virtual float getRadian(unsigned int index) const;
+    virtual int useHardwareSprites(const igVertexFormat &format) const;
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x5604f8, 11 field(s), sizeof 44 (registered instance size) */
+class igPsx2ScissorExt : public Gap::Gfx::igScissorExt {
+public:
+    Gap::Gfx::igPsx2VisualContext *_context;       /* +20   igObjectRefMetaField */
+    bool _scissorEnable;                           /* +24   igBoolMetaField */
+    char _pad25[3];
+    int _scissorOrgX;                              /* +28   igIntMetaField */
+    int _scissorOrgY;                              /* +32   igIntMetaField */
+    int _scissorWidth;                             /* +36   igIntMetaField */
+    int _scissorHeight;                            /* +40   igIntMetaField */
+    IG_OBJECT_DEFINE(igPsx2ScissorExt)
+protected:
+    static igMetaField *k_context;
+    static igMetaField *k_scissorEnable;
+    static igMetaField *k_scissorOrgX;
+    static igMetaField *k_scissorOrgY;
+    static igMetaField *k_scissorWidth;
+    static igMetaField *k_scissorHeight;
+public:
+    virtual void setContext(igContext *context);
+    virtual void setState(bool enable);
+    virtual bool getState() const;
+    virtual void setWindow(int orgX, int orgY, int width, int height);
+    virtual void getWindow(int &orgX, int &orgY, int &width, int &height) const;
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x586cd8, 6 field(s), sizeof 24 (registered instance size) */
+class igPsx2Semaphore : public Gap::Core::igSemaphore {
+public:
+    int _semaID;                                   /* +12   igIntMetaField */
+    unsigned int _initCount;                       /* +16   igUnsignedIntMetaField */
+    unsigned int _maxCount;                        /* +20   igUnsignedIntMetaField */
+    IG_OBJECT_DEFINE(igPsx2Semaphore)
+private:
+    static igMetaField *k_semaID;
+    static igMetaField *k_initCount;
+    static igMetaField *k_maxCount;
+public:
+    virtual igResult activate();
+    virtual igResult deactivate();
+    inline virtual bool isActive() const { return _semaID != -1; }
+    virtual igResult setInitialResourceCount(unsigned int initCount);
+    virtual unsigned int getInitialResourceCount() const;
+    virtual igResult setMaxResourceCount(unsigned int maxCount);
+    virtual unsigned int getMaxResourceCount() const;
+    virtual unsigned int getCurrentResourceCount() const;
+    virtual igResult releaseResource();
+    virtual igResult releaseResourceFromInterrupt();
+    virtual igResult obtainResource(bool block);
+    virtual igResult obtainResourceFromInterrupt();
+    virtual igResult obtainResourcePseudoBlocking();
+    inline virtual void releaseDefaults() { if (isActive()) { deactivate(); } igSemaphore::releaseDefaults(); }
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55faf0, 5 field(s), sizeof 20 (registered instance size) */
+class igUserUCodeExt : public Gap::Core::igContextExt {
+public:
+    IG_ABSTRACT_OBJECT_DEFINE(igUserUCodeExt)
+};
+}
+}
+
+namespace Gap {
+namespace Core {
+/* handle 0x585a80, 22 field(s), sizeof 56 (registered instance size) */
+class igRawRefMetaField : public Gap::Core::igRefMetaField {
+public:
+    IG_BOOTSTRAP_OBJECT_DEFINE(igRawRefMetaField)
+    IG_METAFIELD_SETUP(igRawRefMetaField)
+    virtual unsigned short computeSize();
+    virtual void print(const igObject *src, unsigned int deep, const char *indent);
+    virtual int addToDirectory(igObject *obj, igDirectory *dir);
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x5604d0, 9 field(s), sizeof 36 (registered instance size) */
+class igPsx2UserUCodeExt : public Gap::Gfx::igUserUCodeExt {
+public:
+    Gap::Gfx::igPsx2VisualContext *_context;       /* +20   igObjectRefMetaField */
+    igSmartPointer<igIntMetaField> _currentDListHandle; /* +24   igObjectRefMetaField */
+    igSmartPointer<igRawRefMetaField> _pDLists;    /* +28   igObjectRefMetaField */
+    bool _bCompiling;                              /* +32   igBoolMetaField */
+    char _pad33[3];
+    IG_OBJECT_DEFINE(igPsx2UserUCodeExt)
+protected:
+    static igMetaField *k_context;
+    static igMetaField *k_currentDListHandle;
+    static igMetaField *k_pDLists;
+    static igMetaField *k_bCompiling;
+public:
+    virtual void setContext(igContext *context);
 };
 }
 }
@@ -35964,7 +40258,7 @@ public:
     static igMetaField *k_alpha;
     static igMetaField *k_bppDepth;
     virtual void getEvents(igInterfaceManager *manager);
-    virtual int open(const char *title, int width, int height);
+    virtual bool open(const char *title, int width, int height);
     virtual void open();
     virtual void close();
     virtual void setTitle(const char *title);
@@ -35974,15 +40268,15 @@ public:
     virtual void setSize(int width, int height, bool produceEvent);
     virtual void getSize(int *width, int *height) const;
     virtual void getScreenSize(int *width, int *height) const;
-    virtual int setVideoMode(bool fullscreen, int width, int height, int bpp);
+    virtual bool setVideoMode(bool fullscreen, int width, int height, int bpp);
     virtual void getVideoMode(bool *fullscreen, int *width, int *height, int *bpp);
     virtual void vfunc_36();
     virtual int vfunc_37();
     virtual igVisualContext *getVisualContext() const;
-    virtual int setVisualContext(igVisualContext *context);
+    virtual bool setVisualContext(igVisualContext *context);
     virtual igResult setDeviceState(DEVICE device, bool enable);
-    virtual int getDeviceState(DEVICE device) const;
-    virtual int isAttached(DEVICE device) const;
+    virtual bool getDeviceState(DEVICE device) const;
+    virtual bool isAttached(DEVICE device) const;
     virtual int isOpen() const;
 };
 }
@@ -36067,20 +40361,6 @@ public:
     virtual void resetFields(int persistent);
     friend class igOnOffValueObserver;
     friend class igRadioGroupSelectedObserver;
-};
-}
-}
-
-namespace Gap {
-namespace Core {
-/* handle 0x585a80, 22 field(s), sizeof 56 (registered instance size) */
-class igRawRefMetaField : public Gap::Core::igRefMetaField {
-public:
-    IG_BOOTSTRAP_OBJECT_DEFINE(igRawRefMetaField)
-    IG_METAFIELD_SETUP(igRawRefMetaField)
-    virtual unsigned short computeSize();
-    virtual void print(const igObject *src, unsigned int deep, const char *indent);
-    virtual int addToDirectory(igObject *obj, igDirectory *dir);
 };
 }
 }
@@ -36622,6 +40902,30 @@ public:
 
 namespace Gap {
 namespace Attrs {
+/* handle 0x55ee28, 6 field(s), sizeof 80 (registered instance size) */
+class igTexGenMatrixAttr : public Gap::Attrs::igVisualAttribute {
+public:
+    igMatrix44f m;                                 /* +12   igMatrix44fMetaField */
+    int _unitID;                                   /* +76   igIntMetaField */
+    IG_OBJECT_DEFINE(igTexGenMatrixAttr)
+private:
+    static igMetaField *kM;
+    static igMetaField *k_unitID;
+    static void synchronizeCachedUnitID(igObject *obj);
+public:
+    virtual void apply(igVisualContext *vc);
+    inline virtual void setMatrix(const igMatrix44f &matrix) { igMatrix44f_Copy(m.m, matrix.m); }
+    inline igMatrix44f *getMatrix() { return (igMatrix44f *)((char *)this + kM->_offset); }
+    virtual void userPostLoad();
+    inline short getNonCachedUnitID() const { return (short)_unitID; }
+    virtual void setUnitID(short id);
+    virtual void synchronizeDefault(igVisualContext *vc);
+};
+}
+}
+
+namespace Gap {
+namespace Attrs {
 /* handle 0x55ecc0, 6 field(s), sizeof 20 (registered instance size) */
 class igTextureMatrixStateAttr : public Gap::Attrs::igVisualAttribute {
 public:
@@ -36684,6 +40988,20 @@ public:
     bool fillBuffer();
     bool isBufEmpty();
     unsigned char getNextChar();
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55fe38, 21 field(s), sizeof 56 (registered instance size) */
+class igTrackedElementMetaField : public Gap::Core::igCompoundMetaField {
+public:
+    IG_OBJECT_DEFINE(igTrackedElementMetaField)
+    IG_METAFIELD_SETUP(igTrackedElementMetaField)
+    virtual unsigned short computeSize();
+    virtual void initDefaults();
+    static void arkRegisterCompoundFields(igMetaFieldList *fieldList);
 };
 }
 }
@@ -36840,6 +41158,15 @@ public:
     virtual long long getLastFrameTime();
     virtual void insertKeyFrame(int index);
     virtual bool isTransformable() const;
+    static void userRegister();
+private:
+    void findKeyframe(long long partialCycleTime, int &lowerBoundKey, int &upperBoundKey, float &ratio, int &keyframe);
+public:
+    void findUniformKeyframe(long long partialCycleTime, int &lowerBoundKey, int &upperBoundKey, float &ratio);
+    void constructInterpolatedMatrix(igMatrix44f &matrix, int lowerBound, int upperBound, float ratio) const;
+    void constructInterpolatedQuaternion(igVec4f &interpolatedQuaternion, int lowerBound, int upperBound, float ratio) const;
+    void constructInterpolatedTranslation(igVec3f &interpolatedTranslation, int lowerBound, int upperBound, float ratio) const;
+    static void arkRegisterUser();
 };
 }
 }
@@ -37444,6 +41771,33 @@ public:
     inline void setVisualContext(igVisualContext *visualContextParam) { _visualContext = visualContextParam; }
     inline const igVisualContext *getVisualContext() const { return _visualContext; }
     virtual igSmartPointer<igAttr> createDefaultAttr(igMetaObject *meta, int unitID) const;
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55f8d0, 3 field(s), sizeof 12 (registered instance size) */
+class igVisualContextCapabilityManager : public Gap::Gfx::igCapabilityManager {
+public:
+    igSmartPointer<igVisualContext> _visualContext; /* +8    igObjectRefMetaField */
+    IG_OBJECT_DEFINE(igVisualContextCapabilityManager)
+private:
+    static igMetaField *k_visualContext;
+public:
+    inline void setVisualContext(igVisualContext *visualContextParam) { _visualContext = visualContextParam; }
+    inline const igVisualContext *getVisualContext() const { return _visualContext; }
+    virtual int getCapability(IG_GFX_CAPABILITY which) const;
+};
+}
+}
+
+namespace Gap {
+namespace Gfx {
+/* handle 0x55f8e0, 5 field(s), sizeof 20 (registered instance size) */
+class igVisualContextList : public Gap::Core::igTNonRefCountedObjectList<igVisualContext> {
+public:
+    IG_OBJECT_DEFINE(igVisualContextList)
 };
 }
 }

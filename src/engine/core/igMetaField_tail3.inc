@@ -1,39 +1,42 @@
-igMetaField *igMetaField_FindByName(int self, char *qualifiedName) {
-    igMetaField *found; char *separator; char *fieldName; int n; int i; int j; int fieldCount; igMetaObject *meta; __internalObjectList *list; char *className; igMetaField *field;
-    found = 0;
-    if (strncmp(qualifiedName, g_metaFieldNamePrefix, strlen(g_metaFieldNamePrefix)) == 0) {
-        qualifiedName = qualifiedName + strlen(g_metaFieldNamePrefix);
-        separator = strstr(qualifiedName, g_metaFieldScopeSeparator);
+namespace Gap {
+namespace Core {
+
+void *igMetaFieldInfo::resolve(const char *key)
+{
+    igMetaField *found = 0;
+    if (strncmp(key, g_metaFieldNamePrefix, strlen(g_metaFieldNamePrefix)) == 0) {
+        key += strlen(g_metaFieldNamePrefix);
+        const char *separator = strstr(key, g_metaFieldScopeSeparator);
         if (separator != 0) {
-            fieldName = separator + strlen(g_metaFieldScopeSeparator);
-            i = 0;
-            list = (__internalObjectList *)g_objectSystem->metaRegistry;
-            n = list->_count;
-            goto test;
-body:
-            meta = 0;
-            if (i < list->_count) { meta = ((igMetaObject **)list->_data)[i]; }
-            className = (char *)meta->_name;
-            if (strncmp(className, qualifiedName, strlen(className)) == 0) {
-                fieldCount = igMetaObject_GetFieldCount((igMetaObject *)meta);
-                j = 0;
-                goto t2;
-b2:
-                field = ((igMetaField *)igMetaObject_GetFieldAt(meta, j));
-                if (strcmp((char *)field->_fieldName, fieldName) == 0) {
-                    found = field;
-                    goto next;
+            const char *fieldName = separator + strlen(g_metaFieldScopeSeparator);
+            int count;
+            int i;
+            int j;
+            int fieldCount;
+            igMetaObject *meta;
+            __internalObjectList *registry = g_objectSystem->metaRegistry;
+            count = registry->getCount();
+            for (i = 0; i < count; i++) {
+                meta = 0;
+                if (i < registry->getCount()) {
+                    meta = registry->getMetaObject(i);
                 }
-                j++;
-t2:
-                if (j < fieldCount) goto b2;
+                const char *className = (const char *)meta->_name;
+                if (strncmp(className, key, strlen(className)) == 0) {
+                    fieldCount = igMetaObject_GetFieldCount(meta);
+                    for (j = 0; j < fieldCount; j++) {
+                        igMetaField *field = (igMetaField *)igMetaObject_GetFieldAt(meta, j);
+                        if (strcmp(field->_fieldName, fieldName) == 0) {
+                            found = field;
+                            break;
+                        }
+                    }
+                }
             }
-next:
-            i++;
-test:
-            if (i < n) goto body;
         }
     }
     return found;
+}
+}
 }
 

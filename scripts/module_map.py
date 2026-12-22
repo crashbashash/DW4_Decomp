@@ -152,8 +152,6 @@ def main():
     w("## Open questions\n")
     w("* **AdxMovie's origin.** It uses the game's `_GetMetaObject` macro, not Alchemy's, and the `-O3,p` "
       "build of Bec, Ndmw and `main`, so it counts with the game; who wrote it is not recorded.")
-    w("* **Enbaya's classes.** The code at `0x27ede0` has vtables at `0x52d6d0` and `0x52d6f0` and no RTTI, so "
-      "its classes are unnamed; that it is the codec rather than other Enbaya code is an inference.")
     w("* **Namespaces.** A class no retail string places takes its row's namespace, an inference that "
       "every class retail does place agrees with; for Attrs, Gfx and Viewer that is one class each.")
     w("* **Region names.** Audio, WindowInput, Base, SceneSearch, Collision, AdxMovie and maths describe "

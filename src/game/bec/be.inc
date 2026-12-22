@@ -46,7 +46,7 @@ void be_EnsureRegistered(void)
     igMetaObject_RunStaticInit(be_Register);
 }
 
-static igMetaObjectCallback g_be_callbackList[] = { igStringRefList_EnsureRegistered, 0 };
+static igMetaObjectCallback g_be_callbackList[] = { Gap::Core::igStringRefList::arkRegister, 0 };
 
 CallbackArray *be_Register(void) {
     BecLibrary_MarkRegistered();
@@ -92,7 +92,7 @@ void be_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_be_ctorTable, 1);
     stringRefList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)stringRefList)->_metaObject = (int)igStringRefList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)stringRefList)->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
     ((igRefMetaField *)stringRefList)->_construct = 1;
     igMetaObject_NameFields(meta, g_be_fieldTable, g_be_fieldHandles, g_be_fieldOffsets, base);
 }

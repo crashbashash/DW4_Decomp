@@ -394,49 +394,20 @@ bool igContext::isCurrent() const
 
 void igContext::generateExtList() {
     if (_pExtList == 0) {
-        igContextExtInfoList *list;
-        int meta;
-        int i;
-        list = ((igContextExtInfoList *)igContextExtInfoList_Create(((int)((Gap::Core::igObject *)this)->getMemoryPool())));
-        _pExtList = list;
+        _pExtList = igContextExtInfoList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool());
         _pExtList->release();
-        ((igObjectDispatchView *)this)->GetMeta();
-        meta = igObjectSystem_FindMetaByNameDefault("igContextExt");
-        _iNumExts = igMetaObject_CountTree((igMetaObject *)meta) - 1;
-        if (_iNumExts >= ((igContextExtInfoList *)_pExtList)->_count) ((Gap::Core::igDataList *)((igContextExtInfoList *)_pExtList))->setCapacity(_iNumExts, 4);
-        ((Gap::Core::igObjectList *)((igTDataList< ::igObject *> *)((igContextExtInfoList *)_pExtList)))->setCount(_iNumExts);
-        for (i = 0; i < _iNumExts; i++) {
-            int name;
-            igMetaObject *node;
-            igContextExtInfo *info;
-            igContextExtInfoList *infoList;
-            node = ((igMetaObject *)igMetaObject_GetTreeNode((igMetaObject *)meta, i + 1));
-            info = ((igContextExtInfo *)igContextExtInfo_Create(((int)((Gap::Core::igObject *)this)->getMemoryPool())));
-            if (node != 0) ++node->_refCount;
-            ::igObject::release((::igObject *)info->_pMeta);
-            info->_pMeta = (int)node;
-            name = node->_name;
-            if (g_stringPool == 0) {
-                int pool = ((int)StringPool_Allocate(16));
-                if (pool != 0) pool = ((int)StringPool_Construct((StringPool *)pool));
-                g_stringPool = (StringPool *)pool;
-            }
-            {
-                int interned = (int)StringPool_Intern((StringPool *)g_stringPool, (const char *)name);
-                int old = info->_pName;
-                if (old != 0) {
-                    int *header = (int *)(old - 8);
-                    int refs = *(int *)(old - 4) - 1;
-                    *(int *)(old - 4) = refs;
-                    if (refs == 0) StringChunk_ReleaseHeader((StringChunk *)(*header), (StringTokenHeader *)header);
-                }
-                info->_pName = interned;
-            }
+        getMeta();
+        igMetaObject *meta = (igMetaObject *)igObjectSystem_FindMetaByNameDefault("igContextExt");
+        _iNumExts = igMetaObject_CountTree(meta) - 1;
+        _pExtList->setCapacity(_iNumExts);
+        _pExtList->setCount(_iNumExts);
+        for (int i = 0; i < _iNumExts; i++) {
+            igMetaObject *node = (igMetaObject *)igMetaObject_GetTreeNode(meta, i + 1);
+            igContextExtInfo *info = igContextExtInfo::_instantiateFromPool((igMemoryPoolView *)getMemoryPool());
+            info->_pMeta = node;
+            info->_pName = (const char *)node->_name;
             info->_pVendorName = 0;
-            infoList = (igContextExtInfoList *)_pExtList;
-            if (info != 0) ++info->_refCount;
-            ::igObject::release(((::igObject **)infoList->_data)[i]);
-            if (infoList->_count != 0 && i >= 0 && i < infoList->_count) ((igContextExtInfo **)infoList->_data)[i] = info;
+            _pExtList->set(i, info);
             info->release();
         }
     }

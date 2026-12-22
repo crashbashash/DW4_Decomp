@@ -52,7 +52,7 @@ void igMemoryPoolContextInfo_EnsureRegistered(void)
     igMetaObject_RunStaticInit(igMemoryPoolContextInfo_Register);
 }
 
-static igMetaObjectCallback g_igMemoryPoolContextInfo_callbackList[] = { igMemoryPoolInfoList_EnsureRegistered, 0 };
+static igMetaObjectCallback g_igMemoryPoolContextInfo_callbackList[] = { Gap::Core::igMemoryPoolInfoList::arkRegister, 0 };
 
 CallbackArray *igMemoryPoolContextInfo_Register(void) {
     CoreLibrary_MarkRegistered();
@@ -97,7 +97,7 @@ void igMemoryPoolContextInfo_InitFields(void) {
     base = igMetaObject_GetFieldCount((igMetaObject *)meta);
     igMetaObject_CreateFields((igMetaObject *)meta, g_igMemoryPoolContextInfo_ctorTable, 1);
     memoryPoolInfos = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base)));
-    ((igObjectRefMetaField *)memoryPoolInfos)->_metaObject = (int)igMemoryPoolInfoList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)memoryPoolInfos)->_metaObject = (int)Gap::Core::igMemoryPoolInfoList::getClassTypeLazy();
     ((igRefMetaField *)memoryPoolInfos)->_construct = 1;
     igMetaObject_NameFields((igMetaObject *)meta, g_igMemoryPoolContextInfo_fieldTable, g_igMemoryPoolContextInfo_fieldDescriptors, g_igMemoryPoolContextInfo_fieldOffsets, base);
 }

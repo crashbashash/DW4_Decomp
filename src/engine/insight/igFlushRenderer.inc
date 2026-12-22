@@ -94,7 +94,7 @@ void igCommandLine::printOption(const char *command, const char *comment, const 
 
 bool igCommandLine::getOption(igStringRefList *args, int &index, const char *option)
 {
-    if (option && strcmp(StringList_CopyRetained(args, index), option) == 0) {
+    if (option && strcmp(StringList_CopyRetained((::igStringRefList *)args, index), option) == 0) {
         index++;
         return true;
     }
@@ -123,9 +123,9 @@ bool igCommandLine::getOptionFloat(igStringRefList *args, int &index, const char
 
 bool igCommandLine::getOptionString(igStringRefList *args, int &index, const char *option, const char *&value)
 {
-    if (option && strcmp(StringList_CopyRetained(args, index), option) == 0 && index + 1 < args->_count) {
+    if (option && strcmp(StringList_CopyRetained((::igStringRefList *)args, index), option) == 0 && index + 1 < args->_count) {
         index++;
-        value = StringList_CopyRetained(args, index);
+        value = StringList_CopyRetained((::igStringRefList *)args, index);
         index++;
         return true;
     }
@@ -204,7 +204,7 @@ igCommandLine::igCommandLine()
 #include "dw4/insight/DefaultFields.h"
 #undef DEFAULT_FIELD
       instanceNumberList((Gap::Core::igIntList *)igIntList_Create((int)getTemporaryPool())),
-      fileList(igStringRefList_Create((int)getTemporaryPool()))
+      fileList(igStringRefList::_instantiateFromPool(getTemporaryPool()))
 {
     vd = igViewerDefaults::getInstance();
     parse(vd->extraCommandLine);
@@ -217,10 +217,10 @@ igCommandLine::~igCommandLine()
 
 void igCommandLine::parse(int argc, char **argv)
 {
-    igSmartPointer<igStringRefList> args(igStringRefList_Create((int)getTemporaryPool()));
+    igSmartPointer<igStringRefList> args(igStringRefList::_instantiateFromPool(getTemporaryPool()));
     for (int i = 0; i < argc; i++) {
         igStringRef arg(argv[i]);
-        StringList_AppendRetained(args, arg.ref());
+        StringList_AppendRetained((::igStringRefList *)args.p, arg.ref());
     }
     setup(args);
 }
@@ -228,7 +228,7 @@ void igCommandLine::parse(int argc, char **argv)
 static inline void appendString(const igSmartPointer<igStringRefList> &list, const char *text)
 {
     igStringRef ref(text);
-    StringList_AppendRetained(list, ref.ref());
+    StringList_AppendRetained((::igStringRefList *)list.p, ref.ref());
 }
 
 static inline const char *getText(const igStringObj *string)
@@ -243,7 +243,7 @@ void igCommandLine::parse(const char *line)
 {
     if (line == 0)
         return;
-    igSmartPointer<igStringRefList> list(igStringRefList_Create((int)getTemporaryPool()));
+    igSmartPointer<igStringRefList> list(igStringRefList::_instantiateFromPool(getTemporaryPool()));
     appendString(list, "");
     igSmartPointer<igStringObj> token((igStringObj *)igStringObj_Create((int)getTemporaryPool()));
     bool inToken = false;
@@ -308,7 +308,7 @@ void igCommandLine::setup(igStringRefList *args)
 
     while (index < argc) {
         if (getOption(args, index, "--help")) {
-            printUsage(StringList_CopyRetained(args, 0));
+            printUsage(StringList_CopyRetained((::igStringRefList *)args, 0));
             instanceNumberList = 0;
             fileList = 0;
             exit(0);
@@ -322,9 +322,9 @@ void igCommandLine::setup(igStringRefList *args)
             break;
         } else if (getOption(args, index, "--")) {
             break;
-        } else if (((const char *)StringList_CopyRetained(args, index))[0] == '-') {
-            printf("Unrecognized option : %s\n", (const char *)StringList_CopyRetained(args, index));
-            printUsage(StringList_CopyRetained(args, 0));
+        } else if (((const char *)StringList_CopyRetained((::igStringRefList *)args, index))[0] == '-') {
+            printf("Unrecognized option : %s\n", (const char *)StringList_CopyRetained((::igStringRefList *)args, index));
+            printUsage(StringList_CopyRetained((::igStringRefList *)args, 0));
             instanceNumberList = 0;
             fileList = 0;
             exit(0);
@@ -334,8 +334,8 @@ void igCommandLine::setup(igStringRefList *args)
     }
     while (index < argc) {
         if (!getOptionInt(args, index, "-n", instanceNumber)) {
-            fileName = StringList_CopyRetained(args, index);
-            StringList_AppendRetained(fileList, igStringRef(fileName).ref());
+            fileName = StringList_CopyRetained((::igStringRefList *)args, index);
+            StringList_AppendRetained((::igStringRefList *)fileList.p, igStringRef(fileName).ref());
             instanceNumberList->append(instanceNumber);
             instanceNumber = 1;
             index++;
@@ -393,9 +393,6 @@ igRenderDestinationFormat igInsightCore::createRenderDestinationFormat(igViewerD
     return format;
 }
 
-/* Set once the report of a window that could not be created is told to stay quiet. */
-static unsigned char g_displayErrorIgnored;
-
 /* The window with its visual context, set to the video mode, the frame buffer format and the clear colour of the viewer
  * defaults. Without a window the program ends. */
 igSmartPointer<igWindow> igInsightCore::createWindow(igMemoryPoolView *pool)
@@ -405,11 +402,7 @@ igSmartPointer<igWindow> igInsightCore::createWindow(igMemoryPoolView *pool)
     igViewerDefaults *vd = igViewerDefaults::getInstance();
     igSmartPointer<igWindow> window = igWindow::_instantiateRefFromPool(pool);
     if (!window) {
-        if (g_displayErrorIgnored == 0) {
-            int answer = igReportError("Failed to create display. Aborting\n");
-            if (answer != 1 && answer == 2)
-                g_displayErrorIgnored = 1;
-        }
+        IG_REPORT_ALWAYS(ERROR, ("Failed to create display. Aborting\n"));
         exit(1);
     }
     igMemoryPoolView *contextPool;
@@ -445,7 +438,7 @@ igSmartPointer<igWindow> igInsightCore::createWindow(igMemoryPoolView *pool)
     igRenderDestinationFormat requested = createRenderDestinationFormat(vd);
     int destination = visualContext->createRenderDestination(&requested);
     window->setVisualContext(visualContext);
-    if (window->open("", vd->width, vd->height) == 0)
+    if (!window->open("", vd->width, vd->height))
         return igSmartPointer<igWindow>(0, kRetainReference);
     if (vd->reportVideoFormat) {
         printf("Actual format: color=%d, alpha=%d, depth=%d, stencil=%d\n",

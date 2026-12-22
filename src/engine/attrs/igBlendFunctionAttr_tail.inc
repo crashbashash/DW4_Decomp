@@ -13,10 +13,10 @@ void igBlendFunctionAttr::apply(igVisualContext *vc)
 {
     ((igPsx2VisualContext *)vc)->setBlendingStageFunc(getSource(), getDestination(), _blendConstant, _blendStage);
     if (_extension != 0) {
-        _extension->_equation = _eq;
-        igPsx2BlendEquationExt_SetBlendFactors((igPsx2BlendEquationExt *)_extension, _blendA, _blendB, _blendC, _blendD,
+        _extension->setEquation(_eq);
+        ((igPsx2BlendEquationExt *)_extension)->setBlendFactors(_blendA, _blendB, _blendC, _blendD,
                                                (char)_blendConstant);
-        ((igBlendEquationExtDispatchView *)_extension)->applyEquation();
+        _extension->applyEquation();
     }
 }
 

@@ -7,7 +7,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct igMetaObject *beCopyModelCtrl2_GetMetaObject(void);
 void beCopyModelCtrl2_RegisterTraversal(void);
 
 #ifdef __cplusplus

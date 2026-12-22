@@ -1,54 +1,52 @@
-igMetaObject *g_beNDMWLoadSavePlWorkList_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beNDMWLoadSavePlWorkList_GetOrCreateMetaObject(void) {
-    if (g_beNDMWLoadSavePlWorkList_metaObject == 0) {
-        g_beNDMWLoadSavePlWorkList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beNDMWLoadSavePlWorkList_metaObject;
-}
+igMetaObject *beNDMWLoadSavePlWorkList::_Meta;
 
-void *beNDMWLoadSavePlWorkList_ResolveMetaObject(void) {
-    igMetaObject *g = g_beNDMWLoadSavePlWorkList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWLoadSavePlWorkList_EnsureRegistered();
-    }
-    return g_beNDMWLoadSavePlWorkList_metaObject;
-}
-
-int beNDMWLoadSavePlWorkList_GetVTable(void) {
-    beNDMWLoadSavePlWorkList obj;
-
-    igObject_InitHeader(&obj);
-    *(int **)&obj._vtable = &g_beNDMWLoadSavePlWorkList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beNDMWLoadSavePlWorkList_EnsureRegistered(void)
+igMetaObject *beNDMWLoadSavePlWorkList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beNDMWLoadSavePlWorkList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beNDMWLoadSavePlWorkList_callbackList[] = { beNDMWLoadSavePlWork_EnsureRegistered, 0 };
+igMetaObject *beNDMWLoadSavePlWorkList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWLoadSavePlWorkList_Register(void) {
+void *beNDMWLoadSavePlWorkList::retrieveVTablePointer()
+{
+    beNDMWLoadSavePlWorkList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWLoadSavePlWorkList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWLoadSavePlWorkList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWLoadSavePlWork::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWLoadSavePlWorkList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beNDMWLoadSavePlWorkList_GetMetaObject,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWLoadSavePlWorkList",
-        0x14, /* instance size */
-        beNDMWLoadSavePlWorkList_GetVTable,
+        sizeof(beNDMWLoadSavePlWorkList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beNDMWLoadSavePlWorkList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beNDMWLoadSavePlWorkList_GetMetaObject(void)
-{
-    beNDMWLoadSavePlWorkList_ResolveMetaObject();
+}
 }
 

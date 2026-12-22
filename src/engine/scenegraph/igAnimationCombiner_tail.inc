@@ -1,96 +1,105 @@
-int FUN_001abc20(int *arg0, int arg1) {
-    int r;
-    int *t;
-    unsigned int idx;
-    int *bits;
+namespace Gap {
+namespace Sg {
 
-    t = (int *)arg0[6];
-    idx = arg1 * 2;
-    if (t == 0) {
+/* Two bits to a bone: 0 for a bone that is not reflected (-1), else the plane plus one. */
+int igAnimationBinding::getBoneReflectionType(int boneIndex) const {
+    int type;
+    igBitMask *reflectTrack = _reflectTrack;
+    unsigned int bit = boneIndex * 2;
+    if (reflectTrack == 0) {
         return -1;
     }
-    bits = (int *)t[4];
-    r = 0;
-    if ((1 << (idx & 0x1F)) & bits[idx >> 5]) {
-        r |= 1;
+    type = 0;
+    if (reflectTrack->getBit(bit)) {
+        type |= 1;
     }
-    idx = idx + 1;
-    if ((1 << (idx & 0x1F)) & bits[idx >> 5]) {
-        r |= 2;
+    if (reflectTrack->getBit(bit + 1)) {
+        type |= 2;
     }
-    return r - 1;
+    return type - 1;
+}
+}
 }
 
 unsigned char g_cleanCombinerStates;
 
-void FUN_001abca0(void) {
-    int allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
-    g_igAnimationCombinerBoneInfoPool_instance.release();
-    g_igAnimationCombinerBoneInfoPool_instance.p = (igAnimationCombinerBoneInfoPool *)Gap::Sg::igAnimationCombinerBoneInfoPool::_instantiateFromPool((igMemoryPoolView *)allocator);
-    g_igAnimationCombinerBoneInfoPool_instance->_resetMode = 0;
-    allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
-    g_igAnimationStatePool_instance.release();
-    g_igAnimationStatePool_instance.p = (igAnimationStatePool *)Gap::Sg::igAnimationStatePool::_instantiateFromPool((igMemoryPoolView *)allocator);
-    allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
-    g_igAnimation_instance.release();
-    g_igAnimation_instance.p = (igAnimation *)Gap::Sg::igAnimation::_instantiateFromPool((igMemoryPoolView *)allocator);
-    ((Gap::Core::igRegistry *)(*(int *)((char *)g_objectSystem + 56)))->getValue(7, "cleanCombinerStates", g_cleanCombinerStates, 0, 0);
+namespace Gap {
+namespace Sg {
+
+void igAnimationCombiner::userRegister() {
+    igMemoryPoolView *pool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
+    boneInfoPool.release();
+    boneInfoPool.p = igAnimationCombinerBoneInfoPool::_instantiateFromPool(pool);
+    boneInfoPool->_resetMode = 0;
+    pool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
+    statePool.release();
+    statePool.p = igAnimationStatePool::_instantiateFromPool(pool);
+    pool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
+    pausedDummyAnim.release();
+    pausedDummyAnim.p = igAnimation::_instantiateFromPool(pool);
+    ((igRegistry *)g_objectSystem->configRegistry)->getValue(7, "cleanCombinerStates", g_cleanCombinerStates, 0, 0);
 }
 
-void FUN_001abdf0(void) {
-    g_igAnimationCombinerBoneInfoPool_instance.clear();
-    g_igAnimationStatePool_instance.clear();
-    g_igAnimation_instance.clear();
+void igAnimationCombiner::userUnregister() {
+    boneInfoPool.clear();
+    statePool.clear();
+    pausedDummyAnim.clear();
 }
+}
+}
+
+namespace Gap {
+namespace Sg {
 
 /* The state `state` blends from: the nearest state under it on any bone whose animation one of its transitions
  * starts from, of the highest bone priority. That transition goes to *definition. */
-Gap::Sg::igAnimationState *igAnimationCombiner_DetermineBase(Gap::Sg::igAnimationCombiner *combiner, Gap::Sg::igAnimationState *state, Gap::Sg::igAnimationTransitionDefinition **definition) {
+igAnimationState *igAnimationCombiner::determineBase(igAnimationState *state, igAnimationTransitionDefinition **definition) {
     int i;
     int j;
     int count;
     bool seen;
-    Gap::Sg::igAnimationCombinerBoneInfo *info;
-    Gap::Sg::igAnimationState *base;
+    igAnimationCombinerBoneInfo *info;
+    igAnimationState *base;
     int basePriority;
     bool found;
     bool matched;
     int k;
-    Gap::Sg::igAnimationTransitionDefinitionList *transitions;
+    igAnimationTransitionDefinitionList *transitions;
     int boneCount;
-    Gap::Sg::igAnimationCombinerBoneInfoList *infos;
+    igAnimationCombinerBoneInfoList *infos;
     int first;
-    Gap::Sg::igAnimationState *candidate;
+    igAnimationState *candidate;
     int priority;
-    Gap::Sg::igAnimation *animation;
+    igAnimation *animation;
     int transitionCount;
-    Gap::Sg::igAnimationTransitionDefinition *transition;
-    boneCount = combiner->_animHierarchy.p->getBoneCount();
+    igAnimationTransitionDefinition *transition;
+    boneCount = getBoneCount();
     base = 0;
     basePriority = 0;
     found = false;
-    transitions = state->_animation.p->_transitionList.p;
+    /* matching construct: variant sweep — the list is read through the pointer word; the accessor takes another register */
+    transitions = state->getAnimation()->_transitionList.p;
     for (i = 0; i < boneCount; i++) {
-        infos = combiner->_boneInfoListList.p->getArray()[i];
-        count = infos->_count;
+        infos = _boneInfoListList->getArray()[i];
+        count = infos->getCount();
         if (count > 0) {
             j = count - 1;
-            first = combiner->_boneInfoListBase.p->getArray()[i];
+            first = _boneInfoListBase->get(i);
             seen = false;
             while (j >= first) {
                 info = infos->get(j);
-                candidate = info->_animationState.p;
+                candidate = info->getAnimationState();
                 if (candidate == state) {
                     seen = true;
                 } else if (seen) {
-                    priority = info->_priority;
+                    priority = info->getPriority();
                     if (!found || basePriority < priority) {
                         matched = false;
-                        animation = candidate->_animation.p;
-                        transitionCount = transitions->_count;
+                        animation = candidate->getAnimation();
+                        transitionCount = transitions->getCount();
                         for (k = 0; k < transitionCount; k++) {
                             transition = transitions->get(k);
-                            if (animation == transition->_baseAnimation) {
+                            if (animation == transition->getBaseAnimation()) {
                                 matched = true;
                                 *definition = transition;
                                 basePriority = priority;
@@ -113,47 +122,35 @@ Gap::Sg::igAnimationState *igAnimationCombiner_DetermineBase(Gap::Sg::igAnimatio
     return base;
 }
 
-/* matching construct: _animHierarchy/_boneInfoListList/_data/_animationState/_baseState are 4-byte reference fields; the casts give the typed views (no layout effect) */
-void igAnimationCombiner_FinishAllBaseStates(igAnimationCombiner *arg0, igAnimationState *arg1) {
-    int count = ((VC *)arg0->_animHierarchy)->v96();
+/* Ends every state the target covers on some bone; the target overrides from now on. */
+void igAnimationCombiner::finishAllBaseStates(igAnimationState *target) {
+    int boneCount = getBoneCount();
     int i;
-    for (i = 0; i < count; i++) {
-        igAnimationCombinerBoneInfoList *l = ((igAnimationCombinerBoneInfoList **)((igAnimationCombinerBoneInfoListList *)arg0->_boneInfoListList)->_data)[i];
-        int n = l->_count;
-        if (n > 0) {
+    for (i = 0; i < boneCount; i++) {
+        igAnimationCombinerBoneInfoList *infos = _boneInfoListList->get(i);
+        int count = infos->getCount();
+        if (count > 0) {
             int j;
-            bool found = false;
-            for (j = n - 1; j >= 0; j--) {
-                igAnimationState *x = (igAnimationState *)((igAnimationCombinerBoneInfo **)l->_data)[j]->_animationState;
-                if (x == arg1) {
-                    found = true;
-                } else if (found) {
-                    x->_status = 3;
+            bool covered = false;
+            for (j = count - 1; j >= 0; j--) {
+                igAnimationState *state = infos->get(j)->getAnimationState();
+                if (state == target) {
+                    covered = true;
+                } else if (covered) {
+                    state->_status = igAnimationState::kFinished;
                 }
             }
         }
     }
-    arg1->_combineMode = 0;
-    {
-        igObject *r = (igObject *)arg1->_baseState;
-        if (r != 0) {
-            r->_refCount = r->_refCount - 1;
-            if (((unsigned long long)((long long)*(int *)&r->_refCount << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((igObject *)r);
-            }
-        }
-    }
-    arg1->_baseState = 0;
-    igAnimationCombiner_RecomputeBoneListBases((igAnimationCombiner *)arg0);
+    target->_combineMode = igAnimationState::kOverride;
+    target->_baseState = (igAnimationState *)0;
+    recomputeBoneListBases();
 }
-
-namespace Gap {
-namespace Sg {
 
 /* Starts the state's blend at `time`: its animation plays from _animationStartTime. */
 static inline void startBlend(igAnimationState *state, long long time) {
     state->setAnimationTime(state->_animationStartTime, time);
-    igAnimationState_UpdateLocalTime((::igAnimationState *)state, time);
+    state->updateLocalTime(time);
     state->_blendStartTime = time;
     state->_status = igAnimationState::kPlaying;
 }
@@ -176,7 +173,7 @@ int igAnimationCombiner::updateAnimStates(long long time)
     for (i = 0; i < count; i++) {
         igAnimationState *state = states->get(i);
         if (state->_status == igAnimationState::kPlaying || state->_new) {
-            igAnimationState_UpdateLocalTime((::igAnimationState *)state, time);
+            state->updateLocalTime(time);
         }
     }
     for (i = 0; i < count; i++) {
@@ -202,7 +199,7 @@ int igAnimationCombiner::updateAnimStates(long long time)
             if (state->_blendStartTime != 0) {
                 startBlend(state, time);
                 if (combineMode == igAnimationState::kTween) {
-                    igAnimationState *base = igAnimationCombiner_DetermineBase(this, state, &definition);
+                    igAnimationState *base = determineBase(state, &definition);
                     if (base == 0) {
                         state->_combineMode = igAnimationState::kBlend;
                     } else {
@@ -211,14 +208,14 @@ int igAnimationCombiner::updateAnimStates(long long time)
                     }
                 }
             } else {
-                igAnimationState *base = igAnimationCombiner_DetermineBase(this, state, &definition);
+                igAnimationState *base = determineBase(state, &definition);
                 if (base == 0) {
                     state->_animationStartTime = 0;
                     state->_blendStartRatio = 0.0f;
                     state->_blendRatioRange = 1.0f;
                     state->_blendDuration = state->_animation->_duration / 3;
                     state->setAnimationTime(0, time);
-                    igAnimationState_UpdateLocalTime((::igAnimationState *)state, time);
+                    state->updateLocalTime(time);
                     state->_blendStartTime = time;
                     state->_status = igAnimationState::kPlaying;
                     if (status == igAnimationState::kAwaitingTransitionPoint) {
@@ -235,7 +232,7 @@ int igAnimationCombiner::updateAnimStates(long long time)
                     long long startTime = base->_animation->_startTime;
                     long long cycleLength = base->_animation->getDuration();
                     long long cycleTime;
-                    unsigned long long cycles = (unsigned int)getCycleTime(baseTime - base->_animation->_keyFrameTimeOffset - startTime, cycleLength, &cycleTime);
+                    unsigned long long cycles = getCycleTime(baseTime - base->_animation->_keyFrameTimeOffset - startTime, cycleLength, &cycleTime);
                     cycleTime += startTime;
                     long long nearestDelay;
                     long long firstTime;
@@ -298,19 +295,19 @@ int igAnimationCombiner::updateAnimStates(long long time)
             } else if (!(ratio < 1.0f)) {
                 if (transitionMode == igAnimationState::kEaseIn) {
                     state->_combineMode = igAnimationState::kOverride;
-                    igAnimationCombiner_RecomputeBoneListBases((::igAnimationCombiner *)this);
+                    recomputeBoneListBases();
                     state->_baseState.clear();
                 } else if (transitionMode == igAnimationState::kEaseInReplace) {
                     if (state->_baseState != 0) {
                         state->_combineMode = igAnimationState::kOverride;
-                        igAnimationCombiner_RecomputeBoneListBases((::igAnimationCombiner *)this);
+                        recomputeBoneListBases();
                         state->_baseState->_status = igAnimationState::kFinished;
                         state->_baseState.clear();
                     } else {
-                        igAnimationCombiner_FinishAllBaseStates((::igAnimationCombiner *)this, (::igAnimationState *)state);
+                        finishAllBaseStates(state);
                     }
                 } else if (transitionMode == igAnimationState::kEaseInReplaceAll) {
-                    igAnimationCombiner_FinishAllBaseStates((::igAnimationCombiner *)this, (::igAnimationState *)state);
+                    finishAllBaseStates(state);
                 }
             }
             state->_currentBlendRatio = ratio;
@@ -325,7 +322,7 @@ int igAnimationCombiner::updateAnimStates(long long time)
     for (i = 0; i < states->getCount();) {
         igAnimationState *state = states->get(i);
         if (state->_status == igAnimationState::kFinished) {
-            igAnimationCombiner_Remove((CombinerStateView *)this, (igPoolObject *)state);
+            remove(state);
         } else {
             if (state->_isCycleMatchTarget) {
                 state->setPlaySpeed((float)state->_animation->_duration / (float)state->_cycleMatchTargetDuration, time);
@@ -340,55 +337,46 @@ int igAnimationCombiner::updateAnimStates(long long time)
     }
     return count;
 }
-}
-}
 
-long long igAnimationCombiner_GetAnimationStateTime(igTimeView *a) {
-    if (a->t != -1) {
-        return a->t;
+/* The time the caller set, else the system timer's. */
+long long igAnimationCombiner::getAnimationStateTime() {
+    if (_animationStateTime != -1) {
+        return _animationStateTime;
     }
     return g_globalTimer->getTimeAsLong();
 }
 
-void igAnimationCombiner_CleanStates(igAnimationCombiner *c) {
-    long long last = c->_lastCleanStatesTime;
-    long long now = igAnimationCombiner_GetAnimationStateTime((igTimeView *)c);
-    c->_lastCleanStatesTime = now;
-    if (now - last >= c->_cleanStatesTimeThreshold) {
-        CombinerStateList *list = (CombinerStateList *)c->_animationStateList;
+/* Retires the states whose transition ended longer ago than the margin, once every threshold: a combiner that is not
+ * drawn does not update its states, which would pile up. */
+void igAnimationCombiner::cleanStates() {
+    long long last = _lastCleanStatesTime;
+    long long now = getAnimationStateTime();
+    _lastCleanStatesTime = now;
+    if (now - last >= _cleanStatesTimeThreshold) {
+        igAnimationStateList *states = _animationStateList;
         int i;
-        for (i = list->_count - 1; i >= 0; i--) {
-            igAnimationState *s = list->_data[i];
-            float ticks = (float)(unsigned int)(int)((now - s->_timeRequested) >> 18);
-            ticks = ticks * s->_timeScale;
-            unsigned long long whole = (unsigned int)ticks;
-            long long elapsed = whole << 18;
-            long long past = elapsed - s->_blendDuration;
-            if (past > c->_cleanStatesTransitionMargin) {
-                int mode = s->_transitionMode;
-                if (mode == 5) {
-                    igAnimationCombiner_FinishAllBaseStates(c, s);
-                } else if (mode == 1) {
-                    if (s->_baseState != 0) {
-                        s->_combineMode = 0;
-                        igAnimationCombiner_RecomputeBoneListBases(c);
-                        ((igAnimationState *)s->_baseState)->_status = 3;
-                        {
-                            igAnimationState *base = (igAnimationState *)s->_baseState;
-                            igObject::release(base);
-                        }
-                        s->_baseState = 0;
+        for (i = states->getCount() - 1; i >= 0; i--) {
+            igAnimationState *state = states->get(i);
+            long long elapsed = igAnimationState::scaleLongTime(now - state->_timeRequested, state->_timeScale);
+            long long past = elapsed - state->_blendDuration;
+            if (past > _cleanStatesTransitionMargin) {
+                int transitionMode = state->_transitionMode;
+                if (transitionMode == igAnimationState::kEaseInReplaceAll) {
+                    finishAllBaseStates(state);
+                } else if (transitionMode == igAnimationState::kEaseInReplace) {
+                    if (state->_baseState != 0) {
+                        state->_combineMode = igAnimationState::kOverride;
+                        recomputeBoneListBases();
+                        state->_baseState->_status = igAnimationState::kFinished;
+                        state->_baseState.clear();
                     } else {
-                        igAnimationCombiner_FinishAllBaseStates(c, s);
+                        finishAllBaseStates(state);
                     }
                 }
             }
         }
     }
 }
-
-namespace Gap {
-namespace Sg {
 
 /* A reflected bone's rotation is mirrored: its vector part is negated and the component _reflect names kept. */
 static inline void reflectRotation(igAnimationCombinerBoneInfo *info) {
@@ -424,7 +412,7 @@ igMatrix44f *igAnimationCombiner::update(igTraversal *traversal, igActor *actor)
         return _animationCacheMatrixArray;
     }
     if (g_cleanCombinerStates) {
-        igAnimationCombiner_CleanStates((::igAnimationCombiner *)this);
+        cleanStates();
     }
     if (updateAnimStates(time) == 0) {
         return _animationCacheMatrixArray;

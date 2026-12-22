@@ -624,7 +624,7 @@ igSmartPointer<igStringRefList> igPsx2Folder::getFiles() const
     if (handle < 0) {
         return igSmartPointer<igStringRefList>((igStringRefList *)0, kRetainReference);
     }
-    igSmartPointer<igStringRefList> list((igStringRefList *)igStringRefList_Create((int)getMemoryPool()));
+    igSmartPointer<igStringRefList> list((igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
     igStringObjRef path((igStringObj *)igStringObj_Create((int)getMemoryPool()));
     while (sceDread(handle, &entry) != 0) {
         /* matching construct: the name is addressed as the byte after the stat here and as entry.name below; one
@@ -639,7 +639,7 @@ igSmartPointer<igStringRefList> igPsx2Folder::getFiles() const
             continue;
         }
         igStringRef name(entry.name);
-        StringList_AppendRetained(list.p, (char *const *)&name);
+        StringList_AppendRetained((::igStringRefList *)list.p, (char *const *)&name);
     }
     sceDclose(handle);
     return list;
@@ -654,7 +654,7 @@ igSmartPointer<igStringRefList> igPsx2Folder::getSubFolders() const
     if (handle < 0) {
         return igSmartPointer<igStringRefList>((igStringRefList *)0, kRetainReference);
     }
-    igSmartPointer<igStringRefList> list((igStringRefList *)igStringRefList_Create((int)getMemoryPool()));
+    igSmartPointer<igStringRefList> list((igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
     igStringObjRef path((igStringObj *)igStringObj_Create((int)getMemoryPool()));
     while (sceDread(handle, &entry) != 0) {
         /* matching construct: the name is addressed as the byte after the stat here and as entry.name below; one
@@ -669,7 +669,7 @@ igSmartPointer<igStringRefList> igPsx2Folder::getSubFolders() const
             continue;
         }
         igStringRef name(entry.name);
-        StringList_AppendRetained(list.p, (char *const *)&name);
+        StringList_AppendRetained((::igStringRefList *)list.p, (char *const *)&name);
     }
     sceDclose(handle);
     return list;

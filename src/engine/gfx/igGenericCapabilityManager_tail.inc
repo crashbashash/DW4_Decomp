@@ -6,22 +6,9 @@ int igGenericCapabilityManager::getCapability(IG_GFX_CAPABILITY which) const
     return 1;
 }
 
-typedef Gap::Core::igTObjectList<igCustomStateCollectionView> CollectionList;
-typedef Gap::Core::igTObjectList<igCustomStateFieldView> FieldList;
-
-static inline igSmartPointer<CollectionList> &customStates(igVisualContext *context)
-{
-    return (igSmartPointer<CollectionList> &)context->_customStates;
-}
-
-static inline igSmartPointer<FieldList> &customFields(igVisualContext *context)
-{
-    return (igSmartPointer<FieldList> &)context->_customFields;
-}
-
 igMetaObject *igVisualContext::getShaderConstantMeta(unsigned int constant)
 {
-    FieldList *list;
+    igCustomStateFieldList *list;
 
     if (constant < 47) {
         switch (constant) {
@@ -36,10 +23,10 @@ igMetaObject *igVisualContext::getShaderConstantMeta(unsigned int constant)
             return 0;
         }
     }
-    list = customFields(this);
+    list = _customFields;
     if ((int)constant < list->getCount() + 47) {
         int index = constant - 47;
-        igSmartPointer<igCustomStateFieldView> field(list->get(index), kRetainReference);
+        igSmartPointer<igCustomStateField> field(list->get(index), kRetainReference);
         if (field == 0) {
             return 0;
         }
@@ -48,10 +35,6 @@ igMetaObject *igVisualContext::getShaderConstantMeta(unsigned int constant)
     return 0;
 }
 }
-}
-
-int igMetaField_GetMeta(void) {
-    return (int)Gap::Core::igMetaField::getClassMeta();
 }
 
 /* The characters of `string`, never null. */
@@ -95,7 +78,7 @@ static inline void appendText(igStringObj *string, const char *text)
 int igVisualContext::createCustomStateCollection(igCustomState **states, unsigned int count, const char *name)
 {
     igStringRef stateName = igVisualContext_NormalizeStateName(name);
-    igSmartPointer<igCustomStateCollectionView> collection(igCustomStateCollection_Create((int)getMemoryPool()));
+    igSmartPointer<igCustomStateCollection> collection(igCustomStateCollection::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
     unsigned int i;
     int handle;
     collection->setName(stateName);
@@ -105,20 +88,20 @@ int igVisualContext::createCustomStateCollection(igCustomState **states, unsigne
         collection->_flags = 1;
     }
     for (i = 0; i < count; i++) {
-        collection->append((Gap::Core::igObject *)states[i]);
+        collection->append(states[i]);
     }
-    handle = customStates(this)->find(0, 0);
+    handle = _customStates->find(0, 0);
     if (handle < 0) {
-        handle = customStates(this)->getCount();
-        customStates(this)->append(collection.p);
+        handle = _customStates->getCount();
+        _customStates->append(collection.p);
     } else {
-        customStates(this)->set(handle, collection.p);
+        _customStates->set(handle, collection.p);
     }
     for (i = 0; (int)i < igMetaObject_GetFieldCount(((Gap::Core::igObject *)states[0])->getMeta()); i++) {
         Gap::Core::igMetaField *field = (Gap::Core::igMetaField *)igMetaObject_GetFieldAt(((Gap::Core::igObject *)states[0])->getMeta(), i);
         if (Gap::Math::igVec4fMetaField::getClassMeta() == field->getMeta() ||
             Gap::Math::igMatrix44fMetaField::getClassMeta() == field->getMeta()) {
-            igSmartPointer<igCustomStateFieldView> stateField(igCustomStateField_Create((int)getMemoryPool()));
+            igSmartPointer<igCustomStateField> stateField(igCustomStateField::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
             stateField->_stateCollectionHandle = handle;
             stateField->_stateField = field;
             igSmartPointer<igStringObj> fullName((igStringObj *)igStringObj_Create((int)getMemoryPool()));
@@ -130,11 +113,11 @@ int igVisualContext::createCustomStateCollection(igCustomState **states, unsigne
                 appendText(fullName, fieldName);
             }
             stateField->setName(textOf(fullName));
-            int slot = customFields(this)->find(0, 0);
+            int slot = _customFields->find(0, 0);
             if (slot < 0) {
-                customFields(this)->append(stateField.p);
+                _customFields->append(stateField.p);
             } else {
-                customFields(this)->set(slot, stateField.p);
+                _customFields->set(slot, stateField.p);
             }
         }
     }
@@ -143,55 +126,50 @@ int igVisualContext::createCustomStateCollection(igCustomState **states, unsigne
 }
 }
 
-void *igObject_GetMetaObject_Virtual(void){return Gap::Core::igObject::getClassMeta();}
 
 namespace Gap {
 namespace Gfx {
 
-/* The collection list and each collection are object lists (in the kit, igTObjectList instances of
- * igCustomStateCollection and igCustomState); their flat structs are read through igObjectList. */
 igCustomState *igVisualContext::getCustomState(int collection, unsigned int index)
 {
-    if (collection >= ((Gap::Core::igObjectList *)_customStates.p)->getCount()
-        || ((Gap::Core::igObjectList *)_customStates.p)->get(collection) == 0) {
+    if (collection >= _customStates->getCount() || _customStates->get(collection) == 0) {
         return 0;
     }
-    if (index >= (unsigned int)((Gap::Core::igObjectList *)((Gap::Core::igObjectList *)_customStates.p)->get(collection))->getCount()
-        || ((Gap::Core::igObjectList *)((Gap::Core::igObjectList *)_customStates.p)->get(collection))->get(index) == 0) {
+    if (index >= (unsigned int)_customStates->get(collection)->getCount() || _customStates->get(collection)->get(index) == 0) {
         return 0;
     }
-    return (igCustomState *)((Gap::Core::igObjectList *)((Gap::Core::igObjectList *)_customStates.p)->get(collection))->get(index);
+    return _customStates->get(collection)->get(index);
 }
 
 igResult igVisualContext::deleteCustomStateCollection(int collection)
 {
     int i;
-    if (collection >= customStates(this)->getCount() || customStates(this)->get(collection) == 0) {
+    if (collection >= _customStates->getCount() || _customStates->get(collection) == 0) {
         return g_resultFailure;
     }
-    for (i = 0; i < customFields(this)->getCount(); i++) {
-        igCustomStateFieldView *field = customFields(this)->get(i);
+    for (i = 0; i < _customFields->getCount(); i++) {
+        igCustomStateField *field = _customFields->get(i);
         if (field && collection == field->_stateCollectionHandle) {
-            customFields(this)->set(i, 0);
+            _customFields->set(i, 0);
         }
     }
-    customStates(this)->set(collection, 0);
+    _customStates->set(collection, 0);
     return g_resultSuccess;
 }
 
 void igVisualContext::clearCustomStates()
 {
-    customFields(this)->removeAll();
-    customStates(this)->removeAll();
+    _customFields->removeAll();
+    _customStates->removeAll();
 }
 
 int igVisualContext::findCustomStateCollection(const char *name)
 {
     igStringRef interned = igVisualContext_NormalizeStateName(name);
     int i = 0;
-    if (customStates(this)->getCount() > 0) {
-        for (; i < customStates(this)->getCount(); i++) {
-            igSmartPointer<igCustomStateCollectionView> collection(customStates(this)->get(i), kRetainReference);
+    if (_customStates->getCount() > 0) {
+        for (; i < _customStates->getCount(); i++) {
+            igSmartPointer<igCustomStateCollection> collection(_customStates->get(i), kRetainReference);
             if (collection == 0) {
                 continue;
             }
@@ -205,7 +183,7 @@ int igVisualContext::findCustomStateCollection(const char *name)
 }
 }
 
-static inline const char *nameOf(const igCustomStateFieldView *field) {
+static inline const char *nameOf(const Gap::Gfx::igCustomStateField *field) {
     return field->_name.p ? field->_name.p : emptyString;
 }
 
@@ -266,9 +244,9 @@ int igVisualContext::getShaderConstantIndex(const char *name)
 {
     igStringRef interned = igVisualContext_NormalizeStateName(name);
     int i = 0;
-    if (customFields(this)->getCount() > 0) {
-        for (i = 0; i < customFields(this)->getCount(); i++) {
-            igSmartPointer<igCustomStateFieldView> field(customFields(this)->get(i), kRetainReference);
+    if (_customFields->getCount() > 0) {
+        for (i = 0; i < _customFields->getCount(); i++) {
+            igSmartPointer<igCustomStateField> field(_customFields->get(i), kRetainReference);
             if (field.p && nameOf(field.p) == interned.p) {
                 return i + 47;
             }
@@ -677,7 +655,6 @@ bool igImage::convert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
     return true;
 }
 
-/* Slot 42: one of igImage's four constant-false platform hooks (slots 39-42), which igFileImagePng inherits. */
 bool igImage::platformConvert(IG_GFX_TEXTURE_FORMAT format, const igImage *img)
 {
     return false;
@@ -2197,8 +2174,6 @@ unsigned int igIndexArray::getIndex(unsigned int indexNumber)
     }
 }
 
-/* arg1 is unused but must stay: the value arrives in the third parameter (a2), and a two-parameter
- * spelling would put it in a1. */
 unsigned short *igIndexArray::getEditableIndices16(unsigned int editFlags, unsigned int startIndex, unsigned int num)
 {
     return (unsigned short *)_indexData + startIndex;

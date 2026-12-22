@@ -1,7 +1,6 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igTDataList.h"
-#include "dw4/movie/igMovieManagerDispatchView.h"
 #include "dw4/game/beBaseInfoRam.h"
 #include "dw4/game/beCriAudio.h"
 #include "dw4/game/beCriVolume.h"
@@ -15,7 +14,6 @@
 #include "dw4/game/beMovieInfo.h"
 #include "dw4/game/beMovieInfoData.h"
 #include "dw4/game/bePadManager.h"
-#include "dw4/audio/igAdxAudio.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/scenegraph/igGroup.h"
 #include "dw4/insight/igInsightCore.h"
@@ -33,7 +31,6 @@
 #pragma push
 #pragma readonly_strings on
 
-extern "C" int beMovie_OnMessage(beMovie *self, beBaseInfoRam *ram, beMessengerWork *work);
 extern "C" char playSfp_REQUESTID[], playSfp_SNDF_SEQ_SET[], playSfp_SNDF_SEQ_PLAY[];
 extern "C" char stop_REQUESTID[], stop_SNDF_SEQ_GETSTATUS[], stop_SNDF_SEQ_STOP[];
 extern "C" char setVolume_REQUESTID[], setVolume_SNDF_SEQ_GETSTATUS[], setVolume_SNDF_SEQ_VOLUME[];
@@ -54,17 +51,13 @@ extern "C" void beCriAudio_ReportError(beCriAudio *self, int code, char *where);
 extern "C" float beCriVolume_StepFade(beCriVolume *self);
 extern "C" long long beBaseInfoRam_GetTimerElapsed(beBaseInfoRam *self, const char *name);
 extern "C" void beBaseInfoRam_SetTimerScale(beBaseInfoRam *self, int name, float scale);
-extern "C" void beMovie_Prepare(beMovie *self);
-extern "C" void beMovie_OnAddRam(beMovie *self, int receiver, char *, int, int);
-extern "C" igMetaObject *beMovie_GetInfoMeta(void);
-extern "C" void beMovie_UpdateRam(beMovie *self, beBaseInfoRam *ram);
 extern "C" igMetaObject *beMovie_GetMeta(void);
 
 static inline bool isSndfVoice(beCriAudio *s) { return s->_sndf != 0 && s->_audioType == kAudioSndf; }
 static inline bool isAdxFileVoice(beCriAudio *s) { return s->_adxt != 0 && s->_audioType == kAudioAdxFile; }
 static inline bool isAdxMemoryVoice(beCriAudio *s) { return s->_adxt != 0 && s->_audioType == kAudioAdxMemory; }
 
-static inline igAdxAudio *adxOf(beCriAudio *s) { return (igAdxAudio *)s->_adxt; }
+static inline Gap::igAdxAudio *adxOf(beCriAudio *s) { return (Gap::igAdxAudio *)s->_adxt; }
 static inline beCriSndf *sndfOf(beCriAudio *s) { return (beCriSndf *)s->_sndf; }
 
 int beCriAudio_Setup(beCriAudio *self, int channels) {
@@ -80,13 +73,13 @@ int beCriAudio_Setup(beCriAudio *self, int channels) {
         int allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
         allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
         igObject::release((igObject *)self->_adxt);
-        self->_adxt = (int)igAdxAudio_Create(allocator);
+        self->_adxt = (int)Gap::igAdxAudio::_instantiateFromPool((igMemoryPoolView *)allocator);
         igObject::release((igObject *)self->_sndf);
         self->_sndf = 0;
         self->_audioType = kAudioAdxFile;
         int frequency = (channels == 2) ? 48000 : 24000;
-        if (igAdxAudio_Initialize(adxOf(self), channels, 1, 2, frequency) == 0) return 0;
-        if (igAdxAudio_CreateHandle(adxOf(self), channels, 1, 2, frequency, 0) == 0) return 0;
+        if (adxOf(self)->initialize(channels, 1, 2, frequency) == 0) return 0;
+        if (adxOf(self)->createHandle(channels, 1, 2, frequency, 0) == 0) return 0;
     }
     self->_errVolume = kSilentVolume;
     return 1;
@@ -96,7 +89,7 @@ void beCriAudio_Release(beCriAudio *self) {
     igObject::release((igObject *)self->_sndf);
     self->_sndf = 0;
     if (self->_adxt != 0) {
-        igAdxAudio_Shutdown(adxOf(self));
+        adxOf(self)->shutdown();
     }
     igObject::release((igObject *)self->_adxt);
     self->_adxt = 0;
@@ -104,25 +97,25 @@ void beCriAudio_Release(beCriAudio *self) {
 
 unsigned char beCriAudio_PlayFile(beCriAudio *self, const char *name) {
     unsigned char ready = 0;
-    igAdxAudio *adxt = adxOf(self);
+    Gap::igAdxAudio *adxt = adxOf(self);
     if (adxt != 0) {
         if (self->_audioType == kAudioAdxFile) ready = 1;
     }
     if (ready) {
-        igAdxAudio_Stop(adxt);
-        return igAdxAudio_StartFile(adxOf(self), name);
+        adxt->stop();
+        return adxOf(self)->startFile(name);
     }
     return 0;
 }
 
 int beCriAudio_PlayMemory(beCriAudio *self, void *data, int size) {
     bool ready = false;
-    igAdxAudio *adxt = (igAdxAudio *)self->_adxt;
+    Gap::igAdxAudio *adxt = (Gap::igAdxAudio *)self->_adxt;
     if (adxt != 0) {
         if (self->_audioType == kAudioAdxMemory) ready = true;
     }
     if (ready) {
-        int started = igAdxAudio_StartMemory(adxt, data, size);
+        int started = adxt->startMemory(data, size);
         return started;
     }
     return 0;
@@ -175,9 +168,9 @@ void beCriAudio_Stop(beCriAudio *self) {
     } else {
         bool adxFile = isAdxFileVoice(self);
         if (adxFile || isAdxMemoryVoice(self)) {
-            igAdxAudio_SetOutVolume(adxOf(self), kSilentVolume);
-            igAdxAudio_Pause(adxOf(self), 1);
-            igAdxAudio_Stop(adxOf(self));
+            adxOf(self)->setOutVolume(kSilentVolume);
+            adxOf(self)->pause(1);
+            adxOf(self)->stop();
         }
     }
 }
@@ -200,7 +193,7 @@ void beCriAudio_SetVolume(beCriAudio *self, int volume) {
         }
     } else {
         bool adxFile = isAdxFileVoice(self);
-        if (adxFile || isAdxMemoryVoice(self)) igAdxAudio_SetOutVolume(adxOf(self), volume);
+        if (adxFile || isAdxMemoryVoice(self)) adxOf(self)->setOutVolume(volume);
     }
 }
 
@@ -228,7 +221,7 @@ int beCriAudio_GetStatus(beCriAudio *self) {
     }
     bool adxFile = isAdxFileVoice(self);
     if (adxFile || isAdxMemoryVoice(self)) {
-        switch (igAdxAudio_GetStatus(adxOf(self))) {
+        switch (adxOf(self)->getStatus()) {
         case 0: return 0;
         case 1: case 2: case 3: case 4: return 1;
         case 5: return 0;
@@ -241,7 +234,7 @@ int beCriAudio_GetStatus(beCriAudio *self) {
 void beCriAudio_Pause(beCriAudio *self, unsigned char pause) {
     if (!isSndfVoice(self)) {
         bool adxFile = isAdxFileVoice(self);
-        if (adxFile || isAdxMemoryVoice(self)) igAdxAudio_Pause(adxOf(self), pause);
+        if (adxFile || isAdxMemoryVoice(self)) adxOf(self)->pause(pause);
     }
 }
 
@@ -252,7 +245,7 @@ int beCriAudio_IsPaused(beCriAudio *self) {
     }
     adxFile = isAdxFileVoice(self);
     if (adxFile || isAdxMemoryVoice(self)) {
-        return igAdxAudio_GetPauseState(adxOf(self));
+        return adxOf(self)->getPauseState();
     }
     return 0;
 }
@@ -274,12 +267,12 @@ void beCriAudio_Suspend(beCriAudio *self) {
         }
     }
     if (adxFile || isAdxMemoryVoice(self)) {
-        volume = igAdxAudio_GetOutVolume(adxOf(self));
+        volume = adxOf(self)->getOutVolume();
         if (volume != kSilentVolume) {
-            if (igAdxAudio_GetPauseState(adxOf(self)) == 0) {
+            if (adxOf(self)->getPauseState() == 0) {
                 self->_errVolume = volume;
-                igAdxAudio_SetOutVolume(adxOf(self), kSilentVolume);
-                igAdxAudio_Pause(adxOf(self), 1);
+                adxOf(self)->setOutVolume(kSilentVolume);
+                adxOf(self)->pause(1);
             }
         } else {
             self->_errVolume = kSilentVolume;
@@ -296,8 +289,8 @@ void beCriAudio_Resume(beCriAudio *self) {
     adxFile = isAdxFileVoice(self);
     if (adxFile || isAdxMemoryVoice(self)) {
         if (self->_errVolume != kSilentVolume) {
-            igAdxAudio_SetOutVolume(adxOf(self), self->_errVolume);
-            igAdxAudio_Pause(adxOf(self), 0);
+            adxOf(self)->setOutVolume(self->_errVolume);
+            adxOf(self)->pause(0);
             self->_errVolume = kSilentVolume;
         }
     }
@@ -626,22 +619,24 @@ void beBaseInfoRam_RemoveAllTimers(beBaseInfoRam *self) {
     }
 }
 
+namespace Gap {
+namespace Bec {
+
 /* Takes a reference to the insight's movie manager. */
-void beMovie_Prepare(beMovie *self) {
-    igObject *manager = (::igObject *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igMovieManager_metaObject);
-    igObject::ref(manager);
-    igObject::release((igObject *)self->_movie);
-    self->_movie = (int)manager;
+void beMovie::prepare() {
+    _movie = (igMovieManager *)_insight->getManagerByType(igMovieManager::getClassMeta());
 }
 
-void beMovie_OnAddRam(beMovie *self, int receiver, char *, int, int)
+void beMovie::onAddRam(beBaseInfoRam *ram)
 {
-    beMessenger_RegisterReceiver((beMessenger *)self->_messenger, (beBaseInfoRam *)receiver, MOVIE, 0, -1);
+    beMessenger_RegisterReceiver(_messenger, (::beBaseInfoRam *)ram, MOVIE, 0, -1);
 }
 
-igMetaObject *beMovie_GetInfoMeta(void)
+igMetaObject *beMovie::getInfoMeta()
 {
-    return g_beMovieInfo_metaObject;
+    return Gap::Bec::beMovieInfo::getClassMeta();
+}
+}
 }
 
 enum MovieState { kMovieFinished = 2 };
@@ -670,114 +665,84 @@ static inline void releaseString(int string) {
 }
 
 /* Points a string field of the movie at the pooled copy of `text`, releasing the string it held. */
-static inline void setMovieString(const igSmartPointer<igMovieInfo> &movie, int igMovieInfo::*field, const char *text) {
+static inline void setMovieString(const igSmartPointer<Gap::igMovieInfo> &movie, igStringRef Gap::igMovieInfo::*field, const char *text) {
     /* matching construct: register-allocator tracer — the movie pointer, numbered after the token, colours first and takes s1 */
-    int interned;
-    igMovieInfo *info = movie.p;
-    interned = (int)StringPool_Intern((StringPool *)stringPool(), (const char *)text);
-    releaseString(info->*field);
-    info->*field = interned;
+    char *interned;
+    Gap::igMovieInfo *info = movie.p;
+    interned = (char *)StringPool_Intern((StringPool *)stringPool(), text);
+    releaseString((info->*field).p);
+    (info->*field).p = interned;
 }
 
-static inline const char *nameOf(const beMovieInfoData *data) {
-    return data->_name != 0 ? (const char *)data->_name : (const char *)emptyString;
-}
+namespace Gap {
+namespace Bec {
 
 /* While a movie plays: Start or Cross stops it, and once it has finished the Lua chunk its
  * beMovieInfoData names runs and the playing name is cleared. */
-void beMovie_UpdateRam(beMovie *self, beBaseInfoRam *ram) {
-    bePadData *pad;
-    int pressed;
-    igMovieManagerDispatchView *player;
-    bool finished;
-    int lua;
-    beBaseInfoDataList *list;
-    int i;
-    igObject *entry;
-    beMovieInfoData *data;
-    const char *name;
-    int empty;
-    if (self->_playingName != 0) {
-        pad = bePadManager_GetPadForPlayer((bePadManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject), 0);
-        pressed = pad->_trigger;
+void beMovie::updateRam(beBaseInfoRam *ram) {
+    if (_playingName != 0) {
+        ::bePadData *pad = bePadManager_GetPadForPlayer((bePadManager *)_insight->getManagerByType(g_bePadManager_metaObject), 0);
+        int pressed = pad->_trigger;
         if ((pressed & kButtonStart) || (pressed & kButtonCross)) {
-            player = (igMovieManagerDispatchView *)self->_movie;
-            if (player != 0) player->stopAllMovies();
+            igMovieManager *player = _movie;
+            if (player != 0) player->removeAllInfos();
         }
-        player = (igMovieManagerDispatchView *)self->_movie;
-        finished = false;
+        igMovieManager *player = _movie;
+        bool finished = false;
         if (player != 0) {
-            if (player->getMovieState((const char *)self->_playingName) == kMovieFinished) finished = true;
+            if (player->getMovieState(_playingName.p) == kMovieFinished) finished = true;
         } else finished = true;
         if (finished) {
-            lua = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject);
-            list = (beBaseInfoDataList *)((beMovieInfo *)ram->_parentInfo)->_dataList;
-            for (i = 0; i < list->_count; i++) {
-                entry = ((igObject **)list->_data)[i];
-                if (entry != 0 && ((Gap::Core::igObject *)entry)->isOfType(Gap::Bec::beMovieInfoData::getClassMeta()) != 0) data = (beMovieInfoData *)entry;
-                else data = 0;
+            beLua *lua = (beLua *)_insight->getManagerByType(g_beLua_metaObject);
+            beBaseInfoDataList *list = ram->_parentInfo->_dataList.p;
+            for (int i = 0; i < list->getCount(); i++) {
+                beMovieInfoData *data = beMovieInfoData::dynamicCast(list->get(i));
                 if (data == 0) return;
-                name = nameOf(data);
-                if (strcmp((const char *)self->_playingName, name) == 0) {
-                    beLua__RunNamedChunk((beLua *)lua, (const char *)data->_callLuaName, 0);
+                const char *name = data->getName();
+                if (strcmp(_playingName.p, name) == 0) {
+                    beLua__RunNamedChunk(lua, data->_callLuaName.p, 0);
                     break;
                 }
             }
-            empty = (int)StringPool_Intern((StringPool *)stringPool(), 0);
-            releaseString(self->_playingName);
-            self->_playingName = empty;
+            _playingName = (const char *)0;
         }
     }
 }
 
 /* A message to the movie controller: names a movie of its beMovieInfo and has it played in a layer. */
-int beMovie_OnMessage(beMovie *self, beBaseInfoRam *ram, beMessengerWork *work) {
-    beMovieInfo *info = (beMovieInfo *)ram->_parentInfo;
-    switch (beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beMovie_GetMessageEnum(), (const char *)work->_message)) {
+int beMovie::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
+    beBaseInfo *info = ram->_parentInfo;
+    switch (beMessenger_ResolveEnumValue(_messenger, beMovie_GetMessageEnum(), (const char *)work->_message)) {
     case 1: {
-        int movieName = (int)beMessenger_GetString((beMessenger *)self->_messenger, 0);
-        if (self->_playingName != 0) return 1;
-        beBaseInfoDataList *list = (beBaseInfoDataList *)info->_dataList;
-        for (int i = 0; i < list->_count; i++) {
-            igObject *entry = ((igObject **)list->_data)[i];
-            beMovieInfoData *data;
-            if (entry != 0 && ((Gap::Core::igObject *)entry)->isOfType(Gap::Bec::beMovieInfoData::getClassMeta()) != 0) data = (beMovieInfoData *)entry;
-            else data = 0;
+        const char *movieName = beMessenger_GetString(_messenger, 0);
+        if (_playingName != 0) return 1;
+        beBaseInfoDataList *list = info->_dataList;
+        for (int i = 0; i < list->getCount(); i++) {
+            beMovieInfoData *data = beMovieInfoData::dynamicCast(list->get(i));
             if (data == 0) return 1;
-            if (strcmp((const char *)movieName, nameOf(data)) != 0) continue;
-            if (self->_movie != 0) {
-                igSmartPointer<igMovieInfo> movie(igMovieInfo_Create(allocatorFor(self)));
-                ((Gap::Core::igNamedObject *)movie.p)->setName("Movie Player");
+            if (strcmp(movieName, data->getName()) != 0) continue;
+            if (_movie != 0) {
+                igSmartPointer<igMovieInfo> movie = igMovieInfo::_instantiateRefFromPool((igMemoryPoolView *)allocatorFor(this));
+                movie->setName("Movie Player");
                 setMovieString(movie, &igMovieInfo::_codecType, "igCriMovieCodec");
-                setMovieString(movie, &igMovieInfo::_path, nameOf(data));
-                ((Gap::Insight::igInsightCore *)self->_insight)->appendInfo((Gap::Core::igInfo *)movie.p);
-                beMessenger_SelectGroup((beMessenger *)self->_messenger, "LAYERCTL");
-                beMessenger_AppendString((beMessenger *)self->_messenger, (const char *)data->_parentLayer);
-                beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GETLAYERNODE");
-                if (beMessenger_GetBoolCount((beMessenger *)self->_messenger) <= 0) return 1;
-                igObject *object = beMessenger_GetObject((beMessenger *)self->_messenger, 0);
-                igGroup *layer;
-                if (object != 0 && ((Gap::Core::igObject *)object)->isOfType(Gap::Sg::igGroup::getClassMeta()) != 0) layer = (igGroup *)object;
-                else layer = 0;
+                setMovieString(movie, &igMovieInfo::_path, data->getName());
+                _insight->appendInfo(movie);
+                beMessenger_SelectGroup(_messenger, "LAYERCTL");
+                beMessenger_AppendString(_messenger, data->_parentLayer.p);
+                beMessenger_DispatchSelected(_messenger, "GETLAYERNODE");
+                if (beMessenger_GetBoolCount(_messenger) <= 0) return 1;
+                igGroup *layer = igGroup::dynamicCast((igObject *)beMessenger_GetObject(_messenger, 0));
                 if (layer == 0) return 1;
-                igObject *child = ((igObject **)((igObjectList *)layer->_childList)->_data)[0];
-                igAttrSet *layerNode;
-                if (child != 0 && ((Gap::Core::igObject *)child)->isOfType(Gap::Sg::igAttrSet::getClassMeta()) != 0) layerNode = (igAttrSet *)child;
-                else layerNode = 0;
+                igAttrSet *layerNode = igAttrSet::dynamicCast(layer->_childList->get(0));
                 if (layerNode == 0) return 1;
-                if (movie.p->_sceneInfo == 0) return 1;
-                igObject *graph = (igObject *)((igSceneInfo *)movie.p->_sceneInfo)->_sceneGraph;
-                igAttrSet *scene;
-                if (graph != 0 && ((Gap::Core::igObject *)graph)->isOfType(Gap::Sg::igAttrSet::getClassMeta()) != 0) scene = (igAttrSet *)graph;
-                else scene = 0;
+                if (movie->_sceneInfo == 0) return 1;
+                igAttrSet *scene = igAttrSet::dynamicCast(movie->_sceneInfo->_sceneGraph);
                 if (scene == 0) return 1;
-                ((Gap::Sg::igGroup *)layerNode)->appendChild((Gap::Sg::igNode *)scene);
-                igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject);
-                ((Gap::Sg::igGroup *)(((igViewerParameters *)viewer->_parameters)->_scene))->removeChild((Gap::Sg::igNode *)scene);
+                layerNode->appendChild(scene);
+                igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)_insight->getManagerByType(g_igViewerSceneInfoManager_metaObject);
+                ((igGroup *)((::igViewerParameters *)viewer->_parameters)->_scene)->removeChild(scene);
             }
-            int playing = (int)StringPool_Intern((StringPool *)stringPool(), (const char *)nameOf(data));
-            releaseString(self->_playingName);
-            self->_playingName = playing;
+            _playingName = data->getName();
             break;
         }
         break;
@@ -791,9 +756,11 @@ int beMovie_OnMessage(beMovie *self, beBaseInfoRam *ram, beMessengerWork *work) 
     }
     return 1;
 }
+}
+}
 
 igMetaObject *beMovie_GetMeta(void)
 {
-    return g_beMovie_metaObject;
+    return Gap::Bec::beMovie::getClassMeta();
 }
 #pragma pop

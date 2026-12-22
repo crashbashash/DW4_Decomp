@@ -1,36 +1,37 @@
-igMetaObject *g_igContextExt_metaObject;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igContextExt_GetMetaObject(void)
+igMetaObject *igContextExt::_Meta;
+
+igMetaObject *igContextExt::getClassTypeSafe()
 {
-    igMetaObject *g = g_igContextExt_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igContextExt_EnsureRegistered();
-    return g_igContextExt_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-void igContextExt_EnsureRegistered(void)
+void igContextExt::arkRegister()
 {
-    igMetaObject_RunStaticInit(igContextExt_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *igContextExt_Register(void) {
+CallbackArray *igContextExt::arkRegisterInternal()
+{
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1,
-        &g_igContextExt_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igContext::arkRegisterInternal,
-        (igMetaObjectGetFunction)igContext_GetPublishedMetaObject,
-        igContextExt_GetMetaObjectFunction,
+        Gap::Core::igContext::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igContextExt",
-        0x14,
+        sizeof(igContextExt),
         0,
         0,
         0,
         0
     );
 }
-
-void igContextExt_GetMetaObjectFunction(void) {
-    igContextExt_GetMetaObject();
+}
 }
 

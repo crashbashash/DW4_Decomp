@@ -717,7 +717,7 @@ void beNDMWPanelWaza_Prepare(beNDMWPanelWaza *self) {
 
 int beNDMWPanelWaza_GetInfoMeta(void)
 {
-    return (int)g_beNDMWPanelWazaInfo_metaObject;
+    return (int)Gap::Bec::beNDMWPanelWazaInfo::getClassMeta();
 }
 
 void beNDMWPanelWaza_OnAddRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram) {
@@ -1104,7 +1104,7 @@ int beNDMWPanelWaza_OnMessage(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram
     if (work == 0) {
         alloc = ((Gap::Core::igObject *)self)->getMemoryPool();
         alloc = g_useOwnerAllocator ? alloc : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        igSmartPointer<igObject> created((igObject *)beNDMWPanelWazaInfoWork_Create((int)alloc));
+        igSmartPointer<igObject> created((igObject *)Gap::Bec::beNDMWPanelWazaInfoWork::_instantiateFromPool((igMemoryPoolView *)alloc));
         { igObject *n = created.p; RET(n) { igObject *o = (igObject *)ram->_work; REL(o) } ram->_work = (int)n; }
         work = (beNDMWPanelWazaInfoWork *)created.p;
         HOOK(beNDMWPanelObjectWaza, work->_panelWaza)

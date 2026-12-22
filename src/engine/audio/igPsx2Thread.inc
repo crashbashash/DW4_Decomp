@@ -1,5 +1,5 @@
 /* The argument and the function of a thread are settled before it starts. */
-igResult Gap__Core__igPsx2Thread__vfunc_35(igPsx2Thread *self, void *arg)
+igResult igPsx2Thread_SetArg(igPsx2Thread *self, void *arg)
 {
     if (!((igPsx2ThreadCalls *)self)->isRunning()) {
         self->_arg = (int)arg;
@@ -8,7 +8,7 @@ igResult Gap__Core__igPsx2Thread__vfunc_35(igPsx2Thread *self, void *arg)
     return g_resultFailure;
 }
 
-igResult Gap__Core__igPsx2Thread__vfunc_33(igPsx2Thread *self, void *function)
+igResult igPsx2Thread_SetFunction(igPsx2Thread *self, void *function)
 {
     if (!((igPsx2ThreadCalls *)self)->isRunning()) {
         self->_function = (int)function;

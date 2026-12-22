@@ -1,51 +1,51 @@
-igMetaObject *g_igContextList_metaObject;
+namespace Gap {
+namespace Core {
 
-void *igContextList_Create(int pool) {
-    igContextList_EnsureRegistered();
-    return igMetaObject_CreateInstance(g_igContextList_metaObject, (igMemoryPoolView *)pool);
-}
+igMetaObject *igContextList::_Meta;
 
-igMetaObject *igContextList_GetMetaObject(void)
+igContextList *igContextList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igContextList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igContextList_EnsureRegistered();
-    return g_igContextList_metaObject;
+    arkRegister();
+    return (igContextList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igContextList_GetVTable(void) {
-    igContextList list;
-
-    igObject_InitHeader((igObject *)&list);
-    list._vtable = (int)&g_igContextList_vtable[0];
-    return *(int *)((char *)&list + g_objectSystem->vtableProbeOffset);
-}
-
-void igContextList_EnsureRegistered(void)
+igMetaObject *igContextList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igContextList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igContextList_callbackList[] = { Gap::Core::igContext::arkRegister, 0 };
+void *igContextList::retrieveVTablePointer()
+{
+    igContextList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igContextList_Register(void) {
+void igContextList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igContextList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igContext::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igContextList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igNonRefCountedObjectList::arkRegisterInternal,
-        (igMetaObjectGetFunction)Gap::Core::igNonRefCountedObjectList::getClassMeta,
-        igContextList_GetMetaObjectFunction,
+        Gap::Core::igNonRefCountedObjectList::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igContextList",
-        0x14,
-        igContextList_GetVTable,
+        sizeof(igContextList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
         0,
-        g_igContextList_callbackList
+        regFunctions
     );
 }
-
-void igContextList_GetMetaObjectFunction(void) {
-    igContextList_GetMetaObject();
+}
 }
 

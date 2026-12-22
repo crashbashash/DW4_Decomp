@@ -12,6 +12,9 @@ import progress  # noqa: E402
 SOURCE = """#include "holder.h"
 struct Guard { igObject *p; ~Guard() { igRelease(p); } };
 template <int kind> struct Holder { igObject *p; ~Holder() { igObject *q = p; if (q) igRelease(q); } };
+struct Implicit { Guard g; };
+struct BadImplicit { Guard f12; int vfunc_3(); };
+template <class T> void evaluate(T &out, const T &value, float time) { out = value * time; }
 struct Bad { igObject *p; ~Bad() { FUN_00123456(p); } };
 void beCamera_Update(int camera) {
     Guard g;
@@ -23,6 +26,9 @@ HEADER = """template <class T> struct igSmartPointer {
     T *p;
     ~igSmartPointer() { igRelease(p); }
 };
+typedef struct beInfo { int _vtable; int _ramList; } beInfo;
+class beInfo : public igInfo { public: igSmartPointer<beRam> _ramList; IG_OBJECT_DEFINE(beInfo) };
+class beOdd : public igInfo { public: beView_00123456 *_odd; };
 """
 
 
@@ -35,6 +41,7 @@ class DemangleMember(unittest.TestCase):
                          ("NewDataListRef", "NewDataListRef"))
         self.assertEqual(progress.demangle_member("release__9StringRefFPPc"), ("StringRef", "release"))
         self.assertEqual(progress.demangle_member("igRelease__FP8igObject"), (None, "igRelease"))
+        self.assertEqual(progress.demangle_member("evaluate<7igVec2f>__FR7igVec2fRC7igVec2ff_v"), (None, "evaluate"))
         self.assertEqual(progress.demangle_member("__ct__Q33Gap3Bec12beLuaWrapperFv"),
                          ("beLuaWrapper", "beLuaWrapper"))
 
@@ -81,8 +88,21 @@ class EmittedFunctions(unittest.TestCase):
         self.assertEqual(self.judge("igSmartPointer_igObject_Destruct",
                                     ["__dt__25igSmartPointer<8igObject>Fv"]), [])
 
+    def test_a_function_template_is_judged_alone(self):
+        self.assertEqual(self.judge("Camera_EvaluateFloat", ["evaluate<f>__FRfRCff_v"]), [])
+
+    def test_a_member_nothing_defines_is_judged_by_its_class(self):
+        self.assertEqual(self.judge("Implicit_Destruct", ["__dt__8ImplicitFv"]), [])
+        self.assertEqual(self.judge("BadImplicit_Destruct", ["__dt__11BadImplicitFv"]), ["virtuals"])
+
     def test_the_member_text_still_fails_on_its_own_terms(self):
         self.assertEqual(self.judge("Bad_Destruct", ["__dt__3BadFv"]), ["addresses", "references"])
+
+    def test_an_implicit_member_is_judged_by_its_class(self):
+        # neither is written out: the flat C view of the class, with its vtable word, is not what they compile from
+        self.assertEqual(self.judge("beInfo_Destroy", ["__dt__Q33Gap3Bec6beInfoFv"]), [])
+        self.assertEqual(self.judge("beInfo_GetPublishedMetaObject", ["getClassMeta__Q33Gap3Bec6beInfoFv"]), [])
+        self.assertEqual(self.judge("beOdd_Destroy", ["__dt__Q33Gap3Bec5beOddFv"]), ["addresses"])
 
     def test_an_unknown_member_falls_back_to_the_whole_file(self):
         self.assertIn("references", self.judge("Missing_Destruct", ["__dt__7MissingFv"]))

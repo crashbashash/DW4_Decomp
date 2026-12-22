@@ -45,7 +45,7 @@ void beGeneraterInfoWork::arkRegister()
 
 CallbackArray *beGeneraterInfoWork::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { beBaseInfoRamList_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beBaseInfoRamList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -75,7 +75,7 @@ void beGeneraterInfoWork::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 9);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)beBaseInfoRamList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beBaseInfoRamList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

@@ -8,7 +8,6 @@ extern "C" {
 #endif
 
 void beMeterCtrlNode_RegisterTraversalFunction(void);
-struct igMetaObject *beMeterCtrlNode_ResolveMetaObject(void);
 
 #ifdef __cplusplus
 }

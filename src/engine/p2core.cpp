@@ -1509,15 +1509,15 @@ void p2OpenDisplay(int mode, int colourBits, int depthBits, const char *programL
     P2_COPY_TO_CONTEXT_2(frame);
     gs = p2CurrentGsRegisters;
     gs->xyoffset[1].field.ofx = gs->xyoffset[0].field.ofx;
-    gs->xyoffset[1].field.f2 = gs->xyoffset[0].field.f2;
+    gs->xyoffset[1].field.unused0 = gs->xyoffset[0].field.unused0;
     gs->xyoffset[1].field.ofy = gs->xyoffset[0].field.ofy;
-    gs->xyoffset[1].field.f6 = gs->xyoffset[0].field.f6;
+    gs->xyoffset[1].field.unused1 = gs->xyoffset[0].field.unused1;
     P2_COPY_TO_CONTEXT_2(zbuf);
     sceGsResetPath();
     p2InitTimer();
     p2InitVu0();
     p2InitVifRegisters();
-    FUN_001f7330();
+    p2InitGs();
     if (programList == 0 || symbolTable == 0) {
         p2InitVuPrograms("host:vu1.ini", "host:sym.ini");
     } else if (*programList == 0 || *symbolTable == 0) {
@@ -1564,7 +1564,7 @@ void p2OpenDisplay(int mode, int colourBits, int depthBits, const char *programL
     p2SendGsRegister(P2_GS_LABEL);
     p2CurrentPassState.paletted.word = 0;
     p2FlushVif1Packet();
-    FUN_001f8320();
+    p2InitGsSiglblid();
     p2CurrentGsRegisters->prmodecont.field.on = 0;
     p2CurrentGsRegisters->prmode.field.ctxt = 0;
     p2CurrentPrimitive = P2_PRIM_POINT;

@@ -3,24 +3,18 @@
 
 #include "dw4/core/igObject.h"
 #include "dw4/core/igMetaObject.h"
-extern "C" igMetaObject *igAdxAudio_GetMeta(void);
-extern "C" void igAdxAudio_userDestruct(igAdxAudio *self);
-extern "C" void igAdxAudio_userConstruct(igAdxAudio *self);
-#include "dw4/audio/igAdxAudio.h"
 
-void igAdxAudio_userConstruct(igAdxAudio *self) {
-    Gap__Core__igObject__userConstruct(self);
-    igMetaObject_CountInstances(((igObjectDispatchView *)self)->GetMeta(), 1);
-    self->_bIsInitialized = 0;
-    self->_adxt = 0;
+namespace Gap {
+
+void igAdxAudio::userConstruct(int flag) {
+    Gap::Core::igObject::userConstruct(flag);
+    igMetaObject_CountInstances(((igObjectDispatchView *)this)->GetMeta(), 1);
+    _bIsInitialized = 0;
+    _adxt = 0;
 }
 
-igMetaObject *igAdxAudio_GetMeta(void)
+void igAdxAudio::userDestruct()
 {
-    return g_igAdxAudio_metaObject;
+    Gap__Core__igObject__userDestruct((::igAdxAudio *)this);
 }
-
-void igAdxAudio_userDestruct(igAdxAudio *self)
-{
-    Gap__Core__igObject__userDestruct(self);
 }

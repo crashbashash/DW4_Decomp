@@ -1,98 +1,79 @@
-void FUN_001af860(igAttrStack *arg0) {
-    arg0->_count = 0;
-    arg0->_cachedOverride = -1;
-    arg0->_lastIncrementalFlushedAttr = arg0->_default;
-    arg0->_hasChangedFromLastIncrementalFlush = 0;
-    arg0->_hasChangedFromRoot = 0;
-    arg0->_cachedRenderPackage = 0;
-}
-
 namespace Gap {
 namespace Sg {
 
-void igAttrStackManager::reset() {
-    int i;
+/* Empties the stack and forgets what was last flushed from it. */
+void igAttrStack::customReset()
+{
+    _count = 0;
+    _cachedOverride = -1;
+    _lastIncrementalFlushedAttr = _default;
+    _hasChangedFromLastIncrementalFlush = false;
+    _hasChangedFromRoot = false;
+    _cachedRenderPackage = 0;
+}
+
+void igAttrStackManager::reset()
+{
     if (_numAttrStacks > 0) {
-        for (i = 0; i < _numAttrStacks; i++) {
-            FUN_001af860((::igAttrStack *)_attrStacks->get(i));
+        for (int i = 0; i < _numAttrStacks; i++) {
+            getStack(i)->customReset();
         }
-        _attrIncrementalUpdateList->_count = 0;
-        _attrRootUpdateList->_count = 0;
+        _attrIncrementalUpdateList->removeAll();
+        _attrRootUpdateList->removeAll();
         clearLightHandles();
-        _updateLightAttrs->_count = 0;
+        _updateLightAttrs->removeAll();
         _lightDisableAttrPool->_freeIndex = 0;
     }
 }
 
-void igAttrStackManager::userConstruct(int flag) {
-    bool simpleLightMgr;
-    igMemoryPoolView *pool;
-    int index;
-    Gap::Core::igRegistry *registry;
-    igNonRefCountedAttrStackManagerList *managers;
-    Gap::Core::igObject::userConstruct(flag);
+void igAttrStackManager::userConstruct(int flag)
+{
+    igObject::userConstruct(flag);
     if (flag == 0) {
-        if (DAT_00562580[0] == 0) {
-            pool = getMemoryPool();
+        if (g_attrStackManagers == 0) {
+            igMemoryPoolView *pool = getMemoryPool();
             pool = g_useOwnerAllocator != 0 ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleAttribute);
-            DAT_00562580[0] = igNonRefCountedAttrStackManagerList::_instantiateFromPool(pool);
+            g_attrStackManagers = igNonRefCountedAttrStackManagerList::_instantiateFromPool(pool);
         }
-        managers = DAT_00562580[0];
-        index = managers->getCount();
-        if (index < managers->_capacity) {
-            managers->_count = managers->_count + 1;
-        } else {
-            managers->resizeAndSetCount(index + 1, 4);
-        }
-        ((igAttrStackManager **)managers->_data)[index] = this;
-        registry = (Gap::Core::igRegistry *)g_objectSystem->configRegistry;
-        simpleLightMgr = _simpleLightMgr;
+        g_attrStackManagers->append(this);
+        igRegistry *registry = (igRegistry *)g_objectSystem->configRegistry;
+        bool simpleLightMgr = _simpleLightMgr;
         registry->getValue(7, "simpleLightManagementState", (unsigned char &)simpleLightMgr, 0, 0);
         _simpleLightMgr = simpleLightMgr;
     }
 }
 
-void igAttrStackManager::userDestruct() {
-    int index;
-    igNonRefCountedAttrStackManagerList *managers;
-    K key((void *)this);
-    index = Finder::Find((AttrStackList *)DAT_00562580[0], key);
-    if (index >= 0) {
-        List_RemoveWordAt((::igDataList *)DAT_00562580[0], index);
+void igAttrStackManager::userDestruct()
+{
+    g_attrStackManagers->removeByValue(this, 0);
+    if (g_attrStackManagers->_count == 0) {
+        g_attrStackManagers->release();
+        g_attrStackManagers = 0;
     }
-    managers = DAT_00562580[0];
-    if (managers->_count == 0) {
-        managers->release();
-        DAT_00562580[0] = 0;
-    }
-    Gap::Core::igObject::userDestruct();
+    igObject::userDestruct();
 }
 
-void igAttrStackManager::userUnregister() {
-    ::igMetaObjectList *attrMetas;
-    attrMetas = DAT_00562578[0];
-    if (attrMetas != 0) {
-        ((Gap::Core::igObject *)attrMetas)->release();
+void igAttrStackManager::userUnregister()
+{
+    if (g_attrStackManagerAttrMetas != 0) {
+        g_attrStackManagerAttrMetas->release();
     }
-    DAT_00562578[0] = 0;
+    g_attrStackManagerAttrMetas = 0;
 }
 
-void igAttrStackManager::registerClass(igMetaObject *meta) {
-    int count;
-    int i;
-    int index;
-    if (igMetaObject_IsOfType(meta, Gap::Attrs::igAttr::getClassTypeSafe()) != 0 && meta->_abstractState == 0) {
-        if (DAT_00562578[0] == 0) {
-            DAT_00562578[0] = (::igMetaObjectList *)igMetaObjectList_Create((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+/* Every manager keeps stacks for a concrete attribute class once it is registered. */
+void igAttrStackManager::registerClass(igMetaObject *meta)
+{
+    if (igMetaObject_IsOfType(meta, igAttr::getClassTypeSafe()) && !meta->_abstractState) {
+        if (g_attrStackManagerAttrMetas == 0) {
+            g_attrStackManagerAttrMetas = (igObjectList *)Gap::Core::igMetaObjectList::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
         }
-        K key(meta);
-        index = Finder_1afb60::Find((RefObj *)DAT_00562578[0], key);
-        if (index < 0) {
-            ((Gap::Core::igObjectList *)DAT_00562578[0])->append((Gap::Core::igObject *)meta);
-            if (DAT_00562580[0] != 0) {
-                count = DAT_00562580[0]->_count;
-                for (i = 0; i < count; i++) {
-                    DAT_00562580[0]->get(i)->registerAttribute(meta);
+        if (g_attrStackManagerAttrMetas->find((igObject *)meta, 0) < 0) {
+            g_attrStackManagerAttrMetas->append((igObject *)meta);
+            if (g_attrStackManagers != 0) {
+                const int count = g_attrStackManagers->_count;
+                for (int i = 0; i < count; i++) {
+                    g_attrStackManagers->get(i)->registerAttribute(meta);
                 }
             }
         }
@@ -111,7 +92,7 @@ void igAttrStackManager::registerAttribute(igMetaObject *meta) {
             _attrStackIndexTableSize = id + 4;
             _attrStackIndexTable = (int *)realloc(_attrStackIndexTable, _attrStackIndexTableSize * 4);
         }
-        units = FUN_001d8270((int)(meta));
+        units = igAttrStackManager_GetLightStackCount(meta);
         if (units <= 0) {
             igSmartPointer<igAttr> def = _defaultManager->getSharedDefaultAttr(meta, 0);
             units = def->getUnitCount(_capabilityManager);
@@ -149,9 +130,9 @@ void igAttrStackManager::setup(igMetaObject *rootMeta, igAttrDefaultManager *def
     _attrDefaults->removeAll();
     _attrStacks->removeAll();
     _numAttrStacks = 0;
-    count = DAT_00562578[0]->_count;
+    count = g_attrStackManagerAttrMetas->_count;
     for (i = 0; i < count; i++) {
-        registerAttribute((igMetaObject *)((Gap::Core::igObjectList *)DAT_00562578[0])->get(i));
+        registerAttribute((igMetaObject *)g_attrStackManagerAttrMetas->get(i));
     }
 }
 
@@ -255,116 +236,64 @@ void igAttrStackManager::flushAttrs(igNonRefCountedAttrList *al) {
     _stackChanged = false;
 }
 
-void igAttrStackManager::pushLightState(igLightStateAttr *ls, bool override) {
-    int slot;
+void igAttrStackManager::pushLightState(igLightStateAttr *ls, bool override)
+{
+    int handle;
     int index;
-    int stackIndex;
-    igLightAttr *key;
+    int offset;
     igLightAttr *light = ls->getLight();
     if (light == 0) {
         return;
     }
     if (_simpleLightMgr == 1) {
-        int n;
-        igTDataList<igLightStateAttr *> *updates = (igTDataList<igLightStateAttr *> *)_updateLightAttrs.get();
-        n = updates->getCount();
-        if (n < updates->_capacity) {
-            updates->_count = updates->_count + 1;
-        } else {
-            ((Gap::Core::igDataList *)updates)->resizeAndSetCount(n + 1, 4);
-        }
-        updates->_data[n] = ls;
+        _updateLightAttrs->append(ls);
         return;
     }
-    key = light;
-    {
-        igTDataList<igLightAttr *> *lights = (igTDataList<igLightAttr *> *)_lightAttrAddrs.get();
-        index = lights->sortedFind(&key);
-    }
+    index = _lightAttrAddrs->sortedFind(light);
     if (index != -1) {
-        /* matching construct: the offset list read through the pointer word, not operator-> (register order). */
-        slot = ((int *)_lightAttrStackAddrs.p->_data)[index] + _attrStackIndexTable[ls->_cachedAttrIndex];
+        handle = getAttrHandle(ls, _lightAttrStackAddrs->get(index));
     } else {
-        stackIndex = _lightAttrAddrs->_count;
-        if (stackIndex >= getSgMaxLightStateCount()) {
+        offset = _lightAttrAddrs->_count;
+        if (offset >= getSgMaxLightStateCount()) {
             return;
         }
-        index = ((LightAttrAddrList *)_lightAttrAddrs.get())->sortedAdd((::igLightAttr *)light);
-        List_InsertWords((::igDataList *)_lightAttrStackAddrs.get(), index, 1, &stackIndex);
-        slot = stackIndex + _attrStackIndexTable[ls->_cachedAttrIndex];
-        igLightStateAttr *defaults = ((igTDataList<igLightStateAttr *> *)_attrDefaults.get())->_data[slot];
-        defaults->_light = light;
-        ((igTDataList<igLightStateAttr *> *)_attrDefaults.get())->_data[slot]->setState(false);
+        index = _lightAttrAddrs->sortedAdd(light);
+        _lightAttrStackAddrs->insert(index, offset);
+        handle = getAttrHandle(ls, offset);
+        igLightStateAttr *defaultState = (igLightStateAttr *)_attrDefaults->get(handle);
+        defaultState->_light = light;
+        ((igLightStateAttr *)_attrDefaults->get(handle))->setState(false);
     }
     if (override) {
-        fastPushOverride(ls, slot);
+        fastPushOverride(ls, handle);
     } else {
-        fastPushAttr(ls, slot);
+        fastPushAttr(ls, handle);
     }
 }
 
-void igAttrStackManager::popLightState(igLightStateAttr *ls, bool override) {
-    igLightAttr *key;
-    int slot;
-    AttrObjectStack *stack;
-    int index;
+void igAttrStackManager::popLightState(igLightStateAttr *ls, bool override)
+{
     igLightAttr *light = ls->_light;
     if (light == 0) {
         return;
     }
     if (_simpleLightMgr == 1) {
-        /* matching construct: the pool read through the pointer word, not get() (register order). */
-        igLightStateAttr *undo = (igLightStateAttr *)takePooled((::igObjectPool *)_lightDisableAttrPool.p, (void *)Gap::Attrs::igLightStateAttr::_instantiateFromPool);
-        int n;
-        igTDataList<igLightStateAttr *> *updates;
+        igLightStateAttr *undo = _lightDisableAttrPool->allocate();
         light = ls->_light;
         undo->_light = light;
         undo->setState(!ls->_enabled);
-        updates = (igTDataList<igLightStateAttr *> *)_updateLightAttrs.get();
-        n = updates->getCount();
-        if (n < updates->_capacity) {
-            updates->_count = updates->_count + 1;
-        } else {
-            ((Gap::Core::igDataList *)updates)->resizeAndSetCount(n + 1, 4);
-        }
-        updates->_data[n] = undo;
+        _updateLightAttrs->append(undo);
         return;
     }
-    key = light;
-    {
-        igTDataList<igLightAttr *> *lights = (igTDataList<igLightAttr *> *)_lightAttrAddrs.get();
-        index = lights->sortedFind(&key);
-    }
+    const int index = _lightAttrAddrs->sortedFind(light);
     if (index == -1) {
         return;
     }
-    /* matching construct: the offset list read through the pointer word, not operator-> (register order). */
-    slot = ((int *)_lightAttrStackAddrs.p->_data)[index] + _attrStackIndexTable[ls->_cachedAttrIndex];
+    const int handle = getAttrHandle(ls, _lightAttrStackAddrs->get(index));
     if (override) {
-        ::igObject *top;
-        void (*pop)(::igObject *, int);
-        stack = ((AttrObjectStackList *)_attrStacks.get())->_data[slot];
-        top = stack->get(stack->_count - 1);
-        pop = stack->_popProc;
-        if (pop != 0 && top == (::igObject *)ls) {
-            pop(top, (int)_popProcData);
-        }
-        stack->_count = stack->_count - 1;
-        if (stack->_count == stack->_cachedOverride) {
-            stack->_cachedOverride = -1;
-        }
-        updateAttrUpdateList((igAttrStack *)stack, slot);
+        fastPopOverride(ls, handle);
     } else {
-        ::igObject *top;
-        void (*pop)(::igObject *, int);
-        stack = ((AttrObjectStackList *)_attrStacks.get())->_data[slot];
-        top = stack->get(stack->_count - 1);
-        pop = stack->_popProc;
-        if (pop != 0) {
-            pop(top, (int)_popProcData);
-        }
-        stack->_count = stack->_count - 1;
-        updateAttrUpdateList((igAttrStack *)stack, slot);
+        fastPopAttr(ls, handle);
     }
 }
 
@@ -381,128 +310,48 @@ void igAttrStackManager::clearLightHandles() {
     _lightAttrStackAddrs->_count = 0;
 }
 
-bool igAttrStackManager::getLightState(igLightAttr *light) {
+bool igAttrStackManager::getLightState(igLightAttr *light)
+{
     if (light == 0) {
         return false;
     }
-    int index;
-    igLightAttr *key = light;
-    igTDataList<igLightAttr *> *lights = (igTDataList<igLightAttr *> *)_lightAttrAddrs.get();
-    index = lights->sortedFind(&key);
+    const int index = _lightAttrAddrs->sortedFind(light);
     if (index != -1) {
-        int base = ((int *)_lightAttrStackAddrs->_data)[index];
-        igMetaObject *meta = Gap::Attrs::igLightStateAttr::getClassTypeSafe();
-        AttrObjectStack *stack = (AttrObjectStack *)_attrStacks->get(base + _attrStackIndexTable[meta->_id]);
-        igLightStateAttr *state;
-        int current = stack->_cachedOverride;
-        if (current >= 0) {
-            state = (igLightStateAttr *)stack->_data[current];
-        } else {
-            int count = stack->_count;
-            if (count != 0) {
-                int last = count - 1;
-                state = (igLightStateAttr *)stack->_data[last];
-            } else {
-                state = (igLightStateAttr *)stack->_default;
-            }
-        }
+        const int offset = _lightAttrStackAddrs->get(index);
+        igLightStateAttr *state = (igLightStateAttr *)getTopOrDefault(igLightStateAttr::getClassTypeSafe(), offset);
         return state->_enabled;
     }
     return false;
 }
 
-void igAttrStackManager::pushAttr(const igAttr *attribute) {
-    /* matching construct: one variable holds the stack list, then the stack (retail's register choice). */
-    AttrObjectStack *stack = (AttrObjectStack *)_attrStacks.get();
-    int slot = attribute->_cachedAttrIndex;
-    slot = attribute->_cachedUnitID + _attrStackIndexTable[slot];
-    stack = (AttrObjectStack *)stack->_data[slot];
-    stack->append((::igObject *)attribute);
-    updateAttrUpdateList((igAttrStack *)stack, slot);
+void igAttrStackManager::pushAttr(const igAttr *attribute)
+{
+    fastPushAttr(attribute);
 }
 
-void igAttrStackManager::popAttr(const igAttr *attribute) {
-    void (*pop)(igAttr *, void *);
-    int slot;
-    igAttrStack *stack;
-    igAttr *top; int last; igAttr **data;
-
-    slot = _attrStackIndexTable[attribute->_cachedAttrIndex] + attribute->_cachedUnitID;
-    stack = _attrStacks->get(slot);
-    last = stack->_count - 1; data = (igAttr **)stack->_data; top = data[last];
-    pop = (void (*)(igAttr *, void *))stack->_popProc;
-    if (pop != 0) {
-        pop(top, _popProcData);
-    }
-    stack->_count = stack->_count - 1;
-    updateAttrUpdateList(stack, slot);
+void igAttrStackManager::popAttr(const igAttr *attribute)
+{
+    fastPopAttr(attribute);
 }
 
-void igAttrStackManager::popAttr(igMetaObject *meta) {
-    void (*pop)(igAttr *, void *);
-    int slot;
-    igAttrStack *stack;
-    igAttr *top; int last; igAttr **data;
-
-    slot = _attrStackIndexTable[meta->_id];
-    stack = _attrStacks->get(slot);
-    last = stack->_count - 1; data = (igAttr **)stack->_data; top = data[last];
-    pop = (void (*)(igAttr *, void *))stack->_popProc;
-    if (pop != 0) {
-        pop(top, _popProcData);
-    }
-    stack->_count = stack->_count - 1;
-    updateAttrUpdateList(stack, slot);
+void igAttrStackManager::popAttr(igMetaObject *meta)
+{
+    fastPopAttr(meta);
 }
 
-void igAttrStackManager::popAttr(igMetaObject *meta, int unitID) {
-    void (*pop)(igAttr *, void *);
-    int slot;
-    igAttrStack *stack;
-    igAttr *top; int last; igAttr **data;
-
-    slot = unitID + _attrStackIndexTable[meta->_id];
-    stack = _attrStacks->get(slot);
-    last = stack->_count - 1; data = (igAttr **)stack->_data; top = data[last];
-    pop = (void (*)(igAttr *, void *))stack->_popProc;
-    if (pop != 0) {
-        pop(top, _popProcData);
-    }
-    stack->_count = stack->_count - 1;
-    updateAttrUpdateList(stack, slot);
+void igAttrStackManager::popAttr(igMetaObject *meta, int unitID)
+{
+    fastPopAttr(meta, unitID);
 }
 
-void igAttrStackManager::pushOverride(const igAttr *override) {
-    /* matching construct: one variable holds the stack list, then the stack (retail's register choice). */
-    AttrObjectStack *stack = (AttrObjectStack *)_attrStacks.get();
-    int slot = override->_cachedAttrIndex;
-    slot = override->_cachedUnitID + _attrStackIndexTable[slot];
-    stack = (AttrObjectStack *)stack->_data[slot];
-    if (stack->_cachedOverride < 0) {
-        stack->_cachedOverride = stack->_count;
-    }
-    stack->append((::igObject *)override);
-    updateAttrUpdateList((igAttrStack *)stack, slot);
+void igAttrStackManager::pushOverride(const igAttr *override)
+{
+    fastPushOverride(override);
 }
 
-void igAttrStackManager::popOverride(const igAttr *override) {
-    void (*pop)(igAttr *, void *);
-    int slot;
-    igAttrStack *stack;
-    int last; igAttr **data; igAttr *top;
-
-    slot = override->_cachedUnitID + _attrStackIndexTable[override->_cachedAttrIndex];
-    stack = _attrStacks->get(slot);
-    last = stack->_count - 1; data = (igAttr **)stack->_data; top = data[last];
-    pop = (void (*)(igAttr *, void *))stack->_popProc;
-    if ((pop != 0) && (top == override)) {
-        pop(top, _popProcData);
-    }
-    stack->_count = stack->_count - 1;
-    if (stack->_count == stack->_cachedOverride) {
-        stack->_cachedOverride = -1;
-    }
-    updateAttrUpdateList((igAttrStack *)stack, slot);
+void igAttrStackManager::popOverride(const igAttr *override)
+{
+    fastPopOverride(override);
 }
 
 /* Records a changed stack: its handle goes on the incremental and the root update lists once each until they

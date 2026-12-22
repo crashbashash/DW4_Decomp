@@ -51,7 +51,7 @@ CallbackArray *beAction2_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beAction2_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beAction2_GetMetaObjectFunction,
         "beAction2",

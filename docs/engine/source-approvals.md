@@ -1023,7 +1023,7 @@ named and the keyword kept. Each function has an `asm` row and a `volatile` row.
 
 ### enbaya-vu0-macro
 
-The two key-blending functions of the Enbaya animation decoder in `src/engine/enbaya.cpp`, an MWCC file, each
+The two key-blending functions of the Enbaya animation decoder in `src/engine/enbaya/PgAnimationContextImp.cpp`, an MWCC file, each
 hold one GCC-style `__asm__` statement of VU0 macro-mode code.
 
 * The instructions are coprocessor-2 macro operations: `lqc2`/`sqc2`, `vaddax`/`vmaddi` blends, `vmul` and the
@@ -1033,9 +1033,9 @@ hold one GCC-style `__asm__` statement of VU0 macro-mode code.
   under `#pragma opt_vectorize_loops on` gives none.
   CodeWarrior's *Targeting PlayStation 2* (R3.04) gives GCC-style inline assembly, with the `j` constraint for
   VU0 registers, as the way to write VU0 code, and states that its inline assembler has no intrinsic functions.
-* The functions are C around the statement, not `asm` functions: one first toggles the slot byte at +169 and
-  computes the two slot indices with the compiler's `sltu`, `xori`, `andi` form of `!` and a filled branch delay
-  slot, and passes them in as operands; the other ends with the store that clears the slot byte, which the
+* The functions are C around the statement, not `asm` functions: one first toggles which key is the later one and
+  computes the two key indices with the compiler's `sltu`, `xori`, `andi` form of `!` and a filled branch delay
+  slot, and passes them in as operands; the other ends with the store that clears that key number, which the
   compiler moves into the `jr ra` delay slot.
 * The statements read the arguments in their argument registers and use fixed scratch registers, as hand-written
   PS2 code does. The inline assembler works in reorder mode, so the loop branch is written last and the

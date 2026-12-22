@@ -117,11 +117,11 @@ void igVisualContext::constructFields(int flag)
     ((igTimerDispatchView *)_timer.p)->Restart();
 
     pool = getListMemoryPool();
-    ::igObject::release(_customStates.p);
-    _customStates.p = (igCustomStateCollectionList *)igCustomStateCollectionList_Create((int)pool);
+    Gap::Core::igObject::release(_customStates.p);
+    _customStates.p = (igCustomStateCollectionList *)Gap::Gfx::igCustomStateCollectionList::_instantiateFromPool((igMemoryPoolView *)pool);
     pool = getListMemoryPool();
-    ::igObject::release(_customFields.p);
-    _customFields.p = (igCustomStateFieldList *)igCustomStateFieldList_Create((int)pool);
+    Gap::Core::igObject::release(_customFields.p);
+    _customFields.p = (igCustomStateFieldList *)Gap::Gfx::igCustomStateFieldList::_instantiateFromPool((igMemoryPoolView *)pool);
 }
 
 void igVisualContext::userConstruct(int flag)
@@ -134,7 +134,7 @@ void igVisualContext::userConstruct(int flag)
 
     igObject::userConstruct(flag);
     if (g_visualContexts == 0) {
-        g_visualContexts = (LiveContextList *)igVisualContextList_Create((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        g_visualContexts = (LiveContextList *)Gap::Gfx::igVisualContextList::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
     }
     _contextIndex = g_visualContexts->_count;
     list = g_visualContexts;
@@ -361,7 +361,7 @@ void igVisualContext::resetToDefault(int which)
         n = getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES);
         if (n > 512) n = 1;
         if (n > 16) n = 16;
-        n = (n <= 0) ? 1 : n; /* ternary form: the if form schedules the loop init into the bgtz delay slot */
+        n = (n <= 0) ? 1 : n;
         i = 0;
         while (i < n) {
             setTextureStageState(i, false);
@@ -518,7 +518,7 @@ void igVisualContext::loadDefaultDriverDatabase()
     int count;
     ::igRegistry *registry = g_objectSystem->configRegistry;
     igDriverDatabase *driverDatabase = g_objectSystem->driverDatabase;
-    igSmartPointer<igIntList> list((igIntList *)igContextList_Create((int)getInternalMemoryPool()));
+    igSmartPointer<igIntList> list((igIntList *)Gap::Core::igContextList::_instantiateFromPool((igMemoryPoolView *)getInternalMemoryPool()));
     bool found = false;
 
     ((Gap::Core::igRegistry *)registry)->getValue(4, "ignoreDriverDatabase", *(unsigned char *)&found, 0, 1);
@@ -535,7 +535,7 @@ void igVisualContext::loadDefaultDriverDatabase()
     if (igRegistry_IsLoadingEnabled() != 0) {
         if (igDriverDatabase_Load(driverDatabase, (const char *)"", (const char *)"") != 0) igDriverDatabase_ApplyToRegistry(driverDatabase, (int)registry, 4, 0);
     }
-    FUN_002daab0(driverDatabase, (int)registry, 4, 0);
+    igDriverDatabase_ApplyInternalSettings(driverDatabase, (int)registry, 4, 0);
 }
 
 void igVisualContext::setVertexPipelineMode(int mode)
@@ -558,7 +558,6 @@ IG_GFX_PIXEL_PIPELINE_MODE igVisualContext::getPixelPipelineMode() const
     return IG_GFX_PIXEL_PIPELINE_MODE_DEFAULT;
 }
 
-/* Empty slot: returns 0 without touching the receiver. */
 int igVisualContext::getLastError()
 {
     return 0;
@@ -597,18 +596,16 @@ void igVisualContext::getViewMatrixInverse(igMatrix44f &mat)
     }
     igMatrix44f_Copy(mat.m, _viewMatrixInverse.m);
 }
-}
-}
 
-int Gap__Gfx__igVisualContextCapabilityManager__vfunc_23(igVisualContextCapabilityManager *self) {
-    int result;
-    void **visualContext;
+int igVisualContextCapabilityManager::getCapability(IG_GFX_CAPABILITY which) const
+{
+    int result = 0;
 
-    visualContext = (void **)(self->_visualContext);
-    result = 0;
-    if (visualContext != 0) {
-        result = ((VisualContextQuerySlot *)(visualContext))->Query();
+    if (_visualContext != 0) {
+        result = _visualContext->getCapability(which);
     }
     return result;
+}
+}
 }
 

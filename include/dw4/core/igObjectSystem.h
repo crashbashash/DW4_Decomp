@@ -12,7 +12,7 @@
 struct igMemoryPoolView;
 struct igRegistry;
 struct igDriverDatabase;
-namespace Gap { namespace Core { class igResource; } }
+namespace Gap { namespace Core { class igResource; class __internalObjectList; } }
 struct igPluginHelper;
 struct igSymbolTable;
 struct igEventTrackerView;
@@ -33,7 +33,7 @@ struct ObjectSystemView {
     unsigned char preExitDone;    /* the "exitPre" marker has been sent */
     unsigned char exitDone;       /* set once igObjectSystem_Exit has run, before the exit callbacks */
     char unknown23[1];
-    void *metaRegistry;
+    Gap::Core::__internalObjectList *metaRegistry;
     char unknown28[4];
     int f32;
     void *metaEnumList;           /* igMetaEnum objects registered through igObjectSystem_AppendMetaEnum */

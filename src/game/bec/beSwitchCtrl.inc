@@ -51,7 +51,7 @@ CallbackArray *beSwitchCtrl_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beSwitchCtrl_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beSwitchCtrl_GetMetaObjectFunction,
         "beSwitchCtrl",

@@ -3,8 +3,5 @@
 
 struct beNDMWLoadSlotPlayer;
 
-extern "C" {
-beNDMWLoadSlotPlayer *beNDMWLoadSlotPlayer_Create(int allocator);
-}
 
 #endif

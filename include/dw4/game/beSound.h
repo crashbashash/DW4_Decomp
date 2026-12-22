@@ -9,10 +9,8 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beSound *beSound_CreateInstance(int allocator);
 struct igMetaEnum *beSound_GetMessageEnum(void);
 
-extern struct igMetaObject *g_beSound_metaObject;
 
 #ifdef __cplusplus
 }

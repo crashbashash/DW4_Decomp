@@ -1,6 +1,3 @@
-/* IgPrimLengthArray1_1 slot 20, an empty override (`jr ra; nop`). The slot does nothing for this
- * class. */
-
 namespace Gap {
 namespace Gfx {
 
@@ -185,7 +182,7 @@ unsigned int igVertexArray1_1::configure(unsigned int vertexFormatFlags, unsigne
 void igVertexArray1_1::userMakeConcrete(igMetaObject *meta)
 {
     /* matching construct: declaration-order sweep (an unsigned int count, this order) gives retail's registers;
-     * retail takes the stream table's address on every pass of the label loops (matching-decomp.md) */
+     * retail takes the stream table's address on every pass, which a for loop moves out of it */
     unsigned int count;
     unsigned int i;
     void *source;
@@ -343,7 +340,7 @@ void igVertexArray1_1::freeAbstractVertexArrayMemory()
         Memory_FreeBuffer(_blendIndices);
         _blendIndices = 0;
     }
-    /* matching construct: retail takes the stream table's address on every pass (matching-decomp.md) */
+    /* matching construct: retail takes the stream table's address on every pass, which a for loop moves out of it */
     i = 0;
     goto test;
 top:
@@ -626,7 +623,7 @@ unsigned int igVertexArray1_1::allocateAbstractBiNormalsAndTangentsMemory()
 
 /* Whether `data` holds component `type` number `index`; the last parameter is unused. */
 static int igVertexData_MatchesComponent(void *object, int type, int index, int unused) {
-    igVertexData *data = (igVertexData *)object;
+    Gap::Gfx::igVertexData *data = (Gap::Gfx::igVertexData *)object;
     if (type == data->_componentType) {
         if ((unsigned int)index == data->_componentIndex) {
             return 1;
@@ -638,35 +635,34 @@ static int igVertexData_MatchesComponent(void *object, int type, int index, int 
 /* Whether `data` holds component `type` number `index` with `userID`. */
 static int igVertexData_MatchesUserID(void *object, int type, int index, int userID)
 {
-    igVertexData *data = (igVertexData *)object;
+    Gap::Gfx::igVertexData *data = (Gap::Gfx::igVertexData *)object;
     if (type == data->_componentType)
     {
         if ((userID == data->_userID) && ((unsigned int)index == data->_componentIndex))
         {
             return 1;
-            return 0;
         }
     }
     return 0;
 }
 
 /* The first vertex data of the list holding component `type` number `index`, or 0. */
-igVertexData *igVertexDataList_FindVertexData(igVertexDataList *list, int type, unsigned int index) {
-    igVertexData *found = 0;
+Gap::Gfx::igVertexData *igVertexDataList_FindVertexData(Gap::Gfx::igVertexDataList *list, int type, unsigned int index) {
+    Gap::Gfx::igVertexData *found = 0;
     int i;
     for (i = 0; i < list->_count; i++) {
-        igVertexData *item = ((igVertexData **)list->_data)[i];
+        Gap::Gfx::igVertexData *item = ((Gap::Gfx::igVertexData **)list->_data)[i];
         if (igVertexData_MatchesComponent(item, type, index, 0) != 0) { found = item; break; }
     }
     return found;
 }
 
 /* The first vertex data of the list holding component `type` number `index` with `userID`, or 0. */
-igVertexData *igVertexDataList_FindVertexDataByUserID(igVertexDataList *list, int type, int userID, int index) {
-    igVertexData *found = 0;
+Gap::Gfx::igVertexData *igVertexDataList_FindVertexDataByUserID(Gap::Gfx::igVertexDataList *list, int type, int userID, int index) {
+    Gap::Gfx::igVertexData *found = 0;
     int i;
     for (i = 0; i < list->_count; i++) {
-        igVertexData *data = ((igVertexData **)list->_data)[i];
+        Gap::Gfx::igVertexData *data = ((Gap::Gfx::igVertexData **)list->_data)[i];
         if (igVertexData_MatchesUserID(data, type, index, userID)) { found = data; break; }
     }
     return found;

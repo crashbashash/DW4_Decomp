@@ -40,7 +40,7 @@ void beNDMWShopCtrlA1_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWShopCtrlA1_Register);
 }
 
-static igMetaObjectCallback g_beNDMWShopCtrlA1_callbackList[] = { igStringRefList_EnsureRegistered, Gap::Core::igIntList::arkRegister, 0 };
+static igMetaObjectCallback g_beNDMWShopCtrlA1_callbackList[] = { Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
 
 CallbackArray *beNDMWShopCtrlA1_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -91,7 +91,7 @@ void beNDMWShopCtrlA1_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beNDMWShopCtrlA1_ctorTable, 2);
     cardInfoList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)cardInfoList)->_metaObject = (int)igStringRefList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)cardInfoList)->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
     ((igRefMetaField *)cardInfoList)->_construct = 1;
     cardRamNoList = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
     ((igObjectRefMetaField *)cardRamNoList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();

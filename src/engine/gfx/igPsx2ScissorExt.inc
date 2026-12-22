@@ -1,16 +1,20 @@
-igMetaObject *g_igPsx2ScissorExt_metaObject;
-igMetaField *g_igPsx2ScissorExt_contextMetaField;
-igMetaField *g_igPsx2ScissorExt_scissorEnableMetaField;
-igMetaField *g_igPsx2ScissorExt_scissorOrgXMetaField;
-igMetaField *g_igPsx2ScissorExt_scissorOrgYMetaField;
-igMetaField *g_igPsx2ScissorExt_scissorWidthMetaField;
-igMetaField *g_igPsx2ScissorExt_scissorHeightMetaField;
+namespace Gap {
+namespace Gfx {
 
-void FUN_0014bdb0(void) {
-    *(int *)((char *)(g_igScissorExt_metaObject) + 60) = (int)(&igPsx2ScissorExt_GetMetaObjectFunction);
+igMetaObject *igPsx2ScissorExt::_Meta;
+igMetaField *igPsx2ScissorExt::k_context;
+igMetaField *igPsx2ScissorExt::k_scissorEnable;
+igMetaField *igPsx2ScissorExt::k_scissorOrgX;
+igMetaField *igPsx2ScissorExt::k_scissorOrgY;
+igMetaField *igPsx2ScissorExt::k_scissorWidth;
+igMetaField *igPsx2ScissorExt::k_scissorHeight;
+
+void igScissorExt::arkRegisterInitialize()
+{
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+
+    *(void (**)())&metaObject->_abstractProxy = (void (*)())Gap::Gfx::igPsx2ScissorExt::getClassMetaSafe;
 }
-
-void igPsx2ScissorExt_GetMetaObjectFunction(void) {
-    igPsx2ScissorExt_GetMetaObject();
+}
 }
 

@@ -9,7 +9,6 @@ struct igMetaObject;
 #ifdef __cplusplus
 extern "C" {
 #endif
-void *igFile_Destroy(struct igFile *file, short deleteFlag);
 #ifdef __cplusplus
 }
 #endif

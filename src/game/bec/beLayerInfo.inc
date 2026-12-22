@@ -1,94 +1,68 @@
-igMetaObject *g_beLayerInfo_metaObject;
-igMetaField *g_beLayerInfo_groupsMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beLayerInfo_GetMetaObject(void) {
-    igMetaObject *g = g_beLayerInfo_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beLayerInfo_EnsureRegistered();
-    }
-    return g_beLayerInfo_metaObject;
-}
+igMetaObject *beLayerInfo::_Meta;
+igMetaField *beLayerInfo::k_groups;
 
-int beLayerInfo_GetVTable(void) {
-    beLayerInfo obj;
-    int vtable;
-    char *groupsSlot;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beLayerInfo_vtable[0];
-    groupsSlot = (char *)&obj._groups;
-    *(int *)groupsSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beLayerInfo_vtable[0];
-    igSmartPointer_beLayerGroupList_Destruct((igSmartPointer<igObject> *)groupsSlot, -1);
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beLayerGroupList_Destruct(igSmartPointer<igObject> *self, int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beLayerInfo_EnsureRegistered(void)
+igMetaObject *beLayerInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beLayerInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beLayerInfo_callbackList[] = { Gap::Bec::beLayerGroupList::arkRegister, 0 };
+void *beLayerInfo::retrieveVTablePointer()
+{
+    beLayerInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
 
-CallbackArray *beLayerInfo_Register(void) {
+namespace Gap {
+namespace Bec {
+
+void beLayerInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beLayerInfo::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beLayerGroupList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beLayerInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beLayerInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beLayerInfo",
-        0x20, /* instance size */
-        beLayerInfo_GetVTable,
-        beLayerInfo_InitFields,
-        0, /* extra callback item */
-        g_beLayerInfo_callbackList /* callback list */
+        sizeof(beLayerInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beLayerInfo_GetMetaObjectFunction(void)
+void beLayerInfo::arkRegisterInitialize()
 {
-    beLayerInfo_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_groups" };
+    static igMetaField **enumStorage[] = { &k_groups };
+    static int offsets[] = { 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beLayerGroupList::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beLayerInfo_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beLayerInfo_fieldTable[] = {
-    "_groups",
-};
-static igMetaField **g_beLayerInfo_fieldHandles[] = {
-    &g_beLayerInfo_groupsMetaField,
-};
-static int g_beLayerInfo_fieldOffsets[] = {
-    28,
-};
-
-void beLayerInfo_InitFields(void) {
-    int base;
-    void *groups;
-    igMetaObject *meta;
-
-    meta = g_beLayerInfo_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beLayerInfo_ctorTable, 1);
-    groups = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)groups)->_metaObject = (int)Gap::Bec::beLayerGroupList::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beLayerInfo_fieldTable, g_beLayerInfo_fieldHandles, g_beLayerInfo_fieldOffsets, base);
+}
 }
 

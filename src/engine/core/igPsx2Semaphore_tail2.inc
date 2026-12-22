@@ -1,85 +1,80 @@
-void igPsx2Semaphore_SetInitialCount(int *result, void *semaphore, int count) {
-    if (((igPsx2Semaphore *)semaphore)->_semaID == -1) {
-        ((igPsx2Semaphore *)semaphore)->_initCount = count;
-        *result = g_resultSuccess.v;
-    } else {
-        *result = g_resultFailure.v;
+namespace Gap {
+namespace Core {
+
+igResult igPsx2Semaphore::setInitialResourceCount(unsigned int initCount)
+{
+    if (_semaID == -1) {
+        _initCount = initCount;
+        return g_resultSuccess;
     }
+    return g_resultFailure;
 }
 
-/* IgPsx2Semaphore vtable slot 27, a plain getter that returns the reflected field _initCount (the
- * initial count the semaphore was created with, +16). */
-
-int igPsx2Semaphore_GetInitialCount(igPsx2Semaphore *self) {
-    return self->_initCount;
+unsigned int igPsx2Semaphore::getInitialResourceCount() const
+{
+    return _initCount;
 }
 
-void igPsx2Semaphore_SetMaximumCount(int *result, igPsx2Semaphore *self, int count) {
-    if (self->_semaID == -1) {
-        self->_maxCount = count;
-        *result = g_resultSuccess.v;
-    } else {
-        *result = g_resultFailure.v;
+igResult igPsx2Semaphore::setMaxResourceCount(unsigned int maxCount)
+{
+    if (_semaID == -1) {
+        _maxCount = maxCount;
+        return g_resultSuccess;
     }
+    return g_resultFailure;
 }
 
-/* IgPsx2Semaphore vtable slot 29, a plain getter that returns the reflected field _maxCount (the
- * maximum count the semaphore was created with, +20). */
-
-int igPsx2Semaphore_GetMaximumCount(igPsx2Semaphore *self) {
-    return self->_maxCount;
+unsigned int igPsx2Semaphore::getMaxResourceCount() const
+{
+    return _maxCount;
 }
 
-int igPsx2Semaphore_GetCount(igPsx2Semaphore *self) {
+unsigned int igPsx2Semaphore::getCurrentResourceCount() const
+{
+    if (_semaID < 0) {
+        return _initCount;
+    }
     SemaParam status;
-    int semaId;
-    semaId = self->_semaID;
-    if (semaId < 0) {
-        return self->_initCount;
-    }
-    ReferSemaStatus(semaId, &status);
+    ReferSemaStatus(_semaID, &status);
     return status.currentCount;
 }
 
-void igPsx2Semaphore_Create(int *result, igPsx2Semaphore *self) {
-    SemaParam param;
-    char *cursor;
-    unsigned int remaining;
-    if (self->_semaID != -1) {
-        *result = g_resultFailure.v;
-    } else {
-        cursor = (char *)&param;
-        remaining = 0x18;
-        if (cursor != 0) {
-            do {
-                *cursor = 0;
-                remaining -= 1;
-                cursor += 1;
-            } while (remaining != 0);
-        }
-        param.maxCount = self->_maxCount;
-        param.initCount = self->_initCount;
-        self->_semaID = CreateSema(&param);
-        if (self->_semaID < 0) {
-            self->_semaID = -1;
-            *result = g_resultFailure.v;
-        } else {
-            *result = g_resultSuccess.v;
-        }
+igResult igPsx2Semaphore::activate()
+{
+    if (_semaID != -1) {
+        return g_resultFailure;
     }
+    SemaParam param;
+    char *cursor = (char *)&param;
+    unsigned int remaining = 0x18;
+    if (cursor != 0) {
+        do {
+            *cursor = 0;
+            remaining -= 1;
+            cursor += 1;
+        } while (remaining != 0);
+    }
+    param.maxCount = _maxCount;
+    param.initCount = _initCount;
+    _semaID = CreateSema(&param);
+    if (_semaID < 0) {
+        _semaID = -1;
+        return g_resultFailure;
+    }
+    return g_resultSuccess;
 }
 
-void igPsx2Semaphore_Destroy(int *result, int *semaphore) {
-    int id = semaphore[3];  /* matching construct: the _semaID word read as semaphore[3]; the member spelling hoists &_semaID */
-    const int *p;
-    if (id == -1) {
-        *result = g_resultFailure.v;
-        return;
+igResult igPsx2Semaphore::deactivate()
+{
+    int status = _semaID;
+    if (status == -1) {
+        return g_resultFailure;
     }
-    id = DeleteSema(id);
-    semaphore[3] = -1;
-    p = id >= 0 ? &g_resultSuccess.v : &g_resultFailure.v;
-    *result = *p;
+    status = DeleteSema(status);
+    _semaID = -1;
+    return status >= 0 ? g_resultSuccess : g_resultFailure;
+}
+}
 }
 
 /* The EE's interrupt-enable state: Status.IE (bit 0) masked by Status.EIE (bit 16, shifted down onto it).
@@ -95,16 +90,20 @@ static inline int interruptEnableStatus(void) {
     return status;
 }
 
+namespace Gap {
+namespace Core {
+
 /* igPsx2Semaphore::signal. A thread signals through the kernel call; an interrupt handler uses the
  * interrupt-safe call, and only while the count is below the maximum. */
-void igPsx2Semaphore_Signal(int *result, igPsx2Semaphore *self) {
-    const igPsx2Semaphore *semaphore = self;  /* matching construct: the later reads go through a const view, which keeps its own register */
-    int status = self->_semaID;
+/* A thread signals through the kernel call; an interrupt handler uses the interrupt-safe call, and only while the
+ * count is below the maximum. */
+igResult igPsx2Semaphore::releaseResource()
+{
+    const igPsx2Semaphore *semaphore = this;  /* matching construct: the later reads go through a const view, which keeps its own register */
+    int status = _semaID;
     bool interruptsEnabled = interruptEnableStatus() & 1;
-    const int *p;
     if (semaphore->_semaID == -1) {
-        *result = g_resultFailure.v;
-        return;
+        return g_resultFailure;
     }
     if (interruptsEnabled) {
         status = SignalSema(semaphore->_semaID);
@@ -115,37 +114,29 @@ void igPsx2Semaphore_Signal(int *result, igPsx2Semaphore *self) {
             status = iSignalSema(semaphore->_semaID);
         }
     }
-    p = status >= 0 ? &g_resultSuccess.v : &g_resultFailure.v;
-    *result = *p;
+    return status >= 0 ? g_resultSuccess : g_resultFailure;
 }
 
-void igPsx2Semaphore_ISignal(int *result, void *semaphore) {
-    const int *p;
-    int semaId;
-
-    semaId = ((igPsx2Semaphore *)semaphore)->_semaID;
+igResult igPsx2Semaphore::releaseResourceFromInterrupt()
+{
+    int semaId = _semaID;
     if (semaId == -1) {
-        *result = g_resultFailure.v;
-    } else {
-        if (iSignalSema(semaId) >= 0) {
-            p = &g_resultSuccess.v;
-        } else {
-            p = &g_resultFailure.v;
-        }
-        *result = *p;
+        return g_resultFailure;
     }
+    return iSignalSema(semaId) >= 0 ? g_resultSuccess : g_resultFailure;
 }
 
 /* igPsx2Semaphore::wait. A thread waits (inside a stopping point, so the thread manager can suspend it)
  * or polls; an interrupt handler polls with the interrupt-safe call, whose result is not kept. */
-void igPsx2Semaphore_Wait(int *result, igPsx2Semaphore *self, int block) {
-    const igPsx2Semaphore *semaphore = self;  /* matching construct: the const view, as in signal */
-    int status = self->_semaID;
+/* A thread waits (inside a stopping point, so the thread manager can suspend it) or polls; an interrupt handler
+ * polls with the interrupt-safe call, whose result is not kept. */
+igResult igPsx2Semaphore::obtainResource(bool block)
+{
+    const igPsx2Semaphore *semaphore = this;  /* matching construct: the const view, as in releaseResource */
+    int status = _semaID;
     bool interruptsEnabled = interruptEnableStatus() & 1;
-    const int *p;
     if (semaphore->_semaID == -1) {
-        *result = g_resultFailure.v;
-        return;
+        return g_resultFailure;
     }
     if (interruptsEnabled) {
         if (block) {
@@ -163,28 +154,26 @@ void igPsx2Semaphore_Wait(int *result, igPsx2Semaphore *self, int block) {
             iPollSema(semaphore->_semaID);
         }
     }
-    p = status >= 0 ? &g_resultSuccess.v : &g_resultFailure.v;
-    *result = *p;
+    return status >= 0 ? g_resultSuccess : g_resultFailure;
 }
 
-void igPsx2Semaphore_WaitBlocking(int *result, void *semaphore) {
-    const int *p;
-    int h = ((igPsx2Semaphore *)semaphore)->_semaID;
-    if (h == -1) {
-        *result = g_resultFailure.v;
-    } else {
-        if (WaitSema(h) >= 0) {
-            p = &g_resultSuccess.v;
-        } else {
-            p = &g_resultFailure.v;
-        }
-        *result = *p;
+igResult igPsx2Semaphore::obtainResourcePseudoBlocking()
+{
+    int semaId = _semaID;
+    if (semaId == -1) {
+        return g_resultFailure;
     }
+    return WaitSema(semaId) >= 0 ? g_resultSuccess : g_resultFailure;
 }
 
-void igPsx2Semaphore_IPoll(int *result, igPsx2Semaphore *self) {
-    const int *p;
-    if (self->_semaID == -1) { *result = g_resultFailure.v; return; } p = (iPollSema(self->_semaID) >= 0) ? &g_resultSuccess.v : &g_resultFailure.v; *result = *p;
+igResult igPsx2Semaphore::obtainResourceFromInterrupt()
+{
+    if (_semaID == -1) {
+        return g_resultFailure;
+    }
+    return iPollSema(_semaID) >= 0 ? g_resultSuccess : g_resultFailure;
+}
+}
 }
 
 SystemAllocator::SystemAllocator() {}

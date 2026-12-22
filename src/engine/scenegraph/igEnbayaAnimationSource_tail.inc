@@ -1,19 +1,20 @@
-void FUN_001c07d0(void) {
-    thunk_Enbaya_InitMemoryManagement(0);
-}
-
-void FUN_001c07e0(void) {
-
-}
-
 namespace Gap {
 namespace Sg {
 
+void igEnbayaAnimationSource::userRegister()
+{
+    Enbaya_Initialize(0);
+}
+
+void igEnbayaAnimationSource::userUnregister()
+{
+}
+
 void igEnbayaAnimationSource::resetFields(int flag)
 {
-    _interpolationMethod[0] = 1;
-    _interpolationMethod[1] = 3;
-    _interpolationMethod[2] = 1;
+    _interpolationMethod[0] = IG_MATH_INTERPOLATION_LINEAR;
+    _interpolationMethod[1] = IG_MATH_INTERPOLATION_SLERP;
+    _interpolationMethod[2] = IG_MATH_INTERPOLATION_LINEAR;
 }
 
 bool igEnbayaAnimationSource::getMatrix(igMatrix44f &matrix, long long time, int trackId)
@@ -21,8 +22,8 @@ bool igEnbayaAnimationSource::getMatrix(igMatrix44f &matrix, long long time, int
     float translation[4];
     float quaternion[4];
     bool result = evaluateRotationAndTranslation(quaternion, translation, time, trackId);
-    ((igQuaternionf *)quaternion)->getMatrix(matrix);
-    igMatrix44f_SetTranslation((float *)&matrix, translation);
+    (*(igQuaternionf *)quaternion).getMatrix(matrix);
+    igMatrix44f_SetTranslation(matrix.m, translation);
     return result;
 }
 
@@ -35,74 +36,108 @@ bool igEnbayaAnimationSource::getMatrix(igMatrix44f &matrix, long long time, int
 
 float g_enbayaPlayOnceEndOffset;
 
+static int getCycleTime(float &cycleTime, float time, float duration);
+
+/* The key after the last one, 30 a second, and the shortest duration a time is wrapped by. */
+#define ENBAYA_KEY_INTERVAL (1.0f / 30.0f)
+#define ENBAYA_MINIMUM_DURATION 0.050000004f
+
 namespace Gap {
 namespace Sg {
 
 bool igEnbayaAnimationSource::evaluateRotation(float *quaternion, long long time, int trackId)
 {
-    float blend;
-    EnbayaKeyView *ka;
-    EnbayaKeyView *kb;
+    float ratio;
+    PgKeyframe *lower;
+    PgKeyframe *upper;
     float duration;
-    float t;
-    EnbayaKeyView *a;
-    EnbayaKeyView *b;
-    EnbayaDecoderView *decoder;
-    float r;
+    float seconds;
+    PgKeyframe *before;
+    PgKeyframe *after;
+    PgAnimationContextImp *context;
+    float cycleTime;
     if (_lastUpdateTime == time) {
-        t = _lastUpdateTimef;
+        seconds = _lastUpdateTimef;
     } else {
-        t = 0.00026214399258606136f * (float)(int)(time >> 18);
-        duration = ((EnbayaStreamSlots *)_enbayaAnimationStream)->duration();
-        if (duration <= 0.03333333507180214f) {
-            duration = 0.05000000447034836f;
+        seconds = (IG_UTILS_LONG_TIME_DROPPED_UNIT) * (float)(int)(time >> IG_UTILS_LONG_TIME_PRECISION_DROP);
+        duration = _enbayaAnimationStream->getDuration();
+        if (duration <= ENBAYA_KEY_INTERVAL) {
+            duration = ENBAYA_MINIMUM_DURATION;
         }
         switch (_playMode) {
-        case 4: duration += g_enbayaPlayOnceEndOffset; case 1: if (t > duration) { r = duration; } else if (t < 0.0f) { r = 0.0f; } else { FUN_001c0ae0(&r, t, duration); } break;
-        case 3: case 0: FUN_001c0ae0(&r, t, duration); break;
-        case 2: if (FUN_001c0ae0(&r, t, duration) & 1) { r = duration - r; } break;
-        default: r = 0.0f; break;
+        case OFFSET_CLAMP:
+            duration += g_enbayaPlayOnceEndOffset;
+        case CLAMP:
+            if (seconds > duration) {
+                cycleTime = duration;
+            } else if (seconds < 0.0f) {
+                cycleTime = 0.0f;
+            } else {
+                getCycleTime(cycleTime, seconds, duration);
+            }
+            break;
+        case LOOP:
+        case REPEAT:
+            getCycleTime(cycleTime, seconds, duration);
+            break;
+        case BOUNCE:
+            if (getCycleTime(cycleTime, seconds, duration) & 1) {
+                cycleTime = duration - cycleTime;
+            }
+            break;
+        default:
+            cycleTime = 0.0f;
+            break;
         }
-        t = r;
-        _lastUpdateTimef = t;
+        seconds = cycleTime;
+        _lastUpdateTimef = seconds;
         _lastUpdateTime = time;
     }
-    decoder = ((EnbayaDecoderView * *)DAT_00562720)[0];
-    a = 0;
-    b = 0;
-    FUN_0027fa60((EnbayaContext *)decoder, t, trackId, (EnbayaSlot **)&a, (EnbayaSlot **)&b);
-    ka = a;
-    kb = b;
-    blend = (t - ka->_translation[3]) / decoder->_interval;
+    context = igEnbayaAnimationState::_currentContext;
+    before = 0;
+    after = 0;
+    context->getKeyframes(trackId, seconds, &before, &after);
+    lower = before;
+    upper = after;
+    ratio = (seconds - lower->time) / context->_keyInterval;
     switch (_interpolationMethod[1]) {
-    case 3: ((igQuaternionf *)quaternion)->slerp(blend, *(igQuaternionf *)ka, *(igQuaternionf *)kb); break;
-    case 1: ((igQuaternionf *)quaternion)->lerp(blend, *(igQuaternionf *)ka, *(igQuaternionf *)kb); break;
-    case 0: quaternion[0] = kb->_quaternion[0]; quaternion[1] = kb->_quaternion[1]; quaternion[2] = kb->_quaternion[2]; quaternion[3] = kb->_quaternion[3]; break;
-    case 2: break;
+    case IG_MATH_INTERPOLATION_SLERP:
+        (*(igQuaternionf *)quaternion).slerp(ratio, (*(igQuaternionf *)lower->quaternion), (*(igQuaternionf *)upper->quaternion));
+        break;
+    case IG_MATH_INTERPOLATION_LINEAR:
+        (*(igQuaternionf *)quaternion).lerp(ratio, (*(igQuaternionf *)lower->quaternion), (*(igQuaternionf *)upper->quaternion));
+        break;
+    case IG_MATH_INTERPOLATION_NONE:
+        ((igVec4f *)quaternion)->set(upper->quaternion);
+        break;
+    case IG_MATH_INTERPOLATION_BEZIER:
+        break;
     }
-    return 1;
+    return true;
 }
 }
 }
 
-static int FUN_001c0ae0(float *arg0, float fparg0, float fparg1) {
-    float var_f1;
-    int temp_f0;
-
-    if (DAT_005626e8[0] == fparg0 && fparg1 == DAT_005626f0[0]) {
-        *arg0 = DAT_00562700[0];
-        return DAT_005626f8[0];
+/* The time inside its cycle and the number of the cycle. The last answer is kept: every track of an animation asks
+ * for the same one. */
+static int getCycleTime(float &cycleTime, float time, float duration)
+{
+    static float lastTime;
+    static float lastDuration;
+    static int lastCycle;
+    static float lastCycleTime;
+    if (lastTime == time && duration == lastDuration) {
+        cycleTime = lastCycleTime;
+        return lastCycle;
     }
-    temp_f0 = (int)(fparg0 / fparg1);
-    DAT_005626e8[0] = fparg0;
-    var_f1 = fparg0 - ((float)temp_f0 * fparg1);
-    DAT_005626f0[0] = fparg1;
-    DAT_00562700[0] = var_f1;
-    var_f1 = (var_f1 > 0.0f) ? var_f1 : 0.0f;
-    DAT_00562700[0] = var_f1;
-    *arg0 = var_f1;
-    DAT_005626f8[0] = temp_f0;
-    return temp_f0;
+    int cycle = (int)(time / duration);
+    lastTime = time;
+    lastDuration = duration;
+    lastCycleTime = time - (float)cycle * duration;
+    lastCycleTime = (lastCycleTime > 0.0f) ? lastCycleTime : 0.0f;
+    cycleTime = lastCycleTime;
+    lastCycle = cycle;
+    return cycle;
 }
 
 namespace Gap {
@@ -115,56 +150,88 @@ bool igEnbayaAnimationSource::evaluateRotation(float *quaternion, long long time
 
 bool igEnbayaAnimationSource::evaluateRotationAndTranslation(float *quaternion, float *translation, long long time, int trackId)
 {
-    float blend;
-    float *ta;
-    float *tb;
-    EnbayaKeyView *ka;
-    EnbayaKeyView *kb;
+    float ratio;
+    const float *lowerTranslation;
+    const float *upperTranslation;
+    PgKeyframe *lower;
+    PgKeyframe *upper;
     float duration;
-    float t;
-    EnbayaKeyView *a;
-    EnbayaKeyView *b;
-    EnbayaDecoderView *decoder;
-    float r;
+    float seconds;
+    PgKeyframe *before;
+    PgKeyframe *after;
+    PgAnimationContextImp *context;
+    float cycleTime;
     if (_lastUpdateTime == time) {
-        t = _lastUpdateTimef;
+        seconds = _lastUpdateTimef;
     } else {
-        t = 0.00026214399258606136f * (float)(int)(time >> 18);
-        duration = ((EnbayaStreamSlots *)_enbayaAnimationStream)->duration();
-        if (duration <= 0.03333333507180214f) {
-            duration = 0.05000000447034836f;
+        seconds = (IG_UTILS_LONG_TIME_DROPPED_UNIT) * (float)(int)(time >> IG_UTILS_LONG_TIME_PRECISION_DROP);
+        duration = _enbayaAnimationStream->getDuration();
+        if (duration <= ENBAYA_KEY_INTERVAL) {
+            duration = ENBAYA_MINIMUM_DURATION;
         }
         switch (_playMode) {
-        case 4: duration += g_enbayaPlayOnceEndOffset; case 1: if (t > duration) { r = duration; } else if (t < 0.0f) { r = 0.0f; } else { FUN_001c0ae0(&r, t, duration); } break;
-        case 3: case 0: FUN_001c0ae0(&r, t, duration); break;
-        case 2: if (FUN_001c0ae0(&r, t, duration) & 1) { r = duration - r; } break;
-        default: r = 0.0f; break;
+        case OFFSET_CLAMP:
+            duration += g_enbayaPlayOnceEndOffset;
+        case CLAMP:
+            if (seconds > duration) {
+                cycleTime = duration;
+            } else if (seconds < 0.0f) {
+                cycleTime = 0.0f;
+            } else {
+                getCycleTime(cycleTime, seconds, duration);
+            }
+            break;
+        case LOOP:
+        case REPEAT:
+            getCycleTime(cycleTime, seconds, duration);
+            break;
+        case BOUNCE:
+            if (getCycleTime(cycleTime, seconds, duration) & 1) {
+                cycleTime = duration - cycleTime;
+            }
+            break;
+        default:
+            cycleTime = 0.0f;
+            break;
         }
-        t = r;
-        _lastUpdateTimef = t;
+        seconds = cycleTime;
+        _lastUpdateTimef = seconds;
         _lastUpdateTime = time;
     }
-    decoder = ((EnbayaDecoderView * *)DAT_00562720)[0];
-    a = 0;
-    b = 0;
-    FUN_0027fa60((EnbayaContext *)decoder, t, trackId, (EnbayaSlot **)&a, (EnbayaSlot **)&b);
-    ka = a;
-    kb = b;
-    blend = (t - ka->_translation[3]) / decoder->_interval;
-    ta = ka->_translation;
-    tb = kb->_translation;
+    context = igEnbayaAnimationState::_currentContext;
+    before = 0;
+    after = 0;
+    context->getKeyframes(trackId, seconds, &before, &after);
+    lower = before;
+    upper = after;
+    ratio = (seconds - lower->time) / context->_keyInterval;
+    lowerTranslation = lower->translation;
+    upperTranslation = upper->translation;
     switch (_interpolationMethod[0]) {
-    case 1: ((igVec3f *)translation)->lerp(blend, *(igVec3f *)ta, *(igVec3f *)tb); break;
-    case 0: translation[0] = tb[0]; translation[1] = tb[1]; translation[2] = tb[2]; translation[3] = tb[3]; break;
-    case 3: case 2: break;
+    case IG_MATH_INTERPOLATION_LINEAR:
+        ((igVec3f *)translation)->lerp(ratio, *(igVec3f *)lowerTranslation, *(igVec3f *)upperTranslation);
+        break;
+    case IG_MATH_INTERPOLATION_NONE:
+        ((igVec4f *)translation)->set(upperTranslation);
+        break;
+    case IG_MATH_INTERPOLATION_SLERP:
+    case IG_MATH_INTERPOLATION_BEZIER:
+        break;
     }
     switch (_interpolationMethod[1]) {
-    case 3: ((igQuaternionf *)quaternion)->slerp(blend, *(igQuaternionf *)ka, *(igQuaternionf *)kb); break;
-    case 1: ((igQuaternionf *)quaternion)->lerp(blend, *(igQuaternionf *)ka, *(igQuaternionf *)kb); break;
-    case 0: quaternion[0] = kb->_quaternion[0]; quaternion[1] = kb->_quaternion[1]; quaternion[2] = kb->_quaternion[2]; quaternion[3] = kb->_quaternion[3]; break;
-    case 2: break;
+    case IG_MATH_INTERPOLATION_SLERP:
+        (*(igQuaternionf *)quaternion).slerp(ratio, (*(igQuaternionf *)lower->quaternion), (*(igQuaternionf *)upper->quaternion));
+        break;
+    case IG_MATH_INTERPOLATION_LINEAR:
+        (*(igQuaternionf *)quaternion).lerp(ratio, (*(igQuaternionf *)lower->quaternion), (*(igQuaternionf *)upper->quaternion));
+        break;
+    case IG_MATH_INTERPOLATION_NONE:
+        ((igVec4f *)quaternion)->set(upper->quaternion);
+        break;
+    case IG_MATH_INTERPOLATION_BEZIER:
+        break;
     }
-    return 1;
+    return true;
 }
 
 bool igEnbayaAnimationSource::evaluateRotationAndTranslation(float *quaternion, float *translation, long long time, int *cachedLastTimeFrame, int flags, int trackId)
@@ -174,13 +241,12 @@ bool igEnbayaAnimationSource::evaluateRotationAndTranslation(float *quaternion, 
 
 void igEnbayaAnimationSource::userPostLoad()
 {
-    _enbayaAnimationStream = FUN_002808f0(_enbayaAnimationStream);
+    _enbayaAnimationStream = PgAnimationStreamImp::create(_enbayaAnimationStream);
 }
 
 unsigned long long igEnbayaAnimationSource::getDurationNs()
 {
-    return (unsigned long long)(1000000000 * (double)((EnbayaStreamSlots *)_enbayaAnimationStream)->duration());
+    return (unsigned long long)(1000000000 * (double)_enbayaAnimationStream->getDuration());
 }
 }
 }
-

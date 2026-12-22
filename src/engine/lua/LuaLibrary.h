@@ -38,8 +38,6 @@ typedef void (*igMetaObjectCallback)(void);
 #include "dw4/core/StringPool.h"
 
 
-extern "C" int g_igLuaState_vtable[4];
-
 
 static inline bool isRegistered(igMetaObject *meta)
 {
@@ -76,44 +74,6 @@ static inline char *internString(const char *text) {
         return 0;
     }
     return StringPool_Intern(stringPool(), text);
-}
-
-/* A reflected field's setters: a string field takes a reference to a pooled string, an object
- * reference field a reference to the object. */
-
-/* `<Class>_GetVTable` runs a class's inline constructor and destructor on a stack instance and
- * reads the vtable word in between; igObject_InitHeader is igObject's constructor. igLuaState's
- * is written out by hand on this image of the object, its destructors included. */
-struct ObjectImage {
-    int *vtable;
-    unsigned int _refCount;
-};
-
-/* igLuaState: igNamedObject's _name, then its own two fields. */
-struct LuaStateImage : ObjectImage {
-    char *_name;
-    lua_State *_luaState;
-    igObject *_memPool;
-};
-
-namespace Gap {
-namespace Lua {
-/* A Lua state as an Alchemy object. Built, it opens the state in its memory pool with the standard
- * libraries and the glue's; going, it closes it. Its own virtual functions run a chunk from a
- * string, a file or a buffer. */
-class igLuaState : public Core::igNamedObject {
-public:
-    lua_State *_luaState;
-    ::igObject *_memPool;
-
-    void userConstruct(int flag);
-    void userDestruct();
-    igMetaObject *getMeta() const;
-    virtual int runString(const char *source);
-    virtual int runFile(const char *path);
-    virtual int runBuffer(const char *buffer, unsigned int size, const char *name);
-};
-}
 }
 
 /* Thread-local values: one entry per (thread, slot), hashed by the two words xored. An entry
@@ -603,10 +563,10 @@ struct LuaTagList {
     }
     void insertSorted(int *tag);
 };
-extern "C" int FUN_001e3ab0(igIntList *list, int *value);
+extern "C" int igIntList_BinaryInsert(igIntList *list, int *value);
 /* LuaTagList is this library's view of the igIntList, so both list services take it converted. */
 inline void LuaTagList::insertSorted(int *tag) {
-    List_InsertWords((igDataList *)this, FUN_001e3ab0((igIntList *)this, tag), 1, tag);
+    List_InsertWords((igDataList *)this, igIntList_BinaryInsert((igIntList *)this, tag), 1, tag);
 }
 
 /* The current memory context; slot 21 hands out a pool. */
@@ -678,43 +638,17 @@ struct LuaFieldWalker {
     void advance();
 };
 
-/* The semaphore that guards the thread-local slots. */
-class LuaSemaphoreView {
-public:
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20();
-    virtual igResult initialize();                              /* slot 21 */
-    virtual igResult destroy();                                 /* slot 22 */
-    virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26();
-    virtual void s27(); virtual void s28();
-    virtual igResult release();                                 /* slot 29 */
-    virtual void s30();
-    virtual igResult wait(int block);                           /* slot 31 */
-    unsigned int _refCount;
-};
-
 /* Holds the semaphore for its lifetime. */
 struct LuaSemaphoreLock {
-    LuaSemaphoreView *semaphore;
+    Gap::Core::igSemaphore *semaphore;
 
-    LuaSemaphoreLock(LuaSemaphoreView *held) {
+    LuaSemaphoreLock(Gap::Core::igSemaphore *held) {
         semaphore = held;
-        semaphore->wait(1);
+        semaphore->obtainResource(true);
     }
     ~LuaSemaphoreLock() {
-        semaphore->release();
+        semaphore->releaseResource();
     }
 };
-
-/* Drops one reference to the semaphore, destroying it with the last. */
-static inline void LuaSemaphore_ReleaseReference(LuaSemaphoreView *semaphore) {
-    semaphore->_refCount = semaphore->_refCount - 1;
-    if ((semaphore->_refCount & 0x7FFFFF) == 0) {
-        igObject_Destroy((igObject *)semaphore);
-    }
-}
 
 #endif

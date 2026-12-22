@@ -84,7 +84,7 @@ igResult igIGBFile::writeCreateMetaObjectList() {
     igMetaObject *meta;
     unsigned int n;
     unsigned int i;
-    _metaObjectListInFile = igSmartPointer< ::igMetaObjectList>((::igMetaObjectList *)igMetaObjectList_Create((int)_temporaryMemoryPool.p));
+    _metaObjectListInFile = igSmartPointer<igMetaObjectList>(igMetaObjectList::_instantiateFromPool((igMemoryPoolView *)_temporaryMemoryPool.p));
     igMetaObject_AddToMetaObjectList((::igTDataList<igMetaObject *> *)_metaObjectListInFile.p, igDirEntry::getClassMeta());
     meta = igDirEntry::getClassMeta();
     n = (unsigned int)igMetaObject_CountTree(meta);
@@ -745,7 +745,7 @@ igResult igIGBFile::processMetaObjectList() {
     MetaTableRecord *record;
     char *name;
     int stride;
-    _metaObjectListInFile = igSmartPointer< ::igMetaObjectList>((::igMetaObjectList *)igMetaObjectList_Create((int)_temporaryMemoryPool.p));
+    _metaObjectListInFile = igSmartPointer<igMetaObjectList>(igMetaObjectList::_instantiateFromPool((igMemoryPoolView *)_temporaryMemoryPool.p));
     ::setCapacity((::igTDataList< ::igObject *> *)_metaObjectListInFile.p, _metaObjectCount);
     igSmartPointer<igShortListData> slotShifts;
     if (_magicVersion < 4) {
@@ -756,7 +756,7 @@ igResult igIGBFile::processMetaObjectList() {
         fieldWords = 3;
         hasFields = true;
         stride = 6;
-        _metaFieldPerObjectIndices = igSmartPointer< ::igShortListList>((::igShortListList *)igShortListList_Create((igMemoryPoolView *)_temporaryMemoryPool.p));
+        _metaFieldPerObjectIndices = igSmartPointer<igShortListList>(igShortListList::_instantiateFromPool((igMemoryPoolView *)_temporaryMemoryPool.p));
         ::setCapacity((::igTDataList<igShortListData *> *)_metaFieldPerObjectIndices.p, _metaObjectCount);
         {
             igMemoryPoolView *pool = (igMemoryPoolView *)_temporaryMemoryPool.p;
@@ -1192,8 +1192,8 @@ igResult igIGBFile::readMetaFieldList() {
     sizes = (int *)_mfBuf;
     name = (char *)sizes + _metaFieldCount * 12;
     if (_endianSwap != 0) { imf->endianSwapMemory(sizes, _metaFieldCount * 3); }
-    _metaFieldListInFile = (::igMetaFieldList *)igMetaFieldList_Create((int)_temporaryMemoryPool.p);
-    ::setCapacity((::igTDataList< ::igObject *> *)_metaFieldListInFile.p, _metaFieldCount);
+    _metaFieldListInFile = igMetaFieldList::_instantiateFromPool((igMemoryPoolView *)_temporaryMemoryPool.p);
+    _metaFieldListInFile->setCapacity(_metaFieldCount);
     for (i = 0; i < _metaFieldCount; i++) {
         bool found = false;
         igObjectDispatchView *type = 0;
@@ -1203,7 +1203,7 @@ igResult igIGBFile::readMetaFieldList() {
             if (strcmp((const char *)type->GetMeta()->_name, name) == 0) { found = true; break; }
         }
         if (!found) { type = 0; } else { type->GetMeta(); }
-        ((igObjectList *)_metaFieldListInFile.p)->append((igObject *)type);
+        _metaFieldListInFile->append((igMetaField *)type);
         name += sizes[i * 3];
     }
     _mfBuf = 0;

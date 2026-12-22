@@ -15,8 +15,7 @@ void igInsightCore::removeAllInfos()
     for (unsigned int i = 0; i < _managerList->getCount(); i++)
         _managerList->get(i)->removeAllInfos();
     _infoList->removeAll();
-    if (!(0 < _infoList->getCount()))
-        _infoList->setCapacity(0, sizeof(igInfo *));
+    _infoList->setCapacity(0);
 }
 
 void igInsightCore::begin()

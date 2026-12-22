@@ -1,160 +1,15 @@
-#include "dw4/core/igSmartPointer.h"
 #include "dw4/support/reflected.h"
+#include "dw4/core/igSmartPointer.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igVec3f.h"
-#include "dw4/attrs/igTextureBindAttrDispatchView.h"
-#include "dw4/scenegraph/igTransformDispatchView.h"
-#include "dw4/movie/igMovieManagerDispatchView.h"
-#include "dw4/movie/igMovieInfo.h"
 #include "dw4/maths/igMathConstants.h"
-
-/* igMovieInfo::_type: an ADX audio stream, which plays without a scene. */
-enum { kMovieTypeAdx = 2 };
-
-/* igMovieInfo::_state; a movie the manager does not hold reads as finished. */
-enum { kMovieStatePlaying = 0, kMovieStatePaused = 1, kMovieStateFinished = 2 };
-
-/* igGeometryAttr's primitive types, as the draw call takes them. */
-enum { kPrimitiveTriangleStrip = 4 };
 
 /* The size of an MPEG macroblock: a tile this wide holds one column of the decoded picture. */
 enum { kMacroblockSize = 16 };
 
-/* An object list with its inline accessors. */
-struct igObjectListView : igObject {
-    int _count;
-    int _capacity;
-    igObject **_data;
-    int getCount() const { return _count; }
-    igObject *get(int index) const { return _data[index]; }
-};
-
-/* The movie list as the manager searches it. */
-struct igMovieInfoListView : igObject {
-    int _count;
-    int _capacity;
-    igObject **_data;
-    /* matching construct: reading the search key through a pointer keeps it in a stack slot, as retail does */
-    static igObject *key(igObject *const *item) { return *item; }
-    /* igObjectList::indexOf: linear search, -1 when absent */
-    int indexOf(igObject *item) {
-        int n = _count;
-        int i = 0;
-        if (0 < n) {
-            igObject **p = _data;
-            do {
-                if (key(&item) == *p) return i;
-                i++;
-                p++;
-            } while (i < n);
-        }
-        return -1;
-    }
-};
-
-/* The igMovieCodec slots the manager calls on a movie's codec: slot 20 is GetMeta, from igObject.
- * ABI view only: never instantiated. */
-class igMovieCodecDispatchView : public igObjectDispatchView {
-public:
-    virtual int isReusable();                                                                    /* slot 21 */
-    virtual void initialize(Gap::Gfx::igVisualContext *visualContext, igObject *audioContext);  /* slot 22 */
-    virtual int open(igMovieInfo *movie);                                                        /* slot 23 */
-    virtual int close(igMovieInfo *movie);                                                       /* slot 24 */
-    virtual int play(igMovieInfo *movie);                                                        /* slot 25 */
-    virtual int pause(igMovieInfo *movie, int state);                                            /* slot 26 */
-    virtual int update(igMovieInfo *movie);                                                      /* slot 27 */
-    virtual int initializeDrawing(igMovieInfo *movie, igSmartPointer<igObject> visualContext);   /* slot 28 */
-    virtual int releaseDrawing(igMovieInfo *movie);                                              /* slot 29 */
-};
-
-/* The audio context the manager creates for movie sound.
- * ABI view only: never instantiated. */
-class igAudioContextDispatchView : public igObjectDispatchView {
-public:
-    virtual void d21();
-    virtual igResult initialize();                                                               /* slot 22 */
-    virtual void d23();
-    virtual void setWindow(igObject *window);                                                    /* slot 24 */
-};
-
-/* The scene-graph classes the movie scene is built from, with the virtual functions it calls.
- * ABI view only: never instantiated. */
-class igStateAttrDispatchView : public igObjectDispatchView {
-public:
-    virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29();
-    virtual void setEnabled(bool enabled);                                   /* slot 30 */
-};
-class igBlendStateAttrDispatchView : public igStateAttrDispatchView {};
-class igTextureStateAttrDispatchView : public igStateAttrDispatchView {};
-
-class igTextureAttrDispatchView : public igObjectDispatchView {
-public:
-    virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29();
-    virtual void setMagFilter(int filter);                                   /* slot 30 */
-    virtual void setMinFilter(int filter);                                   /* slot 31 */
-    char _pad8[36];
-    int _source;                                                             /* +44 */
-    char _pad48[20];
-    void *_videoBuffer;                                                      /* +68 */
-};
-
-/* igTextureBindAttr with the texture it binds, which sits after the vptr and reference count at +12. */
-class igTextureBindAttrView : public igTextureBindAttrDispatchView {
-public:
-    char _pad8[4];
-    igTextureAttrDispatchView *_texture;                                     /* +12 */
-};
-
-class igVertexArrayDispatchView : public igObjectDispatchView {
-public:
-    virtual void d21();
-    virtual void configure(igVertexFormat &format, int vertexCount, int, int);     /* slot 22 */
-    virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26();
-    virtual void setPosition(int index, const igVec3f &position);            /* slot 27 */
-    virtual void d28(); virtual void d29();
-    virtual void setNormal(int index, const igVec3f &normal);                /* slot 30 */
-    virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40();
-    virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47();
-    virtual void setTextureCoord(int unit, int index, const igVec2f &coord); /* slot 48 */
-};
-
-class igGeometryAttrDispatchView : public igObjectDispatchView {
-public:
-    virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30();
-    virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36();
-    virtual void configure(int primType, int primCount, int offset);        /* slot 37 */
-    virtual void setVertexRange(int first, int count);                      /* slot 38 */
-    char _pad8[4];
-    igVertexArrayDispatchView *_vertexArray;                                 /* +12 */
-    void setVertexArray(igVertexArrayDispatchView *vertices) {
-        if (vertices != 0) vertices->_refCount = vertices->_refCount + 1;
-        igObjectDispatchView::release(_vertexArray);
-        _vertexArray = vertices;
-    }
-};
-
 #include "dw4/core/igMetaObject.h"
 
 extern "C" {
-void igMovieManager_Activate(void);
-void igMovieManager_Deactivate(igMovieManager *self);
-void igMovieManager_InitializeDrawing(igMovieManager *self, igSmartPointer<igObject> visualContext);
-void igMovieManager_ReleaseDrawing(igMovieManager *self);
-void igMovieManager_Start(void);
-void igMovieManager_Stop(void);
-int igMovieManager_StopMovie(igMovieManager *self, void *object);
-int igMovieManager_AddInfo(igMovieManager *self, igObject *object);
-void igMovieManager_RemoveAllInfo(igMovieManager *self);
-int igMovieManager_BuildScene(igMovieManager *self, igMovieInfo *movie);
-void igMovieManager_Update(void);
-void igMovieManager_UpdateMovies(igMovieManager *self);
-int igMovieManager_GetMovieState(igMovieManager *self, const char *path);
-void igMovieRenderer_InitializeDrawing(igMovieRenderer *self);
-void igMovieRenderer_Traverse(void);
-void igMovieRenderer_Render(igMovieRenderer *self);
-void igMovieRenderer_ReleaseDrawing(igMovieRenderer *self);
-igMetaObject *igMovieRenderer_GetMeta(void);
-igMetaObject *igMovieManager_GetMeta(void);
 
 #include "dw4/core/igObject.h"
 #include "dw4/core/igMemoryPoolContext.h"
@@ -213,21 +68,23 @@ extern char Failed_to_build_the_scene_for_a_movie_info[];
 }
 
 /* The pool the manager creates objects in: its own, unless the user pool is selected. */
-static inline int MovieAllocator(igMovieManager *self) {
-    int allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-    return g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
+static inline igMemoryPoolView *MovieAllocator(Gap::igMovieManager *self) {
+    igMemoryPoolView *pool = self->getMemoryPool();
+    return g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
 }
 
 /* Gives the movie renderer its reference to the manager. */
-static inline void SetMovieManager(igMovieRenderer *renderer, igMovieManager *manager) {
-    if (manager != 0) manager->_refCount = manager->_refCount + 1;
-    igObject::release((igObject *)renderer->_movieManager);
-    renderer->_movieManager = (int)manager;
+static inline void SetMovieManager(Gap::igMovieRenderer *renderer, Gap::igMovieManager *manager) {
+    renderer->_movieManager = manager;
+}
+
+static inline void SetVertexArray(Gap::Attrs::igGeometryAttr *attr, Gap::Gfx::igVertexArray *vertices) {
+    attr->_vertexArray = vertices;
 }
 
 /* A movie's name for a report: the empty string when it has none. */
-static inline const char *MovieName(igMovieInfo *movie) {
-    const char *name = (const char *)movie->_name;
+static inline const char *MovieName(Gap::igMovieInfo *movie) {
+    const char *name = movie->_name.p;
     const char *shown;
     if (name != 0) {
         shown = name;
@@ -246,132 +103,119 @@ static inline int NextPowerOfTwo(int n) {
     return 1 << (bits + 1);
 }
 
-static inline igSceneInfo *AsSceneInfo(igObject *object) {
-    if (object != 0 && ((Gap::Core::igObject *)object)->isOfType(Gap::Sg::igSceneInfo::getClassMeta())) {
-        return (igSceneInfo *)object;
+static inline Gap::Sg::igSceneInfo *AsSceneInfo(Gap::Core::igObject *object) {
+    if (object != 0 && object->isOfType(Gap::Sg::igSceneInfo::getClassMeta())) {
+        return (Gap::Sg::igSceneInfo *)object;
     }
     return 0;
 }
 
-static inline igAttrSet *AsAttrSet(igObject *object) {
-    if (object != 0 && ((Gap::Core::igObject *)object)->isOfType(Gap::Sg::igAttrSet::getClassMeta())) {
-        return (igAttrSet *)object;
+static inline Gap::Sg::igAttrSet *AsAttrSet(Gap::Core::igObject *object) {
+    if (object != 0 && object->isOfType(Gap::Sg::igAttrSet::getClassMeta())) {
+        return (Gap::Sg::igAttrSet *)object;
     }
     return 0;
 }
 
-static inline igTextureBindAttrView *AsTextureBindAttr(igObject *object) {
-    if (object != 0 && ((Gap::Core::igObject *)object)->isOfType(Gap::Attrs::igTextureBindAttr::getClassMeta())) {
-        return (igTextureBindAttrView *)object;
+static inline Gap::Attrs::igTextureBindAttr *AsTextureBindAttr(Gap::Core::igObject *object) {
+    if (object != 0 && object->isOfType(Gap::Attrs::igTextureBindAttr::getClassMeta())) {
+        return (Gap::Attrs::igTextureBindAttr *)object;
     }
     return 0;
 }
 
-/* igGroup's child list, which a group may not have yet, and igAttrSet's attribute list: the counts
- * read through a const node and the entries through a writable one. */
-static inline int GetChildCount(const igAttrSet *group) {
-    return group->_childList != 0 ? ((igObjectListView *)group->_childList)->getCount() : 0;
+static inline Gap::igMovieInfo *AsMovieInfo(Gap::Core::igObject *object) {
+    if (object != 0 && object->isOfType(Gap::igMovieInfo::getClassMeta())) {
+        return (Gap::igMovieInfo *)object;
+    }
+    return 0;
 }
-static inline igObject *GetChild(const igAttrSet *group, int index) {
-    return ((igObjectListView *)group->_childList)->get(index);
-}
-static inline int GetAttrCount(const igAttrSet *set) {
-    return ((igObjectListView *)set->_attributes)->getCount();
-}
-static inline igObject *GetAttr(igAttrSet *set, int index) {
-    return ((igObjectListView *)set->_attributes)->get(index);
-}
+
+namespace Gap {
 
 /* The tiles a movie's frame is cut into: the movie's tile size, else the default, capped at the
  * frame; a size of -1 is one tile across the frame. */
-int igMovieInfo_GetTiling(igMovieInfo *movie, int *tileWidth, int *tileHeight, int *tilesAcross, int *tilesDown) {
+int igMovieInfo::getTiles(igMovieInfo *mi, int &tileWidth, int &tileHeight, int &hTiles, int &vTiles) {
     int size;
-    size = movie->_tileWidth;
-    *tileWidth = (size != -1) ? size : g_movieDefaultTileWidth;
-    size = movie->_tileHeight;
-    *tileHeight = (size != -1) ? size : g_movieDefaultTileHeight;
-    if (*tileWidth == -1) {
-        *tileWidth = movie->_width;
-        *tilesAcross = 1;
+    size = mi->_tileWidth;
+    tileWidth = (size != -1) ? size : g_movieDefaultTileWidth;
+    size = mi->_tileHeight;
+    tileHeight = (size != -1) ? size : g_movieDefaultTileHeight;
+    if (tileWidth == -1) {
+        tileWidth = mi->_width;
+        hTiles = 1;
     } else {
-        if (movie->_width < *tileWidth) *tileWidth = movie->_width;
-        *tilesAcross = movie->_width / *tileWidth;
-        if (movie->_width % *tileWidth != 0) *tilesAcross = *tilesAcross + 1;
+        if (mi->_width < tileWidth) tileWidth = mi->_width;
+        hTiles = mi->_width / tileWidth;
+        if (mi->_width % tileWidth != 0) hTiles = hTiles + 1;
     }
-    if (*tileHeight == -1) {
-        *tileHeight = movie->_height;
-        *tilesDown = 1;
+    if (tileHeight == -1) {
+        tileHeight = mi->_height;
+        vTiles = 1;
     } else {
-        if (movie->_height < *tileHeight) *tileHeight = movie->_height;
-        *tilesDown = movie->_height / *tileHeight;
-        if (movie->_height % *tileHeight != 0) *tilesDown = *tilesDown + 1;
+        if (mi->_height < tileHeight) tileHeight = mi->_height;
+        vTiles = mi->_height / tileHeight;
+        if (mi->_height % tileHeight != 0) vTiles = vTiles + 1;
     }
     return 1;
 }
 
-void igMovieManager_Activate(void)
+void igMovieManager::registerToInsight()
 {
 }
 
-void igMovieManager_Deactivate(igMovieManager *self) {
-    ((igMovieManagerDispatchView *)self)->stopAllMovies();
+void igMovieManager::unRegisterFromInsight() {
+    removeAllInfos();
 }
 
 /* Hands the visual context to the codec of every playing movie. */
-void igMovieManager_InitializeDrawing(igMovieManager *self, igSmartPointer<igObject> visualContext) {
-    for (int i = 0; i < ((igMovieInfoListView *)self->_movieList)->_count; i++) {
-        igMovieInfo *movie = (igMovieInfo *)((igMovieInfoListView *)self->_movieList)->_data[i];
-        ((igMovieCodecDispatchView *)movie->_codec)->initializeDrawing(movie, igSmartPointer<igObject>(visualContext.p, kRetainReference));
+void igMovieManager::initializeDrawing(igSmartPointer<igVisualContext> visualContext) {
+    for (int i = 0; i < _movieList->getCount(); i++) {
+        igMovieInfo *movie = _movieList->get(i);
+        movie->_codec->initializeDrawing(movie, visualContext);
     }
 }
 
 /* Has the codec of every playing movie release what it draws with. */
-void igMovieManager_ReleaseDrawing(igMovieManager *self) {
-    for (int i = 0; i < ((igMovieInfoListView *)self->_movieList)->_count; i++) {
-        igMovieInfo *movie = (igMovieInfo *)((igMovieInfoListView *)self->_movieList)->_data[i];
-        ((igMovieCodecDispatchView *)movie->_codec)->releaseDrawing(movie);
+void igMovieManager::releaseDrawing() {
+    for (int i = 0; i < _movieList->getCount(); i++) {
+        igMovieInfo *movie = _movieList->get(i);
+        movie->_codec->releaseDrawing(movie);
     }
 }
 
-void igMovieManager_Start(void)
+void igMovieManager::begin()
 {
 }
 
-void igMovieManager_Stop(void)
+void igMovieManager::end()
 {
 }
 
 /* Starts a movie: finds a reusable codec of the movie's codec type or creates one, opens the movie
  * in it, builds its scene (an ADX stream needs none) and starts it, then schedules the manager and
  * puts the movie renderer in place of the insight's renderers, which it keeps until the last movie
- * stops. Returns 0 when the movie cannot be played. */
-int igMovieManager_AddInfo(igMovieManager *self, igObject *object) {
+ * stops. Returns false when the movie cannot be played. */
+bool igMovieManager::appendInfo(igInfo *info) {
     int i;
-    igMovieInfo *movie;
-    int allocator;
-    if (object != 0 && ((Gap::Core::igObject *)object)->isOfType(g_igMovieInfo_metaObject) != 0) {
-        movie = (igMovieInfo *)object;
-    } else {
-        movie = 0;
-    }
+    igMovieInfo *movie = AsMovieInfo(info);
     if (movie != 0) {
-        const char *codecType = (const char *)movie->_codecType;
+        const char *codecType = movie->_codecType.p;
         if (codecType != 0) {
-            igMovieInfoListView *movies = (igMovieInfoListView *)self->_movieList;
-            if (movies != 0) {
-                if (movies->indexOf(movie) != -1) return 0;
+            if (_movieList != 0) {
+                if (_movieList->find(movie, 0) != -1) return 0;
             }
-            igSmartPointer<igMovieCodecDispatchView> codec(0, kRetainReference);
-            if (self->_codecList != 0) {
-                for (i = 0; i < ((igObjectListView *)self->_codecList)->_count; i++) {
-                    igMovieCodecDispatchView *candidate = (igMovieCodecDispatchView *)((igObjectListView *)self->_codecList)->_data[i];
-                    if (strcmp((const char *)candidate->GetMeta()->_name, codecType) == 0) {
+            igSmartPointer<igMovieCodec> codec(0, kRetainReference);
+            if (_codecList != 0) {
+                for (i = 0; i < _codecList->getCount(); i++) {
+                    igMovieCodec *candidate = _codecList->get(i);
+                    if (strcmp((const char *)candidate->getMeta()->_name, codecType) == 0) {
                         codec = candidate;
                         break;
                     }
                 }
             }
-            if (codec.p == 0) {
+            if (codec == 0) {
                 int meta = igObjectSystem_FindMetaByNameDefault(codecType);
                 if (meta == 0) {
                     if (g_movieUnknownCodecMuted == 0) {
@@ -382,42 +226,32 @@ int igMovieManager_AddInfo(igMovieManager *self, igObject *object) {
                     }
                     return 0;
                 }
-                allocator = MovieAllocator(self);
-                igObject *created = igMetaObject_CreateInstance((igMetaObject *)meta, (igMemoryPoolView *)allocator);
-                igMovieCodecDispatchView *createdCodec;
-                if (created != 0 && ((Gap::Core::igObject *)created)->isOfType(g_igMovieCodec_metaObject) != 0) {
-                    createdCodec = (igMovieCodecDispatchView *)created;
+                Gap::Core::igObject *created = (Gap::Core::igObject *)igMetaObject_CreateInstance((igMetaObject *)meta, MovieAllocator(this));
+                igMovieCodec *createdCodec;
+                if (created != 0 && created->isOfType(igMovieCodec::getClassMeta())) {
+                    createdCodec = (igMovieCodec *)created;
                 } else {
                     createdCodec = 0;
                 }
                 codec = createdCodec;
-                /* the factory's reference */
-                {
-                    igMovieCodecDispatchView *held = codec.p;
-                    held->_refCount = held->_refCount - 1;
-                    if ((held->_refCount & 0x7FFFFF) == 0) igObject_Destroy(held);
-                }
-                if (codec->isReusable() != 0) {
-                    if (self->_codecList == 0) {
-                        allocator = MovieAllocator(self);
-                        igObject::release((igObject *)self->_codecList);
-                        self->_codecList = (int)igMovieCodecList_Create(allocator);
+                codec->release(); /* the factory's reference */
+                if (codec->isReentrant() != 0) {
+                    if (_codecList == 0) {
+                        _codecList = igMovieCodecList::_instantiateRefFromPool(MovieAllocator(this));
                     }
-                    ((Gap::Core::igObjectList *)self->_codecList)->append((Gap::Core::igObject *)codec.p);
+                    _codecList->append(codec);
                 }
             }
-            (igSmartPointer<igMovieCodecDispatchView> &)movie->_codec = codec;
-            if (self->_audioDisabled == 0 && self->_audio == 0) {
-                allocator = MovieAllocator(self);
-                igObject::release((igObject *)self->_audio);
-                self->_audio = (int)Gap::Audio::igAudioContext::_instantiateFromPool((igMemoryPoolView *)allocator);
-                ((igAudioContextDispatchView *)self->_audio)->setWindow((igObject *)((igInsightCore *)self->_insight)->_window);
-                ((igAudioContextDispatchView *)self->_audio)->initialize();
+            movie->_codec = codec;
+            if (!_audioDisabled && _audio == 0) {
+                _audio = Gap::Audio::igAudioContext::_instantiateRefFromPool(MovieAllocator(this));
+                ((Gap::Audio::igPsx2AudioContext *)_audio.p)->setWindow(_insight->_window);
+                ((Gap::Audio::igPsx2AudioContext *)_audio.p)->open();
             }
-            codec->initialize(((Gap::Display::igWindow *)((igInsightCore *)self->_insight)->_window)->getVisualContext(), (igObject *)self->_audio);
-            if (codec->open(movie) != 0) {
-                if (movie->_type == kMovieTypeAdx || ((igMovieManagerDispatchView *)self)->buildScene(movie) != 0) {
-                    if (codec->play(movie) == 0) {
+            codec->setContext(_insight->_window->getVisualContext(), _audio);
+            if (codec->loadMovie(movie) != 0) {
+                if (movie->_type == igMovieInfo::IG_MOVIE_TYPE_AUDIO || buildScene(movie) != 0) {
+                    if (codec->playMovie(movie) == 0) {
                         if (g_movieStartFailedMuted == 0) {
                             int answer = igReportError(text_Failed_to_start_movie_s, MovieName(movie));
                             if (answer != 1) {
@@ -426,28 +260,23 @@ int igMovieManager_AddInfo(igMovieManager *self, igObject *object) {
                         }
                         return 0;
                     }
-                    if (self->_movieList == 0) {
-                        allocator = MovieAllocator(self);
-                        igObject::release((igObject *)self->_movieList);
-                        self->_movieList = (int)igMovieInfoList_Create(allocator);
+                    if (_movieList == 0) {
+                        _movieList = igMovieInfoList::_instantiateRefFromPool(MovieAllocator(this));
                     }
-                    ((Gap::Core::igObjectList *)self->_movieList)->append((Gap::Core::igObject *)movie);
-                    ((Gap::Insight::igInsightCore *)self->_insight)->schedule((Gap::Insight::igInfoManager *)self);
-                    SetMovieManager((igMovieRenderer *)self->_movieRenderer, self);
-                    if (self->_rendererList == 0) {
-                        allocator = MovieAllocator(self);
-                        igObject::release((igObject *)self->_rendererList);
-                        self->_rendererList = (int)Gap::Gui::igRendererOrderedList::_instantiateFromPool((igMemoryPoolView *)allocator);
+                    _movieList->append(movie);
+                    _insight->schedule(this);
+                    SetMovieManager(_movieRenderer, this);
+                    if (_rendererList == 0) {
+                        _rendererList = Gap::Gui::igRendererOrderedList::_instantiateRefFromPool(MovieAllocator(this));
                     }
                     {
-                        int n = ((igObjectListView *)((igRendererOrderedList *)((igInsightCore *)self->_insight)->_rendererList)->_objectList)->_count;
+                        int n = _insight->_rendererList->getCount();
                         for (i = 0; i < n; i++) {
-                            ((Gap::Core::igDependencyOrderedList *)self->_rendererList)->append((Gap::Core::igObject *)
-                                ((igObjectListView *)((igRendererOrderedList *)((igInsightCore *)self->_insight)->_rendererList)->_objectList)->_data[(unsigned)i] /* matching construct: unsigned index keeps the scale inside the loop */);
+                            _rendererList->append(_insight->_rendererList->get(i));
                         }
                     }
-                    ((Gap::Core::igDependencyOrderedList *)(((igInsightCore *)self->_insight)->_rendererList))->removeAll();
-                    ((Gap::Insight::igInsightCore *)self->_insight)->appendRenderer((Gap::Gui::igRenderer *)self->_movieRenderer);
+                    _insight->_rendererList->removeAll();
+                    _insight->appendRenderer(_movieRenderer);
                     return 1;
                 }
                 if (g_movieSceneFailedMuted == 0) {
@@ -473,68 +302,32 @@ int igMovieManager_AddInfo(igMovieManager *self, igObject *object) {
 /* Stops a playing movie: pauses and closes it in its codec, drops it from the movie list,
  * unschedules the manager once no movie is left, releases the codec list and gives the insight
  * back the renderers it held before the movie started. */
-int igMovieManager_StopMovie(igMovieManager *self, void *object) {
+bool igMovieManager::removeInfo(igInfo *info) {
     int index;
-    igMovieInfo *movie;
-    if (object != 0 && ((Gap::Core::igObject *)object)->isOfType(g_igMovieInfo_metaObject) != 0) {
-        movie = (igMovieInfo *)object;
-    } else {
-        movie = 0;
-    }
-    igMovieInfoListView *movies = (igMovieInfoListView *)self->_movieList;
-    if (movies != 0 && movie != 0) {
-        /* matching construct: fdiff — igMovieInfoListView::indexOf written out with the result copied
-         * into `index`, declared before `movie`: the inline's return value colours before the movie
-         * (s0/s1 swapped); the caller's index keeps the movie in s0 as retail does */
-        {
-            igObject *key = movie;
-            int n = movies->_count;
-            int i = 0;
-            if (0 < n) {
-                igObject **p = movies->_data;
-                do {
-                    if (igMovieInfoListView::key(&key) == *p) {
-                        index = i;
-                        goto found;
-                    }
-                    i++;
-                    p++;
-                } while (i < n);
-            }
-            index = -1;
-        found:;
-        }
+    igMovieInfo *movie = AsMovieInfo(info);
+    if (_movieList != 0 && movie != 0) {
+        index = _movieList->find(movie, 0);
         if (index != -1) {
-            ((igMovieCodecDispatchView *)movie->_codec)->pause(movie, kMovieStatePaused);
-            ((igMovieCodecDispatchView *)movie->_codec)->close(movie);
+            movie->_codec->pauseMovie(movie, igMovieInfo::IG_MOVIE_PAUSE);
+            movie->_codec->unloadMovie(movie);
+            _movieList->remove(index);
+            if (_movieList->getCount() == 0) {
+                _insight->unschedule(this);
+                _movieList = 0;
+            }
+            if (_codecList != 0) {
+                _codecList = 0;
+            }
+            _insight->_rendererList->removeAll();
             {
-                igMovieInfoListView *list = (igMovieInfoListView *)self->_movieList;
-                igObject::release(list->_data[index]);
-                List_RemoveWordAt((igDataList *)list, index);
-                list->_data[list->_count] = 0;
-            }
-            if (((igMovieInfoListView *)self->_movieList)->_count == 0) {
-                ((Gap::Insight::igInsightCore *)self->_insight)->unschedule((Gap::Insight::igInfoManager *)self);
-                igObject::release((igObject *)self->_movieList);
-                self->_movieList = 0;
-            }
-            if (self->_codecList != 0) {
-                igObject::release((igObject *)self->_codecList);
-                self->_codecList = 0;
-            }
-            ((Gap::Core::igDependencyOrderedList *)(((igInsightCore *)self->_insight)->_rendererList))->removeAll();
-            {
-                igRendererOrderedList *saved = (igRendererOrderedList *)self->_rendererList;
-                int n = ((igObjectListView *)saved->_objectList)->_count;
+                int n = _rendererList->getCount();
                 int i;
                 for (i = 0; i < n; i++) {
-                    ((Gap::Core::igDependencyOrderedList *)((igInsightCore *)self->_insight)->_rendererList)->append((Gap::Core::igObject *)
-                                                 ((igObjectListView *)((igRendererOrderedList *)self->_rendererList)->_objectList)->_data[(unsigned)i]);
+                    _insight->_rendererList->append(_rendererList->get(i));
                 }
             }
-            ((Gap::Core::igDependencyOrderedList *)self->_rendererList)->removeAll();
-            igObject::release((igObject *)self->_rendererList);
-            self->_rendererList = 0;
+            _rendererList->removeAll();
+            _rendererList = 0;
             return 1;
         }
     }
@@ -542,12 +335,9 @@ int igMovieManager_StopMovie(igMovieManager *self, void *object) {
 }
 
 /* Stops the playing movies one by one until none is left or one will not stop. */
-void igMovieManager_RemoveAllInfo(igMovieManager *self) {
-    igMovieInfoListView *movies;
-    /* matching construct: variant test — the (bool) conversion materialises the list test (sltu, xori) where a
-     * plain pointer test branches on it */
-    while ((movies = (igMovieInfoListView *)self->_movieList, (bool)movies) && movies->_count != 0) {
-        if (((igMovieManagerDispatchView *)self)->stopMovie(movies->_data[0]) == 0) break;
+void igMovieManager::removeAllInfos() {
+    while ((bool)_movieList.p && _movieList->getCount() != 0) {
+        if (!removeInfo(_movieList->get(0))) break;
     }
 }
 
@@ -555,46 +345,42 @@ void igMovieManager_RemoveAllInfo(igMovieManager *self) {
  * scene the info already has, or from a new scene of one textured quad per tile; then one image
  * and texture per bind, and the image the codec decodes into. Returns 0 when the movie has no size
  * or its scene has the wrong structure. */
-int igMovieManager_BuildScene(igMovieManager *self, igMovieInfo *movie) {
-    if (movie->_width != -1 && movie->_height != -1) {
+int igMovieManager::buildScene(igMovieInfo *mi) {
+    if (mi->_width != -1 && mi->_height != -1) {
         igSmartPointer<igTextureBindAttrList> binds(0, kRetainReference);
         igSmartPointer<Gap::Attrs::igTextureList> textures(0, kRetainReference);
         int tileWidth;
         int tileHeight;
         int tilesAcross;
         int tilesDown;
-        if (igMovieInfo_GetTiling(movie, &tileWidth, &tileHeight, &tilesAcross, &tilesDown) == 0) {
+        if (igMovieInfo::getTiles(mi, tileWidth, tileHeight, tilesAcross, tilesDown) == 0) {
             return 0;
         }
-        movie->_tileWidth = tileWidth;
-        movie->_tileHeight = tileHeight;
+        mi->_tileWidth = tileWidth;
+        mi->_tileHeight = tileHeight;
         int textureWidth = NextPowerOfTwo(tileWidth);
         int textureHeight = NextPowerOfTwo(tileHeight);
 
-        if (movie->_sceneInfo != 0) {
+        if (mi->_sceneInfo != 0) {
             bool found = false;
-            for (int i = 0; i < ((igInfoList *)((igInsightCore *)self->_insight)->_infoList)->_count; i++) {
-                igSmartPointer<igSceneInfo> info(
-                    AsSceneInfo(((igObject **)((igInfoList *)((igInsightCore *)self->_insight)->_infoList)->_data)[i]),
-                    kRetainReference);
-                if (info != 0 && info == (igSceneInfo *)movie->_sceneInfo) {
+            for (int i = 0; i < _insight->_infoList->getCount(); i++) {
+                igSmartPointer<igSceneInfo> info(AsSceneInfo(_insight->_infoList->get(i)), kRetainReference);
+                if (info != 0 && info == mi->_sceneInfo) {
                     found = true;
                     break;
                 }
             }
             if (!found) {
-                (igSmartPointer<igSceneInfo> &)movie->_sceneInfo = 0;
+                mi->_sceneInfo = 0;
             }
         }
 
-        igTextureBindAttrList *videoTextures = (igTextureBindAttrList *)movie->_videoTextures;
-        if (videoTextures != 0 && videoTextures->_count != 0) {
+        igTextureBindAttrList *videoTextures = mi->_videoTextures;
+        if (videoTextures != 0 && videoTextures->getCount() != 0) {
             binds = videoTextures;
-        } else if (movie->_sceneInfo != 0) {
-            igSmartPointer<igAttrSet> root(
-                AsAttrSet((igObject *)((igSceneInfo *)movie->_sceneInfo)->_sceneGraph),
-                kRetainReference);
-            igSmartPointer<igTextureBindAttrView> bind;
+        } else if (mi->_sceneInfo != 0) {
+            igSmartPointer<igAttrSet> root(AsAttrSet(mi->_sceneInfo->_sceneGraph), kRetainReference);
+            igSmartPointer<igTextureBindAttr> bind;
             igSmartPointer<igAttrSet> child;
             if (root == 0) {
                 if (g_movieSceneRootTypeMuted == 0) {
@@ -603,24 +389,20 @@ int igMovieManager_BuildScene(igMovieManager *self, igMovieInfo *movie) {
                 }
                 return 0;
             }
-            for (int i = 0; i < GetChildCount(root.p); i++) {
-                child = AsAttrSet(GetChild(root.p, i));
+            for (int i = 0; i < root->getChildCount(); i++) {
+                child = AsAttrSet(root->getChild(i));
                 if (child != 0) {
-                    for (int j = 0; j < GetAttrCount(child); j++) {
-                        bind = AsTextureBindAttr(GetAttr(child, j));
-                        if (bind != 0 && bind->_texture != 0) {
+                    for (int j = 0; j < child->getAttrs()->getCount(); j++) {
+                        bind = AsTextureBindAttr(child->getAttrs()->get(j));
+                        if (bind != 0 && bind->getTexture() != 0) {
                             if (binds == 0) {
-                                int allocator = MovieAllocator(self);
-                                binds.release();
-                                binds.p = igTextureBindAttrList_Create(allocator);
+                                binds = igTextureBindAttrList::_instantiateRefFromPool(MovieAllocator(this));
                             }
-                            ((Gap::Core::igObjectList *)binds.p)->append((Gap::Core::igObject *)bind.p);
+                            binds->append(bind);
                             if (textures == 0) {
-                                int allocator = MovieAllocator(self);
-                                textures.release();
-                                textures.p = Gap::Attrs::igTextureList::_instantiateFromPool((igMemoryPoolView *)allocator);
+                                textures = Gap::Attrs::igTextureList::_instantiateRefFromPool(MovieAllocator(this));
                             }
-                            textures->append((Gap::Attrs::igTextureAttr *)bind->_texture);
+                            textures->append(bind->getTexture());
                         }
                     }
                 }
@@ -636,23 +418,19 @@ int igMovieManager_BuildScene(igMovieManager *self, igMovieInfo *movie) {
             igSmartPointer<igSceneInfo> sceneInfo;
             igSmartPointer<igAttrSet> root;
             igSmartPointer<igAttrSet> tile;
-            igSmartPointer<igTextureBindAttrView> bind;
-            {
-                int allocator = MovieAllocator(self);
-                root.release();
-                root.p = (igAttrSet *)Gap::Sg::igAttrSet::_instantiateFromPool((igMemoryPoolView *)allocator);
-            }
-            ((Gap::Core::igNamedObject *)root.p)->setName(Scene_Root);
-            igSmartPointer<igBlendStateAttrDispatchView> blend((igBlendStateAttrDispatchView *)Gap::Attrs::igBlendStateAttr::_instantiateFromPool((igMemoryPoolView *)MovieAllocator(self)));
-            blend->setEnabled(true);
-            ((Gap::Core::igObjectList *)root->_attributes)->append((Gap::Core::igObject *)blend.p);
-            igSmartPointer<igTextureStateAttrDispatchView> textureState((igTextureStateAttrDispatchView *)Gap::Attrs::igTextureStateAttr::_instantiateFromPool((igMemoryPoolView *)MovieAllocator(self)));
-            textureState->setEnabled(true);
-            ((Gap::Core::igObjectList *)root->_attributes)->append((Gap::Core::igObject *)textureState.p);
+            igSmartPointer<igTextureBindAttr> bind;
+            root = igAttrSet::_instantiateRefFromPool(MovieAllocator(this));
+            root->setName(Scene_Root);
+            igSmartPointer<igBlendStateAttr> blend(igBlendStateAttr::_instantiateRefFromPool(MovieAllocator(this)));
+            blend->setState(true);
+            root->getAttrs()->append(blend);
+            igSmartPointer<igTextureStateAttr> textureState(igTextureStateAttr::_instantiateRefFromPool(MovieAllocator(this)));
+            textureState->setState(true);
+            root->getAttrs()->append(textureState);
 
             float width;
-            int movieHeight = movie->_height;
-            int movieWidth = movie->_width;
+            int movieHeight = mi->_height;
+            int movieWidth = mi->_width;
             float aspect = (float)movieWidth / (float)movieHeight;
             if (aspect >= 1.0f) {
                 width = 1.0f;
@@ -681,21 +459,13 @@ int igMovieManager_BuildScene(igMovieManager *self, igMovieInfo *movie) {
             format.setHasPositions(true);
             format.setHasNormals(true);
             format.setTextureCoordCount(1);
-            {
-                int allocator = MovieAllocator(self);
-                binds.release();
-                binds.p = igTextureBindAttrList_Create(allocator);
-            }
+            binds = igTextureBindAttrList::_instantiateRefFromPool(MovieAllocator(this));
             for (int row = 0; row < tilesDown; row++) {
                 for (int column = 0; column < tilesAcross; column++) {
-                    {
-                        int allocator = MovieAllocator(self);
-                        tile.release();
-                        tile.p = (igAttrSet *)Gap::Sg::igAttrSet::_instantiateFromPool((igMemoryPoolView *)allocator);
-                    }
-                    igSmartPointer<igGeometry> geometry((igGeometry *)Gap::Sg::igGeometry::_instantiateFromPool((igMemoryPoolView *)MovieAllocator(self)));
-                    igSmartPointer<igGeometryAttrDispatchView> geometryAttr((igGeometryAttrDispatchView *)igGeometryAttr_Create(MovieAllocator(self)));
-                    igSmartPointer<igVertexArrayDispatchView> vertices((igVertexArrayDispatchView *)Gap::Gfx::igVertexArray::_instantiateFromPool((igMemoryPoolView *)MovieAllocator(self)));
+                    tile = igAttrSet::_instantiateRefFromPool(MovieAllocator(this));
+                    igSmartPointer<igGeometry> geometry(igGeometry::_instantiateRefFromPool(MovieAllocator(this)));
+                    igSmartPointer<igGeometryAttr> geometryAttr(igGeometryAttr::_instantiateRefFromPool(MovieAllocator(this)));
+                    igSmartPointer<igVertexArray> vertices(igVertexArray::_instantiateRefFromPool(MovieAllocator(this)));
                     vertices->configure(format, 4, 2, 0);
                     /* the quad's left edge (0) and right edge (1), top vertex then bottom */
                     for (int edge = 0; edge <= 1; edge++) {
@@ -706,19 +476,15 @@ int igMovieManager_BuildScene(igMovieManager *self, igMovieInfo *movie) {
                         vertices->setNormal(edge * 2 + 1, g_vec3ZAxis);
                         vertices->setTextureCoord(0, edge * 2 + 1, igVec2f(minU + (float)edge * maxU, minV + maxV));
                     }
-                    geometryAttr->setVertexArray(vertices);
-                    geometryAttr->configure(kPrimitiveTriangleStrip, 1, 0);
-                    geometryAttr->setVertexRange(0, 4);
-                    {
-                        int allocator = MovieAllocator(self);
-                        bind.release();
-                        bind.p = (igTextureBindAttrView *)Gap::Attrs::igTextureBindAttr::_instantiateFromPool((igMemoryPoolView *)allocator);
-                    }
-                    ((Gap::Core::igObjectList *)binds.p)->append((Gap::Core::igObject *)bind.p);
-                    ((Gap::Core::igObjectList *)tile->_attributes)->append((Gap::Core::igObject *)bind.p);
-                    ((Gap::Sg::igGroup *)tile.p)->appendChild((Gap::Sg::igNode *)geometry.p);
-                    ((Gap::Core::igObjectList *)geometry->_attributes)->append((Gap::Core::igObject *)geometryAttr.p);
-                    ((Gap::Sg::igGroup *)root.p)->appendChild((Gap::Sg::igNode *)tile.p);
+                    SetVertexArray(geometryAttr, vertices);
+                    geometryAttr->configurePrimitive(IG_GFX_DRAW_TRIANGLE_STRIP, 1, 0);
+                    geometryAttr->setPrimitiveLength(0, 4);
+                    bind = igTextureBindAttr::_instantiateRefFromPool(MovieAllocator(this));
+                    binds->append(bind);
+                    tile->getAttrs()->append(bind);
+                    tile->appendChild(geometry);
+                    geometry->getAttrs()->append(geometryAttr);
+                    root->appendChild(tile);
                     x += tileSizeX;
                 }
                 y -= tileSizeY;
@@ -728,80 +494,62 @@ int igMovieManager_BuildScene(igMovieManager *self, igMovieInfo *movie) {
             igMatrix44f view;
             igMatrix44f_FromTranslation(view.m, igVec3f(0.0f, 0.0f, -1.2f));
             igMatrix44f_Invert(view.m, view.m);
-            igSmartPointer<igCamera> camera((igCamera *)Gap::Sg::igCamera::_instantiateFromPool((igMemoryPoolView *)MovieAllocator(self)));
-            ((Gap::Core::igNamedObject *)camera.p)->setName(Movie_camera);
+            igSmartPointer<igCamera> camera(igCamera::_instantiateRefFromPool(MovieAllocator(this)));
+            camera->setName(Movie_camera);
             camera->_nearPlane = 0.0f;
             camera->_farPlane = 1.2f;
-            igSmartPointer<igTransformDispatchView> transform((igTransformDispatchView *)Gap::Sg::igTransform::_instantiateFromPool((igMemoryPoolView *)MovieAllocator(self)));
-            ((Gap::Core::igNamedObject *)transform.p)->setName(Default_primitive_camera);
-            transform->SetMatrix(view.m);
-            ((Gap::Sg::igGroup *)transform.p)->appendChild((Gap::Sg::igNode *)camera.p);
-            ((Gap::Sg::igGroup *)root.p)->appendChild((Gap::Sg::igNode *)transform.p);
+            igSmartPointer<igTransform> transform(igTransform::_instantiateRefFromPool(MovieAllocator(this)));
+            transform->setName(Default_primitive_camera);
+            transform->setMatrix(&view);
+            transform->appendChild(camera);
+            root->appendChild(transform);
             char name[256];
-            snprintf(name, sizeof(name), s_Scene, movie->_name != 0 ? (const char *)movie->_name : (const char *)emptyString);
-            {
-                int allocator = MovieAllocator(self);
-                sceneInfo.release();
-                sceneInfo.p = (igSceneInfo *)Gap::Sg::igSceneInfo::_instantiateFromPool((igMemoryPoolView *)allocator);
-            }
-            ((Gap::Core::igNamedObject *)sceneInfo.p)->setName(name);
-            (igSmartPointer<igAttrSet> &)sceneInfo->_sceneGraph = root;
-            ((Gap::Sg::igSceneInfo *)sceneInfo.p)->updateCameraList();
-            ((Gap::Insight::igInsightCore *)self->_insight)->appendInfo((Gap::Core::igInfo *)sceneInfo.p);
-            (igSmartPointer<igSceneInfo> &)movie->_sceneInfo = sceneInfo;
+            snprintf(name, sizeof(name), s_Scene, mi->_name.p != 0 ? (const char *)mi->_name.p : (const char *)emptyString);
+            sceneInfo = igSceneInfo::_instantiateRefFromPool(MovieAllocator(this));
+            sceneInfo->setName(name);
+            sceneInfo->_sceneGraph = root;
+            sceneInfo->updateCameraList();
+            _insight->appendInfo(sceneInfo);
+            mi->_sceneInfo = sceneInfo;
         }
 
         if (textures == 0) {
-            int allocator = MovieAllocator(self);
-            textures.release();
-            textures.p = Gap::Attrs::igTextureList::_instantiateFromPool((igMemoryPoolView *)allocator);
+            textures = Gap::Attrs::igTextureList::_instantiateRefFromPool(MovieAllocator(this));
         }
         igSmartPointer<Gap::Gfx::igImage> image;
-        igSmartPointer<igTextureAttrDispatchView> texture;
-        for (int i = 0; i < binds->_count; i++) {
-            {
-                int allocator = MovieAllocator(self);
-                image.release();
-                image.p = Gap::Gfx::igImage::_instantiateFromPool((igMemoryPoolView *)allocator);
-            }
+        igSmartPointer<igTextureAttr> texture;
+        for (int i = 0; i < binds->getCount(); i++) {
+            image = Gap::Gfx::igImage::_instantiateRefFromPool(MovieAllocator(this));
             image->setWidth(textureWidth);
             image->setHeight(textureHeight);
-            image->setPixelFormat((IG_GFX_TEXTURE_FORMAT)movie->_imageFormat);
+            image->setPixelFormat(mi->_imageFormat);
             image->setComponentOrder(IG_GFX_IMAGE_ORDER_PSX2);
             image->allocateImageMemory();
             memset(image->_pImage, 0, image->_imageSize);
-            {
-                int allocator = MovieAllocator(self);
-                texture.release();
-                texture.p = (igTextureAttrDispatchView *)Gap::Attrs::igTextureAttr::_instantiateFromPool((igMemoryPoolView *)allocator);
-            }
+            texture = igTextureAttr::_instantiateRefFromPool(MovieAllocator(this));
             texture->_source = 2;
-            texture->_videoBuffer = image->_pImage;
-            texture->setMinFilter(movie->_minificationFilter);
-            texture->setMagFilter(movie->_magnificationFilter);
-            ((Gap::Attrs::igTextureAttr *)texture.p)->setImage(image.p, 0);
-            ((igTextureBindAttrView **)binds->_data)[i]->setTexture((igObject *)texture.p);
-            textures->append((Gap::Attrs::igTextureAttr *)texture.p);
+            texture->_videoBuffer = (int)image->_pImage;
+            texture->setMinificationFilter(mi->_minificationFilter);
+            texture->setMagnificationFilter(mi->_magnificationFilter);
+            texture->setImage(image, 0);
+            binds->get(i)->setTexture(texture);
+            textures->append(texture);
         }
-        (igSmartPointer<Gap::Attrs::igTextureList> &)movie->_runtimeTextures = textures;
-        if (binds->_count == 1) {
-            image = ((Gap::Attrs::igTextureAttr *)(((igTextureBindAttrView **)binds->_data)[0]->_texture))->getImage(0);
+        mi->_runtimeTextures = textures;
+        if (binds->getCount() == 1) {
+            image = binds->get(0)->getTexture()->getImage(0);
         } else {
-            {
-                int allocator = MovieAllocator(self);
-                image.release();
-                image.p = Gap::Gfx::igImage::_instantiateFromPool((igMemoryPoolView *)allocator);
-            }
-            image->setWidth(movie->_width);
-            image->setHeight(movie->_height);
-            image->setPixelFormat((IG_GFX_TEXTURE_FORMAT)movie->_imageFormat);
+            image = Gap::Gfx::igImage::_instantiateRefFromPool(MovieAllocator(this));
+            image->setWidth(mi->_width);
+            image->setHeight(mi->_height);
+            image->setPixelFormat(mi->_imageFormat);
             image->setComponentOrder(IG_GFX_IMAGE_ORDER_PSX2);
-            if (tileWidth != kMacroblockSize || tileHeight != movie->_height) {
+            if (tileWidth != kMacroblockSize || tileHeight != mi->_height) {
                 image->allocateImageMemory();
                 memset(image->_pImage, 0, image->_imageSize);
             }
         }
-        (igSmartPointer<Gap::Gfx::igImage> &)movie->_runtimeImage = image;
+        mi->_runtimeImage = image;
         return 1;
     }
     if (g_movieSceneNoSizeMuted == 0) {
@@ -811,72 +559,58 @@ int igMovieManager_BuildScene(igMovieManager *self, igMovieInfo *movie) {
     return 0;
 }
 
-void igMovieManager_Update(void)
+void igMovieManager::update()
 {
 }
 
 /* Runs the codec of every playing movie for the frame: decodes and hands on its picture. */
-void igMovieManager_UpdateMovies(igMovieManager *self) {
-    if (self->_movieList != 0) {
-        for (int i = 0; i < ((igMovieInfoListView *)self->_movieList)->_count; i++) {
-            igMovieInfo *movie = (igMovieInfo *)((igMovieInfoListView *)self->_movieList)->_data[i];
-            ((igMovieCodecDispatchView *)movie->_codec)->update(movie);
+void igMovieManager::updateMovies() {
+    if (_movieList != 0) {
+        for (int i = 0; i < _movieList->getCount(); i++) {
+            igMovieInfo *movie = _movieList->get(i);
+            movie->_codec->nextFrame(movie);
         }
     }
 }
 
-/* The state of the playing movie with this path; finished when the manager holds none. */
-int igMovieManager_GetMovieState(igMovieManager *self, const char *path) {
-    igMovieInfoListView *movies = (igMovieInfoListView *)self->_movieList;
-    if (movies == 0) {
-        return kMovieStateFinished;
+/* The state of the playing movie with this path; ended when the manager holds none. */
+int igMovieManager::getMovieState(const char *path) {
+    if (_movieList == 0) {
+        return igMovieInfo::IG_MOVIE_ENDED;
     }
-    int count = movies->_count;
-    if (count <= 0) {
-        return kMovieStateFinished;
+    if (_movieList->getCount() <= 0) {
+        return igMovieInfo::IG_MOVIE_ENDED;
     }
-    for (int i = 0; i < count; i++) {
-        igMovieInfo *movie = (igMovieInfo *)movies->_data[i];
-        if (strcmp((const char *)movie->_path, path) == 0) {
+    for (int i = 0; i < _movieList->getCount(); i++) {
+        igMovieInfo *movie = _movieList->get(i);
+        if (strcmp(movie->_path.p, path) == 0) {
             return movie->_state;
         }
-        movies = (igMovieInfoListView *)self->_movieList;
-        count = movies->_count;
     }
-    return kMovieStateFinished;
+    return igMovieInfo::IG_MOVIE_ENDED;
 }
 
-void igMovieRenderer_InitializeDrawing(igMovieRenderer *self) {
-    if (self->_movieManager == 0 && g_movieRendererNoManagerMuted == 0) {
+void igMovieRenderer::initializeDrawing() {
+    if (_movieManager == 0 && g_movieRendererNoManagerMuted == 0) {
         int answer = igReportError(text_igMovieRenderer_initializeDrawin);
         if (answer != 1 && answer == 2) {
             g_movieRendererNoManagerMuted = 1;
         }
     }
-    igMovieManager_InitializeDrawing((igMovieManager *)self->_movieManager,
-                                     igSmartPointer<igObject>((igObject *)self->_visualContext, kRetainReference));
+    _movieManager->initializeDrawing(_visualContext);
 }
 
-void igMovieRenderer_Traverse(void)
+void igMovieRenderer::traverse()
 {
 }
 
-void igMovieRenderer_Render(igMovieRenderer *self)
+void igMovieRenderer::draw()
 {
-    igMovieManager_UpdateMovies((igMovieManager *)self->_movieManager);
+    _movieManager->updateMovies();
 }
 
-void igMovieRenderer_ReleaseDrawing(igMovieRenderer *self)
+void igMovieRenderer::terminateDrawing()
 {
-    igMovieManager_ReleaseDrawing((igMovieManager *)self->_movieManager);
+    _movieManager->releaseDrawing();
 }
-
-igMetaObject *igMovieRenderer_GetMeta(void)
-{
-    return g_igMovieRenderer_metaObject;
-}
-
-igMetaObject *igMovieManager_GetMeta(void)
-{
-    return g_igMovieManager_metaObject;
 }

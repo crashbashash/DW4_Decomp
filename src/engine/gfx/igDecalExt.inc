@@ -1,68 +1,52 @@
-igMetaObject *g_igDecalExt_metaObject;
-igMetaField *g_igDecalExt_decalOffsetMetaField;
+namespace Gap {
+namespace Gfx {
 
-igMetaObject *igDecalExt_GetMetaObject(void)
+igMetaObject *igDecalExt::_Meta;
+igMetaField *igDecalExt::k_decalOffset;
+
+igMetaObject *igDecalExt::getClassTypeSafe()
 {
-    igMetaObject *meta = g_igDecalExt_metaObject;
-    bool ready;
-
-    if (meta) {
-        ready = meta->_validity & 4;
-        if (ready != false)
-            goto end;
-    }
-    igDecalExt_EnsureRegistered();
-end:
-    return g_igDecalExt_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-void igDecalExt_EnsureRegistered(void)
+void igDecalExt::arkRegister()
 {
-    igMetaObject_RunStaticInit(igDecalExt_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *igDecalExt_Register(void) {
+CallbackArray *igDecalExt::arkRegisterInternal()
+{
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igDecalExt_metaObject,
-        igContextExt_Register,
-        igContextExt_GetPublishedMetaObject,
-        igDecalExt_GetMetaObjectFunction,
+        true,
+        &_Meta,
+        Gap::Core::igContextExt::arkRegisterInternal,
+        Gap::Core::igContextExt::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igDecalExt",
-        0x18, /* instance size */
+        sizeof(igDecalExt),
         0,
-        &igDecalExt_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void igDecalExt_GetMetaObjectFunction(void) {
-    igDecalExt_GetMetaObject();
+void igDecalExt::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igUnsignedIntMetaField_Create };
+    static const char *names[] = { "_decalOffset" };
+    static igMetaField **enumStorage[] = { &k_decalOffset };
+    static int offsets[] = { 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Gfx::igPsx2DecalExt::getClassMetaSafe;
 }
-
-static FieldFactory g_igDecalExt_ctorTable[] = {
-    (FieldFactory)igUnsignedIntMetaField_Create,
-};
-static const char *g_igDecalExt_fieldTable[] = {
-    "_decalOffset",
-};
-static igMetaField **g_igDecalExt_fieldHandles[] = {
-    &g_igDecalExt_decalOffsetMetaField,
-};
-static int g_igDecalExt_fieldOffsets[] = {
-    20,
-};
-
-void igDecalExt_InitFields(void) {
-    int fieldStart;
-    igMetaObject *meta;
-
-    meta = g_igDecalExt_metaObject;
-    fieldStart = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_igDecalExt_ctorTable, 1);
-    igMetaObject_NameFields(meta, g_igDecalExt_fieldTable, g_igDecalExt_fieldHandles, g_igDecalExt_fieldOffsets, fieldStart);
-    *(int *)((char *)(g_igDecalExt_metaObject) + 60) = (int)(&igPsx2DecalExt_GetMetaObjectFunction);
+}
 }
 

@@ -1,59 +1,58 @@
-igMetaObject *g_igContextExtInfoList_metaObject;
+namespace Gap {
+namespace Core {
 
-void * igContextExtInfoList_Create(int pool) {
-    igContextExtInfoList_EnsureRegistered();
-    return (void *)(igMetaObject_CreateInstance(g_igContextExtInfoList_metaObject, (igMemoryPoolView *)pool));
-}
+igMetaObject *igContextExtInfoList::_Meta;
 
-igMetaObject *igContextExtInfoList_GetOrCreateMetaObject(void) {
-    if (g_igContextExtInfoList_metaObject == 0) {
-        g_igContextExtInfoList_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igContextExtInfoList_metaObject;
-}
-
-igMetaObject *igContextExtInfoList_GetMetaObject(void)
+igContextExtInfoList *igContextExtInfoList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igContextExtInfoList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igContextExtInfoList_EnsureRegistered();
-    return g_igContextExtInfoList_metaObject;
+    arkRegister();
+    return (igContextExtInfoList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igContextExtInfoList_GetVTable(void) {
-    int tmp[8];
-    int off;
-    igObject_InitHeader((igObject *)&tmp[0]);
-    tmp[0] = (int)&g_igContextExtInfoList_vtable[0];
-    off = g_objectSystem->vtableProbeOffset;
-    return *(int *)((char *)tmp + off);
-}
-
-void igContextExtInfoList_EnsureRegistered(void)
+igMetaObject *igContextExtInfoList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(igContextExtInfoList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igContextExtInfoList_callbackList[] = { igContextExtInfo_EnsureRegistered, 0 };
+igMetaObject *igContextExtInfoList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *igContextExtInfoList_Register(void) {
+void *igContextExtInfoList::retrieveVTablePointer()
+{
+    igContextExtInfoList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igContextExtInfoList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igContextExtInfoList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igContextExtInfo::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igContextExtInfoList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igContextExtInfoList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igContextExtInfoList",
-        0x14,
-        igContextExtInfoList_GetVTable,
+        sizeof(igContextExtInfoList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
         0,
-        g_igContextExtInfoList_callbackList
+        regFunctions
     );
 }
-
-void igContextExtInfoList_GetMetaObjectFunction(void) {
-    igContextExtInfoList_GetMetaObject();
+}
 }
 

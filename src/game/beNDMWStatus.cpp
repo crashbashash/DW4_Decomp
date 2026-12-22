@@ -139,7 +139,7 @@ void beNDMWStatus_Prepare(beNDMWStatus *self) {
 
 int beNDMWStatus__GetInfoMeta(void)
 {
-    return (int)g_beNDMWStatusInfo_metaObject;
+    return (int)Gap::Bec::beNDMWStatusInfo::getClassMeta();
 }
 
 void beNDMWStatus_OnAddRam(beNDMWStatus *self, beNDMWStatusInfoRam *ram) {
@@ -483,7 +483,7 @@ void beNDMWStatus__PrepareWork(beNDMWStatus *owner, beNDMWStatusInfoRam *ram) {
     work = (beNDMWStatusInfoWork *)ram->_work;
     if (work == 0) {
         PICK_ALLOCATOR(allocator, kIGMemoryPoolHandleUser1)
-        igSmartPointer<beNDMWStatusInfoWork> created((beNDMWStatusInfoWork *)beNDMWStatusInfoWork_Create((int)allocator));
+        igSmartPointer<beNDMWStatusInfoWork> created((beNDMWStatusInfoWork *)Gap::Bec::beNDMWStatusInfoWork::_instantiateFromPool((igMemoryPoolView *)allocator));
         igObject *retained = created.p;
         if (retained != 0) retained->_refCount = retained->_refCount + 1;
         RELEASE(igObject, (igObject *)ram->_work)

@@ -51,7 +51,7 @@ CallbackArray *beHitLandDeliv_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beHitLandDeliv_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beHitLandDeliv_GetMetaObjectFunction,
         "beHitLandDeliv",

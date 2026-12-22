@@ -4,13 +4,20 @@ static const char *g_igPsx2MultiTextureExt_blendingFunctionAlphaPsx2Names[] = {
 static int g_igPsx2MultiTextureExt_blendingFunctionAlphaPsx2Values[] = {
     0, 1, 2,
 };
-igMetaEnum *g_igPsx2MultiTextureExt_blendingFunctionAlphaPsx2MetaEnum;
+namespace Gap {
+namespace Gfx {
 
-int BLENDING_FUNCTION_ALPHA_PSX2_GetMetaEnum(void) {
-    if (g_igPsx2MultiTextureExt_blendingFunctionAlphaPsx2MetaEnum == 0) {
-        g_igPsx2MultiTextureExt_blendingFunctionAlphaPsx2MetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("BLENDING_FUNCTION_ALPHA_PSX2", g_igPsx2MultiTextureExt_blendingFunctionAlphaPsx2Names, g_igPsx2MultiTextureExt_blendingFunctionAlphaPsx2Values, 3);
+igMetaEnum *igPsx2MultiTextureExt::BLENDING_FUNCTION_ALPHA_PSX2_Meta;
+
+igMetaEnum *igPsx2MultiTextureExt::getBLENDING_FUNCTION_ALPHA_PSX2MetaEnum()
+{
+    if (BLENDING_FUNCTION_ALPHA_PSX2_Meta == 0) {
+        BLENDING_FUNCTION_ALPHA_PSX2_Meta = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum(
+            "BLENDING_FUNCTION_ALPHA_PSX2", g_igPsx2MultiTextureExt_blendingFunctionAlphaPsx2Names, g_igPsx2MultiTextureExt_blendingFunctionAlphaPsx2Values, 3);
     }
-    return (int)g_igPsx2MultiTextureExt_blendingFunctionAlphaPsx2MetaEnum;
+    return BLENDING_FUNCTION_ALPHA_PSX2_Meta;
+}
+}
 }
 
 static const char *g_igPsx2MultiTextureExt_blendingFunctionColorPsx2Names[] = {
@@ -19,13 +26,20 @@ static const char *g_igPsx2MultiTextureExt_blendingFunctionColorPsx2Names[] = {
 static int g_igPsx2MultiTextureExt_blendingFunctionColorPsx2Values[] = {
     0, 1, 2,
 };
-igMetaEnum *g_igPsx2MultiTextureExt_blendingFunctionColorPsx2MetaEnum;
+namespace Gap {
+namespace Gfx {
 
-int BLENDING_FUNCTION_COLOR_PSX2_GetMetaEnum(void) {
-    if (g_igPsx2MultiTextureExt_blendingFunctionColorPsx2MetaEnum == 0) {
-        g_igPsx2MultiTextureExt_blendingFunctionColorPsx2MetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("BLENDING_FUNCTION_COLOR_PSX2", g_igPsx2MultiTextureExt_blendingFunctionColorPsx2Names, g_igPsx2MultiTextureExt_blendingFunctionColorPsx2Values, 3);
+igMetaEnum *igPsx2MultiTextureExt::BLENDING_FUNCTION_COLOR_PSX2_Meta;
+
+igMetaEnum *igPsx2MultiTextureExt::getBLENDING_FUNCTION_COLOR_PSX2MetaEnum()
+{
+    if (BLENDING_FUNCTION_COLOR_PSX2_Meta == 0) {
+        BLENDING_FUNCTION_COLOR_PSX2_Meta = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum(
+            "BLENDING_FUNCTION_COLOR_PSX2", g_igPsx2MultiTextureExt_blendingFunctionColorPsx2Names, g_igPsx2MultiTextureExt_blendingFunctionColorPsx2Values, 3);
     }
-    return (int)g_igPsx2MultiTextureExt_blendingFunctionColorPsx2MetaEnum;
+    return BLENDING_FUNCTION_COLOR_PSX2_Meta;
+}
+}
 }
 
 static const char *g_igPsx2MultiTextureExt_textureFunctionPsx2Names[] = {
@@ -37,139 +51,113 @@ static int g_igPsx2MultiTextureExt_textureFunctionPsx2Values[] = {
     0, 1, 2, 3, 4, 5, 6, 7,
     8, 9, 0xa, 0xb,
 };
-igMetaEnum *g_igPsx2MultiTextureExt_textureFunctionPsx2MetaEnum;
+namespace Gap {
+namespace Gfx {
 
-int TEXTURE_FUNCTION_PSX2_GetMetaEnum(void) {
-    if (g_igPsx2MultiTextureExt_textureFunctionPsx2MetaEnum == 0) {
-        g_igPsx2MultiTextureExt_textureFunctionPsx2MetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("TEXTURE_FUNCTION_PSX2", g_igPsx2MultiTextureExt_textureFunctionPsx2Names, g_igPsx2MultiTextureExt_textureFunctionPsx2Values, 12);
+igMetaEnum *igPsx2MultiTextureExt::TEXTURE_FUNCTION_PSX2_Meta;
+
+igMetaEnum *igPsx2MultiTextureExt::getTEXTURE_FUNCTION_PSX2MetaEnum()
+{
+    if (TEXTURE_FUNCTION_PSX2_Meta == 0) {
+        TEXTURE_FUNCTION_PSX2_Meta = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum(
+            "TEXTURE_FUNCTION_PSX2", g_igPsx2MultiTextureExt_textureFunctionPsx2Names, g_igPsx2MultiTextureExt_textureFunctionPsx2Values, 12);
     }
-    return (int)g_igPsx2MultiTextureExt_textureFunctionPsx2MetaEnum;
+    return TEXTURE_FUNCTION_PSX2_Meta;
 }
 
-igMetaObject *igPsx2MultiTextureExt_GetMetaObject(void)
+igMetaObject *igPsx2MultiTextureExt::getClassTypeSafe()
 {
-    igMetaObject *g = g_igPsx2MultiTextureExt_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igPsx2MultiTextureExt_EnsureRegistered();
-    return g_igPsx2MultiTextureExt_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igPsx2MultiTextureExt_GetVTable(void) {
-    Obj_153740 obj;
-    int r;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.r1 = 0;
-    obj.vt = &DAT_00530a10[0];
-    obj.r2 = 0;
-    obj.vt = &g_igPsx2MultiTextureExt_vtable[0];
-    r = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj.vt = &DAT_00530a10[0];
-    obj.rel(&obj.r2);
-    obj.rel(&obj.r1);
-    return r;
-}
-
-void igPsx2MultiTextureExt_EnsureRegistered(void)
+void *igPsx2MultiTextureExt::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igPsx2MultiTextureExt_Register);
+    igPsx2MultiTextureExt temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_igPsx2MultiTextureExt_callbackList[] = { Gap::Gfx::igPsx2VisualContext::arkRegister, 0 };
+void igPsx2MultiTextureExt::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *igPsx2MultiTextureExt_Register(void) {
+CallbackArray *igPsx2MultiTextureExt::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igPsx2VisualContext::arkRegister, 0 };
+
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igPsx2MultiTextureExt_metaObject,
-        igMultiTextureExt_Register,
-        igMultiTextureExt_GetPublishedMetaObject,
-        igPsx2MultiTextureExt_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Gfx::igMultiTextureExt::arkRegisterInternal,
+        Gap::Gfx::igMultiTextureExt::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPsx2MultiTextureExt",
-        0x34, /* instance size */
-        igPsx2MultiTextureExt_GetVTable,
-        &igPsx2MultiTextureExt_InitFields,
-        0, /* extra callback item */
-        g_igPsx2MultiTextureExt_callbackList /* callback list */
+        sizeof(igPsx2MultiTextureExt),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
-
-int FUN_001538b0(void) {
-    return (int)g_igMultiTextureExt_metaObject;
 }
-
-static FieldFactory g_igPsx2MultiTextureExt_ctorTable[] = {
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igEnumMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-    (FieldFactory)igEnumMetaField_Create,
-    (FieldFactory)igEnumMetaField_Create,
-    (FieldFactory)igEnumMetaField_Create,
-    (FieldFactory)igEnumMetaField_Create,
-    (FieldFactory)igUnsignedCharMetaField_Create,
-};
-static const char *g_igPsx2MultiTextureExt_fieldTable[] = {
-    "_context",
-    "_blendFunction",
-    "_blendingState",
-    "_blendA",
-    "_blendB",
-    "_blendC",
-    "_blendD",
-    "_blendFIX",
-};
-static igMetaField **g_igPsx2MultiTextureExt_fieldHandles[] = {
-    &g_igPsx2MultiTextureExt_contextMetaField,
-    &g_igPsx2MultiTextureExt_blendFunctionMetaField,
-    &g_igPsx2MultiTextureExt_blendingStateMetaField,
-    &g_igPsx2MultiTextureExt_blendAMetaField,
-    &g_igPsx2MultiTextureExt_blendBMetaField,
-    &g_igPsx2MultiTextureExt_blendCMetaField,
-    &g_igPsx2MultiTextureExt_blendDMetaField,
-    &g_igPsx2MultiTextureExt_blendFIXMetaField,
-};
-static int g_igPsx2MultiTextureExt_fieldOffsets[] = {
-    20,
-    24,
-    28,
-    32,
-    36,
-    40,
-    44,
-    48,
-};
+}
 
 static int g_igPsx2MultiTextureExt_blendBDefault = 2;
 static int g_igPsx2MultiTextureExt_blendCDefault = 2;
 static int g_igPsx2MultiTextureExt_blendDDefault = 1;
 
-void igPsx2MultiTextureExt_InitFields(void) {
-    void *f;
-    void *meta; /* matching construct: untyped handle keeps the retail register order */
-    int fieldStart;
+namespace Gap {
+namespace Gfx {
 
-    meta = g_igPsx2MultiTextureExt_metaObject;
-    fieldStart = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igPsx2MultiTextureExt_ctorTable, 8);
-    f = igMetaObject_GetFieldAt((igMetaObject *)meta, fieldStart);
-    ((igObjectRefMetaField *)f)->_metaObject = (int)Gap::Gfx::igPsx2VisualContext::getClassTypeLazy();
-    ((igObjectRefMetaField *)f)->_refCounted = 0;
-    f = igMetaObject_GetFieldAt((igMetaObject *)meta, fieldStart + 1);
-    ((Gap::Core::igEnumMetaField *)f)->setDefault(0);
-    ((igEnumMetaField *)f)->_getMetaEnumFunction = (int)(&TEXTURE_FUNCTION_PSX2_GetMetaEnum);
-    f = igMetaObject_GetFieldAt((igMetaObject *)meta, fieldStart + 3);
-    ((Gap::Core::igEnumMetaField *)f)->setDefault(0);
-    ((igEnumMetaField *)f)->_getMetaEnumFunction = (int)(&BLENDING_FUNCTION_COLOR_PSX2_GetMetaEnum);
-    f = igMetaObject_GetFieldAt((igMetaObject *)meta, fieldStart + 4);
-    ((Gap::Core::igEnumMetaField *)f)->setDefault(g_igPsx2MultiTextureExt_blendBDefault);
-    *(void **)&((igEnumMetaField *)f)->_getMetaEnumFunction = (void *)BLENDING_FUNCTION_COLOR_PSX2_GetMetaEnum;
-    f = igMetaObject_GetFieldAt((igMetaObject *)meta, fieldStart + 5);
-    ((Gap::Core::igEnumMetaField *)f)->setDefault(g_igPsx2MultiTextureExt_blendCDefault);
-    ((igEnumMetaField *)f)->_getMetaEnumFunction = (int)(&BLENDING_FUNCTION_ALPHA_PSX2_GetMetaEnum);
-    f = igMetaObject_GetFieldAt((igMetaObject *)meta, fieldStart + 6);
-    ((Gap::Core::igEnumMetaField *)f)->setDefault(g_igPsx2MultiTextureExt_blendDDefault);
-    *(void **)&((igEnumMetaField *)f)->_getMetaEnumFunction = (void *)BLENDING_FUNCTION_COLOR_PSX2_GetMetaEnum;
-    ((Gap::Core::igUnsignedCharMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, fieldStart + 7)))->setDefault(0x80);
-    igMetaObject_NameFields((igMetaObject *)meta, g_igPsx2MultiTextureExt_fieldTable, g_igPsx2MultiTextureExt_fieldHandles, g_igPsx2MultiTextureExt_fieldOffsets, fieldStart);
+void igPsx2MultiTextureExt::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igEnumMetaField_Create, igBoolMetaField_Create, igEnumMetaField_Create, igEnumMetaField_Create, igEnumMetaField_Create, igEnumMetaField_Create, (FieldFactory)Gap::Core::igUnsignedCharMetaField::_instantiateFromPool };
+    static const char *names[] = { "_context", "_blendFunction", "_blendingState", "_blendA", "_blendB", "_blendC", "_blendD", "_blendFIX" };
+    static igMetaField **enumStorage[] = { &k_context, &k_blendFunction, &k_blendingState, &k_blendA, &k_blendB, &k_blendC, &k_blendD, &k_blendFIX };
+    static int offsets[] = { 20, 24, 28, 32, 36, 40, 44, 48 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 8);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Gfx::igPsx2VisualContext::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->setDefault(0);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Gfx::igPsx2MultiTextureExt::getTEXTURE_FUNCTION_PSX2MetaEnum;
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->setDefault(0);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Gfx::igPsx2MultiTextureExt::getBLENDING_FUNCTION_COLOR_PSX2MetaEnum;
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->setDefault(2);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Gfx::igPsx2MultiTextureExt::getBLENDING_FUNCTION_COLOR_PSX2MetaEnum;
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->setDefault(2);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Gfx::igPsx2MultiTextureExt::getBLENDING_FUNCTION_ALPHA_PSX2MetaEnum;
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        metaField->setDefault(1);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Gfx::igPsx2MultiTextureExt::getBLENDING_FUNCTION_COLOR_PSX2MetaEnum;
+    }
+    {
+        igUnsignedCharMetaField *metaField = (igUnsignedCharMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
+        metaField->setDefault(128);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+}
+}
 }
 

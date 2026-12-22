@@ -1,5 +1,5 @@
 void CollisionLibrary_RegisterClasses(void) {
-    igCreateCollisionDatabase_EnsureRegistered();
+    Gap::Collision::igCreateCollisionDatabase::arkRegister();
     Gap::Collision::igCollisionInfo::arkRegister();
     Gap::Collision::igCollisionGroup::arkRegister();
     Gap::Collision::igCollisionGroupList::arkRegister();

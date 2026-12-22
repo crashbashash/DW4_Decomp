@@ -209,7 +209,7 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
         igSmartPointer<igObject> createdList(beBaseInfoDataList_Create((int)allocator));
         setDataList(infoRam, createdList.p);
         PICK_ALLOCATOR(allocator, self);
-        igSmartPointer<beNDMWLogoCtrlData> createdCtrl(beNDMWLogoCtrlData_Create((int)allocator));
+        igSmartPointer<beNDMWLogoCtrlData> createdCtrl((beNDMWLogoCtrlData *)Gap::Bec::beNDMWLogoCtrlData::_instantiateFromPool(allocator));
         ((Gap::Core::igObjectList *)infoRam->_dataList)->append((Gap::Core::igObject *)createdCtrl.p);
     }
     if (infoRam->_dataList == 0) {
@@ -245,7 +245,7 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
             case 1:
                 PICK_ALLOCATOR(allocator, self);
                 igObject::release((igObject *)self->_mcUtilCtrl);
-                self->_mcUtilCtrl = (int)beNDMWMcUtilCtrl_Create((int)allocator);
+                self->_mcUtilCtrl = (int)Gap::Bec::beNDMWMcUtilCtrl::_instantiateFromPool(allocator);
                 beNDMWMcUtilCtrl__Init(mcUtil(self), self->_messenger, 0);
                 NEXT_PHASE(ctrl);
                 break;
@@ -627,7 +627,7 @@ void beNDMWLogo_ClearMessageText(beNDMWLogo *self) {
 }
 
 int beNDMWLogo_GetInfoMeta(void) {
-    return (int)g_beNDMWLogoInfo_metaObject;
+    return (int)Gap::Bec::beNDMWLogoInfo::getClassMeta();
 }
 
 void beNDMWLogo_OnAddRam(beNDMWLogo *self, int info) {

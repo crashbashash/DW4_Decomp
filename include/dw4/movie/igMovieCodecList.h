@@ -7,7 +7,6 @@ struct igMovieCodecList;
 extern "C" {
 #endif
 
-struct igMovieCodecList *igMovieCodecList_Create(int allocator);
 
 #ifdef __cplusplus
 }

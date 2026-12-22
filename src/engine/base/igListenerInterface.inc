@@ -34,7 +34,7 @@ void igListenerInterface::arkRegister()
 
 CallbackArray *igListenerInterface::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igObjectList::arkRegister, Gap::Opt::igListenerListList::arkRegister, igMetaObjectList_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igObjectList::arkRegister, Gap::Opt::igListenerListList::arkRegister, Gap::Core::igMetaObjectList::arkRegister, 0 };
 
     BaseLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -74,7 +74,7 @@ void igListenerInterface::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)igMetaObjectList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igMetaObjectList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {

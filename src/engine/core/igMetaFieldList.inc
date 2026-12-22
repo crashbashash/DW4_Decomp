@@ -1,58 +1,58 @@
-igMetaObject *g_igMetaFieldList_metaObject;
+namespace Gap {
+namespace Core {
 
-void * igMetaFieldList_Create(int pool) {
-    igMetaFieldList_EnsureRegistered();
-    return (void *)(igMetaObject_CreateInstance(g_igMetaFieldList_metaObject, (igMemoryPoolView *)pool));
-}
+igMetaObject *igMetaFieldList::_Meta;
 
-igMetaObject *igMetaFieldList_GetOrCreateMetaObject(void) {
-    if (g_igMetaFieldList_metaObject == 0) {
-        g_igMetaFieldList_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igMetaFieldList_metaObject;
-}
-
-igMetaObject *igMetaFieldList_GetMetaObject(void)
+igMetaFieldList *igMetaFieldList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igMetaFieldList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igMetaFieldList_EnsureRegistered();
-    return g_igMetaFieldList_metaObject;
+    arkRegister();
+    return (igMetaFieldList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igMetaFieldList_GetVTable(void) {
-    igMetaFieldList obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj._vtable = (int)&g_igMetaFieldList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igMetaFieldList_EnsureRegistered(void)
+igMetaObject *igMetaFieldList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(igMetaFieldList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igMetaFieldList_callbackList[] = { Gap::Core::igMetaField::arkRegister, 0 };
+igMetaObject *igMetaFieldList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *igMetaFieldList_Register(void) {
+void *igMetaFieldList::retrieveVTablePointer()
+{
+    igMetaFieldList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igMetaFieldList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igMetaFieldList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igMetaField::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igMetaFieldList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igMetaFieldList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igMetaFieldList",
-        0x14,
-        igMetaFieldList_GetVTable,
+        sizeof(igMetaFieldList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
         0,
-        g_igMetaFieldList_callbackList
+        regFunctions
     );
 }
-
-void igMetaFieldList_GetMetaObjectFunction(void) {
-    igMetaFieldList_GetMetaObject();
+}
 }
 

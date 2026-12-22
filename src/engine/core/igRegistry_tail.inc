@@ -36,7 +36,7 @@ static inline void releaseRef(int *old) {
     }
 }
 
-static inline void setStringAt(igStringRefList *l, int i, int **v) {
+static inline void setStringAt(Gap::Core::igStringRefList *l, int i, int **v) {
     int n = l->_count;
     if (n != 0 && i >= 0 && i < n) {
         int **slot = &((int **)l->_data)[i];
@@ -245,7 +245,7 @@ bool igRegistry::getValue(int sectionHandle, const char *valueName, igStringRefL
         *(igStringObj **)&a = (igStringObj *)igStringObj_Create((int)getMemoryPool());
         for (i = 0; i < strListVal->_count; i++) {
             {
-                igStringRef r1 = StringList_CopyRetained(strListVal, i);
+                igStringRef r1 = StringList_CopyRetained((::igStringRefList *)strListVal, i);
                 igStringObj_Set(a, r1.p);
             }
             igStringObj_Trim(a);
@@ -260,13 +260,13 @@ bool igRegistry::getValue(int sectionHandle, const char *valueName, igStringRefL
         *(igStringObj **)&b = (igStringObj *)igStringObj_Create((int)getMemoryPool());
         n = strListVal->_count;
         if (n != 0) {
-            igStringRef r2 = StringList_CopyRetained(strListVal, 0);
+            igStringRef r2 = StringList_CopyRetained((::igStringRefList *)strListVal, 0);
             igStringObj_Set(b, r2.p);
         }
         for (j = 1; j < n; j++) {
             c = b; at = c->_length;
             igStringObj_Insert(c, (char *)",", at, strlen(","));
-            igStringRef r3 = StringList_CopyRetained(strListVal, j);
+            igStringRef r3 = StringList_CopyRetained((::igStringRefList *)strListVal, j);
             /* matching construct: the word is read through the holder's address; r3.p swaps s0 and s6 */
             c2 = b; s2 = *(char **)&r3; at2 = c2->_length; igStringObj_Insert(c2, s2, at2, strlen(s2));
         }

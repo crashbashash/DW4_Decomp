@@ -1,53 +1,52 @@
-igMetaObject *g_beNDMWLoadIntf2DegiStateList_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beNDMWLoadIntf2DegiStateList_GetOrCreateMetaObject(void) {
-    if (g_beNDMWLoadIntf2DegiStateList_metaObject == 0) {
-        g_beNDMWLoadIntf2DegiStateList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beNDMWLoadIntf2DegiStateList_metaObject;
-}
+igMetaObject *beNDMWLoadIntf2DegiStateList::_Meta;
 
-igMetaObject *beNDMWLoadIntf2DegiStateList_ResolveMetaObject(void) {
-    if (g_beNDMWLoadIntf2DegiStateList_metaObject == 0 || !isValid(g_beNDMWLoadIntf2DegiStateList_metaObject)) beNDMWLoadIntf2DegiStateList_EnsureRegistered();
-    return g_beNDMWLoadIntf2DegiStateList_metaObject;
-}
-
-int beNDMWLoadIntf2DegiStateList_GetVTable(void) {
-    int tmp[8];
-    int off;
-
-    igObject_InitHeader((igObject *)&tmp[0]);
-    tmp[0] = (int)&g_beNDMWLoadIntf2DegiStateList_vtable[0];
-    off = g_objectSystem->vtableProbeOffset;
-    return *(int *)((char *)tmp + off);
-}
-
-void beNDMWLoadIntf2DegiStateList_EnsureRegistered(void)
+igMetaObject *beNDMWLoadIntf2DegiStateList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beNDMWLoadIntf2DegiStateList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beNDMWLoadIntf2DegiStateList_callbackList[] = { beNDMWLoadIntf2DegiState_EnsureRegistered, 0 };
+igMetaObject *beNDMWLoadIntf2DegiStateList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWLoadIntf2DegiStateList_Register(void) {
+void *beNDMWLoadIntf2DegiStateList::retrieveVTablePointer()
+{
+    beNDMWLoadIntf2DegiStateList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWLoadIntf2DegiStateList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWLoadIntf2DegiStateList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWLoadIntf2DegiState::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWLoadIntf2DegiStateList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beNDMWLoadIntf2DegiStateList_GetMetaObject,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWLoadIntf2DegiStateList",
-        0x14, /* instance size */
-        beNDMWLoadIntf2DegiStateList_GetVTable,
+        sizeof(beNDMWLoadIntf2DegiStateList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beNDMWLoadIntf2DegiStateList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beNDMWLoadIntf2DegiStateList_GetMetaObject(void)
-{
-    beNDMWLoadIntf2DegiStateList_ResolveMetaObject();
+}
 }
 

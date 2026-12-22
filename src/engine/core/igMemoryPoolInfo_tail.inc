@@ -1,36 +1,40 @@
-/* Read the pool info from its section of `ini` (the configuration registry by default). Without a
+namespace Gap {
+namespace Core {
+
+/* Read the pool info from its section of `registry` (the configuration registry by default). Without a
  * section, the defaults section names it under the info's own name. */
-igResult igMemoryPoolInfo_LoadFromRegistry(igMemoryPoolInfoView *self, igRegistry *ini, char *section) {
-    igSmartPointer<igStringObj> value;
-    int index = -1;
-    int defaults;
-    if (ini == 0) {
-        ini = g_objectSystem->configRegistry;
+igResult igMemoryPoolInfo::loadFromRegistry(igRegistry *registry, const char *sectionName)
+{
+    igStringObjRef value;
+    int sectionHandle = -1;
+    if (registry == 0) {
+        registry = (igRegistry *)g_objectSystem->configRegistry;
     }
-    if (ini == 0) {
+    if (registry == 0) {
         return g_resultFailure;
     }
-    if (section == 0 || *section == 0) {
-        defaults = ((Gap::Core::igRegistry *)ini)->findSection(g_memoryPoolsSectionName, 0);
+    if (sectionName == 0 || *sectionName == 0) {
+        int defaults = registry->findSection(g_memoryPoolsSectionName, false);
         if (defaults == -1) {
             return g_resultFailure;
         }
-        if (!((Gap::Core::igRegistry *)ini)->getValue(defaults, self->_name.p != 0 ? (const char *)self->_name.p : (const char *)emptyString, value,
-                         (const char *)"", 0)) {
+        if (!registry->getValue(defaults, getName(), value, "", false)) {
             return g_resultFailure;
         }
-        section = igStringObj_Text(value.p);
+        sectionName = igStringObj_Text(value.p);
     }
-    if (section != 0 && *section != 0) {
-        index = ((Gap::Core::igRegistry *)ini)->findSection(section, 0);
-        if (index == -1) {
+    if (sectionName != 0 && *sectionName != 0) {
+        sectionHandle = registry->findSection(sectionName, false);
+        if (sectionHandle == -1) {
             return g_resultFailure;
         }
     }
-    if (self->UserRegistryLoad(ini, index) == g_resultSuccess) {
+    if (loadFromRegistry(registry, sectionHandle) == g_resultSuccess) {
         return g_resultSuccess;
     }
     return g_resultFailure;
+}
+}
 }
 
 char *g_memoryPoolInfoNameKey = "Name";
@@ -51,93 +55,105 @@ char *g_memoryPoolInfoDebugMessagesKey = "DebugMessages";
 char *g_memoryPoolInfoReleaseMessagesKey = "ReleaseMessages";
 char *g_memoryPoolInfoEventTrackerCapacityKey = "EventTrackerCapacity";
 
-void igMemoryPoolInfo_UserRegistryLoad(int *result, int *info, int ini, int section) {
-    
-    if (ini == 0) {
-        ini = (int)g_objectSystem->configRegistry;
+namespace Gap {
+namespace Core {
+
+igResult igMemoryPoolInfo::loadFromRegistry(igRegistry *registry, int sectionHandle)
+{
+    if (registry == 0) {
+        registry = (igRegistry *)g_objectSystem->configRegistry;
     }
-    if (ini == 0) {
-        *result = g_resultFailure.v;
-    } else {
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoNameKey, *(igStringRef *)((char **)&info[2]), (char *)info[2], 0);
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoHandleKey, *(igStringRef *)((char **)&info[5]), (char *)info[5], 0);
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoAliasedToKey, *(igStringRef *)((char **)&info[6]), (char *)info[6], 0);
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoSizeKey, *(int *)&info[7], info[7], 0);
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoMaxSizeKey, *(int *)&info[8], info[8], 0);
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoAddressKey, *(int *)&info[9], info[9], 0);
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoClassKey, *(igStringRef *)((char **)&info[10]), (char *)info[10], 0);
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoArenaTypeKey, *(igStringRef *)((char **)&info[11]), (char *)info[11], 0);
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoSourceKey, *(igStringRef *)((char **)&info[12]), (char *)info[12], 0);
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoScopeKey, *(igStringRef *)((char **)&info[13]), (char *)info[13], 0);
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoDebugOptionsKey, *(igStringRef *)((char **)&info[14]), (char *)info[14], 0);
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoReleaseOptionsKey, *(igStringRef *)((char **)&info[15]), (char *)info[15], 0);
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoDebugCheckingKey, *(igStringRef *)((char **)&info[16]), (char *)info[16], 0);
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoReleaseCheckingKey, *(igStringRef *)((char **)&info[17]), (char *)info[17], 0);
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoDebugMessagesKey, *(igStringRef *)((char **)&info[18]), (char *)info[18], 0);
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoReleaseMessagesKey, *(igStringRef *)((char **)&info[19]), (char *)info[19], 0);
-        ((Gap::Core::igRegistry *)ini)->getValue(section, g_memoryPoolInfoEventTrackerCapacityKey, *(int *)&info[20], info[20], 0);
-        *result = g_resultSuccess.v;
+    if (registry == 0) {
+        return g_resultFailure;
     }
+    registry->getValue(sectionHandle, g_memoryPoolInfoNameKey, _name, _name, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoHandleKey, _handleName, _handleName, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoAliasedToKey, _aliasedTo, _aliasedTo, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoSizeKey, _size, _size, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoMaxSizeKey, _maxSize, _maxSize, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoAddressKey, _address, _address, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoClassKey, _class, _class, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoArenaTypeKey, _arenaType, _arenaType, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoSourceKey, _source, _source, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoScopeKey, _scope, _scope, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoDebugOptionsKey, _debugOptions, _debugOptions, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoReleaseOptionsKey, _releaseOptions, _releaseOptions, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoDebugCheckingKey, _debugChecking, _debugChecking, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoReleaseCheckingKey, _releaseChecking, _releaseChecking, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoDebugMessagesKey, _debugMessages, _debugMessages, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoReleaseMessagesKey, _releaseMessages, _releaseMessages, false);
+    registry->getValue(sectionHandle, g_memoryPoolInfoEventTrackerCapacityKey, _eventTrackerCapacity, _eventTrackerCapacity, false);
+    return g_resultSuccess;
 }
 
-void igMemoryPoolInfo_TrimCapacity(igMemoryPoolInfo *info) {
-    igObject_TrimCapacity((igObject *)info);
-    SETSTR(_handleName)
-    SETSTR(_aliasedTo)
-    info->_size = 0;
-    info->_maxSize = 0;
-    info->_address = 0;
-    SETSTR(_class)
-    SETSTR(_arenaType)
-    SETSTR(_source)
-    SETSTR(_scope)
-    SETSTR(_debugOptions)
-    SETSTR(_releaseOptions)
-    SETSTR(_debugChecking)
-    SETSTR(_releaseChecking)
-    SETSTR(_debugMessages)
-    SETSTR(_releaseMessages)
-    info->_eventTrackerCapacity = 0;
+void igMemoryPoolInfo::trimCapacity()
+{
+    igInfo::trimCapacity();
+    _handleName = 0;
+    _aliasedTo = 0;
+    _size = 0;
+    _maxSize = 0;
+    _address = 0;
+    _class = 0;
+    _arenaType = 0;
+    _source = 0;
+    _scope = 0;
+    _debugOptions = 0;
+    _releaseOptions = 0;
+    _debugChecking = 0;
+    _releaseChecking = 0;
+    _debugMessages = 0;
+    _releaseMessages = 0;
+    _eventTrackerCapacity = 0;
+}
+}
 }
 
 /* A string field as printed: an unset one prints as the empty text. */
-#define TEXT_OR_NONE(text) ((text) != 0 ? (text) : (const char *)"")
+namespace Gap {
+namespace Core {
 
-void igMemoryPoolInfo_Print(igMemoryPoolInfo *info) {
-    igReport_Printf((const char *)"igMemoryPoolInfo:          %s\n", TEXT_OR_NONE(info->_name != 0 ? (const char *)info->_name : (const char *)emptyString));
+/* A string field as printed: an unset one prints as the empty text. */
+#define TEXT_OR_NONE(text) ((text) != 0 ? (const char *)(text) : "")
+void igMemoryPoolInfo::dump()
+{
+    igReport_Printf("igMemoryPoolInfo:          %s\n", TEXT_OR_NONE(_name != 0 ? (const char *)_name : (const char *)emptyString));
     igReport_Flush();
-    igReport_Printf((const char *)"    _handleName:           %s\n", TEXT_OR_NONE((const char *)info->_handleName));
+    igReport_Printf("    _handleName:           %s\n", TEXT_OR_NONE(_handleName));
     igReport_Flush();
-    igReport_Printf((const char *)"    _aliasedTo:            %s\n", TEXT_OR_NONE((const char *)info->_aliasedTo));
+    igReport_Printf("    _aliasedTo:            %s\n", TEXT_OR_NONE(_aliasedTo));
     igReport_Flush();
-    igReport_Printf((const char *)"    _size:                 %d\n", info->_size);
+    igReport_Printf("    _size:                 %d\n", _size);
     igReport_Flush();
-    igReport_Printf((const char *)"    _maxSize:              %d\n", info->_maxSize);
+    igReport_Printf("    _maxSize:              %d\n", _maxSize);
     igReport_Flush();
-    igReport_Printf((const char *)"    _address:              0x%08x\n", info->_address);
+    igReport_Printf("    _address:              0x%08x\n", _address);
     igReport_Flush();
-    igReport_Printf((const char *)"    _class:                %s\n", TEXT_OR_NONE((const char *)info->_class));
+    igReport_Printf("    _class:                %s\n", TEXT_OR_NONE(_class));
     igReport_Flush();
-    igReport_Printf((const char *)"    _arenaType:            %s\n", TEXT_OR_NONE((const char *)info->_arenaType));
+    igReport_Printf("    _arenaType:            %s\n", TEXT_OR_NONE(_arenaType));
     igReport_Flush();
-    igReport_Printf((const char *)"    _source:               %s\n", TEXT_OR_NONE((const char *)info->_source));
+    igReport_Printf("    _source:               %s\n", TEXT_OR_NONE(_source));
     igReport_Flush();
-    igReport_Printf((const char *)"    _scope:                %s\n", TEXT_OR_NONE((const char *)info->_scope));
+    igReport_Printf("    _scope:                %s\n", TEXT_OR_NONE(_scope));
     igReport_Flush();
-    igReport_Printf((const char *)"    _debugOptions:         %s\n", TEXT_OR_NONE((const char *)info->_debugOptions));
+    igReport_Printf("    _debugOptions:         %s\n", TEXT_OR_NONE(_debugOptions));
     igReport_Flush();
-    igReport_Printf((const char *)"    _releaseOptions:       %s\n", TEXT_OR_NONE((const char *)info->_releaseOptions));
+    igReport_Printf("    _releaseOptions:       %s\n", TEXT_OR_NONE(_releaseOptions));
     igReport_Flush();
-    igReport_Printf((const char *)"    _debugChecking:        %s\n", TEXT_OR_NONE((const char *)info->_debugChecking));
+    igReport_Printf("    _debugChecking:        %s\n", TEXT_OR_NONE(_debugChecking));
     igReport_Flush();
-    igReport_Printf((const char *)"    _releaseChecking:      %s\n", TEXT_OR_NONE((const char *)info->_releaseChecking));
+    igReport_Printf("    _releaseChecking:      %s\n", TEXT_OR_NONE(_releaseChecking));
     igReport_Flush();
-    igReport_Printf((const char *)"    _debugMessages:        %s\n", TEXT_OR_NONE((const char *)info->_debugMessages));
+    igReport_Printf("    _debugMessages:        %s\n", TEXT_OR_NONE(_debugMessages));
     igReport_Flush();
-    igReport_Printf((const char *)"    _releaseMessages:      %s\n", TEXT_OR_NONE((const char *)info->_releaseMessages));
+    igReport_Printf("    _releaseMessages:      %s\n", TEXT_OR_NONE(_releaseMessages));
     igReport_Flush();
-    igReport_Printf((const char *)"    _eventTrackerCapacity: %d\n", info->_eventTrackerCapacity);
+    igReport_Printf("    _eventTrackerCapacity: %d\n", _eventTrackerCapacity);
     igReport_Flush();
+}
+#undef TEXT_OR_NONE
+}
 }
 #undef TEXT_OR_NONE
 

@@ -175,48 +175,48 @@ void igPsx2Controller::setMotor(int motor, float speed)
 
 igController::BUTTONS igPsx2Controller::pressureIndexToButton(unsigned int pressureIndex) const
 {
-    int button;
+    BUTTONS button;
     switch (pressureIndex) {
     case 0:
-        button = 5;
+        button = LEFT_PAD_RIGHT_BUTTON;
         break;
     case 1:
-        button = 7;
+        button = LEFT_PAD_LEFT_BUTTON;
         break;
     case 2:
-        button = 4;
+        button = LEFT_PAD_UP_BUTTON;
         break;
     case 3:
-        button = 6;
+        button = LEFT_PAD_DOWN_BUTTON;
         break;
     case 4:
-        button = 12;
+        button = RIGHT_PAD_UP_BUTTON;
         break;
     case 5:
-        button = 13;
+        button = RIGHT_PAD_RIGHT_BUTTON;
         break;
     case 6:
-        button = 14;
+        button = RIGHT_PAD_DOWN_BUTTON;
         break;
     case 7:
-        button = 15;
+        button = RIGHT_PAD_LEFT_BUTTON;
         break;
     case 8:
-        button = 10;
+        button = UPPER_LEFT_TRIGGER;
         break;
     case 9:
-        button = 11;
+        button = UPPER_RIGHT_TRIGGER;
         break;
     case 10:
-        button = 8;
+        button = LOWER_LEFT_TRIGGER;
         break;
     default:
-        button = 9;
+        button = LOWER_RIGHT_TRIGGER;
         break;
     }
     if (_isMapped)
-        return getRemappedButtonFromOriginal((BUTTONS)button);
-    return (BUTTONS)button;
+        return getRemappedButtonFromOriginal(button);
+    return button;
 }
 
 int igPsx2Controller::buttonToPressureIndex(BUTTONS button) const
@@ -240,10 +240,6 @@ int igPsx2Controller::buttonToPressureIndex(BUTTONS button) const
 }
 }
 }
-static inline int mapButton(igPsx2Controller *pad, int button) {
-    return pad->_isMapped ? ((Gap::Display::igController *)pad)->getRemappedButtonFromOriginal((Gap::Display::igController::BUTTONS)button) : button;
-}
-
 namespace Gap {
 namespace Display {
 

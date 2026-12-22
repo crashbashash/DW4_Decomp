@@ -5,7 +5,6 @@ struct beNDMWLogoCtrlData;
 struct igMetaEnum;
 
 extern "C" {
-beNDMWLogoCtrlData *beNDMWLogoCtrlData_Create(int allocator);
 igMetaEnum *beNDMWLogoCtrlData_GetMessageEnum(void);
 }
 

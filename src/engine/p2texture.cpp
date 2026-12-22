@@ -633,9 +633,9 @@ void p2DrawFramebufferToTexture(P2Texture *source, P2Texture *target, int x, int
     unsigned int prmode0;
     unsigned int prmode1;
     short ofx;
-    short xyoffset1;
+    short offsetUnused0;
     short ofy;
-    short xyoffset3;
+    short offsetUnused1;
     p2GsRegisterSet *registers;
     int tw;
     int th;
@@ -690,9 +690,9 @@ void p2DrawFramebufferToTexture(P2Texture *source, P2Texture *target, int x, int
     prmode0 = p2CurrentGsRegisters->prmode.half[0];
     prmode1 = p2CurrentGsRegisters->prmode.half[1];
     ofx = p2CurrentGsRegisters->xyoffset[0].field.ofx;
-    xyoffset1 = p2CurrentGsRegisters->xyoffset[0].field.f2;
+    offsetUnused0 = p2CurrentGsRegisters->xyoffset[0].field.unused0;
     ofy = p2CurrentGsRegisters->xyoffset[0].field.ofy;
-    xyoffset3 = p2CurrentGsRegisters->xyoffset[0].field.f6;
+    offsetUnused1 = p2CurrentGsRegisters->xyoffset[0].field.unused1;
     for (tw = 1; tw < sourceWidth; tw <<= 1) {
     }
     for (th = 1; th < sourceHeight; th <<= 1) {
@@ -743,9 +743,9 @@ void p2DrawFramebufferToTexture(P2Texture *source, P2Texture *target, int x, int
     /* matching construct: hand search — the register set is fetched again for each register restored */
     registers = p2CurrentGsRegisters;
     registers->xyoffset[0].field.ofx = ofx;
-    registers->xyoffset[0].field.f2 = xyoffset1;
+    registers->xyoffset[0].field.unused0 = offsetUnused0;
     registers->xyoffset[0].field.ofy = ofy;
-    registers->xyoffset[0].field.f6 = xyoffset3;
+    registers->xyoffset[0].field.unused1 = offsetUnused1;
     registers = p2CurrentGsRegisters;
     registers->tex0[0].word = tex0;
     registers->test[0].half[0] = test0;

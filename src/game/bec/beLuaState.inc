@@ -52,8 +52,8 @@ CallbackArray *beLuaState_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beLuaState_metaObject,
-        igLuaState_Register,
-        igLuaState_GetPublishedMetaObject,
+        Gap::Lua::igLuaState::arkRegisterInternal,
+        Gap::Lua::igLuaState::getClassMeta,
         beLuaState_GetMetaObjectFunction,
         "beLuaState",
         0x18, /* instance size */
@@ -67,10 +67,6 @@ CallbackArray *beLuaState_Register(void) {
 void beLuaState_GetMetaObjectFunction(void)
 {
     beLuaState_GetMetaObject();
-}
-
-igMetaObject *igLuaState_GetPublishedMetaObject(void) {
-    return g_igLuaState_metaObject;
 }
 
 static FieldFactory g_beLuaState_ctorTable[] = {

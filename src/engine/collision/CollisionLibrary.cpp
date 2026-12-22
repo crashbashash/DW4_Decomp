@@ -13,5 +13,4 @@
 #include "src/engine/collision/igBoundingSphereMaker.inc"
 #include "src/engine/collision/igCollisionGrid_tail.inc"
 #include "src/engine/collision/igCreateCollisionDatabase_tail.inc"
-#include "src/engine/collision/InlineTail.inc"
 #pragma pop

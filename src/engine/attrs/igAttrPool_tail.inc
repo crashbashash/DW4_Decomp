@@ -3,7 +3,7 @@ namespace Attrs {
 
 void igAttrPool::addNonSharableType(igMetaObject *meta)
 {
-    ((igObjectList *)(::igMetaObjectList *)_nonSharableMetaList)->appendUnique((igObject *)meta);
+    ((igObjectList *)(::igMetaObjectList *)_nonSharableMetaList.p)->appendUnique((igObject *)meta);
 }
 }
 }

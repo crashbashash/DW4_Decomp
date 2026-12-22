@@ -1,53 +1,52 @@
-igMetaObject *g_igFloatListList_metaObject;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igFloatListList_GetOrCreateMetaObject(void) {
-    if (g_igFloatListList_metaObject == 0) {
-        g_igFloatListList_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igFloatListList_metaObject;
-}
+igMetaObject *igFloatListList::_Meta;
 
-igMetaObject *igFloatListList_GetMetaObject(void)
+igMetaObject *igFloatListList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igFloatListList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igFloatListList_EnsureRegistered();
-    return g_igFloatListList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igFloatListList_GetVTable(void) {
-    igFloatListList list;
-
-    igObject_InitHeader((igObject *)&list);
-    list._vtable = (int)&g_igFloatListList_vtable[0];
-    return *(int *)((char *)&list + g_objectSystem->vtableProbeOffset);
-}
-
-void igFloatListList_EnsureRegistered(void)
+igMetaObject *igFloatListList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igFloatListList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igFloatListList_callbackList[] = { Gap::Core::igFloatList::arkRegister, 0 };
+void *igFloatListList::retrieveVTablePointer()
+{
+    igFloatListList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igFloatListList_Register(void) {
+void igFloatListList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igFloatListList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igFloatList::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igFloatListList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igFloatListList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igFloatListList",
-        0x14,
-        igFloatListList_GetVTable,
+        sizeof(igFloatListList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
         0,
-        g_igFloatListList_callbackList
+        regFunctions
     );
 }
-
-void igFloatListList_GetMetaObjectFunction(void) {
-    igFloatListList_GetMetaObject();
+}
 }
 

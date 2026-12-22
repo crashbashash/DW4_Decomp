@@ -105,8 +105,6 @@
 0x001bf440	Gap::Sg::igCompressedAnimationSequenceQS::getTranslationKey	engine
 0x001c0250	DepthOfField_UpdateProjections	engine
 0x001c5520	Gap::Bec::ParticleTimer::getTriangleCount	engine
-0x001d4480	igProjectiveShadowShader_ConfigureSharedAttrs	engine/scenegraph
-0x001d4e60	igProjectiveShadowShader_Initialize	engine/scenegraph
 0x001d8360	Gap::Sg::igShaderData::resize	engine
 0x001deb50	igTransformSequence1_5_InterpolateTranslation	engine
 0x001def90	igTransformSequence1_5_InterpolateRotation	engine

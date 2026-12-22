@@ -192,8 +192,8 @@ bool igIniShaderFactory::readFieldValue(int objectSection, const char *fieldName
                 igObjectRefMetaField *objectField = (igObjectRefMetaField *)field;
                 igMetaObject *objectType = (igMetaObject *)objectField->_metaObject;
                 if (igMetaObject_IsOfType(objectType, igDataList::getClassMeta())) {
-                    igSmartPointer<igStringRefList> names = igSmartPointer<igStringRefList>(igStringRefList_Create((int)getMemoryPool()));
-                    igSmartPointer<igStringRefList> unused = igSmartPointer<igStringRefList>(igStringRefList_Create((int)getMemoryPool()));
+                    igSmartPointer<igStringRefList> names = igSmartPointer<igStringRefList>(Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+                    igSmartPointer<igStringRefList> unused = igSmartPointer<igStringRefList>(Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
                     _implementation->getValue(objectSection, stringText(name), names, 0);
                     int itemCount = names->_count;
                     igObject *list = *(igObject **)((char *)instance + field->_offset);
@@ -212,7 +212,7 @@ bool igIniShaderFactory::readFieldValue(int objectSection, const char *fieldName
                     if (elementField->isOfType(igCompoundMetaField::getClassMeta())) {
                         char *element = *(char **)((char *)list + dataField->_offset);
                         for (int i = 0; i < itemCount; i++) {
-                            const char *itemName = StringList_CopyRetained(names, i).p;
+                            const char *itemName = StringList_CopyRetained((::igStringRefList *)names.p, i).p;
                             int itemSection = _implementation->findSection(itemName, 0);
                             if (itemSection == -1) {
                                 return false;
@@ -235,7 +235,7 @@ bool igIniShaderFactory::readFieldValue(int objectSection, const char *fieldName
                     } else if (elementField->isOfType(igObjectRefMetaField::getClassMeta())) {
                         igSmartPointer< ::igObject> *element = *(igSmartPointer< ::igObject> **)((char *)list + dataField->_offset);
                         for (int i = 0; i < itemCount; i++, element++) {
-                            const char *itemName = StringList_CopyRetained(names, i).p;
+                            const char *itemName = StringList_CopyRetained((::igStringRefList *)names.p, i).p;
                             igSmartPointer< ::igObject> created = generateObject(itemName, 0);
                             ::igObject *item = created;
                             if (item == 0) {
@@ -247,7 +247,7 @@ bool igIniShaderFactory::readFieldValue(int objectSection, const char *fieldName
                         char *element = *(char **)((char *)list + dataField->_offset);
                         unsigned char isEnum = elementField->isOfType(igEnumMetaField::getClassMeta());
                         for (int i = 0; i < itemCount; i++) {
-                            const char *itemName = StringList_CopyRetained(names, i).p;
+                            const char *itemName = StringList_CopyRetained((::igStringRefList *)names.p, i).p;
                             bool handled = false;
                             if (isEnum) {
                                 const igMetaEnum *metaEnum = ((igEnumMetaField *)elementField)->getMetaEnum();
@@ -332,7 +332,7 @@ bool igIniShaderFactory::readFieldValue(int objectSection, const char *fieldName
     if (count > 1) {
         return false;
     }
-    FUN_001c63e0((int)field, (int)instance);
+    igMetaField_CallInvarianceFunction(field, instance);
     return true;
 }
 
@@ -344,7 +344,7 @@ igSmartPointer< ::igObject> igIniShaderFactory::readObjectValue(int objectSectio
     igSmartPointer< ::igObject> result((::igObject *)0, kRetainReference);
     igSmartPointer<igStringObj> name = igSmartPointer<igStringObj>((igStringObj *)igStringObj_Create((int)getMemoryPool()));
     igStringRef value;
-    removeAllStrings(valueNames);
+    valueNames->removeAll();
     igStringObj_Set(name, objectName);
     appendText(name, ".userValue");
     if (_implementation->getValue(objectSection, stringText(name), value, "", 0)) {
@@ -356,7 +356,7 @@ igSmartPointer< ::igObject> igIniShaderFactory::readObjectValue(int objectSectio
             return igSmartPointer< ::igObject>((::igObject *)0, kRetainReference);
         }
         result = object;
-        StringList_AppendRetained(valueNames, igStringRef(value).ref());
+        StringList_AppendRetained((::igStringRefList *)valueNames, igStringRef(value).ref());
     }
     igStringObj_Set(name, objectName);
     bool foundName = _implementation->getValue(objectSection, stringText(name), value, "", 0);
@@ -370,7 +370,7 @@ igSmartPointer< ::igObject> igIniShaderFactory::readObjectValue(int objectSectio
             return igSmartPointer< ::igObject>((::igObject *)0, kRetainReference);
         }
         if (igMetaObject_IsOfType(objectType, igDataList::getClassMeta())) {
-            igSmartPointer<igStringRefList> names = igSmartPointer<igStringRefList>(igStringRefList_Create((int)getMemoryPool()));
+            igSmartPointer<igStringRefList> names = igSmartPointer<igStringRefList>(Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
             _implementation->getValue(objectSection, stringText(name), names, 0);
             int itemCount = names->_count;
             igSmartPointer< ::igObject> list = igMetaObject_CreateInstanceRef(objectType, (igMemoryPoolView *)_mp.p);
@@ -384,12 +384,12 @@ igSmartPointer< ::igObject> igIniShaderFactory::readObjectValue(int objectSectio
             if (elementField->isOfType(igCompoundMetaField::getClassMeta())) {
                 char *element = *(char **)((char *)(::igObject *)list + dataField->_offset);
                 for (int i = 0; i < itemCount; i++) {
-                    const char *itemName = StringList_CopyRetained(names, i).p;
+                    const char *itemName = StringList_CopyRetained((::igStringRefList *)names.p, i).p;
                     int itemSection = _implementation->findSection(itemName, 0);
                     if (itemSection == -1) {
                         return igSmartPointer< ::igObject>((::igObject *)0, kRetainReference);
                     }
-                    StringList_AppendRetained(valueNames, igStringRef(itemName).ref());
+                    StringList_AppendRetained((::igStringRefList *)valueNames, igStringRef(itemName).ref());
                     igMetaFieldList *subFields = ((igCompoundMetaField *)elementField)->getFieldList();
                     char *member = element;
                     int subFieldCount = subFields->_count;
@@ -408,20 +408,20 @@ igSmartPointer< ::igObject> igIniShaderFactory::readObjectValue(int objectSectio
             } else if (elementField->isOfType(igObjectRefMetaField::getClassMeta())) {
                 igSmartPointer< ::igObject> *element = *(igSmartPointer< ::igObject> **)((char *)(::igObject *)list + dataField->_offset);
                 for (int i = 0; i < itemCount; i++, element++) {
-                    const char *itemName = StringList_CopyRetained(names, i).p;
+                    const char *itemName = StringList_CopyRetained((::igStringRefList *)names.p, i).p;
                     igSmartPointer< ::igObject> created = generateObject(itemName, 0);
                     ::igObject *item = created;
                     if (item == 0) {
                         return igSmartPointer< ::igObject>((::igObject *)0, kRetainReference);
                     }
                     *element = item;
-                    StringList_AppendRetained(valueNames, igStringRef(itemName).ref());
+                    StringList_AppendRetained((::igStringRefList *)valueNames, igStringRef(itemName).ref());
                 }
             } else {
                 char *element = *(char **)((char *)(::igObject *)list + dataField->_offset);
                 unsigned char isEnum = elementField->isOfType(igEnumMetaField::getClassMeta());
                 for (int i = 0; i < itemCount; i++) {
-                    const char *itemName = StringList_CopyRetained(names, i).p;
+                    const char *itemName = StringList_CopyRetained((::igStringRefList *)names.p, i).p;
                     bool handled = false;
                     if (isEnum) {
                         const igMetaEnum *metaEnum = ((igEnumMetaField *)elementField)->getMetaEnum();
@@ -449,7 +449,7 @@ igSmartPointer< ::igObject> igIniShaderFactory::readObjectValue(int objectSectio
                 return igSmartPointer< ::igObject>((::igObject *)0, kRetainReference);
             }
             result = object;
-            StringList_AppendRetained(valueNames, igStringRef(value).ref());
+            StringList_AppendRetained((::igStringRefList *)valueNames, igStringRef(value).ref());
         }
     }
     igStringObj_Set(name, objectName);
@@ -475,38 +475,18 @@ igSmartPointer< ::igObject> igIniShaderFactory::readObjectValue(int objectSectio
             return igSmartPointer< ::igObject>((::igObject *)0, kRetainReference);
         }
         result = computed;
-        StringList_AppendRetained(valueNames, igStringRef(value).ref());
+        StringList_AppendRetained((::igStringRefList *)valueNames, igStringRef(value).ref());
     }
     return result;
 }
 }
 }
 
-void StringList_AppendRetained(igStringRefList *arg0, char *const *value) {
-    int *temp_a1_2;
-    int temp_s0;
-    int temp_v1;
-    void **temp_s0_2;
-    void *temp_a0;
-    void *temp_a1;
-
-    temp_s0 = arg0->_count;
-    StringList_Resize((igTDataList<char *> *)arg0, temp_s0 + 1);
-    temp_a1 = (void *)*value;
-    temp_s0_2 = (void **)(arg0->_data + (temp_s0 * 4));
-    if (temp_a1 != 0) {
-        *(int *)((char *)(temp_a1) - 4) = (int)((int) (*(int *)((char *)(temp_a1) - 4) + 1));
-    }
-    temp_a0 = (void *)(*temp_s0_2);
-    if (temp_a0 != 0) {
-        temp_a1_2 = (int *)((char *)temp_a0 - 8);
-        temp_v1 = *(int *)((char *)(temp_a0) - 4) - 1;
-        *(int *)((char *)(temp_a0) - 4) = temp_v1;
-        if (temp_v1 == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)*temp_a1_2, (StringTokenHeader *)temp_a1_2);
-        }
-    }
-    *temp_s0_2 = *value;
+void StringList_AppendRetained(igStringRefList *list, char *const *value) {
+    Gap::Core::igStringRefList *strings = (Gap::Core::igStringRefList *)list;
+    const int count = strings->_count;
+    strings->setCount(count + 1);
+    ((igStringRef *)strings->_data)[count] = *(const igStringRef *)value;
 }
 
 namespace Gap {
@@ -537,11 +517,11 @@ igSmartPointer< ::igObject> igIniShaderFactory::generateObject(const char *objec
     if (object == 0) {
         return igSmartPointer< ::igObject>((::igObject *)0, kRetainReference);
     }
-    igSmartPointer<igStringRefList> fieldNames = igSmartPointer<igStringRefList>(igStringRefList_Create((int)getMemoryPool()));
+    igSmartPointer<igStringRefList> fieldNames = igSmartPointer<igStringRefList>(Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
     _implementation->getValue(section, "fields", fieldNames, 0);
     int count = fieldNames->_count;
     for (int i = 0; i < count; i++) {
-        const char *fieldName = StringList_CopyRetained(fieldNames, i).p;
+        const char *fieldName = StringList_CopyRetained((::igStringRefList *)fieldNames.p, i).p;
         igMetaField *field = (igMetaField *)igMetaObject_FindFieldByName(type, fieldName);
         if (field == 0) {
             return igSmartPointer< ::igObject>((::igObject *)0, kRetainReference);
@@ -575,10 +555,10 @@ void igIniShaderFactory::mapProcessorFields(igShaderProcessor *processor, igObje
 {
     for (int i = 0; i < objects->_count; i++) {
         igObject *object = objectAt(objects, i);
-        igStringRef name = StringList_CopyRetained(objectNames, i);
-        int index = igStringRefList_IndexOf(processorFieldMap, igStringRef(name).ref(), 0);
+        igStringRef name = StringList_CopyRetained((::igStringRefList *)objectNames, i);
+        int index = igStringRefList_IndexOf((::igStringRefList *)processorFieldMap, igStringRef(name).ref(), 0);
         if (index != -1) {
-            igStringRef fieldName = StringList_CopyRetained(processorFieldReversedMap, index);
+            igStringRef fieldName = StringList_CopyRetained((::igStringRefList *)processorFieldReversedMap, index);
             igObjectRefMetaField *field = dw4_cast_or_null<igObjectRefMetaField>((igObject *)igMetaObject_FindFieldByName(processor->getMeta(), fieldName.p));
             if (field != 0 && object->isOfType((igMetaObject *)field->_metaObject)) {
                 field->set(processor, object);

@@ -1,57 +1,49 @@
-igMetaObject *g_beNDMWGameRamInfo_metaObject;
+namespace Gap {
+namespace Bec {
 
-beNDMWGameRamInfo *beNDMWGameRamInfo_Create(int allocator) {
-    beNDMWGameRamInfo_EnsureRegistered();
-    return (beNDMWGameRamInfo *)igMetaObject_CreateInstance(g_beNDMWGameRamInfo_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWGameRamInfo::_Meta;
 
-void *beNDMWGameRamInfo_ResolveMetaObject(void) {
-    igMetaObject *g = g_beNDMWGameRamInfo_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWGameRamInfo_EnsureRegistered();
-    }
-    return g_beNDMWGameRamInfo_metaObject;
-}
-
-int beNDMWGameRamInfo_GetVTable(void) {
-    beNDMWGameRamInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    *(int **)&obj._vtable = &g_beNDMWGameRamInfo_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWGameRamInfo_vtable[0];
-    beBaseInfo_Destroy((beBaseInfo *)&obj, 0);
-    return vtable;
-}
-
-void beNDMWGameRamInfo_EnsureRegistered(void)
+beNDMWGameRamInfo *beNDMWGameRamInfo::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWGameRamInfo_Register);
+    arkRegister();
+    return (beNDMWGameRamInfo *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWGameRamInfo_Register(void) {
+igMetaObject *beNDMWGameRamInfo::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWGameRamInfo::retrieveVTablePointer()
+{
+    beNDMWGameRamInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWGameRamInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWGameRamInfo::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWGameRamInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beNDMWGameRamInfo_GetMetaObject,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWGameRamInfo",
-        0x1c, /* instance size */
-        beNDMWGameRamInfo_GetVTable,
+        sizeof(beNDMWGameRamInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beNDMWGameRamInfo_GetMetaObject(void)
-{
-    beNDMWGameRamInfo_ResolveMetaObject();
+}
 }
 

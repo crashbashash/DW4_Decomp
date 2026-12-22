@@ -37,7 +37,7 @@ void igViewportAttr::arkRegister()
 
 CallbackArray *igViewportAttr::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igScissorExt_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igScissorExt::arkRegister, 0 };
 
     AttrsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -75,7 +75,7 @@ void igViewportAttr::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)igScissorExt_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gfx::igScissorExt::getClassTypeLazy();
         metaField->_persistent = 0;
         metaField->_deepCopyMethod = 1;
         metaField->_shallowCopyMethod = 1;

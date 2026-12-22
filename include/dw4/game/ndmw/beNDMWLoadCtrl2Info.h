@@ -3,8 +3,5 @@
 
 struct igMetaObject;
 
-extern "C" {
-extern igMetaObject *g_beNDMWLoadCtrl2Info_metaObject;
-}
 
 #endif

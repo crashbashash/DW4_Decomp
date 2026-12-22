@@ -1,56 +1,43 @@
-igMetaObject *g_beModelCtrlAIMAP_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beModelCtrlAIMAP_GetMetaObject(void) {
-    igMetaObject *g = g_beModelCtrlAIMAP_metaObject;
-    if (g != 0) {
-        int b = !!(g->_validity & 4);
-        if (b) goto done;
-    }
-    beModelCtrlAIMAP_EnsureRegistered();
-done:
-    return g_beModelCtrlAIMAP_metaObject;
-}
+igMetaObject *beModelCtrlAIMAP::_Meta;
 
-int beModelCtrlAIMAP_GetVTable(void) {
-    beModelCtrlAIMAP obj;
-    int vtable;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    obj._vtable = (int)&g_beModelCtrlAIMAP_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beModelCtrlAIMAP_EnsureRegistered(void)
+igMetaObject *beModelCtrlAIMAP::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beModelCtrlAIMAP_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beModelCtrlAIMAP_Register(void) {
+void *beModelCtrlAIMAP::retrieveVTablePointer()
+{
+    beModelCtrlAIMAP temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beModelCtrlAIMAP::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beModelCtrlAIMAP::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beModelCtrlAIMAP_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igNamedObject::arkRegisterInternal,
-        igNamedObject_GetPublishedMetaObject,
-        beModelCtrlAIMAP_GetMetaObjectFunction,
+        Gap::Core::igNamedObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beModelCtrlAIMAP",
-        0xc, /* instance size */
-        beModelCtrlAIMAP_GetVTable,
+        sizeof(beModelCtrlAIMAP),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beModelCtrlAIMAP_GetMetaObjectFunction(void)
-{
-    beModelCtrlAIMAP_GetMetaObject();
+}
 }
 

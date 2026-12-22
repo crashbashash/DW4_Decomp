@@ -1,89 +1,65 @@
-igMetaObject *g_beSaveUtilInfoRam_metaObject;
-igMetaField *g_beSaveUtilInfoRam_isRdyMetaField;
-igMetaField *g_beSaveUtilInfoRam_deliverMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beSaveUtilInfoRam_GetMetaObject(void) {
-    if (g_beSaveUtilInfoRam_metaObject == 0 || !isValid(g_beSaveUtilInfoRam_metaObject)) beSaveUtilInfoRam_EnsureRegistered();
-    return g_beSaveUtilInfoRam_metaObject;
-}
+igMetaObject *beSaveUtilInfoRam::_Meta;
+igMetaField *beSaveUtilInfoRam::k_isRdy;
+igMetaField *beSaveUtilInfoRam::k_deliver;
 
-int beSaveUtilInfoRam_GetVTable(void) {
-    beSaveUtilInfoRam obj;
-    int vtable;
-    igObject **dataListSlot;
-    igObject **deliverSlot;
-
-    igObject_InitHeader(&obj);
-    dataListSlot = (igObject **)&obj._dataList;
-    *dataListSlot = 0;
-    obj._vtable = (int)&g_beSaveUtilInfoRam_vtable[0];
-    deliverSlot = (igObject **)&obj._deliver;
-    *deliverSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beSaveUtilInfoRam_vtable[0];
-    igObjectRef_Release(deliverSlot);
-    obj._vtable = (int)&g_beBaseInfoRam_vtable[0];
-    igObjectRef_Release(dataListSlot);
-    return vtable;
-}
-
-void beSaveUtilInfoRam_EnsureRegistered(void)
+igMetaObject *beSaveUtilInfoRam::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beSaveUtilInfoRam_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beSaveUtilInfoRam_callbackList[] = { Gap::Bec::beSvDeliver::arkRegister, 0 };
+void *beSaveUtilInfoRam::retrieveVTablePointer()
+{
+    beSaveUtilInfoRam temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beSaveUtilInfoRam_Register(void) {
+void beSaveUtilInfoRam::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beSaveUtilInfoRam::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beSvDeliver::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSaveUtilInfoRam_metaObject,
-        beBaseInfoRam_Register,
-        beBaseInfoRam_GetPublishedMetaObject,
-        beSaveUtilInfoRam_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfoRam::arkRegisterInternal,
+        Gap::Bec::beBaseInfoRam::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSaveUtilInfoRam",
-        0x34, /* instance size */
-        beSaveUtilInfoRam_GetVTable,
-        beSaveUtilInfoRam_InitFields,
-        0, /* extra callback item */
-        g_beSaveUtilInfoRam_callbackList /* callback list */
+        sizeof(beSaveUtilInfoRam),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beSaveUtilInfoRam_GetMetaObjectFunction(void)
+void beSaveUtilInfoRam::arkRegisterInitialize()
 {
-    beSaveUtilInfoRam_GetMetaObject();
+    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_isRdy", "_deliver" };
+    static igMetaField **enumStorage[] = { &k_isRdy, &k_deliver };
+    static int offsets[] = { 44, 48 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beSvDeliver::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beSaveUtilInfoRam_ctorTable[] = {
-    igBoolMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beSaveUtilInfoRam_fieldTable[] = {
-    "_isRdy",
-    "_deliver",
-};
-static igMetaField **g_beSaveUtilInfoRam_fieldHandles[] = {
-    &g_beSaveUtilInfoRam_isRdyMetaField,
-    &g_beSaveUtilInfoRam_deliverMetaField,
-};
-static int g_beSaveUtilInfoRam_fieldOffsets[] = {
-    44,
-    48,
-};
-
-void beSaveUtilInfoRam_InitFields(void) {
-    int base;
-    void *deliver;
-    igMetaObject *meta;
-
-    meta = g_beSaveUtilInfoRam_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beSaveUtilInfoRam_ctorTable, 2);
-    deliver = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)deliver)->_metaObject = (int)Gap::Bec::beSvDeliver::getClassTypeLazy();
-    ((igRefMetaField *)deliver)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beSaveUtilInfoRam_fieldTable, g_beSaveUtilInfoRam_fieldHandles, g_beSaveUtilInfoRam_fieldOffsets, base);
+}
 }
 

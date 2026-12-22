@@ -1,128 +1,88 @@
-igMetaObject *g_beSound_metaObject;
-igMetaField *g_beSound_criMetaField;
-igMetaField *g_beSound_currentBGMMetaField;
-igMetaField *g_beSound_playSEsMetaField;
+namespace Gap {
+namespace Bec {
 
-beSound *beSound_CreateInstance(int allocator) {
-    beSound_EnsureRegistered();
-    return (beSound *)igMetaObject_CreateInstance(g_beSound_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beSound::_Meta;
+igMetaField *beSound::k_cri;
+igMetaField *beSound::k_currentBGM;
+igMetaField *beSound::k_playSEs;
 
-igMetaObject *beSound_GetOrCreateMetaObject(void) {
-    if (g_beSound_metaObject == 0) {
-        g_beSound_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beSound_metaObject;
-}
-
-igMetaObject *beSound_GetMetaObject(void) {
-    igMetaObject *g = g_beSound_metaObject;
-    if (g != 0) {
-        int b = !!(g->_validity & 4);
-        if (b) goto done;
-    }
-    beSound_EnsureRegistered();
-done:
-    return g_beSound_metaObject;
-}
-
-int beSound_GetVTable(void) {
-    beSound obj;
-    int *criSlot;
-    int vtable;
-    int *currentBGMSlot;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._infoList = 0;
-    obj._vtable = (int)&g_beSound_vtable[0];
-    criSlot = &obj._cri;
-    *criSlot = 0;
-    currentBGMSlot = &obj._currentBGM;
-    *currentBGMSlot = 0;
-    obj._playSEs = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beSound_vtable[0];
-    igSmartPointer_bePlaySEList_Destruct((igSmartPointer<igObject> *)(&obj._playSEs), (short)(-1));
-    igStringRef_Destruct((igStringRef *)currentBGMSlot, -1);
-    igSmartPointer_beCri_Destruct((igSmartPointer<igObject> *)((igSmartPointer<igObject> *)((igSmartPointer<igObject> *)criSlot)), (short)(-1));
-    beBaseInfoManager_Destroy((beBaseInfoManager *)&obj, (short)0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_bePlaySEList_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beSound_EnsureRegistered(void)
+beSound *beSound::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beSound_Register);
+    arkRegister();
+    return (beSound *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beSound_callbackList[] = { beCri_EnsureRegistered, Gap::Bec::bePlaySEList::arkRegister, 0 };
+igMetaObject *beSound::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beSound_Register(void) {
+igMetaObject *beSound::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beSound::retrieveVTablePointer()
+{
+    beSound temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
+
+namespace Gap {
+namespace Bec {
+
+void beSound::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beSound::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { beCri_EnsureRegistered, Gap::Bec::bePlaySEList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSound_metaObject,
-        beBaseInfoManager_Register,
-        beBaseInfoManager_GetPublishedMetaObject,
-        beSound_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSound",
-        0x2c, /* instance size */
-        beSound_GetVTable,
-        beSound_InitFields,
-        0, /* extra callback item */
-        g_beSound_callbackList /* callback list */
+        sizeof(beSound),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beSound_GetMetaObjectFunction(void)
+void beSound::arkRegisterInitialize()
 {
-    beSound_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igStringMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_cri", "_currentBGM", "_playSEs" };
+    static igMetaField **enumStorage[] = { &k_cri, &k_currentBGM, &k_playSEs };
+    static int offsets[] = { 32, 36, 40 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)beCri_GetOrCreateMetaObject();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Bec::bePlaySEList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beSound_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igStringMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beSound_fieldTable[] = {
-    "_cri",
-    "_currentBGM",
-    "_playSEs",
-};
-static igMetaField **g_beSound_fieldHandles[] = {
-    &g_beSound_criMetaField,
-    &g_beSound_currentBGMMetaField,
-    &g_beSound_playSEsMetaField,
-};
-static int g_beSound_fieldOffsets[] = {
-    32,
-    36,
-    40,
-};
-
-void beSound_InitFields(void) {
-    int base;
-    void *cri;
-    void *playSEs;
-    igMetaObject *meta;
-
-    meta = g_beSound_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beSound_ctorTable, 3);
-    cri = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)cri)->_metaObject = (int)beCri_GetOrCreateMetaObject();
-    playSEs = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)playSEs)->_metaObject = (int)Gap::Bec::bePlaySEList::getClassTypeLazy();
-    ((igRefMetaField *)playSEs)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beSound_fieldTable, g_beSound_fieldHandles, g_beSound_fieldOffsets, base);
+}
 }
 

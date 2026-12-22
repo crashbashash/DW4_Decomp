@@ -7,7 +7,7 @@
  * pool classes append their own slots from 97 on. */
 class igResult;
 struct igMetaObject;
-struct igMemoryPoolInfo;
+namespace Gap { namespace Core { class igMemoryPoolInfo; } }
 class igMemoryPoolView {
 public:
     virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6();
@@ -50,7 +50,7 @@ public:
 #endif
     virtual igResult SetPreSize(int size);                                         /* slot 41, byte 172 */
     virtual unsigned int GetPreSize();                                             /* slot 42, byte 176 */
-    virtual igResult Configure(igMemoryPoolInfo *info);                           /* slot 43, byte 180 */
+    virtual igResult Configure(Gap::Core::igMemoryPoolInfo *info);                           /* slot 43, byte 180 */
     virtual void d44();
 #ifndef long
     virtual long long GetLocalNetAllocated();                                                /* slot 45, byte 188 */

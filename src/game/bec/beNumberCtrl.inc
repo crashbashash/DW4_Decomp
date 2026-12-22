@@ -51,7 +51,7 @@ CallbackArray *beNumberCtrl_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNumberCtrl_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beNumberCtrl_GetMetaObjectFunction,
         "beNumberCtrl",

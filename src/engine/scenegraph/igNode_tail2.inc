@@ -11,20 +11,13 @@ void igGroup::transform(const igMatrix44f &matrix)
 }
 }
 
-char g_invarianceFunctionFieldResolved;
-
-void *g_invarianceFunctionMetaField;
-
-void FUN_001c63e0(int arg0, int arg1) {
-    int (*temp_v1)(int);
-
-    if (g_invarianceFunctionFieldResolved == 0) {
-        g_invarianceFunctionMetaField = (void *)(((void *)igMetaObject_FindFieldByName(Gap::Core::igMetaField::getClassMeta(), "_invarianceFunction")));
-        g_invarianceFunctionFieldResolved = 1;
-    }
-    temp_v1 = (int (*)(int))(*(int *)(arg0 + *(int *)((char *)(g_invarianceFunctionMetaField) + 8)));
-    if (temp_v1 != 0) {
-        temp_v1(arg1);
+/* Calls the function a field's `_invarianceFunction` holds, with the object the field was set on. */
+void igMetaField_CallInvarianceFunction(Gap::Core::igMetaField *field, Gap::Core::igObject *object) {
+    typedef void (*InvarianceFunction)(Gap::Core::igObject *object);
+    static Gap::Core::igMetaField *invarianceFunctionField = (Gap::Core::igMetaField *)igMetaObject_FindFieldByName(Gap::Core::igMetaField::getClassMeta(), "_invarianceFunction");
+    InvarianceFunction invarianceFunction = *(InvarianceFunction *)((char *)field + invarianceFunctionField->_offset);
+    if (invarianceFunction != 0) {
+        invarianceFunction(object);
     }
 }
 

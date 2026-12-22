@@ -55,7 +55,7 @@ CallbackArray *igAnimationCombiner::arkRegisterInternal()
         sizeof(igAnimationCombiner),
         (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         &arkRegisterInitialize,
-        thunk_FUN_001abca0,
+        arkRegisterUser,
         regFunctions
     );
 }
@@ -130,16 +130,18 @@ void igAnimationCombiner::arkRegisterInitialize()
         metaField->setDefault(16700000);
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    igMetaObject_AddExitCallback((int)thunk_FUN_001abdf0);
-}
-}
+    igMetaObject_AddExitCallback((int)_classDestructor);
 }
 
-void thunk_FUN_001abca0(void) {
-    FUN_001abca0();
+void igAnimationCombiner::arkRegisterUser()
+{
+    userRegister();
 }
 
-void thunk_FUN_001abdf0(void) {
-    FUN_001abdf0();
+void igAnimationCombiner::_classDestructor()
+{
+    userUnregister();
+}
+}
 }
 

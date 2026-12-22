@@ -19,7 +19,6 @@
 #include "dw4/core/igStringObj.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/core/igStringRef.h"
-#include "dw4/scenegraph/AnimationPools.h"
 #include "dw4/gfx/igVisualContext.h"
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/viewer/igViewerLoadingFileMessage.h"
@@ -170,9 +169,9 @@ extern "C" void GameMain_RegisterEngineClasses(void) {
     Gap::Core::igShortArrayMetaField::arkRegister();
     Gap::Core::igRawRefArrayMetaField::arkRegister();
     igObjectStringMap_EnsureRegistered();
-    igNamedObjectList_EnsureRegistered();
+    Gap::Core::igNamedObjectList::arkRegister();
     Gap::Core::igObjectRefArrayMetaField::arkRegister();
-    igNamedObjectInfo_EnsureRegistered();
+    Gap::Core::igNamedObjectInfo::arkRegister();
     Gap::Core::igMemoryRefArrayMetaField::arkRegister();
     Gap::Core::igMemoryFileEntryList::arkRegister();
     Gap::Core::igLongArrayMetaField::arkRegister();
@@ -181,7 +180,7 @@ extern "C" void GameMain_RegisterEngineClasses(void) {
     Gap::Core::igDoubleMetaField::arkRegister();
     Gap::Core::igDoubleArrayMetaField::arkRegister();
     igDependencyMetaField_EnsureRegistered();
-    igPointerListList_EnsureRegistered();
+    Gap::Core::igPointerListList::arkRegister();
     Gap::Core::igBoolArrayMetaField::arkRegister();
     igMemoryDescriptorMetaField_EnsureRegistered();
     Gap::Math::igRayIntersectionFunctionList::arkRegister();
@@ -201,7 +200,7 @@ extern "C" void GameMain_RegisterEngineClasses(void) {
     Gap::Math::igVec4fMetaField::arkRegister();
     Gap::Math::igVec4ucMetaField::arkRegister();
     Gap::Math::igMatrix44fMetaField::arkRegister();
-    igTrackedElementMetaField_EnsureRegistered();
+    Gap::Gfx::igTrackedElementMetaField::arkRegister();
     Gap::Gfx::igImage::arkRegister();
     Gap::Attrs::igViewportAttr::arkRegister();
     Gap::Attrs::igTextureAttr::arkRegister();
@@ -292,7 +291,7 @@ extern "C" void GameMain_RegisterEngineClasses(void) {
     Gap::Sg::igBillboard::arkRegister();
     Gap::Attrs::igNormalizeNormalsStateAttr::arkRegister();
     Gap::Attrs::igColorMaskAttr::arkRegister();
-    igParticleFormat_EnsureRegistered();
+    Gap::Gfx::igParticleFormat::arkRegister();
     igParticleAttr_EnsureRegistered();
     Gap::Attrs::igTextureUnloadAttr::arkRegister();
     Gap::Attrs::igTextureMatrixAttr::arkRegister();
@@ -317,7 +316,7 @@ extern "C" void GameMain_RegisterEngineClasses(void) {
     Gap::Core::igUnsignedShortList::arkRegister();
     Gap::Sg::igCompressedAnimationSequenceQS::arkRegister();
     Gap::Sg::igModelViewMatrixBoneSelect::arkRegister();
-    igFloatListList_EnsureRegistered();
+    Gap::Core::igFloatListList::arkRegister();
     Gap::Sg::igTransformRecorder::arkRegister();
     Gap::Sg::igLod::arkRegister();
     Gap::Sg::igCommonTraversal::arkRegister();
@@ -344,20 +343,20 @@ extern "C" int main(int argc, char **argv) {
     commandLine.parse(argc, argv);
     allocator = PoolAllocator(((int)Memory_GetCurrentAllocator()));
     Gap::Gfx::igVisualContext::setImageMemoryPool((igMemoryPool *)allocator);
-    ReleaseObject((igObject **)&g_igEnbayaContextPool_instance.p);
-    g_igEnbayaContextPool_instance.p = 0;
+    ReleaseObject((igObject **)&Gap::Sg::igEnbayaAnimationState::_contextPool.p);
+    Gap::Sg::igEnbayaAnimationState::_contextPool.p = 0;
     allocator = PoolAllocator(((int)Memory_GetCurrentAllocator()));
-    ReleaseObject((igObject **)&g_igEnbayaContextPool_instance.p);
-    g_igEnbayaContextPool_instance.p = (igEnbayaContextPool *)Gap::Sg::igEnbayaContextPool::_instantiateFromPool((igMemoryPoolView *)allocator);
+    ReleaseObject((igObject **)&Gap::Sg::igEnbayaAnimationState::_contextPool.p);
+    Gap::Sg::igEnbayaAnimationState::_contextPool.p = Gap::Sg::igEnbayaContextPool::_instantiateFromPool((igMemoryPoolView *)allocator);
     allocator = PoolAllocator(((int)Memory_GetCurrentAllocator()));
-    ReleaseObject((igObject **)&g_igAnimationCombinerBoneInfoPool_instance.p);
-    g_igAnimationCombinerBoneInfoPool_instance.p = (igAnimationCombinerBoneInfoPool *)Gap::Sg::igAnimationCombinerBoneInfoPool::_instantiateFromPool((igMemoryPoolView *)allocator);
-    g_igAnimationCombinerBoneInfoPool_instance->_resetMode = 0;
+    ReleaseObject((igObject **)&Gap::Sg::igAnimationCombiner::boneInfoPool.p);
+    Gap::Sg::igAnimationCombiner::boneInfoPool.p = Gap::Sg::igAnimationCombinerBoneInfoPool::_instantiateFromPool((igMemoryPoolView *)allocator);
+    Gap::Sg::igAnimationCombiner::boneInfoPool->_resetMode = 0;
     allocator = PoolAllocator(((int)Memory_GetCurrentAllocator()));
-    ReleaseObject((igObject **)&g_igAnimationStatePool_instance.p);
-    g_igAnimationStatePool_instance.p = (igAnimationStatePool *)Gap::Sg::igAnimationStatePool::_instantiateFromPool((igMemoryPoolView *)allocator);
+    ReleaseObject((igObject **)&Gap::Sg::igAnimationCombiner::statePool.p);
+    Gap::Sg::igAnimationCombiner::statePool.p = Gap::Sg::igAnimationStatePool::_instantiateFromPool((igMemoryPoolView *)allocator);
     Blk app;
-    GameMain_SetViewerFileLists(&app, commandLine.fileList, (igIntList *)commandLine.instanceNumberList.p);
+    GameMain_SetViewerFileLists(&app, (igStringRefList *)commandLine.fileList.p, (igIntList *)commandLine.instanceNumberList.p);
     if (Gap::Insight::igViewerDefaults::getInstance()->benchmark) GameMain_RunBenchmark(&app);
     else GameMain_RunGame(&app);
     Gap::Insight::igViewerDefaults::releaseInstance();
@@ -468,7 +467,7 @@ static inline void releaseRef(igObject *object) {
     }
 }
 
-static inline void resetNames(Blk *app, AdoptReference) { releaseRef(app->modelNames.p); app->modelNames.p = igStringRefList_Create(0); }
+static inline void resetNames(Blk *app, AdoptReference) { releaseRef(app->modelNames.p); app->modelNames.p = (igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool(0); }
 
 static inline void resetCounts(Blk *app, AdoptReference) { releaseRef(app->repeatCounts.p); app->repeatCounts.p = igIntList_Create(0); }
 
@@ -660,10 +659,7 @@ void GameMain_RunBenchmark(Blk *app) {
         ViewerSetup_RunFrame(&app->viewer);
         timer->Stop();
         framesPerSecond = (1e9f * (float)frames) / (float)timer->GetElapsedTime();
-        if (g_frameRateReportIgnored == 0) {
-            result = igReport_Info("average frame rate over %d frames : %f fps", frames, fptodp(framesPerSecond));
-            if (result != 1 && result == 2) g_frameRateReportIgnored = 1;
-        }
+        IG_REPORT_ALWAYS(INFO, ("average frame rate over %d frames : %f fps", frames, fptodp(framesPerSecond)));
         ViewerSetup_Close(&app->viewer);
     }
 }
@@ -731,18 +727,18 @@ void GameMain_ClearScene(Blk *app) {
     sceneInfo = AsSceneInfoManager((::igObject *)((Gap::Insight::igInsightCore *)app->viewer.core.p)->getManagerByType(g_igViewerSceneInfoManager_metaObject));
     ((igCommonTraversalDispatchView *)((igViewerRenderer *)sceneInfo->_viewerRenderer)->_sceneTraversal)->reset();
     ((Gap::Gfx::igVisualContext *)((igInsightCore *)app->viewer.core.p)->_visualContext)->reset();
-    RELEASE_SHIFTED(g_igEnbayaContextPool_instance.p);
-    g_igEnbayaContextPool_instance.p = 0;
+    RELEASE_SHIFTED(Gap::Sg::igEnbayaAnimationState::_contextPool.p);
+    Gap::Sg::igEnbayaAnimationState::_contextPool.p = 0;
     { igMemoryPoolView *current = (igMemoryPoolView *)Memory_GetCurrentAllocator(); allocator = g_useOwnerAllocator != 0 ? current : (igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0); }
-    RELEASE_SHIFTED(g_igEnbayaContextPool_instance.p);
-    g_igEnbayaContextPool_instance.p = (igEnbayaContextPool *)Gap::Sg::igEnbayaContextPool::_instantiateFromPool(allocator);
+    RELEASE_SHIFTED(Gap::Sg::igEnbayaAnimationState::_contextPool.p);
+    Gap::Sg::igEnbayaAnimationState::_contextPool.p = Gap::Sg::igEnbayaContextPool::_instantiateFromPool(allocator);
     { igMemoryPoolView *current = (igMemoryPoolView *)Memory_GetCurrentAllocator(); allocator = g_useOwnerAllocator != 0 ? current : (igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0); }
-    RELEASE_SHIFTED(g_igAnimationCombinerBoneInfoPool_instance.p);
-    g_igAnimationCombinerBoneInfoPool_instance.p = (igAnimationCombinerBoneInfoPool *)Gap::Sg::igAnimationCombinerBoneInfoPool::_instantiateFromPool(allocator);
-    g_igAnimationCombinerBoneInfoPool_instance->_resetMode = 0;
+    RELEASE_SHIFTED(Gap::Sg::igAnimationCombiner::boneInfoPool.p);
+    Gap::Sg::igAnimationCombiner::boneInfoPool.p = Gap::Sg::igAnimationCombinerBoneInfoPool::_instantiateFromPool(allocator);
+    Gap::Sg::igAnimationCombiner::boneInfoPool->_resetMode = 0;
     { igMemoryPoolView *current = (igMemoryPoolView *)Memory_GetCurrentAllocator(); allocator = g_useOwnerAllocator != 0 ? current : (igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0); }
-    RELEASE_SHIFTED(g_igAnimationStatePool_instance.p);
-    g_igAnimationStatePool_instance.p = (igAnimationStatePool *)Gap::Sg::igAnimationStatePool::_instantiateFromPool(allocator);
+    RELEASE_SHIFTED(Gap::Sg::igAnimationCombiner::statePool.p);
+    Gap::Sg::igAnimationCombiner::statePool.p = Gap::Sg::igAnimationStatePool::_instantiateFromPool(allocator);
     { igMemoryPoolView *current = (igMemoryPoolView *)Memory_GetCurrentAllocator(); userPool = g_useOwnerAllocator != 0 ? current : (igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1); }
     if (userPool != 0) {
         userPool->Trim(0);

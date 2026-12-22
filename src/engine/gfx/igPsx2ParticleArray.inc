@@ -1,12 +1,13 @@
-igMetaObject *g_igPsx2ParticleArray_metaObject;
-igMetaField *g_igPsx2ParticleArray_hardwareSupportMetaField;
-igMetaField *g_igPsx2ParticleArray_currentEditIndexMetaField;
-igMetaField *g_igPsx2ParticleArray_ps2ParticleFormatMetaField;
-igMetaField *g_igPsx2ParticleArray_bSynchronizeMetaField;
-igMetaField *g_igPsx2ParticleArray_lSequenceMetaField;
+namespace Gap {
+namespace Gfx {
 
-void igPsx2ParticleArray_GetMetaObjectFunction(void) {
-    igPsx2ParticleArray_GetMetaObject();
+igMetaObject *igPsx2ParticleArray::_Meta;
+igMetaField *igPsx2ParticleArray::k_hardwareSupport;
+igMetaField *igPsx2ParticleArray::k_currentEditIndex;
+igMetaField *igPsx2ParticleArray::k_ps2ParticleFormat;
+igMetaField *igPsx2ParticleArray::k_bSynchronize;
+igMetaField *igPsx2ParticleArray::k_lSequence;
+}
 }
 
 static const char *g_igPsx2ParticleArray_particleCoordNames[] = {

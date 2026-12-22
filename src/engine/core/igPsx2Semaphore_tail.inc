@@ -1,99 +1,72 @@
-igMetaObject *g_igPsx2Semaphore_metaObject;
-igMetaField *g_igPsx2Semaphore_semaIDMetaField;
-igMetaField *g_igPsx2Semaphore_initCountMetaField;
-igMetaField *g_igPsx2Semaphore_maxCountMetaField;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igPsx2Semaphore_GetMetaObject(void)
+igMetaObject *igPsx2Semaphore::_Meta;
+igMetaField *igPsx2Semaphore::k_semaID;
+igMetaField *igPsx2Semaphore::k_initCount;
+igMetaField *igPsx2Semaphore::k_maxCount;
+
+igMetaObject *igPsx2Semaphore::getClassTypeSafe()
 {
-    igMetaObject *g = g_igPsx2Semaphore_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igPsx2Semaphore_EnsureRegistered();
-    return g_igPsx2Semaphore_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igPsx2Semaphore_GetVTable(void) {
-    igPsx2Semaphore semaphore;
-    int vtable;
-    void **q;
-    int *header;
-    int refCount;
-    void *chars;
-
-    igObject_InitHeader((igObject *)&semaphore);
-    q = (void **)&semaphore._name;
-    *q = 0;
-    semaphore._vtable = (int)&g_igNamedObject_vtable[0];
-    semaphore._vtable = (int)&g_igPsx2Semaphore_vtable[0];
-    vtable = *(int *)((char *)&semaphore + g_objectSystem->vtableProbeOffset);
-    semaphore._vtable = (int)&g_igNamedObject_vtable[0];
-    if (q != 0) {
-        chars = *q;
-        if (chars != 0) {
-            header = (int *)((char *)chars - 8);
-            refCount = *(int *)((char *)(chars) - 4) - 1;
-            *(int *)((char *)(chars) - 4) = refCount;
-            if (refCount == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)(*header), (StringTokenHeader *)header);
-            }
-        }
-    }
-    return vtable;
-}
-
-void igPsx2Semaphore_EnsureRegistered(void)
+void *igPsx2Semaphore::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igPsx2Semaphore_Register);
+    igPsx2Semaphore temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *igPsx2Semaphore_Register(void) {
+void igPsx2Semaphore::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igPsx2Semaphore::arkRegisterInternal()
+{
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igPsx2Semaphore_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igSemaphore::arkRegisterInternal,
         Gap::Core::igSemaphore::getClassMeta,
-        igPsx2Semaphore_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPsx2Semaphore",
-        0x18,
-        igPsx2Semaphore_GetVTable,
-        igPsx2Semaphore_InitFields,
+        sizeof(igPsx2Semaphore),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
         0
     );
 }
 
-static FieldFactory g_igPsx2Semaphore_ctorTable[] = {
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igUnsignedIntMetaField_Create,
-    (FieldFactory)igUnsignedIntMetaField_Create,
-};
-static const char *g_igPsx2Semaphore_fieldTable[] = {
-    "_semaID",
-    "_initCount",
-    "_maxCount",
-};
-static igMetaField **g_igPsx2Semaphore_fieldDescriptors[] = {
-    &g_igPsx2Semaphore_semaIDMetaField,
-    &g_igPsx2Semaphore_initCountMetaField,
-    &g_igPsx2Semaphore_maxCountMetaField,
-};
-static int g_igPsx2Semaphore_fieldOffsets[] = {
-    12,
-    16,
-    20,
-};
+void igPsx2Semaphore::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create };
+    static const char *names[] = { "_semaID", "_initCount", "_maxCount" };
+    static igMetaField **enumStorage[] = { &k_semaID, &k_initCount, &k_maxCount };
+    static int offsets[] = { 12, 16, 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
 
-void igPsx2Semaphore_InitFields(void) {
-    int first;
-    void *meta;
-
-    meta = (void *)(g_igPsx2Semaphore_metaObject);
-    first = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igPsx2Semaphore_ctorTable, 3);
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, first)))->setDefault(-1);
-    ((Gap::Core::igUnsignedIntMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, first + 1)))->setDefault(1);
-    ((Gap::Core::igUnsignedIntMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, first + 2)))->setDefault(1);
-    igMetaObject_NameFields((igMetaObject *)meta, g_igPsx2Semaphore_fieldTable, g_igPsx2Semaphore_fieldDescriptors, g_igPsx2Semaphore_fieldOffsets, first);
-    g_igPsx2Semaphore_metaObject->_writeProxy = (int)(&Gap::Core::igSemaphore::getClassMetaSafe);
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(-1);
+    }
+    {
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->setDefault(1);
+    }
+    {
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->setDefault(1);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    *(void (**)())&_Meta->_writeProxy = (void (*)())Gap::Core::igSemaphore::getClassMetaSafe;
+}
+}
 }
 

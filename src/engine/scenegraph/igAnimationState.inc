@@ -56,16 +56,12 @@ igMetaEnum *igAnimationState::getCombineModeMetaEnum() {
     }
     return CombineMode_Meta;
 }
-}
-}
 
-void FUN_001a6bb0(int arg0) {
-    Gap::Sg::igAnimationState::arkRegister();
-    igMetaObject_CreateInstance((igMetaObject *)Gap::Sg::igAnimationState::getClassMeta(), (igMemoryPoolView *)arg0);
+igAnimationState *igAnimationState::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igAnimationState *)igMetaObject_CreateInstance(_Meta, pool);
 }
-
-namespace Gap {
-namespace Sg {
 
 igMetaObject *igAnimationState::getClassTypeLazy()
 {

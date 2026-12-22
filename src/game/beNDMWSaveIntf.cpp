@@ -1623,12 +1623,12 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
                 case 6:
                     {
                     allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                    CreatedRef<1> newSlotPlayer((void *)(beNDMWLoadSlotPlayer_Create(allocator)));
+                    CreatedRef<1> newSlotPlayer((void *)(Gap::Bec::beNDMWLoadSlotPlayer::_instantiateFromPool((igMemoryPoolView *)allocator)));
                     degiIndex = 0;
                     do {
                         allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
                         {
-                        CreatedRef<0> degiData((void *)(beNDMWDegiData_Create(allocator)));
+                        CreatedRef<0> degiData((void *)(Gap::Bec::beNDMWDegiData::_instantiateFromPool((igMemoryPoolView *)allocator)));
                         ((Gap::Core::igObjectList *)(((beNDMWLoadSlotPlayer *)(newSlotPlayer.value))->_saveDataList))->append((Gap::Core::igObject *)degiData.value);
                         }
                         degiIndex += 1;
@@ -1885,7 +1885,7 @@ void beNDMWSaveIntf_UpdateRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
 
 int beNDMWSaveIntf_GetInfoMeta(void)
 {
-    return (int)g_beNDMWSaveIntfInfo_metaObject;
+    return (int)Gap::Bec::beNDMWSaveIntfInfo::getClassMeta();
 }
 
 void beNDMWSaveIntf_OnAddRam(beNDMWSaveIntf *self, beBaseInfoRam *ram) {
@@ -1906,7 +1906,7 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
             self->_system_ = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject));
             {
                 int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                ChildRef<1> ctrlData((RefObject *)beNDMWSaveIntfCtrlData_Create(allocator));
+                ChildRef<1> ctrlData((RefObject *)Gap::Bec::beNDMWSaveIntfCtrlData::_instantiateFromPool((igMemoryPoolView *)allocator));
                 ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)ctrlData.object);
                 ((beNDMWSaveIntfCtrlData *)ctrlData.object)->_isRun = 1;
                 if (ram->_ramNo == 0) {
@@ -1923,7 +1923,7 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
             ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)(beMessenger_GetObject((beMessenger *)self->_messenger, 0)));
             {
                 int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                ChildRef<2> textOrder((RefObject *)beNDMWLoadIntf2TextOrder_Create(allocator));
+                ChildRef<2> textOrder((RefObject *)Gap::Bec::beNDMWLoadIntf2TextOrder::_instantiateFromPool((igMemoryPoolView *)allocator));
                 ((beNDMWLoadIntf2TextOrder *)textOrder.object)->_messenger = self->_messenger;
                 beNDMWLoadIntf2TextOrder *order = (beNDMWLoadIntf2TextOrder *)textOrder.object;
                 order->_lua = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject));
@@ -1931,7 +1931,7 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
             }
             {
                 int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                ChildRef<3> model((RefObject *)beNDMWLoadIntf2ComMdlCtrl_Create(allocator));
+                ChildRef<3> model((RefObject *)Gap::Bec::beNDMWLoadIntf2ComMdlCtrl::_instantiateFromPool((igMemoryPoolView *)allocator));
                 ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)model.object);
                 ((beNDMWLoadIntf2ComMdlCtrl *)model.object)->_messenger = self->_messenger;
                 int player = ram->_ramNo;
@@ -1946,7 +1946,7 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
             }
             {
                 int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                ChildRef<4> window((RefObject *)beNDMWLoadIntf2MesWin_Create(allocator));
+                ChildRef<4> window((RefObject *)Gap::Bec::beNDMWLoadIntf2MesWin::_instantiateFromPool((igMemoryPoolView *)allocator));
                 ((beNDMWLoadIntf2MesWin *)window.object)->_ramNo = ram->_ramNo;
                 ((beNDMWLoadIntf2MesWin *)window.object)->_messenger = self->_messenger;
                 ((beNDMWLoadIntf2MesWin *)window.object)->_padManager = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject));
@@ -1956,7 +1956,7 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
             }
             {
                 int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                ChildRef<5> slots((RefObject *)beNDMWLoadIntf2SelSlot_Create(allocator));
+                ChildRef<5> slots((RefObject *)Gap::Bec::beNDMWLoadIntf2SelSlot::_instantiateFromPool((igMemoryPoolView *)allocator));
                 ((beNDMWLoadIntf2SelSlot *)slots.object)->_ramNo = ram->_ramNo;
                 ((beNDMWLoadIntf2SelSlot *)slots.object)->_messenger = self->_messenger;
                 ((beNDMWLoadIntf2SelSlot *)slots.object)->_padManager = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject));
@@ -1970,10 +1970,10 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
             }
             {
                 int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                ChildRef<6> stateCtrl((RefObject *)beNDMWLoadIntf2DegiStateCtrl_Create(allocator));
+                ChildRef<6> stateCtrl((RefObject *)Gap::Bec::beNDMWLoadIntf2DegiStateCtrl::_instantiateFromPool((igMemoryPoolView *)allocator));
                 {
                     int allocator2 = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                    ChildRef<7> upperState((RefObject *)beNDMWLoadIntf2DegiState_Create(allocator2));
+                    ChildRef<7> upperState((RefObject *)Gap::Bec::beNDMWLoadIntf2DegiState::_instantiateFromPool((igMemoryPoolView *)allocator2));
                     DataListGuard::Ensure(ram);
                     void *commonIntf = (void *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "COMMONINTF");
                     DataListGuard::Ensure(ram);
@@ -1984,7 +1984,7 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
                 }
                 {
                     int allocator2 = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                    ChildRef<7> lowerState((RefObject *)beNDMWLoadIntf2DegiState_Create(allocator2));
+                    ChildRef<7> lowerState((RefObject *)Gap::Bec::beNDMWLoadIntf2DegiState::_instantiateFromPool((igMemoryPoolView *)allocator2));
                     DataListGuard::Ensure(ram);
                     void *commonIntf = (void *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "COMMONINTF");
                     DataListGuard::Ensure(ram);
@@ -1997,7 +1997,7 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
             }
             {
                 int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
-                ChildRef<8> dataSel((RefObject *)beNDMWLoadIntf2DataSelIntf_Create(allocator));
+                ChildRef<8> dataSel((RefObject *)Gap::Bec::beNDMWLoadIntf2DataSelIntf::_instantiateFromPool((igMemoryPoolView *)allocator));
                 ((beNDMWLoadIntf2DataSelIntf *)dataSel.object)->_padManager = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject));
                 DataListGuard::Ensure(ram);
                 ((beNDMWLoadIntf2DataSelIntf *)dataSel.object)->_comMdlCtrl = (int)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "COMMDLCTRL");

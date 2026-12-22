@@ -112,7 +112,7 @@ void beHitLandModel_Prepare(beHitLandModel *self) {
 
 igMetaObject *beHitLandModel_GetInfoMeta(void)
 {
-    return g_beHitLandModelInfo_metaObject;
+    return Gap::Bec::beHitLandModelInfo::getClassMeta();
 }
 
 void beHitLandModel_OnAddRam(beHitLandModel *self, int info, char *, int, int)
@@ -210,7 +210,7 @@ int beHitLandModel_OnMessage(beHitLandModel *self, beHitLandModelInfoRam *ram, b
                         break;
                     }
                 }
-            } else if (g_igNamedObjectList_metaObject == ((igObjectDispatchView *)info->_nameList)->GetMeta()) {
+            } else if (Gap::Core::igNamedObjectList::getClassMeta() == ((igObjectDispatchView *)info->_nameList)->GetMeta()) {
                 igNamedObjectList *names = (igNamedObjectList *)info->_nameList;
                 int i;
                 int count = names->_count;
@@ -235,7 +235,7 @@ int beHitLandModel_OnMessage(beHitLandModel *self, beHitLandModelInfoRam *ram, b
                         break;
                     }
                 }
-            } else if (g_igNamedObjectList_metaObject == ((igObjectDispatchView *)info->_nameList)->GetMeta()) {
+            } else if (Gap::Core::igNamedObjectList::getClassMeta() == ((igObjectDispatchView *)info->_nameList)->GetMeta()) {
                 igNamedObjectList *names = (igNamedObjectList *)info->_nameList;
                 int i;
                 int count = names->_count;

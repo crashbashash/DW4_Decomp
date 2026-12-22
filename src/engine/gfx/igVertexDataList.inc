@@ -1,57 +1,58 @@
-igMetaObject *g_igVertexDataList_metaObject;
+namespace Gap {
+namespace Gfx {
 
-int igVertexDataList_Create(int arg0) {
-    igVertexDataList_EnsureRegistered();
-    return (int)igMetaObject_CreateInstance(g_igVertexDataList_metaObject, (igMemoryPoolView *)arg0);
-}
+igMetaObject *igVertexDataList::_Meta;
 
-igMetaObject *igVertexDataList_GetOrCreateMetaObject(void) {
-    if (g_igVertexDataList_metaObject == 0) {
-        g_igVertexDataList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igVertexDataList_metaObject;
-}
-
-igMetaObject *igVertexDataList_GetMetaObject(void)
+igVertexDataList *igVertexDataList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igVertexDataList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igVertexDataList_EnsureRegistered();
-    return g_igVertexDataList_metaObject;
+    arkRegister();
+    return (igVertexDataList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igVertexDataList_GetVTable(void) {
-    union U_14b260 u;
-    igObject_InitHeader((igObject *)u.b);
-    u.vt = (int)&g_igVertexDataList_vtable[0];
-    return *(int *)&u.b[g_objectSystem->vtableProbeOffset];
-}
-
-void igVertexDataList_EnsureRegistered(void)
+igMetaObject *igVertexDataList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(igVertexDataList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igVertexDataList_callbackList[] = { igVertexData_EnsureRegistered, 0 };
+igMetaObject *igVertexDataList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *igVertexDataList_Register(void) {
+void *igVertexDataList::retrieveVTablePointer()
+{
+    igVertexDataList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igVertexDataList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igVertexDataList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igVertexData::arkRegister, 0 };
+
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igVertexDataList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igVertexDataList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igVertexDataList",
-        0x14, /* instance size */
-        igVertexDataList_GetVTable,
+        sizeof(igVertexDataList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_igVertexDataList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void igVertexDataList_GetMetaObjectFunction(void) {
-    igVertexDataList_GetMetaObject();
+}
 }
 

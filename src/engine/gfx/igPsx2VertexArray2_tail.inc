@@ -11,7 +11,7 @@ bool igPsx2VertexArray2::configure(IG_GFX_DRAW primitive, igIndexArray *indexArr
     if (vs->isConfigured()) {
         return true;
     }
-    igSmartPointer<igVertexDataList> list((igVertexDataList *)igVertexDataList_Create((int)getMemoryPool()));
+    igSmartPointer<Gap::Gfx::igVertexDataList> list((Gap::Gfx::igVertexDataList *)Gap::Gfx::igVertexDataList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
     buildVertexDataList(list);
     if (primLengthArray != 0 && primLengthArray->_numStrips > 1 && !(primitive & IG_GFX_DRAW_DRAWMULTIPLE)) {
         switch (primitive) {

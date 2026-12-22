@@ -13,14 +13,18 @@ void igModelViewMatrixAttr::userRegister()
 
 igModelViewMatrixAttr *igModelViewMatrixAttr::getIdentityAttr()
 {
-    int allocator;
-
     if (g_igModelViewMatrixAttr_instance == 0) {
-        if (g_useOwnerAllocator != 0) { int owner = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent); allocator = owner; } else { int fallback = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleAttribute); allocator = fallback; }
-        g_igModelViewMatrixAttr_instance.release();
-        g_igModelViewMatrixAttr_instance.p = (::igModelViewMatrixAttr *)_instantiateFromPool((igMemoryPoolView *)allocator);
+        igMemoryPoolView *pool;
+        if (g_useOwnerAllocator) {
+            igMemoryPoolView *current = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent);
+            pool = current;
+        } else {
+            igMemoryPoolView *attribute = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleAttribute);
+            pool = attribute;
+        }
+        g_igModelViewMatrixAttr_instance = igModelViewMatrixAttr::_instantiateRefFromPool(pool);
     }
-    return (igModelViewMatrixAttr *)g_igModelViewMatrixAttr_instance.p;
+    return g_igModelViewMatrixAttr_instance;
 }
 
 void igModelViewMatrixAttr::userUnregister()

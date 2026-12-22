@@ -45,12 +45,12 @@ void Gap__Core__igPageMemoryPool__resetFields(igPageMemoryPool *self, int extra1
     memset(((igPageMemoryPoolView *)self)->pageTables, 0, sizeof(((igPageMemoryPoolView *)self)->pageTables));
 }
 
-igResult igPageMemoryPool_Configure(igPageMemoryPool *self, igMemoryPoolInfo *info) {
+igResult igPageMemoryPool_Configure(igPageMemoryPool *self, Gap::Core::igMemoryPoolInfo *info) {
     igResult result;
     result = igMemoryPool_Configure((void **)self, (void *)info);
-    const char *options = igMemoryPoolInfo_options(info);
-    const char *messages = igMemoryPoolInfo_messages(info);
-    const char *source = igMemoryPoolInfo_source(info);
+    const char *options = info->getReleaseOptions();
+    const char *messages = info->getReleaseMessages();
+    const char *source = info->getSource();
     if (options != 0) {
         int flags = 0;
         if (strstr(options, (char *)"Fill") != 0) {

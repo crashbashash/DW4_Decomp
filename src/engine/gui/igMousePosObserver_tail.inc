@@ -9,7 +9,7 @@ void igMousePosObserver::resetFields(int persistent)
     _intersectTraversal->setProbe(probe);
     _intersectTraversal->_mode = 0;
     _intersectTraversal->setMode(igIntersectTraversal::RAYS_POLYGON);
-    _intersectTraversal->_hitProc = (int)&hitFunction;
+    _intersectTraversal->setHitFunction(hitFunction);
 }
 
 void igMousePosObserver::notify(const igNotifyEvent &event)

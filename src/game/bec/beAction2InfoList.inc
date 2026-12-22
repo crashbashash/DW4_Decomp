@@ -1,50 +1,45 @@
-igMetaObject *g_beAction2InfoList_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beAction2InfoList_GetMetaObject(void) {
-    igMetaObject *g = g_beAction2InfoList_metaObject;
-    if (g != 0) {
-        int b = !!(g->_validity & 4);
-        if (b) goto done;
-    }
-    beAction2InfoList_EnsureRegistered();
-done:
-    return g_beAction2InfoList_metaObject;
-}
+igMetaObject *beAction2InfoList::_Meta;
 
-int beAction2InfoList_GetVTable(void) {
-    beAction2InfoList obj;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beAction2InfoList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beAction2InfoList_EnsureRegistered(void)
+igMetaObject *beAction2InfoList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beAction2InfoList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beAction2InfoList_callbackList[] = { beAction2Info_EnsureRegistered, 0 };
+void *beAction2InfoList::retrieveVTablePointer()
+{
+    beAction2InfoList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beAction2InfoList_Register(void) {
+void beAction2InfoList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beAction2InfoList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beAction2Info::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beAction2InfoList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beAction2InfoList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beAction2InfoList",
-        0x14, /* instance size */
-        beAction2InfoList_GetVTable,
+        sizeof(beAction2InfoList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beAction2InfoList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beAction2InfoList_GetMetaObjectFunction(void)
-{
-    beAction2InfoList_GetMetaObject();
+}
 }
 

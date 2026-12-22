@@ -6,7 +6,6 @@ struct igMetaEnum;
 
 extern "C" {
 igMetaEnum *SaveCtrlMessage_GetMetaEnum(void);
-beNDMWSaveCtrlCtrlData *beNDMWSaveCtrlCtrlData_Create(int allocator);
 }
 
 #endif

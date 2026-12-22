@@ -103,10 +103,10 @@ igMetaObject *igGeometry_GetPublishedMetaObject(void) {
     return Gap::Sg::igGeometry::getClassMeta();
 }
 
-int *igSmartPointer_igFloatList_Construct(int *p)
+igSmartPointer<igFloatList> *igSmartPointer_igFloatList_Construct(igSmartPointer<igFloatList> *self)
 {
-    *(int *)((char *)p + 0) = 0;
-    return p;
+    self->p = 0;
+    return self;
 }
 
 igSmartPointer<igObject> *igSmartPointer_igIntListList_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {

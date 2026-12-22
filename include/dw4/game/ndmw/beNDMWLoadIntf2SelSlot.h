@@ -4,7 +4,6 @@
 struct beNDMWLoadIntf2SelSlot;
 
 extern "C" {
-beNDMWLoadIntf2SelSlot *beNDMWLoadIntf2SelSlot_Create(int allocator);
 unsigned char beNDMWLoadIntf2SelSlot__Close(beNDMWLoadIntf2SelSlot *self);
 void beNDMWLoadIntf2SelSlot__Init(beNDMWLoadIntf2SelSlot *self);
 unsigned char beNDMWLoadIntf2SelSlot__Open(beNDMWLoadIntf2SelSlot *self, int selPoint);

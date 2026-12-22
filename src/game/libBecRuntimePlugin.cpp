@@ -69,6 +69,8 @@ static inline void RemoveManager(igInsightCore *core, int manager) {
 }
 
 #define REPLACE_MANAGER(field, create) { int allocator = PluginAllocator(plugin); ReleaseRef(plugin->field); plugin->field = (int)create(allocator); }
+/* a converted manager's factory takes the pool as the class it is */
+#define REPLACE_CLASS_MANAGER(field, cls) { int allocator = PluginAllocator(plugin); ReleaseRef(plugin->field); plugin->field = (int)Gap::Bec::cls::_instantiateFromPool((igMemoryPoolView *)allocator); }
 
 extern "C" void libBecRuntimePlugin_Attach(libBecRuntimePlugin *plugin, igInsightCore *core) {
     REPLACE_MANAGER(_system, beSystem_CreateInstance)
@@ -77,19 +79,19 @@ extern "C" void libBecRuntimePlugin_Attach(libBecRuntimePlugin *plugin, igInsigh
     REPLACE_MANAGER(_cri, beCri_CreateInstance)
     REPLACE_MANAGER(_fileList, beFileListInfoManager_CreateInstance)
     REPLACE_MANAGER(_padManager, bePadManager_CreateInstance)
-    REPLACE_MANAGER(_staticInfoCtl, beStaticInfoCtl_CreateInstance)
+    REPLACE_CLASS_MANAGER(_staticInfoCtl, beStaticInfoCtl)
     REPLACE_MANAGER(_dbManager, beDBManager_CreateInstance)
     REPLACE_MANAGER(_luaManager, beLua_CreateInstance)
     REPLACE_MANAGER(_demoManager, beDemoManager_CreateInstance)
-    REPLACE_MANAGER(_bkColor, beBkColor_CreateInstance)
-    REPLACE_MANAGER(_sound, beSound_CreateInstance)
+    REPLACE_CLASS_MANAGER(_bkColor, beBkColor)
+    REPLACE_CLASS_MANAGER(_sound, beSound)
     REPLACE_MANAGER(_seCtl, beSeCtl_CreateInstance)
     REPLACE_MANAGER(_waterPlain, beWaterPlain_CreateInstance)
     REPLACE_MANAGER(_layerCtl, beLayerCtl_CreateInstance)
     REPLACE_MANAGER(_font, beFont_CreateInstance)
-    REPLACE_MANAGER(_movie, beMovie_CreateInstance)
+    REPLACE_CLASS_MANAGER(_movie, beMovie)
     REPLACE_MANAGER(_saveUtil, beSaveUtil_CreateInstance)
-    REPLACE_MANAGER(_cpTransform, beChangePosTransform_CreateInstance)
+    REPLACE_CLASS_MANAGER(_cpTransform, beChangePosTransform)
     REPLACE_MANAGER(_hitLandModel, beHitLandModel_CreateInstance)
     REPLACE_MANAGER(_hitLandDeliv, beHitLandDeliv_CreateInstance)
     REPLACE_MANAGER(_selectCtrl, beSelectCtrl_CreateInstance)
@@ -98,16 +100,16 @@ extern "C" void libBecRuntimePlugin_Attach(libBecRuntimePlugin *plugin, igInsigh
     REPLACE_MANAGER(_action2, beAction2_CreateInstance)
     REPLACE_MANAGER(_weapon, beWeapon_CreateInstance)
     REPLACE_MANAGER(_cameraCtrl, beCameraCtrl_CreateInstance)
-    REPLACE_MANAGER(_shadow01, beShadow01_CreateInstance)
+    REPLACE_CLASS_MANAGER(_shadow01, beShadow01)
     REPLACE_MANAGER(_generater, beGenerater_CreateInstance)
-    REPLACE_MANAGER(_point01, bePoint01_CreateInstance)
+    REPLACE_CLASS_MANAGER(_point01, bePoint01)
     REPLACE_MANAGER(_matCtrl, beMatCtrl_CreateInstance)
     REPLACE_MANAGER(_actionStarter, beActionStarter_CreateInstance)
     REPLACE_MANAGER(_particleCtrl2, beParticleCtrl2_CreateInstance)
     REPLACE_MANAGER(_switchCtrl, beSwitchCtrl_CreateInstance)
     REPLACE_MANAGER(_lightCtrl, beLightCtrl_CreateInstance)
     REPLACE_MANAGER(_numberCtrl, beNumberCtrl_CreateInstance)
-    REPLACE_MANAGER(_textureCtrl, beTextureCtrl_CreateInstance)
+    REPLACE_CLASS_MANAGER(_textureCtrl, beTextureCtrl)
     REPLACE_MANAGER(_timer, beTimer_CreateInstance)
 
     AddManager(core, plugin->_system);

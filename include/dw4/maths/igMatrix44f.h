@@ -74,6 +74,7 @@ struct igMatrix44f {
     igMatrix44f(const igVec4f &row0, const igVec4f &row1, const igVec4f &row2, const igVec4f &row3) {
         igMatrix44f_FromRows(m, &row0, &row1, &row2, &row3);
     }
+    igMatrix44f(const igMatrix44f &other) { igMatrix44f_Copy(m, other.m); }
     igMatrix44f &operator=(const igMatrix44f &other) {
         igMatrix44f_Copy(m, other.m);
         return *this;

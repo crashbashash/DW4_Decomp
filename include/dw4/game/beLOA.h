@@ -7,7 +7,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct igMetaObject *beLOA_GetMetaObject(void);
 void beLOA_RegisterTraversalFunction(void);
 
 #ifdef __cplusplus

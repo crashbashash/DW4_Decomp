@@ -138,7 +138,7 @@ void beParticleCtrl2_UpdateRam(beParticleCtrl2 *self, beParticleCtrl2InfoRam *ra
 
 igMetaObject *beParticleCtrl2_GetInfoMeta(void)
 {
-    return g_beParticleCtrl2Info_metaObject;
+    return Gap::Bec::beParticleCtrl2Info::getClassMeta();
 }
 
 void beParticleCtrl2_OnAddRam(beParticleCtrl2 *self, beParticleCtrl2InfoRam *ram) {

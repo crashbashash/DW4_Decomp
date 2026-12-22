@@ -69,7 +69,7 @@ void igDriverDatabase_EnsureRegistered(void)
     igMetaObject_RunStaticInit(igDriverDatabase_Register);
 }
 
-static igMetaObjectCallback g_igDriverDatabase_callbackList[] = { igStringObjList_EnsureRegistered, igStringRefListList_EnsureRegistered, Gap::Core::igRegistry::arkRegister, Gap::Core::igFile::arkRegister, igStringObj_EnsureRegistered, 0 };
+static igMetaObjectCallback g_igDriverDatabase_callbackList[] = { igStringObjList_EnsureRegistered, Gap::Core::igStringRefListList::arkRegister, Gap::Core::igRegistry::arkRegister, Gap::Core::igFile::arkRegister, igStringObj_EnsureRegistered, 0 };
 
 CallbackArray *igDriverDatabase_Register(void) {
     CoreLibrary_MarkRegistered();
@@ -170,10 +170,10 @@ void igDriverDatabase_InitFields(void) {
     ((igObjectRefMetaField *)currentPropertiesField)->_metaObject = (int)igStringObjList_GetOrCreateMetaObject();
     ((igObjectRefMetaField *)currentPropertiesField)->_construct = 1;
     subPropertyNamesField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1)));
-    ((igObjectRefMetaField *)subPropertyNamesField)->_metaObject = (int)igStringRefListList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)subPropertyNamesField)->_metaObject = (int)Gap::Core::igStringRefListList::getClassTypeLazy();
     ((igObjectRefMetaField *)subPropertyNamesField)->_construct = 1;
     subPropertyValuesField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 2)));
-    ((igObjectRefMetaField *)subPropertyValuesField)->_metaObject = (int)igStringRefListList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)subPropertyValuesField)->_metaObject = (int)Gap::Core::igStringRefListList::getClassTypeLazy();
     ((igObjectRefMetaField *)subPropertyValuesField)->_construct = 1;
     overrideSourceField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 3)));
     ((igObjectRefMetaField *)overrideSourceField)->_metaObject = (int)Gap::Core::igRegistry::getClassTypeLazy();

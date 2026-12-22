@@ -1,15 +1,21 @@
-int igMetaFieldInfo_FindObjectReference(igMetaFieldInfoView *self, int directory, void *target) {
-    int result = 0;
-    igSmartPointer<igMetaField> held((igMetaField *)target, kRetainReference);
+namespace Gap {
+namespace Core {
+
+bool igMetaFieldInfo::attemptResolve(igDirectory *parentDir, void *ref)
+{
+    bool result = false;
+    igSmartPointer<igMetaField> held((igMetaField *)ref, kRetainReference);
     igMetaField *field = cast0(held.get());
-    igMemoryPoolView *allocator = ((igMemoryPoolView *)Memory_GetDefaultAllocator());
+    igMemoryPoolView *allocator = (igMemoryPoolView *)Memory_GetDefaultAllocator();
     if (field != 0) {
-        int name = igMetaField_GetMangledName(field, (void **)allocator);
-        if (((Gap::Core::__internalNonRefCountedObjectList *)g_objectSystem->metaRegistry)->find((Gap::Core::igObject *)field->_parentMetaObject) != -1 || self->FindByName(name) != 0) {
-            result = igDirectory_AddExternalInfoRef((Gap::Core::igDirectory *)directory, (Gap::Core::igInfo *)self, (char *)name, (Gap::Core::igObject *)target) & 0xFF;
+        char *name = (char *)igMetaField_GetMangledName((::igMetaField *)field, (void **)allocator);
+        if (g_objectSystem->metaRegistry->find((const igObject *)field->_parentMetaObject) != -1 || resolve(name) != 0) {
+            result = igDirectory_AddExternalInfoRef(parentDir, this, name, (igObject *)ref);
         }
-        allocator->Free((void *)name);
+        allocator->Free(name);
     }
     return result;
+}
+}
 }
 

@@ -7,7 +7,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct igMetaObject *beResetNode_GetMetaObject(void);
 void beResetNode_RegisterTraversal(void);
 
 #ifdef __cplusplus

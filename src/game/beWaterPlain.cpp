@@ -15,17 +15,17 @@ extern "C" {
 extern char WATERPLAIN[];
 
 bool beWaterPlain_IsBoxVisible(beWaterPlain *self, const float *boxMin, const float *boxMax);
-void beWaterPlain_StepWaves(beWaterPlain *self, beWaterPlainInfoRam *ram, igFloatList *heights, igFloatList *previousHeights);
-void beWaterPlain_SetHeightAtCell(beWaterPlain *self, beWaterPlainInfoRam *ram, igFloatList *heights, int width, int index, float height);
-void beWaterPlain_Splash(beWaterPlain *self, beWaterPlainInfoRam *ram, igFloatList *heights, const float *point, float amount);
-bool beWaterPlain_IsPointInWater(beWaterPlain *self, beWaterPlainInfoRam *ram, float *point);
-void beWaterPlain_Simulate(beWaterPlain *self, beWaterPlainInfoRam *ram);
-void beWaterPlain_Flatten(beWaterPlain *self, beWaterPlainInfoRam *ram);
+void beWaterPlain_StepWaves(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram, igFloatList *heights, igFloatList *previousHeights);
+void beWaterPlain_SetHeightAtCell(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram, igFloatList *heights, int width, int index, float height);
+void beWaterPlain_Splash(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram, igFloatList *heights, const float *point, float amount);
+bool beWaterPlain_IsPointInWater(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram, float *point);
+void beWaterPlain_Simulate(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram);
+void beWaterPlain_Flatten(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram);
 void beWaterPlain_Prepare(void);
-void beWaterPlain_UpdateRam(beWaterPlain *self, beWaterPlainInfoRam *ram);
+void beWaterPlain_UpdateRam(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram);
 igMetaObject *beWaterPlain_GetInfoMeta(void);
 void beWaterPlain_OnAddRam(beWaterPlain *self, int receiver, char *, int, int);
-int beWaterPlain_OnMessage(beWaterPlain *self, beWaterPlainInfoRam *ram, beMessengerWork *work);
+int beWaterPlain_OnMessage(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram, beMessengerWork *work);
 igMetaObject *beWaterPlain_GetMeta(void);
 }
 
@@ -34,7 +34,7 @@ static inline const igVec3f &vec3f(const igVec3f &field) { return field; }
 static inline float listFloat(igFloatList *list, int i) { return ((float *)list->_data)[i]; }
 static inline int listInt(igIntList *list, int i) { return ((int *)list->_data)[i]; }
 
-static inline igFloatList *heightGrid(beWaterPlainInfoRam *ram, int index) { return ((igFloatList **)((igObjectList *)ram->_gridLists)->_data)[index]; }
+static inline igFloatList *heightGrid(Gap::Bec::beWaterPlainInfoRam *ram, int index) { return ((igFloatList **)((igObjectList *)ram->_gridLists.p)->_data)[index]; }
 
 static inline void igObjectListSet(igObject *object, igObjectList *list, int index) {
     if (object != 0) object->_refCount = object->_refCount + 1;
@@ -71,13 +71,13 @@ bool beWaterPlain_IsBoxVisible(beWaterPlain *self, const float *boxMin, const fl
     return visible;
 }
 
-void beWaterPlain_StepWaves(beWaterPlain *self, beWaterPlainInfoRam *ram, igFloatList *heights, igFloatList *previousHeights) {
+void beWaterPlain_StepWaves(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram, igFloatList *heights, igFloatList *previousHeights) {
     igVertexArrayLock positions;
     igVertexArrayLock normals;
     igVertexArrayLock_Init(&positions);
     igVertexArrayLock_Init(&normals);
     {
-        igVertexArrayView *vertices = (igVertexArrayView *)ram->_vertexArray;
+        igVertexArrayView *vertices = (igVertexArrayView *)ram->_vertexArray.p;
         positions.component = 0;
         positions.firstVertex = 0;
         positions.componentIndex = 0;
@@ -96,30 +96,30 @@ void beWaterPlain_StepWaves(beWaterPlain *self, beWaterPlainInfoRam *ram, igFloa
     for (int y = 1; y < lastRow; y++) {
         for (int x = 1; x < lastColumn; x++) {
             int index = y * width + x;
-            float damping = listFloat((igFloatList *)ram->_dampeningGrid, index);
+            float damping = listFloat((igFloatList *)ram->_dampeningGrid.p, index);
             if (damping == 0.0f) continue;
             float left, right, below, above;
             int i = index - 1;
             if (i >= 0) {
-                if (listFloat((igFloatList *)ram->_dampeningGrid, i) == 0.0f) left = ram->_defaultY;
-                else left = listFloat(heights, listInt((igIntList *)ram->_dplist2VertexNO, i));
+                if (listFloat((igFloatList *)ram->_dampeningGrid.p, i) == 0.0f) left = ram->_defaultY;
+                else left = listFloat(heights, listInt((igIntList *)ram->_dplist2VertexNO.p, i));
             } else left = ram->_defaultY;
             i = index + 1;
-            if (i < ((igIntList *)ram->_dplist2VertexNO)->_count) {
-                if (listFloat((igFloatList *)ram->_dampeningGrid, i) == 0.0f) right = ram->_defaultY;
-                else right = listFloat(heights, listInt((igIntList *)ram->_dplist2VertexNO, i));
+            if (i < ((igIntList *)ram->_dplist2VertexNO.p)->_count) {
+                if (listFloat((igFloatList *)ram->_dampeningGrid.p, i) == 0.0f) right = ram->_defaultY;
+                else right = listFloat(heights, listInt((igIntList *)ram->_dplist2VertexNO.p, i));
             } else right = ram->_defaultY;
             i = index + width;
-            if (i < ((igIntList *)ram->_dplist2VertexNO)->_count) {
-                if (listFloat((igFloatList *)ram->_dampeningGrid, i) == 0.0f) below = ram->_defaultY;
-                else below = listFloat(heights, listInt((igIntList *)ram->_dplist2VertexNO, i));
+            if (i < ((igIntList *)ram->_dplist2VertexNO.p)->_count) {
+                if (listFloat((igFloatList *)ram->_dampeningGrid.p, i) == 0.0f) below = ram->_defaultY;
+                else below = listFloat(heights, listInt((igIntList *)ram->_dplist2VertexNO.p, i));
             } else below = ram->_defaultY;
             i = index - width;
             if (i >= 0) {
-                if (listFloat((igFloatList *)ram->_dampeningGrid, i) == 0.0f) above = ram->_defaultY;
-                else above = listFloat(heights, listInt((igIntList *)ram->_dplist2VertexNO, i));
+                if (listFloat((igFloatList *)ram->_dampeningGrid.p, i) == 0.0f) above = ram->_defaultY;
+                else above = listFloat(heights, listInt((igIntList *)ram->_dplist2VertexNO.p, i));
             } else above = ram->_defaultY;
-            int vertex = listInt((igIntList *)ram->_dplist2VertexNO, index);
+            int vertex = listInt((igIntList *)ram->_dplist2VertexNO.p, index);
             const float coefA = ram->_A;
             float next = coefA * (left + right + below + above) + ram->_B * listFloat(heights, vertex)
                           - listFloat(previousHeights, vertex);
@@ -154,24 +154,24 @@ void beWaterPlain_StepWaves(beWaterPlain *self, beWaterPlainInfoRam *ram, igFloa
             normal[2] = tangent[2];
         }
     }
-    igVertexArrayView *vertices = (igVertexArrayView *)ram->_vertexArray;
+    igVertexArrayView *vertices = (igVertexArrayView *)ram->_vertexArray.p;
     vertices->unlock(&positions, 0);
     vertices->unlock(&normals, 0);
 }
 
-void beWaterPlain_SetHeightAtCell(beWaterPlain *self, beWaterPlainInfoRam *ram, igFloatList *heights, int width, int index, float height) {
-    int vertex = listInt((igIntList *)ram->_dplist2VertexNO, index);
+void beWaterPlain_SetHeightAtCell(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram, igFloatList *heights, int width, int index, float height) {
+    int vertex = listInt((igIntList *)ram->_dplist2VertexNO.p, index);
     if (vertex != -1) {
         if (heights->_count != 0 && vertex >= 0 && vertex < heights->_count) ((float *)heights->_data)[vertex] = height;
     }
 }
 
-void beWaterPlain_Splash(beWaterPlain *self, beWaterPlainInfoRam *ram, igFloatList *heights, const float *point, float amount) {
+void beWaterPlain_Splash(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram, igFloatList *heights, const float *point, float amount) {
     int row = (int)((point[2] - vec3f(ram->_areaMin)[2] - ram->_pos.vec[2]) / ram->_cellSize);
     int column = (int)((point[0] - vec3f(ram->_areaMin)[0] - ram->_pos.vec[0]) / ram->_cellSize);
     int width = ram->_mapWidth;
     int index = column + row * width;
-    igIntList *vertexNo = (igIntList *)ram->_dplist2VertexNO;
+    igIntList *vertexNo = (igIntList *)ram->_dplist2VertexNO.p;
     if (index < vertexNo->_count && listInt(vertexNo, index) != -1) {
         float factor = -2.0f;
         float y = point[1];
@@ -182,7 +182,7 @@ void beWaterPlain_Splash(beWaterPlain *self, beWaterPlainInfoRam *ram, igFloatLi
     }
 }
 
-bool beWaterPlain_IsPointInWater(beWaterPlain *self, beWaterPlainInfoRam *ram, float *point) {
+bool beWaterPlain_IsPointInWater(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram, float *point) {
     bool inside = false;
     float margin = ram->_cellSize;
     float y = point[1];
@@ -219,7 +219,7 @@ static inline beWaterMoveData *nextSplash(beWaterMove *move, long long now) {
     return splash;
 }
 
-void beWaterPlain_Simulate(beWaterPlain *self, beWaterPlainInfoRam *ram) {
+void beWaterPlain_Simulate(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram) {
     igSmartPointer<igFloatList> heights(heightGrid(ram, 0), kRetainReference);
     igSmartPointer<igFloatList> previousHeights(heightGrid(ram, 1), kRetainReference);
     for (int pass = 0; pass < 2; pass++) {
@@ -247,7 +247,7 @@ void beWaterPlain_Simulate(beWaterPlain *self, beWaterPlainInfoRam *ram) {
     if (ram->_waterMove != 0) {
         int i;
         long long now = ((igInsightCore *)self->_insight)->_worldTime;
-        beWaterMove *move = (beWaterMove *)ram->_waterMove;
+        beWaterMove *move = (beWaterMove *)ram->_waterMove.p;
         beWaterMoveData *splash = nextSplash(move, now);
         if (splash != 0) {
             for (i = 0; i < ((igVec3fList *)splash->_posList)->_count; i++) {
@@ -263,8 +263,8 @@ void beWaterPlain_Simulate(beWaterPlain *self, beWaterPlainInfoRam *ram) {
         }
     }
     beWaterPlain_StepWaves(self, ram, heights, previousHeights);
-    igObjectListSet(previousHeights.p, (igObjectList *)ram->_gridLists, 0);
-    igObjectListSet(heights.p, (igObjectList *)ram->_gridLists, 1);
+    igObjectListSet(previousHeights.p, (igObjectList *)ram->_gridLists.p, 0);
+    igObjectListSet(heights.p, (igObjectList *)ram->_gridLists.p, 1);
 }
 
 static inline void fillFloatList(igFloatList *list, float value) {
@@ -273,10 +273,10 @@ static inline void fillFloatList(igFloatList *list, float value) {
     for (int i = 0; i < count; i++) data[i] = value;
 }
 
-void beWaterPlain_Flatten(beWaterPlain *self, beWaterPlainInfoRam *ram) {
+void beWaterPlain_Flatten(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram) {
     fillFloatList(heightGrid(ram, 0), ram->_defaultY);
     fillFloatList(heightGrid(ram, 1), ram->_defaultY);
-    igVertexArray *array = (igVertexArray *)ram->_vertexArray;
+    igVertexArray *array = (igVertexArray *)ram->_vertexArray.p;
     igVertexArrayView *vertices = (igVertexArrayView *)array;
     igVertexArrayLock positions;
     igVertexArrayLock_Init(&positions);
@@ -293,8 +293,8 @@ void beWaterPlain_Flatten(beWaterPlain *self, beWaterPlainInfoRam *ram) {
 void beWaterPlain_Prepare(void) {
 }
 
-static inline void restartMove(beWaterPlain *self, beWaterPlainInfoRam *ram) {
-    beWaterMove *move = (beWaterMove *)ram->_waterMove;
+static inline void restartMove(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram) {
+    beWaterMove *move = (beWaterMove *)ram->_waterMove.p;
     if (move != 0) {
         move->_baseTime = ((igInsightCore *)self->_insight)->_worldTime;
         move->_elapseTime = 0;
@@ -302,14 +302,14 @@ static inline void restartMove(beWaterPlain *self, beWaterPlainInfoRam *ram) {
     }
 }
 
-static inline void setState(beWaterPlainInfoRam *ram, int state) {
+static inline void setState(Gap::Bec::beWaterPlainInfoRam *ram, int state) {
     ram->_st0 = state;
     ram->_st3 = 0;
     ram->_st2 = 0;
     ram->_st1 = 0;
 }
 
-void beWaterPlain_UpdateRam(beWaterPlain *self, beWaterPlainInfoRam *ram) {
+void beWaterPlain_UpdateRam(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram) {
     float boxMin[3];
     float boxMax[3];
     long long now = ((igInsightCore *)self->_insight)->_worldTime;
@@ -351,14 +351,14 @@ void beWaterPlain_UpdateRam(beWaterPlain *self, beWaterPlainInfoRam *ram) {
 }
 
 igMetaObject *beWaterPlain_GetInfoMeta(void) {
-    return g_beWaterPlainInfo_metaObject;
+    return Gap::Bec::beWaterPlainInfo::getClassMeta();
 }
 
 void beWaterPlain_OnAddRam(beWaterPlain *self, int receiver, char *, int, int) {
     beMessenger_RegisterReceiver((beMessenger *)self->_messenger, (beBaseInfoRam *)receiver, WATERPLAIN, 0, -1);
 }
 
-int beWaterPlain_OnMessage(beWaterPlain *self, beWaterPlainInfoRam *ram, beMessengerWork *work) {
+int beWaterPlain_OnMessage(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram, beMessengerWork *work) {
     switch (beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beWaterPlain_GetMessageEnum(), (const char *)work->_message)) {
     case 0:
         if (beMessenger_GetVec3Count((beMessenger *)self->_messenger) > 0 && ram->_st0 == 1) {

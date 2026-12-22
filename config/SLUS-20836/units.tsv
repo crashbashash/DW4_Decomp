@@ -232,8 +232,8 @@
 0x0027d780	0x0027dba8	cri_sjrmt	ee-gcc	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x0027dba8	0x0027e0d0	cri_sjx	ee-gcc	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x0027e0d0	0x0027ede0	cri_svm	ee-gcc	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
-0x0027ede0	0x00280810	engine_enbaya	b52	-O4,s -sdatathreshold 2 -RTTI off -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x00280810	0x00280b94	engine_igLuaState	b52	-O4,s -sdatathreshold 2 -RTTI off -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
+0x0027ede0	0x00280810	engine_PgAnimationContextImp	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
+0x00280810	0x00280b94	engine_PgAnimationStreamImp	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x00280b98	0x002823ec	cri_sndf	ee-gcc	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x002823f0	0x00283014	cri_sndfcmd	ee-gcc	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x00283018	0x00285114	cri_cft	ee-gcc	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
@@ -292,14 +292,14 @@
 0x002b4210	0x002b50e4	cri_sfxz	ee-gcc	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x002b50e8	0x002b5d4c	cri_sud	ee-gcc	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x002b5d50	0x00331f30	alchemy-core_CoreLibrary	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x00331f30	0x00331fb0	movie_igAdxAudio	b52	-O4,p -sdatathreshold 2 -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00331fb0	0x00333800	movie_igAdx	b52	-O4,p -sdatathreshold 2 -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00333800	0x003343a0	movie_igAdxFile	b52	-O4,p -sdatathreshold 2 -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003343a0	0x00337410	movie_AdxMovieLibrary	b52	-O4,p -sdatathreshold 2 -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00337410	0x00338ed0	movie_igCriMovieCodec	b52	-O4,p -sdatathreshold 2 -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00338ed0	0x00338f70	movie_igMovieCodec	b52	-O4,p -sdatathreshold 2 -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00338f70	0x0033be60	movie_igMovieManager	b52	-O4,p -sdatathreshold 2 -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0033be60	0x0033bf50	movie_igMoviePlugin	b52	-O4,p -sdatathreshold 2 -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
+0x00331f30	0x00331fb0	movie_igAdxAudio	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
+0x00331fb0	0x00333800	movie_igAdx	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
+0x00333800	0x003343a0	movie_igAdxFile	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
+0x003343a0	0x00337410	movie_AdxMovieLibrary	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
+0x00337410	0x00338ed0	movie_igCriMovieCodec	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
+0x00338ed0	0x00338f70	movie_igMovieCodec	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
+0x00338f70	0x0033be60	movie_igMovieManager	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
+0x0033be60	0x0033bf50	movie_igMoviePlugin	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
 0x0033bf50	0x00370780	bec_BecLibrary	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
 0x00370780	0x00375e00	bec_be	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
 0x00375e00	0x00378420	bec_beAction2	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file

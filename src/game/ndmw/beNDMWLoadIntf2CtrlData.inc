@@ -1,177 +1,95 @@
-igMetaObject *g_beNDMWLoadIntf2CtrlData_metaObject;
-int g_beNDMWLoadIntf2CtrlData_nameExternalEnumStorage;
-igMetaField *g_beNDMWLoadIntf2CtrlData_isRunMetaField;
-igMetaField *g_beNDMWLoadIntf2CtrlData_isRdyMetaField;
-igMetaField *g_beNDMWLoadIntf2CtrlData_isEntryMetaField;
-igMetaField *g_beNDMWLoadIntf2CtrlData_isCtrlMetaField;
-igMetaField *g_beNDMWLoadIntf2CtrlData_isCanselMetaField;
-igMetaField *g_beNDMWLoadIntf2CtrlData_isMesWinMetaField;
-igMetaField *g_beNDMWLoadIntf2CtrlData_isSystemMetaField;
-igMetaField *g_beNDMWLoadIntf2CtrlData_isNoSelMdlMetaField;
-igMetaField *g_beNDMWLoadIntf2CtrlData_newLoadSelMetaField;
-igMetaField *g_beNDMWLoadIntf2CtrlData_isNewMakeMetaField;
-igMetaField *g_beNDMWLoadIntf2CtrlData_isRdyCancelMetaField;
-igMetaField *g_beNDMWLoadIntf2CtrlData_oldPadDataMetaField;
-igMetaField *g_beNDMWLoadIntf2CtrlData_st0MetaField;
-igMetaField *g_beNDMWLoadIntf2CtrlData_st1MetaField;
-igMetaField *g_beNDMWLoadIntf2CtrlData_st2MetaField;
-igMetaField *g_beNDMWLoadIntf2CtrlData_st3MetaField;
+namespace Gap {
+namespace Bec {
+
+igMetaObject *beNDMWLoadIntf2CtrlData::_Meta;
+igMetaField *beNDMWLoadIntf2CtrlData::k_name;
+igMetaField *beNDMWLoadIntf2CtrlData::k_isRun;
+igMetaField *beNDMWLoadIntf2CtrlData::k_isRdy;
+igMetaField *beNDMWLoadIntf2CtrlData::k_isEntry;
+igMetaField *beNDMWLoadIntf2CtrlData::k_isCtrl;
+igMetaField *beNDMWLoadIntf2CtrlData::k_isCansel;
+igMetaField *beNDMWLoadIntf2CtrlData::k_isMesWin;
+igMetaField *beNDMWLoadIntf2CtrlData::k_isSystem;
+igMetaField *beNDMWLoadIntf2CtrlData::k_isNoSelMdl;
+igMetaField *beNDMWLoadIntf2CtrlData::k_newLoadSel;
+igMetaField *beNDMWLoadIntf2CtrlData::k_isNewMake;
+igMetaField *beNDMWLoadIntf2CtrlData::k_isRdyCancel;
+igMetaField *beNDMWLoadIntf2CtrlData::k_oldPadData;
+igMetaField *beNDMWLoadIntf2CtrlData::k_st0;
+igMetaField *beNDMWLoadIntf2CtrlData::k_st1;
+igMetaField *beNDMWLoadIntf2CtrlData::k_st2;
+igMetaField *beNDMWLoadIntf2CtrlData::k_st3;
+}
+}
 igMetaEnum *g_beNDMWLoadIntf2CtrlData_messageMetaEnum;
 
-beNDMWLoadIntf2CtrlData *beNDMWLoadIntf2CtrlData_Create(int allocator) {
-    beNDMWLoadIntf2CtrlData_EnsureRegistered();
-    return (beNDMWLoadIntf2CtrlData *)igMetaObject_CreateInstance(g_beNDMWLoadIntf2CtrlData_metaObject, (igMemoryPoolView *)allocator);
-}
+namespace Gap {
+namespace Bec {
 
-void *beNDMWLoadIntf2CtrlData_ResolveMetaObject(void) {
-    bool ok;
-    if (g_beNDMWLoadIntf2CtrlData_metaObject == 0) goto make;
-    ok = !!(g_beNDMWLoadIntf2CtrlData_metaObject->_validity & 4);
-    if (ok != false) goto done;
-make:
-    beNDMWLoadIntf2CtrlData_EnsureRegistered();
-done:;
-    return g_beNDMWLoadIntf2CtrlData_metaObject;
-}
-
-int beNDMWLoadIntf2CtrlData_GetVTable(void) {
-    beNDMWLoadIntf2CtrlData obj;
-    int vtable;
-    int *nameRef;
-
-    igObject_InitHeader(&obj);
-    nameRef = &obj._name;
-    *nameRef = 0;
-    *(int **)&obj._vtable = &g_igNamedObject_vtable[0];
-    *(int **)&obj._vtable = &g_beNDMWLoadIntf2CtrlData_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_igNamedObject_vtable[0];
-    if (nameRef != 0) {
-        releaseString((const char *)*nameRef);
-    }
-    return vtable;
-}
-
-void beNDMWLoadIntf2CtrlData_EnsureRegistered(void)
+beNDMWLoadIntf2CtrlData *beNDMWLoadIntf2CtrlData::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWLoadIntf2CtrlData_Register);
+    arkRegister();
+    return (beNDMWLoadIntf2CtrlData *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWLoadIntf2CtrlData_Register(void) {
+igMetaObject *beNDMWLoadIntf2CtrlData::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWLoadIntf2CtrlData::retrieveVTablePointer()
+{
+    beNDMWLoadIntf2CtrlData temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWLoadIntf2CtrlData::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWLoadIntf2CtrlData::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWLoadIntf2CtrlData_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beNDMWLoadIntf2CtrlData_GetMetaObject,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWLoadIntf2CtrlData",
-        0x34, /* instance size */
-        beNDMWLoadIntf2CtrlData_GetVTable,
-        beNDMWLoadIntf2CtrlData_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beNDMWLoadIntf2CtrlData),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beNDMWLoadIntf2CtrlData_GetMetaObject(void)
+void beNDMWLoadIntf2CtrlData::arkRegisterInitialize()
 {
-    beNDMWLoadIntf2CtrlData_ResolveMetaObject();
+    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_isRun", "_isRdy", "_isEntry", "_isCtrl", "_isCansel", "_isMesWin", "_isSystem", "_isNoSelMdl", "_newLoadSel", "_isNewMake", "_isRdyCancel", "_oldPadData", "_st0", "_st1", "_st2", "_st3" };
+    static igMetaField **enumStorage[] = { &k_isRun, &k_isRdy, &k_isEntry, &k_isCtrl, &k_isCansel, &k_isMesWin, &k_isSystem, &k_isNoSelMdl, &k_newLoadSel, &k_isNewMake, &k_isRdyCancel, &k_oldPadData, &k_st0, &k_st1, &k_st2, &k_st3 };
+    static int offsets[] = { 16, 17, 18, 19, 20, 21, 22, 23, 24, 28, 29, 32, 36, 40, 44, 48 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 16);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->setDefault("CTRL");
+        metaField->_externalEnumStorage = (int)&k_name;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWLoadIntf2CtrlData_ctorTable[] = {
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igIntMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWLoadIntf2CtrlData_fieldTable[] = {
-    "_isRun",
-    "_isRdy",
-    "_isEntry",
-    "_isCtrl",
-    "_isCansel",
-    "_isMesWin",
-    "_isSystem",
-    "_isNoSelMdl",
-    "_newLoadSel",
-    "_isNewMake",
-    "_isRdyCancel",
-    "_oldPadData",
-    "_st0",
-    "_st1",
-    "_st2",
-    "_st3",
-};
-static igMetaField **g_beNDMWLoadIntf2CtrlData_fieldHandles[] = {
-    &g_beNDMWLoadIntf2CtrlData_isRunMetaField,
-    &g_beNDMWLoadIntf2CtrlData_isRdyMetaField,
-    &g_beNDMWLoadIntf2CtrlData_isEntryMetaField,
-    &g_beNDMWLoadIntf2CtrlData_isCtrlMetaField,
-    &g_beNDMWLoadIntf2CtrlData_isCanselMetaField,
-    &g_beNDMWLoadIntf2CtrlData_isMesWinMetaField,
-    &g_beNDMWLoadIntf2CtrlData_isSystemMetaField,
-    &g_beNDMWLoadIntf2CtrlData_isNoSelMdlMetaField,
-    &g_beNDMWLoadIntf2CtrlData_newLoadSelMetaField,
-    &g_beNDMWLoadIntf2CtrlData_isNewMakeMetaField,
-    &g_beNDMWLoadIntf2CtrlData_isRdyCancelMetaField,
-    &g_beNDMWLoadIntf2CtrlData_oldPadDataMetaField,
-    &g_beNDMWLoadIntf2CtrlData_st0MetaField,
-    &g_beNDMWLoadIntf2CtrlData_st1MetaField,
-    &g_beNDMWLoadIntf2CtrlData_st2MetaField,
-    &g_beNDMWLoadIntf2CtrlData_st3MetaField,
-};
-static int g_beNDMWLoadIntf2CtrlData_fieldOffsets[] = {
-    16,
-    17,
-    18,
-    19,
-    20,
-    21,
-    22,
-    23,
-    24,
-    28,
-    29,
-    32,
-    36,
-    40,
-    44,
-    48,
-};
-
-void beNDMWLoadIntf2CtrlData_InitFields(void) {
-    int base;
-    int nameIndex;
-    void **inheritedName;
-    void *meta;
-    igStringMetaField *nameField;
-
-    /* matching construct: variant search - the handle stays a void * (typed igMetaObject * swaps s0/s1) */
-
-    meta = (void *)(g_beNDMWLoadIntf2CtrlData_metaObject);
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beNDMWLoadIntf2CtrlData_ctorTable, 0x10);
-    inheritedName = (void **)(igMetaObject_FindFieldByName((igMetaObject *)meta, "_name"));
-    nameIndex = ((Gap::Core::__internalNonRefCountedObjectList *)((char *)((igMetaObject *)meta)->_metaFields))->find((Gap::Core::igObject *)inheritedName);
-    nameField = (igStringMetaField *)((igObjectDispatchView *)inheritedName)->CloneViaMetadata(1);
-    ((Gap::Core::igStringMetaField *)nameField)->setDefault("CTRL");
-    nameField->_externalEnumStorage = (int)(&g_beNDMWLoadIntf2CtrlData_nameExternalEnumStorage);
-    igMetaObject_FinalizeAndReplaceField((igMetaObject *)meta, nameIndex, (igMetaField *)nameField);
-    nameField->release();
-    igMetaObject_NameFields((igMetaObject *)meta, g_beNDMWLoadIntf2CtrlData_fieldTable, g_beNDMWLoadIntf2CtrlData_fieldHandles, g_beNDMWLoadIntf2CtrlData_fieldOffsets, base);
+}
 }
 
 static const char *g_beNDMWLoadIntf2CtrlData_messageNames[] = {

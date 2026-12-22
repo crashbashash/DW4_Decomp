@@ -1,94 +1,70 @@
-igMetaObject *g_beBkColor_metaObject;
-igMetaField *g_beBkColor_isClearMetaField;
+namespace Gap {
+namespace Bec {
 
-beBkColor *beBkColor_CreateInstance(int allocator) {
-    beBkColor_EnsureRegistered();
-    return (beBkColor *)igMetaObject_CreateInstance(g_beBkColor_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beBkColor::_Meta;
+igMetaField *beBkColor::k_isClear;
 
-igMetaObject *beBkColor_GetOrCreateMetaObject(void) {
-    if (g_beBkColor_metaObject == 0) {
-        g_beBkColor_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beBkColor_metaObject;
-}
-
-void *beBkColor_GetMetaObject(void) {
-    igMetaObject *g = g_beBkColor_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beBkColor_EnsureRegistered();
-    }
-    return g_beBkColor_metaObject;
-}
-
-int beBkColor_GetVTable(void) {
-    beBkColor obj;
-    int vtable;
-    igObject **infoListSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beBaseInfoManager_vtable[0];
-    infoListSlot = (igObject **)&obj._infoList;
-    *infoListSlot = 0;
-    obj._vtable = (int)&g_beBkColor_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beBaseInfoManager_vtable[0];
-    igObjectRef_Release(infoListSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beBkColor_EnsureRegistered(void)
+beBkColor *beBkColor::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beBkColor_Register);
+    arkRegister();
+    return (beBkColor *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beBkColor_Register(void) {
+igMetaObject *beBkColor::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
+
+igMetaObject *beBkColor::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beBkColor::retrieveVTablePointer()
+{
+    beBkColor temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beBkColor::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beBkColor::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beBkColor_metaObject,
-        beBaseInfoManager_Register,
-        beBaseInfoManager_GetPublishedMetaObject,
-        beBkColor_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beBkColor",
-        0x24, /* instance size */
-        beBkColor_GetVTable,
-        beBkColor_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beBkColor),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beBkColor_GetMetaObjectFunction(void)
+void beBkColor::arkRegisterInitialize()
 {
-    beBkColor_GetMetaObject();
+    static FieldFactory instFuncs[] = { igBoolMetaField_Create };
+    static const char *names[] = { "_isClear" };
+    static igMetaField **enumStorage[] = { &k_isClear };
+    static int offsets[] = { 32 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beBkColor_ctorTable[] = {
-    igBoolMetaField_Create,
-};
-static const char *g_beBkColor_fieldTable[] = {
-    "_isClear",
-};
-static igMetaField **g_beBkColor_fieldHandles[] = {
-    &g_beBkColor_isClearMetaField,
-};
-static int g_beBkColor_fieldOffsets[] = {
-    32,
-};
-
-void beBkColor_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beBkColor_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beBkColor_ctorTable, 1);
-    igMetaObject_NameFields(meta, g_beBkColor_fieldTable, g_beBkColor_fieldHandles, g_beBkColor_fieldOffsets, base);
+}
 }
 

@@ -8,9 +8,7 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beChangePosTransform *beChangePosTransform_CreateInstance(int allocator);
 
-extern struct igMetaObject *g_beChangePosTransform_metaObject;
 
 #ifdef __cplusplus
 }

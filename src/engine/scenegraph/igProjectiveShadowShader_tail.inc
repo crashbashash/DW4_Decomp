@@ -1,102 +1,126 @@
-void FUN_001d4180(void) {
-    DAT_005628d8[0] = (int)Gap::Attrs::igTextureBindAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_005627e8[0] = (int)Gap::Attrs::igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_005627f0[0] = (int)Gap::Attrs::igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_005627f8[0] = (int)Gap::Attrs::igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_00562800[0] = (int)Gap::Attrs::igBlendFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_00562808[0] = (int)Gap::Attrs::igBlendFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_00562810[0] = (int)Gap::Attrs::igBlendStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_00562818[0] = (int)Gap::Attrs::igBlendStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_00562820[0] = (int)Gap::Attrs::igLightingStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_00562838[0] = (int)Gap::Attrs::igClearAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_00562840[0] = (int)Gap::Attrs::igClearAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_00562848[0] = (int)Gap::Attrs::igClearAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_00562850[0] = (int)Gap::Attrs::igDepthStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_00562858[0] = (int)Gap::Attrs::igTextureCoordSourceAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_00562860[0] = (int)Gap::Attrs::igTextureCoordSourceAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    g_shadowTextureFunctionAttr0[0] = (igTextureFunctionAttr *)Gap::Attrs::igTextureFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_00562870[0] = (int)Gap::Attrs::igTextureFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_00562878[0] = (int)Gap::Attrs::igTextureMatrixStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_00562880[0] = (int)Gap::Attrs::igTextureMatrixStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_00562828[0] = (int)Gap::Attrs::igAlphaFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_00562830[0] = (int)Gap::Attrs::igAlphaStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_005628d0[0] = (int)Gap::Attrs::igAlphaStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    DAT_005627e0[0] = (int)Gap::Attrs::igRenderDestinationAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-}
-
 namespace Gap {
 namespace Sg {
+
+igRenderDestinationAttr *igProjectiveShadowShader::_frameBufferRD;
+igTextureStateAttr *igProjectiveShadowShader::_pTexStage0On;
+igTextureStateAttr *igProjectiveShadowShader::_pTexStage1On;
+igTextureStateAttr *igProjectiveShadowShader::_pTexStage0Off;
+igBlendFunctionAttr *igProjectiveShadowShader::_pBlendFunc;
+igBlendFunctionAttr *igProjectiveShadowShader::_pBlendAdd;
+igBlendStateAttr *igProjectiveShadowShader::_pBlendOn;
+igBlendStateAttr *igProjectiveShadowShader::_pBlendOff;
+igLightingStateAttr *igProjectiveShadowShader::_lightingDisable;
+igAlphaFunctionAttr *igProjectiveShadowShader::_pAlphaFuncGreater;
+igAlphaStateAttr *igProjectiveShadowShader::_pAlphaOn;
+igClearAttr *igProjectiveShadowShader::_pOneClear;
+igClearAttr *igProjectiveShadowShader::_pZeroClear;
+igClearAttr *igProjectiveShadowShader::_frameBufferClear;
+igDepthStateAttr *igProjectiveShadowShader::_pDepthOff;
+igTextureCoordSourceAttr *igProjectiveShadowShader::_texgenCameraXYZ0;
+igTextureCoordSourceAttr *igProjectiveShadowShader::_texgenCameraXYZ1;
+igTextureFunctionAttr *igProjectiveShadowShader::_textureFunctionModulate0;
+igTextureFunctionAttr *igProjectiveShadowShader::_textureFunctionModulate1;
+igTextureMatrixStateAttr *igProjectiveShadowShader::_textureMatrixEnable0;
+igTextureMatrixStateAttr *igProjectiveShadowShader::_textureMatrixEnable1;
+igAlphaStateAttr *igProjectiveShadowShader::_pAlphaOff;
+igTextureBindAttr *igProjectiveShadowShader::_whiteTexBind;
+
+void igProjectiveShadowShader::createStatics()
+{
+    _whiteTexBind = igTextureBindAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _pTexStage0On = igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _pTexStage1On = igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _pTexStage0Off = igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _pBlendFunc = igBlendFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _pBlendAdd = igBlendFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _pBlendOn = igBlendStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _pBlendOff = igBlendStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _lightingDisable = igLightingStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _pOneClear = igClearAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _pZeroClear = igClearAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _frameBufferClear = igClearAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _pDepthOff = igDepthStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _texgenCameraXYZ0 = igTextureCoordSourceAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _texgenCameraXYZ1 = igTextureCoordSourceAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _textureFunctionModulate0 = igTextureFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _textureFunctionModulate1 = igTextureFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _textureMatrixEnable0 = igTextureMatrixStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _textureMatrixEnable1 = igTextureMatrixStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _pAlphaFuncGreater = igAlphaFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _pAlphaOn = igAlphaStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _pAlphaOff = igAlphaStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _frameBufferRD = igRenderDestinationAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+}
 
 void igProjectiveShadowShader::userConstruct(int flag)
 {
     igNode::userConstruct(flag);
     if (igMetaObject_CountInstances(getMeta(), 1) == 0)
-        FUN_001d4180();
-}
-}
+        createStatics();
 }
 
-void igProjectiveShadowShader_ConfigureSharedAttrs(void) {
-    ShadowColor black;
-    ShadowColor white;
-    ((ShadowSetupObj *)DAT_005628d8[0])->s23(0);
+void igProjectiveShadowShader::initStaticAttrs()
+{
+    _whiteTexBind->setUnitID(0);
     {
-        ShadowRef image;
-        image.p = (ShadowSetupObj *)Gap::Attrs::igTextureAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-        ((ShadowSetupObj *)DAT_005628d8[0])->s31((int)image.p);
-        ShadowRef texture;
-        texture.p = (ShadowSetupObj *)Gap::Gfx::igImage::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-        ((Gap::Attrs::igTextureAttr *)image.p)->setImage((Gap::Gfx::igImage *)texture.p, 0);
-        texture.p->s26(1);
-        texture.p->s27(1);
-        texture.p->s28(5);
-        texture.p->s29();
-        unsigned char *px = texture.p->pixels;
-        px[0] = 255;
-        px[1] = 255;
-        px[2] = 255;
-        image.p->s30(0);
-        image.p->s31(0);
-        image.p->s32(0);
-        image.p->s33(0);
+        igSmartPointer<igTextureAttr> texture(igTextureAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
+        _whiteTexBind->setTexture(texture);
+        igSmartPointer<igImage> image(igImage::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
+        texture->setImage(image, 0);
+        image->setWidth(1);
+        image->setHeight(1);
+        image->setPixelFormat(IG_GFX_TEXTURE_FORMAT_RGB_888_24);
+        image->allocateImageMemory();
+        unsigned char *pixels = image->_pImage;
+        pixels[0] = 255;
+        pixels[1] = 255;
+        pixels[2] = 255;
+        texture->setMagnificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
+        texture->setMinificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
+        texture->setWrapS(IG_GFX_TEXTURE_WRAP_CLAMP);
+        texture->setWrapT(IG_GFX_TEXTURE_WRAP_CLAMP);
     }
-    ((ShadowSetupObj *)DAT_005627e8[0])->s23(0);
-    ((ShadowSetupObj *)DAT_005627e8[0])->s30(1);
-    ((ShadowSetupObj *)DAT_005627f0[0])->s23(1);
-    ((ShadowSetupObj *)DAT_005627f0[0])->s30(1);
-    ((ShadowSetupObj *)DAT_005627f8[0])->s23(0);
-    ((ShadowSetupObj *)DAT_005627f8[0])->s30(0);
-    ((ShadowSetupObj *)DAT_00562820[0])->s30(0);
-    ((ShadowSetupObj *)DAT_00562850[0])->s30(0);
-    ((ShadowSetupObj *)DAT_00562800[0])->s30(0);
-    ((ShadowSetupObj *)DAT_00562800[0])->s31(5);
-    ((ShadowSetupObj *)DAT_00562808[0])->s30(1);
-    ((ShadowSetupObj *)DAT_00562808[0])->s31(1);
-    ((ShadowSetupObj *)DAT_00562810[0])->s30(1);
-    ((ShadowSetupObj *)DAT_00562818[0])->s30(0);
-    black.r = 0.0f; black.g = 0.0f; black.b = 0.0f; black.a = 0.0f;
-    ((ShadowColorObj *)DAT_00562838[0])->enabled = 1;
-    ((ShadowModeObj *)DAT_00562848[0])->mode = 1;
-    white.r = 1.0f; white.g = 1.0f; white.b = 1.0f; white.a = 1.0f;
-    ((ShadowColorObj *)DAT_00562838[0])->setColor(white);
-    ((ShadowColorObj *)DAT_00562840[0])->setColor(black);
-    ((ShadowColorObj *)DAT_00562840[0])->enabled = 1;
-    ((ShadowSetupObj *)DAT_00562858[0])->s30(1);
-    ((ShadowSetupObj *)DAT_00562858[0])->s23(0);
-    ((ShadowSetupObj *)DAT_00562860[0])->s30(1);
-    ((ShadowSetupObj *)DAT_00562860[0])->s23(1);
-    ((ShadowModeObj *)((ShadowSetupObj *)g_shadowTextureFunctionAttr0[0]))->mode = 1;
-    ((ShadowSetupObj *)g_shadowTextureFunctionAttr0[0])->s23(0);
-    ((ShadowModeObj *)((ShadowSetupObj *)DAT_00562870[0]))->mode = 1;
-    ((ShadowSetupObj *)DAT_00562870[0])->s23(1);
-    ((ShadowSetupObj *)DAT_00562878[0])->s30(1);
-    ((ShadowSetupObj *)DAT_00562878[0])->s23(0);
-    ((ShadowSetupObj *)DAT_00562880[0])->s30(1);
-    ((ShadowSetupObj *)DAT_00562880[0])->s23(1);
-    ((ShadowFogObj *)DAT_00562828[0])->s30(4);
-    ((ShadowFogObj *)DAT_00562828[0])->s31(0.01f);
-    ((ShadowSetupObj *)DAT_00562830[0])->s30(1);
-    ((ShadowSetupObj *)DAT_005628d0[0])->s30(0);
+    _pTexStage0On->setUnitID(0);
+    _pTexStage0On->setState(true);
+    _pTexStage1On->setUnitID(1);
+    _pTexStage1On->setState(true);
+    _pTexStage0Off->setUnitID(0);
+    _pTexStage0Off->setState(false);
+    _lightingDisable->setState(false);
+    _pDepthOff->setState(false);
+    _pBlendFunc->setSource(IG_GFX_BLENDING_FUNCTION_ZERO);
+    _pBlendFunc->setDestination(IG_GFX_BLENDING_FUNCTION_ONE_MINUS_SOURCE_ALPHA);
+    _pBlendAdd->setSource(IG_GFX_BLENDING_FUNCTION_ONE);
+    _pBlendAdd->setDestination(IG_GFX_BLENDING_FUNCTION_ONE);
+    _pBlendOn->setState(true);
+    _pBlendOff->setState(false);
+    igVec4f black;
+    black.set(0.0f, 0.0f, 0.0f, 0.0f);
+    _pOneClear->setMode(1);
+    _frameBufferClear->setMode(1);
+    igVec4f white;
+    white.set(1.0f, 1.0f, 1.0f, 1.0f);
+    _pOneClear->setColor(white);
+    _pZeroClear->setColor(black);
+    _pZeroClear->setMode(1);
+    _texgenCameraXYZ0->setMode(IG_GFX_TEXTURE_COORD_SOURCE_CAMERA_SPACE_POSITION);
+    _texgenCameraXYZ0->setUnitID(0);
+    _texgenCameraXYZ1->setMode(IG_GFX_TEXTURE_COORD_SOURCE_CAMERA_SPACE_POSITION);
+    _texgenCameraXYZ1->setUnitID(1);
+    _textureFunctionModulate0->_mode = 1;
+    _textureFunctionModulate0->setUnitID(0);
+    _textureFunctionModulate1->_mode = 1;
+    _textureFunctionModulate1->setUnitID(1);
+    _textureMatrixEnable0->setState(true);
+    _textureMatrixEnable0->setUnitID(0);
+    _textureMatrixEnable1->setState(true);
+    _textureMatrixEnable1->setUnitID(1);
+    _pAlphaFuncGreater->setAlphaFunc(IG_GFX_ALPHA_FUNCTION_GREATER);
+    _pAlphaFuncGreater->setRefValue(0.01f);
+    _pAlphaOn->setState(true);
+    _pAlphaOff->setState(false);
+}
+}
 }
 
 /* One ring of blur taps: how opaque its quads are, how many it has and how far out they lie. */
@@ -187,26 +211,29 @@ int igProjectiveShadowShader_BuildBlurQuads(Gap::Attrs::igGeometryAttr **out, in
     return 0;
 }
 
-void igProjectiveShadowShader_Initialize(igProjectiveShadowShader *shader) {
-    Gap::Sg::igProjectiveShadowShader *self = (Gap::Sg::igProjectiveShadowShader *)shader;
+namespace Gap {
+namespace Sg {
+
+void igProjectiveShadowShader::initAttrs()
+{
     int border = 1;
-    Gap::Attrs::igGeometryAttr *quads;
+    igGeometryAttr *quads;
     igVec3f eye;
     igVec3f origin;
     igVec3f up;
-    igProjectiveShadowShader_BuildBlurQuads(&quads, self->_shadowTexW, self->_shadowTexH, &border);
-    self->_quadsGeom->_attributes->append(quads);
-    self->_quadsGeom->setFlags(4, true);
-    self->_pShadowTexRD->setSize(self->_shadowTexW, self->_shadowTexH);
-    self->_pBlurTexRD->setSize(self->_shadowTexW, self->_shadowTexH);
-    self->_shadowViewport->setRegion(0, 0, self->_shadowTexW, self->_shadowTexH, 0.0f, 1.0f);
-    self->_shadowInnerViewport->setRegion(border, border, self->_shadowTexW - border * 2, self->_shadowTexH - border * 2, 0.0f, 1.0f);
+    igProjectiveShadowShader_BuildBlurQuads(&quads, _shadowTexW, _shadowTexH, &border);
+    _quadsGeom->_attributes->append(quads);
+    _quadsGeom->setFlags(USE_RENDER_LIST, true);
+    _pShadowTexRD->setSize(_shadowTexW, _shadowTexH);
+    _pBlurTexRD->setSize(_shadowTexW, _shadowTexH);
+    _shadowViewport->setRegion(0, 0, _shadowTexW, _shadowTexH, 0.0f, 1.0f);
+    _shadowInnerViewport->setRegion(border, border, _shadowTexW - border * 2, _shadowTexH - border * 2, 0.0f, 1.0f);
 
     /* Texture coordinates of the whole map scaled and moved into the viewport inside the border. */
-    float scaleX = (float)(self->_shadowTexW - border * 2) / (float)self->_shadowTexW;
-    float scaleY = (float)(self->_shadowTexH - border * 2) / (float)self->_shadowTexH;
-    float offsetX = (float)border / (float)self->_shadowTexW;
-    float offsetY = (float)border / (float)self->_shadowTexH;
+    float scaleX = (float)(_shadowTexW - border * 2) / (float)_shadowTexW;
+    float scaleY = (float)(_shadowTexH - border * 2) / (float)_shadowTexH;
+    float offsetX = (float)border / (float)_shadowTexW;
+    float offsetY = (float)border / (float)_shadowTexH;
     float *matrix = g_projectiveShadowViewportMatrix.m;
     matrix[12] = offsetX;
     matrix[13] = offsetY;
@@ -225,385 +252,249 @@ void igProjectiveShadowShader_Initialize(igProjectiveShadowShader *shader) {
     matrix[14] = 0.0f;
     matrix[15] = 1.0f;
 
-    if (self->_blurState) {
-        self->_pShadowTex->setMagnificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
-        self->_pShadowTex->setMinificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
+    if (_blurState) {
+        _pShadowTex->setMagnificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
+        _pShadowTex->setMinificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
     }
-    igMatrix44f_MakeOrthographic((float *)self->_blurProjAttr->getMatrix(), -1.0f, 1.0f, -1.0f, 1.0f, -8.0f, 8.0f);
+    igMatrix44f_MakeOrthographic(_blurProjAttr->getMatrix()->m, -1.0f, 1.0f, -1.0f, 1.0f, -8.0f, 8.0f);
     up.set(0.0f, 1.0f, 0.0f);
     origin.set(0.0f, 0.0f, 0.0f);
     eye.set(0.0f, 0.0f, 5.0f);
-    igMatrix44f_MakeLookAt(self->_blurMVMAttr->getMatrix()->m, eye.vec, origin.vec, up.vec);
-    self->_viewToProjectedLightTextureMatrix->setProjectiveState(true);
+    igMatrix44f_MakeLookAt(_blurMVMAttr->getMatrix()->m, eye.vec, origin.vec, up.vec);
+    _viewToProjectedLightTextureMatrix->setProjectiveState(true);
 
-    self->_pShadowTex->setMagnificationFilter(IG_GFX_TEXTURE_FILTER_LINEAR);
-    self->_pShadowTex->setMinificationFilter(IG_GFX_TEXTURE_FILTER_LINEAR);
-    self->_pShadowTex->setWrapS(IG_GFX_TEXTURE_WRAP_CLAMP);
-    self->_pShadowTex->setWrapT(IG_GFX_TEXTURE_WRAP_CLAMP);
-    self->_pShadowTexBind->setUnitID(0);
-    self->_pShadowTexBind->setTexture(self->_pShadowTex);
-    self->_pShadowTex->setSource(IG_GFX_TEXTURE_SOURCE_BUFFER);
-    self->_pBlurTex->setSource(IG_GFX_TEXTURE_SOURCE_BUFFER);
-    self->_pBlurTex->setMagnificationFilter(IG_GFX_TEXTURE_FILTER_LINEAR);
-    self->_pBlurTex->setMinificationFilter(IG_GFX_TEXTURE_FILTER_LINEAR);
-    self->_pBlurTex->setWrapS(IG_GFX_TEXTURE_WRAP_CLAMP);
-    self->_pBlurTex->setWrapT(IG_GFX_TEXTURE_WRAP_CLAMP);
-    self->_pBlurTexBind->setUnitID(0);
-    self->_pBlurTexBind->setTexture(self->_pBlurTex);
+    _pShadowTex->setMagnificationFilter(IG_GFX_TEXTURE_FILTER_LINEAR);
+    _pShadowTex->setMinificationFilter(IG_GFX_TEXTURE_FILTER_LINEAR);
+    _pShadowTex->setWrapS(IG_GFX_TEXTURE_WRAP_CLAMP);
+    _pShadowTex->setWrapT(IG_GFX_TEXTURE_WRAP_CLAMP);
+    _pShadowTexBind->setUnitID(0);
+    _pShadowTexBind->setTexture(_pShadowTex);
+    _pShadowTex->setSource(IG_GFX_TEXTURE_SOURCE_BUFFER);
+    _pBlurTex->setSource(IG_GFX_TEXTURE_SOURCE_BUFFER);
+    _pBlurTex->setMagnificationFilter(IG_GFX_TEXTURE_FILTER_LINEAR);
+    _pBlurTex->setMinificationFilter(IG_GFX_TEXTURE_FILTER_LINEAR);
+    _pBlurTex->setWrapS(IG_GFX_TEXTURE_WRAP_CLAMP);
+    _pBlurTex->setWrapT(IG_GFX_TEXTURE_WRAP_CLAMP);
+    _pBlurTexBind->setUnitID(0);
+    _pBlurTexBind->setTexture(_pBlurTex);
 
-    self->_pShadowTexRD->setState(true);
-    self->_pShadowTexRD->setHandle(-1);
-    self->_pShadowTexRD->setType(IG_GFX_RENDERDESTINATION_TEXTURE);
-    self->_pShadowTexRD->setCreateMode(Gap::Attrs::igRenderDestinationAttr::RENDERDESTINATION_CREATE_MODE_AUTONOMOUS);
-    self->_pShadowTexRD->setTextureCreateMode(Gap::Attrs::igRenderDestinationAttr::RENDERDESTINATION_TEXTURE_CREATE_MODE_AUTO_CREATE);
-    self->_pShadowTexRD->setTexture(self->_pShadowTex);
-    self->_unloadShadowTexRD->setTexture(self->_pShadowTex);
-    self->_pSetShadowTexRD->setRenderDestinationAttr(self->_pShadowTexRD);
-    self->_pShadowTexRD->setDepthBitsPerPixel(0);
-    self->_pShadowTexRD->setStencilBitsPerPixel(0);
+    _pShadowTexRD->setState(true);
+    _pShadowTexRD->setHandle(-1);
+    _pShadowTexRD->setType(IG_GFX_RENDERDESTINATION_TEXTURE);
+    _pShadowTexRD->setCreateMode(igRenderDestinationAttr::RENDERDESTINATION_CREATE_MODE_AUTONOMOUS);
+    _pShadowTexRD->setTextureCreateMode(igRenderDestinationAttr::RENDERDESTINATION_TEXTURE_CREATE_MODE_AUTO_CREATE);
+    _pShadowTexRD->setTexture(_pShadowTex);
+    _unloadShadowTexRD->setTexture(_pShadowTex);
+    _pSetShadowTexRD->setRenderDestinationAttr(_pShadowTexRD);
+    _pShadowTexRD->setDepthBitsPerPixel(0);
+    _pShadowTexRD->setStencilBitsPerPixel(0);
 
-    self->_pBlurTexRD->setState(true);
-    self->_pBlurTexRD->setHandle(-1);
-    self->_pBlurTexRD->setType(IG_GFX_RENDERDESTINATION_TEXTURE);
-    self->_pBlurTexRD->setCreateMode(Gap::Attrs::igRenderDestinationAttr::RENDERDESTINATION_CREATE_MODE_AUTONOMOUS);
-    self->_pBlurTexRD->setTextureCreateMode(Gap::Attrs::igRenderDestinationAttr::RENDERDESTINATION_TEXTURE_CREATE_MODE_AUTO_CREATE);
-    self->_pBlurTexRD->setTexture(self->_pBlurTex);
-    self->_unloadBlurTexRD->setTexture(self->_pBlurTex);
-    self->_pSetBlurTexRD->setRenderDestinationAttr(self->_pBlurTexRD);
-    self->_pBlurTexRD->setDepthBitsPerPixel(0);
-    self->_pBlurTexRD->setStencilBitsPerPixel(0);
+    _pBlurTexRD->setState(true);
+    _pBlurTexRD->setHandle(-1);
+    _pBlurTexRD->setType(IG_GFX_RENDERDESTINATION_TEXTURE);
+    _pBlurTexRD->setCreateMode(igRenderDestinationAttr::RENDERDESTINATION_CREATE_MODE_AUTONOMOUS);
+    _pBlurTexRD->setTextureCreateMode(igRenderDestinationAttr::RENDERDESTINATION_TEXTURE_CREATE_MODE_AUTO_CREATE);
+    _pBlurTexRD->setTexture(_pBlurTex);
+    _unloadBlurTexRD->setTexture(_pBlurTex);
+    _pSetBlurTexRD->setRenderDestinationAttr(_pBlurTexRD);
+    _pBlurTexRD->setDepthBitsPerPixel(0);
+    _pBlurTexRD->setStencilBitsPerPixel(0);
 
-    self->_pShadowTexBind1->setUnitID(1);
-    Gap::Core::igObject::release(quads);
+    _pShadowTexBind1->setUnitID(1);
+    igObject::release(quads);
 }
 
-void FUN_001d5430(void) {
-    R_1d5430 *t;
-    t = ((R_1d5430 * *)DAT_005628d8)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_005628d8)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_005627e8)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_005627e8)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_005627f0)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_005627f0)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_005627f8)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_005627f8)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_00562800)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_00562800)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_00562808)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_00562808)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_00562810)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_00562810)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_00562818)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_00562818)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_00562820)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_00562820)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_00562838)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_00562838)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_00562840)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_00562840)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_00562850)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_00562850)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_00562858)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_00562858)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_00562860)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_00562860)[0] = 0;
-    }
-    t = ((R_1d5430 * *)g_shadowTextureFunctionAttr0)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)g_shadowTextureFunctionAttr0)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_00562870)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_00562870)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_00562878)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_00562878)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_00562880)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_00562880)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_00562828)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_00562828)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_00562830)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_00562830)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_005628d0)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_005628d0)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_005627e0)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_005627e0)[0] = 0;
-    }
-    t = ((R_1d5430 * *)DAT_00562848)[0];
-    if (t != 0) {
-        t->f4 = t->f4 - 1;
-        if (((unsigned long long)((long long)t->f4 << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)t);
-        ((R_1d5430 * *)DAT_00562848)[0] = 0;
+template <class T> static inline void releaseStatic(T *&attr)
+{
+    if (attr != 0) {
+        attr->release();
+        attr = 0;
     }
 }
 
-namespace Gap {
-namespace Sg {
+void igProjectiveShadowShader::destructStatics()
+{
+    releaseStatic(_whiteTexBind);
+    releaseStatic(_pTexStage0On);
+    releaseStatic(_pTexStage1On);
+    releaseStatic(_pTexStage0Off);
+    releaseStatic(_pBlendFunc);
+    releaseStatic(_pBlendAdd);
+    releaseStatic(_pBlendOn);
+    releaseStatic(_pBlendOff);
+    releaseStatic(_lightingDisable);
+    releaseStatic(_pOneClear);
+    releaseStatic(_pZeroClear);
+    releaseStatic(_pDepthOff);
+    releaseStatic(_texgenCameraXYZ0);
+    releaseStatic(_texgenCameraXYZ1);
+    releaseStatic(_textureFunctionModulate0);
+    releaseStatic(_textureFunctionModulate1);
+    releaseStatic(_textureMatrixEnable0);
+    releaseStatic(_textureMatrixEnable1);
+    releaseStatic(_pAlphaFuncGreater);
+    releaseStatic(_pAlphaOn);
+    releaseStatic(_pAlphaOff);
+    releaseStatic(_frameBufferRD);
+    releaseStatic(_frameBufferClear);
+}
 
 void igProjectiveShadowShader::userDestruct()
 {
     if (igMetaObject_CountInstances(getMeta(), 1) == 0)
-        FUN_001d5430();
+        destructStatics();
     igGroup::userDestruct();
 }
-}
-}
 
-int FUN_001d5a70(P *arg0, Q_1d5a70 *arg1) {
-    V4_1d5a70 v;
-    int s0 = arg1->w52;
-    ((Gap::Sg::igSorter *)arg1->w68)->beginCompoundRenderPackage(false);
-    float w = 1.0f - arg0->f68;
-    v.x = 0; v.y = 0; v.z = 0;
-    v.w = w;
-    arg0->o116->v30(&v);
-    ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562820[0]);
-    ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562850[0]);
-    ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)arg0->w152);
-    ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)arg0->w156);
-    ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)arg0->w192);
-    ((Gap::Sg::igSorter *)arg1->w68)->flushAttr((Gap::Attrs::igAttr *)DAT_00562840[0], (Gap::Sg::igAttrStackManager *)s0);
-    ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)arg0->w192);
-    ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005627f8[0]);
-    ((Gap::Sg::igAttrStackManager *)s0)->pushAttr((Gap::Attrs::igAttr *)arg0->w88);
-    ((Gap::Sg::igAttrStackManager *)s0)->pushAttr((Gap::Attrs::igAttr *)arg0->w92);
-    if (arg0->b237 != 0) {
-        ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)((int)arg0->o116));
+/* Draws the shadow casters, seen from the light, into the shadow map's alpha; returns the map's texture. */
+igTextureBindAttr *igProjectiveShadowShader::updateShadowMapAlphaBlend(igCommonTraversal *ct)
+{
+    igAttrStackManager *manager = ct->_attrStack;
+    ct->_sorter->beginCompoundRenderPackage(false);
+    const float lightness = 1.0f - _shadowFactor;
+    igVec4f color;
+    color.set(0.0f, 0.0f, 0.0f, lightness);
+    _shadowColor->set(color);
+    manager->pushOverride(_lightingDisable);
+    manager->pushOverride(_pDepthOff);
+    manager->pushOverride(_pShadowTexRD);
+    manager->pushOverride(_pSetShadowTexRD);
+    manager->pushOverride(_shadowViewport);
+    ct->_sorter->flushAttr(_pZeroClear, manager);
+    manager->popOverride(_shadowViewport);
+    manager->pushOverride(_pTexStage0Off);
+    manager->pushAttr(_lightMVMAttr);
+    manager->pushAttr(_lightProjAttr);
+    if (_useShadowFactor) {
+        manager->pushOverride(_shadowColor);
     }
-    ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)arg0->w196);
-    FUN_001d5ef0((struct S60 *)arg0, (int)arg1);
-    ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)arg0->w196);
-    if (arg0->b237 != 0) {
-        ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)((int)arg0->o116));
+    manager->pushOverride(_shadowInnerViewport);
+    dispatchCasters(ct);
+    manager->popOverride(_shadowInnerViewport);
+    if (_useShadowFactor) {
+        manager->popOverride(_shadowColor);
     }
-    ((Gap::Sg::igAttrStackManager *)s0)->popAttr((Gap::Attrs::igAttr *)arg0->w92);
-    ((Gap::Sg::igAttrStackManager *)s0)->popAttr((Gap::Attrs::igAttr *)arg0->w88);
-    ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_005627f8[0]);
-    ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)arg0->w156);
-    ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)arg0->w152);
-    ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_00562850[0]);
-    ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_00562820[0]);
-    ((Gap::Sg::igSorter *)arg1->w68)->endCompoundRenderPackage();
-    return arg0->w164;
+    manager->popAttr(_lightProjAttr);
+    manager->popAttr(_lightMVMAttr);
+    manager->popOverride(_pTexStage0Off);
+    manager->popOverride(_pSetShadowTexRD);
+    manager->popOverride(_pShadowTexRD);
+    manager->popOverride(_pDepthOff);
+    manager->popOverride(_lightingDisable);
+    ct->_sorter->endCompoundRenderPackage();
+    return _pShadowTexBind;
 }
 
-void FUN_001d5c40(A0_1d5c40 *arg0, A1_1d5c40 *arg1) {
-    int temp_s1;
-    int temp_s0;
-
-    temp_s0 = arg1->f34;
-    ((Gap::Sg::igSorter *)arg1->f44)->beginCompoundRenderPackage(false);
-    temp_s1 = FUN_001d5a70((P *)arg0, (Q_1d5a70 *)arg1);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)arg1->fe8);
-    if (arg0->f94 != 0) {
-        FUN_001d5e60((struct A_1d5e60 *)arg0, (int)arg1);
+/* Draws the shadow map, then the receivers, and the receivers again darkened by the map projected on them. */
+void igProjectiveShadowShader::shadeAlphaBlend(igCommonTraversal *pCT)
+{
+    igAttrStackManager *manager = pCT->_attrStack;
+    pCT->_sorter->beginCompoundRenderPackage(false);
+    igTextureBindAttr *shadowBind = updateShadowMapAlphaBlend(pCT);
+    manager->pushOverride(pCT->_matrixOptimization);
+    if (_drawReceiver) {
+        dispatchReceivers(pCT);
     }
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005627e8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)temp_s1);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562858[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)g_shadowTextureFunctionAttr0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)arg0->f90);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562878[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562810[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562800[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005628d0[0]);
-    FUN_001d5e60((struct A_1d5e60 *)arg0, (int)arg1);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005628d0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_00562800[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_00562810[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_00562878[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)arg0->f90);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)g_shadowTextureFunctionAttr0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_00562858[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)temp_s1);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005627e8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)arg1->fe8);
-    FUN_001d5e00((void *)arg0, (S1_1d5e00 *)arg1);
-    ((Gap::Sg::igSorter *)arg1->f44)->endCompoundRenderPackage();
+    manager->pushOverride(_pTexStage0On);
+    manager->pushOverride(shadowBind);
+    manager->pushOverride(_texgenCameraXYZ0);
+    manager->pushOverride(_textureFunctionModulate0);
+    manager->pushOverride(_viewToProjectedLightTextureMatrix);
+    manager->pushOverride(_textureMatrixEnable0);
+    manager->pushOverride(_pBlendOn);
+    manager->pushOverride(_pBlendFunc);
+    manager->pushOverride(_pAlphaOff);
+    dispatchReceivers(pCT);
+    manager->popOverride(_pAlphaOff);
+    manager->popOverride(_pBlendFunc);
+    manager->popOverride(_pBlendOn);
+    manager->popOverride(_textureMatrixEnable0);
+    manager->popOverride(_viewToProjectedLightTextureMatrix);
+    manager->popOverride(_textureFunctionModulate0);
+    manager->popOverride(_texgenCameraXYZ0);
+    manager->popOverride(shadowBind);
+    manager->popOverride(_pTexStage0On);
+    manager->popOverride(pCT->_matrixOptimization);
+    releaseResource(pCT);
+    pCT->_sorter->endCompoundRenderPackage();
 }
 
-void FUN_001d5e00(void *arg0, S1_1d5e00 *arg1) {
-    if (*(unsigned char *)((char *)(arg0) + 236) != 0) {
-        ((Gap::Sg::igSorter *)arg1->f44)->flushAttr((Gap::Attrs::igAttr *)*(int *)((char *)(arg0) + 228), (Gap::Sg::igAttrStackManager *)arg1->f34);
-        ((Gap::Sg::igSorter *)arg1->f44)->flushAttr((Gap::Attrs::igAttr *)*(int *)((char *)(arg0) + 232), (Gap::Sg::igAttrStackManager *)arg1->f34);
+void igProjectiveShadowShader::releaseResource(igCommonTraversal *ct)
+{
+    if (_releaseRenderDestinationAfterDraw) {
+        ct->_sorter->flushAttr(_unloadShadowTexRD, ct->_attrStack);
+        ct->_sorter->flushAttr(_unloadBlurTexRD, ct->_attrStack);
     }
 }
 
-void FUN_001d5e60(struct A_1d5e60 *arg0, int arg1) {
-    int n;
-    int i;
-    if (arg0->f28 != 0) {
-        n = arg0->f28->count;
+void igProjectiveShadowShader::dispatchReceivers(igCommonTraversal *ct)
+{
+    const int count = getChildCount();
+    for (int i = 0; i < count; i++) {
+        ct->dispatch(getChild(i));
+    }
+}
+
+void igProjectiveShadowShader::dispatchCasters(igCommonTraversal *ct)
+{
+    const int count = _shadowCasters->getCount();
+    for (int i = 0; i < count; i++) {
+        ct->dispatch(_shadowCasters->get(i));
+    }
+}
+
+/* From view space through the light's view and projection to the shadow map's texture coordinates. */
+void igProjectiveShadowShader::computeViewToProjectedLight(const igMatrix44f &inverseViewMatrix, const igMatrix44f &lightView, const igMatrix44f &lightProj, igMatrix44f &result)
+{
+    igMatrix44f_Copy(result.m, inverseViewMatrix.m);
+    igMatrix44f_Multiply(result.m, result.m, lightView.m);
+    igMatrix44f_Multiply(result.m, result.m, lightProj.m);
+    igMatrix44f toTexture;
+    igVec3f scale;
+    igVec3f offset;
+    scale.set(0.5f, -0.5f, 0.0f);
+    igMatrix44f_MakeScale(toTexture.m, scale.vec);
+    offset.set(0.5f, 0.5f, 1.0f);
+    igMatrix44f_SetTranslation(toTexture.m, offset.vec);
+    if (_useOrthographic) {
+        igMatrix44f_Multiply(toTexture.m, toTexture.m, g_projectiveShadowViewportMatrix.m);
+    }
+    igMatrix44f_Multiply(result.m, result.m, toTexture.m);
+}
+
+void igProjectiveShadowShader::updateMatrices(const igMatrix44f &inverseViewMatrix)
+{
+    igVec3f target;
+    float lightView[16];
+    float lightProj[16];
+    float viewToProjectedLight[16];
+    target[0] = _lightPos[0] + _lightDir[0];
+    target[1] = _lightPos[1] + _lightDir[1];
+    target[2] = _lightPos[2] + _lightDir[2];
+    igMatrix44f_MakeLookAt(lightView, _lightPos.vec, target.vec, _upVector.vec);
+    if (_useOrthographic) {
+        igMatrix44f_MakeOrthographic(lightProj, _left, _right, _bottom, _top, _zNear, _zFar);
     } else {
-        n = 0;
+        const float fieldOfView = 0.0174532924f * (2.0f * _cutoff);
+        igMatrix44f_MakePerspective(lightProj, fieldOfView, fieldOfView, 1.0f, _zNear, _zFar);
     }
-    for (i = 0; i < n; i++) {
-        ((Gap::Sg::igTraversal *)arg1)->dispatch((Gap::Core::igObject *)arg0->f28->data[i]);
-    }
+    _lightMVMAttr->setMatrix((const igMatrix44f &)lightView);
+    _lightProjAttr->setMatrix((const igMatrix44f &)lightProj);
+    computeViewToProjectedLight(inverseViewMatrix, (const igMatrix44f &)lightView, (const igMatrix44f &)lightProj, (igMatrix44f &)viewToProjectedLight);
+    _viewToProjectedLightTextureMatrix->setMatrix((const igMatrix44f &)viewToProjectedLight);
 }
 
-void FUN_001d5ef0(struct S60 *arg0, int arg1) {
-    int n;
-    int i;
-
-    n = arg0->f60->count;
-    for (i = 0; i < n; i++) {
-        ((Gap::Sg::igTraversal *)arg1)->dispatch((Gap::Core::igObject *)arg0->f60->data[i]);
+void igProjectiveShadowShader::shade(igCommonTraversal *pCT)
+{
+    initializeInternalState();
+    if (_light != 0) {
+        _lightPos = _light->_cachedPosition;
+        _lightDir = _light->_cachedDirection;
+        _cutoff = _light->_cutoff;
     }
+    updateMatrices(pCT->_viewMatInv);
+    shadeAlphaBlend(pCT);
 }
-
-void FUN_001d5f70(A_1d5f70 *arg0, int arg1, int *arg2, int *arg3, int *arg4) {
-    int spA0[4];
-    int sp90[4];
-    int sp50[16];
-
-    igMatrix44f_Copy((float *)arg4, (const float *)arg1);
-    igMatrix44f_Multiply((float *)arg4, (const float *)arg4, (const float *)arg2);
-    igMatrix44f_Multiply((float *)arg4, (const float *)arg4, (const float *)arg3);
-    igMatrix44f_SetIdentity((float *)&sp50[0]);
-    spA0[0] = 0x3F000000;
-    spA0[2] = 0;
-    spA0[1] = 0xBF000000;
-    igMatrix44f_MakeScale((float *)&sp50[0], (const float *)&spA0[0]);
-    sp90[0] = 0x3F000000;
-    sp90[2] = 0x3F800000;
-    sp90[1] = 0x3F000000;
-    igMatrix44f_SetTranslation((float *)&sp50[0], (float *)&sp90[0]);
-    if (arg0->f208 != 0) {
-        igMatrix44f_Multiply((float *)&sp50[0], (const float *)&sp50[0], g_projectiveShadowViewportMatrix.m);
-    }
-    igMatrix44f_Multiply((float *)arg4, (const float *)arg4, (const float *)&sp50[0]);
-}
-
-void FUN_001d6060(O_1d6060 *arg0, char *arg1) {
-    float spF0[3];
-    Mx spB0;
-    Mx sp70;
-    Mx sp30;
-    float t;
-
-    spF0[0] = arg0->f32 + arg0->f44;
-    spF0[1] = arg0->f36 + arg0->f48;
-    spF0[2] = arg0->f40 + arg0->f52;
-    igMatrix44f_MakeLookAt((float *)&spB0, (const float *)&arg0->f32, spF0, (const float *)((char *)arg0 + 132));
-    if (arg0->f208 != 0) {
-        igMatrix44f_MakeOrthographic((float *)&sp70, arg0->f224, arg0->f220, arg0->f216, arg0->f212, arg0->f124, arg0->f128);
-    } else {
-        t = 0.0174532924f * (2.0f * arg0->f56);
-        igMatrix44f_MakePerspective((float *)&sp70, t, t, 1.0f, arg0->f124, arg0->f128);
-    }
-    arg0->f88->vX(&spB0);
-    arg0->f92->vX(&sp70);
-    FUN_001d5f70((A_1d5f70 *)arg0, (int)arg1, (int *)&spB0, (int *)&sp70, (int *)&sp30);
-    arg0->f144->vX(&sp30);
-}
-
-void FUN_001d6190(struct S_1d6190 *arg0, char *arg1) {
-    struct Src_1d6190 *t;
-    if (arg0->f104 == 0) {
-        igProjectiveShadowShader_ConfigureSharedAttrs();
-        igProjectiveShadowShader_Initialize((igProjectiveShadowShader *)arg0);
-        arg0->f104 = 1;
-    }
-    t = arg0->src;
-    if (t != 0) {
-        arg0->f32 = t->f116;
-        arg0->f36 = t->f120;
-        arg0->f40 = t->f124;
-        t = arg0->src;
-        arg0->f44 = t->f128;
-        arg0->f48 = t->f132;
-        arg0->f52 = t->f136;
-        arg0->f56 = arg0->src->f96;
-    }
-    FUN_001d6060((O_1d6060 *)arg0, (char *)(arg1 + 164));
-    FUN_001d5c40((A0_1d5c40 *)arg0, (A1_1d5c40 *)arg1);
-}
-
-namespace Gap {
-namespace Sg {
 
 void igProjectiveShadowShader::userPostLoad()
 {

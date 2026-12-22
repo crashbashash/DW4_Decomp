@@ -82,7 +82,7 @@ void igVertexStream::arkRegister()
 
 CallbackArray *igVertexStream::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igVertexDataList_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igVertexDataList::arkRegister, 0 };
 
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -120,7 +120,7 @@ void igVertexStream::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)igVertexDataList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gfx::igVertexDataList::getClassTypeLazy();
     }
     {
         igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);

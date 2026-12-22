@@ -27,6 +27,10 @@ public:
     inline int sortedFind(const T *obj) const {
         return igNonRefCountedObjectList::sortedFind((igObject *const &)obj);
     }
+    inline int sortedAdd(T *obj) { return igNonRefCountedObjectList::sortedAdd((igObject *)obj); }
+    inline igResult removeByValue(const T *obj, int startIndex = 0) {
+        return igNonRefCountedObjectList::removeByValue((igObject *const &)obj, startIndex);
+    }
 };
 }
 }

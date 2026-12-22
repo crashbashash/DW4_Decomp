@@ -164,7 +164,7 @@ void beMatCtrl_Prepare(beMatCtrl *self) {
 }
 
 igMetaObject *beMatCtrl_GetInfoMeta(void) {
-    return g_beMatCtrlInfo_metaObject;
+    return Gap::Bec::beMatCtrlInfo::getClassMeta();
 }
 
 void beMatCtrl_OnAddRam(beMatCtrl *self, beMatCtrlInfoRam *ram) {

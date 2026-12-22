@@ -1,35 +1,22 @@
-igMetaObject *g_beMatCtrlInfoRam_metaObject;
-igMetaField *g_beMatCtrlInfoRam_workMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beMatCtrlInfoRam_GetMetaObject(void) {
-    bool ok;
-    if (g_beMatCtrlInfoRam_metaObject == 0) goto make;
-    ok = !!(g_beMatCtrlInfoRam_metaObject->_validity & 4);
-    if (ok != false) goto done;
-make:
-    beMatCtrlInfoRam_EnsureRegistered();
-done:;
-    return g_beMatCtrlInfoRam_metaObject;
+igMetaObject *beMatCtrlInfoRam::_Meta;
+igMetaField *beMatCtrlInfoRam::k_work;
+
+igMetaObject *beMatCtrlInfoRam::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int beMatCtrlInfoRam_GetVTable(void) {
-    beMatCtrlInfoRam obj;
-    int vtable;
-    igObject **workSlot;
-    igObject **dataListSlot;
-
-    igObject_InitHeader(&obj);
-    dataListSlot = (igObject **)&obj._dataList;
-    *dataListSlot = 0;
-    obj._vtable = (int)&g_beMatCtrlInfoRam_vtable[0];
-    workSlot = (igObject **)&obj._work;
-    *workSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beMatCtrlInfoRam_vtable[0];
-    igObjectRef_Release(workSlot);
-    obj._vtable = (int)&g_beBaseInfoRam_vtable[0];
-    igObjectRef_Release(dataListSlot);
-    return vtable;
+void *beMatCtrlInfoRam::retrieveVTablePointer()
+{
+    beMatCtrlInfoRam temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
 }
 
 igSmartPointer<igObject> *igSmartPointer_beMatCtrlInfoWork_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
@@ -41,58 +28,50 @@ igSmartPointer<igObject> *igSmartPointer_beMatCtrlInfoWork_Destruct(igSmartPoint
     return self;
 }
 
-void beMatCtrlInfoRam_EnsureRegistered(void)
+namespace Gap {
+namespace Bec {
+
+void beMatCtrlInfoRam::arkRegister()
 {
-    igMetaObject_RunStaticInit(beMatCtrlInfoRam_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-static igMetaObjectCallback g_beMatCtrlInfoRam_callbackList[] = { Gap::Bec::beMatCtrlInfoWork::arkRegister, 0 };
+CallbackArray *beMatCtrlInfoRam::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beMatCtrlInfoWork::arkRegister, 0 };
 
-CallbackArray *beMatCtrlInfoRam_Register(void) {
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beMatCtrlInfoRam_metaObject,
-        beBaseInfoRam_Register,
-        beBaseInfoRam_GetPublishedMetaObject,
-        beMatCtrlInfoRam_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfoRam::arkRegisterInternal,
+        Gap::Bec::beBaseInfoRam::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beMatCtrlInfoRam",
-        0x30, /* instance size */
-        beMatCtrlInfoRam_GetVTable,
-        beMatCtrlInfoRam_InitFields,
-        0, /* extra callback item */
-        g_beMatCtrlInfoRam_callbackList /* callback list */
+        sizeof(beMatCtrlInfoRam),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beMatCtrlInfoRam_GetMetaObjectFunction(void)
+void beMatCtrlInfoRam::arkRegisterInitialize()
 {
-    beMatCtrlInfoRam_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_work" };
+    static igMetaField **enumStorage[] = { &k_work };
+    static int offsets[] = { 44 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beMatCtrlInfoWork::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beMatCtrlInfoRam_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beMatCtrlInfoRam_fieldTable[] = {
-    "_work",
-};
-static igMetaField **g_beMatCtrlInfoRam_fieldHandles[] = {
-    &g_beMatCtrlInfoRam_workMetaField,
-};
-static int g_beMatCtrlInfoRam_fieldOffsets[] = {
-    44,
-};
-
-void beMatCtrlInfoRam_InitFields(void) {
-    int base;
-    void *work;
-    igMetaObject *meta;
-
-    meta = g_beMatCtrlInfoRam_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beMatCtrlInfoRam_ctorTable, 1);
-    work = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)work)->_metaObject = (int)Gap::Bec::beMatCtrlInfoWork::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beMatCtrlInfoRam_fieldTable, g_beMatCtrlInfoRam_fieldHandles, g_beMatCtrlInfoRam_fieldOffsets, base);
+}
 }
 

@@ -95,7 +95,7 @@ void igBlendFunctionAttr::arkRegister()
 
 CallbackArray *igBlendFunctionAttr::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igBlendEquationExt_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igBlendEquationExt::arkRegister, 0 };
 
     AttrsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -151,7 +151,7 @@ void igBlendFunctionAttr::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)igBlendEquationExt_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gfx::igBlendEquationExt::getClassTypeLazy();
         metaField->_deepCopyMethod = 1;
         metaField->_shallowCopyMethod = 1;
         metaField->_isAlikeShallowMethod = 3;

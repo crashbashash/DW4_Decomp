@@ -1094,15 +1094,20 @@ _HEADER_TEXTS = {}
 _INCLUDE_RE = re.compile(r'^[ \t]*#[ \t]*include[ \t]+"([^"]+)"', re.M)
 
 
+_TEMPLATE_FUNCTION_RE = re.compile(r"([A-Za-z]\w*)<.*>__F")
+
+
 def demangle_member(mangled):
     """(class, member) of an MWCC compiler name (tools/demangle.py), the class's template arguments dropped:
     `__dt__9ObjRef<5>Fv` -> ('ObjRef', '~ObjRef'), `__ct__14NewDataListRefFRC14AllocatorValue` ->
     ('NewDataListRef', 'NewDataListRef'), `release__9StringRefFPPc` -> ('StringRef', 'release'),
-    `igRelease__FP8igObject` -> (None, 'igRelease'); None for a plain symbol."""
+    `igRelease__FP8igObject` -> (None, 'igRelease'), and a function template's instance
+    (`evaluate<f>__FRff_v`) its template; None for a plain symbol."""
     from demangle import demangle
     member = demangle(mangled)
     if member is None:
-        return None
+        instance = _TEMPLATE_FUNCTION_RE.match(mangled)
+        return (None, instance.group(1)) if instance else None
     return (member.class_base if member.class_name else None), member.name
 
 
@@ -1148,7 +1153,8 @@ def _header_texts(path, raw, seen):
 
 _BRACE_RE = re.compile(r"[{}]")
 _CLASS_HEAD_RE = re.compile(r"\b(?:struct|class)\s+(\w+)\b")
-_CLASS_OPEN_RE = re.compile(r"[^;{]*\{")
+_C_ARM_RE = re.compile(r"^#ifdef __cplusplus\n((?:(?!#).*\n)*)#else\n(?:(?!#).*\n)*#endif\n", re.M)
+_CLASS_OPEN_RE = re.compile(r"\s*(?::[^;{()]*)?\{")
 
 
 def _block_end(text, brace):
@@ -1171,7 +1177,8 @@ def _words(text):
 @functools.lru_cache(maxsize=None)
 def _class_bodies(text):
     """{class: [the bodies `struct|class NAME ... {` opens in `text`]}, found in one pass: a library unit's
-    thousands of members would each scan it again."""
+    thousands of members would each scan it again. Of a head written once for C++ and once for C, C++'s counts."""
+    text = _C_ARM_RE.sub(r"\1", text)
     out, last = {}, {}
     for m in _CLASS_HEAD_RE.finditer(text):
         opened = _CLASS_OPEN_RE.match(text, m.end())
@@ -1221,7 +1228,8 @@ def _included_texts(path):
 def emitted_member_text(name, path, whole):
     """The source a compiler-emitted function compiles from, or None: it has no definition under its
     symbol, so its unit-objects.json compiler name (`__dt__25igSmartPointer<8igObject>Fv`) points at the
-    member that defines it, found in the file as the compiler sees it or in a header it includes."""
+    member that defines it, found in the file as the compiler sees it or in a header it includes; a member no
+    text defines is an implicit one, which the class definition stands for."""
     va = _symbol_address(name)
     for mangled in _emitted_names(va) if va is not None else ():
         member = demangle_member(mangled)
@@ -1231,6 +1239,13 @@ def emitted_member_text(name, path, whole):
         if not found:
             for text in _included_texts(path):
                 found = _member_definitions(text, *member)
+                if found:
+                    break
+        if not found and member[0]:
+            # an implicit member (a destructor, what IG_OBJECT_DEFINE declares) compiles from the class definition;
+            # a C view of the class spells its vtable pointer as a field
+            for text in [whole] + _included_texts(path):
+                found = [body for body in _class_bodies(text).get(member[0], ()) if "_vtable" not in _words(body)]
                 if found:
                     break
         if found:

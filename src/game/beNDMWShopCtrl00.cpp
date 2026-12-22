@@ -6172,7 +6172,7 @@ void beNDMWShopCtrlXdataChip_Update(beNDMWShopCtrlXdataChip *self) {
                     beNDMWWindow_QueueText((beNDMWWindow *)infoWin.p, STWINFONT29, g_fontNames[2], space_2, LEFT_4);
                     {
                         PICK_ALLOCATOR(allocator, self)
-                        igSmartPointer<igStringRefList> statKeys((igStringRefList *)igStringRefList_Create((int)allocator));
+                        igSmartPointer<igStringRefList> statKeys((igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)allocator));
                         APPEND_INTERNED(statKeys.p, TSUYOSA_4);
                         APPEND_INTERNED(statKeys.p, KASHIKOSA_4);
                         APPEND_INTERNED(statKeys.p, SEISHIN_4);

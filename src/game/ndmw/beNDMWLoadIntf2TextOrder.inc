@@ -1,119 +1,93 @@
-igMetaObject *g_beNDMWLoadIntf2TextOrder_metaObject;
-int g_beNDMWLoadIntf2TextOrder_nameExternalEnumStorage;
-igMetaField *g_beNDMWLoadIntf2TextOrder_messengerMetaField;
-igMetaField *g_beNDMWLoadIntf2TextOrder_luaMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWLoadIntf2TextOrder *beNDMWLoadIntf2TextOrder_Create(int allocator) {
-    beNDMWLoadIntf2TextOrder_EnsureRegistered();
-    return (beNDMWLoadIntf2TextOrder *)igMetaObject_CreateInstance(g_beNDMWLoadIntf2TextOrder_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWLoadIntf2TextOrder::_Meta;
+igMetaField *beNDMWLoadIntf2TextOrder::k_name;
+igMetaField *beNDMWLoadIntf2TextOrder::k_messenger;
+igMetaField *beNDMWLoadIntf2TextOrder::k_lua;
 
-igMetaObject *beNDMWLoadIntf2TextOrder_GetOrCreateMetaObject(void) {
-    if (g_beNDMWLoadIntf2TextOrder_metaObject == 0) {
-        g_beNDMWLoadIntf2TextOrder_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beNDMWLoadIntf2TextOrder_metaObject;
-}
-
-void *beNDMWLoadIntf2TextOrder_GetReadyMetaObject(void) {
-    igMetaObject *g = g_beNDMWLoadIntf2TextOrder_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWLoadIntf2TextOrder_EnsureRegistered();
-    }
-    return g_beNDMWLoadIntf2TextOrder_metaObject;
-}
-
-int beNDMWLoadIntf2TextOrder_GetVTable(void) {
-    beNDMWLoadIntf2TextOrder obj;
-    int vtable;
-    int *nameRef;
-
-    igObject_InitHeader(&obj);
-    nameRef = &obj._name;
-    *nameRef = 0;
-    *(int **)&obj._vtable = &g_igNamedObject_vtable[0];
-    *(int **)&obj._vtable = &g_beNDMWLoadIntf2TextOrder_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_igNamedObject_vtable[0];
-    if (nameRef != 0) {
-        releaseString((const char *)*nameRef);
-    }
-    return vtable;
-}
-
-void beNDMWLoadIntf2TextOrder_EnsureRegistered(void)
+beNDMWLoadIntf2TextOrder *beNDMWLoadIntf2TextOrder::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWLoadIntf2TextOrder_Register);
+    arkRegister();
+    return (beNDMWLoadIntf2TextOrder *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beNDMWLoadIntf2TextOrder_callbackList[] = { beMessenger_EnsureRegistered, beLua_EnsureRegistered, 0 };
+igMetaObject *beNDMWLoadIntf2TextOrder::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beNDMWLoadIntf2TextOrder_Register(void) {
+igMetaObject *beNDMWLoadIntf2TextOrder::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWLoadIntf2TextOrder::retrieveVTablePointer()
+{
+    beNDMWLoadIntf2TextOrder temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWLoadIntf2TextOrder::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWLoadIntf2TextOrder::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { beMessenger_EnsureRegistered, beLua_EnsureRegistered, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWLoadIntf2TextOrder_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beNDMWLoadIntf2TextOrder_GetMetaObject,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWLoadIntf2TextOrder",
-        0x18, /* instance size */
-        beNDMWLoadIntf2TextOrder_GetVTable,
-        beNDMWLoadIntf2TextOrder_InitFields,
-        0, /* extra callback item */
-        g_beNDMWLoadIntf2TextOrder_callbackList /* callback list */
+        sizeof(beNDMWLoadIntf2TextOrder),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWLoadIntf2TextOrder_GetMetaObject(void)
+void beNDMWLoadIntf2TextOrder::arkRegisterInitialize()
 {
-    beNDMWLoadIntf2TextOrder_GetReadyMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_messenger", "_lua" };
+    static igMetaField **enumStorage[] = { &k_messenger, &k_lua };
+    static int offsets[] = { 16, 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->setDefault("TEXTORDER");
+        metaField->_externalEnumStorage = (int)&k_name;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)beLua_GetOrCreateMetaObject();
+        metaField->_refCounted = 0;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWLoadIntf2TextOrder_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWLoadIntf2TextOrder_fieldTable[] = {
-    "_messenger",
-    "_lua",
-};
-static igMetaField **g_beNDMWLoadIntf2TextOrder_fieldHandles[] = {
-    &g_beNDMWLoadIntf2TextOrder_messengerMetaField,
-    &g_beNDMWLoadIntf2TextOrder_luaMetaField,
-};
-static int g_beNDMWLoadIntf2TextOrder_fieldOffsets[] = {
-    16,
-    20,
-};
-
-void beNDMWLoadIntf2TextOrder_InitFields(void) {
-    int base;
-    int nameIndex;
-    void **inheritedName;
-    void *messenger;
-    void *lua;
-    void *meta;
-    igStringMetaField *nameField;
-
-    /* matching construct: variant search - the handle stays a void * (typed igMetaObject * swaps s0/s1) */
-
-    meta = (void *)(g_beNDMWLoadIntf2TextOrder_metaObject);
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beNDMWLoadIntf2TextOrder_ctorTable, 2);
-    inheritedName = (void **)(igMetaObject_FindFieldByName((igMetaObject *)meta, "_name"));
-    nameIndex = ((Gap::Core::__internalNonRefCountedObjectList *)((char *)((igMetaObject *)meta)->_metaFields))->find((Gap::Core::igObject *)inheritedName);
-    nameField = (igStringMetaField *)((igObjectDispatchView *)inheritedName)->CloneViaMetadata(1);
-    ((Gap::Core::igStringMetaField *)nameField)->setDefault("TEXTORDER");
-    nameField->_externalEnumStorage = (int)(&g_beNDMWLoadIntf2TextOrder_nameExternalEnumStorage);
-    igMetaObject_FinalizeAndReplaceField((igMetaObject *)meta, nameIndex, (igMetaField *)nameField);
-    nameField->release();
-    messenger = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base));
-    ((igObjectRefMetaField *)messenger)->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)messenger)->_refCounted = 0;
-    lua = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1));
-    ((igObjectRefMetaField *)lua)->_metaObject = (int)beLua_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)lua)->_refCounted = 0;
-    igMetaObject_NameFields((igMetaObject *)meta, g_beNDMWLoadIntf2TextOrder_fieldTable, g_beNDMWLoadIntf2TextOrder_fieldHandles, g_beNDMWLoadIntf2TextOrder_fieldOffsets, base);
+}
 }
 

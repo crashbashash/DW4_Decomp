@@ -42,7 +42,7 @@ namespace Audio {
 void igPsx2AudioContext::close()
 {
     if (_connection != 0) {
-        igPsx2IopRpcConnection_CallNoData((igPsx2IopRpcConnectionView *)_connection.p, 0x30000, 1);
+        igPsx2IopRpcConnection_CallNoData((igPsx2IopRpcConnectionView *)_connection.p, kSoundCommandClose, 1);
         _connection = 0;
     }
     if (_batchMemory != 0) {
@@ -80,10 +80,10 @@ igResult igPsx2AudioContext::open()
     g_audioSources->setCapacity(_maxWavCount + _maxVagCount);
     g_audioSources->setCount(_maxWavCount + _maxVagCount);
     g_audioSources->clearAll();
-    igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, 0x20000, settings, 16, 0, 0, 0);
+    igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, kSoundCommandInit, settings, 16, 0, 0, 0);
     free(settings);
-    igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, 0x40000, 0x3FFF3FFF, 0, 0);
-    igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, 0x40001, 0x3FFF3FFF, 0, 0);
+    igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, kSoundCommandSetMasterVolume0, 0x3FFF3FFF, 0, 0);
+    igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, kSoundCommandSetMasterVolume1, 0x3FFF3FFF, 0, 0);
     _batchMemory = (int *)mallocAligned(0x2000, 16);
     DIntr();
     sceSifAddCmdHandler(3, (void (*)(void *, void *))igPsx2AudioContext_OnSourceEnd, 0);
@@ -125,7 +125,7 @@ igResult igPsx2AudioContext::destroySource(int index)
     int partner = source->_partner;
     if (partner >= 0)
         g_audioSources->get(partner)._partner = -1;
-    igPsx2IopRpcConnection_CallNoData((igPsx2IopRpcConnectionView *)_connection.p, index | 0x90000, 0);
+    igPsx2IopRpcConnection_CallNoData((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandDestroy, 0);
     source->_used = 0;
     return g_resultSuccess;
 }
@@ -137,19 +137,19 @@ void igPsx2AudioContext::setSourceFormat(int index, PlayRequest *request)
     if (request->channels > 1)
         source->_stereo = 1;
     switch (request->mode) {
-    case 1:
+    case kPlayResidentPaused:
         source->_startPaused = 1;
         source->_resident = 1;
         break;
-    case 2:
+    case kPlayResident:
         source->_resident = 1;
         source->_startPlaying = 1;
         break;
-    case 3:
+    case kPlayStreamedPaused:
         source->_streamed = 1;
         source->_startPaused = 1;
         break;
-    case 4:
+    case kPlayStreamed:
         source->_streamed = 1;
         source->_startPosition = (unsigned int)floor(request->start);
         source->_startPlaying = 1;
@@ -196,13 +196,13 @@ igResult igPsx2AudioContext::uploadSource(int index, void *data, int parameter, 
     message[3] = (int)data & 0xDFFFFFFF;
     SyncDCache(data, (char *)data + size);
     if (async) {
-        igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, index | 0x70000, message, 16, 0, 0, 0);
+        igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandLoadData, message, 16, 0, 0, 0);
         if (streamed)
             *reply = kSoundReplyStreamed;
         else
             *reply = kSoundReplyResident;
     } else {
-        igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, index | 0x70000, message, 16, reply, 16, 0);
+        igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandLoadData, message, 16, reply, 16, 0);
     }
     free(message);
     source->_dirty = 1;
@@ -211,7 +211,7 @@ igResult igPsx2AudioContext::uploadSource(int index, void *data, int parameter, 
         if (result == kSoundReplyStreamed) {
             source->_streamed = 1;
             if (source->_startPosition != 0)
-                igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, index | 0x240000, source->_startPosition, 0, 0);
+                igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandSetStartPosition, source->_startPosition, 0, 0);
         } else {
             source->_resident = 1;
         }
@@ -228,7 +228,7 @@ igResult igPsx2AudioContext::loadSoundFile(int index, char *name, PlayRequest *r
 {
     int *reply;
     int size;
-    unsigned char *packet;
+    LoadFileMessage *message;
     char *path;
     igPsx2AudioSource *source;
     int length;
@@ -239,20 +239,20 @@ igResult igPsx2AudioContext::loadSoundFile(int index, char *name, PlayRequest *r
     if (size > 128) {
         return g_resultFailure;
     }
-    packet = (unsigned char *)mallocAligned(size, 16);
+    message = (LoadFileMessage *)mallocAligned(size, 16);
     if (request != 0) {
         switch (request->mode) {
-        case 1:
-            packet[0] = kSoundLoadResident | kSoundLoadPaused;
+        case kPlayResidentPaused:
+            message->flags = kSoundLoadResident | kSoundLoadPaused;
             break;
-        case 2:
-            packet[0] = kSoundLoadResident;
+        case kPlayResident:
+            message->flags = kSoundLoadResident;
             break;
-        case 3:
-            packet[0] = kSoundLoadStreamed | kSoundLoadPaused;
+        case kPlayStreamedPaused:
+            message->flags = kSoundLoadStreamed | kSoundLoadPaused;
             break;
-        case 4:
-            packet[0] = kSoundLoadStreamed;
+        case kPlayStreamed:
+            message->flags = kSoundLoadStreamed;
             break;
         case 0:
             return g_resultFailure;
@@ -260,22 +260,22 @@ igResult igPsx2AudioContext::loadSoundFile(int index, char *name, PlayRequest *r
             return g_resultFailure;
         }
     } else {
-        packet[0] = kSoundLoadAuto | kSoundLoadPaused;
+        message->flags = kSoundLoadAuto | kSoundLoadPaused;
     }
     unsigned int bufferSize = source->_streamBufferSize;
-    packet[1] = bufferSize;
-    packet[2] = bufferSize >> 8;
-    packet[3] = bufferSize >> 16;
-    sprintf((char *)packet + 4, "%s", path);
+    message->bufferSize[0] = bufferSize;
+    message->bufferSize[1] = bufferSize >> 8;
+    message->bufferSize[2] = bufferSize >> 16;
+    sprintf(message->path, "%s", path);
     Memory_FreeBuffer(path);
     reply = (int *)mallocAligned(16, 16);
-    igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, index | 0x60000, packet, size, reply, 16, 0);
-    free(packet);
+    igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandLoadFile, message, size, reply, 16, 0);
+    free(message);
     source->_dirty = 1;
     if (*reply != kSoundReplyFailed) {
         if (request != 0) {
             source->_startPlaying = 1;
-            if (request->mode == 3 || request->mode == 1) {
+            if (request->mode == kPlayStreamedPaused || request->mode == kPlayResidentPaused) {
                 source->_startPaused = 1;
             }
         }
@@ -283,7 +283,7 @@ igResult igPsx2AudioContext::loadSoundFile(int index, char *name, PlayRequest *r
             source->_streamed = 1;
             if (request != 0) {
                 igPsx2IopRpcConnectionView *connection = (igPsx2IopRpcConnectionView *)_connection.p;
-                igPsx2IopRpcConnection_CallWithData(connection, index | 0x240000, (unsigned int)floor(request->start), 0, 0);
+                igPsx2IopRpcConnection_CallWithData(connection, index | kSoundCommandSetStartPosition, (unsigned int)floor(request->start), 0, 0);
             }
         } else {
             source->_resident = 1;
@@ -299,7 +299,7 @@ igResult igPsx2AudioContext::loadSoundFile(int index, char *name, PlayRequest *r
 igResult igPsx2AudioContext::isSourceDataLoaded(int index, int request)
 {
     int status;
-    igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, index | 0x80000, request, &status, 1);
+    igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandGetLoadStatus, request, &status, 1);
     if (status == 2)
         return g_resultSuccess;
     return g_resultFailure;
@@ -332,7 +332,7 @@ igResult igPsx2AudioContext::setSourceVolume(int index, float volume)
     source->_volume = volume;
     if (_immediateMode) {
         igPsx2IopRpcConnectionView *connection = (igPsx2IopRpcConnectionView *)_connection.p;
-        igPsx2IopRpcConnection_CallWithData(connection, index | 0x270000, packVolume(source), 0, 0);
+        igPsx2IopRpcConnection_CallWithData(connection, index | kSoundCommandSetVolume, packVolume(source), 0, 0);
     } else
         source->_changed._volume = 1;
     return g_resultSuccess;
@@ -353,7 +353,7 @@ igResult igPsx2AudioContext::setSourcePan(int index, float pan)
     }
     if (_immediateMode) {
         igPsx2IopRpcConnectionView *connection = (igPsx2IopRpcConnectionView *)_connection.p;
-        igPsx2IopRpcConnection_CallWithData(connection, index | 0x270000, packVolume(source), 0, 0);
+        igPsx2IopRpcConnection_CallWithData(connection, index | kSoundCommandSetVolume, packVolume(source), 0, 0);
     } else
         source->_changed._volume = 1;
     return g_resultSuccess;
@@ -369,7 +369,7 @@ igResult igPsx2AudioContext::setSourcePitch(int index, float pitch)
     int fixedPitch = (whole << 16) | (int)((double)0xffff * pitch);
     source->_pitch = fixedPitch;
     if (_immediateMode)
-        igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, index | 0x250000, fixedPitch, 0, 0);
+        igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandSetPitch, fixedPitch, 0, 0);
     else
         source->_changed._pitch = 1;
     return g_resultSuccess;
@@ -388,7 +388,7 @@ void igPsx2AudioContext::linkSources(int first, int second)
 {
     g_audioSources->get(first)._partner = second;
     g_audioSources->get(second)._partner = first;
-    igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, first | 0x2B0000, second, 0, 1);
+    igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, first | kSoundCommandLink, second, 0, 1);
 }
 
 void igPsx2AudioContext::updateSource(int index)
@@ -399,7 +399,7 @@ void igPsx2AudioContext::updateSource(int index)
         return;
     }
     igPsx2IopRpcConnectionView *connection = (igPsx2IopRpcConnectionView *)_connection.p;
-    igPsx2IopRpcConnection_CallWithData(connection, index | 0xD0000, packSourceFlags(source), 0, 1);
+    igPsx2IopRpcConnection_CallWithData(connection, index | kSoundCommandSetFlags, packSourceFlags(source), 0, 1);
     source->_dirty = 0;
 }
 
@@ -424,11 +424,11 @@ void igPsx2AudioContext::playSource(int index)
         command[1] = source->_pitch;
         if (source->_dirty) {
             command[2] = packSourceFlags(source);
-            igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, index | 0x200000, command, 0x10, 0, 0, 0);
+            igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandPlayWithFlags, command, 0x10, 0, 0, 0);
             source->_dirty = 0;
             return;
         }
-        igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, index | 0x2a0000, command, 0x10, 0, 0, 0);
+        igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandPlay, command, 0x10, 0, 0, 0);
     }
 }
 
@@ -442,7 +442,7 @@ void igPsx2AudioContext::stopSource(int index)
         linked->_playing = 0;
     }
     if (_immediateMode) {
-        igPsx2IopRpcConnection_CallNoData((igPsx2IopRpcConnectionView *)_connection.p, index | 0x210000, 0);
+        igPsx2IopRpcConnection_CallNoData((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandStop, 0);
         return;
     }
     source->_changed._play = 1;
@@ -461,7 +461,7 @@ void igPsx2AudioContext::pauseSource(int index)
         linked->_paused = 1;
     }
     if (_immediateMode)
-        igPsx2IopRpcConnection_CallNoData((igPsx2IopRpcConnectionView *)_connection.p, index | 0x2d0000, 0);
+        igPsx2IopRpcConnection_CallNoData((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandPause, 0);
     else
         source->_changed._stop = 1;
 }

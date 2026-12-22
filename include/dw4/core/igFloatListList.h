@@ -6,7 +6,6 @@ struct igMetaObject;
 #ifdef __cplusplus
 extern "C" {
 #endif
-struct igMetaObject *igFloatListList_GetOrCreateMetaObject(void);
 #ifdef __cplusplus
 }
 #endif

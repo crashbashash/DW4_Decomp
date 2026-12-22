@@ -1,39 +1,22 @@
-igMetaObject *g_beNDMWPanelWazaInfoRam_metaObject;
-igMetaField *g_beNDMWPanelWazaInfoRam_workMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beNDMWPanelWazaInfoRam_ResolveMetaObject(void) {
-    igMetaObject *meta = g_beNDMWPanelWazaInfoRam_metaObject;
-    if (meta) {
-        bool t;
-        if ((t = (meta->_validity & 4) != 0) != false) goto end;
-    }
-    beNDMWPanelWazaInfoRam_EnsureRegistered();
-end:
-    return g_beNDMWPanelWazaInfoRam_metaObject;
+igMetaObject *beNDMWPanelWazaInfoRam::_Meta;
+igMetaField *beNDMWPanelWazaInfoRam::k_work;
+
+igMetaObject *beNDMWPanelWazaInfoRam::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int beNDMWPanelWazaInfoRam_GetVTable(void) {
-    beNDMWPanelWazaInfoRam obj;
-    int vtable;
-    int *dataListRef;
-    int *workRef;
-
-    igObject_InitHeader(&obj);
-    dataListRef = &obj._dataList;
-    *dataListRef = 0;
-    *(int **)&obj._vtable = &g_beNDMWPanelWazaInfoRam_vtable[0];
-    workRef = &obj._work;
-    *workRef = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWPanelWazaInfoRam_vtable[0];
-    if (workRef != 0) {
-        igObject::release((igObject *)*workRef);
-    }
-    *(int **)&obj._vtable = &g_beBaseInfoRam_vtable[0];
-    if (dataListRef != 0) {
-        igObject::release((igObject *)*dataListRef);
-    }
-    return vtable;
+void *beNDMWPanelWazaInfoRam::retrieveVTablePointer()
+{
+    beNDMWPanelWazaInfoRam temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
 }
 
 igSmartPointer<igObject> *beNDMWPanelWazaInfoRam_igSmartPointer_igObject_Destruct(igSmartPointer<igObject> *self,int delete_storage) {
@@ -45,58 +28,50 @@ igSmartPointer<igObject> *beNDMWPanelWazaInfoRam_igSmartPointer_igObject_Destruc
     return self;
 }
 
-void beNDMWPanelWazaInfoRam_EnsureRegistered(void)
+namespace Gap {
+namespace Bec {
+
+void beNDMWPanelWazaInfoRam::arkRegister()
 {
-    igMetaObject_RunStaticInit(beNDMWPanelWazaInfoRam_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-static igMetaObjectCallback g_beNDMWPanelWazaInfoRam_callbackList[] = { beNDMWPanelWazaInfoWork_EnsureRegistered, 0 };
+CallbackArray *beNDMWPanelWazaInfoRam::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWPanelWazaInfoWork::arkRegister, 0 };
 
-CallbackArray *beNDMWPanelWazaInfoRam_Register(void) {
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWPanelWazaInfoRam_metaObject,
-        beBaseInfoRam_Register,
-        beBaseInfoRam_GetPublishedMetaObject,
-        beNDMWPanelWazaInfoRam_GetMetaObject,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfoRam::arkRegisterInternal,
+        Gap::Bec::beBaseInfoRam::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWPanelWazaInfoRam",
-        0x30, /* instance size */
-        beNDMWPanelWazaInfoRam_GetVTable,
-        beNDMWPanelWazaInfoRam_InitFields,
-        0, /* extra callback item */
-        g_beNDMWPanelWazaInfoRam_callbackList /* callback list */
+        sizeof(beNDMWPanelWazaInfoRam),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWPanelWazaInfoRam_GetMetaObject(void)
+void beNDMWPanelWazaInfoRam::arkRegisterInitialize()
 {
-    beNDMWPanelWazaInfoRam_ResolveMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_work" };
+    static igMetaField **enumStorage[] = { &k_work };
+    static int offsets[] = { 44 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beNDMWPanelWazaInfoWork::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWPanelWazaInfoRam_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWPanelWazaInfoRam_fieldTable[] = {
-    "_work",
-};
-static igMetaField **g_beNDMWPanelWazaInfoRam_fieldHandles[] = {
-    &g_beNDMWPanelWazaInfoRam_workMetaField,
-};
-static int g_beNDMWPanelWazaInfoRam_fieldOffsets[] = {
-    44,
-};
-
-void beNDMWPanelWazaInfoRam_InitFields(void) {
-    int base;
-    void *work;
-    igMetaObject *meta;
-
-    meta = g_beNDMWPanelWazaInfoRam_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWPanelWazaInfoRam_ctorTable, 1);
-    work = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)work)->_metaObject = (int)beNDMWPanelWazaInfoWork_GetOrCreateMetaObject();
-    igMetaObject_NameFields(meta, g_beNDMWPanelWazaInfoRam_fieldTable, g_beNDMWPanelWazaInfoRam_fieldHandles, g_beNDMWPanelWazaInfoRam_fieldOffsets, base);
+}
 }
 

@@ -307,6 +307,10 @@ def scan(src_dir="src", symbols="config/SLUS-20836/symbols.txt", unit_objects=No
                     shared.discard(name)    # shared by members only: the C function has it to itself
                     out[name] = path
                     continue
+                # members of two classes share a bare name, not a symbol (igPsx2File's and igAdxFile's `fread`):
+                # the first file keeps it until a plain definition claims it
+                if member and name in members:
+                    continue
                 # within one file these are `#ifdef` alternatives; a real clash fails to compile
                 if out.get(name, path) != path:
                     # two stock files may each keep a `static` of one name: the unit row says

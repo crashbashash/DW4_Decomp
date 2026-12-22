@@ -1,89 +1,63 @@
-igMetaObject *g_beNDMWLoadCtrl2Info_metaObject;
-igMetaField *g_beNDMWLoadCtrl2Info_nameSelListMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beNDMWLoadCtrl2Info_ResolveMetaObject(void)
+igMetaObject *beNDMWLoadCtrl2Info::_Meta;
+igMetaField *beNDMWLoadCtrl2Info::k_nameSelList;
+
+igMetaObject *beNDMWLoadCtrl2Info::getClassTypeSafe()
 {
-    unsigned char ready;
-    if (g_beNDMWLoadCtrl2Info_metaObject != 0) {
-        ready = (g_beNDMWLoadCtrl2Info_metaObject->_validity & 4) != 0;
-        if (ready != 0) goto done;
-    }
-    beNDMWLoadCtrl2Info_EnsureRegistered();
-done:
-    return g_beNDMWLoadCtrl2Info_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int beNDMWLoadCtrl2Info_GetVTable(void) {
-    beNDMWLoadCtrl2Info obj;
-    int vtable;
-    int *nameSelListRef;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    *(int **)&obj._vtable = &g_beNDMWLoadCtrl2Info_vtable[0];
-    nameSelListRef = &obj._nameSelList;
-    *nameSelListRef = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWLoadCtrl2Info_vtable[0];
-    igSmartPointer_igObjectList_Destruct((igSmartPointer<igObject> *)nameSelListRef, -1);
-    beBaseInfo_Destroy((beBaseInfo *)&obj, 0);
-    return vtable;
-}
-
-void beNDMWLoadCtrl2Info_EnsureRegistered(void)
+void *beNDMWLoadCtrl2Info::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(beNDMWLoadCtrl2Info_Register);
+    beNDMWLoadCtrl2Info temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_beNDMWLoadCtrl2Info_callbackList[] = { Gap::Core::igObjectList::arkRegister, 0 };
+void beNDMWLoadCtrl2Info::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *beNDMWLoadCtrl2Info_Register(void) {
+CallbackArray *beNDMWLoadCtrl2Info::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igObjectList::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWLoadCtrl2Info_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beNDMWLoadCtrl2Info_GetMetaObject,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWLoadCtrl2Info",
-        0x20, /* instance size */
-        beNDMWLoadCtrl2Info_GetVTable,
-        beNDMWLoadCtrl2Info_InitFields,
-        0, /* extra callback item */
-        g_beNDMWLoadCtrl2Info_callbackList /* callback list */
+        sizeof(beNDMWLoadCtrl2Info),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWLoadCtrl2Info_GetMetaObject(void)
+void beNDMWLoadCtrl2Info::arkRegisterInitialize()
 {
-    beNDMWLoadCtrl2Info_ResolveMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_nameSelList" };
+    static igMetaField **enumStorage[] = { &k_nameSelList };
+    static int offsets[] = { 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Core::igObjectList::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWLoadCtrl2Info_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWLoadCtrl2Info_fieldTable[] = {
-    "_nameSelList",
-};
-static igMetaField **g_beNDMWLoadCtrl2Info_fieldHandles[] = {
-    &g_beNDMWLoadCtrl2Info_nameSelListMetaField,
-};
-static int g_beNDMWLoadCtrl2Info_fieldOffsets[] = {
-    28,
-};
-
-void beNDMWLoadCtrl2Info_InitFields(void) {
-    int base;
-    void *nameSelList;
-    igMetaObject *meta;
-
-    meta = g_beNDMWLoadCtrl2Info_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWLoadCtrl2Info_ctorTable, 1);
-    nameSelList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)nameSelList)->_metaObject = (int)Gap::Core::igObjectList::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beNDMWLoadCtrl2Info_fieldTable, g_beNDMWLoadCtrl2Info_fieldHandles, g_beNDMWLoadCtrl2Info_fieldOffsets, base);
+}
 }
 

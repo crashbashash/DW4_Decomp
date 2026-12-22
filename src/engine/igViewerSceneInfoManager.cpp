@@ -19,7 +19,6 @@
 #include "dw4/viewer/igViewManager.h"
 #include "dw4/scenegraph/igGroup.h"
 #include "dw4/scenegraph/igSceneInfo.h"
-#include "dw4/gui/igGuiComponent.h"
 #include "dw4/viewer/igPickMode.h"
 #include "dw4/viewer/igRotateMode.h"
 #include "dw4/viewer/igFlyMode.h"

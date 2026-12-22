@@ -21,7 +21,7 @@ void beMeterCtrl_Prepare(void)
 
 igMetaObject *beMeterCtrl_GetInfoMeta(void)
 {
-    return g_beMeterCtrlInfo_metaObject;
+    return Gap::Bec::beMeterCtrlInfo::getClassMeta();
 }
 
 void beMeterCtrl_OnAddRam(beMeterCtrl * p0, int p1, char * p2)

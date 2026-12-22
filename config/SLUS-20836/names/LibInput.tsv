@@ -1,99 +1,103 @@
 # Window-input, collision and audio library functions named at their conversion to Gap:: classes.
 # Columns: <va>  <name>  <module>  <confidence>  <evidence>.
 0x00143250	igSmartPointer_igPsx2IopRpcConnection_Destruct	engine	high	destructor of the holder the context's probe destroys for _connection
-0x00143730	igPsx2AudioContext_SetImmediateMode	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00143800	igPsx2AudioContext_OnSourceEnd	engine	medium	SIF command 3 handler: clears the named source's playing flag
-0x00143840	igPsx2AudioContext_OnStreamRequest	engine	medium	SIF command 0 handler: records the packet's address and releases the streaming semaphore
-0x00143880	igPsx2AudioContext_StreamingThread	engine	medium	entry of the streaming thread: waits on the semaphore and calls the source-data callback
-0x001438c0	igPsx2AudioContext_Close	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x001439d0	igPsx2AudioContext_Open	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00143c90	igPsx2AudioContext_CreateSource	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00143d80	igPsx2AudioContext_DestroySource	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00143e20	igPsx2AudioContext_SetSourceFormat	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00143fd0	igPsx2AudioContext_SetSourceDataAsync	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00144000	igPsx2AudioContext_SetSourceData	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00144030	igPsx2AudioContext_UploadSource	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00144610	igPsx2AudioContext_IsSourceDataLoaded	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x001447a0	igPsx2AudioContext_SetSourceVolume	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00144860	igPsx2AudioContext_SetSourcePan	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00144970	igPsx2AudioContext_SetSourcePitch	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00144ad0	igPsx2AudioContext_SetSourceLoop	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00144b60	igPsx2AudioContext_LinkSources	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00144be0	igPsx2AudioContext_UpdateSource	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00144ca0	igPsx2AudioContext_PlaySource	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00144e60	igPsx2AudioContext_StopSource	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00144f30	igPsx2AudioContext_PauseSource	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00145040	igPsx2AudioContext_SetSourceBufferSize	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00145080	igPsx2AudioContext_StartStreamingThread	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x001452b0	igPsx2AudioContext_AllocateStreamMemory	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00145300	igPsx2AudioContext_GetSourceDataAlignment	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00145310	igPsx2AudioContext_FreeStreamMemory	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00145610	igPsx2AudioContext_Flush	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00145930	igPsx2AudioContext_IsSourcePlaying	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00145960	igPsx2AudioContext_PackVolume	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00145a10	igPsx2AudioContext_PackSourceFlags	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00145b80	igPsx2AudioContext_SetWindow	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
-0x00145c00	igPsx2AudioContext_GetWindow	engine	medium	what the body does: the source flags, pending changes and IOP commands it uses
+0x00143730	igPsx2AudioContext_SetImmediateMode	engine	medium	takes the mode and writes the reflected _immediateMode; entering it flushes the pending batch first
+0x00143800	igPsx2AudioContext_OnSourceEnd	engine	medium	SIF command 3 handler installed by open: clears the playing flag of the source the packet names
+0x00143840	igPsx2AudioContext_OnStreamRequest	engine	medium	SIF command 0 handler installed by startStreamingThread: records the packet's address and releases the streaming semaphore
+0x00143880	igPsx2AudioContext_StreamingThread	engine	medium	the function startStreamingThread gives the streaming thread: waits on the semaphore and hands the recorded address to the callback
+0x001438c0	igPsx2AudioContext_Close	engine	medium	the counterpart of open: sends the close command, drops _connection and frees _batchMemory; releaseDefaults calls it
+0x001439d0	igPsx2AudioContext_Open	engine	medium	loads igAudio.irx, binds the RPC connection, sends _sdInitValue, _maxWavCount and _maxVagCount, sizes the source list
+0x00143c90	igPsx2AudioContext_CreateSource	engine	medium	finds a source that is not in use, sets it to the defaults and returns its index, -1 when all are used
+0x00143d80	igPsx2AudioContext_DestroySource	engine	medium	undoes createSource: unlinks the partner, sends the destroy command and clears the in-use flag
+0x00143e20	igPsx2AudioContext_SetSourceFormat	engine	medium	reads the request's channel count and mode and sets the stereo, streamed, resident and paused flags of the source
+0x00143fd0	igPsx2AudioContext_SetSourceDataAsync	engine	medium	uploadSource with its asynchronous flag set and a callback
+0x00144000	igPsx2AudioContext_SetSourceData	engine	medium	uploadSource with its asynchronous flag clear and no callback
+0x00144030	igPsx2AudioContext_UploadSource	engine	medium	sends the caller's memory block, its size and the load flags with the load-data command; setSourceData and setSourceDataAsync call it
+0x00144610	igPsx2AudioContext_IsSourceDataLoaded	engine	medium	asks the sound module for the load status and succeeds when the answer is 2
+0x001447a0	igPsx2AudioContext_SetSourceVolume	engine	medium	stores the volume and sends the packed left and right volume
+0x00144860	igPsx2AudioContext_SetSourcePan	engine	medium	below 0 lowers the right gain, above 0 the left one, 0 restores both; sends the packed volume
+0x00144970	igPsx2AudioContext_SetSourcePitch	engine	medium	turns the pitch into 16.16 fixed point, 0x10000 being the default createSource gives, and sends it with the pitch command
+0x00144ad0	igPsx2AudioContext_SetSourceLoop	engine	medium	writes the flag packed as bit 2 of the source flags; the weakest of these names, the sound module's use of the bit is not in the game's code
+0x00144b60	igPsx2AudioContext_LinkSources	engine	medium	makes the two sources each other's partner, which play, stop and pause then act on together
+0x00144be0	igPsx2AudioContext_UpdateSource	engine	medium	sends the source flags when they changed, or marks them for the next flush
+0x00144ca0	igPsx2AudioContext_PlaySource	engine	medium	sets the playing flag of the source and its partner and sends volume, pitch and flags with the play command
+0x00144e60	igPsx2AudioContext_StopSource	engine	medium	clears the playing flag of the source and its partner and sends the stop command
+0x00144f30	igPsx2AudioContext_PauseSource	engine	medium	sets the paused flag of a playing source and its partner and sends the pause command; play clears the flag
+0x00145040	igPsx2AudioContext_SetSourceBufferSize	engine	medium	stores a multiple of 64 as the buffer size the load commands carry
+0x00145080	igPsx2AudioContext_StartStreamingThread	engine	medium	creates the semaphore and _streamingThread, starts it on the callback and installs the SIF handler
+0x001451d0	igPsx2Thread_SetArg	engine	high	writes _arg (+28), which igPsx2Thread_GetArg reads
+0x00145240	igPsx2Thread_SetFunction	engine	high	writes _function (+40), which igPsx2Thread_GetFunction reads
+0x001452b0	igPsx2AudioContext_AllocateStreamMemory	engine	medium	allocates memory of the source data alignment and returns its uncached address
+0x00145300	igPsx2AudioContext_GetSourceDataAlignment	engine	medium	returns 16, the alignment allocateStreamMemory passes to the allocator
+0x00145310	igPsx2AudioContext_FreeStreamMemory	engine	medium	frees an address allocateStreamMemory returned, after masking the uncached bit
+0x00145610	igPsx2AudioContext_Flush	engine	medium	sends every source's pending changes to the sound module as one batch and clears them
+0x00145930	igPsx2AudioContext_IsSourcePlaying	engine	medium	returns the source's playing flag
+0x00145960	igPsx2AudioContext_PackVolume	engine	medium	scales volume and the two gains to 0x3FFF and packs them as left << 16 | right
+0x00145a10	igPsx2AudioContext_PackSourceFlags	engine	medium	packs the source's flag bits into the word the flags and play commands carry
+0x00145b80	igPsx2AudioContext_SetWindow	engine	high	writes the reflected _window
+0x00145c00	igPsx2AudioContext_GetWindow	engine	high	returns the reflected _window
 0x00145e80	igWindow_ArkRegisterInitialize	engine	high	the member it is in the converted class igWindow
 0x00145eb0	igInterfaceManager_GetKEY_VALUESMetaEnum	engine	high	creates and caches the meta-enum of that name
 0x001465e0	igInterfaceManager_GetClassMeta	engine	high	returns _Meta; retail's copy of igInterfaceManager::getClassMeta
 0x00146850	igController_GetBUTTONSMetaEnum	engine	high	creates and caches the meta-enum of that name
-0x00146d90	igPsx2ControllerManager_GetMultitapPortMetaEnum	engine	high	the kit's getMultitapPortMetaEnum member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00146f60	igControllerManager_GetClassMeta	engine	high	the kit's getClassMeta member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00147030	igPsx2Controller_GetControllerPhaseMetaEnum	engine	high	the kit's getControllerPhaseMetaEnum member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x001474a0	igControllerManager_GetEvents	engine	high	the kit's getEvents member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00147ad0	igPsx2Controller_GetJoystick	engine	high	the kit's getJoystick member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00147b00	igPsx2Controller_GetEvents	engine	high	the kit's getEvents member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00147f60	igPsx2Controller_SetMotor	engine	high	the kit's setMotor member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x001485c0	igPsx2ControllerManager_InitializeControllers	engine	high	the kit's initializeControllers member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00148a20	igPsx2Controller_SetWindow	engine	high	the kit's setWindow member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00148aa0	igPsx2Controller_SetId	engine	high	the kit's setId member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00148ab0	igPsx2ControllerManager_GetMaxSupportedControllerCount	engine	high	the kit's getMaxSupportedControllerCount member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00148b00	igPsx2Window_Close	engine	high	the kit's close member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00148be0	igPsx2Window_SetVisualContext	engine	high	the kit's setVisualContext member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00148c70	igPsx2Window_Reopen	engine	high	the kit's open member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00148c90	igPsx2Window_Open	engine	high	the kit's open member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00148f80	igPsx2Window_SetTitle	engine	high	the kit's setTitle member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00149030	igPsx2Window_SetVideoMode	engine	high	the kit's setVideoMode member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00149050	igPsx2Window_GetVideoMode	engine	high	the kit's getVideoMode member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x001490a0	igPsx2Window_GetTitle	engine	high	the kit's getTitle member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x001490b0	igPsx2Window_SetPosition	engine	high	the kit's setPosition member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x001490c0	igPsx2Window_GetPosition	engine	high	the kit's getPosition member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x001490d0	igPsx2Window_SetSize	engine	high	the kit's setSize member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x001490e0	igPsx2Window_GetSize	engine	high	the kit's getSize member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00149120	igPsx2Window_GetVisualContext	engine	high	the kit's getVisualContext member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00149130	igPsx2Window_IsAttached	engine	high	the kit's isAttached member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00149140	igPsx2Window_GetScreenSize	engine	high	the kit's getScreenSize member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00149160	igPsx2Window_SetDeviceState	engine	high	the kit's setDeviceState member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00149170	igPsx2Window_GetDeviceState	engine	high	the kit's getDeviceState member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00149180	igPsx2Window_GetEvents	engine	high	the kit's getEvents member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00149190	igPsx2Window_IsOpen	engine	high	the kit's isOpen member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x001491c0	igPsx2Controller_GetButtonCount	engine	high	the kit's getButtonCount member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x001491d0	igPsx2Controller_SetButtonCount	engine	high	the kit's setButtonCount member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x001491e0	igPsx2Controller_GetJoystickCount	engine	high	the kit's getJoystickCount member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x001491f0	igPsx2Controller_SetJoystickCount	engine	high	the kit's setJoystickCount member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00149200	igPsx2Controller_GetId	engine	high	the kit's getId member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00149210	igPsx2Controller_GetButtonState	engine	high	the kit's getButtonState member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00149230	igPsx2Controller_GetButtonPressure	engine	high	the kit's getButtonPressure member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x001492f0	igPsx2Controller_GetButtonsState	engine	high	the kit's getButtonsState member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00149300	igPsx2Controller_GetConnectionState	engine	high	the kit's getConnectionState member at the same vtable slot (alchemy-kit_202309 igDisplay)
-0x00149310	igPsx2Controller_GetWindow	engine	high	the kit's getWindow member at the same vtable slot (alchemy-kit_202309 igDisplay)
+0x00146d90	igPsx2ControllerManager_GetMultitapPortMetaEnum	engine	high	kit igDisplay: getMultitapPortMetaEnum member at the same vtable slot
+0x00146f60	igControllerManager_GetClassMeta	engine	high	kit igDisplay: getClassMeta member at the same vtable slot
+0x00147030	igPsx2Controller_GetControllerPhaseMetaEnum	engine	high	kit igDisplay: getControllerPhaseMetaEnum member at the same vtable slot
+0x001474a0	igControllerManager_GetEvents	engine	high	kit igDisplay: getEvents member at the same vtable slot
+0x00147ad0	igPsx2Controller_GetJoystick	engine	high	kit igDisplay: getJoystick member at the same vtable slot
+0x00147b00	igPsx2Controller_GetEvents	engine	high	kit igDisplay: getEvents member at the same vtable slot
+0x00147f60	igPsx2Controller_SetMotor	engine	high	kit igDisplay: setMotor member at the same vtable slot
+0x001485c0	igPsx2ControllerManager_InitializeControllers	engine	high	kit igDisplay: initializeControllers member at the same vtable slot
+0x00148a20	igPsx2Controller_SetWindow	engine	high	kit igDisplay: setWindow member at the same vtable slot
+0x00148aa0	igPsx2Controller_SetId	engine	high	kit igDisplay: setId member at the same vtable slot
+0x00148ab0	igPsx2ControllerManager_GetMaxSupportedControllerCount	engine	high	kit igDisplay: getMaxSupportedControllerCount member at the same vtable slot
+0x00148b00	igPsx2Window_Close	engine	high	kit igDisplay: close member at the same vtable slot
+0x00148be0	igPsx2Window_SetVisualContext	engine	high	kit igDisplay: setVisualContext member at the same vtable slot
+0x00148c70	igPsx2Window_Reopen	engine	high	kit igDisplay: open member at the same vtable slot
+0x00148c90	igPsx2Window_Open	engine	high	kit igDisplay: open member at the same vtable slot
+0x00148f80	igPsx2Window_SetTitle	engine	high	kit igDisplay: setTitle member at the same vtable slot
+0x00149030	igPsx2Window_SetVideoMode	engine	high	kit igDisplay: setVideoMode member at the same vtable slot
+0x00149050	igPsx2Window_GetVideoMode	engine	high	kit igDisplay: getVideoMode member at the same vtable slot
+0x001490a0	igPsx2Window_GetTitle	engine	high	kit igDisplay: getTitle member at the same vtable slot
+0x001490b0	igPsx2Window_SetPosition	engine	high	kit igDisplay: setPosition member at the same vtable slot
+0x001490c0	igPsx2Window_GetPosition	engine	high	kit igDisplay: getPosition member at the same vtable slot
+0x001490d0	igPsx2Window_SetSize	engine	high	kit igDisplay: setSize member at the same vtable slot
+0x001490e0	igPsx2Window_GetSize	engine	high	kit igDisplay: getSize member at the same vtable slot
+0x00149120	igPsx2Window_GetVisualContext	engine	high	kit igDisplay: getVisualContext member at the same vtable slot
+0x00149130	igPsx2Window_IsAttached	engine	high	kit igDisplay: isAttached member at the same vtable slot
+0x00149140	igPsx2Window_GetScreenSize	engine	high	kit igDisplay: getScreenSize member at the same vtable slot
+0x00149160	igPsx2Window_SetDeviceState	engine	high	kit igDisplay: setDeviceState member at the same vtable slot
+0x00149170	igPsx2Window_GetDeviceState	engine	high	kit igDisplay: getDeviceState member at the same vtable slot
+0x00149180	igPsx2Window_GetEvents	engine	high	kit igDisplay: getEvents member at the same vtable slot
+0x00149190	igPsx2Window_IsOpen	engine	high	kit igDisplay: isOpen member at the same vtable slot
+0x001491c0	igPsx2Controller_GetButtonCount	engine	high	kit igDisplay: getButtonCount member at the same vtable slot
+0x001491d0	igPsx2Controller_SetButtonCount	engine	high	kit igDisplay: setButtonCount member at the same vtable slot
+0x001491e0	igPsx2Controller_GetJoystickCount	engine	high	kit igDisplay: getJoystickCount member at the same vtable slot
+0x001491f0	igPsx2Controller_SetJoystickCount	engine	high	kit igDisplay: setJoystickCount member at the same vtable slot
+0x00149200	igPsx2Controller_GetId	engine	high	kit igDisplay: getId member at the same vtable slot
+0x00149210	igPsx2Controller_GetButtonState	engine	high	kit igDisplay: getButtonState member at the same vtable slot
+0x00149230	igPsx2Controller_GetButtonPressure	engine	high	kit igDisplay: getButtonPressure member at the same vtable slot
+0x001492f0	igPsx2Controller_GetButtonsState	engine	high	kit igDisplay: getButtonsState member at the same vtable slot
+0x00149300	igPsx2Controller_GetConnectionState	engine	high	kit igDisplay: getConnectionState member at the same vtable slot
+0x00149310	igPsx2Controller_GetWindow	engine	high	kit igDisplay: getWindow member at the same vtable slot
 0x00149320	igInterfaceManager_GetMeta	engine	high	returns _Meta; retail's copy of igInterfaceManager::getMeta
-0x00149350	igControllerManager_GetMeta	engine	high	the kit's getMeta member at the same vtable slot (alchemy-kit_202309 igDisplay)
+0x00149350	igControllerManager_GetMeta	engine	high	kit igDisplay: getMeta member at the same vtable slot
 0x00239530	igSmartPointer_igCollisionGrid_Destruct	engine	high	releases the database's _grid: the collision grid holder's destructor
 0x0023a240	igSmartPointer_igCollisionCellList_Destruct	engine	high	destructor of the holder the grid's probe destroys for its cell lists
 0x0023a2c0	igSmartPointer_igCollisionGroupList_Destruct	engine	high	destructor of the holder the grid's probe destroys for its group lists
-0x0023ac20	igBoundingSphereMaker_CreateBoundingSphere	engine	medium	what the body does to the reflected fields of igBoundingSphereMaker
-0x0023b110	igBoundingSphereMaker_TransformBound	engine	medium	what the body does to the reflected fields of igBoundingSphereMaker
-0x0023b140	igBoundingSphereMaker_ExtendBound	engine	medium	what the body does to the reflected fields of igBoundingSphereMaker
-0x0023b270	igBoundingSphereMaker_CreateNodeBoundingSphere	engine	medium	what the body does to the reflected fields of igBoundingSphereMaker
-0x0023b3b0	igCollisionCell_AddStaticGroup	engine	medium	what the body does to the reflected fields of igCollisionCell
-0x0023b410	igCollisionGrid_SetSize	engine	medium	what the body does to the reflected fields of igCollisionGrid
-0x0023b430	igCollisionGrid_CreateCells	engine	medium	what the body does to the reflected fields of igCollisionGrid
-0x0023b720	igCollisionGrid_GetCellIndex	engine	medium	what the body does to the reflected fields of igCollisionGrid
-0x0023b820	igCollisionGrid_InsertStaticGroup	engine	medium	what the body does to the reflected fields of igCollisionGrid
-0x0023b9f0	igCollisionGrid_ResetGroupCollisions	engine	medium	what the body does to the reflected fields of igCollisionGrid
-0x0023ba40	igCollisionGrid_ClearCollisions	engine	medium	what the body does to the reflected fields of igCollisionGrid
-0x0023bc30	igCollisionGroup_ResetPositions	engine	medium	what the body does to the reflected fields of igCollisionGroup
-0x0023bca0	igCreateCollisionDatabase_Apply	engine	medium	the optimization's work: builds the collision grid over the scene it is given
-0x0023c250	igCreateCollisionDatabase_WriteDatabase	engine	medium	writes _grid to the IGB file _fileName
+0x0023ac20	igBoundingSphereMaker_CreateBoundingSphere	engine	medium	Ritter's bounding sphere over the vertices of a geometry's attributes, returned in a new igSphere
+0x0023b110	igBoundingSphereMaker_TransformBound	engine	medium	transforms _sphere by the matrix of a transform node on the way up from extendBound
+0x0023b140	igBoundingSphereMaker_ExtendBound	engine	medium	walks a node's children and extends _sphere by the sphere of every geometry
+0x0023b270	igBoundingSphereMaker_CreateNodeBoundingSphere	engine	medium	makes a new sphere _sphere, runs extendBound over the node and returns it; the other overload takes one geometry
+0x0023b3b0	igCollisionCell_AddStaticGroup	engine	medium	inserts the group at _staticCount in _objects and counts it
+0x0023b410	igCollisionGrid_SetSize	engine	medium	writes _sizeX, _sizeY and _sizeZ and sizes _cells to their product
+0x0023b430	igCollisionGrid_CreateCells	engine	medium	divides _bound by the three sizes into _deltas and fills _cells with new igCollisionCell boxes
+0x0023b720	igCollisionGrid_GetCellIndex	engine	medium	clamps a point to the bound and divides by _deltas: the cell's x, y and z
+0x0023b820	igCollisionGrid_InsertStaticGroup	engine	medium	adds a group to the static groups of each cell whose box its bound meets
+0x0023b9f0	igCollisionGrid_ResetGroupCollisions	engine	medium	sets _time to 1 and _collisionPosition back to _position for every group from the given index on
+0x0023ba40	igCollisionGrid_ClearCollisions	engine	medium	empties _dynamicCollisions, _staticCollisions and _lostGroups
+0x0023bc30	igCollisionGroup_ResetPositions	engine	medium	sets the three positions to the centre of the bound, _radius to its radius and _time to -1
+0x0023bc90	igCreateCollisionDatabase_Configure	engine	high	igOptBase::configure at slot 31; answers true
+0x0023bca0	igCreateCollisionDatabase_Apply	engine	high	igOptBase::apply at slot 28: builds the collision grid over the scene it is given
+0x0023c240	igCreateCollisionDatabase_CanOptimize	engine	high	igOptBase::canOptimize(igNode *) at slot 33; answers 1
+0x0023c250	igCreateCollisionDatabase_WriteDatabase	engine	medium	writes _grid to the IGB file _fileName inside a new igCollisionInfo

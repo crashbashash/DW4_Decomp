@@ -1,106 +1,75 @@
-igMetaObject *g_beHitLandModelInfo_metaObject;
-igMetaField *g_beHitLandModelInfo_switchgraphMetaField;
-igMetaField *g_beHitLandModelInfo_checkSwitchMetaField;
-igMetaField *g_beHitLandModelInfo_nameListMetaField;
-igMetaField *g_beHitLandModelInfo_kindMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beHitLandModelInfo_GetMetaObject(void) {
-    if (g_beHitLandModelInfo_metaObject == 0 || !isValid(g_beHitLandModelInfo_metaObject)) beHitLandModelInfo_EnsureRegistered();
-    return g_beHitLandModelInfo_metaObject;
-}
+igMetaObject *beHitLandModelInfo::_Meta;
+igMetaField *beHitLandModelInfo::k_switchgraph;
+igMetaField *beHitLandModelInfo::k_checkSwitch;
+igMetaField *beHitLandModelInfo::k_nameList;
+igMetaField *beHitLandModelInfo::k_kind;
 
-int beHitLandModelInfo_GetVTable(void) {
-    beHitLandModelInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beHitLandModelInfo_vtable[0];
-    obj._nameList = 0;
-    obj._switchgraph = 0;
-    obj._checkSwitch = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beHitLandModelInfo_vtable[0];
-    igSmartPointer_igSwitch_Destruct((igSmartPointer<igObject> *)&obj._checkSwitch, -1);
-    igSmartPointer_igSwitch_Destruct((igSmartPointer<igObject> *)&obj._switchgraph, -1);
-    igSmartPointer_igObjectList_Destruct((igSmartPointer<igObject> *)&obj._nameList, -1);
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-void beHitLandModelInfo_EnsureRegistered(void)
+igMetaObject *beHitLandModelInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beHitLandModelInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beHitLandModelInfo_callbackList[] = { Gap::Sg::igSwitch::arkRegister, Gap::Core::igObjectList::arkRegister, 0 };
+void *beHitLandModelInfo::retrieveVTablePointer()
+{
+    beHitLandModelInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beHitLandModelInfo_Register(void) {
+void beHitLandModelInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beHitLandModelInfo::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igSwitch::arkRegister, Gap::Core::igObjectList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beHitLandModelInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beHitLandModelInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beHitLandModelInfo",
-        0x2c, /* instance size */
-        beHitLandModelInfo_GetVTable,
-        beHitLandModelInfo_InitFields,
-        0, /* extra callback item */
-        g_beHitLandModelInfo_callbackList /* callback list */
+        sizeof(beHitLandModelInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beHitLandModelInfo_GetMetaObjectFunction(void)
+void beHitLandModelInfo::arkRegisterInitialize()
 {
-    beHitLandModelInfo_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_switchgraph", "_checkSwitch", "_nameList", "_kind" };
+    static igMetaField **enumStorage[] = { &k_switchgraph, &k_checkSwitch, &k_nameList, &k_kind };
+    static int offsets[] = { 32, 36, 28, 40 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Sg::igSwitch::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Sg::igSwitch::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Core::igObjectList::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beHitLandModelInfo_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beHitLandModelInfo_fieldTable[] = {
-    "_switchgraph",
-    "_checkSwitch",
-    "_nameList",
-    "_kind",
-};
-static igMetaField **g_beHitLandModelInfo_fieldHandles[] = {
-    &g_beHitLandModelInfo_switchgraphMetaField,
-    &g_beHitLandModelInfo_checkSwitchMetaField,
-    &g_beHitLandModelInfo_nameListMetaField,
-    &g_beHitLandModelInfo_kindMetaField,
-};
-static int g_beHitLandModelInfo_fieldOffsets[] = {
-    32,
-    36,
-    28,
-    40,
-};
-
-void beHitLandModelInfo_InitFields(void) {
-    int base;
-    void *nameList;
-    void *checkSwitch;
-    void *switchgraph;
-    igMetaObject *meta;
-
-    meta = g_beHitLandModelInfo_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beHitLandModelInfo_ctorTable, 4);
-    switchgraph = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)switchgraph)->_metaObject = (int)Gap::Sg::igSwitch::getClassTypeLazy();
-    checkSwitch = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)checkSwitch)->_metaObject = (int)Gap::Sg::igSwitch::getClassTypeLazy();
-    nameList = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)nameList)->_metaObject = (int)Gap::Core::igObjectList::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beHitLandModelInfo_fieldTable, g_beHitLandModelInfo_fieldHandles, g_beHitLandModelInfo_fieldOffsets, base);
+}
 }
 
 igMetaEnum *g_beHitLandModelInfo_messageMetaEnum;

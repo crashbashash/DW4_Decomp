@@ -1,103 +1,66 @@
-igMetaObject *g_beSoundInfo_metaObject;
-igMetaField *g_beSoundInfo_fnameListMetaField;
-igMetaField *g_beSoundInfo_dataTypeMetaField;
-igMetaField *g_beSoundInfo_baseVolumeMetaField;
-igMetaField *g_beSoundInfo_sndfVolumeMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beSoundInfo_GetMetaObject(void)
+igMetaObject *beSoundInfo::_Meta;
+igMetaField *beSoundInfo::k_fnameList;
+igMetaField *beSoundInfo::k_dataType;
+igMetaField *beSoundInfo::k_baseVolume;
+igMetaField *beSoundInfo::k_sndfVolume;
+
+igMetaObject *beSoundInfo::getClassTypeSafe()
 {
-    igMetaObject *g = g_beSoundInfo_metaObject;
-    bool t;
-    if (!g || (t = g->_validity & 4) == 0)
-        beSoundInfo_EnsureRegistered();
-    return g_beSoundInfo_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int beSoundInfo_GetVTable(void) {
-    beSoundInfo obj;
-    int vtable;
-    char *fnameListSlot;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beSoundInfo_vtable[0];
-    fnameListSlot = (char *)&obj._fnameList;
-    *(int *)fnameListSlot = 0;
-    obj._dataType = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beSoundInfo_vtable[0];
-    igStringRef_Destruct((igStringRef *)&obj._dataType, -1);
-    igSmartPointer_igNamedObjectList_Destruct((igSmartPointer<igObject> *)fnameListSlot, -1);
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-void beSoundInfo_EnsureRegistered(void)
+void *beSoundInfo::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(beSoundInfo_Register);
+    beSoundInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_beSoundInfo_callbackList[] = { igNamedObjectList_EnsureRegistered, 0 };
+void beSoundInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *beSoundInfo_Register(void) {
+CallbackArray *beSoundInfo::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igNamedObjectList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSoundInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beSoundInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSoundInfo",
-        0x28, /* instance size */
-        beSoundInfo_GetVTable,
-        beSoundInfo_InitFields,
-        0, /* extra callback item */
-        g_beSoundInfo_callbackList /* callback list */
+        sizeof(beSoundInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beSoundInfo_GetMetaObjectFunction(void)
+void beSoundInfo::arkRegisterInitialize()
 {
-    beSoundInfo_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igStringMetaField_Create, igShortMetaField_Create, igShortMetaField_Create };
+    static const char *names[] = { "_fnameList", "_dataType", "_baseVolume", "_sndfVolume" };
+    static igMetaField **enumStorage[] = { &k_fnameList, &k_dataType, &k_baseVolume, &k_sndfVolume };
+    static int offsets[] = { 28, 32, 36, 38 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Core::igNamedObjectList::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beSoundInfo_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igStringMetaField_Create,
-    igShortMetaField_Create,
-    igShortMetaField_Create,
-};
-static const char *g_beSoundInfo_fieldTable[] = {
-    "_fnameList",
-    "_dataType",
-    "_baseVolume",
-    "_sndfVolume",
-};
-static igMetaField **g_beSoundInfo_fieldHandles[] = {
-    &g_beSoundInfo_fnameListMetaField,
-    &g_beSoundInfo_dataTypeMetaField,
-    &g_beSoundInfo_baseVolumeMetaField,
-    &g_beSoundInfo_sndfVolumeMetaField,
-};
-static int g_beSoundInfo_fieldOffsets[] = {
-    28,
-    32,
-    36,
-    38,
-};
-
-void beSoundInfo_InitFields(void) {
-    int base;
-    void *fnameList;
-    igMetaObject *meta;
-
-    meta = g_beSoundInfo_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beSoundInfo_ctorTable, 4);
-    fnameList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)fnameList)->_metaObject = (int)igNamedObjectList_GetOrCreateMetaObject();
-    igMetaObject_NameFields(meta, g_beSoundInfo_fieldTable, g_beSoundInfo_fieldHandles, g_beSoundInfo_fieldOffsets, base);
+}
 }
 

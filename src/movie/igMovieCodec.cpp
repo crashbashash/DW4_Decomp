@@ -1,58 +1,51 @@
+#include "dw4/support/reflected.h"
 
-#include "dw4/movie/igMovieCodec.h"
-extern "C" int igMovieCodec_IsReusable(void);
-extern "C" void igMovieCodec_Initialize(void);
-extern "C" int igMovieCodec_Open(void);
-extern "C" int igMovieCodec_Close(void);
-extern "C" int igMovieCodec_Play(void);
-extern "C" int igMovieCodec_Pause(void);
-extern "C" int igMovieCodec_Update(void);
-extern "C" int igMovieCodec_InitializeDrawing(void);
-extern "C" int igMovieCodec_ReleaseDrawing(void);
-extern "C" igMetaObject *igMovieCodec_GetMeta(void);
+/* The base codec supports nothing; a concrete codec overrides what it can. */
 
-/* The igMovieCodec base class declares slots 21-29 as default bodies: every
- * one returns 0 (slot 22 returns nothing), and the concrete codec
- * (igCriMovieCodec) overrides the ones it supports, e.g. slot 21 -> 1. */
+namespace Gap {
 
-int igMovieCodec_IsReusable(void) {
+int igMovieCodec::isReentrant()
+{
     return 0;
 }
 
-void igMovieCodec_Initialize(void)
+void igMovieCodec::setContext(Gap::Gfx::igVisualContext *visualContext, Gap::Audio::igAudioContext *audioContext)
 {
 }
 
-int igMovieCodec_Open(void) {
-    return 0;
-}
-
-int igMovieCodec_Close(void) {
-    return 0;
-}
-
-int igMovieCodec_Play(void) {
-    return 0;
-}
-
-int igMovieCodec_Pause(void) {
-    return 0;
-}
-
-int igMovieCodec_Update(void) {
-    return 0;
-}
-
-int igMovieCodec_InitializeDrawing(void) {
-    return 0;
-}
-
-int igMovieCodec_ReleaseDrawing(void) {
-    return 0;
-}
-
-igMetaObject *igMovieCodec_GetMeta(void)
+int igMovieCodec::loadMovie(igMovieInfo *mi)
 {
-    return g_igMovieCodec_metaObject;
+    return 0;
+}
+
+int igMovieCodec::unloadMovie(igMovieInfo *mi)
+{
+    return 0;
+}
+
+int igMovieCodec::playMovie(igMovieInfo *mi)
+{
+    return 0;
+}
+
+int igMovieCodec::pauseMovie(igMovieInfo *mi, igMovieInfo::IG_MOVIE_STATE state)
+{
+    return 0;
+}
+
+int igMovieCodec::nextFrame(igMovieInfo *mi)
+{
+    return 0;
+}
+
+int igMovieCodec::initializeDrawing(igMovieInfo *mi, igSmartPointer<Gap::Gfx::igVisualContext> visualContext)
+{
+    return 0;
+}
+
+int igMovieCodec::releaseDrawing(igMovieInfo *mi)
+{
+    return 0;
+}
 }
 

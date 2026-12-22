@@ -22,7 +22,7 @@ void beLightCtrl_Prepare(void)
 
 igMetaObject *beLightCtrl_GetInfoMeta(void)
 {
-    return g_beLightCtrlInfo_metaObject;
+    return Gap::Bec::beLightCtrlInfo::getClassMeta();
 }
 
 void beLightCtrl_OnAddRam(beLightCtrl * p0, int p1, char * p2)

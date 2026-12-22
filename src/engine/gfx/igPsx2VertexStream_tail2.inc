@@ -39,7 +39,7 @@ void igPsx2VertexStream::userPostLoad()
  * colour data is replaced by a copy whose alpha the GS reads as is. The stream is then compiled into a display
  * list, unless it is only read, or is indexed in the compile-all mode; when its blending has to be worked out at
  * draw time nothing is compiled and the result is false. */
-bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataList, igIndexArray *indexArray, igPrimLengthArray *primLengthArray, igVisualContext *vc)
+bool igPsx2VertexStream::configure(igSmartPointer<Gap::Gfx::igVertexDataList> vertexDataList, igIndexArray *indexArray, igPrimLengthArray *primLengthArray, igVisualContext *vc)
 {
     _vertexDataList = vertexDataList;
     _isConfigured = true;
@@ -47,7 +47,7 @@ bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataLi
     _renderListHandle = 0;
     vc->setIndexArray(indexArray);
     vc->setPrimLengthArray(primLengthArray);
-    igVertexData *colorData = igVertexDataList_FindVertexData(vertexDataList, IG_VERTEX_COMPONENT_COLOR, 0);
+    Gap::Gfx::igVertexData *colorData = igVertexDataList_FindVertexData(vertexDataList, IG_VERTEX_COMPONENT_COLOR, 0);
     if (colorData != 0 && _scaleAlphaState) {
         int index = ((Gap::Core::igTObjectList<Gap::Core::igObject> *)vertexDataList.p)->find((Gap::Core::igObject *)colorData, 0);
         Gap::Core::igUnsignedIntList *colors = 0;
@@ -60,7 +60,7 @@ bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataLi
         igSmartPointer<Gap::Core::igUnsignedIntList> scaled(Gap::Core::igUnsignedIntList::_instantiateFromPool(getMemoryPool()));
         scaled->setCount(colorCount);
         igPsx2VertexStream_ScaleAlpha(igSmartPointer<Gap::Core::igUnsignedIntList>(colors, kRetainReference), scaled, 128);
-        igSmartPointer<igVertexData> replacement((igVertexData *)igVertexData_Create((int)getMemoryPool()));
+        igSmartPointer<Gap::Gfx::igVertexData> replacement(Gap::Gfx::igVertexData::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
         ::setVertexDataList(replacement, scaled);
         replacement->_componentType = IG_VERTEX_COMPONENT_COLOR;
         ((Gap::Core::igObjectList *)vertexDataList.p)->append((igObject *)replacement.p);
@@ -75,10 +75,10 @@ bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataLi
         return false;
     }
     int mode = _accessMode == IG_VERTEX_ACCESS_READ_WRITE ? 2 : 1;
-    igVertexData *positions = igVertexDataList_FindVertexData(vertexDataList, IG_VERTEX_COMPONENT_POSITION, 0);
+    Gap::Gfx::igVertexData *positions = igVertexDataList_FindVertexData(vertexDataList, IG_VERTEX_COMPONENT_POSITION, 0);
     unsigned int vertexCount = ((_primitive & IG_GFX_DRAW_DRAWMULTIPLE) && primLengthArray != 0) ? primLengthArray->_numStrips : ((Gap::Core::igDataList *)componentList(positions))->_count / positions->_componentSize;
     unsigned int blendIndexSize = 0;
-    igVertexData *blendIndices = igVertexDataList_FindVertexData(vertexDataList, IG_VERTEX_COMPONENT_INDEX, 0);
+    Gap::Gfx::igVertexData *blendIndices = igVertexDataList_FindVertexData(vertexDataList, IG_VERTEX_COMPONENT_INDEX, 0);
     if (blendIndices != 0) {
         if (isListOf(componentList(blendIndices), Gap::Core::igUnsignedCharList::getClassMeta())) {
             blendIndexSize = blendIndices->_componentSize;

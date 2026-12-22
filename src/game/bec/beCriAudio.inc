@@ -46,7 +46,7 @@ void beCriAudio_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beCriAudio_Register);
 }
 
-static igMetaObjectCallback g_beCriAudio_callbackList[] = { igAdxAudio_EnsureRegistered, Gap::Bec::beCriSndf::arkRegister, 0 };
+static igMetaObjectCallback g_beCriAudio_callbackList[] = { Gap::igAdxAudio::arkRegister, Gap::Bec::beCriSndf::arkRegister, 0 };
 
 CallbackArray *beCriAudio_Register(void) {
     BecLibrary_MarkRegistered();
@@ -105,7 +105,7 @@ void beCriAudio_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beCriAudio_ctorTable, 4);
     adxt = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)adxt)->_metaObject = (int)igAdxAudio_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)adxt)->_metaObject = (int)Gap::igAdxAudio::getClassTypeLazy();
     sndf = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
     ((igObjectRefMetaField *)sndf)->_metaObject = (int)Gap::Bec::beCriSndf::getClassTypeLazy();
     igMetaObject_NameFields(meta, g_beCriAudio_fieldTable, g_beCriAudio_fieldHandles, g_beCriAudio_fieldOffsets, base);

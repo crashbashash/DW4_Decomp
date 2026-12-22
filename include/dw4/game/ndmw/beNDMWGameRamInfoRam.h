@@ -3,8 +3,5 @@
 
 struct beNDMWGameRamInfoRam;
 
-extern "C" {
-beNDMWGameRamInfoRam *beNDMWGameRamInfoRam_Create(int allocator);
-}
 
 #endif

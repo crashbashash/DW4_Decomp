@@ -1,54 +1,52 @@
-igMetaObject *g_beGroupKeepList_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beGroupKeepList_GetOrCreateMetaObject(void) {
-    if (g_beGroupKeepList_metaObject == 0) {
-        g_beGroupKeepList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beGroupKeepList_metaObject;
-}
+igMetaObject *beGroupKeepList::_Meta;
 
-void *beGroupKeepList_GetMetaObject(void) {
-    igMetaObject *g = g_beGroupKeepList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beGroupKeepList_EnsureRegistered();
-    }
-    return g_beGroupKeepList_metaObject;
-}
-
-int beGroupKeepList_GetVTable(void) {
-    beGroupKeepList obj;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beGroupKeepList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beGroupKeepList_EnsureRegistered(void)
+igMetaObject *beGroupKeepList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beGroupKeepList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beGroupKeepList_callbackList[] = { beGroupKeep_EnsureRegistered, 0 };
+igMetaObject *beGroupKeepList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beGroupKeepList_Register(void) {
+void *beGroupKeepList::retrieveVTablePointer()
+{
+    beGroupKeepList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beGroupKeepList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beGroupKeepList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beGroupKeep::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beGroupKeepList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beGroupKeepList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beGroupKeepList",
-        0x14, /* instance size */
-        beGroupKeepList_GetVTable,
+        sizeof(beGroupKeepList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beGroupKeepList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beGroupKeepList_GetMetaObjectFunction(void)
-{
-    beGroupKeepList_GetMetaObject();
+}
 }
 

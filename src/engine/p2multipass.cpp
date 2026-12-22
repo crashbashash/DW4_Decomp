@@ -68,9 +68,9 @@ void p2CopyContext1ToContext2(void) {
     P2_COPY_TO_CONTEXT_2(test);
     gs = p2CurrentGsRegisters;
     gs->xyoffset[1].field.ofx = gs->xyoffset[0].field.ofx;
-    gs->xyoffset[1].field.f2 = gs->xyoffset[0].field.f2;
+    gs->xyoffset[1].field.unused0 = gs->xyoffset[0].field.unused0;
     gs->xyoffset[1].field.ofy = gs->xyoffset[0].field.ofy;
-    gs->xyoffset[1].field.f6 = gs->xyoffset[0].field.f6;
+    gs->xyoffset[1].field.unused1 = gs->xyoffset[0].field.unused1;
     P2_COPY_TO_CONTEXT_2(scissor);
     P2_COPY_TO_CONTEXT_2(fba);
     p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;

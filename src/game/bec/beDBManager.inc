@@ -51,7 +51,7 @@ CallbackArray *beDBManager_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beDBManager_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beDBManager_GetMetaObjectFunction,
         "beDBManager",

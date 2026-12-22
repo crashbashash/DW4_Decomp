@@ -1,55 +1,43 @@
-igMetaObject *g_beNDMWSaveCtrlInfo_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beNDMWSaveCtrlInfo_GetMetaObject(void) {
-    unsigned char b;
-    if (g_beNDMWSaveCtrlInfo_metaObject != 0) {
-        b = (g_beNDMWSaveCtrlInfo_metaObject->_validity & 4) != 0;
-        if (b != 0) goto done;
-    }
-    beNDMWSaveCtrlInfo_EnsureRegistered();
-done:
-    return g_beNDMWSaveCtrlInfo_metaObject;
-}
+igMetaObject *beNDMWSaveCtrlInfo::_Meta;
 
-int beNDMWSaveCtrlInfo_GetVTable(void) {
-    beNDMWSaveCtrlInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    *(int **)&obj._vtable = &g_beNDMWSaveCtrlInfo_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWSaveCtrlInfo_vtable[0];
-    beBaseInfo_Destroy((beBaseInfo *)&obj, 0);
-    return vtable;
-}
-
-void beNDMWSaveCtrlInfo_EnsureRegistered(void)
+igMetaObject *beNDMWSaveCtrlInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beNDMWSaveCtrlInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beNDMWSaveCtrlInfo_Register(void) {
+void *beNDMWSaveCtrlInfo::retrieveVTablePointer()
+{
+    beNDMWSaveCtrlInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWSaveCtrlInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWSaveCtrlInfo::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWSaveCtrlInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beNDMWSaveCtrlInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWSaveCtrlInfo",
-        0x1c, /* instance size */
-        beNDMWSaveCtrlInfo_GetVTable,
+        sizeof(beNDMWSaveCtrlInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beNDMWSaveCtrlInfo_GetMetaObjectFunction(void)
-{
-    beNDMWSaveCtrlInfo_GetMetaObject();
+}
 }
 

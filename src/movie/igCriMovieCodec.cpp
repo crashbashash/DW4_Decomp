@@ -7,13 +7,6 @@ extern "C" {
 #include <string.h>
 }
 
-/* igMovieInfo::_type: a movie of this type is an ADX audio stream played through ADXT instead of
- * a Sofdec video played through MWPLY. */
-enum { kMovieTypeAdx = 2 };
-
-/* igMovieInfo::_state */
-enum { kMovieStatePlaying = 0, kMovieStatePaused = 1 };
-
 /* mwPlyGetStat: the player ran to the end of the stream, or failed. */
 enum { kMwPlyStatPlayEnd = 3, kMwPlyStatError = 4 };
 
@@ -23,26 +16,8 @@ typedef struct MwsfdFrmObj {
     int reserved4[35];
 } MwsfdFrmObj;
 
-/* igCriMovieData::_macroFunction: hands a decoded frame to the display. */
-typedef unsigned char (*CriMovieFrameFunction)(igMovieInfo *movie, void *image);
-
-/* The codec's virtual functions from slot 20 on, for the slots it calls on itself; slots 0-19 are igObject's. */
-class igCriMovieCodecView {
-public:
-    virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7();
-    virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15();
-    virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19();
-    virtual int getMeta();
-    virtual int isReusable();
-    virtual void d22(); virtual void d23();
-    virtual int close(igMovieInfo *movie);
-    virtual int resume(igMovieInfo *movie);
-    virtual int pause(igMovieInfo *movie, int state);
-    virtual int update(igMovieInfo *movie);
-    virtual int initializeDrawing(igMovieInfo *movie, igObject **visualContext);
-    virtual int releaseDrawing();
-    virtual int syncPauseState(igMovieInfo *movie);
-};
+/* Gap::igCriMovieData::_macroFunction: hands a decoded frame to the display. */
+typedef unsigned char (*CriMovieFrameFunction)(Gap::igMovieInfo *movie, void *image);
 
 #include "dw4/core/igObject.h"
 #include "dw4/core/igMemoryPoolContext.h"
@@ -67,27 +42,10 @@ static void Gif_SetTrxpos(void *qword, unsigned int dir, unsigned int dsax, unsi
 static void Gif_SetTrxreg(void *qword, unsigned int rrw, unsigned int rrh);
 static void Gif_SetTrxdir(void *qword, unsigned int xdir);
 int CriMovie_BuildFrameUpload(void *packet, void *image, int x, int y, int width, int height, int called);
-int CriMovie_SubmitFrame(igMovieInfo *movie, void *image);
-void *CriMovie_Allocate(igCriMovieCodec *codec, unsigned int size);
-void *CriMovie_AllocateAligned(igCriMovieCodec *codec, unsigned int size, unsigned char alignment);
-void CriMovie_Free(igCriMovieCodec *codec, void *block);
+int CriMovie_SubmitFrame(Gap::igMovieInfo *movie, void *image);
 
-int igCriMovieCodec_InitializeDrawing(igCriMovieCodec *self, igMovieInfo *movie, igObject **visualContext);
-int igCriMovieCodec_ReleaseDrawing(igCriMovieCodec *self);
-void Gap__igCriMovieData__resetFields(igCriMovieData *self, int flags);
-void Gap__igCriMovieCodec__constructFields(igCriMovieCodec *self, int flags);
-void Gap__igCriMovieCodec__destructFields(igCriMovieCodec *self);
-int igCriMovieCodec_IsReusable(void);
-int igCriMovieCodec_Close(igCriMovieCodec *self, igMovieInfo *movie);
-int igCriMovieCodec_Play(igCriMovieCodec *self, igMovieInfo *movie);
-int igCriMovieCodec_Pause(igCriMovieCodec *self, igMovieInfo *movie, int state);
-int igCriMovieCodec_SyncPauseState(igCriMovieCodecView *self, igMovieInfo *movie);
-int igCriMovieCodec_Update(igCriMovieCodecView *self, igMovieInfo *movie);
-igMetaObject *igCriMovieCodec_GetMeta(void);
-igMetaObject *igCriMovieData_GetMeta(void);
 
-void mwPlySetMallocFn(void *(*allocate)(igCriMovieCodec *, unsigned int),
-                         void (*release)(igCriMovieCodec *, void *), igCriMovieCodec *context);
+void mwPlySetMallocFn(void *(*allocate)(void *, unsigned int), void (*release)(void *, void *), void *context);
 
 extern unsigned char g_criMovieUseRawPath;
 extern unsigned char g_criMovieOpenFailedMuted;
@@ -109,8 +67,6 @@ extern char Could_not_determine_size_of_video[];
 extern char Movie_width_doesn_t_match_info_width[];
 extern char Movie_height_doesn_t_match_info_height[];
 extern char On_PS2_the_width_and_height_of_a_movie[];
-void igCriMovieCodec_Initialize(igCriMovieCodec *self, igObject *visualContext, igObject *audioContext);
-int igCriMovieCodec_Open(igCriMovieCodec *self, igMovieInfo *movie);
 extern unsigned char g_criMovieDmaWarningMuted;
 extern void *g_criMovieUploadPacket;
 extern int g_criMovieUploadPacketSize;
@@ -137,21 +93,10 @@ static inline int mwPlyGetStat(MwsfdPly *ply)
     return ply->vtbl->getStat(ply);
 }
 
-/* The MWPLY and ADXT handles an igCriMovieData holds. */
-static inline MwsfdPly *Player(igCriMovieData *data)
+static inline Gap::igCriMovieData *AsCriMovieData(Gap::Core::igObject *object)
 {
-    return (MwsfdPly *)data->_mwply;
-}
-
-static inline AdxtObj *Adxt(igCriMovieData *data)
-{
-    return (AdxtObj *)data->_adxt;
-}
-
-static inline igCriMovieData *AsCriMovieData(void *object)
-{
-    if (object != 0 && ((Gap::Core::igObject *)object)->isOfType(g_igCriMovieData_metaObject) != 0) {
-        return (igCriMovieData *)object;
+    if (object != 0 && object->isOfType(Gap::igCriMovieData::getClassMeta())) {
+        return (Gap::igCriMovieData *)object;
     }
     return 0;
 }
@@ -258,42 +203,45 @@ int CriMovie_BuildFrameUpload(void *packet, void *image, int x, int y, int width
     return CriMovie_BuildTileUpload(packet, (char *)image, 0x400, x, y, width, height, called);
 }
 
+namespace Gap {
+
 /* Allocates the upload packet for the movie's frame size (six quadwords per 16x16 tile plus the
  * chain's head and tail) and takes a reference to the visual context it is sent through. */
-int igCriMovieCodec_InitializeDrawing(igCriMovieCodec *self, igMovieInfo *movie, igObject **visualContext) {
+int igCriMovieCodec::initializeDrawing(igMovieInfo *movie, igSmartPointer<igVisualContext> visualContext) {
     igMemoryPoolView *pool;
     unsigned int columns;
     unsigned int rows;
-    igObject *object;
-    igObject *context;
+    ::igObject *object;
+    ::igObject *context;
 
     columns = (unsigned int)movie->_width >> 4;
     rows = (unsigned int)movie->_height >> 4;
-    pool = ((Gap::Core::igObject *)self)->getMemoryPool();
+    pool = getMemoryPool();
     pool = g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
     g_criMovieUploadPacket = Memory_AllocateAlignedWithAllocator(((unsigned int)((((columns * rows * 6) + 0xA) * 4) + 0x3F) >> 6) << 8, 0x40, pool);
-    object = *visualContext;
+    object = (::igObject *)visualContext.p;
     if ((object != 0) && (((Gap::Core::igObject *)object)->isOfType(Gap::Gfx::igPsx2VisualContext::getClassMeta()) != 0)) {
         context = object;
     } else {
         context = 0;
     }
-    g_criMovieVisualContext = (igPsx2VisualContext *)context;
+    g_criMovieVisualContext = (::igPsx2VisualContext *)context;
     return 1;
 }
 
-int igCriMovieCodec_ReleaseDrawing(igCriMovieCodec *self) {
+int igCriMovieCodec::releaseDrawing(igMovieInfo *mi) {
     igMemoryPoolView *pool;
 
-    pool = ((Gap::Core::igObject *)self)->getMemoryPool();
+    pool = getMemoryPool();
     pool = g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
     Memory_FreeBufferWithAllocator(g_criMovieUploadPacket, pool);
     return 1;
 }
+}
 
 /* Builds the packet that copies the decoded frame into the frame-buffer half the GS buffer index
  * selects, then hands it to the visual context. */
-int CriMovie_SubmitFrame(igMovieInfo *movie, void *image) {
+int CriMovie_SubmitFrame(Gap::igMovieInfo *movie, void *image) {
     int firstBuffer;
     int width;
     int height;
@@ -315,25 +263,27 @@ int CriMovie_SubmitFrame(igMovieInfo *movie, void *image) {
     return 1;
 }
 
-void Gap__igCriMovieData__resetFields(igCriMovieData *self, int flags) {
-    Gap__Core__igObject__resetFields(self, flags);
-    self->_mwply = 0;
-    self->_adxt = 0;
-    self->_macroFunction = 0;
+namespace Gap {
+
+void igCriMovieData::resetFields(int flags) {
+    Gap::Core::igObject::resetFields(flags);
+    _mwply = 0;
+    _adxt = 0;
+    _macroFunction = 0;
 }
 
 /* Routes MWSFD's allocations through the codec's memory pool. */
-void Gap__igCriMovieCodec__constructFields(igCriMovieCodec *self, int flags) {
-    Gap__Core__igObject__constructFields(self, flags);
-    mwPlySetMallocFn(&CriMovie_Allocate, &CriMovie_Free, self);
+void igCriMovieCodec::constructFields(int flags) {
+    Gap::Core::igObject::constructFields(flags);
+    mwPlySetMallocFn(&criMalloc, &criFree, this);
 }
 
-void Gap__igCriMovieCodec__destructFields(igCriMovieCodec *self)
+void igCriMovieCodec::destructFields()
 {
-    Gap__Core__igObject__destructFields(self);
+    Gap::Core::igObject::destructFields();
 }
 
-int igCriMovieCodec_IsReusable(void)
+int igCriMovieCodec::isReentrant()
 {
     return 1;
 }
@@ -341,13 +291,13 @@ int igCriMovieCodec_IsReusable(void)
 /* Takes the visual and audio contexts the movies play through and, the first time, initialises
  * MWSFD for the display's refresh rate: NTSC 59.94 Hz or PAL 50 Hz, 60 Hz when the context
  * reports neither. */
-void igCriMovieCodec_Initialize(igCriMovieCodec *self, igObject *visualContext, igObject *audioContext) {
+void igCriMovieCodec::setContext(igVisualContext *visualContext, igAudioContext *audioContext) {
     Gap::Gfx::igVisualContext *display;
     float refreshRate;
 
-    if (self->_initialized == 0) {
-        reinterpret_cast<igSmartPointer<igObject> &>(self->_visualContext) = visualContext;
-        reinterpret_cast<igSmartPointer<igObject> &>(self->_audioContext) = audioContext;
+    if (_initialized == 0) {
+        _visualContext = visualContext;
+        _audioContext = audioContext;
         refreshRate = 60.0f;
         display = (Gap::Gfx::igVisualContext *)visualContext;
         if (display != 0) {
@@ -369,14 +319,14 @@ void igCriMovieCodec_Initialize(igCriMovieCodec *self, igObject *visualContext, 
         prm.decSvr = 0;
         mwPlyInitSfdFx(&prm);
     }
-    self->_initialized = 1;
+    _initialized = 1;
 }
 
 /* Opens a movie: finds its file (an AFS entry or a plain path), reads the first sectors to tell a
  * Sofdec stream from an ADX one and takes the stream's size, then creates the MWPLY or ADXT player,
  * starts it and keeps the handles in an igCriMovieData in the movie's user data. Returns 0 when the
  * movie cannot be opened. */
-int igCriMovieCodec_Open(igCriMovieCodec *self, igMovieInfo *movie) {
+int igCriMovieCodec::loadMovie(igMovieInfo *movie) {
     char *path;
     int afsIndex;
     igMemoryPoolView *pool;
@@ -391,19 +341,19 @@ int igCriMovieCodec_Open(igCriMovieCodec *self, igMovieInfo *movie) {
     igAdxAfsFile *afsFile;
 
     if (g_criMovieUseRawPath != 0) {
-        path = (char *)movie->_path;
+        path = movie->_path.p;
     } else {
-        pool = ((Gap::Core::igObject *)self)->getMemoryPool();
+        pool = getMemoryPool();
         pool = g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
         igSmartPointer<Gap::Core::igFile> file(Gap::Core::igFile::_instantiateFromPool(pool));
-        path = (char *)file->generateFilename((const char *)movie->_path);
+        path = (char *)file->generateFilename(movie->_path.p);
     }
-    afsIndex = igAdx_FindAfsFile(path);
-    pool = ((Gap::Core::igObject *)self)->getMemoryPool();
+    afsIndex = igAdx::findAfsFile(path);
+    pool = getMemoryPool();
     pool = g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-    igSmartPointer<igCriMovieData> data(igCriMovieData_Create((int)pool));
+    igSmartPointer<igCriMovieData> data(igCriMovieData::_instantiateRefFromPool(pool));
     if (afsIndex != -1) {
-        afsFile = ((igAdxAfsFile **)g_adxAfsFileList.p->_data)[afsIndex];
+        afsFile = g_adxAfsFileList.p->get(afsIndex);
         adxf = ADXF_OpenAfs(afsFile->_ptNumber, afsFile->_fileNumber);
     } else {
         adxf = ADXF_Open(path, 0);
@@ -418,7 +368,7 @@ int igCriMovieCodec_Open(igCriMovieCodec *self, igMovieInfo *movie) {
         }
         return 0;
     }
-    header = CriMovie_AllocateAligned(self, 0x5000, 0x40);
+    header = criMallocAligned(this, 0x5000, 0x40);
     if (header == 0) {
         if (g_criMovieAllocFailedMuted == 0) {
             answer = igReportError(Aligned_malloc_failed_d_bytes, 0x5000);
@@ -451,10 +401,10 @@ int igCriMovieCodec_Open(igCriMovieCodec *self, igMovieInfo *movie) {
     mwPlyGetHdrInf((char *)header, 0x5000, &sofdecInfo);
     if (sofdecInfo.valid == 0) {
         ADXT_GetHdrInfo(header, 0x1000, &adxInfo);
-        CriMovie_Free(self, header);
+        criFree(this, header);
         if (adxInfo.fmt == 1) {
             isAdx = 1;
-            movie->_type = kMovieTypeAdx;
+            movie->_type = igMovieInfo::IG_MOVIE_TYPE_AUDIO;
         } else if (adxInfo.fmt == 2) {
             if (g_criMovieAhxMuted == 0) {
                 answer = igReportError(AHX_files_aren_t_supported_yet, path);
@@ -475,7 +425,7 @@ int igCriMovieCodec_Open(igCriMovieCodec *self, igMovieInfo *movie) {
             return 0;
         }
     } else {
-        CriMovie_Free(self, header);
+        criFree(this, header);
         if (sofdecInfo.width == 0 && movie->_width == -1) {
             if (g_criMovieNoWidthMuted == 0) {
                 answer = igReportError(Could_not_determine_size_of_video);
@@ -531,12 +481,12 @@ int igCriMovieCodec_Open(igCriMovieCodec *self, igMovieInfo *movie) {
     cre.nfrmPoolWk = 2;
     cre.nfrm = 1;
     cre.workSize = mwPlyCalcWorkCprmSfd(&cre);
-    cre.work = (char *)CriMovie_Allocate(self, cre.workSize);
-    data->_mwply = (int)mwPlyCreateSofdec(&cre);
-    data->_cprmbuf = (int)cre.work;
-    if (self->_audioContext != 0) {
+    cre.work = (char *)criMalloc(this, cre.workSize);
+    data->_mwply = mwPlyCreateSofdec(&cre);
+    data->_cprmbuf = cre.work;
+    if (_audioContext != 0) {
         if (movie->_audioChannel != -1) {
-            mwPlySetAudioCh(Player(data), movie->_audioChannel);
+            mwPlySetAudioCh(data->_mwply, movie->_audioChannel);
         }
         if (movie->_audioVolume != -1) {
             float level;
@@ -545,53 +495,53 @@ int igCriMovieCodec_Open(igCriMovieCodec *self, igMovieInfo *movie) {
             } else {
                 level = 0.0f;
             }
-            Player(data)->vtbl->setOutVol(Player(data), (int)(796.0f * level - 796.0f));
+            data->_mwply->vtbl->setOutVol(data->_mwply, (int)(796.0f * level - 796.0f));
         }
     }
     if (!isAdx) {
         if (afsIndex != -1) {
-            afsFile = ((igAdxAfsFile **)g_adxAfsFileList.p->_data)[afsIndex];
+            afsFile = g_adxAfsFileList.p->get(afsIndex);
             if (movie->_loop != 0) {
-                mwPlyStartAfsLp(Player(data), afsFile->_ptNumber, afsFile->_fileNumber);
+                mwPlyStartAfsLp(data->_mwply, afsFile->_ptNumber, afsFile->_fileNumber);
             } else {
-                mwPlyStartAfs(Player(data), afsFile->_ptNumber, afsFile->_fileNumber);
+                mwPlyStartAfs(data->_mwply, afsFile->_ptNumber, afsFile->_fileNumber);
             }
         } else if (movie->_loop != 0) {
-            mwPlyStartFnameLp(Player(data), path);
+            mwPlyStartFnameLp(data->_mwply, path);
         } else {
-            Player(data)->vtbl->startFname(Player(data), path);
+            data->_mwply->vtbl->startFname(data->_mwply, path);
         }
     } else {
-        data->_adxwork = (int)CriMovie_Allocate(self, 0x231E4);
-        data->_adxt = (int)ADXT_Create(2, (char *)data->_adxwork, 0x231E4);
+        data->_adxwork = criMalloc(this, 0x231E4);
+        data->_adxt = ADXT_Create(2, (char *)data->_adxwork, 0x231E4);
         if (afsIndex != -1) {
-            afsFile = ((igAdxAfsFile **)g_adxAfsFileList.p->_data)[afsIndex];
-            ADXT_StartAfs(Adxt(data), afsFile->_ptNumber, afsFile->_fileNumber);
+            afsFile = g_adxAfsFileList.p->get(afsIndex);
+            ADXT_StartAfs(data->_adxt, afsFile->_ptNumber, afsFile->_fileNumber);
         } else if (movie->_loop != 0) {
-            ADXT_StartFnameLp(Adxt(data), path);
+            ADXT_StartFnameLp(data->_adxt, path);
         } else {
-            ADXT_StartFname(Adxt(data), path);
+            ADXT_StartFname(data->_adxt, path);
         }
     }
-    reinterpret_cast<igSmartPointer<igObject> &>(movie->_userdata) = (igObject *)data.p;
+    movie->_userdata = data.p;
     return 1;
 }
 
 /* Stops the movie and destroys its ADXT and MWPLY handles, returning their work areas. */
-int igCriMovieCodec_Close(igCriMovieCodec *self, igMovieInfo *movie) {
+int igCriMovieCodec::unloadMovie(igMovieInfo *movie) {
     igCriMovieData *data;
 
-    data = AsCriMovieData((void *)movie->_userdata);
+    data = AsCriMovieData(movie->_userdata);
     if (data != 0) {
         if (data->_adxt != 0) {
-            ADXT_Stop(Adxt(data));
-            ADXT_Destroy(Adxt(data));
-            CriMovie_Free(self, (void *)data->_adxwork);
+            ADXT_Stop(data->_adxt);
+            ADXT_Destroy(data->_adxt);
+            criFree(this, data->_adxwork);
             data->_adxt = 0;
             data->_adxwork = 0;
         }
-        mwPlyDestroy(Player(data));
-        CriMovie_Free(self, (void *)data->_cprmbuf);
+        mwPlyDestroy(data->_mwply);
+        criFree(this, data->_cprmbuf);
         data->_mwply = 0;
         data->_cprmbuf = 0;
         return 1;
@@ -599,36 +549,36 @@ int igCriMovieCodec_Close(igCriMovieCodec *self, igMovieInfo *movie) {
     return 0;
 }
 
-int igCriMovieCodec_Play(igCriMovieCodec *self, igMovieInfo *movie) {
+int igCriMovieCodec::playMovie(igMovieInfo *movie) {
     igCriMovieData *data;
 
-    data = AsCriMovieData((void *)movie->_userdata);
+    data = AsCriMovieData(movie->_userdata);
     if (data != 0) {
-        movie->_state = kMovieStatePlaying;
-        if (movie->_type == kMovieTypeAdx) {
-            if (ADXT_GetStatPause(Adxt(data)) != 0) {
-                ADXT_Pause(Adxt(data), 0);
+        movie->_state = igMovieInfo::IG_MOVIE_PLAY;
+        if (movie->_type == igMovieInfo::IG_MOVIE_TYPE_AUDIO) {
+            if (ADXT_GetStatPause(data->_adxt) != 0) {
+                ADXT_Pause(data->_adxt, 0);
             }
-        } else if (mwPlyIsPause(Player(data)) == 1) {
-            mwPlyPause(Player(data), 0);
+        } else if (mwPlyIsPause(data->_mwply) == 1) {
+            mwPlyPause(data->_mwply, 0);
         }
         return 1;
     }
     return 0;
 }
 
-int igCriMovieCodec_Pause(igCriMovieCodec *self, igMovieInfo *movie, int state) {
+int igCriMovieCodec::pauseMovie(igMovieInfo *movie, igMovieInfo::IG_MOVIE_STATE state) {
     igCriMovieData *data;
 
-    data = AsCriMovieData((void *)movie->_userdata);
+    data = AsCriMovieData(movie->_userdata);
     if (data != 0) {
         movie->_state = state;
-        if (movie->_type == kMovieTypeAdx) {
-            if (ADXT_GetStatPause(Adxt(data)) == 0) {
-                ADXT_Pause(Adxt(data), 1);
+        if (movie->_type == igMovieInfo::IG_MOVIE_TYPE_AUDIO) {
+            if (ADXT_GetStatPause(data->_adxt) == 0) {
+                ADXT_Pause(data->_adxt, 1);
             }
-        } else if (mwPlyIsPause(Player(data)) == 0) {
-            mwPlyPause(Player(data), 1);
+        } else if (mwPlyIsPause(data->_mwply) == 0) {
+            mwPlyPause(data->_mwply, 1);
         }
         return 1;
     }
@@ -636,20 +586,20 @@ int igCriMovieCodec_Pause(igCriMovieCodec *self, igMovieInfo *movie, int state) 
 }
 
 /* Brings the player's pause state in line with the movie's requested state. */
-int igCriMovieCodec_SyncPauseState(igCriMovieCodecView *self, igMovieInfo *movie) {
-    igCriMovieData *data = AsCriMovieData((void *)movie->_userdata);
+int igCriMovieCodec::checkState(igMovieInfo *movie) {
+    igCriMovieData *data = AsCriMovieData(movie->_userdata);
     if (data != 0) {
         bool paused;
-        if (movie->_type == kMovieTypeAdx) {
-            paused = ADXT_GetStatPause(Adxt(data)) == 1;
+        if (movie->_type == igMovieInfo::IG_MOVIE_TYPE_AUDIO) {
+            paused = ADXT_GetStatPause(data->_adxt) == 1;
         } else {
-            paused = mwPlyIsPause(Player(data)) == 1;
+            paused = mwPlyIsPause(data->_mwply) == 1;
         }
-        if (movie->_state == kMovieStatePaused && !paused) {
-            return self->pause(movie, 1);
+        if (movie->_state == igMovieInfo::IG_MOVIE_PAUSE && !paused) {
+            return pauseMovie(movie, igMovieInfo::IG_MOVIE_PAUSE);
         }
-        if (movie->_state == kMovieStatePlaying && paused) {
-            return self->resume(movie);
+        if (movie->_state == igMovieInfo::IG_MOVIE_PLAY && paused) {
+            return playMovie(movie);
         }
     }
     return 0;
@@ -657,7 +607,7 @@ int igCriMovieCodec_SyncPauseState(igCriMovieCodecView *self, igMovieInfo *movie
 
 /* Per-frame update: keeps the pause state in step, runs the CRI servers, hands a decoded frame to
  * the display and pauses the movie once the stream ends or fails. Returns whether a frame went out. */
-int igCriMovieCodec_Update(igCriMovieCodecView *self, igMovieInfo *movie) {
+int igCriMovieCodec::nextFrame(igMovieInfo *movie) {
     igCriMovieData *data;
     int shown;
     MwsfdFrmObj frame;
@@ -667,59 +617,54 @@ int igCriMovieCodec_Update(igCriMovieCodecView *self, igMovieInfo *movie) {
     int tilesDown;
     int stat;
 
-    data = AsCriMovieData((void *)movie->_userdata);
+    data = AsCriMovieData(movie->_userdata);
     shown = 0;
     if (data != 0) {
-        self->syncPauseState(movie);
-        if (movie->_state != kMovieStatePaused) {
+        checkState(movie);
+        if (movie->_state != igMovieInfo::IG_MOVIE_PAUSE) {
             mwPlySwitchToIdle();
             mwPlySwitchToIdle();
             ADXM_ExecMain();
-            mwPlyGetCurFrm(Player(data), (struct MwsfdFrm *)&frame); /* MwsfdFrmObj: this unit's view of the frame (only bufadr read) */
+            mwPlyGetCurFrm(data->_mwply, (struct MwsfdFrm *)&frame); /* MwsfdFrmObj: this unit's view of the frame (only bufadr read) */
             if (frame.bufadr != 0) {
                 if (data->_macroFunction == 0) {
-                    igMovieInfo_GetTiling(movie, &tileWidth, &tileHeight, &tilesAcross, &tilesDown);
+                    igMovieInfo::getTiles(movie, tileWidth, tileHeight, tilesAcross, tilesDown);
                     data->_macroFunction = (int)&CriMovie_SubmitFrame;
                 }
                 shown = ((CriMovieFrameFunction)data->_macroFunction)(movie, frame.bufadr);
-                mwPlyRelCurFrm(Player(data));
+                mwPlyRelCurFrm(data->_mwply);
             }
-            stat = mwPlyGetStat(Player(data));
+            stat = mwPlyGetStat(data->_mwply);
             if (stat == kMwPlyStatPlayEnd || stat == kMwPlyStatError) {
-                self->pause(movie, 2);
+                pauseMovie(movie, igMovieInfo::IG_MOVIE_ENDED);
             }
         }
     }
     return shown;
 }
 
-void *CriMovie_Allocate(igCriMovieCodec *codec, unsigned int size) {
+void *igCriMovieCodec::criMalloc(void *userObj, unsigned int size) {
+    igCriMovieCodec *codec = (igCriMovieCodec *)userObj;
     igMemoryPoolView *pool;
 
-    pool = ((Gap::Core::igObject *)codec)->getMemoryPool();
+    pool = codec->getMemoryPool();
     return pool->Allocate(size);
 }
 
-void *CriMovie_AllocateAligned(igCriMovieCodec *codec, unsigned int size, unsigned char alignment) {
+void *igCriMovieCodec::criMallocAligned(void *userObj, unsigned int size, unsigned char alignment) {
+    igCriMovieCodec *codec = (igCriMovieCodec *)userObj;
     igMemoryPoolView *pool;
 
-    pool = ((Gap::Core::igObject *)codec)->getMemoryPool();
+    pool = codec->getMemoryPool();
     return pool->AllocateAligned(size, alignment);
 }
 
-void CriMovie_Free(igCriMovieCodec *codec, void *block) {
+void igCriMovieCodec::criFree(void *userObj, void *block) {
+    igCriMovieCodec *codec = (igCriMovieCodec *)userObj;
     igMemoryPoolView *pool;
 
-    pool = ((Gap::Core::igObject *)codec)->getMemoryPool();
+    pool = codec->getMemoryPool();
     pool->Free(block);
 }
-
-igMetaObject *igCriMovieCodec_GetMeta(void)
-{
-    return g_igCriMovieCodec_metaObject;
 }
 
-igMetaObject *igCriMovieData_GetMeta(void)
-{
-    return g_igCriMovieData_metaObject;
-}

@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-int getCycleTime(long long dividend, long long divisor, long long *remainder);
+unsigned int getCycleTime(long long time, long long cycleTime, long long *deltaTime);
 
 #ifdef __cplusplus
 }

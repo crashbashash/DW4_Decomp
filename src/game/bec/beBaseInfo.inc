@@ -1,79 +1,70 @@
-igMetaObject *g_beBaseInfo_metaObject;
-igMetaField *g_beBaseInfo_dataListMetaField;
-igMetaField *g_beBaseInfo_ramListMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beBaseInfo_GetOrCreateMetaObject(void) {
-    if (g_beBaseInfo_metaObject == 0) {
-        g_beBaseInfo_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beBaseInfo_metaObject;
-}
+igMetaObject *beBaseInfo::_Meta;
+igMetaField *beBaseInfo::k_dataList;
+igMetaField *beBaseInfo::k_ramList;
 
-igMetaObject *beBaseInfo_GetMetaObject(void) {
-    if (g_beBaseInfo_metaObject == 0 || !isValid(g_beBaseInfo_metaObject)) beBaseInfo_EnsureRegistered();
-    return g_beBaseInfo_metaObject;
-}
-
-void beBaseInfo_EnsureRegistered(void)
+igMetaObject *beBaseInfo::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beBaseInfo_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beBaseInfo_callbackList[] = { Gap::Bec::beBaseInfoDataList::arkRegister, beBaseInfoRamList_EnsureRegistered, 0 };
+igMetaObject *beBaseInfo::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beBaseInfo_Register(void) {
+void beBaseInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beBaseInfo::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beBaseInfoDataList::arkRegister, Gap::Bec::beBaseInfoRamList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_beBaseInfo_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igInfo::arkRegisterInternal,
-        igInfo_GetPublishedMetaObject,
-        beBaseInfo_GetMetaObjectFunction,
+        Gap::Core::igInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beBaseInfo",
-        0x1c, /* instance size */
+        sizeof(beBaseInfo),
         0,
-        beBaseInfo_InitFields,
-        0, /* extra callback item */
-        g_beBaseInfo_callbackList /* callback list */
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beBaseInfo_GetMetaObjectFunction(void)
+void beBaseInfo::arkRegisterInitialize()
 {
-    beBaseInfo_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_dataList", "_ramList" };
+    static igMetaField **enumStorage[] = { &k_dataList, &k_ramList };
+    static int offsets[] = { 20, 24 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beBaseInfoDataList::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beBaseInfoRamList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beBaseInfo_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beBaseInfo_fieldTable[] = {
-    "_dataList",
-    "_ramList",
-};
-static igMetaField **g_beBaseInfo_fieldHandles[] = {
-    &g_beBaseInfo_dataListMetaField,
-    &g_beBaseInfo_ramListMetaField,
-};
-static int g_beBaseInfo_fieldOffsets[] = {
-    20,
-    24,
-};
-
-void beBaseInfo_InitFields(void) {
-    int base;
-    void *ramList;
-    void *dataList;
-    igMetaObject *meta;
-
-    meta = g_beBaseInfo_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beBaseInfo_ctorTable, 2);
-    dataList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)dataList)->_metaObject = (int)Gap::Bec::beBaseInfoDataList::getClassTypeLazy();
-    ramList = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)ramList)->_metaObject = (int)beBaseInfoRamList_GetOrCreateMetaObject();
-    ((igRefMetaField *)ramList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beBaseInfo_fieldTable, g_beBaseInfo_fieldHandles, g_beBaseInfo_fieldOffsets, base);
+}
 }
 

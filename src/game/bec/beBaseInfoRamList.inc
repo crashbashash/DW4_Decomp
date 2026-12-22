@@ -1,60 +1,52 @@
-igMetaObject *g_beBaseInfoRamList_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beBaseInfoRamList_GetOrCreateMetaObject(void) {
-    if (g_beBaseInfoRamList_metaObject == 0) {
-        g_beBaseInfoRamList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beBaseInfoRamList_metaObject;
-}
+igMetaObject *beBaseInfoRamList::_Meta;
 
-void *beBaseInfoRamList_GetReadyMetaObject(void) {
-    igMetaObject *g = g_beBaseInfoRamList_metaObject;
-    int ready;
-    if (g) {
-        /* matching construct: the readiness test materialised as an int (`sltu`) before
-         * the branch; a bool or a direct `if` folds it into the branch under -O3,p */
-        ready = (g->_validity & 4) != 0;
-        if (ready) goto end;
-    }
-    beBaseInfoRamList_EnsureRegistered();
-end:
-    return g_beBaseInfoRamList_metaObject;
-}
-
-int beBaseInfoRamList_GetVTable(void) {
-    beBaseInfoRamList obj;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beBaseInfoRamList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beBaseInfoRamList_EnsureRegistered(void)
+igMetaObject *beBaseInfoRamList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beBaseInfoRamList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beBaseInfoRamList_callbackList[] = { beBaseInfoRam_EnsureRegistered, 0 };
+igMetaObject *beBaseInfoRamList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beBaseInfoRamList_Register(void) {
+void *beBaseInfoRamList::retrieveVTablePointer()
+{
+    beBaseInfoRamList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beBaseInfoRamList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beBaseInfoRamList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beBaseInfoRam::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beBaseInfoRamList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)beBaseInfoRamList_GetMetaObject,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beBaseInfoRamList",
-        0x14, /* instance size */
-        beBaseInfoRamList_GetVTable,
+        sizeof(beBaseInfoRamList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beBaseInfoRamList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void *beBaseInfoRamList_GetMetaObject(void)
-{
-    return beBaseInfoRamList_GetReadyMetaObject();
+}
 }
 

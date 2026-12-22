@@ -13,12 +13,9 @@ igMetaObject *igNonRefCountedObjectStack_GetMeta(void) {
     return Gap::Utils::igNonRefCountedObjectStack::getClassMeta();
 }
 
-void igNonRefCountedObjectStack_TrimCapacity(igDataList *arg0) {
-    int temp_a1;
-
-    temp_a1 = arg0->_count;
-    if (temp_a1 < arg0->_capacity) {
-        ((Gap::Core::igDataList *)arg0)->setCapacity(temp_a1, 4);
-    }
+void igNonRefCountedObjectStack_TrimCapacity(igDataList *list) {
+    int count = list->_count;
+    if (count < list->_capacity)
+        ((Gap::Core::igDataList *)list)->setCapacity(count, 4);
 }
 

@@ -1,52 +1,43 @@
-igMetaObject *g_beSeInfo_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beSeInfo_GetMetaObject(void) {
-    igMetaObject *g = g_beSeInfo_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beSeInfo_EnsureRegistered();
-    }
-    return g_beSeInfo_metaObject;
-}
+igMetaObject *beSeInfo::_Meta;
 
-int beSeInfo_GetVTable(void) {
-    beSeInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beSeInfo_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beSeInfo_vtable[0];
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-void beSeInfo_EnsureRegistered(void)
+igMetaObject *beSeInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beSeInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beSeInfo_Register(void) {
+void *beSeInfo::retrieveVTablePointer()
+{
+    beSeInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beSeInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beSeInfo::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSeInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beSeInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSeInfo",
-        0x1c, /* instance size */
-        beSeInfo_GetVTable,
+        sizeof(beSeInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beSeInfo_GetMetaObjectFunction(void)
-{
-    beSeInfo_GetMetaObject();
+}
 }
 

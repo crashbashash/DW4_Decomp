@@ -51,7 +51,7 @@ CallbackArray *beWaterPlain_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beWaterPlain_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beWaterPlain_GetMetaObjectFunction,
         "beWaterPlain",

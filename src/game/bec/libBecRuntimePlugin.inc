@@ -357,15 +357,6 @@ igSmartPointer<igObject> *igSmartPointer_bePadManager_Destruct(igSmartPointer<ig
     return self;
 }
 
-igSmartPointer<igObject> *igSmartPointer_beCri_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
 igSmartPointer<igObject> *igSmartPointer_be_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
     if (self) {
         igObject *object = self->p;
@@ -647,7 +638,7 @@ void libBecRuntimePlugin_EnsureRegistered(void)
     igMetaObject_RunStaticInit(libBecRuntimePlugin_Register);
 }
 
-static igMetaObjectCallback g_libBecRuntimePlugin_callbackList[] = { beParticleCtrl2_EnsureRegistered, beLua_EnsureRegistered, beMatCtrl_EnsureRegistered, beSelectCtrl_EnsureRegistered, beWaterPlain_EnsureRegistered, beAction2_EnsureRegistered, beMeterCtrl_EnsureRegistered, beTargetObj_EnsureRegistered, beWeapon_EnsureRegistered, beCameraCtrl_EnsureRegistered, bePoint01_EnsureRegistered, beBkColor_EnsureRegistered, beChangePosTransform_EnsureRegistered, beShadow01_EnsureRegistered, beGenerater_EnsureRegistered, beHitLandModel_EnsureRegistered, beHitLandDeliv_EnsureRegistered, beSound_EnsureRegistered, beSeCtl_EnsureRegistered, beActionStarter_EnsureRegistered, beLayerCtl_EnsureRegistered, beFont_EnsureRegistered, beSwitchCtrl_EnsureRegistered, beLightCtrl_EnsureRegistered, beNumberCtrl_EnsureRegistered, beStaticInfoCtl_EnsureRegistered, beMovie_EnsureRegistered, beDBManager_EnsureRegistered, beSaveUtil_EnsureRegistered, beTextureCtrl_EnsureRegistered, beSystem_EnsureRegistered, beMessenger_EnsureRegistered, beFileListInfoManager_EnsureRegistered, bePadManager_EnsureRegistered, beCri_EnsureRegistered, be_EnsureRegistered, beDemoManager_EnsureRegistered, beTimer_EnsureRegistered, beMemory_EnsureRegistered, 0 };
+static igMetaObjectCallback g_libBecRuntimePlugin_callbackList[] = { beParticleCtrl2_EnsureRegistered, beLua_EnsureRegistered, beMatCtrl_EnsureRegistered, beSelectCtrl_EnsureRegistered, beWaterPlain_EnsureRegistered, beAction2_EnsureRegistered, beMeterCtrl_EnsureRegistered, beTargetObj_EnsureRegistered, beWeapon_EnsureRegistered, beCameraCtrl_EnsureRegistered, Gap::Bec::bePoint01::arkRegister, Gap::Bec::beBkColor::arkRegister, Gap::Bec::beChangePosTransform::arkRegister, Gap::Bec::beShadow01::arkRegister, beGenerater_EnsureRegistered, beHitLandModel_EnsureRegistered, beHitLandDeliv_EnsureRegistered, Gap::Bec::beSound::arkRegister, beSeCtl_EnsureRegistered, beActionStarter_EnsureRegistered, beLayerCtl_EnsureRegistered, beFont_EnsureRegistered, beSwitchCtrl_EnsureRegistered, beLightCtrl_EnsureRegistered, beNumberCtrl_EnsureRegistered, Gap::Bec::beStaticInfoCtl::arkRegister, Gap::Bec::beMovie::arkRegister, beDBManager_EnsureRegistered, beSaveUtil_EnsureRegistered, Gap::Bec::beTextureCtrl::arkRegister, beSystem_EnsureRegistered, beMessenger_EnsureRegistered, beFileListInfoManager_EnsureRegistered, bePadManager_EnsureRegistered, beCri_EnsureRegistered, be_EnsureRegistered, beDemoManager_EnsureRegistered, beTimer_EnsureRegistered, beMemory_EnsureRegistered, 0 };
 
 CallbackArray *libBecRuntimePlugin_Register(void) {
     BecLibrary_MarkRegistered();
@@ -903,13 +894,13 @@ void libBecRuntimePlugin_InitFields(void) {
     cameraCtrl = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 9));
     ((igObjectRefMetaField *)cameraCtrl)->_metaObject = (int)beCameraCtrl_GetOrCreateMetaObject();
     point01 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0xA));
-    ((igObjectRefMetaField *)point01)->_metaObject = (int)bePoint01_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)point01)->_metaObject = (int)Gap::Bec::bePoint01::getClassTypeLazy();
     bkColor = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0xB));
-    ((igObjectRefMetaField *)bkColor)->_metaObject = (int)beBkColor_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)bkColor)->_metaObject = (int)Gap::Bec::beBkColor::getClassTypeLazy();
     cpTransform = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0xC));
-    ((igObjectRefMetaField *)cpTransform)->_metaObject = (int)beChangePosTransform_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)cpTransform)->_metaObject = (int)Gap::Bec::beChangePosTransform::getClassTypeLazy();
     shadow01 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0xD));
-    ((igObjectRefMetaField *)shadow01)->_metaObject = (int)beShadow01_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)shadow01)->_metaObject = (int)Gap::Bec::beShadow01::getClassTypeLazy();
     generater = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0xE));
     ((igObjectRefMetaField *)generater)->_metaObject = (int)beGenerater_GetOrCreateMetaObject();
     hitLandModel = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0xF));
@@ -917,7 +908,7 @@ void libBecRuntimePlugin_InitFields(void) {
     hitLandDeliv = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x10));
     ((igObjectRefMetaField *)hitLandDeliv)->_metaObject = (int)beHitLandDeliv_GetOrCreateMetaObject();
     sound = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x11));
-    ((igObjectRefMetaField *)sound)->_metaObject = (int)beSound_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)sound)->_metaObject = (int)Gap::Bec::beSound::getClassTypeLazy();
     seCtl = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x12));
     ((igObjectRefMetaField *)seCtl)->_metaObject = (int)beSeCtl_GetOrCreateMetaObject();
     actionStarter = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x13));
@@ -933,15 +924,15 @@ void libBecRuntimePlugin_InitFields(void) {
     numberCtrl = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x18));
     ((igObjectRefMetaField *)numberCtrl)->_metaObject = (int)beNumberCtrl_GetOrCreateMetaObject();
     staticInfoCtl = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x19));
-    ((igObjectRefMetaField *)staticInfoCtl)->_metaObject = (int)beStaticInfoCtl_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)staticInfoCtl)->_metaObject = (int)Gap::Bec::beStaticInfoCtl::getClassTypeLazy();
     movie = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x1A));
-    ((igObjectRefMetaField *)movie)->_metaObject = (int)beMovie_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)movie)->_metaObject = (int)Gap::Bec::beMovie::getClassTypeLazy();
     dbManager = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x1B));
     ((igObjectRefMetaField *)dbManager)->_metaObject = (int)beDBManager_GetOrCreateMetaObject();
     saveUtil = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x1C));
     ((igObjectRefMetaField *)saveUtil)->_metaObject = (int)beSaveUtil_GetOrCreateMetaObject();
     textureCtrl = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x1D));
-    ((igObjectRefMetaField *)textureCtrl)->_metaObject = (int)beTextureCtrl_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)textureCtrl)->_metaObject = (int)Gap::Bec::beTextureCtrl::getClassTypeLazy();
     system = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x1E));
     ((igObjectRefMetaField *)system)->_metaObject = (int)beSystem_GetOrCreateMetaObject();
     messenger = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x1F));

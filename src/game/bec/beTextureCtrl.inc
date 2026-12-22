@@ -1,108 +1,82 @@
-igMetaObject *g_beTextureCtrl_metaObject;
-igMetaField *g_beTextureCtrl_isFirstTimeMetaField;
-igMetaField *g_beTextureCtrl_workMetaField;
+namespace Gap {
+namespace Bec {
 
-beTextureCtrl *beTextureCtrl_CreateInstance(int allocator) {
-    beTextureCtrl_EnsureRegistered();
-    return (beTextureCtrl *)igMetaObject_CreateInstance(g_beTextureCtrl_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beTextureCtrl::_Meta;
+igMetaField *beTextureCtrl::k_isFirstTime;
+igMetaField *beTextureCtrl::k_work;
 
-igMetaObject *beTextureCtrl_GetOrCreateMetaObject(void) {
-    if (g_beTextureCtrl_metaObject == 0) {
-        g_beTextureCtrl_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beTextureCtrl_metaObject;
-}
-
-void *beTextureCtrl_GetMetaObject(void) {
-    igMetaObject *g = g_beTextureCtrl_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beTextureCtrl_EnsureRegistered();
-    }
-    return g_beTextureCtrl_metaObject;
-}
-
-int beTextureCtrl_GetVTable(void) {
-    beTextureCtrl obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._infoList = 0;
-    obj._vtable = (int)&g_beTextureCtrl_vtable[0];
-    obj._work = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beTextureCtrl_vtable[0];
-    igSmartPointer_beTextureCtrlWork_Destruct((igSmartPointer<igObject> *)&obj._work, (short)(-1));
-    beBaseInfoManager_Destroy((beBaseInfoManager *)&obj, (short)0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beTextureCtrlWork_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beTextureCtrl_EnsureRegistered(void)
+beTextureCtrl *beTextureCtrl::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beTextureCtrl_Register);
+    arkRegister();
+    return (beTextureCtrl *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beTextureCtrl_callbackList[] = { Gap::Bec::beTextureCtrlWork::arkRegister, 0 };
+igMetaObject *beTextureCtrl::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beTextureCtrl_Register(void) {
+igMetaObject *beTextureCtrl::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beTextureCtrl::retrieveVTablePointer()
+{
+    beTextureCtrl temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
+
+namespace Gap {
+namespace Bec {
+
+void beTextureCtrl::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beTextureCtrl::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beTextureCtrlWork::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beTextureCtrl_metaObject,
-        beBaseInfoManager_Register,
-        beBaseInfoManager_GetPublishedMetaObject,
-        beTextureCtrl_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beTextureCtrl",
-        0x28, /* instance size */
-        beTextureCtrl_GetVTable,
-        beTextureCtrl_InitFields,
-        0, /* extra callback item */
-        g_beTextureCtrl_callbackList /* callback list */
+        sizeof(beTextureCtrl),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beTextureCtrl_GetMetaObjectFunction(void)
+void beTextureCtrl::arkRegisterInitialize()
 {
-    beTextureCtrl_GetMetaObject();
+    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_isFirstTime", "_work" };
+    static igMetaField **enumStorage[] = { &k_isFirstTime, &k_work };
+    static int offsets[] = { 32, 36 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beTextureCtrlWork::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beTextureCtrl_ctorTable[] = {
-    igBoolMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beTextureCtrl_fieldTable[] = {
-    "_isFirstTime",
-    "_work",
-};
-static igMetaField **g_beTextureCtrl_fieldHandles[] = {
-    &g_beTextureCtrl_isFirstTimeMetaField,
-    &g_beTextureCtrl_workMetaField,
-};
-static int g_beTextureCtrl_fieldOffsets[] = {
-    32,
-    36,
-};
-
-void beTextureCtrl_InitFields(void) {
-    int base;
-    void *work;
-    igMetaObject *meta;
-
-    meta = g_beTextureCtrl_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beTextureCtrl_ctorTable, 2);
-    work = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)work)->_metaObject = (int)Gap::Bec::beTextureCtrlWork::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beTextureCtrl_fieldTable, g_beTextureCtrl_fieldHandles, g_beTextureCtrl_fieldOffsets, base);
+}
 }
 

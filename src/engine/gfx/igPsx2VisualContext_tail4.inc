@@ -101,7 +101,7 @@ void igPsx2VisualContext::setLightingState(bool enb) {
     if (_bLightingEnabled == (enb & 0xFF)) {
         g_redundantLightingCount += 1;
     }
-    if (g_igPsx2DisableExt_ext1Enabled != 0) {
+    if (g_igPsx2DisableExt_lightingDisabled != 0) {
         enb = 0;
     }
     _bLightingEnabled = enb;
@@ -1196,15 +1196,15 @@ void igPsx2VisualContext::initializeState() {
 void igPsx2VisualContext::resetToDefault(int which) {
     float m[16];
     float colorScale[4];
-    igContextExt *decalExt;
+    igDecalExt *decalExt;
     igVisualContext::resetToDefault(which);
     if (which & 4) {
         setTextureFuncAndColorComponent(getTextureStageFunc(0), 1);
     }
     if (which & 0x40) {
-        decalExt = getExt("igDecalExt");
+        decalExt = (igDecalExt *)getExt("igDecalExt");
         if (decalExt != 0) {
-            ((igDecalExtDispatchView *)decalExt)->setDecalOffset(0);
+            decalExt->setDecalOffset(0);
         }
     }
     if (which & 2) {
@@ -1255,7 +1255,7 @@ bool igPsx2VisualContext::getNormalizeNormalsState() const {
 }
 
 void igPsx2VisualContext::setVertexBlendingState(bool enable) {
-    if (g_igPsx2DisableExt_ext6Enabled != 0) {
+    if (g_igPsx2DisableExt_vertexBlendingDisabled != 0) {
         enable = false;
     }
     if (_bVertexBlendingEnabled == enable) {
@@ -1269,7 +1269,7 @@ bool igPsx2VisualContext::getVertexBlendingState() const {
 }
 
 void igPsx2VisualContext::setBlendingState(bool enable) {
-    if (g_igPsx2DisableExt_ext2Enabled != 0) {
+    if (g_igPsx2DisableExt_blendingDisabled != 0) {
         enable = 0;
     }
     if (_bBlendingEnabled == (enable & 0xFF)) {
@@ -1387,7 +1387,7 @@ void igPsx2VisualContext::applyBlendEquation(int stage) {
 
 void igPsx2VisualContext::setAlphaTestState(bool enb)
 {
-    if (g_igPsx2DisableExt_ext7Enabled != 0)
+    if (g_igPsx2DisableExt_alphaTestDisabled != 0)
         enb = 0;
     if (_alphaEnable == enb)
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_ALPHA_ENABLE) += 1;
@@ -1437,7 +1437,7 @@ void igPsx2VisualContext::updateAlphaTest() {
 
 void igPsx2VisualContext::setMatrixOptimizationState(bool enable) {
     int state;
-    if (g_igPsx2DisableExt_ext11Enabled != 0) {
+    if (g_igPsx2DisableExt_matrixOptimizationDisabled != 0) {
         enable = 0;
     }
     state = enable & 0xFF;
@@ -1458,7 +1458,7 @@ bool igPsx2VisualContext::getMatrixOptimizationState()
 }
 
 void igPsx2VisualContext::setViewportClippingState(bool enable) {
-    if (g_igPsx2DisableExt_ext8Enabled != 0) enable = 0;
+    if (g_igPsx2DisableExt_clippingDisabled != 0) enable = 0;
     if (_clippingEnable == enable) g_redundantClippingCount += 1;
     _clippingEnable = enable;
     if (enable == 1) p2EnableCapability(P2_CAP_VIEWPORT_CLIPPING);
@@ -1471,10 +1471,10 @@ bool igPsx2VisualContext::getViewportClippingState() const {
 
 void igPsx2VisualContext::setClippingType(int type) {
     if (type == IG_GFX_CLIPPING_TYPE_GUARDBAND_PSX2) {
-        p2EnableCapability(P2_CAP_25);
+        p2EnableCapability(P2_CAP_GUARD_BAND_CLIPPING);
         return;
     }
-    p2DisableCapability(P2_CAP_25);
+    p2DisableCapability(P2_CAP_GUARD_BAND_CLIPPING);
 }
 
 void igPsx2VisualContext::setColorMask(bool r, bool g, bool b, bool a) {
@@ -1510,7 +1510,7 @@ IG_GFX_SHADING_MODE igPsx2VisualContext::getShadingMode() const {
 
 void igPsx2VisualContext::setCullFaceState(bool enable) {
 
-    if (g_igPsx2DisableExt_ext9Enabled != 0) {
+    if (g_igPsx2DisableExt_cullFaceDisabled != 0) {
         enable = false;
     }
     if (_cullFaceEnable == enable) {
@@ -1547,7 +1547,7 @@ IG_GFX_CULL_FACE_MODE igPsx2VisualContext::getCullFaceMode() const {
 }
 
 void igPsx2VisualContext::setDepthTestState(bool enable) {
-    if (g_igPsx2DisableExt_ext5Enabled != 0) {
+    if (g_igPsx2DisableExt_depthTestDisabled != 0) {
         enable = false;
     }
     if (_depthTestEnable == enable) {
@@ -1707,7 +1707,7 @@ void igPsx2VisualContext::setRenderSides(int renderSides) {
 }
 
 void igPsx2VisualContext::setFogState(bool enable) {
-    if (g_igPsx2DisableExt_ext4Enabled != 0) {
+    if (g_igPsx2DisableExt_fogDisabled != 0) {
         enable = false;
     }
     if (_fogEnable == enable) {

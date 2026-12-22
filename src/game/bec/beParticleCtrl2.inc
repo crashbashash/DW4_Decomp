@@ -51,7 +51,7 @@ CallbackArray *beParticleCtrl2_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beParticleCtrl2_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beParticleCtrl2_GetMetaObjectFunction,
         "beParticleCtrl2",

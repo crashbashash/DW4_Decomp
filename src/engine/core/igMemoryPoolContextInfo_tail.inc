@@ -257,7 +257,7 @@ igResult igMemoryPoolContextInfo_GetPoolInfos(MemoryContext *self, int file) {
     igMemoryPoolContextInfo_ClearMemoryPoolInfos((void *)file);
     for (i = 0; i < 46; i++) {
         if (self->records[i].descriptor != 0) {
-            igMemoryPoolInfo *o = (igMemoryPoolInfo *)igMemoryPoolInfo_Create(((int)((Gap::Core::igObject *)file)->getMemoryPool()));
+            Gap::Core::igMemoryPoolInfo *o = (Gap::Core::igMemoryPoolInfo *)Gap::Core::igMemoryPoolInfo::_instantiateFromPool((igMemoryPoolView *)((Gap::Core::igObject *)file)->getMemoryPool());
             if (self->FillMemoryPoolInfo(i, o) == g_resultFailure) {
                 result = g_resultFailure;
                 o->release();
@@ -280,9 +280,9 @@ igResult igMemoryPoolContextInfo_SetPoolInfos(MemoryContext *self, int file, int
         self->contextInfo = (igMemoryPoolContextInfoView *)igMemoryPoolContextInfo_Create(allocator);
     }
     for (i = 0; i < count; i++) {
-        igMemoryPoolInfo *r;
-        if ((r = (igMemoryPoolInfo *)((void *)igMemoryPoolContextInfo_GetMemoryPoolInfo((void *)file, i))) != 0) {
-            if (self->SetPoolInfo(self->GetPoolIndexByName(r->_handleName), r, arg) == g_resultFailure) {
+        Gap::Core::igMemoryPoolInfo *r;
+        if ((r = (Gap::Core::igMemoryPoolInfo *)((void *)igMemoryPoolContextInfo_GetMemoryPoolInfo((void *)file, i))) != 0) {
+            if (self->SetPoolInfo(self->GetPoolIndexByName(r->getHandleName()), r, arg) == g_resultFailure) {
                 result = g_resultFailure;
             }
         }
@@ -297,17 +297,11 @@ igResult igMemoryPoolContextInfo_SetPoolInfos(MemoryContext *self, int file, int
  * first when it reports a size. _handleName is built from 'kIGMemoryPoolHandle%s' and the record's
  * context name. The status written through `result` is g_resultSuccess on success and
  * g_resultFailure for an out-of-range index. */
-void igMemoryPoolContextInfo_FillMemoryPoolInfo(int *result, MemoryContext *context, int index, igMemoryPoolInfo *info)
+void igMemoryPoolContextInfo_FillMemoryPoolInfo(int *result, MemoryContext *context, int index, Gap::Core::igMemoryPoolInfo *info)
 {
-    StringToken *old;
-    const char *text;
     igMemoryPoolView *object;
-    StringTokenHeader *header;
     ContextRecord *entry;
     char nameBuf[128];
-    void *poolObj;
-    int count;
-    StringToken *token;
     int status;
 
     status = g_resultSuccess.v;
@@ -315,7 +309,7 @@ void igMemoryPoolContextInfo_FillMemoryPoolInfo(int *result, MemoryContext *cont
         entry = &context->records[index];
         ((Gap::Core::igNamedObject *)info)->setName((const char *)entry->name);
         if (entry->descriptor != 0) {
-            ASSIGN_TOKEN(info->_aliasedTo, entry->descriptor->_aliasedTo);
+            info->setAliasedTo(entry->descriptor->getAliasedTo());
             object = (igMemoryPoolView *)context->records[index].allocator;
             if (object != 0) {
                 if (((Gap::Core::igObject *)object)->isOfType((igMetaObject *)g_igArenaMemoryPool_metaObject) != 0) {
@@ -333,48 +327,35 @@ void igMemoryPoolContextInfo_FillMemoryPoolInfo(int *result, MemoryContext *cont
             info->_size = entry->descriptor->_size;
             info->_maxSize = entry->descriptor->_maxSize;
             info->_address = entry->descriptor->_address;
-            ASSIGN_TOKEN(info->_class, entry->descriptor->_class);
-            ASSIGN_TOKEN(info->_arenaType, entry->descriptor->_arenaType);
-            ASSIGN_TOKEN(info->_source, entry->descriptor->_source);
-            ASSIGN_TOKEN(info->_scope, entry->descriptor->_scope);
-            ASSIGN_TOKEN(info->_debugOptions, entry->descriptor->_debugOptions);
-            ASSIGN_TOKEN(info->_releaseOptions, entry->descriptor->_releaseOptions);
-            ASSIGN_TOKEN(info->_debugChecking, entry->descriptor->_debugChecking);
-            ASSIGN_TOKEN(info->_releaseChecking, entry->descriptor->_releaseChecking);
-            ASSIGN_TOKEN(info->_debugMessages, entry->descriptor->_debugMessages);
-            ASSIGN_TOKEN(info->_releaseMessages, entry->descriptor->_releaseMessages);
+            info->setClass(entry->descriptor->getClass());
+            info->setArenaType(entry->descriptor->getArenaType());
+            info->setSource(entry->descriptor->getSource());
+            info->setScope(entry->descriptor->getScope());
+            info->setDebugOptions(entry->descriptor->getDebugOptions());
+            info->setReleaseOptions(entry->descriptor->getReleaseOptions());
+            info->setDebugChecking(entry->descriptor->getDebugChecking());
+            info->setReleaseChecking(entry->descriptor->getReleaseChecking());
+            info->setDebugMessages(entry->descriptor->getDebugMessages());
+            info->setReleaseMessages(entry->descriptor->getReleaseMessages());
             info->_eventTrackerCapacity = entry->descriptor->_eventTrackerCapacity;
         }
         sprintf(nameBuf,"kIGMemoryPoolHandle%s", g_memoryContextNames[index]);
-        ASSIGN_TOKEN_DIRECT(info->_handleName, nameBuf);
+        info->setHandleName(nameBuf);
     } else {
         status = g_resultFailure.v;
     }
     *result = status;
 }
 
-/* Interns `src` into a reflected igStringMetaField word, releasing the previous token. */
-static inline void setDescString(int *dst, char *src) {
-    char *v = ((char *)StringPool_Intern(InternedStrings::get(), src));
-    char *old = (char *)*dst;
-    if (old != 0) {
-        StringTokenHeader *h = (StringTokenHeader *)(old - 8);
-        int n = h->refCount - 1;
-        h->refCount = n;
-        if (n == 0) { StringChunk_ReleaseHeader((StringChunk *)h->owner, (StringTokenHeader *)h); }
-    }
-    *dst = (int)v;
-}
+static inline char *descName(Gap::Core::igMemoryPoolInfo *r) { char *n = r->_name.p; if (n != 0) { return n; } return ((char *)emptyString); }
 
-static inline char *descName(igMemoryPoolInfo *r) { char *n = (char *)r->_name; if (n != 0) { return n; } return ((char *)emptyString); }
-
-igResult igMemoryPoolContextInfo_SetPoolInfo(MemoryContext *self, int index, igMemoryPoolInfo *desc, int build) {
+igResult igMemoryPoolContextInfo_SetPoolInfo(MemoryContext *self, int index, Gap::Core::igMemoryPoolInfo *desc, int build) {
     igResult result = g_resultSuccess;
     ContextRecord *slot;
     if (index == -1) {
         index = self->usedRecords;
         if (index < 46) {
-            setDescString(&desc->_handleName, g_memoryContextNames[index]);
+            desc->setHandleName(g_memoryContextNames[index]);
             self->usedRecords = self->usedRecords + 1;
         }
     } else if (index >= self->usedRecords) {
@@ -384,27 +365,27 @@ igResult igMemoryPoolContextInfo_SetPoolInfo(MemoryContext *self, int index, igM
         slot = &self->records[index];
         strncpy(slot->name, descName(desc), 0x7f);
         slot->name[127] = 0;
-        slot->descriptor = ((igMemoryPoolInfo *)igMemoryPoolContextInfo_FindMemoryPoolInfoByName((igMemoryPoolContextInfo *)self->contextInfo, (int)(descName(desc))));
-        if (slot->descriptor == 0) { slot->descriptor = igMemoryPoolContextInfo_FindMemoryPoolInfoByHandle((igMemoryPoolContextInfo *)self->contextInfo, (char *)desc->_handleName); }
+        slot->descriptor = ((Gap::Core::igMemoryPoolInfo *)igMemoryPoolContextInfo_FindMemoryPoolInfoByName((igMemoryPoolContextInfo *)self->contextInfo, (int)(descName(desc))));
+        if (slot->descriptor == 0) { slot->descriptor = igMemoryPoolContextInfo_FindMemoryPoolInfoByHandle((igMemoryPoolContextInfo *)self->contextInfo, desc->_handleName.p); }
         if (slot->descriptor == 0) {
-            slot->descriptor = (igMemoryPoolInfo *)igMemoryPoolInfo_Create((int)((igMemoryPool *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleBootstrap)));
+            slot->descriptor = (Gap::Core::igMemoryPoolInfo *)Gap::Core::igMemoryPoolInfo::_instantiateFromPool((igMemoryPoolView *)((igMemoryPool *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleBootstrap)));
             igMemoryPoolContextInfo_AdoptMemoryPoolInfo((void *)self->contextInfo, (void *)slot->descriptor);
         }
         if (slot->descriptor != desc) {
-            { igMemoryPoolInfo *d; char *src; src = (char *)desc->_aliasedTo; d = slot->descriptor; setDescString(&d->_aliasedTo, src); }
+            slot->descriptor->setAliasedTo(desc->getAliasedTo());
             slot->descriptor->_size = desc->_size;
             slot->descriptor->_maxSize = desc->_maxSize;
             slot->descriptor->_address = desc->_address;
-            { igMemoryPoolInfo *d; char *src; src = (char *)desc->_class; d = slot->descriptor; setDescString(&d->_class, src); }
-            { igMemoryPoolInfo *d; char *src; src = (char *)desc->_arenaType; d = slot->descriptor; setDescString(&d->_arenaType, src); }
-            { igMemoryPoolInfo *d; char *src; src = (char *)desc->_source; d = slot->descriptor; setDescString(&d->_source, src); }
-            { igMemoryPoolInfo *d; char *src; src = (char *)desc->_scope; d = slot->descriptor; setDescString(&d->_scope, src); }
-            { igMemoryPoolInfo *d; char *src; src = (char *)desc->_debugOptions; d = slot->descriptor; setDescString(&d->_debugOptions, src); }
-            { igMemoryPoolInfo *d; char *src; src = (char *)desc->_releaseOptions; d = slot->descriptor; setDescString(&d->_releaseOptions, src); }
-            { igMemoryPoolInfo *d; char *src; src = (char *)desc->_debugChecking; d = slot->descriptor; setDescString(&d->_debugChecking, src); }
-            { igMemoryPoolInfo *d; char *src; src = (char *)desc->_releaseChecking; d = slot->descriptor; setDescString(&d->_releaseChecking, src); }
-            { igMemoryPoolInfo *d; char *src; src = (char *)desc->_debugMessages; d = slot->descriptor; setDescString(&d->_debugMessages, src); }
-            { igMemoryPoolInfo *d; char *src; src = (char *)desc->_releaseMessages; d = slot->descriptor; setDescString(&d->_releaseMessages, src); }
+            slot->descriptor->setClass(desc->getClass());
+            slot->descriptor->setArenaType(desc->getArenaType());
+            slot->descriptor->setSource(desc->getSource());
+            slot->descriptor->setScope(desc->getScope());
+            slot->descriptor->setDebugOptions(desc->getDebugOptions());
+            slot->descriptor->setReleaseOptions(desc->getReleaseOptions());
+            slot->descriptor->setDebugChecking(desc->getDebugChecking());
+            slot->descriptor->setReleaseChecking(desc->getReleaseChecking());
+            slot->descriptor->setDebugMessages(desc->getDebugMessages());
+            slot->descriptor->setReleaseMessages(desc->getReleaseMessages());
             slot->descriptor->_eventTrackerCapacity = desc->_eventTrackerCapacity;
         }
         if (build != 0) {
@@ -792,7 +773,7 @@ void igMemoryPoolContextInfo_CreateDefaultContextInfo(int *out, MemoryContext *s
     int driverSize;
     char buf[256];
     int i;
-    igMemoryPoolInfo *rec;
+    Gap::Core::igMemoryPoolInfo *rec;
     ContextRecord *slot;
     int ctxConfig;
     ctxConfig = (int)g_objectSystem->configRegistry;
@@ -809,13 +790,13 @@ void igMemoryPoolContextInfo_CreateDefaultContextInfo(int *out, MemoryContext *s
     }
     i = 0;
     do {
-        rec = (igMemoryPoolInfo *)igMemoryPoolInfo_Create((int)((igMemoryPool *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleBootstrap)));
+        rec = (Gap::Core::igMemoryPoolInfo *)Gap::Core::igMemoryPoolInfo::_instantiateFromPool((igMemoryPoolView *)((igMemoryPool *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleBootstrap)));
         ((Gap::Core::igNamedObject *)rec)->setName((const char *)self->GetPoolInfo(i));
-        setDescString(&rec->_handleName, g_memoryContextNames[i]);
+        rec->setHandleName(g_memoryContextNames[i]);
         switch (i) {
         case 0:
-            if (rec->_releaseOptions != 0 && *(char *)rec->_releaseOptions != 0) {
-                strncpy(buf, (char *)rec->_releaseOptions, 255);
+            if (rec->_releaseOptions != 0 && *rec->_releaseOptions.p != 0) {
+                strncpy(buf, rec->_releaseOptions.p, 255);
                 buf[255] = 0;
             } else {
                 buf[0] = 0;
@@ -826,7 +807,7 @@ void igMemoryPoolContextInfo_CreateDefaultContextInfo(int *out, MemoryContext *s
                 } else {
                     strncpy(buf,"InhibitEventTracker", 255);
                 }
-                setDescString(&rec->_releaseOptions, buf);
+                rec->setReleaseOptions(buf);
             }
             break;
         case 1:
@@ -836,7 +817,7 @@ void igMemoryPoolContextInfo_CreateDefaultContextInfo(int *out, MemoryContext *s
                 if (defaultSize > 0) {
                     rec->_size = defaultSize;
                     char *n = g_presetPoolClassName;
-                    if (n != 0) { setDescString(&rec->_class, n); }
+                    if (n != 0) { rec->setClass(n); }
                 }
             }
             break;
@@ -849,7 +830,7 @@ void igMemoryPoolContextInfo_CreateDefaultContextInfo(int *out, MemoryContext *s
                 if (systemSize > 0) {
                     rec->_size = systemSize;
                     char *n = g_presetPoolClassName;
-                    if (n != 0) { setDescString(&rec->_class, n); }
+                    if (n != 0) { rec->setClass(n); }
                 }
             }
             break;
@@ -863,13 +844,13 @@ void igMemoryPoolContextInfo_CreateDefaultContextInfo(int *out, MemoryContext *s
                 if (scratchSize > 16384) { scratchSize = 16384; }
                 rec->_address = 0x70000000;
                 rec->_size = 16384;
-                setDescString(&rec->_arenaType,"Fixed");
-                setDescString(&rec->_source,"HighSpeed");
+                rec->setArenaType("Fixed");
+                rec->setSource("HighSpeed");
                 rec->_size = scratchSize;
             } else {
-                setDescString(&rec->_aliasedTo, g_memoryContextNames[1]);
+                rec->setAliasedTo(g_memoryContextNames[1]);
             }
-            if (rec->_scope == 0 || *(char *)rec->_scope == 0) { setDescString(&rec->_scope,"OnDemand"); }
+            if (rec->_scope == 0 || *rec->_scope.p == 0) { rec->setScope("OnDemand"); }
             break;
         case 20:
             if (self == ((*(void * *)&g_currentMemoryContext))) {
@@ -879,16 +860,16 @@ void igMemoryPoolContextInfo_CreateDefaultContextInfo(int *out, MemoryContext *s
                     rec = self->records[20].descriptor;
                     rec->_size = driverSize;
                 } else {
-                    setDescString(&rec->_aliasedTo, g_memoryContextNames[1]);
+                    rec->setAliasedTo(g_memoryContextNames[1]);
                 }
             } else {
-                setDescString(&rec->_aliasedTo, g_memoryContextNames[1]);
+                rec->setAliasedTo(g_memoryContextNames[1]);
             }
-            if (rec->_scope == 0 || *(char *)rec->_scope == 0) { setDescString(&rec->_scope,"OnDemand"); }
+            if (rec->_scope == 0 || *rec->_scope.p == 0) { rec->setScope("OnDemand"); }
             break;
         default:
-            if (rec->_scope == 0 || *(char *)rec->_scope == 0) { setDescString(&rec->_scope,"OnDemand"); }
-            setDescString(&rec->_aliasedTo, g_memoryContextNames[1]);
+            if (rec->_scope == 0 || *rec->_scope.p == 0) { rec->setScope("OnDemand"); }
+            rec->setAliasedTo(g_memoryContextNames[1]);
             break;
         }
         igMemoryPoolContextInfo_AdoptMemoryPoolInfo(self->contextInfo, rec);
@@ -937,7 +918,7 @@ void MemoryContext_BuildAllocator(int *out, igMemoryPoolContextInfo *context, in
     int meta;
     ContextRecord *slot;
     igMemoryPool *allocA;
-    igMemoryPoolInfo *cfg;
+    Gap::Core::igMemoryPoolInfo *cfg;
     int al;
     int aligned;
     igMemoryPool *mbc;
@@ -951,7 +932,7 @@ void MemoryContext_BuildAllocator(int *out, igMemoryPoolContextInfo *context, in
     allocA = (igMemoryPool *)ctx->records[0].allocator;
     allocB = (igMemoryPool *)ctx->records[1].allocator;
     mbc = (igMemoryPool *)ctx->records[3].allocator;
-    cfg = (igMemoryPoolInfo *)slot->descriptor;
+    cfg = (Gap::Core::igMemoryPoolInfo *)slot->descriptor;
     owned = true;
     obj = (igMemoryPool *)slot->allocator;
     if (allocA == 0) allocA = ((igMemoryPool *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleBootstrap));
@@ -971,13 +952,13 @@ void MemoryContext_BuildAllocator(int *out, igMemoryPoolContextInfo *context, in
     }
     if (cfg->_scope != 0) {
         slot->flags = 0;
-        if (strstr((char *)cfg->_scope,"LongTerm") == 0) {
-            if (strstr((char *)cfg->_scope,"Level") != 0) slot->flags = slot->flags | 1;
-            else if (strstr((char *)cfg->_scope,"Frame") != 0) slot->flags = slot->flags | 2;
+        if (strstr(cfg->_scope.p,"LongTerm") == 0) {
+            if (strstr(cfg->_scope.p,"Level") != 0) slot->flags = slot->flags | 1;
+            else if (strstr(cfg->_scope.p,"Frame") != 0) slot->flags = slot->flags | 2;
         }
-        if (strstr((char *)cfg->_scope,"Create") != 0) slot->flags = slot->flags | 0x01000000;
-        if (strstr((char *)cfg->_scope,"Reset") != 0) slot->flags = slot->flags | 0x02000000;
-        if (strstr((char *)cfg->_scope,"OnDemand") != 0) slot->flags = slot->flags | 0x04000000;
+        if (strstr(cfg->_scope.p,"Create") != 0) slot->flags = slot->flags | 0x01000000;
+        if (strstr(cfg->_scope.p,"Reset") != 0) slot->flags = slot->flags | 0x02000000;
+        if (strstr(cfg->_scope.p,"OnDemand") != 0) slot->flags = slot->flags | 0x04000000;
         if (flag == 0) {
             int f = slot->flags;
             if ((((unsigned long long)((long long)f << 0x28)) >> 0x28) != 0 && (f & 0x05000000) != 0) {
@@ -988,13 +969,13 @@ void MemoryContext_BuildAllocator(int *out, igMemoryPoolContextInfo *context, in
     }
     if (obj != 0) {
         int size = cfg->_size;
-        if (size != 0 && (cfg->_arenaType == 0 || strcmp((char *)cfg->_arenaType,"Dynamic") == 0)) {
+        if (size != 0 && (cfg->_arenaType == 0 || strcmp(cfg->_arenaType.p,"Dynamic") == 0)) {
             r0 = ((igMemoryPoolView *)obj)->SetPreSize(size);
         }
     } else {
-        char *name = (char *)cfg->_aliasedTo;
+        char *name = cfg->_aliasedTo.p;
         if (name != 0 && *name != 0) {
-            int j = ctx->FindPoolIndexByName((int)name);
+            int j = ctx->FindPoolIndexByName((const char *)name);
             obj = 0;
             if (j != -1) {
                 ContextRecord *o = (ContextRecord *)((char *)(j * 144) + (int)ctx + 20);
@@ -1009,7 +990,7 @@ void MemoryContext_BuildAllocator(int *out, igMemoryPoolContextInfo *context, in
                 int refMode = !!(ctx->flags & 4);
                 if (refMode) {
                     if (cfg->_scope != 0) {
-                        if ((strstr((char *)cfg->_scope,"OnDemand") != 0 || strstr((char *)cfg->_scope,"ONDEMAND") != 0 || strstr((char *)cfg->_scope,"ondemand") != 0) && flag == 0) {
+                        if ((strstr(cfg->_scope.p,"OnDemand") != 0 || strstr(cfg->_scope.p,"ONDEMAND") != 0 || strstr(cfg->_scope.p,"ondemand") != 0) && flag == 0) {
                             *out = g_resultSuccess.v;
                             return;
                         }
@@ -1037,7 +1018,7 @@ void MemoryContext_BuildAllocator(int *out, igMemoryPoolContextInfo *context, in
             }
         }
     {
-        char *mname = (char *)cfg->_class;
+        char *mname = cfg->_class.p;
         if (mname != 0 && *mname != 0) {
             int m = igObjectSystem_FindMetaByNameDefault((const char *)mname);
             meta = m;
@@ -1051,11 +1032,11 @@ void MemoryContext_BuildAllocator(int *out, igMemoryPoolContextInfo *context, in
         al = size + (g_activeSystemAllocator->GetPageSize() - 1);
         aligned = al & ~(g_activeSystemAllocator->GetPageSize() - 1);
         if (size != 0) {
-            char *kind = (char *)cfg->_arenaType;
+            char *kind = cfg->_arenaType.p;
             if (kind == 0 || strcmp(kind,"Dynamic") == 0) {
                 r2 = ((igMemoryPoolView *)o2)->SetPreSize(size);
-            } else if (strcmp((char *)cfg->_arenaType,"Fixed") == 0) {
-                sub = (char *)cfg->_source;
+            } else if (strcmp(cfg->_arenaType.p,"Fixed") == 0) {
+                sub = cfg->_source.p;
                 if (sub == 0 || *sub == 0) { a = allocB; goto common; }
                 if (strcmp(sub,"SystemMemory") == 0) {
 b78:
@@ -1095,18 +1076,18 @@ void MemoryContext_BuildAndAttachEventTracker(igResult *out, MemoryContext *self
     void *ty;
     igMemoryPoolView *trk;
     igEventTrackerView *o2;
-    igMemoryPoolInfo **ps2;
+    Gap::Core::igMemoryPoolInfo **ps2;
     igEventTrackerView *o;
     int tv;
-    igMemoryPoolInfo **ps;
+    Gap::Core::igMemoryPoolInfo **ps;
     igResult t = self->BuildAllocator(idx, 1); tv = t.v;
     trk = (igMemoryPoolView *)self->records[idx].allocator;
     /* +12 of the context is igInfo::_directory in reflection but is read here as a flag word. The second flag test below stays on MemoryContext::flags: typing both makes MWCC hoist the member address into a saved register. */
     int h1 = (((igMemoryPoolContextInfo *)self)->_directory & 1) != 0;
     if (h1) {
         ty = 0;
-        ps = &self->records[idx].descriptor; igMemoryPoolInfo *sub = *ps;
-        if (sub != 0) ty = (void *)sub->_releaseOptions;
+        ps = &self->records[idx].descriptor; Gap::Core::igMemoryPoolInfo *sub = *ps;
+        if (sub != 0) ty = sub->_releaseOptions.p;
         if (ty == 0 || strstr((const char *)ty, "InhibitEventTracker") == 0) {
             int h2 = (self->flags & 2) != 0;
             if ((h2 && idx != 1) || (ty != 0 && strstr((const char *)ty, "UseEventTracker") != 0)) {
@@ -1126,8 +1107,8 @@ void MemoryContext_BuildAndAttachEventTracker(igResult *out, MemoryContext *self
         }
     } else {
         void *ty2 = 0;
-        ps2 = &self->records[idx].descriptor; igMemoryPoolInfo *sub2 = *ps2;
-        if (sub2 != 0) ty2 = (void *)sub2->_releaseOptions;
+        ps2 = &self->records[idx].descriptor; Gap::Core::igMemoryPoolInfo *sub2 = *ps2;
+        if (sub2 != 0) ty2 = sub2->_releaseOptions.p;
         if (ty2 != 0 && strstr((const char *)ty2, "UseEventTracker") != 0) {
             o2 = (igEventTrackerView *)igEventTracker_Create((int)(self->GetAllocatorBySelector(3)));
             void *b2 = g_objectSystem->eventTrackerInitialCapacity;
@@ -1191,7 +1172,7 @@ void MemoryContext_RemoveAllocator(void *self, int index) {
     }
 }
 
-static inline int trackerSizeFor(igMemoryPoolInfo *record, int fallback) {
+static inline int trackerSizeFor(Gap::Core::igMemoryPoolInfo *record, int fallback) {
     int size = fallback;
     int n = record->_eventTrackerCapacity;
     if (n != 0) { size = n; }
@@ -1301,7 +1282,7 @@ void igMemoryPoolContextInfo_ConfigureEventTracking(MemoryContext *self) {
             if (i != 3) {
                 igMemoryPoolView *pool = (igMemoryPoolView *)self->records[i].allocator;
                 char *options = 0;
-                if (self->records[i].descriptor != 0) { options = (char *)self->records[i].descriptor->_releaseOptions; }
+                if (self->records[i].descriptor != 0) { options = self->records[i].descriptor->_releaseOptions.p; }
                 if (pool != 0 && pool->GetEventTracker() == 0 && (options == 0 || strstr(options,"InhibitEventTracker") == 0)) {
                     if ((useSeparateEventTrackers != 0 && i != 1) || (options != 0 && strstr(options,"UseEventTracker") != 0)) {
                         igEventTrackerView *own = (igEventTrackerView *)igEventTracker_Create(alloc);
@@ -1328,7 +1309,7 @@ void igMemoryPoolContextInfo_ConfigureEventTracking(MemoryContext *self) {
             if (i != 3) {
                 igMemoryPoolView *pool = (igMemoryPoolView *)self->records[i].allocator;
                 char *options = 0;
-                if (self->records[i].descriptor != 0) { options = (char *)self->records[i].descriptor->_releaseOptions; }
+                if (self->records[i].descriptor != 0) { options = self->records[i].descriptor->_releaseOptions.p; }
                 if (pool != 0 && pool->GetEventTracker() == 0 && options != 0 && strstr(options,"UseEventTracker") != 0) {
                     igEventTrackerView *own = (igEventTrackerView *)igEventTracker_Create(alloc);
                     igEventTracker_SetCapacity((int)own, trackerSizeFor(self->records[i].descriptor, initialCapacity));
@@ -1915,7 +1896,7 @@ int igMemoryPoolContextInfo_GetMemoryPoolHandle(int name) {
     void **context;
 
     context = (void **)(((void **)Memory_GetCurrentContextAlias()));
-    return ((MemoryContext *)(context))->FindPoolIndexByName((int)(name));
+    return ((MemoryContext *)(context))->FindPoolIndexByName((const char *)name);
 }
 
 igMemoryPoolView *Memory_GetCurrentAllocator(void) {
@@ -1946,7 +1927,7 @@ void igMemoryPoolContextInfo_AddMemoryPoolInfo(igMemoryPoolContextInfo *self, in
     ((Gap::Core::igObjectList *)self->_memoryPoolInfos)->append((Gap::Core::igObject *)poolInfo);
 }
 
-void igMemoryPoolContextInfo_RemoveMemoryPoolInfo(igMemoryPoolContextInfo *info, igMemoryPoolInfo *poolInfo) {
+void igMemoryPoolContextInfo_RemoveMemoryPoolInfo(igMemoryPoolContextInfo *info, Gap::Core::igMemoryPoolInfo *poolInfo) {
     ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)info->_memoryPoolInfos))->removeByValue((Gap::Core::igObject *)poolInfo, 0);
 }
 
@@ -1974,28 +1955,28 @@ void igMemoryPoolContextInfo_ClearMemoryPoolInfos(void *info) {
     list->_count = 0;
 }
 
-igMemoryPoolInfo *igMemoryPoolContextInfo_FindMemoryPoolInfoByName(igMemoryPoolContextInfo *self, int name) {
+Gap::Core::igMemoryPoolInfo *igMemoryPoolContextInfo_FindMemoryPoolInfoByName(igMemoryPoolContextInfo *self, int name) {
     int i;
     int n;
-    igMemoryPoolInfo *it;
+    Gap::Core::igMemoryPoolInfo *it;
     int *infoName;
     i = 0;
     n = ((igMemoryPoolInfoList *)self->_memoryPoolInfos)->_count;
     for (; i < n; i++) {
-        it = ((igMemoryPoolInfo **)((igMemoryPoolInfoList *)self->_memoryPoolInfos)->_data)[i];
+        it = ((Gap::Core::igMemoryPoolInfo **)((igMemoryPoolInfoList *)self->_memoryPoolInfos)->_data)[i];
         if (it != 0) {
-            infoName = it->_name != 0 ? (int *)it->_name : (int *)emptyString;
+            infoName = it->_name != 0 ? (int *)it->_name.p : (int *)emptyString;
             if (strcmp((const char *)infoName, (const char *)name) == 0) return it;
         }
     }
     return 0;
 }
 
-igMemoryPoolInfo *igMemoryPoolContextInfo_FindMemoryPoolInfoByHandle(igMemoryPoolContextInfo *self, char *handle) {
+Gap::Core::igMemoryPoolInfo *igMemoryPoolContextInfo_FindMemoryPoolInfoByHandle(igMemoryPoolContextInfo *self, char *handle) {
     int i;
     char *s;
     int n;
-    igMemoryPoolInfo *it;
+    Gap::Core::igMemoryPoolInfo *it;
 
     n = ((igMemoryPoolInfoList *)self->_memoryPoolInfos)->_count;
     if ((handle == 0) || (*handle == 0)) {
@@ -2010,9 +1991,9 @@ igMemoryPoolInfo *igMemoryPoolContextInfo_FindMemoryPoolInfoByHandle(igMemoryPoo
         }
     }
     for (i = 0; i < n; i++) {
-        it = ((igMemoryPoolInfo **)((igMemoryPoolInfoList *)self->_memoryPoolInfos)->_data)[i];
+        it = ((Gap::Core::igMemoryPoolInfo **)((igMemoryPoolInfoList *)self->_memoryPoolInfos)->_data)[i];
         if (it != 0) {
-            s = (char *)it->_handleName;
+            s = it->_handleName.p;
             if ((s != 0) && (*s != 0)) {
                 if (strncmp(s, ((char *)"kIGMemoryPool"), 0xD) == 0) {
                     s += 0xD;
@@ -2055,7 +2036,7 @@ igResult igMemoryPoolContextInfo_ReadFromRegistry(igMemoryPoolContextInfoView *s
     return g_resultFailure;
 }
 
-static inline const char *poolInfoName(igMemoryPoolInfo *info) {
+static inline const char *poolInfoName(Gap::Core::igMemoryPoolInfo *info) {
     return info->_name != 0 ? (const char *)info->_name : (const char *)emptyString;
 }
 
@@ -2079,7 +2060,7 @@ igResult igMemoryPoolContextInfo_ReadFromRegistrySection(igMemoryPoolContextInfo
     unsigned int count = ((Gap::Core::igRegistry *)ini)->getKeyCount(index);
     igSmartPointer<igStringObj> key;
     igSmartPointer<igStringObj> infoSection;
-    igSmartPointer<igMemoryPoolInfo> poolInfo;
+    igSmartPointer<Gap::Core::igMemoryPoolInfo> poolInfo;
     for (unsigned int i = 0; i < count; i++) {
         if (!((Gap::Core::igRegistry *)ini)->getKeyName(index, i, key)) {
             break;
@@ -2091,27 +2072,27 @@ igResult igMemoryPoolContextInfo_ReadFromRegistrySection(igMemoryPoolContextInfo
             if (poolInfo.p == 0) {
                 igMemoryPoolView *pool = ((Gap::Core::igObject *)self)->getMemoryPool();
                 poolInfo.release();
-                poolInfo.p = (igMemoryPoolInfo *)igMemoryPoolInfo_Create((int)pool);
+                poolInfo.p = (Gap::Core::igMemoryPoolInfo *)Gap::Core::igMemoryPoolInfo::_instantiateFromPool(pool);
                 created = true;
             } else {
-                { igMemoryPoolInfo *info = poolInfo; SETSTR(_aliasedTo) }
+                poolInfo->setAliasedTo(0);
                 poolInfo->_size = 0;
                 poolInfo->_maxSize = 0;
                 poolInfo->_address = 0;
-                { igMemoryPoolInfo *info = poolInfo; SETSTR(_class) }
-                { igMemoryPoolInfo *info = poolInfo; SETSTR(_arenaType) }
-                { igMemoryPoolInfo *info = poolInfo; SETSTR(_source) }
-                { igMemoryPoolInfo *info = poolInfo; SETSTR(_scope) }
+                poolInfo->setClass(0);
+                poolInfo->setArenaType(0);
+                poolInfo->setSource(0);
+                poolInfo->setScope(0);
                 created = false;
             }
-            igMemoryPoolInfoView *loader = (igMemoryPoolInfoView *)poolInfo.p;
-            if (loader->ReadFromRegistry(ini, igStringObj_Text(infoSection)) == g_resultSuccess) {
+            Gap::Core::igMemoryPoolInfo *info = poolInfo;
+            if (info->loadFromRegistry((Gap::Core::igRegistry *)ini, igStringObj_Text(infoSection)) == g_resultSuccess) {
                 if (poolInfoName(poolInfo) == 0 || *poolInfoName(poolInfo) == 0) {
-                    ((Gap::Core::igNamedObject *)poolInfo.p)->setName((const char *)igStringObj_Text(key));
+                    poolInfo->setName((const char *)igStringObj_Text(key));
                 }
-                char *handle = (char *)poolInfo->_handleName;
+                char *handle = poolInfo->_handleName.p;
                 if (handle != 0 && *handle != 0) {
-                    igMemoryPoolInfo *previous = igMemoryPoolContextInfo_FindMemoryPoolInfoByHandle(self, handle);
+                    Gap::Core::igMemoryPoolInfo *previous = igMemoryPoolContextInfo_FindMemoryPoolInfoByHandle(self, handle);
                     if (previous != poolInfo.p) {
                         igMemoryPoolContextInfo_RemoveMemoryPoolInfo(self, previous);
                     }
@@ -2129,14 +2110,14 @@ igResult igMemoryPoolContextInfo_ReadFromRegistrySection(igMemoryPoolContextInfo
 void igMemoryPoolContextInfo_Print(igMemoryPoolContextInfoView *self) {
     int count = igMemoryPoolContextInfo_GetMemoryPoolInfoCount(self);
     int i;
-    igMemoryPoolInfoView *info;
+    Gap::Core::igMemoryPoolInfo *info;
     igReport_Printf("igMemoryPoolContextInfo:  %s\n", self->_name != 0 ? (const char *)self->_name : (const char *)emptyString);
     igReport_Flush();
     for (i = 0; i < count; i++) {
-        if ((info = (igMemoryPoolInfoView *)igMemoryPoolContextInfo_GetMemoryPoolInfo(self, i)) != 0) {
+        if ((info = (Gap::Core::igMemoryPoolInfo *)igMemoryPoolContextInfo_GetMemoryPoolInfo(self, i)) != 0) {
             igReport_Printf(newline_2);
             igReport_Flush();
-            info->Print();
+            info->dump();
         }
     }
 }

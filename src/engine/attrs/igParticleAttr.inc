@@ -42,7 +42,7 @@ void igParticleAttr_EnsureRegistered(void)
     igMetaObject_RunStaticInit(igParticleAttr_Register);
 }
 
-static igMetaObjectCallback g_igParticleAttr_callbackList[] = { FUN_0014cd90, 0 };
+static igMetaObjectCallback g_igParticleAttr_callbackList[] = { Gap::Gfx::igParticleArray::arkRegister, 0 };
 
 CallbackArray *igParticleAttr_Register(void) {
     AttrsLibrary_MarkRegistered();
@@ -112,7 +112,7 @@ void igParticleAttr_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_igParticleAttr_ctorTable, 7);
     field2 = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)field2)->_metaObject = (int)igParticleArray_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)field2)->_metaObject = (int)Gap::Gfx::igParticleArray::getClassTypeLazy();
     field = (void *)(igMetaObject_GetFieldAt(meta, base + 4));
     ((Gap::Core::igLongMetaField *)field)->setDefault(-1);
     ((igLongMetaField *)field)->_persistent = 0;

@@ -1,134 +1,87 @@
-igMetaObject *g_beNDMWTitle2CtrlData_metaObject;
-int g_beNDMWTitle2CtrlData_nameExternalEnumStorage;
-igMetaField *g_beNDMWTitle2CtrlData_isRunMetaField;
-igMetaField *g_beNDMWTitle2CtrlData_logoCountMetaField;
-igMetaField *g_beNDMWTitle2CtrlData_gameMenuCntMetaField;
-igMetaField *g_beNDMWTitle2CtrlData_gameMenuNextMetaField;
-igMetaField *g_beNDMWTitle2CtrlData_st0MetaField;
-igMetaField *g_beNDMWTitle2CtrlData_st1MetaField;
-igMetaField *g_beNDMWTitle2CtrlData_st2MetaField;
-igMetaField *g_beNDMWTitle2CtrlData_st3MetaField;
+namespace Gap {
+namespace Bec {
+
+igMetaObject *beNDMWTitle2CtrlData::_Meta;
+igMetaField *beNDMWTitle2CtrlData::k_name;
+igMetaField *beNDMWTitle2CtrlData::k_isRun;
+igMetaField *beNDMWTitle2CtrlData::k_logoCount;
+igMetaField *beNDMWTitle2CtrlData::k_gameMenuCnt;
+igMetaField *beNDMWTitle2CtrlData::k_gameMenuNext;
+igMetaField *beNDMWTitle2CtrlData::k_st0;
+igMetaField *beNDMWTitle2CtrlData::k_st1;
+igMetaField *beNDMWTitle2CtrlData::k_st2;
+igMetaField *beNDMWTitle2CtrlData::k_st3;
+}
+}
 igMetaEnum *g_beNDMWTitle2CtrlData_messageMetaEnum;
 
-beNDMWTitle2CtrlData *beNDMWTitle2CtrlData_Create(int allocator) {
-    beNDMWTitle2CtrlData_EnsureRegistered();
-    return (beNDMWTitle2CtrlData *)igMetaObject_CreateInstance(g_beNDMWTitle2CtrlData_metaObject, (igMemoryPoolView *)allocator);
-}
+namespace Gap {
+namespace Bec {
 
-void *beNDMWTitle2CtrlData_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWTitle2CtrlData_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWTitle2CtrlData_EnsureRegistered();
-    }
-    return g_beNDMWTitle2CtrlData_metaObject;
-}
-
-int beNDMWTitle2CtrlData_GetVTable(void) {
-    beNDMWTitle2CtrlData obj;
-    int vtable;
-    int *nameRef;
-
-    igObject_InitHeader(&obj);
-    nameRef = &obj._name;
-    *nameRef = 0;
-    *(int **)&obj._vtable = &g_igNamedObject_vtable[0];
-    *(int **)&obj._vtable = &g_beNDMWTitle2CtrlData_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_igNamedObject_vtable[0];
-    if (nameRef != 0) {
-        releaseString((const char *)*nameRef);
-    }
-    return vtable;
-}
-
-void beNDMWTitle2CtrlData_EnsureRegistered(void)
+beNDMWTitle2CtrlData *beNDMWTitle2CtrlData::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWTitle2CtrlData_Register);
+    arkRegister();
+    return (beNDMWTitle2CtrlData *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWTitle2CtrlData_Register(void) {
+igMetaObject *beNDMWTitle2CtrlData::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWTitle2CtrlData::retrieveVTablePointer()
+{
+    beNDMWTitle2CtrlData temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWTitle2CtrlData::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWTitle2CtrlData::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWTitle2CtrlData_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beNDMWTitle2CtrlData_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWTitle2CtrlData",
-        0x30, /* instance size */
-        beNDMWTitle2CtrlData_GetVTable,
-        beNDMWTitle2CtrlData_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beNDMWTitle2CtrlData),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beNDMWTitle2CtrlData_GetMetaObjectFunction(void)
+void beNDMWTitle2CtrlData::arkRegisterInitialize()
 {
-    beNDMWTitle2CtrlData_GetMetaObject();
+    static FieldFactory instFuncs[] = { igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_isRun", "_logoCount", "_gameMenuCnt", "_gameMenuNext", "_st0", "_st1", "_st2", "_st3" };
+    static igMetaField **enumStorage[] = { &k_isRun, &k_logoCount, &k_gameMenuCnt, &k_gameMenuNext, &k_st0, &k_st1, &k_st2, &k_st3 };
+    static int offsets[] = { 16, 20, 24, 28, 32, 36, 40, 44 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 8);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->setDefault("CTRL");
+        metaField->_externalEnumStorage = (int)&k_name;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWTitle2CtrlData_ctorTable[] = {
-    igBoolMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWTitle2CtrlData_fieldTable[] = {
-    "_isRun",
-    "_logoCount",
-    "_gameMenuCnt",
-    "_gameMenuNext",
-    "_st0",
-    "_st1",
-    "_st2",
-    "_st3",
-};
-static igMetaField **g_beNDMWTitle2CtrlData_fieldHandles[] = {
-    &g_beNDMWTitle2CtrlData_isRunMetaField,
-    &g_beNDMWTitle2CtrlData_logoCountMetaField,
-    &g_beNDMWTitle2CtrlData_gameMenuCntMetaField,
-    &g_beNDMWTitle2CtrlData_gameMenuNextMetaField,
-    &g_beNDMWTitle2CtrlData_st0MetaField,
-    &g_beNDMWTitle2CtrlData_st1MetaField,
-    &g_beNDMWTitle2CtrlData_st2MetaField,
-    &g_beNDMWTitle2CtrlData_st3MetaField,
-};
-static int g_beNDMWTitle2CtrlData_fieldOffsets[] = {
-    16,
-    20,
-    24,
-    28,
-    32,
-    36,
-    40,
-    44,
-};
-
-void beNDMWTitle2CtrlData_InitFields(void) {
-    int base;
-    int nameIndex;
-    void **inheritedName;
-    void *meta;
-    igStringMetaField *nameField;
-
-    /* matching construct: variant search - the handle stays a void * (typed igMetaObject * swaps s0/s1) */
-
-    meta = (void *)(g_beNDMWTitle2CtrlData_metaObject);
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beNDMWTitle2CtrlData_ctorTable, 8);
-    inheritedName = (void **)(igMetaObject_FindFieldByName((igMetaObject *)meta, "_name"));
-    nameIndex = ((Gap::Core::__internalNonRefCountedObjectList *)((char *)((igMetaObject *)meta)->_metaFields))->find((Gap::Core::igObject *)inheritedName);
-    nameField = (igStringMetaField *)((igObjectDispatchView *)inheritedName)->CloneViaMetadata(1);
-    ((Gap::Core::igStringMetaField *)nameField)->setDefault("CTRL");
-    nameField->_externalEnumStorage = (int)(&g_beNDMWTitle2CtrlData_nameExternalEnumStorage);
-    igMetaObject_FinalizeAndReplaceField((igMetaObject *)meta, nameIndex, (igMetaField *)nameField);
-    nameField->release();
-    igMetaObject_NameFields((igMetaObject *)meta, g_beNDMWTitle2CtrlData_fieldTable, g_beNDMWTitle2CtrlData_fieldHandles, g_beNDMWTitle2CtrlData_fieldOffsets, base);
+}
 }
 
 static const char *g_beNDMWTitle2CtrlData_messageNames[] = {

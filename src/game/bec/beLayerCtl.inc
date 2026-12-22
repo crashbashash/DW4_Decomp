@@ -52,7 +52,7 @@ CallbackArray *beLayerCtl_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beLayerCtl_metaObject,
-        beBaseInfoManager_Register,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
         beBaseInfoManager_GetPublishedMetaObject,
         beLayerCtl_GetMetaObjectFunction,
         "beLayerCtl",

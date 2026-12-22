@@ -25,10 +25,7 @@
 #include "dw4/viewer/igViewModeDispatchView.h"
 extern "C" {
 
-#include "dw4/scenegraph/igBoundingBoxesMaker.h"
 
-extern unsigned char GPR_00554e7c;
-extern unsigned char GPR_00554e80;
 
 /* The maker hands back a box that already holds one reference; the smart pointer takes its own. */
 static inline void dropCreatedReference(igAABox *box) {
@@ -228,7 +225,7 @@ void igViewManager_GetObjectProps(igNode *scene, float *center, float *size, boo
     } else {
         maker->setTime(time);
     }
-    igSmartPointer<igAABox> box(igBoundingBoxesMaker_ComputeBox((igBoundingBoxesMaker *)maker.p, scene), kRetainReference);
+    igSmartPointer<igAABox> box((igAABox *)maker->getBoundingBox((Gap::Sg::igNode *)scene), kRetainReference);
     dropCreatedReference(box);
     const igAABox *bounds = box;
     float minX = bounds->_min[0];
@@ -418,24 +415,17 @@ bool igViewManager::windowResizeEvent(int width, int height)
 void igViewManager::printViewMatrix() {
     float inverse[16];
     float *m;
-    int r;
 
     m = _viewModel->_viewMatrix.m;
-    if (GPR_00554e7c == 0) {
-        r = igReport_Info("current view matrix :\n%.8f,\t%.8f,\t%.8f,\t%.8f,\n%.8f,\t%.8f,\t%.8f,\t%.8f,\n%.8f,\t%.8f,\t%.8f,\t%.8f,\n%.8f,\t%.8f,\t%.8f,\t%.8f\n",
+    IG_REPORT_ALWAYS(INFO, ("current view matrix :\n%.8f,\t%.8f,\t%.8f,\t%.8f,\n%.8f,\t%.8f,\t%.8f,\t%.8f,\n%.8f,\t%.8f,\t%.8f,\t%.8f,\n%.8f,\t%.8f,\t%.8f,\t%.8f\n",
                          m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7],
-                         m[8], m[9], m[10], m[11], m[12], m[13], m[14], m[15]);
-        if (r != 1 && r == 2) GPR_00554e7c = 1;
-    }
+                         m[8], m[9], m[10], m[11], m[12], m[13], m[14], m[15]));
     igMatrix44f_SetIdentity(inverse);
     igMatrix44f_Invert(inverse, _viewModel->_viewMatrix.m);
     m = inverse;
-    if (GPR_00554e80 == 0) {
-        r = igReport_Info("current inverse view matrix :\n%.8f,\t%.8f,\t%.8f,\t%.8f,\n%.8f,\t%.8f,\t%.8f,\t%.8f,\n%.8f,\t%.8f,\t%.8f,\t%.8f,\n%.8f,\t%.8f,\t%.8f,\t%.8f\n",
+    IG_REPORT_ALWAYS(INFO, ("current inverse view matrix :\n%.8f,\t%.8f,\t%.8f,\t%.8f,\n%.8f,\t%.8f,\t%.8f,\t%.8f,\n%.8f,\t%.8f,\t%.8f,\t%.8f,\n%.8f,\t%.8f,\t%.8f,\t%.8f\n",
                          m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7],
-                         m[8], m[9], m[10], m[11], m[12], m[13], m[14], m[15]);
-        if (r != 1 && r == 2) GPR_00554e80 = 1;
-    }
+                         m[8], m[9], m[10], m[11], m[12], m[13], m[14], m[15]));
 }
 
 void igViewManager::resetFields(int persistent) { ((Gap::Gui::igView *)_viewMode)->setModel((Gap::Gui::igModel *)_viewModel); }

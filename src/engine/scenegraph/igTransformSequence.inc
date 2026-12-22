@@ -70,8 +70,14 @@ void igTransformSequence1_5::arkRegisterInitialize()
 }
 }
 
-void thunk_FUN_001ddfd0(void) {
-    FUN_001ddfd0();
+namespace Gap {
+namespace Sg {
+
+void igTransformSequence1_5::arkRegisterUser()
+{
+    userRegister();
+}
+}
 }
 
 namespace Gap {

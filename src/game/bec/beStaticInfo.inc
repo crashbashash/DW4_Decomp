@@ -1,52 +1,43 @@
-igMetaObject *g_beStaticInfo_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beStaticInfo_GetMetaObject(void) {
-    igMetaObject *g = g_beStaticInfo_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beStaticInfo_EnsureRegistered();
-    }
-    return g_beStaticInfo_metaObject;
-}
+igMetaObject *beStaticInfo::_Meta;
 
-int beStaticInfo_GetVTable(void) {
-    beStaticInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beStaticInfo_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beStaticInfo_vtable[0];
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-void beStaticInfo_EnsureRegistered(void)
+igMetaObject *beStaticInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beStaticInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beStaticInfo_Register(void) {
+void *beStaticInfo::retrieveVTablePointer()
+{
+    beStaticInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beStaticInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beStaticInfo::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beStaticInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beStaticInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beStaticInfo",
-        0x1c, /* instance size */
-        beStaticInfo_GetVTable,
+        sizeof(beStaticInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beStaticInfo_GetMetaObjectFunction(void)
-{
-    beStaticInfo_GetMetaObject();
+}
 }
 

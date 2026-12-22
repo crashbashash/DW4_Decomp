@@ -1,94 +1,69 @@
-igMetaObject *g_beLuaInfo_metaObject;
-igMetaField *g_beLuaInfo_dataListMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beLuaInfo_GetMetaObject(void)
+igMetaObject *beLuaInfo::_Meta;
+igMetaField *beLuaInfo::k_dataList;
+
+igMetaObject *beLuaInfo::getClassTypeSafe()
 {
-    igMetaObject *g = g_beLuaInfo_metaObject;
-    bool t;
-    if (!g || (t = g->_validity & 4) == 0)
-        beLuaInfo_EnsureRegistered();
-    return g_beLuaInfo_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int beLuaInfo_GetVTable(void) {
-    beLuaInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beLuaInfo_vtable[0];
-    obj._dataList_ = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beLuaInfo_vtable[0];
-    igSmartPointer_beLuaDataList_Destruct((igSmartPointer<igObject> *)&obj._dataList_, -1);
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beLuaDataList_Destruct(igSmartPointer<igObject> *self, int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beLuaInfo_EnsureRegistered(void)
+void *beLuaInfo::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(beLuaInfo_Register);
+    beLuaInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
 }
 
-static igMetaObjectCallback g_beLuaInfo_callbackList[] = { Gap::Bec::beLuaDataList::arkRegister, 0 };
+namespace Gap {
+namespace Bec {
 
-CallbackArray *beLuaInfo_Register(void) {
+void beLuaInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beLuaInfo::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beLuaDataList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beLuaInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beLuaInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beLuaInfo",
-        0x20, /* instance size */
-        beLuaInfo_GetVTable,
-        beLuaInfo_InitFields,
-        0, /* extra callback item */
-        g_beLuaInfo_callbackList /* callback list */
+        sizeof(beLuaInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beLuaInfo_GetMetaObjectFunction(void)
+void beLuaInfo::arkRegisterInitialize()
 {
-    beLuaInfo_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_dataList" };
+    static igMetaField **enumStorage[] = { &k_dataList };
+    static int offsets[] = { 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beLuaDataList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beLuaInfo_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beLuaInfo_fieldTable[] = {
-    "_dataList",
-};
-static igMetaField **g_beLuaInfo_fieldHandles[] = {
-    &g_beLuaInfo_dataListMetaField,
-};
-static int g_beLuaInfo_fieldOffsets[] = {
-    28,
-};
-
-void beLuaInfo_InitFields(void) {
-    int base;
-    void *dataList;
-    igMetaObject *meta;
-
-    meta = g_beLuaInfo_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beLuaInfo_ctorTable, 1);
-    dataList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)dataList)->_metaObject = (int)Gap::Bec::beLuaDataList::getClassTypeLazy();
-    ((igRefMetaField *)dataList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beLuaInfo_fieldTable, g_beLuaInfo_fieldHandles, g_beLuaInfo_fieldOffsets, base);
+}
 }
 

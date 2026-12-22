@@ -1,7 +1,8 @@
-igMetaObject *g_igPsx2PointSpriteExt_metaObject;
-igMetaField *g_igPsx2PointSpriteExt_contextMetaField;
+namespace Gap {
+namespace Gfx {
 
-void igPsx2PointSpriteExt_GetMetaObjectFunction(void) {
-    igPsx2PointSpriteExt_GetMetaObject();
+igMetaObject *igPsx2PointSpriteExt::_Meta;
+igMetaField *igPsx2PointSpriteExt::k_context;
+}
 }
 

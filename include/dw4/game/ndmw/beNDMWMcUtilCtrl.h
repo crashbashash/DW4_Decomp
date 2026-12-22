@@ -4,7 +4,6 @@
 struct beNDMWMcUtilCtrl;
 
 extern "C" {
-beNDMWMcUtilCtrl *beNDMWMcUtilCtrl_Create(int allocator);
 unsigned char beNDMWMcUtilCtrl__CheckReady(beNDMWMcUtilCtrl *util);
 void beNDMWMcUtilCtrl__Generate(beNDMWMcUtilCtrl *util);
 void beNDMWMcUtilCtrl__Init(beNDMWMcUtilCtrl *util, int messenger, int kindHard);

@@ -1,48 +1,45 @@
-igMetaObject *g_beBaseInfoManagerList_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beBaseInfoManagerList_GetMetaObject(void)
+igMetaObject *beBaseInfoManagerList::_Meta;
+
+igMetaObject *beBaseInfoManagerList::getClassTypeSafe()
 {
-    igMetaObject *g = g_beBaseInfoManagerList_metaObject;
-    bool t;
-    if (!g || (t = g->_validity & 4) == 0)
-        beBaseInfoManagerList_EnsureRegistered();
-    return g_beBaseInfoManagerList_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int beBaseInfoManagerList_GetVTable(void) {
-    beBaseInfoManagerList obj;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beBaseInfoManagerList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beBaseInfoManagerList_EnsureRegistered(void)
+void *beBaseInfoManagerList::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(beBaseInfoManagerList_Register);
+    beBaseInfoManagerList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_beBaseInfoManagerList_callbackList[] = { beBaseInfoManager_EnsureRegistered, 0 };
+void beBaseInfoManagerList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *beBaseInfoManagerList_Register(void) {
+CallbackArray *beBaseInfoManagerList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beBaseInfoManager::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beBaseInfoManagerList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beBaseInfoManagerList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beBaseInfoManagerList",
-        0x14, /* instance size */
-        beBaseInfoManagerList_GetVTable,
+        sizeof(beBaseInfoManagerList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beBaseInfoManagerList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beBaseInfoManagerList_GetMetaObjectFunction(void)
-{
-    beBaseInfoManagerList_GetMetaObject();
+}
 }
 

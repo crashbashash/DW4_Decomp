@@ -45,7 +45,10 @@ A spec file is Python defining SPECS = {<class>: dict(...)}; `import classconv` 
            cxxbase: the kit template instance the class derives from over its registered parent
            (converted-classes.tsv's third column, `igTDataList<igObject *>`)
   rows     class-members.tsv declarations, in the kit header's order
-  typed    [(field, C++ type)] rows for typed-fields.tsv
+  typed    [(field, C++ type)] rows for typed-fields.tsv. The splice stops at an object reference the class
+           registers without one, naming the type its registration gives it (`igSmartPointer<X>`, or `X *` where
+           `_refCounted = 0`)
+  untyped  the object-reference fields that stay a word (the bytes need it, or no type names the object)
   map      {C suffix: member} for `<Class>_<suffix>` functions; extra: {C name: member} for other C names
   keep     C suffixes that stay free functions (memberize leaves them; anything else unmapped is reported)
   data     {datum suffix: member} for `g_<Class>_<suffix>`
@@ -90,6 +93,8 @@ UNIT_OBJECTS = "config/SLUS-20836/unit-objects.json"
 # a library's source directories
 LIBRARY_DIRS = {"Core": ("src/engine/core", "src/engine/scenegraph"), "Opt": "src/engine/base", "Utils": "src/engine/datapump", "Math": "src/engine/maths",
                 "Attrs": "src/engine/attrs",
+                # classes the kit declares in Gap itself (the movie and ADX plugins)
+                "Gap": ("src/audio", "src/movie", "src/engine/scenegraph"),
                 "Gfx": "src/engine/gfx", "Sg": "src/engine/scenegraph", "Gui": "src/engine/gui",
                 "Insight": "src/engine/insight",
                 # the viewer's registration fragments, and its method units, which sit apart in src/engine
@@ -99,8 +104,9 @@ LIBRARY_DIRS = {"Core": ("src/engine/core", "src/engine/scenegraph"), "Opt": "sr
                            "src/engine/igViewManager.cpp", "src/engine/igViewerDataPumpManager.c",
                            "src/engine/igViewerGuiFactory.cpp", "src/engine/igViewerRenderer.cpp",
                            "src/engine/igViewerSceneInfoManager.cpp"),
-                "Display": "src/engine/windowinput", "Collision": "src/engine/collision", "Audio": "src/engine/audio",
-                "Bec": "src/game/bec"}
+                "Display": "src/engine/windowinput", "Lua": "src/engine/lua",
+                "Collision": "src/engine/collision", "Audio": "src/engine/audio",
+                "Bec": ("src/game/bec", "src/game/ndmw", "src/game")}
 
 # the C names every reflected class shares, and the members they become
 COMMON = {"GetMetaObject": "getClassTypeSafe", "GetVTable": "retrieveVTablePointer", "EnsureRegistered": "arkRegister",
@@ -389,7 +395,8 @@ def fragment_pieces(text, cls):
 
 
 def ns(lib, body):
-    return "namespace Gap {\nnamespace %s {\n\n%s\n}\n}\n" % (lib, body.rstrip("\n"))
+    scope = cxxscope.gap_namespace(lib)
+    return "\n".join(cxxscope.open_lines(scope) + ["", body.rstrip("\n")] + cxxscope.close_lines(scope)) + "\n"
 
 
 def decl_of(rows, member):
@@ -463,7 +470,7 @@ def boot_bodies(C, base):
 def boot_key(lib, cls, member, params):
     """The compiler name of a bootstrap body (`params` already formatted)."""
     name = cls if member == "__ct__" else member
-    return demangle.mangle("Gap::%s::%s::%s" % (lib, cls, name), params)
+    return demangle.mangle("%s::%s::%s" % (cxxscope.gap_namespace(lib), cls, name), params)
 
 
 # ------------------------------------------------------------------------------------------- array metafields
@@ -806,7 +813,7 @@ def memberize_table(tree, classes, specs, roles=None):
     table, unmapped = [], []
     for c in classes:
         spec = specs[c]
-        q = "Gap::%s::%s" % (lib_of(spec), c)
+        q = "%s::%s" % (cxxscope.gap_namespace(lib_of(spec)), c)
         for g, m in spec.get("data", {}).items():
             table.append(("g_%s_%s" % (c, g), "%s::%s" % (q, m)))
         pairs = c_names(tree, c, spec, (roles or {}).get(c))
@@ -864,6 +871,25 @@ def respell_data(text, cls, rows):
     return text
 
 
+def untyped_references(registration, spec):
+    """[(field, C++ type)] of the object references a class's generated `arkRegisterInitialize` registers that the
+    spec has no `typed` row for: a counted one is a smart pointer, one with `_refCounted = 0` a plain pointer."""
+    names = re.search(r"\*names\[\] = \{(.*?)\}", registration, re.S)
+    if not names:
+        return []
+    names = re.findall(r'"([^"]*)"', names.group(1))
+    known = {f for f, _ in spec.get("typed", ())} | set(spec.get("untyped", ()))
+    out = []
+    for m in re.finditer(r"GetFieldAt\(metaObject, start \+ (\d+)\);(.*?)\n    \}", registration, re.S):
+        referenced = re.search(r"->_metaObject = \(int\)(?:Gap::\w+::)?(?:(\w+?)(?:::|_))?\w+\(\);", m.group(2))
+        field = names[int(m.group(1))]
+        # a field a base declares under the same name is spelled with a trailing underscore
+        if referenced and not known & {field, field + "_"}:
+            to = referenced.group(1) or re.search(r"(\w+)::arkRegisterInitialize", registration).group(1)
+            out.append((field, to + " *" if "_refCounted = 0;" in m.group(2) else "igSmartPointer<%s>" % to))
+    return out
+
+
 def splice_class(tree, c, spec, frag):
     """Write the generator's and the hand definitions of one class over its memberized ones."""
     lib = lib_of(spec)
@@ -871,6 +897,11 @@ def splice_class(tree, c, spec, frag):
         # a class whose registration the spec writes by hand (`gen` empty, the bodies igen's form) needs no generator
         raise ConvError("generator: " + re.search(r"%s: not written: .*" % re.escape(c), frag).group(0))
     gen = fragment_pieces(frag, c)
+    if not spec.get("add"):
+        untyped = untyped_references(gen.get("arkRegisterInitialize", ""), spec)
+        if untyped:
+            raise ConvError("%s: object references without a `typed` row (or an `untyped` entry): %s"
+                            % (c, ", ".join('("%s", "%s")' % f for f in untyped)))
     hand = {m: b.replace("{C}", c) for m, b in spec.get("bodies", {}).items()}
     if is_descriptor(c, spec):
         hand.setdefault("arkRegisterMetaValidate", DESCRIPTOR.format(C=c))
@@ -953,7 +984,7 @@ def step_splice(tree, classes, specs):
     for lib in sorted({lib_of(specs[c]) for c in classes}):
         for path in tree.files(lib):
             t = tree.read(path)
-            n = re.sub(r"_memType = (Gap::\w+::\w+::getMetaField\(\);)", r"_memType = (int)\1", t)
+            n = re.sub(r"_memType = (Gap::(?:\w+::)?\w+::getMetaField\(\);)", r"_memType = (int)\1", t)
             if n != t:
                 tree.write(path, n)
         drop_empty_fragments(tree, lib)

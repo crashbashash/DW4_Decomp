@@ -13,7 +13,7 @@ int LuaCharArray_Get(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (char *)lua_touserdata(L, 1);
@@ -29,13 +29,13 @@ int LuaCharArray_Set(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (char *)lua_touserdata(L, 1);
     index = (int)lua_tonumber(L, 2);
     if (lua_type(L, 3) != LUA_TNUMBER) {
-        LuaError("Value to set must be number");
+        Gap::Lua::igLuaState::reportError("Value to set must be number");
         return 0;
     }
     array[index] = (char)lua_tonumber(L, 3);
@@ -68,7 +68,7 @@ int LuaUnsignedCharArray_Get(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (unsigned char *)lua_touserdata(L, 1);
@@ -84,13 +84,13 @@ int LuaUnsignedCharArray_Set(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (unsigned char *)lua_touserdata(L, 1);
     index = (int)lua_tonumber(L, 2);
     if (lua_type(L, 3) != LUA_TNUMBER) {
-        LuaError("Value to set must be number");
+        Gap::Lua::igLuaState::reportError("Value to set must be number");
         return 0;
     }
     array[index] = (unsigned char)lua_tonumber(L, 3);
@@ -123,7 +123,7 @@ int LuaShortArray_Get(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (short *)lua_touserdata(L, 1);
@@ -139,13 +139,13 @@ int LuaShortArray_Set(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (short *)lua_touserdata(L, 1);
     index = (int)lua_tonumber(L, 2);
     if (lua_type(L, 3) != LUA_TNUMBER) {
-        LuaError("Value to set must be number");
+        Gap::Lua::igLuaState::reportError("Value to set must be number");
         return 0;
     }
     array[index] = (short)lua_tonumber(L, 3);
@@ -178,7 +178,7 @@ int LuaUnsignedShortArray_Get(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (unsigned short *)lua_touserdata(L, 1);
@@ -194,13 +194,13 @@ int LuaUnsignedShortArray_Set(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (unsigned short *)lua_touserdata(L, 1);
     index = (int)lua_tonumber(L, 2);
     if (lua_type(L, 3) != LUA_TNUMBER) {
-        LuaError("Value to set must be number");
+        Gap::Lua::igLuaState::reportError("Value to set must be number");
         return 0;
     }
     array[index] = (unsigned short)lua_tonumber(L, 3);
@@ -233,7 +233,7 @@ int LuaIntArray_Get(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (int *)lua_touserdata(L, 1);
@@ -249,13 +249,13 @@ int LuaIntArray_Set(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (int *)lua_touserdata(L, 1);
     index = (int)lua_tonumber(L, 2);
     if (lua_type(L, 3) != LUA_TNUMBER) {
-        LuaError("Value to set must be number");
+        Gap::Lua::igLuaState::reportError("Value to set must be number");
         return 0;
     }
     array[index] = (int)lua_tonumber(L, 3);
@@ -288,7 +288,7 @@ int LuaUnsignedIntArray_Get(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (unsigned int *)lua_touserdata(L, 1);
@@ -304,13 +304,13 @@ int LuaUnsignedIntArray_Set(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (unsigned int *)lua_touserdata(L, 1);
     index = (int)lua_tonumber(L, 2);
     if (lua_type(L, 3) != LUA_TNUMBER) {
-        LuaError("Value to set must be number");
+        Gap::Lua::igLuaState::reportError("Value to set must be number");
         return 0;
     }
     array[index] = (unsigned int)lua_tonumber(L, 3);
@@ -343,7 +343,7 @@ int LuaLongArray_Get(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (long long *)lua_touserdata(L, 1);
@@ -359,13 +359,13 @@ int LuaLongArray_Set(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (long long *)lua_touserdata(L, 1);
     index = (int)lua_tonumber(L, 2);
     if (lua_type(L, 3) != LUA_TNUMBER) {
-        LuaError("Value to set must be number");
+        Gap::Lua::igLuaState::reportError("Value to set must be number");
         return 0;
     }
     array[index] = (long long)lua_tonumber(L, 3);
@@ -398,7 +398,7 @@ int LuaUnsignedLongArray_Get(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (unsigned long long *)lua_touserdata(L, 1);
@@ -414,13 +414,13 @@ int LuaUnsignedLongArray_Set(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (unsigned long long *)lua_touserdata(L, 1);
     index = (int)lua_tonumber(L, 2);
     if (lua_type(L, 3) != LUA_TNUMBER) {
-        LuaError("Value to set must be number");
+        Gap::Lua::igLuaState::reportError("Value to set must be number");
         return 0;
     }
     array[index] = (unsigned long long)lua_tonumber(L, 3);
@@ -453,7 +453,7 @@ int LuaBoolArray_Get(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (bool *)lua_touserdata(L, 1);
@@ -487,7 +487,7 @@ int LuaFloatArray_Get(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (float *)lua_touserdata(L, 1);
@@ -503,13 +503,13 @@ int LuaFloatArray_Set(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (float *)lua_touserdata(L, 1);
     index = (int)lua_tonumber(L, 2);
     if (lua_type(L, 3) != LUA_TNUMBER) {
-        LuaError("Value to set must be number");
+        Gap::Lua::igLuaState::reportError("Value to set must be number");
         return 0;
     }
     array[index] = (float)lua_tonumber(L, 3);
@@ -542,7 +542,7 @@ int LuaDoubleArray_Get(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (double *)lua_touserdata(L, 1);
@@ -558,13 +558,13 @@ int LuaDoubleArray_Set(lua_State *L) {
 
     luaClass = (igLuaGlue::Class *)lua_touserdata(L, -1);
     if (lua_type(L, 2) != LUA_TNUMBER) {
-        LuaError("%s: Non-number array access", luaClass->name);
+        Gap::Lua::igLuaState::reportError("%s: Non-number array access", luaClass->name);
         return 0;
     }
     array = (double *)lua_touserdata(L, 1);
     index = (int)lua_tonumber(L, 2);
     if (lua_type(L, 3) != LUA_TNUMBER) {
-        LuaError("Value to set must be number");
+        Gap::Lua::igLuaState::reportError("Value to set must be number");
         return 0;
     }
     array[index] = (double)lua_tonumber(L, 3);

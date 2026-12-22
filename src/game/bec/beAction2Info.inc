@@ -1,114 +1,79 @@
-igMetaObject *g_beAction2Info_metaObject;
-igMetaField *g_beAction2Info_switchMetaField;
-igMetaField *g_beAction2Info_animationDatabaseMetaField;
-igMetaField *g_beAction2Info_dataListMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beAction2Info_GetMetaObject(void) {
-    if (g_beAction2Info_metaObject == 0 || !isValid(g_beAction2Info_metaObject)) beAction2Info_EnsureRegistered();
-    return g_beAction2Info_metaObject;
-}
+igMetaObject *beAction2Info::_Meta;
+igMetaField *beAction2Info::k_switch;
+igMetaField *beAction2Info::k_animationDatabase;
+igMetaField *beAction2Info::k_dataList;
 
-int beAction2Info_GetVTable(void) {
-    beAction2Info obj;
-    int *switchSlot;
-    int vtable;
-    int *animationDatabaseSlot;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beAction2Info_vtable[0];
-    switchSlot = &obj._switch;
-    *switchSlot = 0;
-    animationDatabaseSlot = &obj._animationDatabase;
-    *animationDatabaseSlot = 0;
-    obj._dataList_ = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beAction2Info_vtable[0];
-    igSmartPointer_beAction2DataList_Destruct((igSmartPointer<igObject> *)(&obj._dataList_), -1);
-    igSmartPointer_igAnimationDatabase_Destruct((igSmartPointer<igObject> *)animationDatabaseSlot, -1);
-    igSmartPointer_igSwitch_Destruct((igSmartPointer<igObject> *)switchSlot, -1);
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beAction2DataList_Destruct(igSmartPointer<igObject> *self, int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beAction2Info_EnsureRegistered(void)
+igMetaObject *beAction2Info::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beAction2Info_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beAction2Info_callbackList[] = { Gap::Sg::igSwitch::arkRegister, Gap::Sg::igAnimationDatabase::arkRegister, Gap::Bec::beAction2DataList::arkRegister, 0 };
+void *beAction2Info::retrieveVTablePointer()
+{
+    beAction2Info temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
 
-CallbackArray *beAction2Info_Register(void) {
+namespace Gap {
+namespace Bec {
+
+void beAction2Info::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beAction2Info::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igSwitch::arkRegister, Gap::Sg::igAnimationDatabase::arkRegister, Gap::Bec::beAction2DataList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beAction2Info_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beAction2Info_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beAction2Info",
-        0x28, /* instance size */
-        beAction2Info_GetVTable,
-        beAction2Info_InitFields,
-        0, /* extra callback item */
-        g_beAction2Info_callbackList /* callback list */
+        sizeof(beAction2Info),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beAction2Info_GetMetaObjectFunction(void)
+void beAction2Info::arkRegisterInitialize()
 {
-    beAction2Info_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_switch", "_animationDatabase", "_dataList" };
+    static igMetaField **enumStorage[] = { &k_switch, &k_animationDatabase, &k_dataList };
+    static int offsets[] = { 28, 32, 36 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Sg::igSwitch::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Sg::igAnimationDatabase::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Bec::beAction2DataList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beAction2Info_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beAction2Info_fieldTable[] = {
-    "_switch",
-    "_animationDatabase",
-    "_dataList",
-};
-static igMetaField **g_beAction2Info_fieldHandles[] = {
-    &g_beAction2Info_switchMetaField,
-    &g_beAction2Info_animationDatabaseMetaField,
-    &g_beAction2Info_dataListMetaField,
-};
-static int g_beAction2Info_fieldOffsets[] = {
-    28,
-    32,
-    36,
-};
-
-void beAction2Info_InitFields(void) {
-    int base;
-    void *switchField;
-    void *animationDatabase;
-    void *dataList;
-    igMetaObject *meta;
-
-    meta = g_beAction2Info_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beAction2Info_ctorTable, 3);
-    switchField = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)switchField)->_metaObject = (int)Gap::Sg::igSwitch::getClassTypeLazy();
-    animationDatabase = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)animationDatabase)->_metaObject = (int)Gap::Sg::igAnimationDatabase::getClassTypeLazy();
-    dataList = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)dataList)->_metaObject = (int)Gap::Bec::beAction2DataList::getClassTypeLazy();
-    ((igRefMetaField *)dataList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beAction2Info_fieldTable, g_beAction2Info_fieldHandles, g_beAction2Info_fieldOffsets, base);
+}
 }
 

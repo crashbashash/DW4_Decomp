@@ -1,54 +1,52 @@
-igMetaObject *g_igObjectListList_metaObject;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igObjectListList_GetOrCreateMetaObject(void) {
-    if (g_igObjectListList_metaObject == 0) {
-        g_igObjectListList_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igObjectListList_metaObject;
-}
+igMetaObject *igObjectListList::_Meta;
 
-igMetaObject *igObjectListList_GetMetaObject(void)
+igMetaObject *igObjectListList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igObjectListList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igObjectListList_EnsureRegistered();
-    return g_igObjectListList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igObjectListList_GetVTable(void) {
-    int tmp[8];
-    int off;
-    igObject_InitHeader((igObject *)&tmp[0]);
-    tmp[0] = (int)&g_igObjectListList_vtable[0];
-    off = g_objectSystem->vtableProbeOffset;
-    return *(int *)((char *)tmp + off);
-}
-
-void igObjectListList_EnsureRegistered(void)
+igMetaObject *igObjectListList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igObjectListList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igObjectListList_callbackList[] = { Gap::Core::igObjectList::arkRegister, 0 };
+void *igObjectListList::retrieveVTablePointer()
+{
+    igObjectListList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igObjectListList_Register(void) {
+void igObjectListList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igObjectListList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igObjectList::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igObjectListList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igObjectListList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igObjectListList",
-        0x14,
-        igObjectListList_GetVTable,
+        sizeof(igObjectListList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
         0,
-        g_igObjectListList_callbackList
+        regFunctions
     );
 }
-
-void igObjectListList_GetMetaObjectFunction(void) {
-    igObjectListList_GetMetaObject();
+}
 }
 

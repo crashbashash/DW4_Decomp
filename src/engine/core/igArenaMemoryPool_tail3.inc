@@ -1486,12 +1486,12 @@ void *igArenaMemoryPool_MallocAligned(igArenaMemoryPoolView *self, unsigned int 
     return chunkMemory(p);
 }
 
-igResult igArenaMemoryPool_Configure(igArenaMemoryPool *pool, igMemoryPoolInfo *info) {
+igResult igArenaMemoryPool_Configure(igArenaMemoryPool *pool, Gap::Core::igMemoryPoolInfo *info) {
     igResult result;
     result = igMemoryPool_Configure((void **)pool, (void *)info);
-    const char *options = igMemoryPoolInfo_options(info);
-    const char *integrityCheck = igMemoryPoolInfo_checking(info);
-    const char *messages = igMemoryPoolInfo_messages(info);
+    const char *options = info->getReleaseOptions();
+    const char *integrityCheck = info->getReleaseChecking();
+    const char *messages = info->getReleaseMessages();
     if (options) {
         int flags = 0;
         if (strstr(options, ((char *)"Fill"))) flags |= 2;

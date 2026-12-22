@@ -65,7 +65,7 @@ void beGenerater_Prepare(beGenerater *self) {
 
 igMetaObject *beGenerater_GetInfoMeta(void)
 {
-    return g_beGeneraterInfo_metaObject;
+    return Gap::Bec::beGeneraterInfo::getClassMeta();
 }
 
 void beGenerater_OnAddRam(beGenerater *self, beGeneraterInfoRam *ram) {

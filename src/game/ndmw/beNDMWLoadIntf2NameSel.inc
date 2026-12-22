@@ -1,242 +1,123 @@
-igMetaObject *g_beNDMWLoadIntf2NameSel_metaObject;
-int g_beNDMWLoadIntf2NameSel_nameExternalEnumStorage;
-igMetaField *g_beNDMWLoadIntf2NameSel_messengerMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_padManagerMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_comMdlCtrlMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_textOrderMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_ramNoMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_selDataNoMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_langIDMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_tateMaxMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_tateMinMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_tatePointMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_yokoPointMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_yokoCurPosMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_oldPadDataMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_nameMojiMaxMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_nameCurPosMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_isEndMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_isMakeNameMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_isQuestionMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_isAnswerMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_isNameOKMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_isSideCurMetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_st0MetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_st1MetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_st2MetaField;
-igMetaField *g_beNDMWLoadIntf2NameSel_st3MetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWLoadIntf2NameSel *beNDMWLoadIntf2NameSel_Create(int allocator) {
-    beNDMWLoadIntf2NameSel_EnsureRegistered();
-    return (beNDMWLoadIntf2NameSel *)igMetaObject_CreateInstance(g_beNDMWLoadIntf2NameSel_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWLoadIntf2NameSel::_Meta;
+igMetaField *beNDMWLoadIntf2NameSel::k_name;
+igMetaField *beNDMWLoadIntf2NameSel::k_messenger;
+igMetaField *beNDMWLoadIntf2NameSel::k_padManager;
+igMetaField *beNDMWLoadIntf2NameSel::k_comMdlCtrl;
+igMetaField *beNDMWLoadIntf2NameSel::k_textOrder;
+igMetaField *beNDMWLoadIntf2NameSel::k_ramNo;
+igMetaField *beNDMWLoadIntf2NameSel::k_selDataNo;
+igMetaField *beNDMWLoadIntf2NameSel::k_langID;
+igMetaField *beNDMWLoadIntf2NameSel::k_tateMax;
+igMetaField *beNDMWLoadIntf2NameSel::k_tateMin;
+igMetaField *beNDMWLoadIntf2NameSel::k_tatePoint;
+igMetaField *beNDMWLoadIntf2NameSel::k_yokoPoint;
+igMetaField *beNDMWLoadIntf2NameSel::k_yokoCurPos;
+igMetaField *beNDMWLoadIntf2NameSel::k_oldPadData;
+igMetaField *beNDMWLoadIntf2NameSel::k_nameMojiMax;
+igMetaField *beNDMWLoadIntf2NameSel::k_nameCurPos;
+igMetaField *beNDMWLoadIntf2NameSel::k_isEnd;
+igMetaField *beNDMWLoadIntf2NameSel::k_isMakeName;
+igMetaField *beNDMWLoadIntf2NameSel::k_isQuestion;
+igMetaField *beNDMWLoadIntf2NameSel::k_isAnswer;
+igMetaField *beNDMWLoadIntf2NameSel::k_isNameOK;
+igMetaField *beNDMWLoadIntf2NameSel::k_isSideCur;
+igMetaField *beNDMWLoadIntf2NameSel::k_st0;
+igMetaField *beNDMWLoadIntf2NameSel::k_st1;
+igMetaField *beNDMWLoadIntf2NameSel::k_st2;
+igMetaField *beNDMWLoadIntf2NameSel::k_st3;
 
-void *beNDMWLoadIntf2NameSel_GetReadyMetaObject(void) {
-    igMetaObject *g = g_beNDMWLoadIntf2NameSel_metaObject;
-    bool ready;
-    if (g) {
-        /* matching construct: the bool compared against false keeps the retail sltu normalisation under the
-         * unit profile (exceptions on); `if (ready = ...)` folds it away */
-        ready = g->_validity & 4;
-        if (ready != false) goto end;
-    }
-    beNDMWLoadIntf2NameSel_EnsureRegistered();
-end:
-    return g_beNDMWLoadIntf2NameSel_metaObject;
-}
-
-int beNDMWLoadIntf2NameSel_GetVTable(void) {
-    beNDMWLoadIntf2NameSel obj;
-    int vtable;
-    int *nameRef;
-
-    igObject_InitHeader(&obj);
-    nameRef = &obj._name;
-    *nameRef = 0;
-    *(int **)&obj._vtable = &g_igNamedObject_vtable[0];
-    *(int **)&obj._vtable = &g_beNDMWLoadIntf2NameSel_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_igNamedObject_vtable[0];
-    if (nameRef != 0) {
-        releaseString((const char *)*nameRef);
-    }
-    return vtable;
-}
-
-void beNDMWLoadIntf2NameSel_EnsureRegistered(void)
+beNDMWLoadIntf2NameSel *beNDMWLoadIntf2NameSel::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWLoadIntf2NameSel_Register);
+    arkRegister();
+    return (beNDMWLoadIntf2NameSel *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beNDMWLoadIntf2NameSel_callbackList[] = { beMessenger_EnsureRegistered, bePadManager_EnsureRegistered, beNDMWLoadIntf2ComMdlCtrl_EnsureRegistered, beNDMWLoadIntf2TextOrder_EnsureRegistered, 0 };
+igMetaObject *beNDMWLoadIntf2NameSel::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWLoadIntf2NameSel_Register(void) {
+void *beNDMWLoadIntf2NameSel::retrieveVTablePointer()
+{
+    beNDMWLoadIntf2NameSel temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWLoadIntf2NameSel::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWLoadIntf2NameSel::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { beMessenger_EnsureRegistered, bePadManager_EnsureRegistered, Gap::Bec::beNDMWLoadIntf2ComMdlCtrl::arkRegister, Gap::Bec::beNDMWLoadIntf2TextOrder::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWLoadIntf2NameSel_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beNDMWLoadIntf2NameSel_GetMetaObject,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWLoadIntf2NameSel",
-        0x120, /* instance size */
-        beNDMWLoadIntf2NameSel_GetVTable,
-        beNDMWLoadIntf2NameSel_InitFields,
-        0, /* extra callback item */
-        g_beNDMWLoadIntf2NameSel_callbackList /* callback list */
+        sizeof(beNDMWLoadIntf2NameSel),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWLoadIntf2NameSel_GetMetaObject(void)
+void beNDMWLoadIntf2NameSel::arkRegisterInitialize()
 {
-    beNDMWLoadIntf2NameSel_GetReadyMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_messenger", "_padManager", "_comMdlCtrl", "_textOrder", "_ramNo", "_selDataNo", "_langID", "_tateMax", "_tateMin", "_tatePoint", "_yokoPoint", "_yokoCurPos", "_oldPadData", "_nameMojiMax", "_nameCurPos", "_isEnd", "_isMakeName", "_isQuestion", "_isAnswer", "_isNameOK", "_isSideCur", "_st0", "_st1", "_st2", "_st3" };
+    static igMetaField **enumStorage[] = { &k_messenger, &k_padManager, &k_comMdlCtrl, &k_textOrder, &k_ramNo, &k_selDataNo, &k_langID, &k_tateMax, &k_tateMin, &k_tatePoint, &k_yokoPoint, &k_yokoCurPos, &k_oldPadData, &k_nameMojiMax, &k_nameCurPos, &k_isEnd, &k_isMakeName, &k_isQuestion, &k_isAnswer, &k_isNameOK, &k_isSideCur, &k_st0, &k_st1, &k_st2, &k_st3 };
+    static int offsets[] = { 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 77, 78, 79, 80, 81, 84, 88, 92, 96 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 25);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->setDefault("NAMESEL");
+        metaField->_externalEnumStorage = (int)&k_name;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)bePadManager_GetOrCreateMetaObject();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Bec::beNDMWLoadIntf2ComMdlCtrl::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Bec::beNDMWLoadIntf2TextOrder::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 14);
+        metaField->setDefault(-1);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWLoadIntf2NameSel_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWLoadIntf2NameSel_fieldTable[] = {
-    "_messenger",
-    "_padManager",
-    "_comMdlCtrl",
-    "_textOrder",
-    "_ramNo",
-    "_selDataNo",
-    "_langID",
-    "_tateMax",
-    "_tateMin",
-    "_tatePoint",
-    "_yokoPoint",
-    "_yokoCurPos",
-    "_oldPadData",
-    "_nameMojiMax",
-    "_nameCurPos",
-    "_isEnd",
-    "_isMakeName",
-    "_isQuestion",
-    "_isAnswer",
-    "_isNameOK",
-    "_isSideCur",
-    "_st0",
-    "_st1",
-    "_st2",
-    "_st3",
-};
-static igMetaField **g_beNDMWLoadIntf2NameSel_fieldHandles[] = {
-    &g_beNDMWLoadIntf2NameSel_messengerMetaField,
-    &g_beNDMWLoadIntf2NameSel_padManagerMetaField,
-    &g_beNDMWLoadIntf2NameSel_comMdlCtrlMetaField,
-    &g_beNDMWLoadIntf2NameSel_textOrderMetaField,
-    &g_beNDMWLoadIntf2NameSel_ramNoMetaField,
-    &g_beNDMWLoadIntf2NameSel_selDataNoMetaField,
-    &g_beNDMWLoadIntf2NameSel_langIDMetaField,
-    &g_beNDMWLoadIntf2NameSel_tateMaxMetaField,
-    &g_beNDMWLoadIntf2NameSel_tateMinMetaField,
-    &g_beNDMWLoadIntf2NameSel_tatePointMetaField,
-    &g_beNDMWLoadIntf2NameSel_yokoPointMetaField,
-    &g_beNDMWLoadIntf2NameSel_yokoCurPosMetaField,
-    &g_beNDMWLoadIntf2NameSel_oldPadDataMetaField,
-    &g_beNDMWLoadIntf2NameSel_nameMojiMaxMetaField,
-    &g_beNDMWLoadIntf2NameSel_nameCurPosMetaField,
-    &g_beNDMWLoadIntf2NameSel_isEndMetaField,
-    &g_beNDMWLoadIntf2NameSel_isMakeNameMetaField,
-    &g_beNDMWLoadIntf2NameSel_isQuestionMetaField,
-    &g_beNDMWLoadIntf2NameSel_isAnswerMetaField,
-    &g_beNDMWLoadIntf2NameSel_isNameOKMetaField,
-    &g_beNDMWLoadIntf2NameSel_isSideCurMetaField,
-    &g_beNDMWLoadIntf2NameSel_st0MetaField,
-    &g_beNDMWLoadIntf2NameSel_st1MetaField,
-    &g_beNDMWLoadIntf2NameSel_st2MetaField,
-    &g_beNDMWLoadIntf2NameSel_st3MetaField,
-};
-static int g_beNDMWLoadIntf2NameSel_fieldOffsets[] = {
-    16,
-    20,
-    24,
-    28,
-    32,
-    36,
-    40,
-    44,
-    48,
-    52,
-    56,
-    60,
-    64,
-    68,
-    72,
-    76,
-    77,
-    78,
-    79,
-    80,
-    81,
-    84,
-    88,
-    92,
-    96,
-};
-
-void beNDMWLoadIntf2NameSel_InitFields(void) {
-    int base;
-    int nameIndex;
-    void **inheritedName;
-    void *messenger;
-    void *padManager;
-    void *comMdlCtrl;
-    void *textOrder;
-    void *meta;
-    igStringMetaField *nameField;
-
-    /* matching construct: variant search - the handle stays a void * (typed igMetaObject * swaps s0/s1) */
-
-    meta = (void *)(g_beNDMWLoadIntf2NameSel_metaObject);
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beNDMWLoadIntf2NameSel_ctorTable, 0x19);
-    inheritedName = (void **)(igMetaObject_FindFieldByName((igMetaObject *)meta, "_name"));
-    nameIndex = ((Gap::Core::__internalNonRefCountedObjectList *)((char *)((igMetaObject *)meta)->_metaFields))->find((Gap::Core::igObject *)inheritedName);
-    nameField = (igStringMetaField *)((igObjectDispatchView *)inheritedName)->CloneViaMetadata(1);
-    ((Gap::Core::igStringMetaField *)nameField)->setDefault("NAMESEL");
-    nameField->_externalEnumStorage = (int)(&g_beNDMWLoadIntf2NameSel_nameExternalEnumStorage);
-    igMetaObject_FinalizeAndReplaceField((igMetaObject *)meta, nameIndex, (igMetaField *)nameField);
-    nameField->release();
-    messenger = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base));
-    ((igObjectRefMetaField *)messenger)->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)messenger)->_refCounted = 0;
-    padManager = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1));
-    ((igObjectRefMetaField *)padManager)->_metaObject = (int)bePadManager_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)padManager)->_refCounted = 0;
-    comMdlCtrl = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 2));
-    ((igObjectRefMetaField *)comMdlCtrl)->_metaObject = (int)beNDMWLoadIntf2ComMdlCtrl_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)comMdlCtrl)->_refCounted = 0;
-    textOrder = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 3));
-    ((igObjectRefMetaField *)textOrder)->_metaObject = (int)beNDMWLoadIntf2TextOrder_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)textOrder)->_refCounted = 0;
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0xE)))->setDefault(-1);
-    igMetaObject_NameFields((igMetaObject *)meta, g_beNDMWLoadIntf2NameSel_fieldTable, g_beNDMWLoadIntf2NameSel_fieldHandles, g_beNDMWLoadIntf2NameSel_fieldOffsets, base);
+}
 }
 

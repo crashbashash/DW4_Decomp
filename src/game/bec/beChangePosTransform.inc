@@ -1,91 +1,70 @@
-igMetaObject *g_beChangePosTransform_metaObject;
-igMetaField *g_beChangePosTransform_oldPosMetaField;
+namespace Gap {
+namespace Bec {
 
-beChangePosTransform *beChangePosTransform_CreateInstance(int allocator) {
-    beChangePosTransform_EnsureRegistered();
-    return (beChangePosTransform *)igMetaObject_CreateInstance(g_beChangePosTransform_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beChangePosTransform::_Meta;
+igMetaField *beChangePosTransform::k_oldPos;
 
-igMetaObject *beChangePosTransform_GetOrCreateMetaObject(void) {
-    if (g_beChangePosTransform_metaObject == 0) {
-        g_beChangePosTransform_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beChangePosTransform_metaObject;
-}
-
-igMetaObject *beChangePosTransform_GetMetaObject(void) {
-    if (g_beChangePosTransform_metaObject == 0 || !isValid(g_beChangePosTransform_metaObject)) beChangePosTransform_EnsureRegistered();
-    return g_beChangePosTransform_metaObject;
-}
-
-int beChangePosTransform_GetVTable(void) {
-    beChangePosTransform obj;
-    int vtable;
-    igObject **infoListSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beBaseInfoManager_vtable[0];
-    infoListSlot = (igObject **)&obj._infoList;
-    *infoListSlot = 0;
-    obj._vtable = (int)&g_beChangePosTransform_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beBaseInfoManager_vtable[0];
-    igObjectRef_Release(infoListSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beChangePosTransform_EnsureRegistered(void)
+beChangePosTransform *beChangePosTransform::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beChangePosTransform_Register);
+    arkRegister();
+    return (beChangePosTransform *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beChangePosTransform_Register(void) {
+igMetaObject *beChangePosTransform::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
+
+igMetaObject *beChangePosTransform::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beChangePosTransform::retrieveVTablePointer()
+{
+    beChangePosTransform temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beChangePosTransform::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beChangePosTransform::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beChangePosTransform_metaObject,
-        beBaseInfoManager_Register,
-        beBaseInfoManager_GetPublishedMetaObject,
-        beChangePosTransform_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beChangePosTransform",
-        0x2c, /* instance size */
-        beChangePosTransform_GetVTable,
-        beChangePosTransform_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beChangePosTransform),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beChangePosTransform_GetMetaObjectFunction(void)
+void beChangePosTransform::arkRegisterInitialize()
 {
-    beChangePosTransform_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
+    static const char *names[] = { "_oldPos" };
+    static igMetaField **enumStorage[] = { &k_oldPos };
+    static int offsets[] = { 32 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beChangePosTransform_ctorTable[] = {
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-};
-static const char *g_beChangePosTransform_fieldTable[] = {
-    "_oldPos",
-};
-static igMetaField **g_beChangePosTransform_fieldHandles[] = {
-    &g_beChangePosTransform_oldPosMetaField,
-};
-static int g_beChangePosTransform_fieldOffsets[] = {
-    32,
-};
-
-void beChangePosTransform_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beChangePosTransform_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beChangePosTransform_ctorTable, 1);
-    igMetaObject_NameFields(meta, g_beChangePosTransform_fieldTable, g_beChangePosTransform_fieldHandles, g_beChangePosTransform_fieldOffsets, base);
+}
 }
 

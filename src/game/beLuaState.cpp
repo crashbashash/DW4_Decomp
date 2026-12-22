@@ -59,11 +59,11 @@ int beLuaState_RunFile(beLuaState *self, const char *fileName) {
     }
     allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
     allocator = (g_useOwnerAllocator != 0) ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-    ReaderRef reader(igAdxFile_Create(allocator));
+    ReaderRef reader((::igObject *)Gap::igAdxFile::_instantiateFromPool((igMemoryPoolView *)allocator));
     if (((Gap::Core::igFile *)reader.p)->fopen(fileName, "rb") == 0) {
         return -1;
     }
-    fileSize = igAdxFile_GetFileSize((igAdxFile *)reader.p);
+    fileSize = ((Gap::igAdxFile *)reader.p)->getFileSize();
     if (self->_lp != 0) {
         allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
         allocator = (g_useOwnerAllocator != 0) ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
@@ -76,12 +76,12 @@ int beLuaState_RunFile(beLuaState *self, const char *fileName) {
         ((Gap::Core::igFile *)reader.p)->fclose();
         return -1;
     }
-    igAdxFile_SetUseBuffer((igAdxFile *)reader.p, 0);
-    igAdxFile_SetUseAsync((igAdxFile *)reader.p, 0);
+    ((Gap::igAdxFile *)reader.p)->setUseBuffer(0);
+    ((Gap::igAdxFile *)reader.p)->setUseAsync(0);
     ((Gap::Core::igFile *)reader.p)->fread((void *)self->_lp, 1, fileSize);
-    igAdxFile_WaitForReadEnd((igAdxFile *)reader.p);
-    igAdxFile_SetUseBuffer((igAdxFile *)reader.p, 1);
-    igAdxFile_SetUseAsync((igAdxFile *)reader.p, 1);
+    ((Gap::igAdxFile *)reader.p)->waitForReadEnd();
+    ((Gap::igAdxFile *)reader.p)->setUseBuffer(1);
+    ((Gap::igAdxFile *)reader.p)->setUseAsync(1);
     ((Gap::Core::igFile *)reader.p)->fclose();
     buffer = (char *)self->_lp;
     found = false;

@@ -536,6 +536,149 @@ beCriSfpData	Bec
 beTextureCtrlWork	Bec
 beMeterCtrlOneData	Bec
 beSvPlatDataXbox	Bec
+igContextExt	Core
+igBlendEquationExt	Gfx
+igScissorExt	Gfx
+igLineWidthExt	Gfx
+igUserUCodeExt	Gfx
+igDecalExt	Gfx
+igDisableExt	Gfx
+igMultiTextureExt	Gfx
+igPsx2BlendEquationExt	Gfx
+igPsx2ScissorExt	Gfx
+igPsx2UserUCodeExt	Gfx
+igPsx2MultiTextureExt	Gfx
+igPsx2DisableExt	Gfx
+igPsx2DecalExt	Gfx
+igVisualContextCapabilityManager	Gfx
+igPointSpriteExt	Gfx
+igPsx2PointSpriteExt	Gfx
+igVertexData	Gfx
+igVertexDataList	Gfx	igTObjectList<igVertexData>
+igCustomState	Gfx
+igCustomStateField	Gfx
+igCustomStateFieldList	Gfx	igTObjectList<igCustomStateField>
+igCustomStateCollection	Gfx	igTObjectList<igCustomState>
+igCustomStateCollectionList	Gfx	igTObjectList<igCustomStateCollection>
+igVisualContextList	Gfx	igTNonRefCountedObjectList<igVisualContext>
+igPsx2LongList	Gfx	igTDataList<long long>
+igParticleFormat	Gfx
+beNDMWTitle2Option	Bec
+beNDMWTitle2CtrlData	Bec
+beNDMWSaveIntfComMdlCtrl	Bec
+beNDMWSaveIntfCtrlData	Bec
+beNDMWSaveCtrlCtrlData	Bec
+beNDMWLogoCtrlData	Bec
+beNDMWLoadIntf2NameSel	Bec
+beNDMWLoadIntf2ChrDataSel	Bec
+beNDMWLoadIntf2SelSlot	Bec
+beNDMWLoadIntf2Diffselect	Bec
+beNDMWLoadIntf2DataSelIntf	Bec
+beNDMWLoadIntf2DegiStateCtrl	Bec
+beNDMWLoadIntf2MakeChr	Bec
+beNDMWLoadIntf2CtrlData	Bec
+beNDMWLoadCtrl2CommonIntf	Bec
+beNDMWLoadIntf2MesWin	Bec
+beNDMWLoadIntf2ComMdlCtrl	Bec
+beNDMWLoadIntf2TextOrder	Bec
+beNDMWLoadCtrl2CtrlData	Bec
+beNDMWPanelWazaInfoWork	Bec
+beNDMWMcUtilCtrl	Bec
+beNDMWLoadSlotPlayer	Bec
+beNDMWDegiData	Bec
+beNDMWStatusInfoWork	Bec
+beNDMWLoadIntf2DegiState	Bec
+beNDMWLoadSavePlWork	Bec
+beLoadIntf2ComMdlData	Bec
+beNDMWShinkaObject	Bec
+beSaveIntfComMdlData	Bec
+beNDMWShinkaCtrl	Bec
+beNDMWAfsSetupData	Bec
+beNDMWAfsSetupDataList	Bec	igTObjectList<beNDMWAfsSetupData>
+beNDMWAfsSetupInfo	Bec
+beNDMWLoadIntf2DegiStateList	Bec	igTObjectList<beNDMWLoadIntf2DegiState>
+beNDMWLoadSavePlWorkList	Bec	igTObjectList<beNDMWLoadSavePlWork>
+beNDMWLoadSlotPlayerList	Bec	igTObjectList<beNDMWLoadSlotPlayer>
+beNDMWDegiDataList	Bec	igTObjectList<beNDMWDegiData>
+beLoadIntf2ComMdlDataList	Bec	igTObjectList<beLoadIntf2ComMdlData>
+beNDMWShinkaObjectList	Bec	igTObjectList<beNDMWShinkaObject>
+beSaveIntfComMdlDataList	Bec	igTObjectList<beSaveIntfComMdlData>
+beBaseInfo	Bec
+beBaseInfoList	Bec	igTObjectList<beBaseInfo>
+beBaseInfoRam	Bec
+beBaseInfoRamList	Bec	igTObjectList<beBaseInfoRam>
+beBaseInfoManager	Bec
+beBaseInfoManagerList	Bec	igTObjectList<beBaseInfoManager>
+beWeaponInfoRam	Bec
+beWeaponInfo	Bec
+beWaterPlainInfoRam	Bec
+beTextureCtrlInfo	Bec
+beSwitchCtrlInfo	Bec
+beSoundInfo	Bec
+beShadow01Info	Bec
+beSaveUtilInfoRam	Bec
+bePoint01Info	Bec
+beParticleCtrl2InfoRam	Bec
+beParticleCtrl2Info	Bec
+beNumberCtrlInfoRam	Bec
+beModelCtrlInfo	Bec
+beMeterCtrlInfo	Bec
+beMatCtrlInfoRam	Bec
+beMatCtrlInfo	Bec
+beLuaInfo	Bec
+beLightCtrlInfo	Bec
+beLayerInfo	Bec
+beHitLandModelInfo	Bec
+beHitLandDelivInfoRam	Bec
+beHitLandDelivInfo	Bec
+beGeneraterInfoRam	Bec
+beGeneraterInfo	Bec
+beFontInfo	Bec
+beDBManagerInfo	Bec
+beChangePosTransformInfoRam	Bec
+beCameraCtrlInfo	Bec
+beBkColorInfo	Bec
+beActionStarterInfo	Bec
+beAction2InfoRam	Bec
+beAction2Info	Bec
+beWaterPlainInfo	Bec
+beStaticInfo	Bec
+beSelectCtrlInfo	Bec
+beSeInfo	Bec
+beSaveUtilInfo	Bec
+beNumberCtrlInfo	Bec
+beMovieInfo	Bec
+beLayerInfoRam	Bec
+beHitLandModelInfoRam	Bec
+beChangePosTransformInfo	Bec
+beActionStarterInfoRam	Bec
+beShadow01InfoList	Bec	igTObjectList<beShadow01Info>
+beTextureCtrlInfoList	Bec	igTObjectList<beTextureCtrlInfo>
+beNumberCtrlInfoList	Bec	igTObjectList<beNumberCtrlInfo>
+beModelCtrlInfoList	Bec	igTObjectList<beModelCtrlInfo>
+beMeterCtrlInfoList	Bec	igTObjectList<beMeterCtrlInfo>
+beAction2InfoList	Bec	igTObjectList<beAction2Info>
+beGroupKeepList	Bec	igTObjectList<beGroupKeep>
+beLuaDataObjectist	Bec	igTObjectList<beLuaDataObject>
+beOptInfo	Bec
+beFileListInfo	Bec
+beCriFxInfo	Bec
+beModelCtrlAIMAP	Bec
+beGroupKeep	Bec
+beCopyTransform	Bec
+beCopyModelCtrl2	Bec
+beMeterCtrlNode	Bec
+beResetNode	Bec
+beLOA	Bec
+beModelCtrlNode2	Bec
+beBkColor	Bec
+beChangePosTransform	Bec
+beTextureCtrl	Bec
+beShadow01	Bec
+beSound	Bec
+beStaticInfoCtl	Bec
+beMovie	Bec
+bePoint01	Bec
 igGenericCapabilityManager	Gfx
 igInterfaced	Opt
 igInterface	Opt
@@ -650,5 +793,65 @@ igCollisionInfo	Collision
 igAudioContext	Audio
 igPsx2AudioSourceList	Audio	igTDataNoOperatorList<igPsx2AudioSource>
 igPsx2AudioContext	Audio
+igParticleArray	Gfx
+igPsx2ParticleArray	Gfx
 igVectorBlending	Math
 igVectorMorphing	Math
+igLuaState	Lua
+igTrackedElementMetaField	Gfx
+igContextExtList	Core	igTObjectList<igContextExt>
+igContextExtInfo	Core
+igContextExtInfoList	Core	igTObjectList<igContextExtInfo>
+igContextList	Core	igTNonRefCountedObjectList<igContext>
+igLibrary	Core
+igLibraryList	Core	igTObjectList<igLibrary>
+igNamedObjectList	Core	igTObjectList<igNamedObject>
+igNamedObjectInfo	Core
+igMetaFieldInfo	Core
+igMemoryPoolInfo	Core
+igMemoryPoolInfoList	Core	igTObjectList<igMemoryPoolInfo>
+igStringRefList	Core	igTDataList<igStringRef>
+igStringRefListList	Core	igTObjectList<igStringRefList>
+igMetaFieldList	Core	igTObjectList<igMetaField>
+igMetaObjectList	Core	igTObjectList<igMetaObject>
+igMetaObjectListList	Core	igTObjectList<igMetaObjectList>
+igShortListList	Core	igTObjectList<igShortList>
+igIntListList	Core	igTObjectList<igIntList>
+igFloatListList	Core	igTObjectList<igFloatList>
+igPointerListList	Core	igTObjectList<igPointerList>
+igObjectListList	Core	igTObjectList<igObjectList>
+igLongTimer	Core
+igPsx2LongTimer	Core
+igPsx2Semaphore	Core
+igCreateCollisionDatabase	Collision
+igFileName	Gap
+igFileNameList	Gap	igTObjectList<igFileName>
+igAdxAfsFile	Gap
+igAdxAfsFileList	Gap	igTObjectList<igAdxAfsFile>
+igAdx	Gap
+igAdxFile	Gap
+igAdxAudio	Gap
+igMovieCodec	Gap
+igMovieCodecList	Gap	igTObjectList<igMovieCodec>
+igMovieInfo	Gap
+igTextureBindAttrList	Gap	igTObjectList<Gap::Attrs::igTextureBindAttr>
+igMovieInfoList	Gap	igTObjectList<igMovieInfo>
+igCriMovieData	Gap
+igCriMovieCodec	Gap
+igMovieManager	Gap
+igMovieRenderer	Gap
+igMoviePlugin	Gap
+beNDMWTitle2Info	Bec
+beNDMWStatusInfo	Bec
+beNDMWStatusInfoRam	Bec
+beNDMWStageCtlInfoRam	Bec
+beNDMWStageCtlInfo	Bec
+beNDMWSaveIntfInfo	Bec
+beNDMWSaveCtrlInfo	Bec
+beNDMWPanelWazaInfo	Bec
+beNDMWPanelWazaInfoRam	Bec
+beNDMWLogoInfo	Bec
+beNDMWLoadIntf2Info	Bec
+beNDMWLoadCtrl2Info	Bec
+beNDMWGameRamInfoRam	Bec
+beNDMWGameRamInfo	Bec

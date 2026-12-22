@@ -1,12 +1,13 @@
-igMetaObject *g_igPsx2BlendEquationExt_metaObject;
-igMetaField *g_igPsx2BlendEquationExt_contextMetaField;
-igMetaField *g_igPsx2BlendEquationExt_blendAMetaField;
-igMetaField *g_igPsx2BlendEquationExt_blendBMetaField;
-igMetaField *g_igPsx2BlendEquationExt_blendCMetaField;
-igMetaField *g_igPsx2BlendEquationExt_blendDMetaField;
-igMetaField *g_igPsx2BlendEquationExt_blendConstantMetaField;
+namespace Gap {
+namespace Gfx {
 
-void igPsx2BlendEquationExt_GetMetaObjectFunction(void) {
-    igPsx2BlendEquationExt_GetMetaObject();
+igMetaObject *igPsx2BlendEquationExt::_Meta;
+igMetaField *igPsx2BlendEquationExt::k_context;
+igMetaField *igPsx2BlendEquationExt::k_blendA;
+igMetaField *igPsx2BlendEquationExt::k_blendB;
+igMetaField *igPsx2BlendEquationExt::k_blendC;
+igMetaField *igPsx2BlendEquationExt::k_blendD;
+igMetaField *igPsx2BlendEquationExt::k_blendConstant;
+}
 }
 

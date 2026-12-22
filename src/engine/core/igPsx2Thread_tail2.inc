@@ -52,7 +52,7 @@ void igPsx2Thread_Join(int *result, void *self, igPsx2ThreadView *thread) {
 }
 
 void igPsx2Thread_Sleep(int *result, int self, unsigned long long nanoseconds) {
-    if (g_igPsx2LongTimer_initialized != 0) {
+    if (Gap::Core::igPsx2LongTimer::_initialized != 0) {
         p2SleepMilliseconds((int)__udivdi3(nanoseconds, 0xF4240));
         *result = g_resultSuccess.v;
     } else {

@@ -102,6 +102,42 @@ class TextTest(unittest.TestCase):
                          "namespace Gap {\nnamespace Core {\n\nvoid igResource::a()\n{\n}\n\n"
                          "void igResource::b()\n{\n}\n}\n}\n\n" + block % "c")
 
+    def test_object_references_without_a_typed_row(self):
+        registration = ('''void beFoo::arkRegisterInitialize()
+{
+    static const char *names[] = { "_no", "_messenger", "_dataList", "_owner", "_self" };
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(1);
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Bec::beBarList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Bec::beBar::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->_metaObject = (int)getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+}
+''')
+        self.assertEqual(cc.untyped_references(registration, {}),
+                         [("_messenger", "beMessenger *"), ("_dataList", "igSmartPointer<beBarList>"),
+                          ("_owner", "igSmartPointer<beBar>"), ("_self", "beFoo *")])
+        self.assertEqual(cc.untyped_references(registration, {"typed": [("_messenger", "beMessenger *"),
+                                                                        ("_dataList_", "igSmartPointer<beBarList>")],
+                                                              "untyped": ["_owner", "_self"]}), [])
+
     def test_respell_data(self):
         rows = ["private: static igMetaField *k_num;", "static int k_cell;", "inline int getNum() const { return 1; }"]
         self.assertEqual(cc.static_data(rows), {"k_num": "igMetaField *", "k_cell": "int "})

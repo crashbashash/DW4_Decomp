@@ -3,8 +3,5 @@
 
 struct beNDMWLoadIntf2MakeChr;
 
-extern "C" {
-beNDMWLoadIntf2MakeChr *beNDMWLoadIntf2MakeChr_Create(int allocator);
-}
 
 #endif

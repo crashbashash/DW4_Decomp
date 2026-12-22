@@ -1,6 +1,6 @@
 /* Configures the pool from its info record: the base class's step only. The result is a local
  * copied out, as in the pools that go on to read the info's strings. */
-igResult igStackMemoryPool_Configure(igStackMemoryPool *self, igMemoryPoolInfo *info) {
+igResult igStackMemoryPool_Configure(igStackMemoryPool *self, Gap::Core::igMemoryPoolInfo *info) {
     igResult result = igMemoryPool_Configure((void **)self, (void *)info);
     return result;
 }

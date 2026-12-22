@@ -422,7 +422,7 @@ void p2BuildVertexFormat(void) {
     int multipass;
     int clipping;
     int fog;
-    int caps15To16;
+    int culling;
     int vertexBlend;
     int sprites;
     int lines;
@@ -431,7 +431,7 @@ void p2BuildVertexFormat(void) {
     int colourMaterial;
     int vertexColourAll;
     int vertexColourAny;
-    int cap25;
+    int guardBandClipping;
     int fixedPoint;
     int normals;
     bool colourArray;
@@ -447,7 +447,7 @@ void p2BuildVertexFormat(void) {
     multipass = (flags >> P2_CAP_MULTIPASS) & 1;
     clipping = (flags >> P2_CAP_VIEWPORT_CLIPPING) & 1;
     fog = (flags >> P2_CAP_FOG) & 1;
-    caps15To16 = (flags >> P2_CAP_15) & 3;
+    culling = (flags >> P2_CAP_CULL_FRONT) & 3;
     normalize = (flags >> P2_CAP_NORMALIZE_NORMALS) & 1;
     vertexBlend = (flags >> P2_CAP_VERTEX_BLEND) & 1;
     arrayFormat = (flags >> P2_CAP_ARRAY_FORMAT) & 1;
@@ -455,7 +455,7 @@ void p2BuildVertexFormat(void) {
     vertexColourAll = p2StagesUseVertexColour(1);
     vertexColourAny = p2StagesUseVertexColour(0);
     flags = p2ProgramFlags[p2CurrentProgram];
-    cap25 = (flags >> P2_CAP_25) & 1;
+    guardBandClipping = (flags >> P2_CAP_GUARD_BAND_CLIPPING) & 1;
     fixedPoint = (flags >> P2_CAP_FIXED_POINT) & 1;
     normals = lighting || p2StagesUseOddCombineMode(0);
     colourArray = !(vertexColourAll || (lighting && !colourMaterial));
@@ -541,9 +541,9 @@ void p2BuildVertexFormat(void) {
     if (fog != 0) {
         p2VertexArrayMask |= 0x01000000;
     }
-    if ((caps15To16 != 0 && sprites == 0) || clipping != 0 || lines != 0) {
+    if ((culling != 0 && sprites == 0) || clipping != 0 || lines != 0) {
         p2VertexArrayMask |= 0xC00000;
-        if (cap25 == 0 || lines != 0) {
+        if (guardBandClipping == 0 || lines != 0) {
             p2VertexArrayMask |= 0x08000000;
         }
     }
@@ -577,7 +577,7 @@ void p2BuildVertexFormat(void) {
             p2VertexArrayMask |= 0x10000;
             break;
         default:
-            if (clipping != 0 || caps15To16 != 0 || p2CurrentPrimitive == P2_PRIM_TRIANGLE_STRIPS) {
+            if (clipping != 0 || culling != 0 || p2CurrentPrimitive == P2_PRIM_TRIANGLE_STRIPS) {
                 p2VertexArrayMask |= 0x200000;
             } else {
                 int firstTextured = (p2ProgramFlags[0] >> P2_CAP_TEXTURE) & 1;

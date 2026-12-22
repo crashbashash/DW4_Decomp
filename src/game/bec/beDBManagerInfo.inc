@@ -1,95 +1,70 @@
-igMetaObject *g_beDBManagerInfo_metaObject;
-igMetaField *g_beDBManagerInfo_dataBaseMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beDBManagerInfo_GetMetaObject(void)
+igMetaObject *beDBManagerInfo::_Meta;
+igMetaField *beDBManagerInfo::k_dataBase;
+
+igMetaObject *beDBManagerInfo::getClassTypeSafe()
 {
-    igMetaObject *g = g_beDBManagerInfo_metaObject;
-    bool t;
-    if (!g || (t = g->_validity & 4) == 0)
-        beDBManagerInfo_EnsureRegistered();
-    return g_beDBManagerInfo_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int beDBManagerInfo_GetVTable(void) {
-    beDBManagerInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._dataList = 0;
-    obj._ramList = 0;
-    obj._vtable = (int)&g_beDBManagerInfo_vtable[0];
-    obj._dataBase = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beDBManagerInfo_vtable[0];
-    igSmartPointer_beDataBase_Destruct((igSmartPointer<igObject> *)&obj._dataBase, -1);
-    beBaseInfo_Destroy((beBaseInfo *)&obj, (short)0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beDataBase_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (deleteFlag > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beDBManagerInfo_EnsureRegistered(void)
+void *beDBManagerInfo::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(beDBManagerInfo_Register);
+    beDBManagerInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
 }
 
-static igMetaObjectCallback g_beDBManagerInfo_callbackList[] = { Gap::Bec::beDataBase::arkRegister, 0 };
+namespace Gap {
+namespace Bec {
 
-CallbackArray *beDBManagerInfo_Register(void) {
+void beDBManagerInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beDBManagerInfo::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beDataBase::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beDBManagerInfo_metaObject,
-        beBaseInfo_Register,
-        beBaseInfo_GetPublishedMetaObject,
-        beDBManagerInfo_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBaseInfo::arkRegisterInternal,
+        Gap::Bec::beBaseInfo::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beDBManagerInfo",
-        0x20, /* instance size */
-        beDBManagerInfo_GetVTable,
-        beDBManagerInfo_InitFields,
-        0, /* extra callback item */
-        g_beDBManagerInfo_callbackList /* callback list */
+        sizeof(beDBManagerInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beDBManagerInfo_GetMetaObjectFunction(void)
+void beDBManagerInfo::arkRegisterInitialize()
 {
-    beDBManagerInfo_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_dataBase" };
+    static igMetaField **enumStorage[] = { &k_dataBase };
+    static int offsets[] = { 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beDataBase::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beDBManagerInfo_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beDBManagerInfo_fieldTable[] = {
-    "_dataBase",
-};
-static igMetaField **g_beDBManagerInfo_fieldHandles[] = {
-    &g_beDBManagerInfo_dataBaseMetaField,
-};
-static int g_beDBManagerInfo_fieldOffsets[] = {
-    28,
-};
-
-void beDBManagerInfo_InitFields(void) {
-    int base;
-    void *dataBase;
-    igMetaObject *meta;
-
-    meta = g_beDBManagerInfo_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beDBManagerInfo_ctorTable, 1);
-    dataBase = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)dataBase)->_metaObject = (int)Gap::Bec::beDataBase::getClassTypeLazy();
-    ((igRefMetaField *)dataBase)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beDBManagerInfo_fieldTable, g_beDBManagerInfo_fieldHandles, g_beDBManagerInfo_fieldOffsets, base);
+}
 }
 
 igMetaEnum *g_beDBManagerInfo_msgActionMetaEnum;

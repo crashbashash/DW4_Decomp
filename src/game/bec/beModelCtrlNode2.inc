@@ -1,104 +1,85 @@
-igMetaObject *g_beModelCtrlNode2_metaObject;
-igMetaField *g_beModelCtrlNode2_timeMetaField;
-igMetaField *g_beModelCtrlNode2_timeScaleMetaField;
-igMetaField *g_beModelCtrlNode2_timeBiasMetaField;
-igMetaField *g_beModelCtrlNode2_overrideAttrListMetaField;
+namespace Gap {
+namespace Bec {
 
-beModelCtrlNode2 *beModelCtrlNode2_Create(int allocator) {
-    beModelCtrlNode2_EnsureRegistered();
-    return (beModelCtrlNode2 *)igMetaObject_CreateInstance(g_beModelCtrlNode2_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beModelCtrlNode2::_Meta;
+igMetaField *beModelCtrlNode2::k_time;
+igMetaField *beModelCtrlNode2::k_timeScale;
+igMetaField *beModelCtrlNode2::k_timeBias;
+igMetaField *beModelCtrlNode2::k_overrideAttrList;
 
-igMetaObject *beModelCtrlNode2_GetOrCreateMetaObject(void) {
-    if (g_beModelCtrlNode2_metaObject == 0) {
-        g_beModelCtrlNode2_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beModelCtrlNode2_metaObject;
-}
-
-igMetaObject *beModelCtrlNode2_ResolveMetaObject(void) {
-    bool ok;
-    if (g_beModelCtrlNode2_metaObject == 0) goto make;
-    ok = !!(g_beModelCtrlNode2_metaObject->_validity & 4);
-    if (ok != false) goto done;
-make:
-    beModelCtrlNode2_EnsureRegistered();
-done:;
-    return g_beModelCtrlNode2_metaObject;
-}
-
-int beModelCtrlNode2_GetVTable(void) {
-    ModelCtrlNode2View node;
-    return *(int *)((char *)&node + g_objectSystem->vtableProbeOffset);
-}
-
-void beModelCtrlNode2_EnsureRegistered(void)
+beModelCtrlNode2 *beModelCtrlNode2::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beModelCtrlNode2_Register);
+    arkRegister();
+    return (beModelCtrlNode2 *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beModelCtrlNode2_callbackList[] = { Gap::Attrs::igAttrList::arkRegister, 0 };
+igMetaObject *beModelCtrlNode2::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beModelCtrlNode2_Register(void) {
+igMetaObject *beModelCtrlNode2::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beModelCtrlNode2::retrieveVTablePointer()
+{
+    beModelCtrlNode2 temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beModelCtrlNode2::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beModelCtrlNode2::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igAttrList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beModelCtrlNode2_metaObject,
+        false,
+        &_Meta,
         Gap::Sg::igTransform::arkRegisterInternal,
         Gap::Sg::igTransform::getClassMeta,
-        beModelCtrlNode2_GetMetaObject,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beModelCtrlNode2",
-        0x90, /* instance size */
-        beModelCtrlNode2_GetVTable,
-        beModelCtrlNode2_InitFields,
-        beModelCtrlNode2_StaticInitCallback, /* extra callback item */
-        g_beModelCtrlNode2_callbackList /* callback list */
+        sizeof(beModelCtrlNode2),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        beModelCtrlNode2_StaticInitCallback,
+        regFunctions
     );
 }
 
-void beModelCtrlNode2_GetMetaObject(void)
+void beModelCtrlNode2::arkRegisterInitialize()
 {
-    beModelCtrlNode2_ResolveMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static const char *names[] = { "_time", "_timeScale", "_timeBias", "_overrideAttrList" };
+    static igMetaField **enumStorage[] = { &k_time, &k_timeScale, &k_timeBias, &k_overrideAttrList };
+    static int offsets[] = { 112, 120, 128, 136 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->setDefault(1.0f);
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Attrs::igAttrList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beModelCtrlNode2_ctorTable[] = {
-    igLongMetaField_Create,
-    igFloatMetaField_Create,
-    igLongMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beModelCtrlNode2_fieldTable[] = {
-    "_time",
-    "_timeScale",
-    "_timeBias",
-    "_overrideAttrList",
-};
-static igMetaField **g_beModelCtrlNode2_fieldHandles[] = {
-    &g_beModelCtrlNode2_timeMetaField,
-    &g_beModelCtrlNode2_timeScaleMetaField,
-    &g_beModelCtrlNode2_timeBiasMetaField,
-    &g_beModelCtrlNode2_overrideAttrListMetaField,
-};
-static int g_beModelCtrlNode2_fieldOffsets[] = {
-    112,
-    120,
-    128,
-    136,
-};
-
-void beModelCtrlNode2_InitFields(void) {
-    int base;
-    void *overrideAttrList;
-    igMetaObject *meta;
-
-    meta = g_beModelCtrlNode2_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beModelCtrlNode2_ctorTable, 4);
-    ((Gap::Core::igFloatMetaField *)(igMetaObject_GetFieldAt(meta, base + 1)))->setDefault(1.0f);
-    overrideAttrList = (void *)(igMetaObject_GetFieldAt(meta, base + 3));
-    ((igObjectRefMetaField *)overrideAttrList)->_metaObject = (int)Gap::Attrs::igAttrList::getClassTypeLazy();
-    ((igRefMetaField *)overrideAttrList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beModelCtrlNode2_fieldTable, g_beModelCtrlNode2_fieldHandles, g_beModelCtrlNode2_fieldOffsets, base);
+}
 }
 
 void beModelCtrlNode2_StaticInitCallback(void)

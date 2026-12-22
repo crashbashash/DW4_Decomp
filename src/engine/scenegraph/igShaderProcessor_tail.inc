@@ -79,7 +79,7 @@ static inline igObject *asNodeList(igObject *object) {
  * own reference before the slot is removed. */
 static inline void removeFirst(igStringRefList *list) {
     {
-        igStringRef removed = StringList_CopyRetained(list, 0);
+        igStringRef removed = StringList_CopyRetained((::igStringRefList *)list, 0);
         releaseString(removed.p);
     }
     List_RemoveWordAt((igDataList *)list, 0);
@@ -123,38 +123,38 @@ bool igIniShaderFactory::doConfigure(igSimpleShaderDispatchView *toConfigure, ig
     if (section == -1) {
         return false;
     }
-    igSmartPointer<igStringRefList> passNames(igStringRefList_Create((int)getMemoryPool()));
+    igSmartPointer<igStringRefList> passNames(Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
     if (_implementation->getValue(section, "passes", passNames.p, 0) == 0) {
         return false;
     }
     igStringRef processorName;
     igSmartPointer<igShaderProcessor> processor;
-    igSmartPointer<igStringRefList> valueNames(igStringRefList_Create((int)getMemoryPool()));
-    igSmartPointer<igStringRefList> valueFields(igStringRefList_Create((int)getMemoryPool()));
+    igSmartPointer<igStringRefList> valueNames(Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+    igSmartPointer<igStringRefList> valueFields(Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
     passCount = passNames.p->_count;
     if ((unsigned char)_implementation->getValue(section, "processor", processorName, "", 0) != 0) {
         processorSection = _implementation->findSection(processorName.p, 0);
         processor = igSmartPointer<igShaderProcessor>(generateObject(processorName.p, 1));
-        igSmartPointer<igStringRefList> pending(igStringRefList_Create((int)getMemoryPool()));
+        igSmartPointer<igStringRefList> pending(Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
         _implementation->getValue(processorSection, "fields", pending.p, 0);
         igSmartPointer<igStringObj> value((igStringObj *)igStringObj_Create((int)getMemoryPool()));
         igSmartPointer<igStringObj> key((igStringObj *)igStringObj_Create((int)getMemoryPool()));
         while (pending.p->_count != 0) {
-            igStringObj_Set(key, StringList_GetFirst(pending.p).p);
+            igStringObj_Set(key, StringList_GetFirst((::igStringRefList *)pending.p).p);
             appendText(key, ".value");
             igStringObj_Set(value, "");
             bool named = _implementation->getValue(processorSection, stringText(key), value, "", 0);
             if (!named) {
-                igStringObj_Set(key, StringList_GetFirst(pending.p).p);
+                igStringObj_Set(key, StringList_GetFirst((::igStringRefList *)pending.p).p);
                 appendText(key, ".function");
                 igStringObj_Set(value, "");
                 named = _implementation->getValue(processorSection, stringText(key), value, "", 0);
             }
             if (named) {
-                StringList_AppendRetained(valueNames.p, igStringRef(stringText(value)).ref());
-                StringList_AppendRetained(valueFields.p, StringList_GetFirst(pending.p).ref());
+                StringList_AppendRetained((::igStringRefList *)valueNames.p, igStringRef(stringText(value)).ref());
+                StringList_AppendRetained((::igStringRefList *)valueFields.p, StringList_GetFirst((::igStringRefList *)pending.p).ref());
             }
-            removeFirst(pending.p);
+            removeFirst((::igStringRefList *)pending.p);
         }
     }
     if (processor.p == 0) {
@@ -168,10 +168,10 @@ bool igIniShaderFactory::doConfigure(igSimpleShaderDispatchView *toConfigure, ig
     }
     toConfigure->setShaderProcessor(processor.p);
     shaderData->setPassCount(passCount);
-    igSmartPointer<igStringRefList> objectNames(igStringRefList_Create((int)getMemoryPool()));
+    igSmartPointer<igStringRefList> objectNames(Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
     for (i = 0; i < passCount; i++) {
         FUN_001d9090((SkeletonBitOwnerView *)toConfigure, i, 1);
-        passName = StringList_CopyRetained(passNames.p, i).p;
+        passName = StringList_CopyRetained((::igStringRefList *)passNames.p, i).p;
         passSection = _implementation->findSection(passName, 0);
         if (passSection == -1) {
             return false;

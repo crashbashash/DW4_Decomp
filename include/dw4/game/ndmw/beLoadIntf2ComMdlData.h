@@ -3,8 +3,5 @@
 
 struct beLoadIntf2ComMdlData;
 
-extern "C" {
-beLoadIntf2ComMdlData *beLoadIntf2ComMdlData__Create(int allocator);
-}
 
 #endif

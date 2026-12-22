@@ -147,7 +147,7 @@ int igAliasMemoryPool_GetElementSize(igAliasMemoryPool *self) {
 
 /* Configures the pool from its info record: the base class's step only. The result is a local
  * copied out, as in the pools that go on to read the info's strings. */
-igResult igAliasMemoryPool_Configure(igAliasMemoryPool *self, igMemoryPoolInfo *info) {
+igResult igAliasMemoryPool_Configure(igAliasMemoryPool *self, Gap::Core::igMemoryPoolInfo *info) {
     igResult result = igMemoryPool_Configure((void **)self, (void *)info);
     return result;
 }

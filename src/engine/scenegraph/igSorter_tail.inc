@@ -565,7 +565,7 @@ void igSorter::addLightSet(igLightSet *lightSet, igAttrStackManager *amgr)
 }
 
 /* Opens a render package that keeps the geometries added until its end in their order; a nested one joins it. */
-void igSorter::beginCompoundRenderPackage(unsigned char isTransparent, bool isFirst)
+void igSorter::beginCompoundRenderPackage(bool isTransparent, bool isFirst)
 {
     _compoundPackageNestCount++;
     if (!_isCompoundPackageOpen) {

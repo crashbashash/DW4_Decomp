@@ -42,7 +42,7 @@ void beMeterCtrlOneData::arkRegister()
 
 CallbackArray *beMeterCtrlOneData::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { beMeterCtrlNode_EnsureRegistered, Gap::Bec::beDataObjInt::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beMeterCtrlNode::arkRegister, Gap::Bec::beDataObjInt::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -72,7 +72,7 @@ void beMeterCtrlOneData::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 14);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)beMeterCtrlNode_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beMeterCtrlNode::getClassTypeLazy();
     }
     {
         igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);

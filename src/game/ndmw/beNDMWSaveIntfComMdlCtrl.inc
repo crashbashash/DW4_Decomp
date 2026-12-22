@@ -1,126 +1,92 @@
-igMetaObject *g_beNDMWSaveIntfComMdlCtrl_metaObject;
-int g_beNDMWSaveIntfComMdlCtrl_nameExternalEnumStorage;
-igMetaField *g_beNDMWSaveIntfComMdlCtrl_messengerMetaField;
-igMetaField *g_beNDMWSaveIntfComMdlCtrl_openDataListMetaField;
-igMetaField *g_beNDMWSaveIntfComMdlCtrl_closeDataListMetaField;
-igMetaField *g_beNDMWSaveIntfComMdlCtrl_posMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beNDMWSaveIntfComMdlCtrl_GetMetaObject(void) {
-    if (g_beNDMWSaveIntfComMdlCtrl_metaObject == 0 || !isValid(g_beNDMWSaveIntfComMdlCtrl_metaObject)) beNDMWSaveIntfComMdlCtrl_EnsureRegistered();
-    return g_beNDMWSaveIntfComMdlCtrl_metaObject;
-}
+igMetaObject *beNDMWSaveIntfComMdlCtrl::_Meta;
+igMetaField *beNDMWSaveIntfComMdlCtrl::k_name;
+igMetaField *beNDMWSaveIntfComMdlCtrl::k_messenger;
+igMetaField *beNDMWSaveIntfComMdlCtrl::k_openDataList;
+igMetaField *beNDMWSaveIntfComMdlCtrl::k_closeDataList;
+igMetaField *beNDMWSaveIntfComMdlCtrl::k_pos;
 
-int beNDMWSaveIntfComMdlCtrl_GetVTable(void) {
-    beNDMWSaveIntfComMdlCtrl obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    *(int **)&obj._vtable = &g_beNDMWSaveIntfComMdlCtrl_vtable[0];
-    obj._openDataList = 0;
-    obj._closeDataList = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWSaveIntfComMdlCtrl_vtable[0];
-    igSmartPointer_beSaveIntfComMdlDataList_Destruct((igSmartPointer<igObject> *)&obj._closeDataList, -1);
-    igSmartPointer_beSaveIntfComMdlDataList_Destruct((igSmartPointer<igObject> *)&obj._openDataList, -1);
-    beBaseInfoData_Destroy((beBaseInfoData *)&obj, 0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beSaveIntfComMdlDataList_Destruct(igSmartPointer<igObject> *self,int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beNDMWSaveIntfComMdlCtrl_EnsureRegistered(void)
+igMetaObject *beNDMWSaveIntfComMdlCtrl::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beNDMWSaveIntfComMdlCtrl_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beNDMWSaveIntfComMdlCtrl_callbackList[] = { beMessenger_EnsureRegistered, beSaveIntfComMdlDataList_EnsureRegistered, 0 };
+void *beNDMWSaveIntfComMdlCtrl::retrieveVTablePointer()
+{
+    beNDMWSaveIntfComMdlCtrl temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
 
-CallbackArray *beNDMWSaveIntfComMdlCtrl_Register(void) {
+namespace Gap {
+namespace Bec {
+
+void beNDMWSaveIntfComMdlCtrl::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWSaveIntfComMdlCtrl::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { beMessenger_EnsureRegistered, Gap::Bec::beSaveIntfComMdlDataList::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWSaveIntfComMdlCtrl_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beNDMWSaveIntfComMdlCtrl_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWSaveIntfComMdlCtrl",
-        0x28, /* instance size */
-        beNDMWSaveIntfComMdlCtrl_GetVTable,
-        beNDMWSaveIntfComMdlCtrl_InitFields,
-        0, /* extra callback item */
-        g_beNDMWSaveIntfComMdlCtrl_callbackList /* callback list */
+        sizeof(beNDMWSaveIntfComMdlCtrl),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWSaveIntfComMdlCtrl_GetMetaObjectFunction(void)
+void beNDMWSaveIntfComMdlCtrl::arkRegisterInitialize()
 {
-    beNDMWSaveIntfComMdlCtrl_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
+    static const char *names[] = { "_messenger", "_openDataList", "_closeDataList", "_pos" };
+    static igMetaField **enumStorage[] = { &k_messenger, &k_openDataList, &k_closeDataList, &k_pos };
+    static int offsets[] = { 16, 20, 24, 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->setDefault("COMMDLCTRL");
+        metaField->_externalEnumStorage = (int)&k_name;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beSaveIntfComMdlDataList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Bec::beSaveIntfComMdlDataList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWSaveIntfComMdlCtrl_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-};
-static const char *g_beNDMWSaveIntfComMdlCtrl_fieldTable[] = {
-    "_messenger",
-    "_openDataList",
-    "_closeDataList",
-    "_pos",
-};
-static igMetaField **g_beNDMWSaveIntfComMdlCtrl_fieldHandles[] = {
-    &g_beNDMWSaveIntfComMdlCtrl_messengerMetaField,
-    &g_beNDMWSaveIntfComMdlCtrl_openDataListMetaField,
-    &g_beNDMWSaveIntfComMdlCtrl_closeDataListMetaField,
-    &g_beNDMWSaveIntfComMdlCtrl_posMetaField,
-};
-static int g_beNDMWSaveIntfComMdlCtrl_fieldOffsets[] = {
-    16,
-    20,
-    24,
-    28,
-};
-
-void beNDMWSaveIntfComMdlCtrl_InitFields(void) {
-    int base;
-    int nameIndex;
-    void **inheritedName;
-    void *messenger;
-    void *openDataList;
-    void *closeDataList;
-    igMetaObject *meta;
-    igStringMetaField *nameField;
-
-    /* matching construct: variant search - the handle stays a void * (typed igMetaObject * swaps s0/s1) */
-
-    meta = (igMetaObject *)(g_beNDMWSaveIntfComMdlCtrl_metaObject);
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beNDMWSaveIntfComMdlCtrl_ctorTable, 4);
-    inheritedName = (void **)(igMetaObject_FindFieldByName(meta, "_name"));
-    nameIndex = ((Gap::Core::__internalNonRefCountedObjectList *)meta->_metaFields)->find((Gap::Core::igObject *)inheritedName);
-    nameField = (igStringMetaField *)((igObjectDispatchView *)inheritedName)->CloneViaMetadata(1);
-    ((Gap::Core::igStringMetaField *)nameField)->setDefault("COMMDLCTRL");
-    nameField->_externalEnumStorage = (int)(&g_beNDMWSaveIntfComMdlCtrl_nameExternalEnumStorage);
-    igMetaObject_FinalizeAndReplaceField(meta, nameIndex, (igMetaField *)nameField);
-    nameField->release();
-    messenger = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)messenger)->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)messenger)->_refCounted = 0;
-    openDataList = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)openDataList)->_metaObject = (int)beSaveIntfComMdlDataList_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)openDataList)->_construct = 1;
-    closeDataList = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)closeDataList)->_metaObject = (int)beSaveIntfComMdlDataList_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)closeDataList)->_construct = 1;
-    igMetaObject_NameFields((igMetaObject *)meta, g_beNDMWSaveIntfComMdlCtrl_fieldTable, g_beNDMWSaveIntfComMdlCtrl_fieldHandles, g_beNDMWSaveIntfComMdlCtrl_fieldOffsets, base);
+}
 }
 

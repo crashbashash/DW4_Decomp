@@ -1,60 +1,51 @@
-igMetaObject *g_igLibrary_metaObject;
-igMetaField *g_igLibrary_registerFunctionMetaField;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igLibrary_GetMetaObject(void)
+igMetaObject *igLibrary::_Meta;
+igMetaField *igLibrary::k_registerFunction;
+
+igMetaObject *igLibrary::getClassTypeSafe()
 {
-    igMetaObject *g = g_igLibrary_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igLibrary_EnsureRegistered();
-    return g_igLibrary_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-void igLibrary_EnsureRegistered(void)
+void igLibrary::arkRegister()
 {
-    igMetaObject_RunStaticInit(igLibrary_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *igLibrary_Register(void) {
+CallbackArray *igLibrary::arkRegisterInternal()
+{
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1,
-        &g_igLibrary_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igLibrary_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igLibrary",
-        0xC,
+        sizeof(igLibrary),
         0,
-        igLibrary_InitFields,
+        &arkRegisterInitialize,
         0,
         0
     );
 }
 
-void igLibrary_GetMetaObjectFunction(void) {
-    igLibrary_GetMetaObject();
+void igLibrary::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igRawRefMetaField_Create };
+    static const char *names[] = { "_registerFunction" };
+    static igMetaField **enumStorage[] = { &k_registerFunction };
+    static int offsets[] = { 8 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igLibrary_ctorTable[] = {
-    (FieldFactory)igRawRefMetaField_Create,
-};
-static const char *g_igLibrary_fieldTable[] = {
-    "_registerFunction",
-};
-static igMetaField **g_igLibrary_fieldDescriptors[] = {
-    &g_igLibrary_registerFunctionMetaField,
-};
-static int g_igLibrary_fieldOffsets[] = {
-    8,
-};
-
-void igLibrary_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_igLibrary_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_igLibrary_ctorTable, 1);
-    igMetaObject_NameFields(meta, g_igLibrary_fieldTable, g_igLibrary_fieldDescriptors, g_igLibrary_fieldOffsets, base);
+}
 }
 

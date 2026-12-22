@@ -21,7 +21,7 @@ namespace Gfx {
 
 bool igPsx2VisualContext::bindVertexData(igVertexDataList *vertexData, int firstVertex, int *positions, int *normals, int *colors, int *texCoords) {
     bool integerFormat = false;
-    igVertexData *entry;
+    Gap::Gfx::igVertexData *entry;
     Gap::Core::igObject *source;
     Gap::Core::igObject *list;
     Gap::Core::igObject *floatList;

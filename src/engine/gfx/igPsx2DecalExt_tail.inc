@@ -1,105 +1,70 @@
-igMetaObject *igPsx2DecalExt_GetMetaObject(void)
+namespace Gap {
+namespace Gfx {
+
+igMetaObject *igPsx2DecalExt::getClassTypeSafe()
 {
-    igMetaObject *g = g_igPsx2DecalExt_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igPsx2DecalExt_EnsureRegistered();
-    return g_igPsx2DecalExt_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igPsx2DecalExt_GetVTable(void) {
-    union U_1541d0 u;
-    int temp_s1;
-    S_ref *q1;
-    S_ref *q2;
-    
-    
-    igObject_InitHeader((igObject *)u.b);
-    u.w[0] = (int)(&DAT_00530a10[0]);
-    q1 = (S_ref *)&u.b[8];
-    *(int *)q1 = 0;
-    q2 = (S_ref *)&u.b[16];
-    *(int *)q2 = 0;
-    u.w[0] = (int)(&g_igPsx2DecalExt_vtable[0]);
-    temp_s1 = *(int *)&u.b[g_objectSystem->vtableProbeOffset];
-    u.w[0] = (int)(&DAT_00530a10[0]);
-    if (q2 != 0) {
-        q2 = *(S_ref **)q2;
-        if (q2 != 0) {
-            q2->f4 = (int)((int) (q2->f4 - 1));
-            if (((unsigned long long) ((long long) q2->f4 << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((igObject *)q2);
-            }
-        }
-    }
-    if (q1 != 0) {
-        q1 = *(S_ref **)q1;
-        if (q1 != 0) {
-            q1->f4 = (int)((int) (q1->f4 - 1));
-            if (((unsigned long long) ((long long) q1->f4 << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((igObject *)q1);
-            }
-        }
-    }
-    return temp_s1;
-}
-
-void igPsx2DecalExt_EnsureRegistered(void)
+void *igPsx2DecalExt::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igPsx2DecalExt_Register);
+    igPsx2DecalExt temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_igPsx2DecalExt_callbackList[] = { Gap::Gfx::igPsx2VisualContext::arkRegister, 0 };
+void igPsx2DecalExt::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *igPsx2DecalExt_Register(void) {
+CallbackArray *igPsx2DecalExt::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igPsx2VisualContext::arkRegister, 0 };
+
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igPsx2DecalExt_metaObject,
-        igDecalExt_Register,
-        igDecalExt_GetPublishedMetaObject,
-        igPsx2DecalExt_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Gfx::igDecalExt::arkRegisterInternal,
+        Gap::Gfx::igDecalExt::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPsx2DecalExt",
-        0x20, /* instance size */
-        igPsx2DecalExt_GetVTable,
-        &igPsx2DecalExt_InitFields,
-        0, /* extra callback item */
-        g_igPsx2DecalExt_callbackList /* callback list */
+        sizeof(igPsx2DecalExt),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
-
-int FUN_00154340(void) {
-    return (int)g_igDecalExt_metaObject;
+}
 }
 
-static FieldFactory g_igPsx2DecalExt_ctorTable[] = {
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igUnsignedIntMetaField_Create,
-};
-static const char *g_igPsx2DecalExt_fieldTable[] = {
-    "_context",
-    "_offsetUnits",
-};
-static igMetaField **g_igPsx2DecalExt_fieldHandles[] = {
-    &g_igPsx2DecalExt_contextMetaField,
-    &g_igPsx2DecalExt_offsetUnitsMetaField,
-};
-static int g_igPsx2DecalExt_fieldOffsets[] = {
-    24,
-    28,
-};
+namespace Gap {
+namespace Gfx {
 
-void igPsx2DecalExt_InitFields(void) {
-    int fieldStart;
-    void *temp_s1;
-    igMetaObject *meta;
+void igPsx2DecalExt::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igUnsignedIntMetaField_Create };
+    static const char *names[] = { "_context", "_offsetUnits" };
+    static igMetaField **enumStorage[] = { &k_context, &k_offsetUnits };
+    static int offsets[] = { 24, 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
 
-    meta = g_igPsx2DecalExt_metaObject;
-    fieldStart = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_igPsx2DecalExt_ctorTable, 2);
-    temp_s1 = (void *)(igMetaObject_GetFieldAt(meta, fieldStart));
-    ((igObjectRefMetaField *)temp_s1)->_metaObject = (int)Gap::Gfx::igPsx2VisualContext::getClassTypeLazy();
-    ((igObjectRefMetaField *)temp_s1)->_refCounted = 0;
-    ((Gap::Core::igUnsignedIntMetaField *)(igMetaObject_GetFieldAt(meta, fieldStart + 1)))->setDefault(1);
-    igMetaObject_NameFields(meta, g_igPsx2DecalExt_fieldTable, g_igPsx2DecalExt_fieldHandles, g_igPsx2DecalExt_fieldOffsets, fieldStart);
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Gfx::igPsx2VisualContext::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    {
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->setDefault(1);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+}
+}
 }
 
