@@ -107,6 +107,7 @@ void Hashed<T, pow>::addToTable()
     _Count++;
 }
 
+/* Puts the entry at the head of its chain in a table of `size` = 2 to the power `p` chains. */
 template <class T, unsigned int pow>
 void Hashed<T, pow>::addToTable(T *table[], unsigned int size, unsigned int p)
 {
@@ -166,6 +167,8 @@ inline unsigned int hashString(const char *str, int len, unsigned int hash)
 
 inline unsigned int hashString(const char *str, unsigned int hash = 0) { return hashString(str, (int)strlen(str), hash); }
 
+/* The hash of a name that belongs to something: `v` is the owner's address, so that the same name of two
+ * owners has two hashes. */
 inline unsigned int hashVoidString(void *v, const char *str) { return hashString(str) ^ (unsigned int)v; }
 
 #endif

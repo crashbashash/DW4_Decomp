@@ -321,5 +321,5 @@ unsigned int sceDmaRestart(sceDmaChan *d, unsigned int stat)
     unsigned int old = d->chcr.word;
 
     d->chcr.word = stat;
-    return (old >> 8) & 1;
+    return (old >> 8) & 1; /* STR */
 }

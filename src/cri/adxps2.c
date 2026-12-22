@@ -452,6 +452,8 @@ void adxm_create_usridle_thrd(void *stack, int stackSize)
     ADXM_CHECK_THID(adxm_mwidle_thid);  /* the original checks this one */
 }
 
+/* Whether the threads were set up by ADXM_SetupThrdEx, with an idle thread for the application besides the library's. The game uses
+ * ADXM_SetupThrd, so here it is 0. */
 int adxm_IsSetupThrdEx(void)
 {
     return adxm_usridle_mode;

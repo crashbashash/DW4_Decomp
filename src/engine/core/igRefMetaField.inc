@@ -186,6 +186,8 @@ int igRefMetaField::compare(const igObject *obj1, const igObject *obj2) const
     return *(const int *)((const char *)obj1 + offset) - *(const int *)((const char *)obj2 + offset);
 }
 
+/* For an object made before the object system runs (_instantiateFromPool): the default constructor, run on this same object.
+ * `boot` only tells the constructors apart. */
 igRefMetaField::igRefMetaField(bool boot) : igMetaField(boot)
 {
     new (this, 0) igRefMetaField;

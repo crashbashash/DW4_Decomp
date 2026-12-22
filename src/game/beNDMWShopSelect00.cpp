@@ -373,6 +373,8 @@ void beNDMWShopSelect34::showPaddedDigits(int value, unsigned int digits, const 
     }
 }
 
+/* The cursor for an amount, at most _entCode. Its first row is the highest amount and its last one, where it starts, a single piece: the window that
+ * opened it takes the row off the highest amount. */
 void beNDMWShopSelect52::setup() {
     _infoName = "i_stcursor05";
     _selectMax = _entCode;

@@ -9,6 +9,7 @@
 namespace Gap {
 namespace Bec {
 
+/* Called when the manager begins and when its infos go. Others look up a manager or let go of their things here; this one has neither. */
 void beHitLandDeliv::prepare()
 {
 }

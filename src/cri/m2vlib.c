@@ -194,6 +194,7 @@ void M2V_Destroy(M2vObj *hn)
     hn->stat = M2V_HN_FREE;
 }
 
+/* M2V's side of MPV_MbCbFn, the function called between macroblocks when the application has set none: it does nothing. */
 void M2V_MbCbFn(void)
 {
 }

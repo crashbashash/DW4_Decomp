@@ -64,9 +64,9 @@ enum {
     P2_SIZE_LIFETIME            /* with the value the offset of the age, with the velocity its scale */
 };
 
-/* Term n of a size array entry at p, whose terms are `words` floats each. */
-static inline float *p2SizeTerm(char *p, int words, int n) {
-    return (float *)(p + words * n * sizeof(float));
+/* A term of a size array's entry: 0 the value, 1 the velocity, 2 the acceleration, `words` floats each. */
+static inline float *p2SizeTerm(char *entry, int words, int term) {
+    return (float *)(entry + words * term * sizeof(float));
 }
 
 /* Where the terms of particle `index` start in an array `offset` bytes into each row, with `count` terms to a particle. */

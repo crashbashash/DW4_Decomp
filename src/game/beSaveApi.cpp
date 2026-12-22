@@ -144,6 +144,9 @@ static inline void begin(beSaveApi *request)
     request->_retryCount = 0;
 }
 
+/* Runs when a request has been made. It asks how many objects of its class there are and makes nothing of the answer: the
+ * engine's shaders find their first and last object with the same question, to make and drop what all of them share
+ * (igEnvironmentMapShader2), and here nothing is shared that way. The requests at the end of this file do the same. */
 inline void beSaveApi::userInstantiate(bool fromPersistentObject) {
     igObject::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
@@ -216,7 +219,7 @@ enum MakePhase {
 };
 
 /* Makes a new save on the card, polled once per frame. _st0 is the phase, _st1 the step in it, _st2 the sub-step of a step
- * with two requests. A request is issued, polled for its result and retried up to three times; after that the save fails. What an
+ * that sends a request and waits for its result. A request is retried up to three times; after that the save fails. What an
  * earlier save left in the folder is deleted first; at the end the folder is listed to confirm the save. */
 bool beSvFileMakeApi::update() {
     int i;
@@ -1905,6 +1908,7 @@ void beSvStartApi::report(beSvDeliver *deliver) {
     deliver->_isEndOperat = true;
 }
 
+/* The last request, the counterpart of beSvStartApi: closes the port of the multitap. Its first update reports success. */
 void beSvEndApi::start(beSvDeliver *deliver) {
     _isEnd = false;
     _result = APIRES_BUSY;
@@ -2081,6 +2085,8 @@ int beSvConnectCheck::fillDeliver(beSvDeliver *deliver) {
     return found;
 }
 
+/* The three functions every request must have. The connection check is no request that is started and waited for: beSaveUtil keeps
+ * one and calls its pollMultitap, poll and fillDeliver itself. So these are empty, and nothing calls them. */
 void beSvConnectCheck::start(beSvDeliver *deliver)
 {
 }
@@ -2093,6 +2099,8 @@ void beSvConnectCheck::report(beSvDeliver *deliver)
 {
 }
 
+/* How the requests begin and end as objects. Each userInstantiate asks for the number of its class's objects and makes nothing
+ * of it, as beSaveApi's does; the userRelease of these has nothing of its own to let go of. */
 void beSvConnectCheck::userInstantiate(bool fromPersistentObject) {
     beSaveApi::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
@@ -2129,6 +2137,8 @@ void beSvGetFreeSizeApi::userRelease() {
     igObject::userRelease();
 }
 
+/* The same for the requests that hold a save's memory or the list of what was read, which let go of it at the end. The format and
+ * find-file requests between them hold none. */
 void beSvWriteMediaApi::userInstantiate(bool fromPersistentObject) {
     beSaveApi::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
@@ -2175,6 +2185,7 @@ void beSaveApi::userRelease() {
     igObject::userRelease();
 }
 
+/* A save's memory asks for the number of its objects as the requests above do, to no effect. */
 void beSaveMemoryObj::userInstantiate(bool fromPersistentObject) {
     igObject::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);

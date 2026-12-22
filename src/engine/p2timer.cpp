@@ -17,7 +17,9 @@
 #define P2_TICKS_PER_MILLISECOND 576
 /* Timer 1 counts 9.216 million ticks a second and overflows after 65536; the time is kept in units of 100 ns. */
 #define P2_TIMER1_RATE 9216000
-#define P2_TIME_UNITS_PER_WRAP (int)(65536LL * 10000000 / P2_TIMER1_RATE)
+#define P2_TIME_UNITS_PER_SECOND 10000000
+#define P2_NANOSECONDS_PER_TIME_UNIT 100
+#define P2_TIME_UNITS_PER_WRAP (int)(65536LL * P2_TIME_UNITS_PER_SECOND / P2_TIMER1_RATE)
 /* The compare register holds at most this many ticks; a longer delay wraps through it. */
 #define P2_TIMER_SPAN 0xffff
 
@@ -199,11 +201,12 @@ void p2ReadClock(long long *time) {
     *time = *T1_COUNT | (p2ClockOverflows << 16);
 }
 
+/* The time since the timer was started: what its overflows have added up, and what it counts now. */
 void p2ReadNanoseconds(long long *time) {
     unsigned int count = *T1_COUNT;
-    float scaled = 10000000.0f / P2_TIMER1_RATE * (float)count;
-    unsigned int ticks = (unsigned int)scaled;
-    *time = (p2NanosecondsBase + ticks) * 100;
+    float scaled = (float)P2_TIME_UNITS_PER_SECOND / P2_TIMER1_RATE * (float)count;
+    unsigned int units = (unsigned int)scaled;
+    *time = (p2NanosecondsBase + units) * P2_NANOSECONDS_PER_TIME_UNIT;
 }
 
 void p2Sleep(int seconds) {

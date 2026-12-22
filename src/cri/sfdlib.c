@@ -190,6 +190,8 @@ int SFLIB_CheckHn(void *sfd) {
     return hn->stat != SFD_STAT_FREE ? 0 : -1;
 }
 
+/* Start and end of the library under this one, the stream joints over a ring. The size of a handle is passed in, but not
+ * used. */
 void sflib_InitBaseLib(int size) {
     SJRBF_Init();
 }
@@ -207,6 +209,7 @@ void sflib_FinishSub(void) {
     SFHDS_Finish();
 }
 
+/* The lock against the server (SFLIB_LockCs) is that of SVM, so there is nothing to set up or to take down. */
 void sflib_InitCs(void) {
 }
 

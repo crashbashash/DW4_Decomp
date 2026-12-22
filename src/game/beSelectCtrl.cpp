@@ -66,6 +66,7 @@ void beSelectCtrl::onAddRam(beBaseInfoRam *ram)
     _messenger->registerReceiverFromInfo(ram, "SELECTCTRL");
 }
 
+/* The frames a refused choice has waited so far. matching construct: read in place, updateRam comes out two instructions shorter. */
 static inline int waitOf(const beBaseInfoRam *ram) { return ram->_st2; }
 
 void beSelectCtrl::updateRam(beBaseInfoRam *ram) {

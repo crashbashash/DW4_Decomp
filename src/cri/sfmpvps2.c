@@ -51,7 +51,8 @@ void sfmpvp_SaveMpvp(SfdPly *hn);
 void sfmpvp_RestoreMpvp(SfdPly *hn);
 int copy2area(char *dst0, int size0, char *dst1, int size1, const char *src0, int len0, const char *src1, int len1);
 
-/* The sector of the ring that the DMA address `position` lies in. The end tag of the chain stands for sector 0. */
+/* The sector of the ring that the DMA address `position` lies in. After the end tag of the chain, which has no data and leads
+ * back to the first one, the address stands right behind that tag (a tag has 16 bytes): that is sector 0. */
 int getFIFOindex(SfdViBuf *f, int position) {
     if (position == ((f->n * 16 + (unsigned int)f->tag + 16) & 0x0FFFFFFF)) {
         return 0;
@@ -75,6 +76,7 @@ void setD4_CHCR(unsigned int chcr) {
     EIntr();
 }
 
+/* Writes a DMA tag: the count of quadwords in bits 0 to 15, the ID (DMA_TAG_*) in bits 28 to 30, the address from bit 32 on. */
 void scTag2(long long *tag, long long addr, long long id, long long qwc) {
     *tag = (addr << 0x20) | ((unsigned long long) (id << 0x20) >> 4) | ((unsigned long long) (qwc << 0x20) >> 0x20);
 }
@@ -131,6 +133,8 @@ int viBufDelete(SfdViBuf *f) {
     return 1;
 }
 
+/* The stream has ended. Only whole sectors are queued for the DMA, so the count is rounded up to the end of the sector
+ * begun, or of the next one, so that at least four bytes follow the data. */
 void viBufFlush(SfdViBuf *f) {
     WaitSema(f->sema);
     f->readBytes = (f->readBytes + VIBUF_SCT_SIZE + 3) / VIBUF_SCT_SIZE * VIBUF_SCT_SIZE;

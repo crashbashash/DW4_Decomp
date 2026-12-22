@@ -26,7 +26,7 @@ void SJCRS_EndSvr(void)
     sjcrs_svr_cnt--;
 }
 
-/* Nothing calls it. */
+/* Nothing calls it, and nothing else uses the word; what it was for is not known. */
 int *SJCRS_ClearWord(void)
 {
     sjcrs_word = 0;

@@ -119,6 +119,7 @@ int mpvlib_ChkFatal(void) {
     return 0;
 }
 
+/* Empty: the error MPV_ERR_CACHE_MODE, which the callers look for, is raised nowhere in this version. */
 void mpvlib_ChkCacheMode(void) {
 }
 
@@ -318,12 +319,14 @@ int MPV_Destroy(MpvHn *hn) {
     return 0;
 }
 
+/* Called where the library's and a handle's work memory comes into use and goes out of it. Empty here; what Lc stands for is not known. */
 void mpvlib_AllocLc(void *p, int size) {
 }
 
 void mpvlib_FreeLc(void *p, int size) {
 }
 
+/* The function called between macroblocks when the application has set none (MPV_COND_MBCB_FN): it does nothing. */
 void MPV_MbCbFn(void) {
 }
 

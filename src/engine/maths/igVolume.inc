@@ -92,6 +92,9 @@ void igVolume::registerClass(igMetaObject *meta)
     }
 }
 
+/* What registerClass puts into a new class's places in the tables, until the class sets its own functions: a volume that is
+ * empty, holds and meets nothing, and that nothing changes. igAABox, igSphere and igPlane each replace all of the ones that take
+ * a single volume. */
 IG_MATH_CONTAINMENT_RESULTS igVolume::igVolumeContainsVolume(const igVolume *v1, const igVolume *v2)
 {
     return IG_MATH_CONTAINMENT_RESULTS_NONE;

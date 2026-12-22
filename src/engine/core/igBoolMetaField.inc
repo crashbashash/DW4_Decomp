@@ -29,6 +29,8 @@ igStringRef igBoolMetaField::getStringFromMemory(const void *srcMem, igDirectory
     return igStringRef(buffer);
 }
 
+/* For an object made before the object system runs (_instantiateFromPool): the default constructor, run on this same object.
+ * `boot` only tells the constructors apart. */
 igBoolMetaField::igBoolMetaField(bool boot) : igMetaField(boot)
 {
     new (this, 0) igBoolMetaField;

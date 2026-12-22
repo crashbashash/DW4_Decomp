@@ -52,12 +52,15 @@ void igViewManager::setViewMode(igViewMode *viewMode)
 /* How far the view stands from what it shows, in sizes of that. */
 static const float VIEW_DISTANCE = 1.5f;
 
+/* A time is divided by this to fit into an int, at the cost of its last digits: units of about a quarter of a millisecond. */
 static const int TIME_FACTOR = 1 << 18;
+#define SECONDS_PER_NANOSECOND 1.e-9f
 
+/* Moves the view on by a time in nanoseconds; the mode wants seconds. */
 void igViewManager::transform(long long deltaTime)
 {
     int scaledDelta = (int)(deltaTime / TIME_FACTOR);
-    float delta = (float)scaledDelta * 1.e-9f * TIME_FACTOR;
+    float delta = (float)scaledDelta * SECONDS_PER_NANOSECOND * TIME_FACTOR;
     _viewMode->transform(delta);
 }
 
@@ -244,6 +247,7 @@ void igViewManager::dumpMatrix()
                             mat[2][0], mat[2][1], mat[2][2], mat[2][3], mat[3][0], mat[3][1], mat[3][2], mat[3][3]));
 }
 
+/* The fields have their first values: the mode by which the view is moved is told which view that is. */
 void igViewManager::userResetFields(bool resetPersistent)
 {
     _viewMode->setModel(_viewModel);

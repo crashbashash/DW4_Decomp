@@ -597,6 +597,7 @@ int MWSFSVR_Vint(void)
     return 0;
 }
 
+/* A pass over all players, called by hand. Nothing does: the functions that mwsflib_SetSvrFunc enters make the passes. */
 void mwsfsvr_Exec(void)
 {
     MWSFSVR_DecodeServer(0);
@@ -642,6 +643,9 @@ int MWSFSVR_IsSvrBdrHndl(MwsfdPly *ply)
     return MWSFSVR_GetHnMwplySvrFlg(ply) != 1;
 }
 
+/* With sw 1 the servers stay out of the players, because somebody waits until none is in `ply`; 0 lets them in again. The library's
+ * flag is the one they look at, so it stops them for every player. The player's own is only answered by MWSFD_GetReqSvrBdrHn,
+ * which nothing calls. */
 void MWSFD_SetReqSvrBdrHn(MwsfdPly *ply, int sw)
 {
     MwsfdWork *work = MWSFLIB_GetLibWorkPtr();
@@ -655,6 +659,7 @@ int MWSFD_GetReqSvrBdrHn(MwsfdPly *ply)
     return ply->waitingSvr;
 }
 
+/* Whether somebody waits for the servers to stay out, for any player. */
 int MWSFD_GetReqSvrBdrLib(void)
 {
     return MWSFLIB_GetLibWorkPtr()->waitingSvr;

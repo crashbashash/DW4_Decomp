@@ -43,6 +43,7 @@ int ADXSTM_Init(void)
     return 1;
 }
 
+/* Both are empty: the handles need nothing when the library ends, and Reset is not called at all. */
 void ADXSTM_Reset(void)
 {
 }
@@ -532,6 +533,7 @@ int ADXSTM_SetReqRdSize(AdxStmObj *stm, int nsct)
     return 1;
 }
 
+/* Empty, and nothing calls it. The name says a function for errors, the parameters do not fit that; what was meant is not known. */
 void ADXSTM_EntryErrFunc(AdxStmObj *stm, int prio)
 {
 }

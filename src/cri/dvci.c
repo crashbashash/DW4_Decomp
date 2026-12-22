@@ -529,9 +529,11 @@ int dvci_getfilesize32(const char *fname)
     return fp.size;
 }
 
+/* The bytes read so far and the size of a file as CVFS wants them, in two halves of 32 bits. A file on the disc is never so large that
+ * its size needs the upper one. */
 int dvci_getnumtr_upper(DvCiFile *fh)
 {
-    return (long)fh->rdsct * 2048 >> 32;
+    return (long)fh->rdsct * CVFS_SCT_LEN >> 32;
 }
 
 int dvci_getnumtr_lower(DvCiFile *fh)

@@ -519,6 +519,9 @@ void PgAnimationContextImp::subtractChanges(int trackCount, PgChangeReader *read
     }
 }
 
+/* The steps for a stream read from the scratchpad, before a move to another time and after it. Both are empty here: nothing in
+ * this program copies the stream or the tracks there. moveTo calls the first one every time; the second is never reached,
+ * because nothing sets _tracksInFastCache. */
 void PgAnimationContextImp::loadFastCache()
 {
 }

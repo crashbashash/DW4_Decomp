@@ -107,6 +107,9 @@ void igObject::clean()
 {
 }
 
+/* For classes that files hold in a form of its own, free of the platform's (igVertexArray1_1 for igPsx2VertexArray1_1, and
+ * the like): makeAbstract turns the object into that form before it is written, makeConcrete turns it back after reading.
+ * `meta` is the class of the form in the file. */
 void igObject::makeAbstract(igMetaObject *meta)
 {
 }
@@ -658,6 +661,7 @@ int igObject::isOfType(const igMetaObject *kind) const {
     return 0;
 }
 
+/* Where the object's memory begins: fields that a class got at run time (appendRunTimeField) lie before the object. */
 void *igObject::getClassStorage() const {
     return (char *)this - getMeta()->_runTimeSize;
 }

@@ -175,11 +175,12 @@ void MWSFD_GetFlowLimit(MwsfdPly *ply, int *limit, int *cap) {
     MWSTM_GetFlowLimit(ply->stm, limit, cap);
 }
 
+/* How many sectors of the movie file are read at a time. Nothing in the game calls it. */
 int MWSFD_SetRdSct(MwsfdPly *ply, int value) {
     return MWSTM_SetRdSct(ply->stm, value);
 }
 
-/* the stream side does nothing and returns 0 */
+/* Its neighbour by name for the sectors of a transfer; the stream's side is empty and returns 0. Nothing calls it. */
 int MWSFD_SetTrSct(MwsfdPly *ply) {
     return MWSTM_SetTrSct(ply->stm);
 }

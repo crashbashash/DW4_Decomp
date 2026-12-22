@@ -172,7 +172,7 @@ int MDLgetBulletBoxNo(void);
 void MDLdspDamage(int damage);
 void MDLdspDamageP(int damage);
 void MDLdspExp(int exp);
-void MDLsetDMGTurn(int value);
+void MDLsetDMGTurn(int isOn);
 bool MDLisCallName(const char *name);
 void MDLsetWorldPosTarget_78(float x, float y, float z);
 void MDLsetWorldPosTarget_79(const char *text);
@@ -831,6 +831,8 @@ void beLuaWrapper::registerMethods() {
                                      LUA_API_FUNCTION_COUNT, g_luaApiFunctionCodes);
 }
 
+/* A manager that wants a turn in every frame asks the insight for it here, and gives it back in the second function. be has nothing
+ * to do in a frame: it only answers the scripts. */
 void be::registerToInsight()
 {
 }
@@ -933,6 +935,7 @@ int SYSgetCountry(void)
     return Gap::Bec::g_country;
 }
 
+/* Which console the game runs on; the PS2 is 1. Two scripts ask for 3, and explain the buttons with another message there. */
 int SYSgetTarget(void)
 {
     return 1;
@@ -1386,6 +1389,7 @@ int COUNTERget(int counterNo)
     return flagRecord()->searchIntList("COUNTER")->_data->get(counterNo);
 }
 
+/* The model whose script is running, as beModelCtrl::callLua noted it: its row among the models of its name, and that name. */
 int MDLgetRamNo(void)
 {
     return g_mdlRamNo;
@@ -1445,6 +1449,7 @@ void MDLsetSeq(const char *sequence)
     g_beMessenger->sendNamed("MODELCTRL", g_mdlInfoName, g_mdlRamNo, sequence);
 }
 
+/* Sends a message to the model whose script is running, with its arguments written in a text as sd_29 reads it: "I<3>/F<0.5>". */
 void MDLsetSD(const char *message, const char *args)
 {
     sd_29("MODELCTRL", g_mdlInfoName, g_mdlRamNo, message, args);
@@ -1531,8 +1536,10 @@ void MDLdspExp(int exp)
     FloatingNumber_Spawn(exp, FLOATING_NUMBER_EXP);
 }
 
-void MDLsetDMGTurn(int value) {
-    g_mdlDmgTurn[0] = value == 1;
+/* Whether a model that was hit turns towards the hit when its script is through. callLua switches it on, and the scripts only ever
+ * switch it off. */
+void MDLsetDMGTurn(int isOn) {
+    g_mdlDmgTurn[0] = isOn == 1;
 }
 
 static inline bool isZero(int value) { return value == 0; }
@@ -1644,6 +1651,8 @@ char *PLAYERgetPosStr(int ramNo, float x, float y, float z) {
     return 0;
 }
 
+/* A message for the developers: the scripts call it where something is wrong, such as a text that does not exist. In this version it
+ * shows nothing. */
 void MsgBox(const char *, int)
 {
 }
@@ -1677,6 +1686,7 @@ bool BLTisPlayerBullet(void) {
     return false;
 }
 
+/* In a script that runs because of a hit: the row of the model that fired the bullet. For a player's bullet that is his number. */
 int BLTgetShootRamNo(void)
 {
     return g_bltShootRamNo;
@@ -2006,7 +2016,8 @@ int BLPgetPowerDownTime(const char *effectKey) {
     return fightAnswer();
 }
 
-/* KOUKA: "effect". */
+/* Called when a technique for the party, a bullet in the game's eyes, hits a player. If he cast it himself it is carried out, for him
+ * and, if it is one for all, for the players near him; the answer is then 1. KOUKA: "effect". */
 int BLPcalcKoukaMagic(void) {
     askFight("P2PKOUKAMAGIC");
     g_beMessenger->appendInt(g_mdlRamNo);

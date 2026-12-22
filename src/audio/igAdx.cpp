@@ -222,6 +222,9 @@ void igAdx::userResetFields(bool resetPersistent) {
     g_adxPartitionCount = 0;
 }
 
+/* These two ask how many objects of the class there are and do nothing with the answer, as in igAdxFile and the
+ * classes of beSaveApi.cpp. In the engine's shaders the same question, in the same two places, finds the
+ * first and the last object, with which what they share is made and dropped. */
 void igAdx::userInstantiate(bool fromPersistentObject) {
     igObject::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);

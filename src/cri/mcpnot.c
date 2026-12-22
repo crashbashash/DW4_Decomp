@@ -22,6 +22,7 @@ void MEM_Copy32(void *dst, void *src, int n)
     memcpy(dst, src, n);
 }
 
+/* The same four by way of the store queues, which this machine does not have: ordinary copies. Nothing calls them. */
 void MEM_CopySq(void *dst, void *src, int n)
 {
     MEM_Copy(dst, src, n);

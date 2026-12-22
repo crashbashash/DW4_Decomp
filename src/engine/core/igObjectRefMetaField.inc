@@ -176,7 +176,7 @@ void igObjectRefMetaField::copyByReset(igObject *dst, const igObject *src)
     }
 }
 
-/* Prints `<indent><field> = 0x<value>`, then the referenced object's own fields when `depth` asks
+/* Prints `<indent><field> = 0x<value>`, then the referenced object's own fields when `deep` asks
  * for them. */
 void igObjectRefMetaField::print(const igObject *src, unsigned int deep, const char *indent)
 {
@@ -242,6 +242,8 @@ bool igObjectRefMetaField::isAlikeCompareShallow(const igObject *obj1, const igO
     return refA->isAlikeShallow(refB);
 }
 
+/* For an object made before the object system runs (_instantiateFromPool): the default constructor, run on this same object.
+ * `boot` only tells the constructors apart. */
 igObjectRefMetaField::igObjectRefMetaField(bool boot) : igRefMetaField(boot)
 {
     new (this, 0) igObjectRefMetaField;

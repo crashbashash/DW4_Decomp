@@ -454,6 +454,8 @@ igAliasMemoryPool::igAliasMemoryPool()
 {
 }
 
+/* For a pool made before the object system runs (_instantiateFromPool): after the base's constructor with `boot`, the default
+ * constructor runs on the same object. igObject::igObject(bool) does the same. */
 igAliasMemoryPool::igAliasMemoryPool(bool boot) : igMemoryPool(boot)
 {
     new (this, 0) igAliasMemoryPool;

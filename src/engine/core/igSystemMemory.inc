@@ -191,6 +191,7 @@ int igSystemMemory::getPageSize() {
     return kIGSystemMemoryPageSize;
 }
 
+/* The unit the system reserves addresses in, 64 KB unless a platform says otherwise. Nothing in the game calls it. */
 int igSystemMemory::getRegionSize() {
     return 0x10000;
 }

@@ -171,6 +171,7 @@ void SFXLIB_Error(void *obj, void *info, char *msg) {
     }
 }
 
+/* A setting of the application (MWSFD_SetCcirFx), 1 at first. Nothing but its getter reads it. */
 void SFX_SetCcirFx(int value) {
     sfx_libwork.ccirFx = value;
 }
@@ -216,11 +217,12 @@ void SFX_SetOutBufSize(SfxHn *hn, int width, int height) {
     hn->height = height;
 }
 
+/* The size SFX_SetOutBufSize has set. The width is also the result, which the only caller does not use. */
 int SFX_GetOutBufSize(SfxHn *hn, int *width, int *height) {
-    int t = hn->width;
-    *width = t;
+    int outWidth = hn->width;
+    *width = outWidth;
     *height = hn->height;
-    return t;
+    return outWidth;
 }
 
 void SFX_SetUnitWidth(SfxHn *hn, int value) {
@@ -389,6 +391,8 @@ void sfx_ClipBufInf(SfxPlane *plane, int top, int left) {
     plane->addr = plane->addr + top * plane->pitch + left;
 }
 
+/* Sets the highest alpha, one value for all handles. A table the handle has was made with the old one, so it is forgotten
+ * (SFX_TBL_NONE) and made anew at the next conversion, and the three levels of alpha become 0, half and all of it. */
 void SFX_SetMaxAlpha(SfxHn *hn, int value) {
     unsigned int alpha;
     alpha = value & 0xFF;
@@ -405,6 +409,7 @@ void SFX_SetOptimizeSpeed(int sw) {
     CFT_SetOptimizeSpeed(sw);
 }
 
+/* SUD reads the record of CRI's encoder in the user data of a picture (sud.c). */
 void SFXSUD_Init(void) {
     SUD_Init();
 }
@@ -424,6 +429,8 @@ int SFX_IsEnablePicUsr(SfxHn *hn) {
     return hn->sud.data != 0;
 }
 
+/* What the encoder's record in the picture's user data says, 0 without one: its version; whether each half of the picture is
+ * a field; whether the colours need adjusting (CCS); whether it is interlaced; its scan. */
 int SFX_GetSudVersion(SfxHn *hn) {
     SfxUsrDat *sud = &hn->sud;
 
@@ -454,6 +461,8 @@ int SFX_GetExtScan(SfxHn *hn) {
     return SUD_AnalyExtScan(sud->data, sud->size);
 }
 
+/* A flag and four numbers at the end of the record, from version 2 on. What they mean is not known; the records of the
+ * game's movies end before them. */
 int SFX_GetExtFlag(SfxHn *hn) {
     SfxUsrDat *sud = &hn->sud;
 

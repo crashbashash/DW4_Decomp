@@ -605,6 +605,7 @@ void beCri::loadPartition(int partition, const char *path, int fileCount) {
     Gap::igAdx::loadPartition(partition, path, 0, fileCount);
 }
 
+/* Forgets the paths of all archives and the list of the files inside them: that is what no name means to addPartitionName. */
 void beCri::releasePartitions()
 {
     Gap::igAdx::addPartitionName(-1, 0);

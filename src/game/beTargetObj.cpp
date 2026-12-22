@@ -47,6 +47,7 @@ void beTargetObj::begin() {
 void beTargetObj::end() {
 }
 
+/* Takes none of the infos the insight offers its managers: it asks the models where they are when a target is needed. */
 bool beTargetObj::appendInfo(igInfo *info) {
     return 0;
 }

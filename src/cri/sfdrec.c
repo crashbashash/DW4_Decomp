@@ -302,6 +302,8 @@ void sfsee_CnvTimeToPos(SfdRec *rec, int time, int unit, int *pos)
     *pos = UTY_MulDiv(rec->rate, time, unit);
 }
 
+/* This version cannot read a table of positions: with one (SFD_SetSeekPosTbl, which nothing calls) every time is at the
+ * start of the file. In sfsee_SearchPosToTime it is the same the other way. */
 void sfsee_SearchTimeToPos(int posTbl, int time, int unit, int *pos)
 {
     *pos = 0;

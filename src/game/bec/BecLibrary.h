@@ -224,7 +224,6 @@
 #include "dw4/core/igStringObj.h"
 #include "dw4/gfx/igVertexArray.h"
 #include <string.h>
-static inline int isValid(igMetaObject *m) { return (m->_validity & 4) != 0; }
 #include "dw4/core/igMetaEnum.h"
 #include "dw4/core/igStringMetaField.h"
 #include "dw4/maths/igVec3fList.h"

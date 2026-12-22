@@ -206,6 +206,7 @@ void SJX_Destroy(SjxObj *sjx)
     sjx->used = 0;
 }
 
+/* Begins a new count: the number of resets goes to the IOP with every chunk. Nothing in the game calls it. */
 void SJX_Reset(SjxObj *sjx)
 {
     sjx->xid = sjx->xid + 1;

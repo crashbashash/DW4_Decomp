@@ -152,6 +152,7 @@ int MWSFD_GetSprCpMode(void) {
     return mwsfd_spr_cpu_copy;
 }
 
+/* Both ask only whether the channel is still running: that is mode 1 of sceDmaSync, which does not look at its last argument. */
 void MWDMA_WaitEnd(int id) {
     sceDmaChan *ch = sceDmaGetChan(id);
     while (sceDmaSync(ch, 1, 30) != 0) {
@@ -174,6 +175,8 @@ void mwPlyRestoreRsc(void) {
     MWRSC_RestoreRsc();
 }
 
+/* Places for a part of the library that is not in this build: its name is all that is left of it. The first two are called when a
+ * file has been started, the last at the end of each server pass of a player. */
 void MWSFSEE_StartFnameSub1(void *ply, int ofst, int nsct) {
 }
 

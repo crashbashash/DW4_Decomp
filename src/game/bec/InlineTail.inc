@@ -57,6 +57,7 @@ void beNumVerData::userRelease() {
     igObject::userRelease();
 }
 
+/* Adds nothing to the base class, like beSvPlatDataGC's below: the number of instances it asks for is not used. */
 void beSaveDataDeliver::userInstantiate(bool fromPersistentObject) {
     igObject::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);

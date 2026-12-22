@@ -1,5 +1,7 @@
 namespace Gap {
 namespace Core {
+/* For a list made before the object system runs: after igObject's constructor with `boot`, the default constructor runs on the same
+ * object. The list starts with room for four pointers. */
 __internalNonRefCountedObjectList::__internalNonRefCountedObjectList(bool boot) : igObject(boot)
 {
     new (this, 0) __internalNonRefCountedObjectList;

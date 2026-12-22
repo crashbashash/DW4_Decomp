@@ -104,6 +104,8 @@ igParticleRecord *igParticleArray::getParticle(unsigned int index) {
     return (igParticleRecord *)((char *)_particleArray + index * _particleDataSize);
 }
 
+/* Says that the particle getParticle handed out has been changed. That was the particle itself, so nothing is written back; only
+ * the attributes that stay constant have to be written to the vertices again. Nothing in the game calls it. */
 void igParticleArray::commitParticle(const igParticleRecord *particle) {
     _setConstant = false;
 }

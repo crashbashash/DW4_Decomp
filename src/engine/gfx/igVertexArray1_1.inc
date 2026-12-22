@@ -187,6 +187,7 @@ void igVertexArray1_1::makeConcrete(igMetaObject *meta)
     }
 }
 
+/* igIndexArray has the same function, empty as well. Both are called at the end of reconfigure; what they were for is not known. */
 void igVertexArray1_1::cache()
 {
 }

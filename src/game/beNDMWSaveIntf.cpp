@@ -79,6 +79,7 @@ enum { CARD_STEP_LEVEL = 3 };
 enum { SAVE_DATA_CARD_GONE = 100, SAVE_DATA_CLOSE_SLOTS = 50 };
 /* beNDMWLoadSavePlWork::_sysStat1 in STAGE_SAVE_DATA: the steps of saving into the chosen area. */
 enum SaveDataStep { SAVING_SHOW_AREA, SAVING_ASK, SAVING_WRITE, SAVING_CLOSE, SAVING_CARD_GONE, SAVING_ABORT = 100 };
+/* Goes on to the next count of the innermost level: _st3 of the screen, _sysStat3 of the player's memory-card work. */
 static inline void NextTick(beNDMWSaveIntfCtrlData *c) { c->_st3++; }
 static inline void NextStageTick(beNDMWLoadSavePlWork *w) { w->_sysStat3++; }
 

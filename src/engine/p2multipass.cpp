@@ -97,8 +97,8 @@ int p2StagesTextured(int all, unsigned int textured, int ungenerated) {
     return all;
 }
 
-/* Whether every drawn stage (`all`) or any of them textures with the vertex colour taking part, that
- * is with a texture function other than decal. */
+/* Without `all`: whether any drawn stage textures with the vertex colour taking part, that is with a texture function other than
+ * decal. With `all`, against what the name says: whether every stage is a decal, so that the vertex colour is not seen at all. */
 int p2StagesUseVertexColour(int all) {
     int stage;
 

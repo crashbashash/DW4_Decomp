@@ -238,6 +238,7 @@ void igEnbayaAnimationSource::postFileRead()
     _enbayaAnimationStream = PgAnimationStreamImp::create(_enbayaAnimationStream);
 }
 
+/* The animation's length in nanoseconds, the unit of the scene graph's times; the stream has it in seconds. */
 long long igEnbayaAnimationSource::getLastFrameTime()
 {
     return (unsigned long long)(1000000000 * (double)_enbayaAnimationStream->getDuration());

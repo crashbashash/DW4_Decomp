@@ -1362,6 +1362,7 @@ void p2SetClearWidth(int width) {
     p2BuildDisplayPacket();
 }
 
+/* The registry's showGuardBand: p2Clear then draws two rectangles more, one for the guard band and one for the picture in it. */
 void p2SetClearPasses(int on) {
     p2ClearPasses = on ? 2 : 0;
 }
@@ -2022,9 +2023,10 @@ void p2DrawClearSprites(int width, int height, unsigned int depth) {
     }
 }
 
+/* Begins the pool of image records. The size, 4 MB, is the GS's whole memory; nothing reads it. */
 void p2InitImagePool(void) {
     p2ImagePool = 0;
-    p2ImagePoolSize = 0x400000;
+    p2ImagePoolSize = 4 * 1024 * 1024;
     p2GrowPool(P2_POOL_IMAGE, &p2ImagePool);
 }
 
@@ -2616,6 +2618,8 @@ asm void p2ArmBreakpoint(void) {
     addiu   sp, sp, 16
 }
 
+/* For an interlaced picture: whether each frame drawn has all its lines (frame mode) or only those of one field. It counts at once,
+ * and p2RequestedFrameMode keeps it for when the display is opened. */
 void p2SetFrameMode(int on) {
     int value = on != 0;
     p2RequestedFrameMode = value;

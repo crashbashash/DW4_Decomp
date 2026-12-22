@@ -167,6 +167,7 @@ char SRD_GetStat(SrdObj *srd)
     return srd->stat;
 }
 
+/* A short pause, 512 turns of an empty loop, between two looks at something that is busy. */
 void srd_wait(void)
 {
     int i;
@@ -481,6 +482,9 @@ void SRD_WaitForExecServer(void)
     }
 }
 
+/* Four switches. Before one is changed, a server pass that runs is waited for, though not for ever (SRD_MAX_SVR_WAIT). The first three say
+ * whether the device is locked (SVM_LockDev) during a call to it: for reads from the disc, for reads from the host, for asking the drive for
+ * errors. The last says whether it is asked at all. */
 void SRD_LockedForDvdExec(int sw)
 {
     SRD_WaitForExecServer();

@@ -187,6 +187,7 @@ int CFT_GetOptimizeSpeed(void)
     return cftcom_optimize_speed;
 }
 
+/* 128 is the PS2's opaque. */
 void CFT_Init(void)
 {
     cft_version_ptr = "\nCRI CFT/PS2EE Ver.1.57 Build:Oct  6 2004 11:36:30\n\0Append: GCC2096 SCE2810\n";
@@ -215,6 +216,9 @@ int CFT_GetMaxAlpha(void)
     return *cft_GetMaxAlphaPtr();
 }
 
+/* From here to CFT_Ycc420mbToZ32 the names of conversions this build does not contain, all empty: from planes (pln) or macroblocks (mb)
+ * to the format behind "To". SFX calls the first when it starts, and the two from planes to Z16 and Z32 for a depth picture whose
+ * source is in planes, which then stays as it was. Nothing calls the others. */
 void CFT_Ycc420plnToArgb8888Init(void)
 {
 }
@@ -486,6 +490,7 @@ void CFT_MakeArgb8888Alp3211Tbl(CftColTbl *t, unsigned char alpha0, unsigned cha
     }
 }
 
+/* Empty in this build, though SFX calls it when it needs the colour table for YCC 4:2:2 pictures: that table stays as it was. */
 void CFT_MakeYcc422ColAdjTbl(void *dst)
 {
 }
@@ -496,8 +501,8 @@ void CFT_MakeArgb8888ColAdjTbl(void *dstp)
     *dst = cftcoladjtbl;
 }
 
-/* The lower half of an ARGB8888 picture becomes the alpha of the upper half: d is the alpha byte of a pixel above, s the blue
- * one of the pixel below, a grey picture there. 0 to 255 become 1 to 128, which is opaque on the PS2. */
+/* The lower half of an ARGB8888 picture becomes the alpha of the upper half: dst is the alpha byte of a pixel above, src the
+ * blue one of the pixel below, a grey picture there. 0 to 255 become 1 to 128, which is opaque on the PS2. */
 void cft_MergeArgb8888mbAlpha(CftPlane *plane)
 {
     int cols = plane->width / 16;
@@ -528,7 +533,7 @@ void cft_CopyMbAlphaToArgb8888(CftPlane *plane, CftArgbBuf *dest, unsigned char 
 {
     int columns = plane->width / 16;
     int mbs = plane->height / 32;
-    /* matching construct: s is set here too (natural: 64 words differ) */
+    /* matching construct: src is set here too (natural: 64 words differ) */
     unsigned char *src = plane->base + mbs * MB_YCC420_SIZE;
     int stride = dest->stride;
     unsigned char *dst;

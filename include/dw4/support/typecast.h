@@ -1,32 +1,22 @@
-/* Checked-cast helper shared by the field-copy accessors. `obj->isOfType(meta)` is the runtime
- * "is this object of that meta type" test (igObject::isOfType); the helper returns the object when
- * the test passes and null otherwise. It must stay an inlined static helper in a header: the
+/* Checked casts from igObject to a class derived from it. They must stay inlined static helpers in a header: the
  * retail code has the test expanded inline (a `b` over the null arm). */
 #ifndef DW4_SUPPORT_TYPECAST_H
 #define DW4_SUPPORT_TYPECAST_H
 
 #include "dw4/support/gap_classes.h"
 #include "dw4/core/igObject.h"
-static inline char *dw4_cast_or_null(char *x, int *meta) {
-    if (x != 0 && ((igObject *)x)->isOfType((igMetaObject *)meta[0]) != 0) {
-        return x;
+/* `object`, or 0 when it is not of the class whose metaobject the variable holds. */
+static inline char *dw4_cast_or_null(char *object, igMetaObject **meta) {
+    if (object != 0 && ((igObject *)object)->isOfType(*meta) != 0) {
+        return object;
     }
     return 0;
 }
-#ifdef __cplusplus
-/* The same test against a metaobject variable, read inside the test as the retail code does. */
-static inline char *dw4_cast_or_null(char *x, igMetaObject **meta) {
-    if (x != 0 && ((igObject *)x)->isOfType(*meta) != 0) {
-        return x;
+/* The same for a class with a getClassMeta(): `object` as a T, or 0. */
+template <class T> static inline T *dw4_cast_or_null(igObject *object) {
+    if (object != 0 && object->isOfType(T::getClassMeta()) != 0) {
+        return (T *)object;
     }
     return 0;
 }
-/* The same test for a class that names its own metaobject through getClassMeta(). */
-template <class T> static inline T *dw4_cast_or_null(igObject *x) {
-    if (x != 0 && x->isOfType(T::getClassMeta()) != 0) {
-        return (T *)x;
-    }
-    return 0;
-}
-#endif
 #endif

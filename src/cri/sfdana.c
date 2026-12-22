@@ -129,6 +129,8 @@ void sfcre_SetDflCreInf(SfdAnaInf *inf) {
     inf->sfreq = 0;
 }
 
+/* Asked before the formats the library knows, and recognises nothing (0) in this build. Which format it was for is not
+ * known. */
 int sfana_ChkReserved(unsigned char *buf, int size, SfdAnaInf *inf) {
     return 0;
 }
@@ -247,6 +249,8 @@ void sfcre_AnalySfh(unsigned char *buf, int size, SfdAnaInf *inf) {
     }
 }
 
+/* Copies a CRI header from the file into hdr, no more than hdr->data holds, and has it analysed: that fills in the rest of
+ * hdr. */
 void sfcre_ProcessHdr(unsigned char *p, int size, SfdHdrInf *hdr) {
     int n = size <= (int)sizeof(hdr->data) ? size : sizeof(hdr->data);
 

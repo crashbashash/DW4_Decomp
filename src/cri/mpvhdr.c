@@ -525,6 +525,7 @@ int MPV_MoveChunk(SjObj *sj, int line, int n) {
     return ck.len;
 }
 
+/* Nothing calls these two, and what they were for is not known. */
 int mpvhdec_ReturnZero1(void) {
     return 0;
 }

@@ -55,6 +55,7 @@ int sfvom_IsPrepEnd(SfdPly *hn) {
     return 1;
 }
 
+/* Nothing to put out in the server's step: the application fetches each frame with SFD_GetFrm. */
 int sfvom_OutputServer(SfdPly *hn) {
     return 0;
 }

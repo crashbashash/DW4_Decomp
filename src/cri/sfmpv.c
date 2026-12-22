@@ -497,6 +497,7 @@ int sfmpv_IsVbvEnough(SfdPly *hn)
     return 1;
 }
 
+/* The video is prepared: the time of its first picture is final, when there is one. */
 void sfmpv_FixedStartTtu(SfdPly *hn) {
     SfdTimeRec *vofst = &hn->tim.vofst;
     if (vofst->time != SFTIM_NEVER) {
@@ -891,12 +892,13 @@ void sfmpv_PeekChnk(SfdPly *hn, SjChunk *out) {
     }
 }
 
-/* A sequence end code: notes the size read so far and the movie's length for the seek record. */
+/* A sequence end code: notes the size of the movie, the bytes read so far and the code itself, and its length for the seek
+ * record. */
 void sfmpv_FixedForSeek(SfdPly *hn) {
     SfdTimeRec *tot = &hn->tim.tot;
     SfdTrnSlot *trn = &hn->trn[SFD_TR_VIDEO];
     int bufin = trn->bufIn;
-    if (trn->readTot < 0) trn->readTot = SFBUF_GetRTot(hn, bufin) + 4;
+    if (trn->readTot < 0) trn->readTot = SFBUF_GetRTot(hn, bufin) + MPV_DLM_LEN;
     if (tot->time < 0) *tot = hn->tim.furthest;
 }
 
@@ -1613,6 +1615,8 @@ int sfmpv_ChkBufSiz(SfdPly *hn, SfdMvInf *mvInf) {
     return 0;
 }
 
+/* By its name, whether the length of the files joined before this one is settled: not while it is negative. Nothing calls
+ * it. */
 int sfmpv_IsConcatTimeFix(SfdPly *hn) {
     return hn->tim.tally.total >= 0;
 }
@@ -1824,6 +1828,8 @@ int sfmpv_SkipFrm(SfdPly *hn, SjObj *sj)
     return 0;
 }
 
+/* Notes the time of the picture now skipped, when it lies before the first one decoded (or none is yet). Until one is, the
+ * audio takes it for the start of the video (SFTIM_GetVideoStartSample). */
 void sfmpv_SetSkipTtu(SfdPly *hn) {
     SfdTimeRec *cur = &hn->tim.cur;
     SfdTimeRec *vstart = &hn->tim.vstart;

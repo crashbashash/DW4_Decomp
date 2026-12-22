@@ -102,6 +102,8 @@ void igViewerSceneInfoManagerController::notify(const igNotifyEvent &event)
     }
 }
 
+/* In the kit (alchemy-kit_202309) this sets how fast the scene's time runs, by play or stop and the speed chosen. In the game
+ * it is empty, and play and stop have no effect on it. */
 void igViewerSceneInfoManager::computeTimeFactor() {
 }
 
@@ -277,6 +279,8 @@ void igViewerSceneInfoManager::updateGuiVisibility() {
     _guiVisibility = ALL_HIDDEN;
 }
 
+/* In the kit (alchemy-kit_202309) each of these three takes its renderer out of the list of what is drawn and puts it back in
+ * when its switch is on (_showNormals, _showBoundingBox, _flushFrames). In the game only the first half is left. */
 void igViewerSceneInfoManager::updateNormalsVisibility() {
     _insight->removeRenderer(_normalsRenderer);
 }
@@ -285,6 +289,7 @@ void igViewerSceneInfoManager::updateBBoxVisibility() {
     _insight->removeRenderer(_bboxRenderer);
 }
 
+/* The last of the three: _flushFrames is what GameMain's benchmark sets before its last frame. */
 void igViewerSceneInfoManager::updateFlushFrames() {
     _insight->removeRenderer(_flushRenderer);
 }
@@ -320,6 +325,9 @@ void igViewerSceneInfoManager::resetParams() {
     Insight::igViewerDefaults::releaseInstance();
 }
 
+/* What the viewer's user has buttons for, empty in the game. In the kit (alchemy-kit_202309) the first two keep a view and go
+ * back to it, and resetPlanes puts the near and the far plane back to what fits the scene. debugZoomOut is called by
+ * beCameraCtrl for its DBGZOOMOUT. */
 void igViewerSceneInfoManager::saveHomeView() {
 }
 
@@ -347,6 +355,8 @@ void igViewerSceneInfoManager::switchToRotate() {
     _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_operationMode));
 }
 
+/* The other ways to move the view, on buttons like the one above, but empty in the game: in the kit (alchemy-kit_202309) the
+ * first chooses flying, the second picking an object, the third turning the view as the program Maya does. */
 void igViewerSceneInfoManager::switchToTranslate() {
 }
 
@@ -395,6 +405,8 @@ void igViewerSceneInfoManager::toggleGuiVisibility() {
     }
 }
 
+/* A switch of disableInfoList has changed. In the kit (alchemy-kit_202309) this puts its item in the viewer's menu right; the
+ * game has no such menu. */
 void igViewerSceneInfoManager::updateDisable(int index) {
 }
 
@@ -442,12 +454,15 @@ void igViewerSceneInfoManager::updateOperationMode() {
     }
 }
 
+/* Nothing to do before and after a frame. */
 void igViewerSceneInfoManager::begin() {
 }
 
 void igViewerSceneInfoManager::end() {
 }
 
+/* In the kit (alchemy-kit_202309) these make the viewer's menus and fill the one of the scene's cameras. The game has none of
+ * them. */
 void igViewerSceneInfoManager::generateGui() {
 }
 

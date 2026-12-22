@@ -167,13 +167,14 @@ static int kCopy(int *dst, int *src, unsigned int size)
     return 0;
 }
 
-/* the kernel's handler of system call `number` */
+/* The address in the kernel of the handler for system call `number`: call 91, which the patch answers itself
+ * (kGetEntryAddress). */
 static void *GetEntryAddress(int number)
 {
     __asm__("li $3, 91\n\tsyscall");
 }
 
-/* SetSyscall */
+/* SetSyscall, call 116: from now on `handler` answers system call `number`. */
 static void setup(int number, void *handler)
 {
     __asm__("li $3, 116\n\tsyscall");
@@ -197,6 +198,9 @@ void InitTLBFunctions(void)
     _kExecArg = GetEntryAddress(SYSCALL_EXEC_ARG);
 }
 
+/* The calls of the installed patch, whose code is in kpatch/tlbsrc.c. The number is that of the system call
+ * (SYSCALL_*_TLB_ENTRY and SYSCALL_EXPAND_SCRATCHPAD in libkernl_patch.h), negative in the form for an interrupt
+ * handler, whose name begins with i. The game only comes to _SetTLBEntry, in InitTLB32MB; nothing calls the others. */
 int PutTLBEntry(u_int pagemask, u_int hi, u_int lo0, u_int lo1)
 {
     __asm__("li $3, 85\n\tsyscall");
@@ -240,6 +244,7 @@ int iGetTLBEntry(int index, u_int *pagemask, u_int *hi, u_int *lo0, u_int *lo1)
     __asm__("li $3, -87\n\tsyscall");
 }
 
+/* Looks up the entry that maps the address in `hi`: its index, or -1 when none does, and what the entry holds. */
 int ProbeTLBEntry(u_int hi, u_int *pagemask, u_int *lo0, u_int *lo1)
 {
     __asm__("li $3, 88\n\tsyscall");
@@ -250,6 +255,7 @@ int iProbeTLBEntry(u_int hi, u_int *pagemask, u_int *lo0, u_int *lo1)
     __asm__("li $3, -88\n\tsyscall");
 }
 
+/* Puts 8 KB of main memory at `page` behind the scratchpad, or with 0 takes them away again. */
 int ExpandScratchPad(u_int page)
 {
     __asm__("li $3, 89\n\tsyscall");

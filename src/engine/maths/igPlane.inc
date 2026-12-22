@@ -261,6 +261,7 @@ bool igPlane::igPlaneIsEmpty(const igVolume *planeVol)
     return false;
 }
 
+/* A plane has no middle: its point nearest the origin is given. */
 void igPlane::igPlaneGetCenter(const igVolume *planeVol, igVec3f &c)
 {
     const igPlane *plane = (const igPlane *)planeVol;

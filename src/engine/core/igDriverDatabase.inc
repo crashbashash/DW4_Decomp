@@ -114,8 +114,8 @@ void igDriverDatabase::detectAllProperties(igContextList *contexts)
     }
 }
 
-/* Looks for the file as named, then under `path` (the object system's root path when it is empty), then under the
- * object system's base path. */
+/* Looks for the file as named, then under `path` (the Alchemy path when it is empty), then under the application's
+ * path. */
 bool igDriverDatabase::load(const char *databaseFile, const char *path)
 {
     igStringRef name(databaseFile);
@@ -204,6 +204,8 @@ bool igDriverDatabase::applySettings(igRegistry *destination, int defaultSection
     return complete;
 }
 
+/* igVisualContext calls it after applySettings and does not look at the answer. By its name it would apply settings built into the
+ * library; this version has none. */
 bool igDriverDatabase::applyInternalSettings(igRegistry *destination, int defaultSectionHandle, bool replaceDuplicates)
 {
     return true;

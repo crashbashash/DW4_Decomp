@@ -393,6 +393,8 @@ void LSC_CallErrFunc(const char *format, ...)
     }
 }
 
+/* LSC_Init and LSC_Finish call these where, by their names, the library's server would be put into an interrupt and taken out. They are
+ * empty here: ADXT's server calls LSC_ExecServer. */
 void lsc_EntrySvrInt(void)
 {
 }

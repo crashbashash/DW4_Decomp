@@ -212,6 +212,8 @@ void SFBUF_FixAringBuf(SfdPly *hn, int index, int bits, int nch, int usr) {
     ring->len = size / bytes;
 }
 
+/* The buffer of the user outputs. It has no memory of its own, so areas and sizes are not used: it only keeps the
+ * application's stream joints, none at first. */
 void sfbuf_InitUoSjBuf(SfdBufEnt *ents, char **areas, int *sizes, int index) {
     SfdBufEnt *ent = &ents[index];
     SfdUoch *uoch = ent->u.uoch;
@@ -375,6 +377,7 @@ int SFBUF_RingGetRead(void *sfd, int index, SfdBufStat *stat) {
     return sfbuf_RingGetSub(hn, index, stat, SJ_LIN_DATA);
 }
 
+/* The next two move a ring on, by len bytes that were written or read. `tail` is not used. */
 int SFBUF_RingAddWrite(void *sfd, int index, int len, int tail) {
     SfdPly *hn = sfd;
     return sfbuf_RingAddSub(hn, index, len, SJ_LIN_FREE);
@@ -711,6 +714,8 @@ int SFBUF_AringAddRead(SfdPly *hn, int index, int nsmpl) {
     return ret;
 }
 
+/* The writing side of a frame buffer, which nothing calls: the video decoder keeps its frames itself (SfdMpvFrm), and the
+ * reader gets them from there, as the next two functions show. */
 int SFBUF_VfrmGetWrite(void) {
     return 0;
 }

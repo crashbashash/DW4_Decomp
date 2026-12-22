@@ -40,7 +40,7 @@ These places are known to differ from what the author wrote:
 
 | What it looks like | Why change it | How many | A place to look at |
 | --- | --- | ---: | --- |
-| Code written in an odd way, with a comment that begins `matching construct` | It gives the original's bytes, but nobody would write it so. The author wrote something simpler that has not been found | 207 | [`src/game/beNDMWLoadIntf2.cpp`](src/game/beNDMWLoadIntf2.cpp) |
+| Code written in an odd way, with a comment that begins `matching construct` | It gives the original's bytes, but nobody would write it so. The author wrote something simpler that has not been found | 211 | [`src/game/beNDMWLoadIntf2.cpp`](src/game/beNDMWLoadIntf2.cpp) |
 | A function `igThing_doWork(thing)` | It was most likely `thing->doWork()`, a member of its class | 46 | [`src/engine/core/CoreLibrary.cpp`](src/engine/core/CoreLibrary.cpp) |
 | A member of a structure called `f24`, after its place | Nobody has worked out what it holds | 14 | [`include/dw4/p2/p2lighting.h`](include/dw4/p2/p2lighting.h) |
 | A field that refers to an object, declared as `int` | The class it refers to is not known | 1 | [`include/dw4/viewer/igStatisticsItem.h`](include/dw4/viewer/igStatisticsItem.h) |

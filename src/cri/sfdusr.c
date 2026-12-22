@@ -109,6 +109,7 @@ int SFAOAP_Create(SfdPly *hn) {
     return result;
 }
 
+/* Nothing to set here: the audio module enters its functions in the record itself (sfadx.c). */
 void sfaoap_InitInf(SfdAoap *aoap) {
 }
 

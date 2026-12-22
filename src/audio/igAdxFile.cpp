@@ -63,6 +63,7 @@ void igAdxFile::userDeallocateFields()
     }
 }
 
+/* The number of objects is asked for and not used, as in igAdx. */
 void igAdxFile::userRelease()
 {
     getMeta()->getInstanceCount(true);
@@ -210,7 +211,8 @@ int igAdxFile::fread(void *ptr, int size, int count)
         }
         return count;
     }
-    /* the first request, or the buffer is used up */
+    /* the first request, or the first after a seek; a buffer that is used up does not come here, since the test below that would
+     * clear the flag is never true */
     if (!_bBufferFilled) {
         sectors = _iBufferSize / _iSectorSize;
         position = ADXF_Tell(_adxf);

@@ -453,6 +453,7 @@ void igPsx2AudioContext::pauseSource(int index)
         source->_changed._stop = 1;
 }
 
+/* The size of the buffer a sound is streamed through. Only a multiple of 64 bytes is taken; any other size changes nothing. */
 void igPsx2AudioContext::setSourceBufferSize(int index, int size)
 {
     if (!(size & 0x3F))

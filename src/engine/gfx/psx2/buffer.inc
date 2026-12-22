@@ -209,9 +209,10 @@ IG_GFX_RENDERDESTINATION_TYPE igPsx2VisualContext::getRenderDestinationType(int 
     return (IG_GFX_RENDERDESTINATION_TYPE)*destinationWord((igDataList *)_pBufList, iHandle, offsetof(igPsx2RenderDestination, type));
 }
 
+/* Clears a buffer with one sprite as wide as the buffer, or with several as wide as a page of the GS's memory. */
 void igPsx2VisualContext::setClearType(IG_GFX_CLEARRENDERDESTINATION_TYPE_PSX2 type) {
     if (type == IG_GFX_CLEARRENDERDESTINATION_MULTIPLE_PSX2) {
-        p2SetClearWidth(64);
+        p2SetClearWidth(P2_GS_PAGE_PIXELS);
         return;
     }
     p2SetClearWidth(0);

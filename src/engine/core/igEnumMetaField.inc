@@ -25,6 +25,8 @@ igStringRef igEnumMetaField::getStringFromMemory(const void *srcMem, igDirectory
     return ((igMetaEnum *)getMetaEnum())->getEnumName(*(const int *)srcMem);
 }
 
+/* For an object made before the object system runs (_instantiateFromPool): the default constructor, run on this same object.
+ * `boot` only tells the constructors apart. */
 igEnumMetaField::igEnumMetaField(bool boot) : igMetaField(boot)
 {
     new (this, 0) igEnumMetaField;

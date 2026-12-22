@@ -158,6 +158,8 @@ char *SFH_GetSbverStr(void) {
     return "\nCRI SFH/PS2EE Ver.1.19 Build:Oct  6 2004 11:36:25\n";
 }
 
+/* Nothing calls it. The name speaks of the size of a structure, but it tells whether `stat` is the state of an analysed
+ * header. */
 int SFH_CheckStructSiz(int stat) {
     return stat == SFH_STAT_ANALYSED;
 }

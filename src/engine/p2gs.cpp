@@ -198,6 +198,8 @@ void p2SetColour(unsigned int colour) {
     p2EndVif1Write(packet.word);
 }
 
+/* Called with the other parts of the renderer when the display is opened. The GS registers are set there and in p2InitGsInterrupt,
+ * so nothing is left to do here. */
 void p2InitGs(void)
 {
 }

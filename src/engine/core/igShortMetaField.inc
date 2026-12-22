@@ -16,6 +16,8 @@ igStringRef igShortMetaField::getStringFromMemory(const void *srcMem, igDirector
     return igStringRef(buffer);
 }
 
+/* For an object made before the object system runs (_instantiateFromPool): the default constructor, run on this same object.
+ * `boot` only tells the constructors apart. */
 igShortMetaField::igShortMetaField(bool boot) : igMetaField(boot)
 {
     new (this, 0) igShortMetaField;

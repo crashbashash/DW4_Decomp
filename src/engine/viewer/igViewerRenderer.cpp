@@ -224,9 +224,9 @@ void igViewerRenderer::updatePerspective() {
 }
 
 void igViewerRenderer::updateViewMatrix() {
-    igMatrix44f m = _parameters->_viewMatrix;
-    _sceneTraversal->setViewMatrix(&m);
-    _lightTraversal->setViewMatrix(&m);
+    igMatrix44f viewMatrix = _parameters->_viewMatrix;
+    _sceneTraversal->setViewMatrix(&viewMatrix);
+    _lightTraversal->setViewMatrix(&viewMatrix);
     _headlightTransform->setMatrix(_sceneTraversal->getInverseViewMatrix());
 }
 

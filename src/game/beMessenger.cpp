@@ -124,6 +124,7 @@ void beMessenger::begin() {
 void beMessenger::end() {
 }
 
+/* The messenger takes no info. But removeAllInfos gave back its lists, so the first info that is offered afterwards makes them anew. */
 bool beMessenger::appendInfo(igInfo *info) {
     if (!_isMemoryAssign) {
         initializeMemory();
@@ -219,7 +220,8 @@ void beMessenger::registerReceiverFromInfo(beBaseInfoRam *ram, const char *group
     registerReceiver(ram, group, name != 0 ? name : emptyString, id);
 }
 
-/* The info name read afresh: read twice in place, the second reuses the first's load. */
+/* matching construct: the name a kept selection was made for. selectReceivers has it at hand when it calls this; but read in place, the
+ * compiler takes it from there, and the game reads it from memory again. */
 static inline const char *infoNameOf(const beMessengerWork *work) { return work->_infoName; }
 
 /* Addresses a message: empties the arguments and moves the record of this group and info name to the front of the work stack. The stack

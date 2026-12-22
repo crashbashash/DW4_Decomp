@@ -106,9 +106,9 @@ void p2RecordFrameTime(p2FinishFunc *finish, int arg) {
     }
 }
 
-/* The four VIF codes of the quadword from doubleword n on. */
-static inline p2VifCode *p2DisplayPacketCodes(int n) {
-    return (p2VifCode *)&p2DisplayPacket[n];
+/* The four VIF codes of the quadword that begins at a doubleword of the packet. */
+static inline p2VifCode *p2DisplayPacketCodes(int doubleword) {
+    return (p2VifCode *)&p2DisplayPacket[doubleword];
 }
 
 /* The size of the buffer drawn into. */
@@ -147,7 +147,8 @@ enum {
 
 /* Builds the packet that shows a drawn frame: the frame buffer just drawn becomes the texture of sprites that cover the
  * display buffer, filtered down when antialiasing draws into a larger buffer. The buffer is copied whole or in strips
- * as wide as it is cleared in. The packet is built once and sent at every swap. */
+ * as wide as it is cleared in. The packet is built once and sent at every swap that copies (p2GetDisplayFlags); without a copy
+ * the display changes to the other buffer. */
 void p2BuildDisplayPacket(void) {
     int registers[P2_DISPLAY_SETUP_REGISTERS] = {
         P2_GS_REG_DTHE, P2_GS_REG_TEX0_1, P2_GS_REG_TEST_1, P2_GS_REG_ZBUF_1, P2_GS_REG_PRMODE, P2_GS_REG_FRAME_1,

@@ -26,6 +26,7 @@ void igFloatMetaField::setDefault(float def)
     setDefaultMemory(&def);
 }
 
+/* Four times a float's size. What for is not known; every class with a float field asks for this alignment because of it. */
 int igFloatMetaField::computeRequiredAlignment() {
     return 16;
 }

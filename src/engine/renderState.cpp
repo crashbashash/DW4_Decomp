@@ -70,7 +70,7 @@ enum { P2_SPRITE_ROTATION = 8, P2_CLIP_PRIMITIVE_CULL = 8 };
 #define P2_KICK_STRIPS 0x1
 #define P2_KICK_CONVERT 0x2
 #define P2_KICK_UNTEXTURED 0x4
-#define P2_KICK_VERTEX_COLOUR 0x8
+#define P2_KICK_COLOUR_UNSEEN 0x8
 
 /* The settings of the features that save vertices for the next pass, a bit each. */
 enum p2SaveSetting { P2_SAVE_STRIPS = 1, P2_SAVE_NO_COLOUR = 2, P2_SAVE_NO_NORMALS = 4 };
@@ -612,13 +612,13 @@ void p2BuildVertexFormat(void) {
     vertexBlend = (flags >> P2_CAP_VERTEX_BLEND) & 1;
     int arrayFormat = (flags >> P2_CAP_ARRAY_FORMAT) & 1;
     int colourMaterial = (flags >> P2_CAP_COLOUR_MATERIAL) & 1;
-    int vertexColourAll = p2StagesUseVertexColour(1);
+    int colourUnseen = p2StagesUseVertexColour(1);
     int vertexColourAny = p2StagesUseVertexColour(0);
     flags = p2ProgramFlags[p2CurrentProgram];
     int guardBandClipping = (flags >> P2_CAP_GUARD_BAND_CLIPPING) & 1;
     int fixedPoint = (flags >> P2_CAP_FIXED_POINT) & 1;
     int normals = lighting || p2StagesUseTexgenNormals(0);
-    bool colourArray = !(vertexColourAll || (lighting && !colourMaterial));
+    bool colourArray = !(colourUnseen || (lighting && !colourMaterial));
     if (!(p2VertexFormat & P2_FORMAT_RECORDING) && !arrayFormat) {
         p2ChooseVertexFormat(colourArray, normals, vertexBlend, arrayFormat);
     }
@@ -690,7 +690,7 @@ void p2BuildVertexFormat(void) {
             p2VertexArrayMask |= P2_BIT(P2_FEATURE_CONVERT_COLOUR) | P2_BIT(P2_FEATURE_VU0_PROGRAM);
         }
     }
-    if (vertexColourAll) {
+    if (colourUnseen) {
         p2VertexArrayMask &= ~(P2_LIGHT_FEATURES | P2_BIT(P2_FEATURE_SET_COLOUR) | P2_BIT(P2_FEATURE_CONVERT_COLOUR));
         if (!p2StagesUseTexgenNormals(0) && !(p2VertexFormat & P2_FORMAT_RECORDING) && !arrayFormat) {
             p2VertexFormat &= ~(P2_FORMAT_NORMALS | P2_FORMAT_COLOURS);
@@ -760,14 +760,14 @@ static inline void p2SelectProgram(int feature, int *programs, int setting) {
 }
 
 /* Selects the program that keeps vertices for the next pass, and the end of a pass that goes with it. */
-static inline void p2SelectSaveProgram(int feature, int *programs, int colourStages, int normals) {
+static inline void p2SelectSaveProgram(int feature, int *programs, int colourUnseen, int normals) {
     p2VariantSlots[feature].index = 0;
     p2VariantSlots[feature].programs = programs;
     p2VariantSlots[P2_FEATURE_PASS_OUTPUT].index = P2_PASS_GOTO;
     if (p2CurrentPrimitive == P2_PRIM_TRIANGLE_STRIPS) {
         p2VariantSlots[feature].index |= P2_SAVE_STRIPS;
     }
-    if (colourStages) {
+    if (colourUnseen) {
         p2VariantSlots[feature].index |= P2_SAVE_NO_COLOUR;
     }
     if (!normals) {
@@ -795,9 +795,10 @@ static inline void p2SelectGuardBandClipper(int viewportClipping, int culling) {
     }
 }
 
-/* What goes before a full clipper, which reads colours as floats. */
-static inline int p2FullClipper(int colourStages, int vertexColour) {
-    return colourStages ? P2_CLIP_STANDARD : !vertexColour;
+/* What goes before a full clipper, as P2_CLIP_*. A full clipper reads the colours as floats. They are turned into floats ahead of it
+ * unless nobody sees them, or an earlier program has left them as floats (vertexColour). */
+static inline int p2FullClipper(int colourUnseen, int vertexColour) {
+    return colourUnseen ? P2_CLIP_STANDARD : !vertexColour; /* 1 is P2_CLIP_COLOUR_TO_FLOAT */
 }
 
 /* What prepares a primitive for a full clipper. */
@@ -806,10 +807,10 @@ static inline int p2ClipSetupProgram(void) {
 }
 
 /* How a batch is drawn: P2_KICK_*. */
-static inline int p2KickSetting(int colourStages, int vertexColour) {
+static inline int p2KickSetting(int colourUnseen, int vertexColour) {
     int setting = p2CurrentPrimitive == P2_PRIM_TRIANGLE_STRIPS; /* P2_KICK_STRIPS */
     setting |= p2StagesTextured(0, 1, 0) ? 0 : P2_KICK_UNTEXTURED;
-    setting |= colourStages ? P2_KICK_VERTEX_COLOUR : 0;
+    setting |= colourUnseen ? P2_KICK_COLOUR_UNSEEN : 0;
     setting |= vertexColour ? P2_KICK_CONVERT : 0;
     return setting;
 }
@@ -867,7 +868,7 @@ void p2BuildFunctionTables(void) {
     int oldSpriteBits;
     int culling;                        /* 1 front faces, 2 back faces, 3 both */
     int vertexColour;
-    int colourStages;
+    int colourUnseen;
     int guardBandClipping;
     int clippedPrograms[3];             /* what runs on the primitives a full clipper leaves: fog, culling, the kick */
 
@@ -877,7 +878,7 @@ void p2BuildFunctionTables(void) {
     culling = (p2ProgramFlags[p2CurrentProgram] >> P2_CAP_CULL_FRONT) & 3;
     vertexColour = (mask & P2_VERTEX_COLOUR_FEATURES) ||
                    ((mask & P2_BIT(P2_FEATURE_TEXGEN)) && p2TexgenMode[0] == P2_TEXGEN_EYE_MTC);
-    colourStages = p2StagesUseVertexColour(1);
+    colourUnseen = p2StagesUseVertexColour(1);
     unsigned int flags = p2ProgramFlags[p2CurrentProgram];
     int objectSpaceLights = mask & (P2_BIT(P2_FEATURE_INFINITE_LIGHTS) | P2_BIT(P2_FEATURE_LOCAL_OBJECT_LIGHTS));
     int clippedCount = 0;
@@ -896,7 +897,7 @@ void p2BuildFunctionTables(void) {
     if (objectSpaceLights && !cpuLightLoading) {
         p2VuProgramLightingBits |= p2LightingProgramBits;
     }
-    int kick = p2KickSetting(colourStages, vertexColour);
+    int kick = p2KickSetting(colourUnseen, vertexColour);
     if (p2ConstantColour != 0) {
         int arrayFormat = (p2ProgramFlags[p2CurrentProgram] >> P2_CAP_ARRAY_FORMAT) & 1;
         if ((p2VertexFormat & P2_FORMAT_COLOURS) && !(p2VertexFormat & P2_FORMAT_RECORDING) && !arrayFormat) {
@@ -961,11 +962,11 @@ void p2BuildFunctionTables(void) {
 
         p2VariantSlots[P2_FEATURE_PASS_OUTPUT].programs = p2PassOutputPrograms;
         if (mask & P2_BIT(P2_FEATURE_SAVE_TEXGEN_MODE4)) {
-            p2SelectSaveProgram(P2_FEATURE_SAVE_TEXGEN_MODE4, p2SaveTexgenMode4Programs, colourStages, laterEyeNormals);
+            p2SelectSaveProgram(P2_FEATURE_SAVE_TEXGEN_MODE4, p2SaveTexgenMode4Programs, colourUnseen, laterEyeNormals);
         } else if (mask & P2_BIT(P2_FEATURE_SAVE_TEXGEN)) {
-            p2SelectSaveProgram(P2_FEATURE_SAVE_TEXGEN, p2SaveTexgenPrograms, colourStages, laterEyeNormals);
+            p2SelectSaveProgram(P2_FEATURE_SAVE_TEXGEN, p2SaveTexgenPrograms, colourUnseen, laterEyeNormals);
         } else if (mask & P2_BIT(P2_FEATURE_SAVE)) {
-            p2SelectSaveProgram(P2_FEATURE_SAVE, p2SavePrograms, colourStages, 1);
+            p2SelectSaveProgram(P2_FEATURE_SAVE, p2SavePrograms, colourUnseen, 1);
         } else {
             p2VariantSlots[P2_FEATURE_PASS_OUTPUT].index = P2_PASS_XGKICK;
         }
@@ -977,7 +978,7 @@ void p2BuildFunctionTables(void) {
          p2CurrentPrimitive == P2_PRIM_TRIANGLE_STRIPS || p2CurrentPrimitive == P2_PRIM_TRIANGLE_FAN)) {
         p2SelectProgram(P2_FEATURE_CLIP_PRIMITIVE, p2ClipPrimitivePrograms,
                         p2CurrentPrimitive | P2_CLIP_PRIMITIVE_CULL);
-        p2SelectProgram(P2_FEATURE_CLIP_TRIVIAL, p2ClipTrivialPrograms, p2FullClipper(colourStages, vertexColour));
+        p2SelectProgram(P2_FEATURE_CLIP_TRIVIAL, p2ClipTrivialPrograms, p2FullClipper(colourUnseen, vertexColour));
         p2SelectProgram(P2_FEATURE_KICK, p2KickPrograms, kick);
         clipSetup = p2ClipSetupProgram();
         clippedPrograms[clippedCount++] = p2ClippedPrograms[P2_CLIPPED_KICK_LINES];
@@ -989,7 +990,7 @@ void p2BuildFunctionTables(void) {
         if (guardBandClipping) {
             p2SelectGuardBandClipper(viewportClipping, culling);
         } else {
-            p2VariantSlots[P2_FEATURE_CLIP_TRIVIAL].index = p2FullClipper(colourStages, vertexColour);
+            p2VariantSlots[P2_FEATURE_CLIP_TRIVIAL].index = p2FullClipper(colourUnseen, vertexColour);
             clipSetup = p2ClipSetupProgram();
             clippedPrograms[clippedCount++] = p2ClippedPrograms[P2_CLIPPED_CULL - 1 + culling];
             clippedPrograms[clippedCount++] = p2ClippedPrograms[P2_CLIPPED_KICK];
@@ -1001,7 +1002,7 @@ void p2BuildFunctionTables(void) {
         if (guardBandClipping) {
             p2VariantSlots[P2_FEATURE_CLIP_TRIVIAL].index = P2_CLIP_REJECT;
         } else {
-            p2VariantSlots[P2_FEATURE_CLIP_TRIVIAL].index = p2FullClipper(colourStages, vertexColour);
+            p2VariantSlots[P2_FEATURE_CLIP_TRIVIAL].index = p2FullClipper(colourUnseen, vertexColour);
             clipSetup = p2ClipSetupProgram();
             clippedPrograms[clippedCount++] = p2ClippedPrograms[P2_CLIPPED_KICK];
         }

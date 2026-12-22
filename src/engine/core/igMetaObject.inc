@@ -15,6 +15,8 @@ igSmartPointer<igObject> igMetaObject::createInstanceRef(igMemoryPool *mp) const
     return created;
 }
 
+/* For a class description made before the object system runs (_instantiateFromPool): the default constructor, run on this
+ * same object, and then the list of fields, which that one leaves out. `boot` only tells the constructors apart. */
 igMetaObject::igMetaObject(bool boot) : igObject(boot)
 {
     new (this, 0) igMetaObject;
@@ -179,6 +181,8 @@ void igMetaObject::validateAndSetMetaField(int index, igMetaField *meta)
     _metaFields->set(index, meta);
 }
 
+/* Takes the field for one of this class without a look at the class. igInterfaced::setupInterfaced asks here whether another
+ * object has the field too, and so always hears yes. */
 igMetaField *igMetaObject::getMetaField(igMetaField *which) const
 {
     return which;
@@ -327,6 +331,8 @@ int igMetaObject::getMetaFieldCount() const
     return _metaFields->_count;
 }
 
+/* Two lists that igArkCore keeps: functions to run when the program ends, the last one registered first, and functions that
+ * are told of every class, those that are there already and each new one once its fields are set up. */
 void igMetaObject::registerClassDestructor(void (*f)())
 {
     ArkCore->registerClassDestructor(f);

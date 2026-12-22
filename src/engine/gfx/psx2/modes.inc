@@ -240,9 +240,11 @@ float igPsx2VisualContext::getAlphaRefValue() const {
     return _alphaVal;
 }
 
+/* Hands the alpha test to the renderer while it is on. The GS counts an alpha of 1 as 128. A pixel that fails is not drawn at all
+ * (the last argument, TEST.AFAIL 0). */
 void igPsx2VisualContext::updateAlphaTest() {
     if (_alphaEnable == 1) {
-        int reference = (int)(128.0f * (float)_alphaVal);
+        int reference = (int)(P2_ALPHA_ONE * (float)_alphaVal);
         p2SetAlphaTest(g_p2AlphaTests[_alphaFunc], reference, 0);
     }
 }

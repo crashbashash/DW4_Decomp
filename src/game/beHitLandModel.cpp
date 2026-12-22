@@ -26,6 +26,8 @@ Gap::Sg::IG_TRAVERSAL_RETURN beHitLandModel::hitProc(igTraversal *traversal, igN
     return Gap::Sg::IG_TRAVERSAL_CONTINUE;
 }
 
+/* Called when the manager begins and when its infos go: lets go of what the last search used, looks for walls again, and makes the
+ * quarter turn about y that gives the direction to the side. */
 void beHitLandModel::prepare() {
     if (_order != 0) _order = 0;
     if (_hitTraversal != 0) _hitTraversal = 0;

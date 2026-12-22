@@ -381,10 +381,15 @@ void igPsx2VisualContext::deleteRenderList(int dlistHandle) {
     }
 }
 
+/* What the layout of VU1's memory has room for at least, however few blend matrices there are (P2_VU_MIN_BLEND_MATRICES). */
+#define LAYOUT_BLEND_MATRICES 16
+
+/* Begins drawing into a render list. Until endRenderListDraw sets the context's blend matrices again, the renderer counts with at
+ * least as many as the layout has room for in any case, without having any. */
 void igPsx2VisualContext::beginRenderListDraw(int dlistHandle) {
     _currentDListHandle = dlistHandle;
-    if (_blendMatricesCount < 0x10) {
-        p2SetBlendMatrices(0, 0x10);
+    if (_blendMatricesCount < LAYOUT_BLEND_MATRICES) {
+        p2SetBlendMatrices(0, LAYOUT_BLEND_MATRICES);
     }
 }
 

@@ -119,6 +119,8 @@ void beDBManager::onAddRam(beBaseInfoRam *ram)
     _messenger->registerReceiverFromInfo(ram, "DATABASE");
 }
 
+/* A table only answers messages. So the manager gives back its turn in every frame, which it gets with each info, the first time it
+ * comes. */
 void beDBManager::updateRam(beBaseInfoRam *ram)
 {
     _insight->unschedule(this);

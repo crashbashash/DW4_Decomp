@@ -79,6 +79,8 @@ void _cpr8(_sceMpegDecoder *dec, _sceMpegPicture *picture) {
     }
 }
 
+/* A picture has been put out: sceMpegGetPicture returns to its caller (stopped). seq_state is 0 until a picture is
+ * decoded and 2 from the first one put out, at which mp->frameCount begins to count. */
 void _endPicture(_sceMpegDecoder *dec) {
     if (dec->seq_state != 2) {
         dec->seq_state = 2;

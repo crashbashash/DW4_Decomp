@@ -652,6 +652,8 @@ void mwPlyFxGetLumiPrm(MwsfdPly *ply, int *lo, int *hi, MwsfdLumiKey *key)
     *hi = high;
 }
 
+/* The alphas of a picture whose luminance holds three layers, from the darkest to the brightest: see CFT_MakeArgb8888Alp3110Tbl.
+ * Nothing in the game uses them. */
 void mwPlyFxSetAlp3Prm(MwsfdPly *ply, unsigned char alpha0, unsigned char alpha1, unsigned char alpha2)
 {
     SFX_SetAlp3Prm(MWSFSFX_GetSfxHn(ply), alpha0, alpha1, alpha2);
@@ -703,14 +705,17 @@ void MWSFSFX_SetPicUsrDat(MwsfdPly *ply, char *ud, int size)
     SFX_SetPicUsrDat(ply->sfx, ud, size);
 }
 
+/* From here to MWSFD_GetFrmExtVal3: what CRI's record in the picture's user data says (sud.c), here whether the colours need
+ * adjusting. */
 int MWSFSFX_IsFrmCcs(MwsfdPly *ply)
 {
     return SFX_GetTypeCcs(ply->sfx);
 }
 
-void MWSFSFX_GetSudVersion(MwsfdPly *ply)
+/* The version of the record. Nothing calls it. */
+int MWSFSFX_GetSudVersion(MwsfdPly *ply)
 {
-    SFX_GetSudVersion(ply->sfx);
+    return SFX_GetSudVersion(ply->sfx);
 }
 
 int MWSFD_IsFrmDivField(MwsfdPly *ply)
@@ -718,9 +723,10 @@ int MWSFD_IsFrmDivField(MwsfdPly *ply)
     return SFX_GetTypeDivField(ply->sfx);
 }
 
-void MWSFD_IsFrmCcs(MwsfdPly *ply)
+/* The same for the application, which does not ask. */
+int MWSFD_IsFrmCcs(MwsfdPly *ply)
 {
-    MWSFSFX_IsFrmCcs(ply);
+    return MWSFSFX_IsFrmCcs(ply);
 }
 
 int MWSFD_IsFrmIntl(MwsfdPly *ply)
@@ -733,6 +739,8 @@ int MWSFD_GetFrmExtScan(MwsfdPly *ply)
     return SFX_GetExtScan(ply->sfx);
 }
 
+/* The flag and the four numbers at the end of the record. What they mean is not known; nothing asks for them, and the records of the
+ * game's movies end before them. */
 int MWSFD_GetFrmExtFlag(MwsfdPly *ply)
 {
     return SFX_GetExtFlag(ply->sfx);
@@ -758,6 +766,8 @@ int MWSFD_GetFrmExtVal3(MwsfdPly *ply)
     return SFX_GetExtVal3(ply->sfx);
 }
 
+/* Three settings, each with its question: they are kept, but nothing in the library reads them, and the game does not set them. The
+ * third holds for all players. */
 void MWSFD_SetSplitField(MwsfdPly *ply, int value)
 {
     SFX_SetSplitField(ply->sfx, value);

@@ -47,6 +47,8 @@ bool beSystem::appendInfo(igInfo *info)
     return 0;
 }
 
+/* The system has no infos to let go of. But the stage is gone, so isRunning() says no until update() has had its next turn, and the
+ * managers that ask it stand still. */
 void beSystem::removeAllInfos()
 {
     _isFirstTime = 1;

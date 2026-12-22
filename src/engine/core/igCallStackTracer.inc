@@ -173,6 +173,8 @@ igResult igCallStackTracer::FormatLocationString(igCodeAddress address, const ch
     return result;
 }
 
+/* igArkCore calls these two by way of the event tracker, before and during the program's exit. They are for a platform whose tracer
+ * has to prepare for being used after main; the PS2's does not. */
 void igCallStackTracer::preExitSetup()
 {
 }

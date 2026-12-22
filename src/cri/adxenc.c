@@ -244,6 +244,8 @@ const char *ADXSJE_GetVerStr(void)
 
 static int AdxGainDataMax = 4096;  /* the largest scale of a block */
 
+/* Where the blocks begin that come after the first nsmpl samples, in bytes from the start of the file. hdrlen is the length the header gives,
+ * which leaves out its first 4 bytes, the mark and the length itself. */
 int adxsje_nsmpl_to_ofst(int nch, int hdrlen, int nsmpl)
 {
     return (nsmpl + ADX_BLK_SMPL - 1) / ADX_BLK_SMPL * nch * ADX_BLK_LEN + hdrlen + 4;

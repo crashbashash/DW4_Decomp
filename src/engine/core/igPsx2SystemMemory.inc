@@ -35,6 +35,8 @@ void igSystemMemory::shutDown() {
     }
 }
 
+/* The bytes malloc takes for itself for a block; the base class says 0, for not known. Where the 6 comes from is not known, and
+ * nothing in the game calls it. */
 unsigned int igPsx2SystemMemory::getSystemMallocOverhead(void *mem) {
     return 6;
 }

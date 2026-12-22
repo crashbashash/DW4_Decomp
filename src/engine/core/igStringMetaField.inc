@@ -219,6 +219,8 @@ bool igStringMetaField::isAlikeCompareShallow(const igObject *obj1, const igObje
     return !strcmp(left, right);
 }
 
+/* For an object made before the object system runs (_instantiateFromPool): the default constructor, run on this same object.
+ * `boot` only tells the constructors apart. */
 igStringMetaField::igStringMetaField(bool boot) : igRefMetaField(boot)
 {
     new (this, 0) igStringMetaField;

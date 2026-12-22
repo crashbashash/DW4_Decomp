@@ -2,6 +2,8 @@
 #include "dw4/cri/adxstm.h"
 #include "dw4/cri/cri_mwsfd.h"
 
+/* There is nothing to set up or to clear away: ADXT starts ADXSTM. The library calls the two with Static in their name when it
+ * starts and ends, and takes 0 for success; nothing calls the other two. */
 int MWSTM_Init(void)
 {
     return 0;
@@ -31,6 +33,7 @@ int MWSTM_SetRdSct(AdxStmObj *stm, int nsct)
     return 0;
 }
 
+/* Does nothing. Only MWSFD_SetTrSct calls it, which the game does not use. */
 int MWSTM_SetTrSct(AdxStmObj *stm)
 {
     return 0;
@@ -66,6 +69,7 @@ int MWSTM_IsFsStatErr(AdxStmObj *stm)
     return ADXSTM_GetStat(stm) == ADXSTM_STAT_ERROR;
 }
 
+/* Nothing to do, and nothing calls it: ADXSTM has a server of its own (ADXSTM_ExecServer). */
 void MWSTM_ExecServer(void)
 {
 }

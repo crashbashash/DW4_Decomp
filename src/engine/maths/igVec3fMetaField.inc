@@ -7,9 +7,10 @@ void igVec3fMetaField::endianSwapMemory(void *rawMem, int num) const
     igFloatMetaField::getMetaField()->endianSwapMemory(rawMem, num * numElts);
 }
 
+/* Reads the value from text; returns how many characters it took, or 0 when they are not 3 numbers. */
 int igVec3fMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    return igConvertStringToArray(strVal, dstMem, 3, 4, 1);
+    return igConvertStringToArray(strVal, dstMem, sizeof(igVec3f) / sizeof(float), sizeof(float), true);
 }
 
 igStringRef igVec3fMetaField::getStringFromMemory(const void *srcMem, igDirectory *dir)

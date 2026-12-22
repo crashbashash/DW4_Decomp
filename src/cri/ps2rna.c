@@ -1080,6 +1080,8 @@ int PS2RNA_SetStmHdInfo(Ps2Rna *rna, char *info)
     return 0;
 }
 
+/* The two buffers (stream joints) the samples of a channel go through on their way to the sound processor: SjUni on this processor, SjRmt on
+ * the IOP. Only ADXT's debugging print asks for them. */
 SjObj *PS2RNA_GetSjUni(Ps2Rna *rna, int ch)
 {
     if (PS2RNA_IS_OFF()) {

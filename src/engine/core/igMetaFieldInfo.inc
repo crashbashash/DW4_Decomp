@@ -5,7 +5,7 @@ bool igMetaFieldInfo::attemptResolve(igDirectory *parentDir, void *ref)
 {
     bool result = false;
     igSmartPointer<igMetaField> held((igMetaField *)ref);
-    igMetaField *field = cast0(held.get());
+    igMetaField *field = asMetaField(held.get());
     igMemoryPool *allocator = igMemoryPool::getCurrentMemoryPool();
     if (field != 0) {
         char *name = field->getMangledName(allocator);

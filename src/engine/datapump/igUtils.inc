@@ -1,12 +1,15 @@
 namespace Gap {
 namespace Utils {
 
+/* Read a vector from a text: with the sscanf format given, where every number has to be found, or without one (0) by
+ * igConvertStringToArray, which also takes the numbers in brackets. Its 1 says that they are floats. */
+
 bool igConvertString(const char *s, igVec3f &v, const char *format)
 {
     if (format != 0) {
         return sscanf(s, format, &v.vec[0], &v.vec[1], &v.vec[2]) == 3;
     }
-    return igConvertStringToArray(s, v.vec, 3, 4, 1) != 0;
+    return igConvertStringToArray(s, v.vec, 3, sizeof(float), 1) != 0;
 }
 
 bool igConvertString(const char *s, igVec4f &v, const char *format)
@@ -14,7 +17,7 @@ bool igConvertString(const char *s, igVec4f &v, const char *format)
     if (format != 0) {
         return sscanf(s, format, &v.vec[0], &v.vec[1], &v.vec[2], &v.vec[3]) == 4;
     }
-    return igConvertStringToArray(s, v.vec, 4, 4, 1) != 0;
+    return igConvertStringToArray(s, v.vec, 4, sizeof(float), 1) != 0;
 }
 
 igStringRef igConvertToString(const igVec3f &v, const char *format)

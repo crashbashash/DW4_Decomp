@@ -50,9 +50,9 @@ namespace Bec {
 /* A sequence of the sound bank plays under an id from 1 to 255; its volume goes to 127. */
 enum { SNDF_LAST_ID = 255, SNDF_FULL_LEVEL = 127 };
 
-static inline bool isSndfVoice(beCriAudio *s) { return s->_sndf != 0 && s->_audioType == AUDIO_SNDF; }
-static inline bool isAdxFileVoice(beCriAudio *s) { return s->_adxt != 0 && s->_audioType == AUDIO_ADX_FILE; }
-static inline bool isAdxMemoryVoice(beCriAudio *s) { return s->_adxt != 0 && s->_audioType == AUDIO_ADX_MEMORY; }
+static inline bool isSndfVoice(beCriAudio *voice) { return voice->_sndf != 0 && voice->_audioType == AUDIO_SNDF; }
+static inline bool isAdxFileVoice(beCriAudio *voice) { return voice->_adxt != 0 && voice->_audioType == AUDIO_ADX_FILE; }
+static inline bool isAdxMemoryVoice(beCriAudio *voice) { return voice->_adxt != 0 && voice->_audioType == AUDIO_ADX_MEMORY; }
 
 /* Makes the voice's player: for the sound bank when `channels` is negative, else for ADX, at 48000 samples a second for two
  * channels and 24000 for one. False when the ADX player cannot be

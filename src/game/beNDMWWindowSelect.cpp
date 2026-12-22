@@ -70,6 +70,8 @@ void beNDMWWindowSelect::update() {
     }
 }
 
+/* Whether the list is open for the player's next press: only then does beSelectCtrl take FO2TOP, which gives it new rows and puts the cursor back on
+ * the first. The answer of ISFO2TOP is the other way round. */
 bool beNDMWWindowSelect::canRequestFO2TOP() {
     _messenger->sendNamed("SELECTCTRL", _infoName, _playerNo, "ISFO2TOP");
     return !_messenger->getBool(0);

@@ -1,3 +1,5 @@
+/* Called when the library starts. In versions of the engine for other machines it chooses the function behind
+ * igMatrix44f::multiplyAligned; on the PS2 that is always multiplyAlignedPs2, so there is nothing to choose. */
 void registerMultiplyAlignedFunction(void)
 {
 }

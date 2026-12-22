@@ -10,8 +10,9 @@ long long igPsx2LongTimer::getTimeOfDay() const {
     return rawTime;
 }
 
+/* Nanoseconds: the renderer's timer, which the time comes from, counts at 9.216 MHz, 108.5 ns a tick. */
 long long igPsx2LongTimer::getResolutionAsLong() const {
-    return 0x6C;
+    return 108;
 }
 
 bool igPsx2LongTimer::_initialized;

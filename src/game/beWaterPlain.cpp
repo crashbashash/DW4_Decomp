@@ -25,7 +25,7 @@ enum { HEIGHT_OFFSET = sizeof(float) };
 #define WATER_THICKNESS 1.0f
 #define PLAIN_SPLASH -2.0f
 
-/* an igVec3fMetaField member read through the vector's const accessors */
+/* matching construct: the corners of the water's area are read through this in some places; read in place, three lines of splash differ. */
 static inline const igVec3f &vec3f(const igVec3f &field) { return field; }
 
 bool beWaterPlain::isBoxVisible(const igVec3f &boxMin, const igVec3f &boxMax) {

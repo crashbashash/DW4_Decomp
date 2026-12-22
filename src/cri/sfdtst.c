@@ -69,6 +69,10 @@ void sftst_ResetHist(SfdTst *tst)
     tst->resethist++;
 }
 
+/* The settings of the stabiliser, which the audio module takes from the handle's conditions SFD_COND_TST*. With the flag 0
+ * the master's time is given out as it is. The others are the average difference that is left alone, the difference after
+ * which the output jumps, what is added to the master's time at the first start (adj_start) and when a pause ends
+ * (adj_poff), and how many values the moving average has. */
 void SFTST_SetTstFlg(SfdTst *tst, int value)
 {
     tst->tstflg = value;

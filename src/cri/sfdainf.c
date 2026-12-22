@@ -100,6 +100,8 @@ int sfuo_IsPrepEnd(SfdPly *hn) {
     return 1;
 }
 
+/* Nothing to put out in the server's step: the demultiplexer writes straight into the application's stream joints
+ * (sfmps_CopyUsrSj). */
 int sfuo_OutputServer(SfdPly *hn) {
     return 0;
 }

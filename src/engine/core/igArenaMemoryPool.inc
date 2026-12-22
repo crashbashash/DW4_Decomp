@@ -215,6 +215,8 @@ void igArenaMemoryPool::igArenaDoCheckRemallocedChunk(igArenaChunk *p, unsigned 
     IG_MEMORY_POOL_ASSERT_MESSAGE((int)(total - (s + MINSIZE)) < 0, IG_MEMORY_POOL_BLOCK_ERROR_MESSAGE_ADDRESS("(E36) Block size bad - possible corruption", p, total));
 }
 
+/* dlmalloc's do_check_malloced_chunk: checks a chunk `p` that is about to be handed out for a request of `s` bytes. The chunk
+ * before it must be in use, since free neighbours are joined. */
 void igArenaMemoryPool::igArenaDoCheckMallocedChunk(igArenaChunk *p, unsigned int s)
 {
     igArenaDoCheckRemallocedChunk(p, s);
@@ -2254,6 +2256,8 @@ igArenaMemoryPool::igArenaMemoryPool()
 {
 }
 
+/* For a pool made before the object system runs (_instantiateFromPool): after the base's constructor with `boot`, the default
+ * constructor runs on the same object. igObject::igObject(bool) does the same. */
 igArenaMemoryPool::igArenaMemoryPool(bool boot) : igMemoryPool(boot)
 {
     new (this, 0) igArenaMemoryPool;
@@ -2740,6 +2744,8 @@ void *igArenaMemoryPool::arenaTop()
     return igSystemMemoryManager->getSystemTop();
 }
 
+/* The later kit (alchemy-kit_202309) describes it as the way for a derived pool to get an arena state of its own without raw
+ * memory. Here it does nothing, and nothing in the game calls it. */
 void igArenaMemoryPool::setPrivateArenaState()
 {
 }

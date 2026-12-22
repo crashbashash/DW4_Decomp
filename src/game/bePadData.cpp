@@ -104,6 +104,7 @@ Gap::Sg::IG_TRAVERSAL_RETURN beLoadingNode::traversalFunction(igTraversal *trave
     return ((beNodeAnim *)node)->traverse((igCommonTraversal *)traversal);
 }
 
+/* When everything is loaded: the loading picture stands still from now on, at the time that is set for that. */
 void beLoadingNode::lock()
 {
     _stopTime = _lockTime;

@@ -273,6 +273,7 @@ int m2vhdec_ParseSj(M2vObj *hn, SjObj *sj)
     return ret;
 }
 
+/* Each sequence header sets the quantiser matrices back to the standard's. Empty, for only headers are read here and no picture is decoded. */
 void resetQuantiserMatrix(Mpeg2Ext *ext)
 {
 }
@@ -327,6 +328,7 @@ void calcPictureCodingExt(Mpeg2Ext *ext)
     ext->intra_dc_mult = tbl_intra_dc_mult[ext->intra_dc_precision];
 }
 
+/* Would work out the shape of the picture and of its pixels from aspect_ratio_information (DAR, SAR). Empty: nothing here uses them. */
 void calcDarSar(Mpeg2Ext *ext)
 {
 }

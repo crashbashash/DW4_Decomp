@@ -53,6 +53,7 @@ void igBlendFunctionAttr::postFileRead()
     igAttr::setUnitID(_blendStage);
 }
 
+/* The invariance function of the field _blendConstantFloat: makes the GS's constant from it, where 128 is 1. */
 void igBlendFunctionAttr::constantChanged(igObject *obj)
 {
     igBlendFunctionAttr *attr = (igBlendFunctionAttr *)obj;

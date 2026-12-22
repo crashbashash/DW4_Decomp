@@ -236,6 +236,7 @@ int sfadxt_ExecServerSub(SfdPly *hn) {
     return ret;
 }
 
+/* The place for work before the data is moved; this build has none. */
 void sfadxt_PrepSupply(SfdPly *hn) {
 }
 
@@ -520,6 +521,7 @@ void sfadxt_ChkTermFlg(SfdPly *hn, int avail) {
     sfadxt_SetTermDst(hn, 1);
 }
 
+/* The unread audio data of the movie: the first piece in the ring, up to the ring's end. The rest comes with the next call. */
 int sfadxt_RingGetRead(SfdPly *hn, char **addr, int *size) {
     SfdBufStat stat;
     int ret = SFBUF_RingGetRead(hn, hn->trn[SFD_TR_AUDIO].bufIn, &stat);
@@ -783,6 +785,7 @@ int SFADXT_Standby(void) {
     return 0;
 }
 
+/* SFD_TRF_START: the movie begins. ADXT has been held back, decoding ahead, since SFADXT_Create; now it is let go. */
 int SFADXT_Start(SfdPly *hn) {
     sfadxt_WaitStart(hn, 0);
     return 0;

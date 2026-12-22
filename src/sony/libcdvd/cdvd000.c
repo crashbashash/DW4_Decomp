@@ -624,6 +624,9 @@ int sceCdDiskReady(int mode)
 
 volatile int sceCdCbfunc_num = 0;
 volatile int sceCdCbfunc_number = 0;
+/* What goes to the drive's servers on the I/O processor (sdata) and what comes back (rdata), for each channel: ncmd
+ * for the disc, scmd for the drive, rcmd for the question whether the drive is ready. DMA moves them past the cache,
+ * so each begins on a cache line of its own. */
 int _sceCd_ncmdrdata[24] __attribute__((aligned(64))) = {0};
 int _sceCd_ncmdsdata[1024] __attribute__((aligned(64))) = {0};
 CdReadIntrData _sceCd_rd_intr_data __attribute__((aligned(64))) = {0};

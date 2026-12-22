@@ -565,6 +565,8 @@ void ADXSJD_EntryFltFunc(AdxSjdObj *sjd, void (*func)(void *obj, int ch, char *d
     sjd->dfltobj = obj;
 }
 
+/* The trap: a function that is called before decoding goes on once dtrpcnt, the samples decoded so far, has reached dtrpsmpl; -1 is no
+ * trap. ADXT sets it to the start and end of a loop, or to the end of the file. */
 void ADXSJD_EntryTrapFunc(AdxSjdObj *sjd, void (*func)(void *obj), void *obj)
 {
     sjd->dtrpfunc = func;

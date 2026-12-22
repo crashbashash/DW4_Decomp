@@ -1,5 +1,6 @@
 namespace Gap {
 
+/* Whether alchemy.ini and the driver database are read at the start: always. igArkCore and igVisualContext ask. */
 bool igAutoLoadRegistry()
 {
     return true;
@@ -39,6 +40,7 @@ static inline igFile *openPath(igRegistry *self, const igStringObjRef &path) {
     return file->fopen(path->getBuffer(), "r");
 }
 
+/* The table of values starts with 256 slots and doubles when none is free. */
 void igRegistry::initDefaults() {
     igObject::initDefaults();
     _valueTable->setCount(256);

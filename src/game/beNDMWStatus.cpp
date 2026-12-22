@@ -178,6 +178,7 @@ static inline int WeaponRow(int level) {
     else return 24;
 }
 
+/* When the manager begins and when the infos of a stage go: no status screen or shop is open. */
 void beNDMWStatus::prepare() {
     _windowPro = 0;
 }
@@ -187,6 +188,7 @@ igMetaObject *beNDMWStatus::getInfoMeta()
     return beNDMWStatusInfo::getClassMeta();
 }
 
+/* Only the ram of the first info gets the messages to SUBWND, which open the status screen and the shops; those of later ones get none. */
 void beNDMWStatus::onAddRam(beBaseInfoRam *ram) {
     if (_infoList->getCount() == 1) {
         _messenger->registerReceiverFromInfo(ram, "SUBWND");

@@ -100,6 +100,8 @@ static inline int mwPlyGetStat(MwsfdPly *ply)
     return ply->vtbl->getStat(ply);
 }
 
+/* Writes a DMA tag: `qwc` quadwords follow, and `id` says where they are and where the chain goes on (P2_DMA_TAG_*).
+ * The parameters carry the names of the tag's fields, and each shift is the field's first bit. */
 static void Dma_SetTag(unsigned long long *tag, unsigned spr, unsigned addr, unsigned irq, unsigned id, unsigned pce, unsigned qwc) {
     *tag = (unsigned long long)qwc | (((unsigned long long)pce << 26) | (((unsigned long long)id << 28) | (((unsigned long long)irq << 31) | (((unsigned long long)spr << 63) | ((unsigned long long)(addr & ~0xFU) << 32)))));
 }
@@ -115,12 +117,15 @@ static void Gif_SetTag(void *tag, unsigned long long regs, int nreg, int flg, in
     words[3] = (int)(regs >> 32);
 }
 
+/* Writes `data` for the GS register at `address`, as a GIF packet holds the two (kGifAddressAndData). */
 static void Gif_SetAd(int *qword, int address, unsigned long long data) {
     qword[0] = (int)(data & 0xFFFFFFFF); qword[1] = (int)(data >> 32);
     qword[2] = address;
     qword[3] = 0;
 }
 
+/* The four registers of an upload: the buffer it goes to, the place in it, its size and its direction. The
+ * parameters carry the names of the registers' fields, and each shift is the field's first bit. */
 static void Gif_SetBitbltbuf(void *qword, unsigned int dbp, unsigned int dbw, unsigned int dpsm) {
     Gif_SetAd((int *)qword, kGsBitbltbuf, (unsigned long long)dbp << 32 | ((unsigned long long)dpsm << 56 | (unsigned long long)dbw << 48));
 }

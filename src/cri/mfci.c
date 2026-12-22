@@ -108,6 +108,7 @@ char *mfci_get_adr_size(char *fname, int *size)
     return data;
 }
 
+/* Where a server would move a transfer on. Nothing to do: mfCiReqRd has copied everything before it returns. */
 void mfCiExecHndl(MfCiFile *fh)
 {
 }

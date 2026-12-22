@@ -511,7 +511,8 @@ bool beModelCtrlInfoRideOn::isModel(const char *modelName, int ramNo)
     return false;
 }
 
-/* A conveyor moves its rider by _vector each frame. */
+/* A conveyor moves its rider by _vector each frame. It is no model, so it acts as one that has just gone from nowhere to _vector:
+ * beModelCtrl moves the rider by what lies between _oldMatrix and the node. */
 void beModelCtrlInfoRideOn2::move(igMatrix44f *matrix)
 {
     _oldMatrix.setTranslation(g_vec3Zero);

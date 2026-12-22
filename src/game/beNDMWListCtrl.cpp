@@ -90,7 +90,8 @@ static inline int RowIndex(int pageBase, int row) { return pageBase + row; }
 struct CellNameRow { const char *v[3]; };
 struct ModelNameTable { const char *v[12]; };
 
-/* The skill cap for a character level: the cap rises in four bands of levels. */
+/* How far a skill can rise at a character level; the skill page shows one that has got there in another colour. The game keeps to the same
+ * formula where an attack raises a skill (skillLimit in beNDMWGameRam.cpp). */
 static inline int SkillLimitForLevel(int level)
 {
     int limit = level < 37 ? level * 30 : level < 108 ? level * 20 + 360 : level < 228 ? level * 10 + 1430 : level * 8 + 1884;
@@ -1461,8 +1462,8 @@ void beNDMWStatusMainSlot::refreshPocket() {
     }
 }
 
-/* Opens the menu over an armor slot: put another device in, go to its pockets, or take it off. The pockets are greyed unless the first slot is
- * open and its armor has some, taking off for an empty slot. */
+/* Opens the menu over an armor slot: put another device in, go to its pockets, or take it off. The pockets are greyed when the armor has none, and
+ * taking off when the slot is empty. There is only this one slot, so _st3 is always 0 here; the weapon panel has more. */
 void beNDMWStatusMainSlot::openSlotMenu() {
     igSmartPointer<beNDMWStatusSelectE0> menuWin = beNDMWStatusSelectE0::_instantiateRefFromPool(userPool(this));
     addChild(this, menuWin, 0);
@@ -1686,6 +1687,8 @@ void beNDMWStatusSubSlot::showSlotDescription() {
     switchCell(this, FIELD_MESSAGE, "font000", onOff);
 }
 
+/* The only slot was chosen: opens its menu. _st3 is 1 as in the weapon panel for a slot without pockets, but this
+ * panel's openSlotMenu does not ask for it. */
 void beNDMWStatusSubSlot::onSlotDecided() {
     setStep(this, SLOTS_MENU);
     _st3 = 1;
@@ -1782,6 +1785,7 @@ void beNDMWStatusSubSlot::equipSelected() {
     assignEquipment(_subSlot, _kindListPos, _retCode);
 }
 
+/* Empty like the six functions for pockets below: a yellow armor has none. */
 void beNDMWStatusSubSlot::previewPocketDevice(int index) {
 }
 
@@ -1790,6 +1794,8 @@ void beNDMWStatusSubSlot::previewSlotDevice(int index) {
     previewEquipment(_subSlot, _kindListPos, index);
 }
 
+/* What an equipment panel does with pockets, and empties when the first weapon changes. The base class asks every panel for these, but a yellow
+ * armor has no pockets: its menu greys that entry, so update never gets here. */
 void beNDMWStatusSubSlot::openPocketList() {
 }
 
@@ -2414,6 +2420,7 @@ void beNDMWStatusCtrlFlag::refreshText(int refreshRows, int refreshDescription) 
     }
 }
 
+/* The step of the disk folder. matching construct: with _st1 itself in the switch of update, its code differs from the original's. */
 static inline int st1Of(const beNDMWStatusCtrlDisk *w) { return w->_st1; }
 
 /* DISKS_REOPEN: the window opens again and keeps its cursor. */

@@ -505,7 +505,7 @@ int sfmps_AutoVchPlay(SfdPly *hn, int dflt) {
     return dflt;
 }
 
-/* A packet of private stream 1 or 2 goes to the user output of that number; a CRI header to output 0, with its pack header. */
+/* A packet of private stream 1 or 2 goes to the user output of that number; a CRI header to output 0, with its packet header. */
 int sfmps_CopyPrvate(SfdPly *hn, int stm, unsigned char *data, int len) {
     int first;
 
@@ -578,6 +578,7 @@ int sfmps_ExecCopySj(SjObj *sj, unsigned char *data, int len) {
     return ck.len;
 }
 
+/* A padding packet only fills up a pack: it is dropped, and counts as done (1). */
 int sfmps_CopyPadding(void) {
     return 1;
 }
@@ -848,7 +849,8 @@ void sfmps_SetMvInf(SfdPly *hn) {
     }
 }
 
-/* Sets the time of the first audio packet, and keeps the stream's parameters in the seek record. */
+/* Sets the time of the first audio packet, counted from the stream's first one, and keeps the stream's parameters in the seek
+ * record. */
 void sfmps_SetMpsHd(SfdPly *hn) {
     SfdRecSys *rec = sfmps_GetHd(hn);
     SfdTim *tim = &hn->tim;
@@ -1033,6 +1035,8 @@ int SFMPS_Seek(SfdPly *hn) {
     return ret;
 }
 
+/* Called when a CRI header has come, from the stream or again after a seek. Empty in this build; by its name it took over a
+ * packet length of the movie's own. */
 void sfmps_SetCustomPketLen(SfdPly *hn) {
 }
 

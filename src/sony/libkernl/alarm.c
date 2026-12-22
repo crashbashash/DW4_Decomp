@@ -33,7 +33,7 @@ static SyscallEntry SysEntry[8] = {
     {SYSCALL_RESUME_T3_INTR, 0},
 };
 
-/* SetSyscall */
+/* SetSyscall, call 116: from now on `handler` answers system call `number`. */
 static void setup(int number, void *handler)
 {
     __asm__("li $3, 116\n\tsyscall");
@@ -57,7 +57,8 @@ static int kCopy(int *dst, int *src, unsigned int size)
     return 0;
 }
 
-/* the kernel's handler of system call `number` */
+/* The address in the kernel of the handler for system call `number`: call 91, which the patch answers itself
+ * (kGetEntryAddress). */
 static void *GetEntryAddress(int number)
 {
     __asm__("li $3, 91\n\tsyscall");

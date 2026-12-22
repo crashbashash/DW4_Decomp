@@ -385,6 +385,8 @@ bool beNDMWGameRam::appendInfo(igInfo *info)
     return false;
 }
 
+/* The base class calls this every frame and leaves it to each manager. This one has nothing to do then: it keeps the players'
+ * records and works when a message asks it to. */
 void beNDMWGameRam::updateRam(beBaseInfoRam *ram)
 {
 }
@@ -1096,8 +1098,8 @@ static inline beNDMWItemDisk *findDisk(igObjectList *disks, int recNo)
     return (beNDMWItemDisk *)disks->get(beNDMWItemBase::indexOfRecNo(disks, recNo));
 }
 
-/* A skill rises by attacks only while it is below this limit of the player's level; the second gives the level's part of the
- * skill gain table. */
+/* A skill rises by attacks only while it is below this limit. Each level adds 30 to the limit up to level 36, 20 up to 107, 10 up to
+ * 227 and 8 from there on; the numbers added at the end only make each piece go on where the last one stopped. */
 static inline int skillLimit(int level)
 {
     return level < 37 ? level * 30
@@ -1105,6 +1107,7 @@ static inline int skillLimit(int level)
                    : level < 228 ? level * 10 + 1430
                    : level * 8 + 1884;
 }
+/* The same four ranges of levels, as the row of the skill gain table. */
 static inline int levelGroupOf(int level) { return level < 37 ? 0 : level < 108 ? 1 : level < 228 ? 2 : 3; }
 
 /* A string reference's text. */

@@ -46,6 +46,8 @@ extern "C" void __destroy_arr(void *block, ConstructorDestructor dtor, size_t si
     }
 }
 
+/* Constructs the `n` elements of an array, first one first. If a constructor throws, `pad` goes out of scope and
+ * destroys those that are done. */
 extern "C" void __construct_array(void *block, ConstructorDestructor ctor, ConstructorDestructor dtor, size_t size, size_t n) {
     __partial_array_destructor pad(block, size, n, dtor);
     char *p;

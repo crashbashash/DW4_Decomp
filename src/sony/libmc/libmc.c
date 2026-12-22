@@ -177,6 +177,9 @@ int sceMcEnd(void)
     return 1;
 }
 
+/* Hands out the library's insides: the answer buffer, with the semaphore's id in its last word, the number of the
+ * command under way, and the RPC client. Nothing in the game calls it, and kit 3.0.3 does not have it, so the name
+ * is ours. */
 void *mceGetClientState(int **result, int **cmd)
 {
     *result = retval;

@@ -983,7 +983,7 @@ inline void p2SelectProgram(int program) {
     p2CurrentGsRegisters = &p2GsRegisterSets[set];
 }
 
-/* The page a block of GS memory lies in: blocks of 64 words, pages of 2048. */
+/* The page a block of GS memory lies in. A block is 512 half bytes, 8 half bytes are a word and 2048 words are a page. */
 inline int p2PageOfBlock(int block) {
     return ((block << 9) / 8) / 2048;
 }

@@ -155,6 +155,8 @@ void sfxcnv_MakeAlpLumiTbl(SfxHn *hn, SfxFrame *frm) {
     SFXA_MakeAlpLumiTbl(hn->ahn, frm->fno, hn->tbl[0]);
 }
 
+/* The colour tables of the movies whose luminance holds three levels of alpha, for the encoder's two ways to divide it up
+ * (3_110 and 3_211); the levels are the handle's (SFX_SetAlp3Prm). */
 void sfxcnv_MakeAlp3110Tbl(SfxHn *hn, SfxFrame *frm) {
     SFXA_MakeAlp3110Tbl(hn->ahn, frm->fno, hn->tbl[0]);
 }

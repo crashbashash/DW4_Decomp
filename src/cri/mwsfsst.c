@@ -37,6 +37,8 @@ void mwsst_ChangeStm(MwsfdPly *ply, int stmNo);
 int mwsst_GetWorkSizes(int *hnSize, int *ringSize, int *ringXSize);
 int mwsst_GetWorkSizesLarge(int *hnSize, int *ringSize, int *ringXSize);
 
+/* Three sums of memory for an audio player, in two sizes, without asking the player itself; what tells the first from the second is
+ * not known. Nothing calls them: the memory that is really needed comes from the player's own calcWork (mwsst_CalcWork). */
 int MWSST_CalcWork(void)
 {
     int hnSize, ringSize, ringXSize;
@@ -58,19 +60,20 @@ int MWSST_CalcWorkLarge(void)
     return mwsst_GetWorkSizesLarge(&hnSize, &ringSize, &ringXSize);
 }
 
+/* The parts of the two sums: the player's own work, the ring, and the bytes behind the ring's end. */
 int mwsst_GetWorkSizes(int *hnSize, int *ringSize, int *ringXSize)
 {
-    *hnSize = 0x249E4;
-    *ringSize = 0x9C40;
-    *ringXSize = 0x800;
+    *hnSize = 149988;
+    *ringSize = 40000;
+    *ringXSize = 2048;
     return *hnSize + *ringSize + *ringXSize;
 }
 
 int mwsst_GetWorkSizesLarge(int *hnSize, int *ringSize, int *ringXSize)
 {
-    *hnSize = 0x6952C;
-    *ringSize = 0x13C68;
-    *ringXSize = 0x2000;
+    *hnSize = 431404;
+    *ringSize = 81000;
+    *ringXSize = 8192;
     return *hnSize + *ringSize + *ringXSize;
 }
 

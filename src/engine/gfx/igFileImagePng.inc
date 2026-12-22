@@ -12,6 +12,8 @@ void pngRead(png_structp png, png_bytep data, png_size_t length) {
     ((igFile *)png_get_io_ptr(png))->fread(data, 1, length);
 }
 
+/* libpng calls these for an error, for a warning and, by setReadTransforms, for each row it has read. None of them does anything:
+ * the rows stay as they are, and nobody is told of an error. */
 void pngError(png_structp png, png_const_charp message) {
 
 }
@@ -34,6 +36,7 @@ void igFileImagePng::releaseDefaults()
     igImage::releaseDefaults();
 }
 
+/* Copies like any other image. It asks for the source's class as well and does nothing with it. */
 void igFileImagePng::copy(const igImage *src, bool copyImage)
 {
     igImage::copy(src, copyImage);
@@ -352,6 +355,8 @@ bool igFileImagePng::setReadTransforms(png_structp png, png_infop info)
     return true;
 }
 
+/* igImage::swapComponentOrder ends with this for a platform's own part of the work. The reader of PNG files has none and reports
+ * success; the images that are drawn have igPsx2Image's. */
 bool igFileImagePng::toggleComponentOrder()
 {
     return true;

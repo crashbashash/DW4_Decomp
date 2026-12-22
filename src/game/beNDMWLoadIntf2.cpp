@@ -305,6 +305,7 @@ enum DifficultyMenu { DIFFICULTY_NORMAL_ONLY, DIFFICULTY_TO_HARD, DIFFICULTY_TO_
 enum { STARTER_COUNT = 4 };
 /* The step functions of beNDMWLoadCtrl2CommonIntf count their own steps in the _sysStat they are told: here _sysStat3. */
 enum { COUNT_IN_SYS_STAT3 = 3 };
+/* Goes on to the next count of _st3, the innermost of the four a screen counts its steps in (stateSteps.h). */
 static inline void NextTick(beNDMWLoadIntf2CtrlData *c) { c->_st3++; }
 /* A message of this player. */
 static inline int TextId(beBaseInfoRam *host, int message) { return playerMessage(host->_ramNo, message); }
@@ -1885,6 +1886,8 @@ enum SelectionStep {
     kSelectDone = 6
 };
 
+/* The id of a player's text: the player in bits 16 to 19, the message below. The second is the "NO DATA" of a save area without a
+ * Digimon, whose four messages follow one another. */
 static inline int PlayerTextId(int player, int token) { return (player << 16) | token; }
 static inline int UnusedAreaTextId(int player, int area) { return (player << 16) | LOAD_MSG_AREA_1_NO_DATA | area; }
 
@@ -2033,6 +2036,8 @@ void beNDMWLoadIntf2DataSelIntf::init(int player, int kind) {
     StoreStep(this, 0, 0);
 }
 
+/* Sets the step of a level, and of every level below it, back to 0. The load and save screens call it with 0 before a routine
+ * of this class, so that it begins at its first step. */
 void beNDMWLoadIntf2DataSelIntf::clearStatesFrom(int level) {
     StoreStep(this, level, 0);
 }
@@ -3332,6 +3337,7 @@ enum SelSlotLayout {
 enum { ENTRY_SLOT_1, ENTRY_SLOT_2, TWO_SLOT_ENTRIES };
 enum { ENTRY_1A, ENTRY_1B, ENTRY_1C, ENTRY_1D, ENTRY_BESIDE_MULTITAP, MULTITAP_ENTRIES };
 enum { SLOT_MARKS = 2, MULTITAP_MARKS = 5 }; /* how many of these models a player has */
+/* The id of a text for the player of this screen: the player in bits 16 to 19, the message below. */
 static inline int SlotTextId(beNDMWLoadIntf2SelSlot *self, int token) { return (self->_ramNo << 16) | token; }
 static inline beNDMWLoadIntf2ComMdlCtrl *ModelCtrl(beNDMWLoadIntf2SelSlot *self) { return self->_comMdlCtrl; }
 static inline beNDMWMcSlotList *McSlots(beNDMWLoadCtrl2CommonIntf *common) { return McUtil(common)->_slot.p; }

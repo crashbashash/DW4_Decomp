@@ -266,6 +266,8 @@ int sftim_IsTimeIncre(SfdPly *hn)
     return inf->bpaActive == 0;
 }
 
+/* Whether wait_time counts this V-sync: from the first frame asked for on (-1 before that), while the handle is to play.
+ * Unlike the playing time it does not stop in a pause. */
 int sftim_IsVbinStIncre(SfdPly *hn, SfdTim *tim)
 {
     if (tim->wait_time == -1) {
@@ -473,6 +475,8 @@ int sftim_GetTimeVsync(void *sfd, int *time, int *unit)
     return 0;
 }
 
+/* The clock source of SFD_SYNCMODE_USR_FRM, the frames the application shows. It is not finished in this version: while the
+ * handle plays, *time and *unit are not set. */
 int sftim_GetTimeUfrm(void *sfd, int *time, int *unit)
 {
     SFTIM_ChkRegularTime(sfd, time, unit);
@@ -681,6 +685,8 @@ void sftim_Tc2TimeN(unsigned int rate, SfdTimeCode *tc, int *time, int *unit)
     *unit = rate;
 }
 
+/* The time codes without dropped frames at 23.976, 29.97 and 59.94 frames a second. They count 24, 30 and 60 frames to a
+ * second, so the time is worked out with these; its unit is the true rate. */
 void sftim_Tc2Time23N(int rate, SfdTimeCode *tc, int *time, int *unit)
 {
     sftim_Tc2TimeN(24000, tc, time, unit);
@@ -790,7 +796,7 @@ void SFTIM_GetTimeOneFrmVideo(void *sfd, int *time, int *unit)
     int rate;
     if (prate == 0) {
         *time = 0;
-        *unit = 29970; /* the rate is not known: as if it were 29.97 */
+        *unit = 29970; /* the rate is not known: no time, in the unit of 29.97 */
         return;
     }
     rate = SFTIM_prate[prate];

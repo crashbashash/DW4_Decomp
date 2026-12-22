@@ -1054,6 +1054,8 @@ char *ADXF_GetFnameFromPt(int ptid)
     return adxf_ptinfo[ptid]->fname;
 }
 
+/* With 1, a read into memory clears the CPU's cache of its buffer before and after (ADXF_Ocbi). OCBI is what the Dreamcast's processor
+ * calls that. It is off at first, and nothing in the game calls this. */
 void ADXF_SetOcbiSw(int sw)
 {
     adxf_dcache_sw = sw;

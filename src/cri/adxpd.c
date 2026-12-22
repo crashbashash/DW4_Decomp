@@ -62,6 +62,8 @@ void ADXPD_GetDly(AdxPdObj *pd, unsigned short *dly1, unsigned short *dly2)
     dly2[1] = pd->dly[1][1];
 }
 
+/* The key that hides the scales of the blocks in protected files: `key` is for the next block, and after each it becomes
+ * key * km + ka. ADXB keeps it with these two when it notes a place in the stream and goes back there. */
 void ADXPD_SetExtPrm(AdxPdObj *pd, short key, short km, short ka)
 {
     pd->key = key;

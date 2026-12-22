@@ -231,6 +231,7 @@ void SFPLY_Init(void) {
     sfply_vbin_nest = 0;
 }
 
+/* Checks at the start of the library that the table of default conditions is complete, by the mark at its end. */
 void sfply_ChkCondDfl(void) {
     /* A bug of the original: the mark is one entry further, so every SFD_Init records this error */
     if (SFPLY_cond_dfl[96] != COND_TBL_MARK) {

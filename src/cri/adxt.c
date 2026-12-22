@@ -1008,6 +1008,9 @@ int ADXT_GetOutMode(void)
     return ADXRNA_GetOutMode();
 }
 
+/* Empty in the library for this machine, as are the direct level, the filter and the surround sound below: the settings are accepted and
+ * nothing is heard of them. SFD sets the pitch for another speed of a movie, and ADXT asks for it at the start of a file; what it
+ * gets is what it passed. */
 void ADXT_SetTranspose(AdxtObj *adxt, int fxch, int fxlev)
 {
 }
@@ -1027,6 +1030,7 @@ void ADXT_TermSupply(AdxtObj *adxt)
     ADXSJD_TermSupply(adxt->sjd);
 }
 
+/* Six empty settings, see ADXT_SetTranspose. Nothing calls them; the Get functions leave their arguments as they are. */
 void ADXT_SetDrctLvl(AdxtObj *adxt, int lvl)
 {
 }
@@ -1095,6 +1099,7 @@ void ADXT_AdjustSmpl(AdxtObj *adxt, int nsmpl)
     ADXSJD_AdjustSmpl(adxt->sjd, nsmpl);
 }
 
+/* Whether another stream follows in the input without a gap: then the decoder goes on behind a file's footer instead of ending there. */
 void ADXT_SetLnkSw(AdxtObj *adxt, int sw)
 {
     adxt->lnkflg = sw;

@@ -341,6 +341,7 @@ long long UTY_GetTmr(void) {
     return now;
 }
 
+/* Whether there is no timer (channel -1): the unit is 1 then, and UTY_GetTmr always gives 0. */
 int UTY_IsTmrVoid(void) {
     UTY_GetTmr();
     return utytmr_unit == 1;

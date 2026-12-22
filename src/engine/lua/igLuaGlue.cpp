@@ -1353,6 +1353,9 @@ int igLuaGlue::doOperator(lua_State *L) {
     return callBound(L, function);
 }
 
+/* The tag method of a minus sign in front of an object, for a class with an operator- without arguments. Lua hands it the
+ * object, nil in the place of a second operand, the event's name and, on top, the function bound to it. The two in the middle
+ * go, so that the function finds the object first. */
 int igLuaGlue::unm(lua_State *L) {
     Method *function = (Method *)lua_touserdata(L, -1);
     lua_remove(L, 2);

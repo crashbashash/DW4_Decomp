@@ -6,6 +6,8 @@ void igMaterialAttr::setShininess(float sh)
     _shininess = sh;
 }
 
+/* The four colours of the material. Each component is brought into the range from 0 to 1. */
+
 void igMaterialAttr::setDiffuse(const igVec4f &d)
 {
     _diffuse = d;

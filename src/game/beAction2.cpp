@@ -49,12 +49,15 @@ igMetaObject *beAction2::getInfoMeta()
     return beAction2Info::getClassMeta();
 }
 
+/* An animation that is played once ends this much before its last key, in seconds: one key, at 30 a second. */
+#define LAST_KEY_OFF (-1.0f / 30.0f)
+
 /* Registers the ram as the receiver of ACTION messages and clears its running flag. */
 void beAction2::onAddRam(beBaseInfoRam *ramArg) {
     beAction2InfoRam *ram = (beAction2InfoRam *)ramArg;
     _messenger->registerReceiverFromInfo(ram, "ACTION");
     ram->_isRun = 0;
-    g_enbayaPlayOnceEndOffset = -1.0f / 30.0f;
+    g_enbayaPlayOnceEndOffset = LAST_KEY_OFF;
 }
 
 /* When the FLASH timer runs out, takes the flash's override attributes back off the node. */

@@ -121,6 +121,8 @@ AdxfHandle *ADXF_OpenMfs(void *addr, unsigned int size, void *dir)
     return ADXF_Open(fname, dir);
 }
 
+/* Whether ADXSTM sets the disc's speed for each read (srd_spindlctrl): with 1, real-time streams get the one for streaming, others the
+ * nominal one. It is 0 at first, and nothing in the game calls these two. */
 void ADXT_SetSrdRmodeSw(int sw)
 {
     adxt_srd_rmode_sw = sw;

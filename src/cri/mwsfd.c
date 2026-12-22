@@ -150,6 +150,8 @@ int MWSFD_GetUsePicUsr(void)
     return MWSFLIB_GetLibWorkPtr()->picUsrEnable;
 }
 
+/* Whether mwSfdPause waits until the server is out of the player before it pauses it. It does unless somebody sets 0 here, which
+ * nothing in the game does. */
 void MWSFD_SetPauseBdr(int wait)
 {
     MWSFLIB_GetLibWorkPtr()->pauseBdr = wait;

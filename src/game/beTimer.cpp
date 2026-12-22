@@ -26,6 +26,7 @@ void beTimer::end()
 {
 }
 
+/* Takes none of the infos the insight offers its managers. */
 bool beTimer::appendInfo(igInfo *info) {
     return 0;
 }

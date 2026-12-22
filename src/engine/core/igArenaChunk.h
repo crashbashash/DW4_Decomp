@@ -496,6 +496,7 @@ static inline void initChunk(igArenaChunk *h, Index pool, unsigned int size, uns
     h->words = ((total - ((size + 3) & ~3)) >> 2) - 1;
     h->size = size;
 }
+/* The same for a chunk of the pool `self` that is not aligned. */
 static inline void initBlockHeader(igMemoryPool *self, igArenaChunk *h, unsigned int size, unsigned int total, bool gangMember, bool external) {
     initChunk(h, self->getMemoryPoolIndex() >> 1, size, total, false, gangMember, external);
 }

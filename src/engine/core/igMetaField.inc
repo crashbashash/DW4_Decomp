@@ -2,6 +2,8 @@ __internalObjectList *g_metaFieldList;
 
 namespace Gap {
 namespace Core {
+/* For an object made before the object system runs (_instantiateFromPool): the default constructor, run on this same object.
+ * `boot` only tells the constructors apart. */
 igMetaField::igMetaField(bool boot) : igObject(boot) {
     new (this, 0) igMetaField;
 }
@@ -166,6 +168,8 @@ int igMetaField::writeToMemory(const igObject *obj, void *dst, igDirectory *dir,
     return (writeRawFieldMemory(getReadableMemory(obj), dst, dir, endianSwap) + 3) & ~3;
 }
 
+/* As readFromMemory below, for files before version 4: there two shorts stand before the value, the first of them the
+ * field's index in its class (igObject::readFromMemoryVersion3 has read it). Returns the bytes taken, with those. */
 int igMetaField::readFromMemoryVersion3(igObject *obj, const void *src, igDirectory *dir, bool endianSwap) {
     int size = readRawFieldMemory(getWritableMemory(obj), (const char *)src + 4, dir, endianSwap) + 4;
     return (size + 3) & ~3;
@@ -249,8 +253,9 @@ void igMetaField::copyByReset(igObject *dst, const igObject *src) {
 void igMetaField::copyByNoCopy(igObject *dst, const igObject *src) {
 }
 
+/* The bytes from one element to the next in an array of this type. A compound field adds up its parts instead. */
 int igMetaField::computeTypeSize() {
-    return computeSize() & 0xFFFF;
+    return computeSize() & 0xFFFF; /* it returns an unsigned short */
 }
 
 igStringRef igMetaField::convertMemoryToString(const void *mem, int num, igDirectory *dir, const char *hdr, int fieldIndent)
@@ -307,6 +312,8 @@ igStringRef igMetaField::getByString(const igObject *obj, igDirectory *dir)
     return getStringFromMemory(getReadableMemory(obj), dir);
 }
 
+/* What a type without a text form of its own does: the whole text counts as read and nothing is stored, and in the place of
+ * a value stands the field's name. */
 int igMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir) {
     return strlen(strVal);
 }
@@ -315,6 +322,8 @@ igStringRef igMetaField::getStringFromMemory(const void *srcMem, igDirectory *di
     return igStringRef(_fieldName.p);
 }
 
+/* Enters what the field refers to into the directory of a file. A plain value refers to nothing, so only the answer is left:
+ * -1 for a field that is not written to files, which igDirectory's walk through the object then passes over, else 0. */
 int igMetaField::addToDirectory(igObject *obj, igDirectory *dir) {
     return -(_persistent == 0);
 }
@@ -382,6 +391,9 @@ int igMetaField::compare(const igObject *obj1, const igObject *obj2) const {
 void igMetaField::traverse(igObject *obj, igVisitMetaFieldFuncRef visitFunc, void *traversalData) {
 }
 
+/* What an object does with each of its fields at the ends of its life: commission when it has got its memory, construct when
+ * the value does not come from a file, destruct and decommission before the memory goes back. A plain value needs none of
+ * it; the fields that refer to something (igRefMetaField and its kinds) or have parts override them. */
 void igMetaField::construct(igObject *src)
 {
 }
@@ -475,4 +487,5 @@ char *igMetaField::getMangledName(igMemoryPool *pool) const {
 }
 }
 
-static inline igMetaField *cast0(igMetaField *o) { if (o != 0 && o->isOfType(igMetaField::getClassMeta()) != 0) { return o; } return 0; }
+/* `object` if it is a field description, else null: the check that the libraries' dynamicCast makes. */
+static inline igMetaField *asMetaField(igMetaField *object) { if (object != 0 && object->isOfType(igMetaField::getClassMeta()) != 0) { return object; } return 0; }

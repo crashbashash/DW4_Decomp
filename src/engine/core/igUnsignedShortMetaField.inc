@@ -26,6 +26,8 @@ void igUnsignedShortMetaField::setDefault(unsigned short def)
     setDefaultMemory(&def);
 }
 
+/* For an object made before the object system runs (_instantiateFromPool): the default constructor, run on this same object.
+ * `boot` only tells the constructors apart. */
 igUnsignedShortMetaField::igUnsignedShortMetaField(bool boot) : igMetaField(boot)
 {
     new (this, 0) igUnsignedShortMetaField;
