@@ -232,7 +232,7 @@ void FUN_001b7770(igCommonTraversal *self, int name, int value) {
     igObject *stack;
     int pos;
     int al = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-    al = (int)(g_useOwnerAllocator ? al : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary));
+    al = g_useOwnerAllocator ? al : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
     str = ((igObject *)igStringObj_Create(al));
     igStringObj_Set((igStringObj *)str, (char *)name);
     igStringObj_ToLower((igStringObj *)str);

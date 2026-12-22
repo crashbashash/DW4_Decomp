@@ -119,7 +119,7 @@ resumes `a2_start_components`** (the store happens before the call):
 
 - **Joint** completes when the low **byte** of `work+0x30` (`_jointIsEnd`) is nonzero.
 - **Frame** completes when `beBaseInfoRam_IsTimerExpired(act, "WAIT")`.
-- **Motion** consults the motion object's clock (`UnsignedDivMod64_Cached`, `igAnimationState_UpdateLocalTime` are leaves)
+- **Motion** consults the motion object's clock (`getCycleTime`, `igAnimationState_UpdateLocalTime` are leaves)
   and completes when its updated position is not unsigned-below the end time; a zero
   end time completes at once; the guard `work+8 != 1` of the controlling element
   suppresses the check entirely.
@@ -191,7 +191,7 @@ These are conditional clock-model results, not measured console timings.
   remains only partly measured. Both logo states contain WAIT duration 499,999,968,
   confirming that result, not every arithmetic operation or exceptional case.
 - **Leaf behavior.** Property-list lookup/insert, allocation, string interning, the
-  FADESET/MOTIONSET/FLASHSET handlers, the motion clock `UnsignedDivMod64_Cached`/`igAnimationState_UpdateLocalTime`, the
+  FADESET/MOTIONSET/FLASHSET handlers, the motion clock `getCycleTime`/`igAnimationState_UpdateLocalTime`, the
   messenger, and `beAction2_OnMessageText`'s other message cases are not established here. `FADESET`
   completion does not gate an action.
 - **The node's `_timeScale`** is read, not set, here; actions are assumed to run at 1.0

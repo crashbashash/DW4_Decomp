@@ -597,9 +597,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    size unset). The compiler emits those constructors and smart-pointer destructors (0x150eb0-0x1510d0) where the
    old C helpers sat. Its boolean state flags are typed `bool`, its state enums the kit's igGfx enums.
    `setTextureComponentSize` and `setTextureComponentSizeIntensityAlpha` return `bool` in DW4's revision (retail
-   returns 0 or 1). Five slots are declared and link from retail: `userConstruct` (0x16b2e0), `setLightDirection`
-   (0x170ed0), `setLightAttenuation` (0x171350), the levelled `setTextureSource` (0x17be80) and `softwareBlendVertex`
-   (0x16de00); the first virtual it declares (`constructFields`) is defined, so gfx keeps its vtable. Its PS2-only
+   returns 0 or 1). One slot is declared and links from retail, `softwareBlendVertex` (0x16de00); the first virtual it declares (`constructFields`) is defined, so gfx keeps its vtable. Its PS2-only
    members are non-virtual: `callDmaChain`, `isDisplayingFirstBuffer`, `setMatrixPsx2`/`getMatrixPsx2` (stack 14,
    the texgen matrix), `setMatrixOptimizationState`/`getMatrixOptimizationState` and
    `setTextureMatrixProjectiveState`/`getTextureMatrixProjectiveState`. Attrs and the movie codec call the class's
@@ -628,9 +626,9 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    `setTextureStageFuncAndColorComponent`, `getSharedClut`, `readRenderDestination`, `initializeCluts`,
    `uninitializeCluts`, `deleteClut`, `createClut`, `copyClutPalette`, `setClut`, `uploadClut`, `freeClutImage` and
    the statistics-capture members (`resetStatisticCaptures`, `releaseStatisticCaptures`, `printStatisticCapture`,
-   `loadStatisticCaptures`, over `StatisticsCapture` and the real `igStringObj`). `ApplyTextureState` (0x17b400) and
-   `CreateSharedClut` (0x17ccb0) are not decompiled: they stay free functions linked from retail, since memberize
-   needs a definition. `constructFields` calls `igVisualContext::constructFields`. Still on stand-ins:
+   `loadStatisticCaptures`, over `StatisticsCapture` and the real `igStringObj`) and `applyTextureState`, which
+   takes the texture and colour-table records as `void *` and casts them in the body. `CreateSharedClut` (0x17ccb0)
+   is not decompiled: it stays a free function linked from retail, since memberize needs a definition. `constructFields` calls `igVisualContext::constructFields`. Still on stand-ins:
    `TextureImageView260`, igImage's `setData` slot as `setTextureSource(handle, void *)` calls it (four words, where
    igImage declares two parameters), and `deleteRenderDestination`'s slot view, whose extra argument keeps the pool in
    the second argument register as retail does. The gfx classes' registration is igen's: gfx's latch at 0x149bc0 is
@@ -838,8 +836,10 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    (`_useAnimationTranslation` where the kit has `_animationDrivenChannels`, no `_constantScale`),
    `igAnimationTransitionParams`/`Point`/`Definition`, and their lists and pools are converted (specs in
    scratch/SgAnim6/specs). The combiner's `userPostLoad` and `userDestruct` are members (retail names them through
-   the vtable, so compiler_names binds the slot; a C copy would read as igObject's); its other functions stay free
-   until the system's pure virtuals are declared. `userPostLoad` reads through a `CombinerView` alias: through
+   the vtable, so compiler_names binds the slot; a C copy would read as igObject's); the system's
+   virtuals `configured` to `getBlendMatrix` (slots 21 to 28, `getHierarchyUpdated` for the kit's
+   `getSkeletonUpdated`), the combiner's overrides and its `updateAnimStates` are members too, and its other functions
+   stay free. `userPostLoad` reads through a `CombinerView` alias: through
    `this` the compiler hoists the field addresses. A list's leftover C `<List>_GetElementMeta`, the C
    `igSmartPointer_<X>_Destruct` copies and the C copies of igAnimationSystem's destructor and `getMeta` go
    before the 0x194380 row is regenerated. Next: igActor*, igBlendMatrixSelect,

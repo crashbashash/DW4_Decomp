@@ -16,10 +16,13 @@ typedef int (*AlarmCallback)(int id, int schedule, int actual, void *arg);
 int DIntr(void);
 int EIntr(void);
 void FlushCache(int mode);
+void iFlushCache(int mode);
 int DisableIntc(int cause);
 int EnableIntc(int cause);
 int DisableDmac(int channel);
 int EnableDmac(int channel);
+void iDisableDmac(int channel);
+void iEnableDmac(int channel);
 /* Write back (Sync) or discard (Invalid) the data-cache lines covering [start, end]; the i form is
  * for interrupt handlers. */
 void SyncDCache(void *start, void *end);

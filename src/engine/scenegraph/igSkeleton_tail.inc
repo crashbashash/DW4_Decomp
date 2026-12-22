@@ -23,10 +23,10 @@ void igSkeleton::update(igCommonTraversal *traversal, igActor *actor, const igMa
                 igMatrix44f_Copy(global->m, animResultArray[i].m);
             } else {
                 global = &boneMatrixResultArray[i];
-                FUN_00190470(global, (void *)&animResultArray[i], &boneMatrixResultArray[parent]);
+                igMatrix44f_MultiplyAligned(global->m, animResultArray[i].m, boneMatrixResultArray[parent].m);
             }
             if (info->_bmIdx != -1) {
-                FUN_00190470(&blendMatrixResultArray[info->_bmIdx], invJoint, global);
+                igMatrix44f_MultiplyAligned(blendMatrixResultArray[info->_bmIdx].m, invJoint->m, global->m);
                 invJoint++;
             }
         }

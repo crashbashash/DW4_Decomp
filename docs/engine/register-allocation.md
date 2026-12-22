@@ -215,19 +215,22 @@ the involved node it leaves out (then the new value uses no register that node d
 
 What it found:
 
-* 0x2d9740 (`igDriverDatabase_SetSubPropertyValue`, MatchY's draft rebased): no single edit, but every two-edit solution
+* 0x2d9740 (the property setter of the driver database): no single edit, but every two-edit solution
   starts with the same one: `index` (node 33) needs an id between node 71 (the `names` smart pointer's scalarised member) and
   node 74 (`index * 4`, a CSE temporary); then the list loaded for the second store (node 42) and `values`' member (72) must
   swap order. Retail's `index` is therefore a value the optimizer creates after class members are scalarised, not the
-  parameter's own web, which the local-copy spellings above cannot produce. Not matched.
-* 0x2d7280 (`igDependencyOrderedList_TopologicalSort`, MatchC's draft): 22 nodes over the whole function and 4 non-register
-  differences; no single edit or pair reaches retail (best: 70 of 87 constrained nodes), so the remaining difference is in the code, not the colouring. Not matched.
+  parameter's own web, which the local-copy spellings above cannot produce. That is what it was: the parameter is an
+  enum, and its shared conversion to `int` is the value; the list goes through a smart pointer's `operator->()`,
+  whose return value is numbered after `values`' member. Matched.
+* 0x2d7280 (the dependency list's order): 22 nodes over the whole function and 4 non-register differences; no single edit or
+  pair reaches retail (best: 70 of 87 constrained nodes), so the remaining difference is in the code, not the colouring.
+  Matched with the kit's list members in place of helpers and a `const` element pointer.
 * 0x1dc610 (`igSorter::endCompoundRenderPackage`, each package-list append through a helper taking the list): the sorter
   (a parameter) colours s2 and the three lists s1, retail the reverse. Each list has degree K at the first scan and is pushed
   after the sorter; each append's count (degree 24) is pushed in that scan, but after the list's id. Both searches give
   "each count's id below its list's" first (the count then drops its list to 24 before simplify reaches it, and the sorter
   is coloured before the lists); the other full edits move the parameter. Matched by writing each append out with the
-  count declared ahead of the list.
+  count declared ahead of the list; the list's own `append`, reached through a smart pointer, gives that order too.
 * 0x20bb20 (binds a texture chain to a program in `src/engine/p2texture.c`, NmGfxTex's best draft): `textures` (node 32,
   a parameter) colours s4 and `program` (33) s3, retail the reverse. The last group of the pass is eleven values live
   across the calls at its end; after the picks (34 49 35 70 48 66) every one of 32, 33, 36 (`uploadCount`), 37 (`count`)

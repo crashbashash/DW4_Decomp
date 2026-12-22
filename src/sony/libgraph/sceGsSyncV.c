@@ -4,7 +4,7 @@
 #define GS_CSR (*(volatile unsigned long long *)0x12001000)
 #define GS_CSR_FIELD 13
 
-int sceGsSyncV(void)
+int sceGsSyncV(int mode)
 {
     GsGParam *g = sceGsGetGParam();
     long long field;

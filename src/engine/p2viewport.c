@@ -6,15 +6,6 @@
 /* The viewport: the rectangle and depth range the VU1 programs map clip space to. p2SetViewport
  * keeps it and derives the VU1 scale and offset constants that p2UploadViewport sends. */
 
-typedef struct p2ViewportRect {
-    float x;
-    float y;
-    float width;
-    float height;
-    float nearZ;
-    float farZ;
-} p2ViewportRect;
-
 typedef union p2DmaTag {
     unsigned short qwc;
     unsigned int word[4];
@@ -27,7 +18,6 @@ typedef union p2VifCode {
 
 #include "dw4/p2/p2texture.h"
 
-extern p2ViewportRect p2Viewport;
 extern int p2DepthBias;
 extern float p2ViewportVuScale[4];
 extern float p2ViewportVuOffset[4];
@@ -107,7 +97,7 @@ void p2SetViewport(int x, int y, int width, int height, float nearZ, float farZ)
         y = y / 2;
         height = height / 2;
     }
-    depthBits = p2Display.f24 == 32 ? 24 : p2Display.f24;
+    depthBits = p2Display.depthBits == 32 ? 24 : p2Display.depthBits;
     depthMax = (1LL << depthBits) - 1;
     depthMax &= ~0xF;
     depthRange = depthMax;

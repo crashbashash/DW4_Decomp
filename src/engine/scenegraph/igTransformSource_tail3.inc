@@ -87,7 +87,7 @@ void igTransformSequence::transform(const igMatrix44f &matrix)
 }
 }
 
-int UnsignedDivMod64_Cached(long long arg0, long long arg1, long long *arg2) {
+int getCycleTime(long long arg0, long long arg1, long long *arg2) {
     long long r, v;
     if (DAT_00562a18[0] == arg0 && arg1 == DAT_00562a20[0]) {
         *arg2 = DAT_00562a30[0];

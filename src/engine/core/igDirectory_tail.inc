@@ -29,20 +29,10 @@ void igDependencyOrderedList::internalAppend(igObject *object, bool unique)
     _objectList->append(object);
 }
 
-/* The kit's igTDataList<igDependency>::append, written out by field: retail numbers the count before the list
- * (the inline's list parameter would come first, and an int copy of getCount() last) and reloads the count for
- * the increment. */
 void igDependencyOrderedList::appendDependency(const void *before, const void *after)
 {
-    int count;
-    igDependencyList *dependencies = _dependencies;
-    count = dependencies->_count;
-    if (count < dependencies->_capacity)
-        dependencies->_count = dependencies->getCount() + 1;
-    else
-        dependencies->resizeAndSetCount(count + 1, sizeof(igDependency));
-    dependencies->get(count) = igDependency(before, after);
-    igDependencyOrderedList_TopologicalSort((::igDependencyOrderedList *)this);
+    _dependencies->append(igDependency(before, after));
+    computeOrder();
     reOrderObjects();
 }
 
@@ -53,6 +43,38 @@ void igDependencyOrderedList::reOrderObjects()
     _objectList->removeAll();
     for (int i = 0; i < copy->getCount(); i++)
         internalAppend(copy->get(i), false);
+}
+
+/* Lists everything the dependencies name in an order that respects them: over and over, the nodes with no
+ * unlisted node before them move from the pending ones to the end of the order. When every pending node has one,
+ * the dependencies are circular, and the first pending node goes in to break the circle. */
+void igDependencyOrderedList::computeOrder()
+{
+    _hasCircularDependencies = false;
+    _order->removeAll();
+    igSmartPointer<igPointerList> pending(igPointerList::_instantiateFromPool(getMemoryPool()));
+    int count = _dependencies->getCount();
+    const igDependency *dependencies = _dependencies->getArray();
+    for (int i = 0; i < count; i++) {
+        pending->sortedAddUnique((void *const &)dependencies[i]._before);
+        pending->sortedAddUnique((void *const &)dependencies[i]._after);
+    }
+    igSmartPointer<igPointerList> ready(igPointerList::_instantiateFromPool(getMemoryPool()));
+    while (pending->getCount() > 0) {
+        ready->removeAll();
+        ready->concatenate(pending);
+        for (int i = 0; i < count; i++) {
+            if (_order->find((void *const &)dependencies[i]._before) < 0)
+                ready->removeByValue((void *const &)dependencies[i]._after);
+        }
+        if (ready->isEmpty()) {
+            _hasCircularDependencies = true;
+            ready->append(pending->get(0));
+        }
+        for (int i = 0; i < ready->getCount(); i++)
+            pending->sortedRemoveByValue(ready->get(i));
+        _order->concatenate(ready);
+    }
 }
 
 void igDependencyOrderedList::removeAll()
@@ -76,7 +98,7 @@ igResult igDependencyOrderedList::removeDependency(const void *before, const voi
         result = g_resultFailure;
     }
     if (_hasCircularDependencies) {
-        igDependencyOrderedList_TopologicalSort((::igDependencyOrderedList *)this);
+        computeOrder();
         reOrderObjects();
     }
     return result;
@@ -90,7 +112,7 @@ void igDependencyOrderedList::removeAllDependencies(const void *object)
             _dependencies->remove(i);
     }
     if (_hasCircularDependencies) {
-        igDependencyOrderedList_TopologicalSort((::igDependencyOrderedList *)this);
+        computeOrder();
         reOrderObjects();
     }
 }

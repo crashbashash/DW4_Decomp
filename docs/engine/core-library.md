@@ -140,7 +140,9 @@ and releases in its destructor, and `InternedStrings::get()` creates the shared 
   `igExternal*Entry` references. `igInfo` objects travel in directories, and `igResource` (`igResourceView`)
   tracks the directories loaded.
 - **Configuration.** `igRegistry` holds the ini sections; `igDriverDatabase` parses the driver database into
-  `ConfigNode` trees; `igPluginHelper`, `igLibrary` and `igLibraryLoader` load plug-in libraries.
+  `ConfigNode` trees and holds what they are tested against, one value per `DRIVER_PROPERTY_TYPE` and lists of
+  named sub-types for the capability and user properties; `igPluginHelper`, `igLibrary` and `igLibraryLoader`
+  load plug-in libraries.
 
 ### Platform
 
@@ -180,25 +182,8 @@ warnings and errors (to `g_reportOutputFile` when set); `igErrorHandler` is the 
   (`0x3236a0`), which matches on PS2 only with a variable its GameCube sibling reuses. The semaphore functions'
   `sltu; xori; xori; andi 0xff` is solved: a `volatile` asm statement reads the interrupt status, and its block
   skips the peephole pass that normally folds the pair (approval `#psx2-semaphore-interrupt-status`).
-- **Functions without source.** Three functions in the range have no definition in `src/` and link from the
-  retail image:
-  - `igDependencyOrderedList_TopologicalSort` (`0x2d7280`): gathers the nodes of the dependency pairs into a
-    sorted pointer list and moves the nodes nothing depends on into the ordered list, flagging a cycle when it
-    has to pick one; called before `igDependencyOrderedList_Rebuild`. Its two list holders sit in the top frame
-    slots (140, 136) and retail first writes each with the result of the `igPointerList_Create` that makes it:
-    there are no zero stores at entry, so each holder is constructed from that call where it is declared (a draft
-    that declares both at the top zeroes both slots before the first call).
-  - `igDriverDatabase_SetSubPropertyValue` (`0x2d9740`): creates a property's name and value lists when
-    missing, then replaces the value of an interned name or appends the pair; the setter of
-    `igDriverDatabase_GetSubPropertyValue`. The frame (160 bytes, six 4-byte holder slots) is reproduced by a
-    draft with the two list holders and four string references declared in that order. Each new list is put into
-    its table slot as retain, release of the old element, then a store guarded by `count != 0 && index >= 0 &&
-    index < count`, the order of igObjectList's `set` inline (as `igSerialScheduler::update` uses it); with that order a
-    draft is 1444 bytes against 1448. Retail keeps the name in `s4`, the value in `s3` and the property in `s1`
-    (its scaled index in `s0`); a draft with the parameters in that order gets `s4`, `s3`, `s2` for property,
-    name, value. The allocator's graph-edit search ([register allocation](register-allocation.md)) finds no
-    single edit; every two-edit solution gives `index` an id after the smart-pointer members are broken out into
-    temporaries, so retail holds it in a value the optimiser creates, not in the parameter's own web.
+- **Functions without source.** One function in the range has no definition in `src/` and links from the retail
+  image:
   - `igPsx2Thread_ThreadEntry` (`0x32f7f0`): the entry `igPsx2Thread_Start` gives the kernel; calls the thread
     function with its argument, stores the result and finishes the thread through the thread manager. Retail
     zero-extends the incoming argument from 64 bits (`dsll32`/`dsrl32`) before using it as the thread object;

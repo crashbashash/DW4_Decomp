@@ -26,6 +26,8 @@ void igMatrix44f_MakePerspective(float *matrix, float fovX, float fovY, float as
 void igMatrix44f_MakeLookAt(float *matrix, const float *eye, const float *center, const float *up);
 void igMatrix44f_Copy(float *destination, const float *source);
 void igMatrix44f_Multiply(float *product, const float *a, const float *b);
+/* The same product for three matrices known to be 16-byte aligned. */
+void igMatrix44f_MultiplyAligned(float *product, const float *a, const float *b);
 void igMatrix44f_PreMultiply(float *matrix, const float *a);
 void igMatrix44f_PreRotateAxisAngle(float *matrix, const float *axis, float angle);
 /* Rotates the matrix by `angle` radians about `axis` after its own transform. */
@@ -39,7 +41,15 @@ igResult igMatrix44f_Invert(float *inverse, const float *matrix);
 /* The inverse of a rotation-and-translation matrix: the transposed rotation and the translation
  * taken back through it. */
 igResult igMatrix44f_InvertOrthonormal(float *inverse, const float *matrix);
+/* Writes the rotation part of the matrix of unit quaternion q. */
+void Quaternion_GetRotation(const float *q, float *m);
 void Quaternion_Lerp(float *out, float t, const float *from, const float *to);
+/* Spherical interpolation along the shorter arc; nearly equal quaternions are interpolated linearly. */
+void Quaternion_Slerp(float *out, float t, const float *from, const float *to);
+/* Rotates count packed three-float vectors by the matrix's upper 3x3. */
+void igMatrix44f_TransformVectors(const float *matrix, const float *vectors, float *results, unsigned int count);
+/* Transforms count packed three-float points by the matrix and divides by w. */
+void igMatrix44f_TransformPoints(const float *matrix, const float *points, float *results, unsigned int count);
 /* Transposes the matrix in place. */
 void FUN_001903d0(float *matrix);
 /* The identity with `scale` on the diagonal. */

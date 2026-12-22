@@ -20,6 +20,13 @@
 #define D2_QWC ((unsigned int *)0x1000a020)
 #define D2_TADR ((unsigned int *)0x1000a030)
 
+/* Register writes the assembler must leave in the order written: CHCR starts a channel, so everything
+ * else the channel needs comes before it. */
+#define P2_IN_ORDER(writes)       \
+    asm { .set noreorder }        \
+    writes                        \
+    asm { .set reorder }
+
 typedef struct p2PredicateName {
     int (*predicate)(long long arg);
     const char *name;
@@ -115,8 +122,8 @@ void p2SubmitDmaPacket(int channel) {
     p2WatchdogTicks = 0;
     if (channel == P2_DMA_VIF1) {
         if (p2HasFinishPredicate(packet)) {
-            ((unsigned int *)&p2CurrentGsRegisters->label)[0] = (unsigned int)packet->sequence;
-            ((unsigned int *)&p2CurrentGsRegisters->label)[1] = 0xFFFF;
+            p2CurrentGsRegisters->label.field.id = packet->sequence;
+            p2CurrentGsRegisters->label.field.mask = 0xFFFF;
             p2AppendGsFinish();
         } else if (packet->restartProgram) {
             p2AppendProgramRestart();
@@ -486,9 +493,9 @@ void p2FreeDmaCompletions(int channel) {
     packet->completions = 0;
 }
 
+/* Starts the transfer of a channel's active packet. */
 void p2StartDmaPacket(int channel) {
     p2DmaPacket *packet = p2DmaActivePacket[channel];
-    int v;
 
     p2FreeDmaPredicates(channel);
     p2DmaChannelIdle[channel] = 0;
@@ -502,16 +509,15 @@ void p2StartDmaPacket(int channel) {
         p2StoreImagePending = 1;
     }
     p2DmaStartedSequence[channel] = packet->sequence;
-    __asm__ volatile("sync");
+    asm { sync }
     switch (channel) {
     case P2_DMA_VIF0:
         p2DmaWatchFlags.busy |= 0x20;
-        *D0_QWC = 0;
-        v = packet->chain & 0x0fffffff;
-        *D0_TADR = v;
-        v = 389;
-        *D0_CHCR = v;
-        __asm__("nop");
+        P2_IN_ORDER(
+            *D0_QWC = 0;
+            *D0_TADR = packet->chain & 0x0fffffff;
+            *D0_CHCR = 389;
+        )
         break;
     case P2_DMA_VIF1:
         p2DmaWatchFlags.busy |= 0x40;
@@ -519,12 +525,11 @@ void p2StartDmaPacket(int channel) {
         if (p2DmaChannelIdle[P2_DMA_VIF1] == 0 && p2DmaChannelIdle[P2_DMA_GIF] == 0) {
             p2DmaOverlapStartTime = p2Vif1DmaStartTime;
         }
-        *D1_QWC = 0;
-        v = packet->chain & 0x0fffffff;
-        *D1_TADR = v;
-        v = 389;
-        *D1_CHCR = v;
-        __asm__("nop");
+        P2_IN_ORDER(
+            *D1_QWC = 0;
+            *D1_TADR = packet->chain & 0x0fffffff;
+            *D1_CHCR = 389;
+        )
         break;
     case P2_DMA_GIF:
         p2DmaWatchFlags.busy |= 0x80;
@@ -532,11 +537,11 @@ void p2StartDmaPacket(int channel) {
         if (p2DmaChannelIdle[P2_DMA_VIF1] == 0 && p2DmaChannelIdle[P2_DMA_GIF] == 0) {
             p2DmaOverlapStartTime = p2GifDmaStartTime;
         }
-        *D2_QWC = 0;
-        v = packet->chain & 0x0fffffff;
-        *D2_TADR = v;
-        v = 389;
-        *D2_CHCR = v;
+        P2_IN_ORDER(
+            *D2_QWC = 0;
+            *D2_TADR = packet->chain & 0x0fffffff;
+            *D2_CHCR = 389;
+        )
         break;
     }
 }
@@ -705,5 +710,141 @@ static void p2WaitDmaCondition(void)
         nop
         bc0f    wait
         nop
+    }
+}
+
+#define GIF_STAT ((volatile unsigned int *)0x10003020)
+#define VIF1_STAT ((volatile unsigned int *)0x10003c00)
+#define VIF1_FIFO ((unsigned __int128 *)0x10005000)
+#define D1_MADR ((unsigned int *)0x10009010)
+#define D_STAT ((unsigned int *)0x1000e010)
+#define D_PCR ((unsigned int *)0x1000e020)
+
+/* GIF_STAT with every busy bit clear: only the two reserved bits read as set */
+#define GIF_STAT_IDLE_MASK 0x1F001FE6
+#define GIF_STAT_IDLE 6
+/* VIF1_STAT: the quadwords in the FIFO, and the bit that turns it round to read from the GS */
+#define VIF1_STAT_FQC ((*VIF1_STAT >> 24) & 0x1F)
+#define VIF1_STAT_FDR 0x800000
+
+#define P2_STORE_IMAGE_TIMEOUT 100000
+#define P2_STORE_IMAGE_MAX_QWC 0xFFFF
+
+/* Reads back the GS transfer a packet queued: VIF1 is turned round, channel 1 moves the image in up to
+ * three pieces of at most 0xFFF8 quadwords, what is left is read from the VIF1 FIFO, and VIF1 is
+ * turned back. */
+void p2StoreImage(p2DmaPacket *packet) {
+    unsigned int status;
+    p2StoreImageTarget *target;
+    unsigned __int128 *fifo = VIF1_FIFO;
+    unsigned __int128 *dest;
+    char interrupts;
+    unsigned int remaining;
+    int first;
+    int second;
+    int third;
+    unsigned int size;
+    int timeout;
+
+    __asm__ volatile("mfc0 %0, $12\n\tsrl $6, %0, 16\n\tand %0, %0, $6" : "=r"(status) : : "$6");
+    interrupts = status & 1;
+    timeout = 0;
+    target = &packet->storeImageTarget;
+    *D_PCR = 2;
+    while ((*GIF_STAT & GIF_STAT_IDLE_MASK) != GIF_STAT_IDLE) {
+        if (++timeout >= P2_STORE_IMAGE_TIMEOUT) {
+            p2DebugBreak();
+            break;
+        }
+    }
+    if (interrupts) {
+        DisableDmac(P2_DMA_VIF1);
+    } else {
+        iDisableDmac(P2_DMA_VIF1);
+    }
+    *VIF1_STAT = VIF1_STAT_FDR;
+    p2GsBusdir = 1;
+    p2writeGSPrivRegister(GSPRIV_BUSDIR);
+    if (interrupts) {
+        FlushCache(0);
+    } else {
+        iFlushCache(0);
+    }
+    remaining = target->qwc;
+    if (remaining >= 8) {
+        remaining = remaining < P2_STORE_IMAGE_MAX_QWC ? remaining : P2_STORE_IMAGE_MAX_QWC;
+        first = remaining & 0xFFF8;
+        size = target->qwc - first;
+        size = size < P2_STORE_IMAGE_MAX_QWC ? size : P2_STORE_IMAGE_MAX_QWC;
+        second = size & 0xFFF8;
+        third = target->qwc - (first + second);
+        P2_IN_ORDER(
+            *D1_QWC = first;
+            *D1_MADR = target->addr & 0x0FFFFFFF;
+            *D1_CHCR = 0x100;
+        )
+        asm { sync }
+        asm { sync.p }
+        p2WaitDmaCondition();
+        if (second >= 16) {
+            P2_IN_ORDER(
+                *D_STAT = 2;
+                *D1_QWC = second & 0xFFF8;
+                *D1_CHCR = 0x100;
+            )
+            asm { sync }
+            asm { sync.p }
+            p2WaitDmaCondition();
+            if (third >= 16) {
+                P2_IN_ORDER(
+                    *D_STAT = 2;
+                    *D1_QWC = third & 0xFFF8;
+                    *D1_CHCR = 0x100;
+                )
+                asm { sync }
+                asm { sync.p }
+                p2WaitDmaCondition();
+                remaining = target->qwc - (first + second + third);
+            } else {
+                remaining = target->qwc - (first + second);
+            }
+        } else {
+            remaining = second;
+        }
+        dest = (unsigned __int128 *)*D1_MADR;
+    } else {
+        dest = (unsigned __int128 *)target->addr;
+    }
+    while (remaining != 0) {
+        int polls;
+
+        for (polls = 0; VIF1_STAT_FQC == 0; ) {
+            if (++polls == P2_STORE_IMAGE_TIMEOUT) {
+                p2DebugBreak();
+                break;
+            }
+        }
+        remaining--;
+        *dest++ = *fifo;
+        for (polls = 0; VIF1_STAT_FQC > remaining; ) {
+            if (++polls == P2_STORE_IMAGE_TIMEOUT) {
+                p2DebugBreak();
+                break;
+            }
+        }
+    }
+    *VIF1_STAT = 0;
+    p2GsBusdir = 0;
+    p2writeGSPrivRegister(GSPRIV_BUSDIR);
+    *D_PCR = 0;
+    if (target->qwc >= 8) {
+        *D_STAT = 2;
+    }
+    if (interrupts) {
+        EnableDmac(P2_DMA_VIF1);
+    } else {
+        iEnableDmac(P2_DMA_VIF1);
+        p2StoreImagePending = 0;
+        packet->storeImage = 0;
     }
 }

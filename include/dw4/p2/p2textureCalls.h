@@ -12,7 +12,7 @@ extern "C" {
 void p2SetTextureCombineMode(int mode);
 void p2SetTextureFunction(int function);
 void p2SetTextureFunctionAndAlpha(int function, int alpha);
-void p2SetTextureClamp(int wms, int wmt, int minu, long long maxu, long long minv, int maxv, int alpha);
+void p2SetTextureClamp(int wms, int wmt, int minu, int maxu, int minv, int maxv, int alpha);
 void p2SetTextureFilter(int magnify, int minify);
 void p2CopyTexture(void *source, int sourceX, int sourceY, void *destination, int destinationX,
                    int destinationY, int width, int height);

@@ -3,6 +3,7 @@
 
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
+#include "dw4/maths/igMath.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/support/ClassRegistration.h"
 #include "dw4/core/igMetaObject.h"
@@ -419,8 +420,7 @@ typedef struct P { char p0[8]; float f8; float f12; float f16; float f20; float 
 
 struct Box { char pad[8]; float mn[3]; float mx[3]; };
 
-typedef struct { unsigned int mant : 23; unsigned int exp : 8; unsigned int sign : 1; } FB;
-static inline bool isNeg(float x) { return ((FB *)&x)->sign != 0; }
+static inline bool isNeg(float x) { return ((IeeeFloatBits *)&x)->sign != 0; }
 static inline bool isPos(float x) { return !isNeg(x); }
 static inline bool isZero(float x) { return x >= -5e-7f && x <= 5e-7f; }
 struct V2 { float x, y, z; V2() {} V2(float a, float b, float c) { x = a; y = b; z = c; }
@@ -439,9 +439,6 @@ static inline V2 sub2(const V2 &a, const V2 &b) { V2 r; r.x = a.x - b.x; r.y = a
 static inline V2 add2(const V2 &a, const V2 &b) { V2 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
 static inline float dotv(V2 a, V2 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 static inline float madd_(float o, float t, float d) { return o + t * d; }
-struct Ray { char pad[8]; V2 o; V2 d; float maxT; };
-
-static inline float dot(const V2 *a, const V2 *b) { return a->x * b->x + a->y * b->y + a->z * b->z; }
 static inline float dot3(float ax, float ay, float az, float bx, float by, float bz) { return ax * bx + ay * by + az * bz; }
 static inline float lerp(float o, float t, float d) { float m = t * d; return o + m; }
 
@@ -479,7 +476,6 @@ static inline float quatLength(const float *q) {
 
 typedef struct Plane { char pad[8]; float x, y, z, d; } Plane;
 
-static inline float fabs_(float x) { ((FB *)&x)->sign = 0; return x; }
 typedef struct { float x, y, z; } V32;
 
 struct S2 { char p[8]; float a[3]; float b[3]; };
@@ -497,7 +493,7 @@ Intersection FUN_0018d9b0(igSphere *sphere, void *other);
 void FUN_0018dd20(struct S4 *p, struct S4 *q);
 void thunk_FUN_0018d630(igSphere *sphere, const float *matrix);
 
-int FUN_0018da00(igSphere *sphere, igAABox *box);
+Intersection FUN_0018da00(igSphere *sphere, igAABox *box);
 
 int FUN_0018d700(igSphere *sphere, igAABox *box);
 int FUN_0018d7b0(igSphere *sphere, igPlane *plane);
@@ -506,9 +502,9 @@ int FUN_0018d820(igSphere *a, igSphere *b);
 int igSphere_IntersectsRay(igSphere *sphere, igRay *ray);
 
 int FUN_0018db20(igSphere *a, igSphere *b);
-int FUN_0018dcb0(igSphere *sphere, float *point);
+int FUN_0018dcb0(igSphere *sphere, const igVec3f &point);
 
-void FUN_0018e040(igSphere *sphere, const float *point);
+void igSphere_ExtendByPoint(igSphere *sphere, const igVec3f &point);
 
 void FUN_0018e150(void *arg0);
 int FUN_0018e160(void *arg0);
@@ -654,7 +650,6 @@ float FUN_00192290(const float *m);
 typedef struct S6 { float f0; char p4[28]; float f32; float f36; float f40; char p44[12]; float f56; } S6;
 
 
-struct CurvePoint4 { float x, y, z, w; };
 
 
 #define BYTE_TO_UNIT(packed, mask, shift) ((float)(((packed) & (mask)) >> (shift)) / 255.0f)

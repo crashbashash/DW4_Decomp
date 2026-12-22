@@ -126,6 +126,11 @@ public:
         if (vec[2] < vector.vec[2]) vec[2] = vector.vec[2];
     }
     float length2() const { return vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2]; }
+    float distance2(const igVec3f &vector) const {
+        return (vec[0] - vector.vec[0]) * (vec[0] - vector.vec[0]) +
+               (vec[1] - vector.vec[1]) * (vec[1] - vector.vec[1]) +
+               (vec[2] - vector.vec[2]) * (vec[2] - vector.vec[2]);
+    }
     float length() const { return sqrtf(length2()); }
     float normalize() {
         const float t = length();
@@ -138,6 +143,8 @@ extern "C" {
 /* Parses three floats from `text`, by `format` when given; nonzero on success. */
 int igConvertString_Vec3f(const char *text, float *vector, const char *format);
 void Vec3_Lerp(float *out, float t, const float *from, const float *to);
+/* out = the cubic Bezier curve between `from` and `to` at `t`. */
+void Vec3_Bezier(float *out, const float *from, const float *controlPoint1, const float *controlPoint2, const float *to, float t);
 /* vector = vector x other. */
 void Vec3f_CrossInPlace(float *vector, const float *other);
 /* out = a x b. */

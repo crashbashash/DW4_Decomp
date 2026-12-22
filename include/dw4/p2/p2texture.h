@@ -86,9 +86,12 @@ extern long long p2StatTextureBinds;
 extern long long p2StatTextureMemoryUsed;
 
 void p2SetTexture(P2Texture *texture);
+/* TEX1's level-of-detail fields: how the level is calculated (LCM), L and K. */
+void p2SetTextureLod(int lcm, int l, int k);
 
 P2Texture *p2LoadTexture(void *image, int width, int height, int format, int deferred);
 int p2GetTextureHeight(P2Texture *texture);
+void p2InitTextures(void);
 
 #ifdef __cplusplus
 }

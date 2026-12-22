@@ -110,7 +110,7 @@ void FUN_001ad5c0(A_1ad5c0 *arg0, It *arg1, int arg2) {
     }
 }
 
-void FUN_001ad770(igAnimationCombiner *a) {
+void igAnimationCombiner_RecomputeBoneListBases(igAnimationCombiner *a) {
     int n = ((igAnimationCombinerBoneInfoListList *)a->_boneInfoListList)->_count;
     int i = 0;
     goto cond;
@@ -205,7 +205,7 @@ int FUN_001ad990(CombinerBlendView *c, CombinerAnimation *anim, int combineMode,
     state->_base.slot21();
     state->_blendStartTime = 0;
     ((Gap::Core::igObjectList *)c->_animationStateList)->append((Gap::Core::igObject *)state);
-    state->_timeRequested = FUN_001acb10((igTimeView *)c);
+    state->_timeRequested = igAnimationCombiner_GetAnimationStateTime((igTimeView *)c);
     for (i = 0; i < bones; i++) {
         int t = binding->_boneMap[i];
         track = 0;
@@ -392,7 +392,7 @@ void **FUN_001ae250(void **arg0, igObject *arg1) {
     return arg0;
 }
 
-int FUN_001ae2d0(CombinerStateView *c, igPoolObject *state) {
+int igAnimationCombiner_Remove(CombinerStateView *c, igPoolObject *state) {
     igPoolObject *found;
     int bones;
     bool have;
@@ -488,11 +488,11 @@ void igAnimationCombiner::userDestruct() {
         Gap__Core__igObject__userDestruct((::igObject *)this);
     }
 }
-}
-}
 
-int igAnimationCombiner_Configured(igAnimationCombiner *self) {
-    return self->_animationCacheMatrixArray != 0;
+bool igAnimationCombiner::configured() const {
+    return _animationCacheMatrixArray != 0;
+}
+}
 }
 
 void igAnimationCombiner_AddAnimation(igAnimationCombiner *combiner, igAnimation *animation, int combineMode, int transitionMode, int status) {

@@ -75,7 +75,7 @@ bool igEnbayaAnimationSource::evaluateRotation(float *quaternion, long long time
     kb = b;
     blend = (t - ka->_translation[3]) / decoder->_interval;
     switch (_interpolationMethod[1]) {
-    case 3: FUN_00192ab0(quaternion, blend, (void *)ka, (void *)kb); break;
+    case 3: Quaternion_Slerp(quaternion, blend, (const float *)ka, (const float *)kb); break;
     case 1: Quaternion_Lerp(quaternion, blend, (const float *)ka, (const float *)kb); break;
     case 0: quaternion[0] = kb->_quaternion[0]; quaternion[1] = kb->_quaternion[1]; quaternion[2] = kb->_quaternion[2]; quaternion[3] = kb->_quaternion[3]; break;
     case 2: break;
@@ -159,7 +159,7 @@ bool igEnbayaAnimationSource::evaluateRotationAndTranslation(float *quaternion, 
     case 3: case 2: break;
     }
     switch (_interpolationMethod[1]) {
-    case 3: FUN_00192ab0(quaternion, blend, (void *)ka, (void *)kb); break;
+    case 3: Quaternion_Slerp(quaternion, blend, (const float *)ka, (const float *)kb); break;
     case 1: Quaternion_Lerp(quaternion, blend, (const float *)ka, (const float *)kb); break;
     case 0: quaternion[0] = kb->_quaternion[0]; quaternion[1] = kb->_quaternion[1]; quaternion[2] = kb->_quaternion[2]; quaternion[3] = kb->_quaternion[3]; break;
     case 2: break;

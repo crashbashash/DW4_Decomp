@@ -50,6 +50,7 @@ int iReferSemaStatus(int sema, struct SemaParam *status);
 int AddIntcHandler(int cause, int (*handler)(int cause), int next);
 int RemoveIntcHandler(int cause, int id);
 int RemoveDmacHandler(int channel, int id);
+int EnableCache(int cache);
 int CreateThread(struct ThreadParam *param);
 int _StartThread(int thread, void *arg);
 void ExitDeleteThread(void);

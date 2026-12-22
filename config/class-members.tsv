@@ -99,6 +99,10 @@ igFlushRenderer	virtual void traverse() {}
 igFlushRenderer	virtual void initializeDrawing() {}
 igFlushRenderer	virtual void terminateDrawing() {}
 igFlushRenderer	virtual void draw();
+igParticleFormat	inline IG_GFX_PARTICLE_COORD getPosition() const { return (IG_GFX_PARTICLE_COORD)_position; }
+igParticleFormat	inline IG_GFX_PARTICLE_COORD getColor() const { return (IG_GFX_PARTICLE_COORD)_color; }
+igParticleFormat	inline IG_GFX_PARTICLE_COORD getWidth() const { return (IG_GFX_PARTICLE_COORD)_width; }
+igParticleFormat	inline IG_GFX_PARTICLE_COORD getLifetime() const { return (IG_GFX_PARTICLE_COORD)_lifetime; }
 igMetaObject	bool isValid() const { return (_validity & 4) ? true : false; }
 igMetaField	IG_BOOTSTRAP_ABSTRACT_OBJECT_DEFINE(igMetaField)
 igMetaField	static igMetaField *k_offset;
@@ -3392,6 +3396,7 @@ igPsx2VisualContext	void initializeTextures();
 igPsx2VisualContext	void uninitializeTextures(int keepLists);
 igPsx2VisualContext	void createFrameBufferTextures();
 igPsx2VisualContext	void freeFrameBufferTextures(int keepTextures);
+igPsx2VisualContext	bool applyTextureState(void *texture, int stage, void *palette, int clutHandle);
 igPsx2VisualContext	void loadTextureBuffers(igPsx2TextureRecord *record);
 igPsx2VisualContext	void resetTextureStages();
 igPsx2VisualContext	void setTextureFuncAndColorComponent(int function, unsigned char colorComponent);
@@ -4059,6 +4064,7 @@ igPlanarShadowShader	private: static igMetaField *k_stencilState;
 igPlanarShadowShader	protected: static igMetaField *k_shadowUseBlend;
 igPlanarShadowShader	protected: static igMetaField *k_shadowUseStencil;
 igPlanarShadowShader	public: void shade(igCommonTraversal *ct);
+igPlanarShadowShader	void computeProjectionMatrices(igCommonTraversal *ct);
 igPlanarShadowShader	virtual void userConstruct(int flag);
 igPlanarShadowShader	virtual void userDestruct();
 igPlanarShadowShader	virtual void reset();
@@ -4513,10 +4519,23 @@ igAnimationState	public: virtual void activate();
 igAnimationState	virtual void deactivate();
 igAnimationState	virtual void preVisit();
 igAnimationState	virtual void postVisit();
+igAnimationState	public: inline float getCurrentBlendRatio() const { return _currentBlendRatio; }
+igAnimationState	inline long long getCycleMatchDurationRange() const { return _cycleMatchDurationRange; }
+igAnimationState	inline void setAnimationTime(long long newLocalTime, long long currentAbsoluteTime) { float currentTimeFloat = (float)((unsigned int)(currentAbsoluteTime >> 18)); currentTimeFloat *= _timeScale; long long currentTimeLong = (long long)currentTimeFloat; currentTimeLong <<= 18; _timeBias = newLocalTime - currentTimeLong; }
+igAnimationState	inline void setPlaySpeed(float newPlaySpeed, long long currentAbsoluteTime) { float currentTimeFloat = (float)((unsigned int)(currentAbsoluteTime >> 18)); float currentTimeFloatWithScale = currentTimeFloat * _timeScale; long long currentTimeLong = (long long)currentTimeFloatWithScale; currentTimeLong <<= 18; currentTimeLong += _timeBias; _timeBias = currentTimeLong; float currentTimeWithNewPlayspeed = currentTimeFloat * newPlaySpeed; long long currentTimeWithNewPlayspeedLong = (long long)currentTimeWithNewPlayspeed; currentTimeWithNewPlayspeedLong <<= 18; _timeBias -= currentTimeWithNewPlayspeedLong; _timeScale = newPlaySpeed; }
 igAnimationStateList	IG_OBJECT_DEFINE(igAnimationStateList)
 igAnimationStatePool	IG_OBJECT_DEFINE(igAnimationStatePool)
 igAnimationSystem	IG_ABSTRACT_OBJECT_DEFINE(igAnimationSystem)
 igAnimationSystem	protected: static igMetaField *k_animHierarchy;
+igAnimationSystem	public: inline virtual bool configured() const { return _animHierarchy != 0; }
+igAnimationSystem	virtual igMatrix44f *update(igTraversal *traversal, igActor *actor) = 0;
+igAnimationSystem	inline int getBoneCount() { return _animHierarchy->getBoneCount(); }
+igAnimationSystem	virtual bool getHierarchyUpdated() const = 0;
+igAnimationSystem	virtual void setHierarchyUpdated(bool flag) = 0;
+igAnimationSystem	virtual igMatrix44f *getBoneMatrixArray() = 0;
+igAnimationSystem	virtual igMatrix44f *getBoneMatrix(unsigned int index) = 0;
+igAnimationSystem	virtual igMatrix44f *getBlendMatrixArray() = 0;
+igAnimationSystem	virtual igMatrix44f *getBlendMatrix(unsigned int index) = 0;
 igAnimationCombinerBoneInfo	IG_OBJECT_DEFINE(igAnimationCombinerBoneInfo)
 igAnimationCombinerBoneInfo	public: static igMetaField *k_lastKeyframe;
 igAnimationCombinerBoneInfo	protected: static igMetaField *k_animationState;
@@ -4563,6 +4582,15 @@ igAnimationCombiner	inline void setCleanStatesTransitionMargin(long long cleanSt
 igAnimationCombiner	inline long long getCleanStatesTransitionMargin() const { return _cleanStatesTransitionMargin; }
 igAnimationCombiner	virtual void userPostLoad();
 igAnimationCombiner	virtual void userDestruct();
+igAnimationCombiner	virtual igMatrix44f *update(igTraversal *traversal, igActor *actor);
+igAnimationCombiner	virtual bool configured() const;
+igAnimationCombiner	inline virtual bool getHierarchyUpdated() const { return _hierarchyUpdated; }
+igAnimationCombiner	virtual void setHierarchyUpdated(bool flag);
+igAnimationCombiner	inline virtual igMatrix44f *getBoneMatrixArray() { return _boneMatrixArray; }
+igAnimationCombiner	inline virtual igMatrix44f *getBoneMatrix(unsigned int index) { return &_boneMatrixArray[index]; }
+igAnimationCombiner	inline virtual igMatrix44f *getBlendMatrixArray() { return _blendMatrixArray; }
+igAnimationCombiner	inline virtual igMatrix44f *getBlendMatrix(unsigned int index) { return &_blendMatrixArray[index]; }
+igAnimationCombiner	int updateAnimStates(long long time);
 igAnimationCombinerList	IG_OBJECT_DEFINE(igAnimationCombinerList)
 igAnimationTransitionParams	IG_OBJECT_DEFINE(igAnimationTransitionParams)
 igAnimationTransitionParams	protected: static igMetaField *k_startRatio;
@@ -4762,7 +4790,8 @@ igDependencyOrderedList	void appendCheckPoint(const char *name);
 igDependencyOrderedList	void appendDependency(const void *before, const void *after);
 igDependencyOrderedList	igResult removeDependency(const void *before, const void *after);
 igDependencyOrderedList	void removeAllDependencies(const void *object);
-igDependencyOrderedList	private: void reOrderObjects();
+igDependencyOrderedList	private: void computeOrder();
+igDependencyOrderedList	void reOrderObjects();
 igDependencyOrderedList	void internalAppend(igObject *object, bool unique);
 igEventReceiverOrderedList	IG_OBJECT_DEFINE(igEventReceiverOrderedList)
 igRendererOrderedList	IG_OBJECT_DEFINE(igRendererOrderedList)
@@ -5403,6 +5432,7 @@ igFlyMode	virtual void onStickEvent(int unused, unsigned short stick, float x, f
 igFlyMode	virtual void update(float seconds);
 igFlyMode	virtual void onAttach();
 igFlyMode	virtual void onDetach();
+igFlyMode	void applyTranslation(float seconds);
 igFlyMode	void applyRotation(float seconds);
 igFlyMode	void applyAim();
 igRotateMode	IG_OBJECT_DEFINE(igRotateMode)

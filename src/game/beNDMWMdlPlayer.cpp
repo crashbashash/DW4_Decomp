@@ -84,10 +84,10 @@ extern "C" int beNDMWMdlPlayer__GetMeta(void);
 #define SET_KEY_EVENT(work, text) { \
     const char *tok_; \
     int *old_; \
-    if (((void *)g_stringPool) == 0) { \
-        void *pool_ = StringPool_Allocate(0x10); \
-        if (pool_ != 0) pool_ = StringPool_Construct((StringPool *)pool_); \
-        ((void *)g_stringPool) = pool_; \
+    if (g_stringPool == 0) { \
+        StringPool *pool_ = (StringPool *)StringPool_Allocate(0x10); \
+        if (pool_ != 0) pool_ = StringPool_Construct(pool_); \
+        g_stringPool = pool_; \
     } \
     tok_ = StringPool_Intern((StringPool *)g_stringPool, (text)); \
     old_ = (int *)(work)->_keyEventName; \
@@ -642,7 +642,7 @@ void beNDMWMdlPlayer_OnControlOff(beNDMWMdlPlayer *self, beBaseInfoRam *ram) {
 
     if (ram->_dataList == 0) {
         int owner = (int)((Gap::Core::igObject *)ram)->getMemoryPool();
-        igSmartPointer<igObject> list(beBaseInfoDataList_Create((int)(g_useOwnerAllocator != 0 ? owner : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1))));
+        igSmartPointer<igObject> list(beBaseInfoDataList_Create(g_useOwnerAllocator != 0 ? owner : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1)));
         igObject *created = list.p;
         igObject::ref(created);
         igObject *old = (igObject *)ram->_dataList;

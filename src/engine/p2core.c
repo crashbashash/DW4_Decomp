@@ -11,6 +11,7 @@
  * A display list records the VIF1 data of a run of draws into chained heap blocks, which a later
  * frame calls with a DMA call tag instead of building the data again. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "dw4/support/eekernel.h"
 #include "dw4/sony/libkernl.h"
@@ -24,11 +25,16 @@
 #include "dw4/p2/p2stateCache.h"
 #include "dw4/p2/p2swap.h"
 #include "dw4/p2/p2timer.h"
+#include "dw4/p2/p2vif.h"
+#include "dw4/p2/p2vu0.h"
 #include "dw4/p2/p2vu1Symbols.h"
 #include "dw4/p2/p2multipass.h"
 #include "dw4/p2/p2watchdog.h"
+#include "dw4/p2/p2viewport.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/p2/p2texture.h"
+#include "dw4/p2/p2viewport.h"
+#include "dw4/sony/libgraph.h"
 
 #pragma push
 #pragma readonly_strings on
@@ -37,6 +43,7 @@
 #define P2_COMPONENT_COUNT 5
 #define P2_DISPLAY_LIST_BLOCK_SIZE 0x8000
 #define P2_DISPLAY_LIST_RESERVE 0x1400
+#define P2_VU_PROGRAM_LIST_LENGTH 11669
 
 /* p2VuProgram.flags */
 enum {
@@ -175,9 +182,6 @@ typedef struct p2BlendEquation {
     unsigned short fix : 8;
 } p2BlendEquation;
 
-int DeleteThread();
-int RemoveDmacHandler();
-int TerminateThread();
 #include "dw4/p2/renderState.h"
 
 void p2SetCapability(int capability, int on);
@@ -187,7 +191,7 @@ void p2SoftwareBlendTwoWeights(int count, float *out);
 void p2SoftwareBlendThreeWeights(int count, float *out);
 void p2SoftwareBlendFourWeights(int count, float *out);
 void p2SoftwareBlendWeights(int count, int weights, float *out);
-void p2DrawClearSprites(int width, int height, int depth);
+void p2DrawClearSprites(int width, int height, unsigned int depth);
 int p2LoadVuProgram(int program);
 void p2ParseVuProgramList(const char *list);
 p2DisplayList *p2AllocDisplayList(void);
@@ -223,6 +227,7 @@ extern int p2ClearWidth;
 extern int p2ClearPass;
 extern int p2ClearRegisters[8];
 extern int p2ClearDrawBufferRegisters[10];
+extern int p2ClearSpriteRegisters[2];
 
 extern int p2ImagePoolSize;
 extern int p2VuMemoryUsed[2];
@@ -231,6 +236,17 @@ extern int p2VuProgramLast;
 extern char p2VuProgramList[];
 extern int p2VuMicrocode;
 extern p2ComponentLayout p2ComponentLayouts[P2_COMPONENT_COUNT];
+
+/* What DISPLAY1 and DISPLAY2 were given; nothing reads it back. */
+typedef struct p2ReadCircuitRect {
+    int dx;
+    int dy;
+    int dw;
+    int dh;
+    int magh;
+    int magv;
+} p2ReadCircuitRect;
+extern p2ReadCircuitRect p2ReadCircuitRects[2];
 
 extern int p2WatchdogEnabled;
 extern int p2DisplayFrameCount;
@@ -782,6 +798,60 @@ void p2SetSoftwareBlendSource(const float *positions, const float *matrices, con
     p2BlendIndexStride = indexStride;
 }
 
+/* Blends any number of weights per vertex, one indexed matrix per weight. */
+void p2SoftwareBlendWeights(int count, int weightCount, float *out) {
+    int i;
+    int j;
+    const float *position = p2BlendPositions;
+    const float *weights = p2BlendWeights;
+    const unsigned char *indices = p2BlendIndices;
+    const float *matrices = p2BlendMatrices;
+    int stride = p2BlendIndexStride;
+
+    for (i = 0; i < count; i++) {
+        asm volatile {
+            vmulx.xyzw vf9, vf0, vf0x
+            mtsab position, 0
+            lq a2, 0(position)
+            lq a3, 16(position)
+            qfsrv a2, a3, a2
+            qmtc2 a2, vf17
+        }
+        for (j = 0; j < weightCount; j++) {
+            int index = indices[j];
+            float weight = weights[j];
+            const float *matrix = matrices + (index << 4);
+            int weightBits;
+            asm volatile {
+                mfc1 weightBits, weight
+                lqc2 vf1, 0(matrix)
+                lqc2 vf2, 16(matrix)
+                lqc2 vf3, 32(matrix)
+                lqc2 vf4, 48(matrix)
+                qmtc2 weightBits, vf8
+                vmulax.xyzw ACC, vf1, vf17x
+                vmadday.xyzw ACC, vf2, vf17y
+                vmaddaz.xyzw ACC, vf3, vf17z
+                vmaddw.xyzw vf25, vf4, vf0w
+                vmulx.xyzw vf25, vf25, vf8x
+                vadd.xyzw vf9, vf9, vf25
+            }
+        }
+        asm volatile {
+            qmfc2 a2, vf9
+            sw a2, 0(out)
+            prot3w a2, a2
+            sw a2, 4(out)
+            prot3w a2, a2
+            sw a2, 8(out)
+        }
+        position += 3;
+        out += 3;
+        weights += stride;
+        indices += stride;
+    }
+}
+
 void p2SoftwareBlendFourWeights(int count, float *out) {
     int i;
     const float *position = p2BlendPositions;
@@ -1225,11 +1295,524 @@ void p2Clear(int mask, unsigned int colour, int depth) {
 /* Whether drawing goes to the antialiasing buffer: the display has one and the frame is at
  * its base page. */
 static inline unsigned char p2DrawingToAntialiasBuffer(void) {
-    int antialias = (p2GetDisplayFlags() & P2_DISPLAY_ANTIALIAS) != 0;
-    if (antialias) {
-        antialias = p2CurrentGsRegisters->frame[0].field.fbp == 0;
+    return (p2GetDisplayFlags() & P2_DISPLAY_ANTIALIAS) && p2CurrentGsRegisters->frame[0].field.fbp == 0;
+}
+
+/* Whether each field is drawn on its own at half the height. */
+static inline unsigned char p2FieldRendering(void) {
+    return !p2RequestedFrameMode;
+}
+
+/* Opens the display: resets the GS for the video mode (NTSC 0-4, PAL 5-9 and 25-29, VESA 10-17,
+ * HD 23), lays out the frame, depth and texture memory, brings up DMA, VU programs, pools and the
+ * renderer state, and clears the buffers. colourBits and depthBits are 16, 24 or 32; with an
+ * antialias size the drawing goes to a buffer of that size. */
+void p2OpenDisplay(int mode, int colourBits, int depthBits, const char *programList,
+                   const char *symbolTable, int antialiasWidth, int antialiasHeight) {
+    int width;
+    int height;
+    int interlaced;
+    int offsetX = 636;
+    int offsetY = 50;
+    int antialias = 0;
+    int framePsm;
+    int pageWidth;
+    int pageHeight;
+    int depthPageWidth;
+    int depthPageHeight;
+    char name[16];
+    p2GsRegisterSet *gs;
+
+    p2Display.renderTarget = -1;
+    p2DepthTarget = -1;
+    if (p2FirstOpen == 0 && p2DisplayClosing == 0) {
+        printf("XXX\n");
+        printf("FATAL : error trying to reopen the VC. display was not closed\n");
+        exit(-1);
     }
-    return antialias;
+    EnableCache(3);
+    sceGsSyncV(0);
+    switch (mode) {
+    case 0:
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_NTSC, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        width = 256;
+        interlaced = 1;
+        height = p2RequestedFrameMode ? 448 : 224;
+        strcpy(name, "NTSC");
+        break;
+    case 1:
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_NTSC, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        width = 320;
+        interlaced = 1;
+        height = p2RequestedFrameMode ? 448 : 224;
+        strcpy(name, "NTSC");
+        break;
+    case 2:
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_NTSC, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        width = 384;
+        interlaced = 1;
+        height = p2RequestedFrameMode ? 448 : 224;
+        strcpy(name, "NTSC");
+        break;
+    case 3:
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_NTSC, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        width = 512;
+        interlaced = 1;
+        height = p2RequestedFrameMode ? 448 : 224;
+        strcpy(name, "NTSC");
+        break;
+    case 4:
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_NTSC, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        width = 640;
+        interlaced = 1;
+        height = p2RequestedFrameMode ? 448 : 224;
+        strcpy(name, "NTSC");
+        break;
+    case 10:
+        sceGsResetGraph(0, SCE_GS_NOINTERLACE, SCE_GS_VESA1A, SCE_GS_FRAME);
+        width = 640;
+        height = 480;
+        interlaced = 0;
+        strcpy(name, "VESA");
+        break;
+    case 11:
+        sceGsResetGraph(0, SCE_GS_NOINTERLACE, SCE_GS_VESA1B, SCE_GS_FRAME);
+        width = 640;
+        height = 480;
+        interlaced = 0;
+        strcpy(name, "VESA");
+        break;
+    case 12:
+        sceGsResetGraph(0, SCE_GS_NOINTERLACE, SCE_GS_VESA1C, SCE_GS_FRAME);
+        width = 640;
+        height = 480;
+        interlaced = 0;
+        strcpy(name, "VESA");
+        break;
+    case 14:
+        sceGsResetGraph(0, SCE_GS_NOINTERLACE, SCE_GS_VESA2A, SCE_GS_FRAME);
+        width = 800;
+        height = 600;
+        interlaced = 0;
+        strcpy(name, "VESA");
+        break;
+    case 17:
+        sceGsResetGraph(0, SCE_GS_NOINTERLACE, SCE_GS_VESA3C, SCE_GS_FRAME);
+        width = 1024;
+        height = 768;
+        interlaced = 0;
+        strcpy(name, "VESA");
+        break;
+    case 23:
+        sceGsResetGraph(0, SCE_GS_NOINTERLACE, 0x53, SCE_GS_FRAME);
+        width = 1920;
+        height = 1080;
+        interlaced = 0;
+        strcpy(name, "HD");
+        break;
+    case 5:
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        width = 256;
+        interlaced = 1;
+        height = p2RequestedFrameMode ? 576 : 288;
+        strcpy(name, "PAL");
+        break;
+    case 6:
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        width = 320;
+        interlaced = 1;
+        height = p2RequestedFrameMode ? 576 : 288;
+        strcpy(name, "PAL");
+        break;
+    case 7:
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        width = 384;
+        interlaced = 1;
+        height = p2RequestedFrameMode ? 576 : 288;
+        strcpy(name, "PAL");
+        break;
+    case 8:
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        width = 512;
+        interlaced = 1;
+        height = p2RequestedFrameMode ? 576 : 288;
+        strcpy(name, "PAL");
+        break;
+    case 9:
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        width = 640;
+        interlaced = 1;
+        height = p2RequestedFrameMode ? 576 : 288;
+        strcpy(name, "PAL");
+        break;
+    case 25:
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        width = 256;
+        interlaced = 1;
+        offsetX = 656;
+        offsetY = 72;
+        height = p2RequestedFrameMode ? 512 : 256;
+        strcpy(name, "PAL");
+        break;
+    case 26:
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        width = 320;
+        interlaced = 1;
+        offsetX = 656;
+        offsetY = 72;
+        height = p2RequestedFrameMode ? 512 : 256;
+        strcpy(name, "PAL");
+        break;
+    case 27:
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        width = 384;
+        interlaced = 1;
+        offsetX = 656;
+        offsetY = 72;
+        height = p2RequestedFrameMode ? 512 : 256;
+        strcpy(name, "PAL");
+        break;
+    case 28:
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        width = 512;
+        interlaced = 1;
+        offsetX = 656;
+        offsetY = 72;
+        height = p2RequestedFrameMode ? 512 : 256;
+        strcpy(name, "PAL");
+        break;
+    case 29:
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        width = 640;
+        interlaced = 1;
+        offsetX = 656;
+        offsetY = 72;
+        height = p2RequestedFrameMode ? 512 : 256;
+        strcpy(name, "PAL");
+        break;
+    default:
+        interlaced = 0;
+        height = 0;
+        width = 0;
+        strcpy(name, "INVALID");
+        break;
+    }
+    if (interlaced == 0) {
+        p2RequestedFrameMode = 0;
+    }
+    p2SetDisplayFlag(P2_DISPLAY_ANTIALIAS, 0);
+    if (antialiasWidth != -1 && antialiasHeight != -1 && (width != antialiasWidth || height != antialiasHeight)) {
+        p2SetDisplayFlag(P2_DISPLAY_ANTIALIAS, 1);
+        antialias = 1;
+    }
+    if (p2GetDisplayFlags() == P2_DISPLAY_32_BACK_16_FRONT) {
+        printf("Alchemy display %dx%d %s (color 32 back / 16 front, depth %d)\n", width, height, name, depthBits);
+    } else if (p2GetDisplayFlags() == P2_DISPLAY_ANTIALIAS) {
+        printf("Alchemy display %dx%d %s (fullscreen AA (%d,%d), depth %d)\n", width, height, name,
+               antialiasWidth, antialiasHeight, depthBits);
+    } else if (p2GetDisplayFlags() == (P2_DISPLAY_32_BACK_16_FRONT | P2_DISPLAY_ANTIALIAS)) {
+        printf("Alchemy display %dx%d %s (fullscreen AA (%d,%d) color 32 back / 16 front, depth %d)\n", width,
+               height, name, antialiasWidth, antialiasHeight, depthBits);
+    } else {
+        printf("Alchemy display %dx%d %s (color %d, depth %d)\n", width, height, name, colourBits, depthBits);
+    }
+    p2Display.mode = mode;
+    p2Display.interlaced = interlaced;
+    p2Display.offsetX = offsetX;
+    p2Display.offsetY = offsetY;
+    p2CurrentGsRegisters = &p2GsRegisterSets[0];
+    p2Display.width = width;
+    p2Display.height = height;
+    p2Display.antialiasWidth = antialiasWidth;
+    p2Display.antialiasHeight = antialiasHeight;
+    p2Display.depthBits = depthBits;
+    p2Display.colourBits = colourBits;
+    p2CurrentProgram = 0;
+    p2Display.frameMode = p2RequestedFrameMode;
+    p2Display.frameCount = p2DisplayFrameCount;
+    p2CurrentGsRegisters->frame[0].field.fbw = (antialias ? antialiasWidth : width) / 64;
+    pageHeight = 0;
+    depthPageWidth = 0;
+    depthPageHeight = 0;
+    p2CurrentGsRegisters->frame[0].field.fbmsk = 0;
+    pageWidth = 0;
+    switch (colourBits) {
+    case 16:
+        framePsm = depthBits == 16 ? P2_PSM_CT16 : P2_PSM_CT16S;
+        pageHeight = 0x40;
+        pageWidth = 0x40;
+        break;
+    case 24:
+        pageHeight = 0x20;
+        framePsm = P2_PSM_CT24;
+        pageWidth = 0x40;
+        break;
+    case 32:
+        pageHeight = 0x20;
+        framePsm = P2_PSM_CT32;
+        pageWidth = 0x40;
+        break;
+    default:
+        printf("Error: Invalid Bit size to screen...\n");
+        framePsm = P2_PSM_CT32;
+        break;
+    }
+    p2CurrentGsRegisters->frame[0].field.psm = framePsm;
+    p2CurrentGsRegisters->xyoffset[0].field.ofx = (0x800 - ((antialias ? antialiasWidth : width) >> 1)) * 16;
+    p2CurrentGsRegisters->xyoffset[0].field.ofy = (0x800 - ((antialias ? antialiasHeight : height) >> 1)) * 16;
+    /* ZBUF takes the low four bits of the PSMZ format, which equal the PSMCT one's */
+    switch (depthBits) {
+    case 32:
+        p2CurrentGsRegisters->zbuf[0].field.psm = P2_PSM_CT32;
+        depthPageHeight = 0x20;
+        depthPageWidth = 0x40;
+        break;
+    case 24:
+        p2CurrentGsRegisters->zbuf[0].field.psm = P2_PSM_CT24;
+        depthPageWidth = 0x40;
+        depthPageHeight = 0x20;
+        break;
+    case 16:
+        if (colourBits == 16) {
+            p2CurrentGsRegisters->zbuf[0].field.psm = P2_PSM_CT16;
+        } else {
+            p2CurrentGsRegisters->zbuf[0].field.psm = P2_PSM_CT16S;
+        }
+        depthPageWidth = 0x40;
+        depthPageHeight = 0x40;
+        break;
+    }
+    p2Display.secondBufferPage = ((pageWidth - 1 + (antialias ? antialiasWidth : width)) / pageWidth)
+        * ((pageHeight - 1 + (antialias ? antialiasHeight : height)) / pageHeight);
+    if (p2GetDisplayFlags() & P2_DISPLAY_32_BACK_16_FRONT) {
+        p2CurrentGsRegisters->zbuf[0].field.zbp = p2Display.secondBufferPage + ((width + 63) / 64) * ((height + 63) / 64);
+    } else {
+        p2CurrentGsRegisters->zbuf[0].field.zbp = p2Display.secondBufferPage
+            + ((width + (pageWidth - 1)) / pageWidth) * ((height + (pageHeight - 1)) / pageHeight);
+    }
+    p2Display.textureBase = (p2CurrentGsRegisters->zbuf[0].field.zbp << 11) / 64
+        + ((((depthPageWidth + (antialias ? antialiasWidth : width)) - 1) / depthPageWidth)
+           * (((depthPageHeight + (antialias ? antialiasHeight : height)) - 1) / depthPageHeight) << 11) / 64;
+    if (p2FirstOpen != 0) {
+        printf("Base texture address = 0x%x\n", p2Display.textureBase);
+    }
+    if (p2Display.frameMode != 0 || p2Display.singleBuffered != 0) {
+        p2CurrentGsRegisters->frame[0].field.fbp = 0;
+    } else {
+        p2CurrentGsRegisters->frame[0].field.fbp = p2Display.drawBuffer ? p2Display.secondBufferPage : 0;
+    }
+    p2CurrentGsRegisters->zbuf[0].field.zmsk = 0;
+    if (p2FirstOpen != 0) {
+        p2InitGsRegisterAddresses();
+    }
+    p2InitDmaChannels();
+    {
+        int registers[8] = {
+            P2_GS_FRAME_1, P2_GS_FRAME_2, P2_GS_XYOFFSET_1, P2_GS_ZBUF_1, P2_GS_ZBUF_2,
+            P2_GS_PRMODECONT, P2_GS_PRMODE, P2_GS_SCANMSK
+        };
+        p2CurrentGsRegisters->prmodecont.field.on = 0;
+        p2CurrentGsRegisters->prmode.field.ctxt = 0;
+        p2CurrentGsRegisters->scanmsk.field.msk = 0;
+        p2UploadGsRegistersGif(8, registers, 0);
+    }
+    p2CurrentGsRegisters->frame[0].field.fbp = p2Display.secondBufferPage;
+    if (p2GetDisplayFlags() & P2_DISPLAY_32_BACK_16_FRONT) {
+        p2CurrentGsRegisters->frame[0].field.psm = P2_PSM_CT16S;
+    }
+    p2ClearDrawBuffer(0, 0);
+    p2CurrentGsRegisters->frame[0].field.fbp = 0;
+    p2CurrentGsRegisters->frame[0].field.psm = framePsm;
+    p2ClearDrawBuffer(0, 0);
+    P2_COPY_TO_CONTEXT_2(frame);
+    gs = p2CurrentGsRegisters;
+    gs->xyoffset[1].field.ofx = gs->xyoffset[0].field.ofx;
+    gs->xyoffset[1].field.f2 = gs->xyoffset[0].field.f2;
+    gs->xyoffset[1].field.ofy = gs->xyoffset[0].field.ofy;
+    gs->xyoffset[1].field.f6 = gs->xyoffset[0].field.f6;
+    P2_COPY_TO_CONTEXT_2(zbuf);
+    sceGsResetPath();
+    p2InitTimer();
+    p2InitVu0();
+    p2InitVifRegisters();
+    FUN_001f7330();
+    if (programList == 0 || symbolTable == 0) {
+        p2InitVuPrograms("host:vu1.ini", "host:sym.ini");
+    } else if (*programList == 0 || *symbolTable == 0) {
+        p2InitVuPrograms("host:vu1.ini", "host:sym.ini");
+    } else {
+        p2InitVuPrograms(programList, symbolTable);
+    }
+    p2InitGsInterrupt();
+    p2InitTextures();
+    p2InitImagePool();
+    p2InitLighting();
+    p2InitSwap();
+    {
+        int registers[5] = { P2_GS_FRAME_1, P2_GS_FRAME_2, P2_GS_XYOFFSET_1, P2_GS_ZBUF_1, P2_GS_ZBUF_2 };
+        p2UploadGsRegisters(5, registers);
+    }
+    p2GsBusdir = 0;
+    p2writeGSPrivRegister(GSPRIV_BUSDIR);
+    p2InitStateCache();
+    p2InitCapabilities();
+    p2SetDepthFunction(3, 1);
+    p2SetBlendEquation(0, 0, 0, 0, 0);
+    p2SetDitherMatrix(0);
+    p2SetFrameBufferAlpha(0);
+    p2SetFogColour(255.0f, 255.0f, 255.0f);
+    p2DisableCapability(26);
+    p2SetPixelAlphaBlend(0);
+    p2SetColourClamp(1);
+    {
+        float scale[4] = { 0.50196078f, 0.50196078f, 0.50196078f, 1.0f };
+        p2SetColorScaler(1, scale);
+    }
+    p2CurrentGsRegisters->scanmsk.field.msk = 0;
+    if (p2Display.singleBuffered == 0 && p2Display.interlaced != 0 && p2Display.frameMode != 0
+        && p2Display.frameCount == 1) {
+        if (p2Display.drawBuffer == 0) {
+            p2CurrentGsRegisters->scanmsk.field.msk = 3;
+        } else {
+            p2CurrentGsRegisters->scanmsk.field.msk = 2;
+        }
+    }
+    p2CurrentGsRegisters->label.field.id = 0xBABE;
+    p2CurrentGsRegisters->label.field.mask = 0xFFFF;
+    p2SendGsRegister(P2_GS_LABEL);
+    p2PalettedStages.word = 0;
+    p2FlushVif1Packet();
+    FUN_001f8320();
+    p2CurrentGsRegisters->prmodecont.field.on = 0;
+    p2CurrentGsRegisters->prmode.field.ctxt = 0;
+    p2CurrentPrimitive = 0;
+    p2CurrentGsRegisters->prim.field.type = 0;
+    {
+        int registers[4] = { P2_GS_PRMODECONT, P2_GS_PRMODE, P2_GS_PRIM, P2_GS_SCANMSK };
+        p2UploadGsRegisters(4, registers);
+    }
+    p2SetScissor(0, 0, antialias ? antialiasWidth : width, antialias ? antialiasHeight : height);
+    p2SetViewportScale((float)(0x1000 / (antialias ? (antialiasHeight < antialiasWidth ? antialiasWidth : antialiasHeight)
+                                                   : (height < width ? width : height))));
+    p2SetViewport(0, 0, antialias ? antialiasWidth : width, antialias ? antialiasHeight : height,
+                  1.0f, 0.0f);
+    p2SetTextureLod(0, 0, 0xFB0);
+    if (p2WatchdogEnabled != 0) {
+        p2StartWatchdog();
+    }
+    if (p2GetDisplayFlags() & P2_DISPLAY_32_BACK_16_FRONT) {
+        p2InitReadCircuits(width, height, P2_PSM_CT16S);
+    } else {
+        p2InitReadCircuits(width, height, framePsm);
+    }
+    p2InitDisplayListPool();
+    p2FirstOpen = 0;
+    p2DisplayClosing = 0;
+}
+
+/* Sets the GS display registers for a width x height display of the given pixel format. With
+ * frame mode and two frames both read circuits show the buffer, a line apart, and are blended. A
+ * screen line is 2560 clocks, which magh spreads the width over. */
+void p2InitReadCircuits(int width, int height, int psm) {
+    p2GsBgcolor.field.r = 0;
+    p2GsBgcolor.field.g = 0;
+    p2GsBgcolor.field.b = 0;
+    p2GsPmode.field.en2 = 1;
+    p2GsPmode.field.crtmd = 1;
+    p2GsPmode.field.mmod = 1;
+    p2GsPmode.field.amod = 1;
+    p2GsPmode.field.slbg = 0;
+    if (p2Display.frameMode == 1 && p2Display.frameCount == 2) {
+        printf("Two read circuit enabled\n");
+        p2GsPmode.field.en1 = 1;
+        p2GsPmode.field.alp = 0x80;
+    } else {
+        p2GsPmode.field.alp = 0;
+        p2GsPmode.field.en1 = 0;
+    }
+    p2GsSmode2.field.interlaced = p2Display.interlaced;
+    p2GsSmode2.field.ffmd = !p2Display.frameMode;
+    p2GsSmode2.field.dpms = 0;
+    if (p2Display.singleBuffered || (p2Display.frameMode && p2Display.frameCount == 1)) {
+        p2GsDispfb1.field.fbp = 0;
+    } else {
+        p2GsDispfb1.field.fbp = p2Display.displayBuffer ? p2Display.secondBufferPage : 0;
+    }
+    p2GsDispfb1.field.fbw = width / 64;
+    p2GsDispfb1.field.psm = psm;
+    p2GsDispfb1.field.dbx = 0;
+    p2GsDispfb1.field.dby = 0;
+    if (p2Display.singleBuffered || (p2Display.frameMode && p2Display.frameCount == 1)) {
+        p2GsDispfb2.field.fbp = 0;
+    } else {
+        p2GsDispfb2.field.fbp = p2Display.displayBuffer ? p2Display.secondBufferPage : 0;
+    }
+    p2GsDispfb2.field.fbw = width / 64;
+    p2GsDispfb2.field.psm = psm;
+    p2GsDispfb2.field.dbx = 0;
+    if (p2Display.frameMode == 1 && p2Display.frameCount == 2) {
+        p2GsDispfb2.field.dby = 1;
+    } else {
+        p2GsDispfb2.field.dby = 0;
+    }
+    if (p2Display.frameMode == 1 && p2Display.frameCount == 2) {
+        p2GsDisplay1.field.dh = height - 1;
+        p2GsDisplay1.field.dw = 2559;
+        p2GsDisplay1.field.magh = (width + 2559) / width - 1;
+        p2GsDisplay1.field.magv = 0;
+        p2GsDisplay1.field.dx = p2Display.offsetX;
+        p2GsDisplay1.field.dy = p2Display.offsetY;
+        p2GsDisplay2.field.dh = height - 2;
+        p2GsDisplay2.field.dw = 2559;
+        p2GsDisplay2.field.magh = (width + 2559) / width - 1;
+        p2GsDisplay2.field.magv = 0;
+        p2GsDisplay2.field.dx = p2Display.offsetX;
+        p2GsDisplay2.field.dy = p2Display.offsetY;
+    } else {
+        p2GsDisplay1.field.dh = height * 2;
+        p2GsDisplay1.field.dw = width;
+        p2GsDisplay1.field.magh = (width + 2559) / width - 1;
+        p2GsDisplay1.field.magv = 0;
+        p2GsDisplay1.field.dy = 0;
+        p2GsDisplay1.field.dx = 0;
+        p2GsDisplay2.field.dh = height * 2 - 1;
+        p2GsDisplay2.field.dw = 2560;
+        p2GsDisplay2.field.magh = (width + 2559) / width - 1;
+        p2GsDisplay2.field.magv = 0;
+        p2GsDisplay2.field.dy = 43;
+        p2GsDisplay2.field.dx = 624;
+    }
+    p2GsCsr.word = 0;
+    p2ReadCircuitRects[0].dx = p2GsDisplay1.field.dx;
+    p2ReadCircuitRects[0].dy = p2GsDisplay1.field.dy;
+    p2ReadCircuitRects[0].dw = p2GsDisplay1.field.dw;
+    p2ReadCircuitRects[0].dh = p2GsDisplay1.field.dh;
+    p2ReadCircuitRects[0].magh = p2GsDisplay1.field.magh;
+    p2ReadCircuitRects[0].magv = p2GsDisplay1.field.magv;
+    p2ReadCircuitRects[1].dx = p2GsDisplay2.field.dx;
+    p2ReadCircuitRects[1].dy = p2GsDisplay2.field.dy;
+    p2ReadCircuitRects[1].dw = p2GsDisplay2.field.dw;
+    p2ReadCircuitRects[1].dh = p2GsDisplay2.field.dh;
+    p2ReadCircuitRects[1].magh = p2GsDisplay2.field.magh;
+    p2ReadCircuitRects[1].magv = p2GsDisplay2.field.magv;
+    p2GsCsr.field.vsint = 1;
+    p2GsCsr.field.hsint = 0;
+    p2GsCsr.field.finish = 1;
+    p2GsCsr.field.signal = 1;
+    p2GsImr.word = -1;
+    p2GsImr.field.sigmsk = 0;
+    p2GsImr.field.finishmsk = 0;
+    p2GsImr.field.vsmsk = 0;
+    sceGsSyncV(0);
+    p2writeGSPrivRegister(GSPRIV_BGCOLOR);
+    p2writeGSPrivRegister(GSPRIV_PMODE);
+    p2writeGSPrivRegister(GSPRIV_SMODE2);
+    p2writeGSPrivRegister(GSPRIV_DISPFB1);
+    p2writeGSPrivRegister(GSPRIV_DISPFB2);
+    p2writeGSPrivRegister(GSPRIV_DISPLAY2);
+    p2writeGSPrivRegister(GSPRIV_DISPLAY1);
+    p2writeGSPrivRegister(GSPRIV_CSR);
+    p2writeGSPrivRegister(GSPRIV_IMR);
 }
 
 /* The size of the buffer drawn into. */
@@ -1285,6 +1868,56 @@ void p2ClearDrawBuffer(int colour, int depth) {
     p2CurrentGsRegisters->prmode.word = prmode;
     p2CurrentGsRegisters->test[0].word = test;
     p2CurrentGsRegisters->zbuf[0].word = zbuf;
+}
+
+/* Draws the clearing sprite over the viewport, in strips of the given width when the viewport
+ * divides into them; the clear passes cover fixed rectangles of the antialiasing buffer instead. */
+void p2DrawClearSprites(int width, int height, unsigned int depth) {
+    int i;
+    int count;
+    int x = p2Viewport.x;
+    int y = p2Viewport.y;
+    int h = p2Viewport.height;
+    int w = p2Viewport.width;
+
+    if (p2ClearPasses != 0) {
+        if (p2ClearPass == 0) {
+            x = 0;
+            y = 0;
+            w = 640;
+            h = 448;
+        } else if (p2ClearPass == 1) {
+            x = 160;
+            y = 112;
+            w = 320;
+            h = 224;
+        } else {
+            x = 286;
+            y = 198;
+            w = 53;
+            h = 37;
+        }
+    }
+    if (width < w && x == 0 && y == 0 && w % width == 0) {
+        count = w / width;
+        for (i = 0; i < count; i++) {
+            p2CurrentGsRegisters->xyz3.field.x = p2CurrentGsRegisters->xyoffset[0].field.ofx + ((width * i) << 4);
+            p2CurrentGsRegisters->xyz3.field.y = p2CurrentGsRegisters->xyoffset[0].field.ofy + ((height - y) << 4);
+            p2CurrentGsRegisters->xyz3.field.z = depth;
+            p2CurrentGsRegisters->xyz2.field.x = p2CurrentGsRegisters->xyoffset[0].field.ofx + ((width + width * i) << 4);
+            p2CurrentGsRegisters->xyz2.field.y = p2CurrentGsRegisters->xyoffset[0].field.ofy + ((height - y - h) << 4);
+            p2CurrentGsRegisters->xyz2.field.z = depth;
+            p2UploadGsRegisters(2, p2ClearSpriteRegisters);
+        }
+    } else {
+        p2CurrentGsRegisters->xyz3.field.x = (x << 4) + p2CurrentGsRegisters->xyoffset[0].field.ofx;
+        p2CurrentGsRegisters->xyz3.field.y = p2CurrentGsRegisters->xyoffset[0].field.ofy + ((height - y) << 4);
+        p2CurrentGsRegisters->xyz3.field.z = depth;
+        p2CurrentGsRegisters->xyz2.field.x = p2CurrentGsRegisters->xyoffset[0].field.ofx + ((x + w) << 4);
+        p2CurrentGsRegisters->xyz2.field.y = p2CurrentGsRegisters->xyoffset[0].field.ofy + ((height - y - h) << 4);
+        p2CurrentGsRegisters->xyz2.field.z = depth;
+        p2UploadGsRegisters(2, p2ClearSpriteRegisters);
+    }
 }
 
 void p2InitImagePool(void) {
@@ -1455,6 +2088,98 @@ int p2LoadVuPrograms(int *programs, int *extraPrograms, int count, int extraCoun
     return result;
 }
 
+/* The packet that sends a program's microcode: a DMA cnt tag over the VIF codes, then per
+ * 256-instruction piece an MPG and a DMA ref tag to the microcode in the symbol image. */
+typedef struct p2VuProgramUploadTemplate {
+    p2DmaTagWords cnt;
+    p2DmaChainTag ref;
+    unsigned int mark;
+    unsigned int f36;
+    p2VifCode mpg;
+    unsigned int f44;
+    unsigned int flush;
+} p2VuProgramUploadTemplate;
+
+extern p2VuProgramUploadTemplate p2VuProgramUpload;
+extern unsigned int p2VuProgramUploadNop;
+
+/* Puts a program into VU memory unless it is there: an alias takes its address from the
+ * program it shares microcode with, loading that one when it is not loaded. Returns 0 when
+ * the program does not fit. */
+int p2LoadVuProgram(int index) {
+    p2VuProgram *program = &p2VuPrograms[index];
+    unsigned int *ref;
+    unsigned int *p;
+    int vu;
+    int address;
+    p2VuProgram *alias;
+    int remaining;
+    int channel;
+    unsigned int code;
+    int n;
+
+    if (program->state & P2_VU_PROGRAM_LOADED) {
+        return 1;
+    }
+    vu = (program->flags & P2_VU_PROGRAM_VU1) != 0;
+    address = p2VuMemoryUsed[vu];
+    if (program->flags & P2_VU_PROGRAM_ALIAS) {
+        program->state |= P2_VU_PROGRAM_LOADED;
+        alias = program->alias;
+        if (!(alias->state & P2_VU_PROGRAM_LOADED)) {
+            program->address = address + ((int)(program->code - alias->code) >> 3);
+            program = program->alias;
+        } else {
+            program->address = alias->address + ((int)(program->code - alias->code) >> 3);
+        }
+    }
+    if (!(program->state & P2_VU_PROGRAM_LOADED)) {
+        remaining = program->size;
+        p2VuMemoryUsed[vu] += remaining;
+        if (p2VuMemoryUsed[vu] > p2VuMemorySize[vu]) {
+            return 0;
+        }
+        channel = vu != 0;
+        code = program->code;
+        program->address = address;
+        p = (unsigned int *)p2DmaCurrentPacket[channel]->cursor;
+        while (remaining > 0) {
+            n = remaining < 256 ? remaining : 256;
+            p2VuProgramUpload.mpg.field.num = n;
+            p2VuProgramUpload.ref.field.qwc = n >> 1;
+            p2VuProgramUpload.mpg.field.immediate = address;
+            p2VuProgramUpload.ref.field.addr = code;
+            remaining -= n;
+            address += n;
+            p[0] = p2VuProgramUpload.cnt.word[0];
+            p[1] = p2VuProgramUpload.cnt.word[1];
+            p[2] = p2VuProgramUpload.cnt.word[2];
+            p[3] = p2VuProgramUpload.cnt.word[3];
+            p[4] = p2VuProgramUpload.flush;
+            p[5] = p2VuProgramUpload.mark;
+            p[6] = p2VuProgramUploadNop;
+            p[7] = p2VuProgramUpload.mpg.word;
+            ref = p += 8;
+            p += 4;
+            ref[0] = p2VuProgramUpload.ref.word[0];
+            ref[1] = p2VuProgramUpload.ref.word[1];
+            ref[2] = p2VuProgramUpload.ref.word[2];
+            ref[3] = p2VuProgramUpload.ref.word[3];
+            code += n * 8;
+        }
+        p2DmaCurrentPacket[channel]->cursor = (unsigned int)p;
+        if (p2DmaCurrentPacket[channel]->cursor >= p2DmaCurrentPacket[channel]->limit) {
+            if (p2DisplayListMode != 0) {
+                p2GrowDisplayList();
+            } else {
+                p2SubmitDmaPacket(channel);
+            }
+        }
+        program->state |= P2_VU_PROGRAM_LOADED;
+    }
+    return 1;
+}
+
 int p2GetVuProgramAddress(int program) {
     return p2VuPrograms[program].address;
 }
@@ -1486,6 +2211,91 @@ int p2AddVuProgram(unsigned int flags, unsigned int start, unsigned int end) {
         p2VuPrograms[p2VuProgramLast].name = 0;
     }
     return result;
+}
+
+/* Reads the program list: one line a program, eight fields separated by ';' (name, key, list
+ * value, flags, three unused, and the program whose microcode it shares). A program's microcode
+ * runs from the symbol vu1_entry_<name> to vu1_end_<name> (vu0_ for VU0 programs). The list read is
+ * the one built in, whatever file `list` names. */
+void p2ParseVuProgramList(const char *list) {
+    int offset;
+    int length;
+    int count;
+    int i;
+    int shared;
+    int program;
+    char *sharedName;
+    char *baseName;
+    char **sharedField;
+    unsigned int entry;
+    int listValue;
+    unsigned int flags;
+    long long key;
+    char text[256];
+    char *fields[8];
+    char entryName[256];
+    char endName[256];
+
+    for (offset = 0; offset < P2_VU_PROGRAM_LIST_LENGTH; offset += length + 1) {
+        if (sscanf(p2VuProgramList + offset, "%s", text) == 0) {
+            break;
+        }
+        length = strlen(text);
+        fields[0] = text;
+        count = 1;
+        for (i = 0; i <= length; i++) {
+            if (text[i] == ';') {
+                text[i] = 0;
+                fields[count++] = &text[i + 1];
+            }
+        }
+        if (count != 8) {
+            break;
+        }
+        sscanf(fields[1], "%ld", &key);
+        sscanf(fields[2], "%d", &listValue);
+        sscanf(fields[3], "%d", &flags);
+        shared = -1;
+        sharedField = &fields[7];
+        if (strlen(*sharedField) != 0) {
+            sharedName = *sharedField;
+            if ((shared = p2FindVuProgram(sharedName)) == -1) {
+                if (flags & P2_VU_PROGRAM_VU1) {
+                    strcpy(entryName, "vu1_entry_");
+                    strcpy(endName, "vu1_end_");
+                } else {
+                    strcpy(entryName, "vu0_entry_");
+                    strcpy(endName, "vu0_end_");
+                }
+                baseName = *sharedField;
+                strcat(entryName, baseName);
+                strcat(endName, baseName);
+                entry = p2FindVu1Symbol(entryName);
+                shared = p2AddVuProgram(flags & P2_VU_PROGRAM_VU1, entry, p2FindVu1Symbol(endName));
+                p2SetVuProgramName(shared, sharedName);
+            }
+        }
+        if (flags & P2_VU_PROGRAM_VU1) {
+            strcpy(entryName, "vu1_entry_");
+            strcpy(endName, "vu1_end_");
+        } else {
+            strcpy(entryName, "vu0_entry_");
+            strcpy(endName, "vu0_end_");
+        }
+        strcat(entryName, fields[0]);
+        strcat(endName, fields[0]);
+        entry = p2FindVu1Symbol(entryName);
+        program = p2AddVuProgram(flags & P2_VU_PROGRAM_VU1, entry, p2FindVu1Symbol(endName));
+        p2SetVuProgramName(program, fields[0]);
+        p2SetVuProgram(program, key, listValue, flags);
+        if (shared >= 0) {
+            p2AliasVuProgram(program, shared);
+        }
+        if (flags & P2_VU_PROGRAM_RESIDENT) {
+            p2LoadVuProgram(program);
+            strcmp(fields[0], "EXECUTE_PATH");      /* the result is not used */
+        }
+    }
 }
 
 void p2SetVuProgramName(int program, const char *name) {
@@ -1678,9 +2488,9 @@ void p2UploadComponentScales(void) {
     p2EndVif1Write();
 }
 
-void FUN_001eba74(void);
+void p2ArmBreakpoint(void);
 
-asm void FUN_001eba30(void) {
+asm void p2DebugBreak(void) {
     .set noreorder
     addiu   sp, sp, -16
     sd      ra, 0(sp)
@@ -1698,11 +2508,11 @@ asm void FUN_001eba30(void) {
     mtbpc   a0
     sync.p
 set_breakpoint:
-    jal     FUN_001eba74
+    jal     p2ArmBreakpoint
     nop
 }
 
-asm void FUN_001eba74(void) {
+asm void p2ArmBreakpoint(void) {
     .set noreorder
     addiu   a0, ra, 92
     mtiab   a0

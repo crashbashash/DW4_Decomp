@@ -28,6 +28,7 @@
 #include "dw4/attrs/igLightStateAttrDispatchView.h"
 #include "dw4/gfx/GfxMetaEnums.h"
 #include "dw4/maths/igMathConstants.h"
+#include "dw4/core/igMetaObject.h"
 extern "C" {
 
 extern int text_igDisableExt[4];
@@ -80,7 +81,6 @@ static inline void release(igObject *object) {
 struct ItemType {};
 static inline igObject *createLightState(ItemType) { return (igObject *)Gap::Attrs::igLightStateAttr::_instantiateFromPool(0); }
 
-#include "dw4/core/igMetaObject.h"
 extern int text_meta[4];
 #include "dw4/attrs/igAttrPool.h"
 static inline int asObjectRefField(int field) {

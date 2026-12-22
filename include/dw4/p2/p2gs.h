@@ -1,10 +1,6 @@
 #ifndef DW4_P2GS_H
 #define DW4_P2GS_H
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /* The renderer's counters as p2GetStatistics copies them out, most as running totals: the caller
  * takes the difference of two copies. */
 typedef struct p2Statistics {
@@ -67,12 +63,133 @@ typedef struct p2Statistics {
     long long indexedVertices;
 } p2Statistics;
 
+/* The GS privileged registers p2readGSPrivRegister and p2writeGSPrivRegister take. */
+enum GsPrivRegister {
+    GSPRIV_PMODE = 0x0,
+    GSPRIV_SMODE2 = 0x2,
+    GSPRIV_DISPFB1 = 0x7,
+    GSPRIV_DISPLAY1 = 0x8,
+    GSPRIV_DISPFB2 = 0x9,
+    GSPRIV_DISPLAY2 = 0xA,
+    GSPRIV_EXTBUF = 0xB,
+    GSPRIV_EXTDATA = 0xC,
+    GSPRIV_EXTWRITE = 0xD,
+    GSPRIV_BGCOLOR = 0xE,
+    GSPRIV_CSR = 0x40,
+    GSPRIV_IMR = 0x41,
+    GSPRIV_BUSDIR = 0x44,
+    GSPRIV_SIGLBLID = 0x48
+};
+
+/* The images of the GS privileged registers, which p2writeGSPrivRegister writes out. */
+typedef union p2GsPmodeImage {
+    long long word;
+    struct {
+        unsigned long long en1 : 1;     /* read circuits 1 and 2 on */
+        unsigned long long en2 : 1;
+        unsigned long long crtmd : 3;
+        unsigned long long mmod : 1;    /* blend by alp, not by circuit 1's alpha */
+        unsigned long long amod : 1;
+        unsigned long long slbg : 1;    /* blend with the background colour, not circuit 2 */
+        unsigned long long alp : 8;
+    } field;
+} p2GsPmodeImage;
+
+typedef union p2GsSmode2Image {
+    long long word;
+    struct {
+        unsigned long long interlaced : 1;
+        unsigned long long ffmd : 1;    /* each field shows the whole buffer, not every other line */
+        unsigned long long dpms : 2;
+    } field;
+} p2GsSmode2Image;
+
+/* DISPFB: the frame buffer a read circuit shows. */
+typedef union p2GsDispfbImage {
+    long long word;
+    struct {
+        unsigned long long fbp : 9;
+        unsigned long long fbw : 6;
+        unsigned long long psm : 5;
+        unsigned long long : 12;
+        unsigned long long dbx : 11;
+        unsigned long long dby : 11;
+    } field;
+} p2GsDispfbImage;
+
+/* DISPLAY: where on the screen a read circuit shows it, magnified magh + 1 and magv + 1 times. */
+typedef union p2GsDisplayImage {
+    long long word;
+    struct {
+        unsigned long long dx : 12;
+        unsigned long long dy : 11;
+        unsigned long long magh : 4;
+        unsigned long long magv : 2;
+        unsigned long long : 3;
+        unsigned long long dw : 12;
+        unsigned long long dh : 11;
+    } field;
+} p2GsDisplayImage;
+
+typedef union p2GsBgcolorImage {
+    long long word;
+    struct {
+        unsigned char r;
+        unsigned char g;
+        unsigned char b;
+    } field;
+} p2GsBgcolorImage;
+
+/* CSR: writing 1 to an event bit clears the event. */
+typedef union p2GsCsrImage {
+    long long word;
+    struct {
+        unsigned long long signal : 1;
+        unsigned long long finish : 1;
+        unsigned long long hsint : 1;
+        unsigned long long vsint : 1;
+        unsigned long long edwint : 1;
+    } field;
+} p2GsCsrImage;
+
+/* IMR: a set bit masks the event's interrupt. */
+typedef union p2GsImrImage {
+    long long word;
+    struct {
+        unsigned long long : 8;
+        unsigned long long sigmsk : 1;
+        unsigned long long finishmsk : 1;
+        unsigned long long hsmsk : 1;
+        unsigned long long vsmsk : 1;
+        unsigned long long edwmsk : 1;
+    } field;
+} p2GsImrImage;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* The VU1 program that GS register uploads, the finish marker and program restarts run. */
 extern int p2GsRegisterProgram;
 /* How polygons are drawn: 0 as points, 1 as line strips, otherwise filled. */
 extern int p2PolygonMode;
 
+extern p2GsBgcolorImage p2GsBgcolor;
+extern long long p2GsBusdir;            /* 0: host to GS, 1: GS to host */
+extern p2GsCsrImage p2GsCsr;
+extern p2GsDispfbImage p2GsDispfb1;
+extern p2GsDispfbImage p2GsDispfb2;
+extern p2GsDisplayImage p2GsDisplay1;
+extern p2GsDisplayImage p2GsDisplay2;
+extern p2GsImrImage p2GsImr;
+extern p2GsPmodeImage p2GsPmode;
+extern p2GsSmode2Image p2GsSmode2;
+
+void FUN_001f7330(void);
+void FUN_001f8320(void);
 void p2FlushGsRegisters(void);
+void p2InitGsInterrupt(void);
+void p2InitGsRegisterAddresses(void);
 void p2SendGsRegister(int registerIndex);
 void p2SetColour(unsigned int colour);
 long long p2readGSPrivRegister(int registerIndex);

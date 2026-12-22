@@ -377,7 +377,7 @@ typedef struct p2TextureClampBytes {
     p2GsClampBits clamp1;
     p2GsClampBits clamp2;
 } p2TextureClampBytes;
-void p2SetTextureClamp(int wms, int wmt, int minu, long long maxu, long long minv, int maxv, int alpha) {
+void p2SetTextureClamp(int wms, int wmt, int minu, int maxu, int minv, int maxv, int alpha) {
     int dirty;
     p2GsClampBits *clamp;
     long long dirtyRegisters;
@@ -387,8 +387,8 @@ void p2SetTextureClamp(int wms, int wmt, int minu, long long maxu, long long min
         ((p2TextureClampBytes *)p2CurrentGsRegisters)->clamp1.wmt = wmt;
         ((p2TextureClampBytes *)p2CurrentGsRegisters)->clamp1.minu = minu;
         clamp = &((p2TextureClampBytes *)p2CurrentGsRegisters)->clamp1;
-        clamp->maxu = (int)maxu;
-        clamp->minv = (int)minv;
+        clamp->maxu = maxu;
+        clamp->minv = minv;
         clamp->maxv = maxv;
         p2DirtyFlags |= 0x40;
         p2GsDirtyRegisters |= 0x140;
@@ -398,8 +398,8 @@ void p2SetTextureClamp(int wms, int wmt, int minu, long long maxu, long long min
         ((p2TextureClampBytes *)p2CurrentGsRegisters)->clamp2.wmt = wmt;
         ((p2TextureClampBytes *)p2CurrentGsRegisters)->clamp2.minu = minu;
         clamp = &((p2TextureClampBytes *)p2CurrentGsRegisters)->clamp2;
-        clamp->maxu = (int)maxu;
-        clamp->minv = (int)minv;
+        clamp->maxu = maxu;
+        clamp->minv = minv;
         clamp->maxv = maxv;
         dirty = p2DirtyFlags | 0x40;
         dirtyRegisters = p2GsDirtyRegisters | 0x280;
@@ -1281,9 +1281,9 @@ static inline int p2ReadStages(const int *stages) {
 /* A program without a palette clears its bit of p2PalettedStages. */
 static inline void p2ClearPalettedStage(int program) {
     if (program == 0) {
-        p2PalettedStages &= ~1;
+        p2PalettedStages.stages &= ~1;
     } else if (program == 1) {
-        p2PalettedStages &= ~2;
+        p2PalettedStages.stages &= ~2;
     }
 }
 
@@ -1427,23 +1427,23 @@ int FUN_0020bb20(void *list, int program, int deferred) {
     p2SetTexture(textures[0]);
     if (count > 1) {
         palette = textures[0]->palette;
-        previous = p2ReadStages(&p2PalettedStages);
+        previous = p2ReadStages(&p2PalettedStages.stages);
         if (palette != 0) {
             p2SetClut((struct p2Clut *)palette->clut);
             if (program == 0) {
-                p2PalettedStages |= 1;
+                p2PalettedStages.stages |= 1;
             } else if (program == 1 && p2TextureStages[0]->palette != p2TextureStages[1]->palette) {
-                p2PalettedStages |= 2;
+                p2PalettedStages.stages |= 2;
             }
         } else {
             p2ClearPalettedStage(program);
         }
-        if ((previous & 2) != (p2PalettedStages & 2) ||
-            ((previous & 1) != (p2PalettedStages & 1) && (p2PalettedStages & 2))) {
+        if ((previous & 2) != (p2PalettedStages.stages & 2) ||
+            ((previous & 1) != (p2PalettedStages.stages & 1) && (p2PalettedStages.stages & 2))) {
             p2DirtyFlags |= 0x11;
         }
         if (textures[0]->chainCount != 0) {
-            p2SetTextureMipmapLevels(textures + 1, p2PalettedStages);
+            p2SetTextureMipmapLevels(textures + 1, p2PalettedStages.stages);
         }
     } else if (textures[0]->clut == 0) {
         p2ClearPalettedStage(program);

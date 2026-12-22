@@ -134,6 +134,8 @@ public:
     }
 };
 
+#include "dw4/core/igMetaObject.h"
+
 extern "C" {
 void igMovieManager_Activate(void);
 void igMovieManager_Deactivate(igMovieManager *self);
@@ -158,7 +160,6 @@ igMetaObject *igMovieManager_GetMeta(void);
 #include "dw4/core/igObject.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include <string.h>
-#include "dw4/core/igMetaObject.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igReport.h"
 #include "dw4/movie/igMovieCodecList.h"

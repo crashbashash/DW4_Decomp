@@ -39,36 +39,209 @@ void FUN_001903d0(float *a) {
 }
 
 /* product = a * b, all three 16-byte aligned. */
-void FUN_00190470(float *product, const float *a, const float *b) {
+static inline void MultiplyAlignedMatrices(float *product, float *a, float *b) {
     asm {
-            lqc2 vf1, 0(a)
-            lqc2 vf2, 16(a)
-            lqc2 vf3, 32(a)
-            lqc2 vf4, 48(a)
-            lqc2 vf5, 0(b)
-            lqc2 vf6, 16(b)
-            lqc2 vf7, 32(b)
-            lqc2 vf8, 48(b)
-            vmulax.xyzw ACC, vf5, vf1x
-            vmadday.xyzw ACC, vf6, vf1y
-            vmaddaz.xyzw ACC, vf7, vf1z
-            vmaddw.xyzw vf9, vf8, vf1w
-            vmulax.xyzw ACC, vf5, vf2x
-            vmadday.xyzw ACC, vf6, vf2y
-            vmaddaz.xyzw ACC, vf7, vf2z
-            vmaddw.xyzw vf10, vf8, vf2w
-            vmulax.xyzw ACC, vf5, vf3x
-            vmadday.xyzw ACC, vf6, vf3y
-            vmaddaz.xyzw ACC, vf7, vf3z
-            vmaddw.xyzw vf11, vf8, vf3w
-            vmulax.xyzw ACC, vf5, vf4x
-            vmadday.xyzw ACC, vf6, vf4y
-            vmaddaz.xyzw ACC, vf7, vf4z
-            vmaddw.xyzw vf12, vf8, vf4w
-            sqc2 vf9, 0(product)
-            sqc2 vf10, 16(product)
-            sqc2 vf11, 32(product)
-            sqc2 vf12, 48(product)
+        lqc2 vf1, 0(a)
+        lqc2 vf2, 16(a)
+        lqc2 vf3, 32(a)
+        lqc2 vf4, 48(a)
+        lqc2 vf5, 0(b)
+        lqc2 vf6, 16(b)
+        lqc2 vf7, 32(b)
+        lqc2 vf8, 48(b)
+        vmulax.xyzw ACC, vf5, vf1x
+        vmadday.xyzw ACC, vf6, vf1y
+        vmaddaz.xyzw ACC, vf7, vf1z
+        vmaddw.xyzw vf9, vf8, vf1w
+        vmulax.xyzw ACC, vf5, vf2x
+        vmadday.xyzw ACC, vf6, vf2y
+        vmaddaz.xyzw ACC, vf7, vf2z
+        vmaddw.xyzw vf10, vf8, vf2w
+        vmulax.xyzw ACC, vf5, vf3x
+        vmadday.xyzw ACC, vf6, vf3y
+        vmaddaz.xyzw ACC, vf7, vf3z
+        vmaddw.xyzw vf11, vf8, vf3w
+        vmulax.xyzw ACC, vf5, vf4x
+        vmadday.xyzw ACC, vf6, vf4y
+        vmaddaz.xyzw ACC, vf7, vf4z
+        vmaddw.xyzw vf12, vf8, vf4w
+        sqc2 vf9, 0(product)
+        sqc2 vf10, 16(product)
+        sqc2 vf11, 32(product)
+        sqc2 vf12, 48(product)
+    }
+}
+
+/* Loads two matrices with no alignment, a into $vf1-$vf4 and b into $vf5-$vf8. */
+static inline void LoadUnalignedMatrices(float *a, float *b) {
+    asm {
+        mtsab a, 0
+        lq a2, 0(a)
+        lq a3, 16(a)
+        qfsrv a2, a3, a2
+        qmtc2 a2, vf1
+        lq a2, 32(a)
+        qfsrv a3, a2, a3
+        qmtc2 a3, vf2
+        lq a3, 48(a)
+        qfsrv a2, a3, a2
+        qmtc2 a2, vf3
+        lq a2, 64(a)
+        qfsrv a3, a2, a3
+        qmtc2 a3, vf4
+        mtsab b, 0
+        lq a2, 0(b)
+        lq a3, 16(b)
+        qfsrv a2, a3, a2
+        qmtc2 a2, vf5
+        lq a2, 32(b)
+        qfsrv a3, a2, a3
+        qmtc2 a3, vf6
+        lq a3, 48(b)
+        qfsrv a2, a3, a2
+        qmtc2 a2, vf7
+        lq a2, 64(b)
+        qfsrv a3, a2, a3
+        qmtc2 a3, vf8
+    }
+}
+
+/* As LoadUnalignedMatrices, testing each matrix's own alignment. */
+static inline void LoadMatrices(float *a, float *b) {
+    asm {
+        andi a2, a, 15
+        mtsab a, 0
+        beqz a2, aAligned
+        lq a2, 0(a)
+        lq a3, 16(a)
+        qfsrv a2, a3, a2
+        qmtc2 a2, vf1
+        lq a2, 32(a)
+        qfsrv a3, a2, a3
+        qmtc2 a3, vf2
+        lq a3, 48(a)
+        qfsrv a2, a3, a2
+        qmtc2 a2, vf3
+        lq a2, 64(a)
+        qfsrv a3, a2, a3
+        qmtc2 a3, vf4
+        b aLoaded
+    aAligned:
+        lqc2 vf1, 0(a)
+        lqc2 vf2, 16(a)
+        lqc2 vf3, 32(a)
+        lqc2 vf4, 48(a)
+    aLoaded:
+        andi a2, b, 15
+        mtsab b, 0
+        beqz a2, bAligned
+        lq a2, 0(b)
+        lq a3, 16(b)
+        qfsrv a2, a3, a2
+        qmtc2 a2, vf5
+        lq a2, 32(b)
+        qfsrv a3, a2, a3
+        qmtc2 a3, vf6
+        lq a3, 48(b)
+        qfsrv a2, a3, a2
+        qmtc2 a2, vf7
+        lq a2, 64(b)
+        qfsrv a3, a2, a3
+        qmtc2 a3, vf8
+        b bLoaded
+    bAligned:
+        lqc2 vf5, 0(b)
+        lqc2 vf6, 16(b)
+        lqc2 vf7, 32(b)
+        lqc2 vf8, 48(b)
+    bLoaded:
+    }
+}
+
+/* product = a * b of the loaded matrices; product may be unaligned. */
+static inline void MultiplyLoadedMatrices(float *product) {
+    asm {
+        vmulax.xyzw ACC, vf5, vf1x
+        vmadday.xyzw ACC, vf6, vf1y
+        vmaddaz.xyzw ACC, vf7, vf1z
+        vmaddw.xyzw vf9, vf8, vf1w
+        vmulax.xyzw ACC, vf5, vf2x
+        vmadday.xyzw ACC, vf6, vf2y
+        vmaddaz.xyzw ACC, vf7, vf2z
+        vmaddw.xyzw vf10, vf8, vf2w
+        vmulax.xyzw ACC, vf5, vf3x
+        vmadday.xyzw ACC, vf6, vf3y
+        vmaddaz.xyzw ACC, vf7, vf3z
+        vmaddw.xyzw vf11, vf8, vf3w
+        vmulax.xyzw ACC, vf5, vf4x
+        vmadday.xyzw ACC, vf6, vf4y
+        vmaddaz.xyzw ACC, vf7, vf4z
+        vmaddw.xyzw vf12, vf8, vf4w
+        andi a2, product, 15
+        bnez a2, productUnaligned
+        sqc2 vf9, 0(product)
+        sqc2 vf10, 16(product)
+        sqc2 vf11, 32(product)
+        sqc2 vf12, 48(product)
+        b productStored
+    productUnaligned:
+        qmfc2 a2, vf9
+        sw a2, 0(product)
+        prot3w a3, a2
+        sw a3, 4(product)
+        pcpyud a2, a2, a2
+        sw a2, 8(product)
+        prot3w a2, a2
+        sw a2, 12(product)
+        qmfc2 a2, vf10
+        sw a2, 16(product)
+        prot3w a3, a2
+        sw a3, 20(product)
+        pcpyud a2, a2, a2
+        sw a2, 24(product)
+        prot3w a2, a2
+        sw a2, 28(product)
+        qmfc2 a2, vf11
+        sw a2, 32(product)
+        prot3w a3, a2
+        sw a3, 36(product)
+        pcpyud a2, a2, a2
+        sw a2, 40(product)
+        prot3w a2, a2
+        sw a2, 44(product)
+        qmfc2 a2, vf12
+        sw a2, 48(product)
+        prot3w a3, a2
+        sw a3, 52(product)
+        pcpyud a2, a2, a2
+        sw a2, 56(product)
+        prot3w a2, a2
+        sw a2, 60(product)
+    productStored:
+    }
+}
+
+void igMatrix44f_MultiplyAligned(float *product, const float *a, const float *b) {
+    MultiplyAlignedMatrices(product, (float *)a, (float *)b);
+}
+
+/* product = a * b. */
+void igMatrix44f_Multiply(float *product, const float *a, const float *b) {
+    if ((((unsigned int)product | ((unsigned int)a | (unsigned int)b)) & 15) == 0) {
+        MultiplyAlignedMatrices(product, (float *)a, (float *)b);
+    } else {
+        LoadUnalignedMatrices((float *)a, (float *)b);
+        MultiplyLoadedMatrices(product);
+    }
+}
+
+/* matrix = a * matrix. */
+void igMatrix44f_PreMultiply(float *matrix, const float *a) {
+    if ((((unsigned int)a | (unsigned int)matrix) & 15) == 0) {
+        MultiplyAlignedMatrices(matrix, (float *)a, matrix);
+    } else {
+        LoadMatrices((float *)a, matrix);
+        MultiplyLoadedMatrices(matrix);
     }
 }
 
@@ -640,6 +813,89 @@ float FUN_00192290(const float *m) {
     return E2 - m03 * D;
 }
 
+/* Loads a matrix with no alignment requirement into $vf1-$vf4. */
+static inline void LoadVectorTransform(const float *matrix) {
+    if (((unsigned int)matrix & 15) == 0) {
+        asm volatile {
+            lqc2 vf1, 0(matrix)
+            lqc2 vf2, 16(matrix)
+            lqc2 vf3, 32(matrix)
+            lqc2 vf4, 48(matrix)
+        }
+    } else {
+        asm volatile {
+            mtsab matrix, 0
+            lq a2, 0(matrix)
+            lq a3, 16(matrix)
+            qfsrv a2, a3, a2
+            qmtc2 a2, vf1
+            lq a2, 32(matrix)
+            qfsrv a3, a2, a3
+            qmtc2 a3, vf2
+            lq a3, 48(matrix)
+            qfsrv a2, a3, a2
+            qmtc2 a2, vf3
+            lq a2, 64(matrix)
+            qfsrv a3, a2, a3
+            qmtc2 a3, vf4
+        }
+    }
+}
+
+/* Rotates count packed three-float vectors by the matrix's upper 3x3. */
+void igMatrix44f_TransformVectors(const float *matrix, const float *vectors, float *results, unsigned int count) {
+    LoadVectorTransform(matrix);
+    for (unsigned int i = 0; i < count; i++) {
+        const float *vector = vectors + i * 3;
+        float *result = results + i * 3;
+        asm volatile {
+            mtsab vector, 0
+            lq a2, 0(vector)
+            lq a3, 16(vector)
+            qfsrv a2, a3, a2
+            qmtc2 a2, vf17
+            vmulax.xyzw ACC, vf1, vf17x
+            vmadday.xyzw ACC, vf2, vf17y
+            vmaddz.xyzw vf9, vf3, vf17z
+            qmfc2 a2, vf9
+            sw a2, 0(result)
+            prot3w a2, a2
+            sw a2, 4(result)
+            prot3w a2, a2
+            sw a2, 8(result)
+        }
+    }
+}
+
+/* Transforms count packed three-float points by the matrix and divides by w. */
+void igMatrix44f_TransformPoints(const float *matrix, const float *points, float *results, unsigned int count) {
+    LoadVectorTransform(matrix);
+    for (unsigned int i = 0; i < count; i++) {
+        const float *point = points + i * 3;
+        float *result = results + i * 3;
+        asm volatile {
+            mtsab point, 0
+            lq a2, 0(point)
+            lq a3, 16(point)
+            qfsrv a2, a3, a2
+            qmtc2 a2, vf17
+            vmulax.xyzw ACC, vf1, vf17x
+            vmadday.xyzw ACC, vf2, vf17y
+            vmaddaz.xyzw ACC, vf3, vf17z
+            vmaddw.xyzw vf9, vf4, vf0w
+            vdiv Q, vf0w, vf9w
+            vwaitq
+            vmulq.xyz vf9, vf9, Q
+            qmfc2 a2, vf9
+            sw a2, 0(result)
+            prot3w a2, a2
+            sw a2, 4(result)
+            prot3w a2, a2
+            sw a2, 8(result)
+        }
+    }
+}
+
 void FUN_00192510(S6 *a, float *arg1, float *arg2, float *arg3, float *arg4, float *arg5, float *arg6) {
     float t2;
     float t6;
@@ -832,6 +1088,115 @@ void FUN_00192990(int arg0, float *arg1, float *arg2, float *arg3) {
     }
     *arg2 = atan2f(m[4], m[5]);
     *arg3 = 0.0f;
+}
+
+/* The spherical interpolation's two weights as polynomials in the interpolation factor (the columns) and the
+ * quaternions' cosine (the rows, the highest power first). */
+float quaternionSlerpFromWeights[4][4] __attribute__((aligned(16))) = {
+    { -1.67769766f, 0.932855904f, -0.301663756f, 0.0465055406f },
+    { 2.26251626f, -1.13500059f, 0.355032355f, -1.48254812f },
+    { -0.584818542f, 0.202144668f, -0.0533686206f, 0.436042517f },
+    { 0.0039327261f, -0.00403263187f, 0.00146585365f, 0.99863404f },
+};
+float quaternionSlerpToWeights[4][4] __attribute__((aligned(16))) = {
+    { -1.09287894f, 0.730710685f, -0.248294786f, 1.61046302f },
+    { 0.508060098f, -0.528565109f, 0.194925562f, -0.17442055f },
+    { 0.58481884f, -0.202145636f, 0.0533692576f, -0.436042488f },
+    { 0.00393273169f, -0.0040326342f, 0.00146585039f, -0.00136594765f },
+};
+
+/* Interpolates spherically from one quaternion to another along the shorter arc; nearly equal ones are
+ * interpolated linearly. */
+void Quaternion_Slerp(float *out, float t, const float *from, const float *to) {
+    igVec4f target;
+    float cosine = from[0] * to[0] + from[1] * to[1] + from[2] * to[2] + from[3] * to[3];
+
+    if (cosine < 0.0f) {
+        cosine = -cosine;
+        target.vec[0] = -1.0f * to[0];
+        target.vec[1] = -1.0f * to[1];
+        target.vec[2] = -1.0f * to[2];
+        target.vec[3] = -1.0f * to[3];
+    } else {
+        target.vec[0] = to[0];
+        target.vec[1] = to[1];
+        target.vec[2] = to[2];
+        target.vec[3] = to[3];
+    }
+    if (1.0f - cosine > 0.08f) {
+        int cosineBits;
+        int factorBits;
+        asm volatile {
+            mfc1 cosineBits, cosine
+            mfc1 factorBits, t
+            qmtc2 cosineBits, vf1
+            qmtc2 factorBits, vf2
+        }
+        const float *fromWeights = quaternionSlerpFromWeights[0];
+        const float *toWeights = quaternionSlerpToWeights[0];
+        asm volatile {
+            vmulw.w vf1, vf0, vf0w
+            vaddx.yz vf1, vf0, vf1x
+            vaddx.yz vf2, vf0, vf2x
+            lqc2 vf3, 0(fromWeights)
+            lqc2 vf4, 16(fromWeights)
+            vmulx.yz vf1, vf1, vf1x
+            vmulx.yz vf2, vf2, vf2x
+            lqc2 vf5, 32(fromWeights)
+            lqc2 vf6, 48(fromWeights)
+            lqc2 vf7, 0(toWeights)
+            vmulx.z vf1, vf1, vf1x
+            vmulx.z vf2, vf2, vf2x
+            lqc2 vf8, 16(toWeights)
+            lqc2 vf9, 32(toWeights)
+            lqc2 vf10, 48(toWeights)
+            vmulax.xyzw ACC, vf3, vf2x
+            vmadday.xyzw ACC, vf4, vf2y
+            vmaddaz.xyzw ACC, vf5, vf2z
+            vmaddw.xyzw vf11, vf6, vf0w
+            vmulax.xyzw ACC, vf7, vf2x
+            vmadday.xyzw ACC, vf8, vf2y
+            vmaddaz.xyzw ACC, vf9, vf2z
+            vmaddw.xyzw vf12, vf10, vf0w
+            vmul.xyzw vf13, vf11, vf1
+            vmul.xyzw vf14, vf12, vf1
+            vaddax.w ACC, vf13, vf13x
+            vmadday.w ACC, vf0, vf13y
+            vmaddz.w vf15, vf0, vf13z
+            vaddax.w ACC, vf14, vf14x
+            vmadday.w ACC, vf0, vf14y
+            vmaddz.w vf16, vf0, vf14z
+            mtsab from, 0
+            lq a2, 0(from)
+            lq a3, 16(from)
+            qfsrv a2, a3, a2
+            qmtc2 a2, vf17
+        }
+        const float *shorter = target.vec;
+        asm volatile {
+            mtsab shorter, 0
+            lq a2, 0(shorter)
+            lq a3, 16(shorter)
+            qfsrv a2, a3, a2
+            qmtc2 a2, vf18
+            vmulaw.xyzw ACC, vf17, vf15w
+            vmaddw.xyzw vf19, vf18, vf16w
+            qmfc2 a2, vf19
+            sw a2, 0(out)
+            prot3w a3, a2
+            pcpyud a2, a2, a2
+            sw a3, 4(out)
+            sw a2, 8(out)
+            prot3w a2, a2
+            sw a2, 12(out)
+        }
+    } else {
+        float s = 1.0f - t;
+        out[0] = s * from[0] + t * target.vec[0];
+        out[1] = s * from[1] + t * target.vec[1];
+        out[2] = s * from[2] + t * target.vec[2];
+        out[3] = s * from[3] + t * target.vec[3];
+    }
 }
 
 void Quaternion_Lerp(float *out, float t, const float *from, const float *to) {

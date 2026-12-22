@@ -773,7 +773,6 @@ struct ContextText : public igObject {
 };
 #include "dw4/p2/p2core.h"
 #include "dw4/p2/p2swap.h"
-extern "C" int p2OpenDisplay(int mode, int colorBits, int depthBits, const char *config, const char *symbols, int width, int height);
 
 namespace Gap {
 namespace Gfx {
@@ -1153,11 +1152,11 @@ namespace Gap {
 namespace Gfx {
 
 void igPsx2VisualContext::detectDriverDatabaseProperties(igDriverDatabase *database) {
-    igDriverDatabase_SetCurrentProperty((void *)database, 1, "psx2");
-    igDriverDatabase_SetCurrentProperty((void *)database, 2, "1.0");
-    igDriverDatabase_SetCurrentProperty((void *)database, 3, "sony");
-    igDriverDatabase_SetCurrentProperty((void *)database, 4, "psx2");
-    igDriverDatabase_SetCurrentProperty((void *)database, 5, "1.0");
+    igDriverDatabase_SetProperty((void *)database, 1, "psx2");
+    igDriverDatabase_SetProperty((void *)database, 2, "1.0");
+    igDriverDatabase_SetProperty((void *)database, 3, "sony");
+    igDriverDatabase_SetProperty((void *)database, 4, "psx2");
+    igDriverDatabase_SetProperty((void *)database, 5, "1.0");
 }
 
 void igPsx2VisualContext::callDmaChain(void *packet, int size, int flush) {

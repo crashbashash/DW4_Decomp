@@ -200,7 +200,9 @@ state left by an earlier file names a **session prelude** in the flags of its `c
   `tools/progress.py` counts, and `tools/roll_profile.py` keeps it when it moves a unit.
 * It models the session, not a known file: which files came first in the original session is not recorded, so a
   prelude holds the smallest code that sets the state retail shows, and a unit takes one only when its retail
-  code needs that state and its own source cannot produce it.
+  code needs that state and its own source cannot produce it. The unit's own source includes the functions it does
+  not have yet: an unmatched function earlier in the file that sets the state has to be ruled out first
+  ([understanding shapes](engine/understanding-shapes.md#compile-session-b52)).
 
 ## objdiff objects
 

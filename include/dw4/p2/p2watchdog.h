@@ -12,6 +12,7 @@ extern int p2WatchdogThread;
 extern volatile int p2WatchdogTicks;
 /* written by thread code and the DMAC handlers while the watchdog thread reads it */
 extern volatile p2DmaWatch p2DmaWatchFlags;
+void p2StartWatchdog(void);
 
 #ifdef __cplusplus
 }

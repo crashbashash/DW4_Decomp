@@ -42,7 +42,6 @@ public:
 struct IntersectHit { char pad0[8]; int nodes; char pad12[8]; float distance; };
 
 void igFlyMode_AimingChanged(igFlyMode *self);
-void igFlyMode_ApplyTranslation(igFlyMode *self, float seconds);
 void igPickMode_RecordHit(igPickMode *self, IntersectHit *hit);
 
 static inline igObject *asCamera(igObject *o) {
@@ -313,6 +312,25 @@ static inline void rotateRef(float *m, const igVec3f *axis, const float &angle) 
 namespace Gap {
 namespace Viewer {
 
+/* Moves the eye by the held keys and the left stick at _speed; the velocity changes by at most twice
+ * _speed per second. */
+void igFlyMode::applyTranslation(float seconds) {
+    float maxStep = seconds * (2.0f * _speed);
+    igVec3f velocity(_moveDirection);
+    velocity += _joystickT;
+    velocity.scale(_speed);
+    igVec3f delta(velocity);
+    delta -= _lastTranslation;
+    float distance = delta.length();
+    if (distance > maxStep) {
+        delta.scale(maxStep / distance);
+        velocity.add(delta, _lastTranslation);
+    }
+    _lastTranslation = velocity;
+    velocity.scale(seconds);
+    igMatrix44f_TranslateWorld(((::igViewModel *)_model)->_viewMatrix, velocity);
+}
+
 /* Turns the eye by the right stick, at most 120 degrees per second more than the last frame: about the
  * scene's up vector, then about the view's x axis. */
 void igFlyMode::applyRotation(float seconds) {
@@ -371,7 +389,7 @@ void igFlyMode::update(float seconds) {
     Gap::Gui::igModel *model;
 
     model = _model;
-    igFlyMode_ApplyTranslation((::igFlyMode *)this, seconds);
+    applyTranslation(seconds);
     if (_aiming != 0) {
         applyAim();
     }
@@ -442,9 +460,6 @@ void igRotateMode::onMouseButton(int button, int pressed) {
 }
 }
 }
-
-typedef struct FloatBits { unsigned int mantissa : 23; unsigned int exponent : 8; unsigned int sign : 1; } FloatBits;
-static inline float absf(float x) { ((FloatBits *)&x)->sign = 0; return x; }
 
 namespace Gap {
 namespace Viewer {

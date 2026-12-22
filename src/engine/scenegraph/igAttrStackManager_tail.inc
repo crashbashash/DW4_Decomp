@@ -535,6 +535,61 @@ void igAttrStackManager::updateAttrUpdateList(igAttrStack *attrStack, int attrHa
     _stackChanged = true;
 }
 
+}
+}
+
+static inline bool isUnitLength(float length) { return absf(absf(length) - 1.0f) < 1e-6; }
+
+void igBillboard_BuildRotation(float *matrix, const float *upVector, const float *direction) {
+    igVec3f right;
+    igVec3f forward;
+    igVec3f up;
+    igVec3f dir;
+    up.set(upVector);
+    up.normalize();
+    dir.set(direction);
+    dir.normalize();
+    if (isUnitLength(up.dot(dir))) {
+        right.set(1.0f, 0.0f, 0.0f);
+        if (isUnitLength(up.dot(right))) {
+            forward.set(0.0f, 0.0f, 1.0f);
+            FUN_00192dd0(right.vec, up.vec, forward.vec);
+            right.normalize();
+            FUN_00192dd0(forward.vec, right.vec, up.vec);
+            forward.normalize();
+        } else {
+            FUN_00192dd0(forward.vec, right.vec, up.vec);
+            forward.normalize();
+            FUN_00192dd0(right.vec, up.vec, forward.vec);
+            right.normalize();
+        }
+    } else {
+        FUN_00192dd0(right.vec, up.vec, dir.vec);
+        right.normalize();
+        FUN_00192dd0(forward.vec, right.vec, upVector);
+        forward.normalize();
+    }
+    matrix[0] = right[0];
+    matrix[1] = right[1];
+    matrix[2] = right[2];
+    matrix[3] = 0.0f;
+    matrix[4] = up[0];
+    matrix[5] = up[1];
+    matrix[6] = up[2];
+    matrix[7] = 0.0f;
+    matrix[8] = forward[0];
+    matrix[9] = forward[1];
+    matrix[10] = forward[2];
+    matrix[11] = 0.0f;
+    matrix[14] = 0.0f;
+    matrix[13] = 0.0f;
+    matrix[12] = 0.0f;
+    matrix[15] = 1.0f;
+}
+
+namespace Gap {
+namespace Sg {
+
 /* Turns the billboard to face the camera: `matrix` gets the billboard's rotation for its mode and the
  * model-view position moved by the billboard's origin. */
 void igBillboard::computeTransform(igMatrix44f *result, const igMatrix44f *modelMat, const igMatrix44f *viewMatInv) {
@@ -583,7 +638,7 @@ void igBillboard::computeTransform(igMatrix44f *result, const igMatrix44f *model
         up[2] = 0.0f;
         break;
     }
-    FUN_001b1590(matrix, up.vec, direction.vec);
+    igBillboard_BuildRotation(matrix, up.vec, direction.vec);
     igMatrix44f_SetTranslation(matrix, position.vec);
 }
 }

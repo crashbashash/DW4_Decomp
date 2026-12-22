@@ -79,6 +79,8 @@ template <class T> struct igPsx2HandlePool {
         }
     }
 
+    T *getElement(int handle) { return &elements[handle]; }
+
     bool isIndexAllocated(int handle) {
         int i;
         if (handle < capacity && handle >= 0) {

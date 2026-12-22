@@ -513,10 +513,10 @@ void beNDMWPanelObjectStat_TrimCapacity(beNDMWPanelObjectStat *self) {
         off = 0;
         do {
             slot = (const char **)((char *)l->_data + off);
-            if (((void *)g_stringPool) == 0) {
-                void *pool = ((void *)StringPool_Allocate(0x10));
-                if (pool != 0) pool = ((void *)StringPool_Construct((StringPool *)pool));
-                ((void *)g_stringPool) = pool;
+            if (g_stringPool == 0) {
+                StringPool *pool = (StringPool *)StringPool_Allocate(0x10);
+                if (pool != 0) pool = StringPool_Construct(pool);
+                g_stringPool = pool;
             }
             tok = ((const char *)StringPool_Intern((StringPool *)g_stringPool, 0));
             held = *slot;

@@ -362,6 +362,89 @@ void igPsx2VisualContext::flushDraw() {
     p2WaitFinishSequence(p2NewFinishSequence(1));
     p2SetSingleFrameLatency();
 }
+
+/* Blends the vertex positions on the CPU with VU0 and copies the colours, normals and texture coordinates to a new
+ * array without weights. */
+igVertexArray *igPsx2VisualContext::softwareBlendVertex(const igVertexArray *vertexArray)
+{
+    igVertexArray *blendedArray;
+    int count;
+    int j;
+    int i;
+    int weightCount;
+
+    if (vertexArray != 0) {
+        blendedArray = igVertexArray::_instantiateFromPool((igMemoryPoolView *)getMemoryPool());
+        igVertexFormat format(vertexArray->getVertexFormat());
+        format.setBlendWeightCount(0);
+        format.setBlendIndexCount(0);
+        count = vertexArray->getCount();
+        blendedArray->configure(format, count, vertexArray->getUsageFlags(), this);
+        if (format.hasVertexColors()) {
+            for (i = 0; i < count; i++) {
+                blendedArray->setColor(i, vertexArray->getColor(i));
+            }
+        }
+        if (format.hasNormals()) {
+            for (i = 0; i < count; i++) {
+                blendedArray->setNormal(i, *vertexArray->getNormal(i));
+            }
+        }
+        for (j = 0; j < format.getTextureCoordCount(); j++) {
+            for (i = 0; i < count; i++) {
+                blendedArray->setTextureCoord(j, i, *vertexArray->getTextureCoord(j, i));
+            }
+        }
+        weightCount = vertexArray->getVertexFormat().getBlendWeightCount();
+        for (j = 0; j < count; j++) {
+            const igVec3f *position = vertexArray->getPosition(j);
+            igVec3f blended = *position;
+            asm volatile {
+                vmulx.xyzw vf9, vf0, vf0x
+                mtsab position, 0
+                lq a2, 0(position)
+                lq a3, 16(position)
+                qfsrv a2, a3, a2
+                qmtc2 a2, vf17
+            }
+            for (i = 0; i < weightCount; i++) {
+                int index = vertexArray->getBlendMatrixIndex(i, j);
+                float weight = vertexArray->getWeight(i, j);
+                const igMatrix44f *matrix = _blendMatrices + index;
+                int weightBits;
+                asm volatile {
+                    mfc1 weightBits, weight
+                    lqc2 vf1, 0(matrix)
+                    lqc2 vf2, 16(matrix)
+                    lqc2 vf3, 32(matrix)
+                    lqc2 vf4, 48(matrix)
+                    qmtc2 weightBits, vf8
+                    vmulax.xyzw ACC, vf1, vf17x
+                    vmadday.xyzw ACC, vf2, vf17y
+                    vmaddaz.xyzw ACC, vf3, vf17z
+                    vmaddw.xyzw vf25, vf4, vf0w
+                    vmulx.xyzw vf25, vf25, vf8x
+                    vadd.xyzw vf9, vf9, vf25
+                }
+            }
+            /* A bug of the original: the sum is stored at the pointer's own address instead of through it, so
+             * `blended` keeps the source position and y and z overwrite the format and the word past the frame. */
+            float *result = blended.vec;
+            float **target = &result;
+            asm volatile {
+                qmfc2 a2, vf9
+                sw a2, 0(target)
+                prot3w a2, a2
+                sw a2, 4(target)
+                prot3w a2, a2
+                sw a2, 8(target)
+            }
+            blendedArray->setPosition(j, blended);
+        }
+        return blendedArray;
+    }
+    return 0;
+}
 }
 }
 

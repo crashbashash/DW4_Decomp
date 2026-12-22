@@ -4,6 +4,7 @@
 #include "dw4/support/reflected.h"
 #ifndef DW4_IGTDATALIST_H
 #define DW4_IGTDATALIST_H
+#include "dw4/core/igResult.h"
 
 namespace Gap {
 namespace Core {
@@ -31,16 +32,24 @@ public:
         Parent::resizeAndSetCount(newCount, sizeof(T));
     }
     inline const T *getArray() const { return (const T *)_data; }
+    inline void concatenate(const igTDataList<T> *list) {
+        if (sizeof(T) == 4) {
+            Parent::append4(list->_count, list->_data);
+        } else {
+            Parent::append(list->_count, list->_data, sizeof(T));
+        }
+    }
     inline void append(const T &item) {
-        const int count = getCount();
+        const int count = _count;
         if (count < _capacity) {
-            _count++;
+            _count = getCount() + 1; /* the kit writes _count++; retail reads the count again */
         } else {
             Parent::resizeAndSetCount(count + 1, sizeof(T));
         }
         getArrayInternal()[count] = item;
     }
     inline T &get(int index) const { return getArrayInternal()[index]; }
+    inline T &getLast() const { return get(getCount() - 1); }
     inline void set(int index, const T &value) {
         if (!(_count != 0)) {
             return;
@@ -80,6 +89,9 @@ public:
             Parent::remove(index, sizeof(T));
         }
     }
+    inline void removeLast() { remove(getCount() - 1); }
+    inline void removeAll() { _count = 0; }
+    inline bool isEmpty() const { return (_count == 0); }
     inline int find(const T &value, int startIndex = 0) const {
         const int count = _count;
         for (int i = startIndex; i < count; i++) {
@@ -89,9 +101,87 @@ public:
         }
         return -1;
     }
+    inline igResult removeByValue(const T &value, int startIndex = 0) {
+        const int index = find(value, startIndex);
+        if (index >= 0) {
+            remove(index);
+            return g_resultSuccess;
+        }
+        return g_resultFailure;
+    }
+    /* The sorted members keep, and expect, the items in ascending order. */
+    inline int sortedFind(const T &value) const {
+        int left, right, middle;
+        T curVal;
+        left = middle = 0;
+        right = _count - 1;
+        while (left < right) {
+            middle = (left + right) >> 1;
+            curVal = getArray()[middle];
+            if (curVal < value) {
+                left = middle + 1;
+            } else if (curVal > value) {
+                right = middle - 1;
+            } else {
+                return middle;
+            }
+        }
+        if (_count == 0) {
+            return -1;
+        }
+        curVal = getArray()[left];
+        if ((value < curVal) || (value > curVal)) {
+            return -1;
+        }
+        return left;
+    }
+    inline int sortedAddUnique(const T &item) {
+        const int index = binaryInsert(item);
+        if ((index == _count) || (getArray()[index] != item)) {
+            insert(index, item);
+        }
+        return index;
+    }
+    inline igResult sortedRemoveByValue(const T &value) {
+        const int index = sortedFind(value);
+        if (index >= 0) {
+            remove(index);
+            return g_resultSuccess;
+        }
+        return g_resultFailure;
+    }
     inline virtual void trimCapacity() { setCapacityToCount(); }
     inline virtual int getElementSize() const { return sizeof(T); }
+private:
+    int binaryInsert(const T &value) const;
 };
+
+/* The index of the first item not below value: where it stands, or where it goes. */
+template <class T> int igTDataList<T>::binaryInsert(const T &value) const {
+    int left, right, middle;
+    T curVal;
+    left = middle = 0;
+    right = _count - 1;
+    while (left < right) {
+        middle = (left + right) >> 1;
+        curVal = getArray()[middle];
+        if (curVal < value) {
+            left = middle + 1;
+        } else if (curVal > value) {
+            right = middle - 1;
+        } else {
+            return middle;
+        }
+    }
+    if (_count == 0) {
+        return 0;
+    }
+    curVal = getArray()[left];
+    if (curVal < value) {
+        return left + 1;
+    }
+    return left;
+}
 }
 }
 

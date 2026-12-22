@@ -1852,7 +1852,7 @@ NearbyListRef beNDMWGameRam_CollectNearbyNonzeroHp(beNDMWGameRam *self,const cha
     int append_index;
     IntList *list;
     int selfAllocator=(int)((Gap::Core::igObject *)self)->getMemoryPool();
-    NearbyListRef result(((IntList *)igIntList_Create((int)(g_useOwnerAllocator ? selfAllocator : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1)))));
+    NearbyListRef result(((IntList *)igIntList_Create(g_useOwnerAllocator ? selfAllocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1))));
     beMessenger_SendGroup((beMessenger *)self->_messenger,group,GETMATRIX);
     int count=beMessenger_GetIntCount((beMessenger *)self->_messenger);
     Vector3 delta;

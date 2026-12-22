@@ -62,8 +62,8 @@ void FUN_001bf7d0(QSSequenceView *o, unsigned char *before, unsigned char *after
     if (end < time) {
         switch (o->_playMode) {
         case 1: *after = 1; return;
-        case 3: case 0: UnsignedDivMod64_Cached(time - first, o->_animationDuration, &rem); time = first + rem; if (o->_lastTime != 1 && time < o->keyTime(o->_lastTime - 1)) { o->_lastTime = 1; } break;
-        case 2: { unsigned long long cycle = (unsigned long long)(unsigned int)UnsignedDivMod64_Cached(time - first, o->_animationDuration, &rem); if ((int)cycle & 1) { time = end - rem; } else { time = first + rem; } } break;
+        case 3: case 0: getCycleTime(time - first, o->_animationDuration, &rem); time = first + rem; if (o->_lastTime != 1 && time < o->keyTime(o->_lastTime - 1)) { o->_lastTime = 1; } break;
+        case 2: { unsigned long long cycle = (unsigned long long)(unsigned int)getCycleTime(time - first, o->_animationDuration, &rem); if ((int)cycle & 1) { time = end - rem; } else { time = first + rem; } } break;
         default: *before = 1; return;
         }
     } else if (time < first) {
@@ -154,7 +154,7 @@ void igCompressedAnimationSequenceQS::constructInterpolatedQuaternion(igVec4f &i
     if (t == 3) {
         FUN_001bf560((QSView *)this, lowerBound, (float *)slerpFrom);
         FUN_001bf560((QSView *)this, upperBound, (float *)slerpTo);
-        FUN_00192ab0((float *)&interpolatedQuaternion, ratio, (void *)slerpFrom, (void *)slerpTo);
+        Quaternion_Slerp((float *)&interpolatedQuaternion, ratio, (const float *)slerpFrom, (const float *)slerpTo);
         return;
     }
     FUN_001bf560((QSView *)this, lowerBound, (float *)lerpFrom);

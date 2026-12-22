@@ -220,7 +220,6 @@ p2VifUnpack p2FunctionTable0Unpack = { 0x6100404E };
 p2VifUnpack p2FunctionTable1Unpack = { 0x61004021 };
 unsigned int p2FunctionTablesFlush = 0x10000000;
 unsigned int p2LightingFunctionsStmask = 0x20000000;
-void p2UpdateLights();
 void p2StoreStateCacheEntry();
 void p2SendGifTags(void);
 void p2SendPassSetup(void);
@@ -628,7 +627,7 @@ void p2BuildVertexFormat(void) {
             } else {
                 int firstTextured = (p2ProgramFlags[0] >> P2_CAP_TEXTURE) & 1;
                 int secondTextured = (p2ProgramFlags[1] >> P2_CAP_TEXTURE) & 1;
-                if (firstTextured && secondTextured && p2PalettedStages == P2_STAGES_BOTH_PALETTED) {
+                if (firstTextured && secondTextured && p2PalettedStages.stages == P2_STAGES_BOTH_PALETTED) {
                     p2VertexArrayMask |= 0x200000;
                 }
             }
@@ -1013,7 +1012,6 @@ p2VifUnpack p2PassSetupUnpack = { 0x7C02004E };
 unsigned int p2PassSetupFlush = 0x10000000;
 unsigned int p2PassSetupStmask = 0x20000000;
 unsigned int p2PaletteFlagUnpack = 0x7E010049;
-extern int p2PalettedStages;
 
 /* Sends the multipass setup when the current program draws in passes: for each pass a vector of
  * its FRAME and ZBUF masks and the address of its VU program, then the palette flag. */
@@ -1051,7 +1049,7 @@ void p2SendPassSetup(void) {
             *p++ = zbufMask;
             *p++ = p2GetPassProgramAddress(pass + 1, mode);
         }
-        if (p2PalettedStages == P2_STAGES_BOTH_PALETTED) {
+        if (p2PalettedStages.stages == P2_STAGES_BOTH_PALETTED) {
             *p++ = p2PassSetupStmask;
             *p++ = P2_PALETTE_FLAG_MASK;
             *p++ = p2PaletteFlagUnpack;

@@ -7,7 +7,7 @@ into OUTDIR (outside the repository) and compiles the copy there, from the repos
 path for its sibling files). It prints the path of the log; the object goes beside it.
 
 Flags: --function takes the unit profile the build uses for that function (config/SLUS-20836/units.tsv; the unit
-must be a b52 one), --flags a flag string; the default is the game's b52 profile
+must be a b52 one; its session prelude is left out), --flags a flag string; the default is the game's b52 profile
 "-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude".
 
     python3 tools/mwcc_irdump/dump.py /tmp/irdump/mwdump.exe /tmp/irdump/t.cpp /tmp/irdump/out
@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 import b52  # noqa: E402
+import cc  # noqa: E402
 
 WIBO = os.environ.get("DW4_WIBO", os.path.join(b52.ROOT, "local", "wibo"))
 
@@ -64,6 +65,8 @@ def main():
     if b52.known_builds().get(b52.sha256(a.compiler)) != "dump":
         raise SystemExit("%s: not a dump copy made by make_dump_compiler.py" % a.compiler)
     flags = a.flags if a.flags else unit_flags(a.function) if a.function else b52.GAME_FLAGS
+    # a session prelude only sets a code-generator mask, which the optimizer's dump does not show
+    flags = cc.split_session_preludes(flags)[0]
     os.makedirs(a.outdir, exist_ok=True)
     outdir = os.path.abspath(a.outdir)
     source = os.path.abspath(a.source)

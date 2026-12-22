@@ -8,14 +8,12 @@
 0x0015f580	igVertexArray2::FindVertexData	engine
 0x00190380	igMatrix44f_SetIdentity	engine
 0x00193540	Color4f_Unpack	engine
-0x001ac140	igAnimationCombiner_Update	engine
 0x001adf70	igAnimationCombiner_RemoveAllStates	engine
 0x001ae1a0	Vec3f_Set	engine
 0x001ae660	igAnimationCombiner_AddAnimationBlend	engine
 0x001ae750	igAnimationCombiner_AddAnimation	engine
 0x001ae780	igAnimationCombiner_ResetToPose	engine
 0x001af510	igAnimationState_UpdateLocalTime	engine
-0x001dd4b0	UnsignedDivMod64_Cached	engine
 0x001e74b0	p2EnableCapability	engine
 0x001e7500	p2DisableCapability	engine
 0x001e7560	p2IsCapabilityEnabled	engine

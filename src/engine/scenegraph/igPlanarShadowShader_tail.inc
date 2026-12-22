@@ -105,6 +105,48 @@ void igPlanarShadowShader::appendGeometry(igGeometry *geom, igModelViewMatrixAtt
     _blendmats->append(blend);
 }
 
+/* Sets each light's model-view matrix to the projection onto the shadow plane: dot(plane, light) times the identity
+ * less the outer product of the plane and the light, with the light a point (w 1) or a direction (w 0). */
+void igPlanarShadowShader::computeProjectionMatrices(igCommonTraversal *ct) {
+    for (int i = 0; i < _lights->getCount(); i++) {
+        igVec4f light;
+        if (_lights->get(i)->getType() == IG_GFX_LIGHT_TYPE_POINT) {
+            const igVec3f &position = _lights->get(i)->_cachedPosition;
+            light.set(position[0], position[1], position[2], 1.0f);
+        } else {
+            const igVec3f &direction = _lights->get(i)->_cachedDirection;
+            light.set(-direction[0], -direction[1], -direction[2], 0.0f);
+        }
+        float dot = _shadowPlane[0] * light[0] + _shadowPlane[1] * light[1] + _shadowPlane[2] * light[2] + _shadowPlane[3] * light[3];
+        igVec4f xProduct;
+        igVec4f yProduct;
+        igVec4f zProduct;
+        igVec4f wProduct;
+        xProduct.scale(light[0], _shadowPlane);
+        yProduct.scale(light[1], _shadowPlane);
+        zProduct.scale(light[2], _shadowPlane);
+        wProduct.scale(light[3], _shadowPlane);
+        float shadow[16];
+        matrixRow(shadow, 0)[0] = dot - xProduct[0];
+        matrixRow(shadow, 0)[1] = -yProduct[0];
+        matrixRow(shadow, 0)[2] = -zProduct[0];
+        matrixRow(shadow, 0)[3] = -wProduct[0];
+        matrixRow(shadow, 1)[0] = -xProduct[1];
+        matrixRow(shadow, 1)[1] = dot - yProduct[1];
+        matrixRow(shadow, 1)[2] = -zProduct[1];
+        matrixRow(shadow, 1)[3] = -wProduct[1];
+        matrixRow(shadow, 2)[0] = -xProduct[2];
+        matrixRow(shadow, 2)[1] = -yProduct[2];
+        matrixRow(shadow, 2)[2] = dot - zProduct[2];
+        matrixRow(shadow, 2)[3] = -wProduct[2];
+        matrixRow(shadow, 3)[0] = -xProduct[3];
+        matrixRow(shadow, 3)[1] = -yProduct[3];
+        matrixRow(shadow, 3)[2] = -zProduct[3];
+        matrixRow(shadow, 3)[3] = dot - wProduct[3];
+        _mvmList->get(i)->setMatrix(*(igMatrix44f *)shadow);
+    }
+}
+
 void igPlanarShadowShader::shade(igCommonTraversal *arg1) {
     int sp70[16];
     igAttrStackManager *s1 = (igAttrStackManager *)arg1->_attrStack;
@@ -125,7 +167,7 @@ void igPlanarShadowShader::shade(igCommonTraversal *arg1) {
     } else {
         ((igAttrStackManager *)s1)->pushOverride((igAttr *)((int *)DAT_005627a0)[0]);
     }
-    FUN_001d3c60((::igPlanarShadowShader *)this, (::igCommonTraversal *)arg1);
+    computeProjectionMatrices(arg1);
     for (i = 0; i < ((::igDataList *)_lights.get())->_count; i++) {
         if (s1->getLightState((igLightAttr *)(((::igLightAttr **)((::igDataList *)_lights.get())->_data)[i]))) {
             int *m = (int *)((int *)((::igDataList *)_mvmList.get())->_data)[i];

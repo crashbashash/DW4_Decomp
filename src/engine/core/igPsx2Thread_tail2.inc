@@ -1,3 +1,22 @@
+#pragma cplusplus off
+/* matching construct: hand search — the thread pointer is the argument's low word widened to 64 bits and never narrowed
+ * again. A call without a prototype is the only form found that passes a 64-bit value as a pointer unconverted. */
+static inline struct igPsx2ThreadView *threadFromArgument(thread)
+struct igPsx2ThreadView *thread;
+{
+    return thread;
+}
+#pragma cplusplus reset
+
+/* Where the kernel starts every thread, with its igPsx2Thread as the argument: runs the thread's function, keeps the
+ * result and retires the thread. */
+void igPsx2Thread_ThreadEntry(void *argument) {
+    igPsx2ThreadView *thread = threadFromArgument((unsigned long)(unsigned int)argument);
+
+    thread->_result = thread->_function(thread->_arg);
+    igPsx2ThreadManager_FinishThread(g_threadManager, thread);
+}
+
 static inline int threadID(const igPsx2ThreadView *self) { return self->_threadID; }
 
 int igPsx2Thread_IsEqual(void *self, void *other) {

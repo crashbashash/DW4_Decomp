@@ -2705,7 +2705,7 @@
 0015c850 000094 igParticleArray_ReleaseDefaults
 0015c8f0 000008 Gap__Gfx__igParticleArray__resetFields Gap::Gfx::igParticleArray::resetFields
 0015c900 000050 igParticleArray_UserPostLoad
-0015c950 0000e8 FUN_0015c950
+0015c950 0000e8 igParticleArray_SelectUpdateFunction
 0015ca40 000108 Gap__Bec__ParticleArray__vfunc_36 Gap::Bec::ParticleArray::vfunc_36
 0015cb50 000008 igPointSpriteExt_SetContext
 0015cb60 000328 igPointSpriteExt_ConfigureVertexArray
@@ -3240,7 +3240,7 @@
 0017b190 000040 igPsx2VisualContext_GetTextureComponentSize Gap::Gfx::igPsx2VisualContext::getTextureComponentSize
 0017b1d0 000014 igPsx2VisualContext_LoadTexture Gap::Gfx::igPsx2VisualContext::loadTexture
 0017b1f0 00020c igPsx2VisualContext_SetTexture Gap::Gfx::igPsx2VisualContext::setTexture
-0017b400 0001f0 igPsx2VisualContext_ApplyTextureState
+0017b400 0001f0 igPsx2VisualContext_ApplyTextureState Gap::Gfx::igPsx2VisualContext::applyTextureState
 0017b5f0 0003f4 igPsx2VisualContext_LoadTextureBuffers Gap::Gfx::igPsx2VisualContext::loadTextureBuffers
 0017b9f0 000008 igPsx2VisualContext_GetCurrentTexture Gap::Gfx::igPsx2VisualContext::getCurrentTexture
 0017ba00 000158 igPsx2VisualContext_UnloadTexture Gap::Gfx::igPsx2VisualContext::unloadTexture
@@ -3702,7 +3702,7 @@
 0018b940 000024 FUN_0018b940
 0018b970 000020 FUN_0018b970
 0018b990 00004c igAABox_GetCenter
-0018b9e0 000498 FUN_0018b9e0
+0018b9e0 000498 igRay_IntersectTriangle
 0018be80 00053c ParseNumberList
 0018c3c0 00005c igMatrix44fMetaField_SwapBytes Gap::Math::igMatrix44fMetaField::endianSwapMemory
 0018c420 000014 igMatrix44fMetaField_ValueFromString Gap::Math::igMatrix44fMetaField::setMemoryByString
@@ -3746,7 +3746,7 @@
 0018dd20 0000e8 FUN_0018dd20
 0018de10 0001a4 FUN_0018de10
 0018dfc0 000080 FUN_0018dfc0
-0018e040 0000f4 FUN_0018e040
+0018e040 0000f4 igSphere_ExtendByPoint
 0018e140 000008 thunk_FUN_0018d630
 0018e150 00000c FUN_0018e150
 0018e160 000024 FUN_0018e160
@@ -3833,7 +3833,7 @@
 00190370 000008 FUN_00190370
 00190380 000048 igMatrix44f_SetIdentity igMatrix44fView::igMatrix44fView
 001903d0 00009c FUN_001903d0
-00190470 000074 FUN_00190470
+00190470 000074 igMatrix44f_MultiplyAligned
 001904f0 0001e0 igMatrix44f_Multiply
 001906d0 000214 igMatrix44f_PreMultiply
 001908f0 0000bc igMatrix44f_Copy
@@ -3862,14 +3862,14 @@
 00191f30 0000fc igMatrix44f_Invert
 00192030 00025c igMatrix44f_Adjugate
 00192290 0000d0 FUN_00192290
-00192360 0000d0 FUN_00192360
-00192430 0000e0 FUN_00192430
+00192360 0000d0 igMatrix44f_TransformVectors
+00192430 0000e0 igMatrix44f_TransformPoints
 00192510 0000d4 FUN_00192510
 001925f0 000218 igMatrix44f_GetQuaternion
 00192810 0000c4 FUN_00192810
 001928e0 0000a8 Quaternion_GetRotation
 00192990 000120 FUN_00192990
-00192ab0 00020c FUN_00192ab0
+00192ab0 00020c Quaternion_Slerp
 00192cc0 00010c Quaternion_Lerp
 00192dd0 000040 FUN_00192dd0
 00192e10 000040 Vec3f_CrossInPlace
@@ -3877,7 +3877,7 @@
 00192f00 00004c Vec3_Lerp
 00192f50 000070 Vec3f_TransformDirection
 00192fc0 000128 Vec3f_TransformProjective
-001930f0 0000bc FUN_001930f0
+001930f0 0000bc Vec3_Bezier
 001931b0 000390 igVec4f_PackColor
 00193540 000708 Color4f_Unpack
 00193c50 0000b0 FUN_00193c50
@@ -4935,19 +4935,19 @@
 001abc20 000080 FUN_001abc20
 001abca0 00014c FUN_001abca0
 001abdf0 0000d4 FUN_001abdf0
-001abed0 000170 FUN_001abed0
-001ac040 000100 FUN_001ac040
-001ac140 0009c8 igAnimationCombiner_Update
-001acb10 000040 FUN_001acb10
-001acb50 0001d0 FUN_001acb50
-001acd20 0005d4 Gap__Sg__igAnimationCombiner__vfunc_24 Gap::Sg::igAnimationCombiner::vfunc_24
-001ad300 000008 igAnimationCombiner_SetHierarchyUpdated
+001abed0 000170 igAnimationCombiner_DetermineBase
+001ac040 000100 igAnimationCombiner_FinishAllBaseStates
+001ac140 0009c8 Gap__Sg__igAnimationCombiner__updateAnimStates Gap::Sg::igAnimationCombiner::updateAnimStates
+001acb10 000040 igAnimationCombiner_GetAnimationStateTime
+001acb50 0001d0 igAnimationCombiner_CleanStates
+001acd20 0005d4 Gap__Sg__igAnimationCombiner__update Gap::Sg::igAnimationCombiner::update
+001ad300 000008 igAnimationCombiner_SetHierarchyUpdated Gap::Sg::igAnimationCombiner::setHierarchyUpdated
 001ad310 000070 igCompressedAnimationSequenceQS_evaluateRotationAndTranslation Gap::Sg::igTransformSource::evaluateRotationAndTranslation
 001ad380 000010 Gap__Sg__igCompressedAnimationSequenceQS__vfunc_24 Gap::Sg::igCompressedAnimationSequenceQS::getMatrix
 001ad390 00003c Gap__Bec__beHitLandModelTraversal__vfunc_24 Gap::Sg::igTraversal::getTimeAsLong
 001ad3d0 0001e8 igAnimationCombiner_UserPostLoad Gap::Sg::igAnimationCombiner::userPostLoad
 001ad5c0 0001a4 FUN_001ad5c0
-001ad770 0000e8 FUN_001ad770
+001ad770 0000e8 igAnimationCombiner_RecomputeBoneListBases
 001ad860 00012c FUN_001ad860
 001ad990 000528 FUN_001ad990
 001adec0 0000a4 FUN_001adec0
@@ -4956,10 +4956,10 @@
 001ae1b0 000014 FUN_001ae1b0 igVec4f::set
 001ae1d0 000078 FUN_001ae1d0
 001ae250 000078 FUN_001ae250
-001ae2d0 000384 FUN_001ae2d0
+001ae2d0 000384 igAnimationCombiner_Remove
 001ae660 000088 igAnimationCombiner_AddAnimationBlend
 001ae6f0 000044 igAnimationCombiner_userDestruct Gap::Sg::igAnimationCombiner::userDestruct
-001ae740 00000c igAnimationCombiner_Configured
+001ae740 00000c igAnimationCombiner_Configured Gap::Sg::igAnimationCombiner::configured
 001ae750 000028 igAnimationCombiner_AddAnimation
 001ae780 0002dc igAnimationCombiner_ResetToPose
 001aea60 000368 Gap__Sg__igAnimationDatabase__vfunc_24 Gap::Sg::igAnimationDatabase::resolve
@@ -4996,7 +4996,7 @@
 001b12f0 0000d8 igAttrStackManager_PushOverrideAttr Gap::Sg::igAttrStackManager::pushOverride
 001b13d0 0000c0 igAttrStackManager_PopOverrideAttr Gap::Sg::igAttrStackManager::popOverride
 001b1490 0000fc igAttrStackManager_MarkStackChanged Gap::Sg::igAttrStackManager::updateAttrUpdateList
-001b1590 000510 FUN_001b1590
+001b1590 000510 igBillboard_BuildRotation
 001b1aa0 00024c FUN_001b1aa0 Gap::Sg::igBillboard::computeTransform
 001b1cf0 0000d0 igBitMask_SetAll Gap::Core::igBitMask::setAll
 001b1dc0 000090 igBitMask_ClearAll Gap::Core::igBitMask::clearAll
@@ -5124,11 +5124,11 @@
 001bd0e0 00006c FUN_001bd0e0
 001bd150 000008 igCompileTraversal_TraverseActor
 001bd160 000008 igCompileTraversal_TraverseSegment
-001bd170 0000f4 FUN_001bd170
+001bd170 0000f4 igCompiledGraph_AppendDisplayList
 001bd270 000434 igAttrSet_ShareCompiledAttrs
-001bd6b0 0001dc FUN_001bd6b0
-001bd890 0003e8 FUN_001bd890
-001bdc80 000508 FUN_001bdc80
+001bd6b0 0001dc igCompiledGraph_RecordMatrixSlots
+001bd890 0003e8 igCompiledGraph_BuildBlendPalettes
+001bdc80 000508 igCompiledGraph_Compile
 001be190 000e84 FUN_001be190
 001bf020 000008 FUN_001bf020 Gap::Sg::igEnvironmentMapShader2::vfunc_45
 001bf030 000394 Gap__Sg__igCompressedAnimationSequenceQS__vfunc_44 Gap::Sg::igCompressedAnimationSequenceQS::configure
@@ -5302,7 +5302,7 @@
 001cea90 000008 Gap__Bec__beHitLandModelTraversal__vfunc_21 Gap::Sg::igIntersectTraversal::begin
 001ceaa0 000008 Gap__Bec__beHitLandModelTraversal__vfunc_22 Gap::Sg::igIntersectTraversal::end
 001ceab0 0004bc FUN_001ceab0 Gap::Sg::igIntersectTraversal::intersect
-001cef70 0009dc FUN_001cef70
+001cef70 0009dc igIntersectTraversal_IntersectRay
 001cf950 000028 igGeometryAttr2_GetIndexArray
 001cf980 000008 igIntersectTraversal_TraverseNode
 001cf990 000108 igIntersectTraversal_TraverseGroup
@@ -5354,7 +5354,7 @@
 001d39a0 00000c igPlanarShadowShader_GetMeta Gap::Sg::igPlanarShadowShader::getMeta
 001d39b0 000244 igPlanarShadowShader_userDestruct Gap::Sg::igPlanarShadowShader::userDestruct
 001d3c00 000058 Gap__Sg__igPlanarShadowShader__vfunc_39 Gap::Sg::igPlanarShadowShader::appendGeometry
-001d3c60 0001c0 FUN_001d3c60
+001d3c60 0001c0 Gap__Sg__igPlanarShadowShader__computeProjectionMatrices Gap::Sg::igPlanarShadowShader::computeProjectionMatrices
 001d3e20 000354 FUN_001d3e20 Gap::Sg::igPlanarShadowShader::shade
 001d4180 000298 FUN_001d4180
 001d4420 000050 igProjectiveShadowShader_userConstruct Gap::Sg::igProjectiveShadowShader::userConstruct
@@ -5467,7 +5467,7 @@
 001dd250 00011c FUN_001dd250 Gap::Sg::igTransformSequence::getMatrix
 001dd370 000064 FUN_001dd370 Gap::Sg::igTransformSequence::isTransformable
 001dd3e0 0000d0 FUN_001dd3e0 Gap::Sg::igTransformSequence::transform
-001dd4b0 0000c0 UnsignedDivMod64_Cached
+001dd4b0 0000c0 getCycleTime
 001dd570 00011c Gap__Sg__igTransformSequence1_5__vfunc_66 Gap::Sg::igTransformSequence1_5::validateKeyframes
 001dd690 000028 Gap__Sg__igTransformSequence1_5__vfunc_45 Gap::Sg::igTransformSequence1_5::getQuaternion
 001dd6c0 000158 igTransformSequence1_5_UserMakeConcrete Gap::Sg::igTransformSequence1_5::userMakeConcrete
@@ -5601,11 +5601,11 @@
 001e3480 00000c igAnimationState_GetMeta Gap::Sg::igAnimationState::getMeta
 001e3490 00000c igAnimationDatabase_GetMeta Gap::Sg::igAnimationDatabase::getMeta
 001e34a0 00000c igAnimationCombiner_GetMeta Gap::Sg::igAnimationCombiner::getMeta
-001e34b0 000008 igAnimationCombiner_GetHierarchyUpdated
-001e34c0 000008 igAnimationCombiner_GetBoneMatrixArray
-001e34d0 000010 igAnimationCombiner_GetBoneMatrix
-001e34e0 000008 igAnimationCombiner_GetBlendMatrixArray
-001e34f0 000010 igAnimationCombiner_GetBlendMatrix
+001e34b0 000008 igAnimationCombiner_GetHierarchyUpdated Gap::Sg::igAnimationCombiner::getHierarchyUpdated
+001e34c0 000008 igAnimationCombiner_GetBoneMatrixArray Gap::Sg::igAnimationCombiner::getBoneMatrixArray
+001e34d0 000010 igAnimationCombiner_GetBoneMatrix Gap::Sg::igAnimationCombiner::getBoneMatrix
+001e34e0 000008 igAnimationCombiner_GetBlendMatrixArray Gap::Sg::igAnimationCombiner::getBlendMatrixArray
+001e34f0 000010 igAnimationCombiner_GetBlendMatrix Gap::Sg::igAnimationCombiner::getBlendMatrix
 001e3500 00000c igActor_GetMeta Gap::Sg::igActor::getMeta
 001e3510 000008 igActor_IsTransformable Gap::Sg::igActor::isTransformable
 001e3520 00000c igActorList_GetMeta Gap::Sg::igActorList::getMeta
@@ -5621,7 +5621,7 @@
 001e35c0 00000c igAnimationBinding_GetMeta Gap::Sg::igAnimationBinding::getMeta
 001e35d0 00000c igAnimationBindingList_GetMeta Gap::Sg::igAnimationBindingList::getMeta
 001e35e0 00000c FUN_001e35e0 Gap::Sg::igAnimationSystem::getMeta
-001e35f0 00000c FUN_001e35f0
+001e35f0 00000c FUN_001e35f0 Gap::Sg::igAnimationSystem::configured
 001e3600 00000c igAnimationCombinerList_GetMeta Gap::Sg::igAnimationCombinerList::getMeta
 001e3610 00000c igAnimationCombinerBoneInfo_GetMeta Gap::Sg::igAnimationCombinerBoneInfo::getMeta
 001e3620 00000c igAnimationCombinerBoneInfoList_GetMeta Gap::Sg::igAnimationCombinerBoneInfoList::getMeta
@@ -5948,14 +5948,14 @@
 001eb6a0 000088 p2GetComponentScale
 001eb730 0000dc p2GetComponentSize
 001eb810 000220 p2UploadComponentScales
-001eba30 000044 FUN_001eba30
-001eba74 000078 FUN_001eba74
+001eba30 000044 p2DebugBreak
+001eba74 000078 p2ArmBreakpoint
 001ebaf0 000018 p2SetFrameMode
 001ebb10 000058 p2SetDisplayFrameCount
 001ebb70 000088 p2SetDisplayFlag
 001ebc00 00000c p2GetDisplayFlags
 001ebc10 00150c p2OpenDisplay
-001ed120 000a94 FUN_001ed120
+001ed120 000a94 p2InitReadCircuits
 001edbc0 0000f0 p2GetDisplaySize
 001edcb0 000010 p2GetTextureBase
 001edcc0 000244 p2SetColourMask
@@ -6080,7 +6080,7 @@
 001fb0e0 000384 p2AppendLightingPacket
 001fb470 000294 p2WriteDirectionalLights
 001fb710 0003d4 p2WriteLights
-001fbaf0 0001e4 FUN_001fbaf0
+001fbaf0 0001e4 p2WriteDirectionalLightColors
 001fbce0 000350 p2SetMatrix
 001fc030 000280 p2AdjointMatrix
 001fc2b0 000060 p2InvertMatrix
@@ -6596,14 +6596,14 @@
 0022a9e0 000080 FUN_0022a9e0
 0022aa60 000044 FUN_0022aa60
 0022aab0 000010 FUN_0022aab0
-0022aac0 0000cc FUN_0022aac0
-0022ab90 000068 FUN_0022ab90
-0022ac00 000034 FUN_0022ac00
-0022ac40 000020 FUN_0022ac40
-0022ac60 000010 FUN_0022ac60
-0022ac70 000088 FUN_0022ac70
-0022ad00 00039c FUN_0022ad00
-0022b0a0 0000ac FUN_0022b0a0
+0022aac0 0000cc igIterateGraph_Begin
+0022ab90 000068 igIterateGraph_BeginOfType
+0022ac00 000034 igIterateGraph_GetCurrent
+0022ac40 000020 igIterateGraph_Next
+0022ac60 000010 igIterateGraph_IsNotLast
+0022ac70 000088 igIterateGraph_GetNextOfType
+0022ad00 00039c igIterateGraph_GetNext
+0022b0a0 0000ac igIterateGraph_EvaluateModelViewMatrix
 0022b150 000028 igListenerInterface_resetFields
 0022b180 000008 Gap__igListenerBase__vfunc_28 Gap::igListenerBase::vfunc_28
 0022b190 000008 Gap__igListenerBase__vfunc_27 Gap::igListenerBase::vfunc_27
@@ -11588,7 +11588,7 @@
 002c90a0 00000c igPointerListList_EnsureRegistered
 002c90b0 00006c igPointerListList_Register
 002c9120 000008 igPointerListList_GetMetaObjectFunction
-002c9130 000034 igPointerList_Create
+002c9130 000034 igPointerList_Create Gap::Core::igPointerList::_instantiateFromPool
 002c9170 000048 igPointerList_GetOrCreateMetaObject Gap::Core::igPointerList::getClassTypeLazy
 002c91c0 000048 igPointerList_GetMetaObject Gap::Core::igPointerList::getClassTypeSafe
 002c9210 00003c igPointerList_GetVTable Gap::Core::igPointerList::retrieveVTablePointer
@@ -12122,7 +12122,7 @@
 002d6f50 00013c igRendererOrderedList_Append Gap::Core::igDependencyOrderedList::internalAppend
 002d7090 0000a0 igDependencyOrderedList_AddDependency Gap::Core::igDependencyOrderedList::appendDependency
 002d7130 000150 igDependencyOrderedList_Rebuild Gap::Core::igDependencyOrderedList::reOrderObjects
-002d7280 00040c igDependencyOrderedList_TopologicalSort
+002d7280 00040c igDependencyOrderedList_ComputeOrder Gap::Core::igDependencyOrderedList::computeOrder
 002d7690 0000bc igRendererOrderedList_Clear Gap::Core::igDependencyOrderedList::removeAll
 002d7750 00000c igObjectList_RemoveRetained Gap::Core::igDependencyOrderedList::remove
 002d7760 0000d4 igDependencyOrderedList_RemoveDependency Gap::Core::igDependencyOrderedList::removeDependency
@@ -12190,10 +12190,10 @@
 002d9530 000008 igDoubleMetaField_GetAlignment Gap::Core::igDoubleMetaField::computeRequiredAlignment
 002d9540 000174 igDriverDatabase_InitDefaults
 002d96c0 00002c igDriverDatabase_ReleaseDefaults
-002d96f0 00001c igDriverDatabase_SetCurrentProperty
-002d9710 00002c igDriverDatabase_GetCurrentProperty
-002d9740 0005a8 igDriverDatabase_SetSubPropertyValue
-002d9cf0 000320 igDriverDatabase_GetSubPropertyValue
+002d96f0 00001c igDriverDatabase_SetProperty
+002d9710 00002c igDriverDatabase_GetProperty
+002d9740 0005a8 igDriverDatabase_SetSubProperty
+002d9cf0 000320 igDriverDatabase_GetSubProperty
 002da010 0001a4 igDriverDatabase_GatherProperties
 002da1c0 000544 igDriverDatabase_Load
 002da710 000054 igDriverDatabase_LoadFromFile
@@ -13975,7 +13975,7 @@
 00331a40 00000c igNonRefCountedThreadList_GetElementMeta
 00331a50 000008 igDependencyList_GetElementSize Gap::Core::igTDataList<Gap::Core::igDependency>::getElementSize
 00331a60 000008 igPointerList_GetElementSize Gap::Core::igTDataList<void *>::getElementSize
-00331a70 00009c List_LowerBoundWords
+00331a70 00009c igPointerList_BinaryInsert Gap::Core::igTDataList<void *>::binaryInsert
 00331b10 000008 igFloatList_GetElementSize Gap::Core::igTDataList<float>::getElementSize
 00331b20 000008 igUnsignedCharList_GetElementSize Gap::Core::igTDataList<unsigned char>::getElementSize
 00331b30 000008 igShortList_GetElementSize Gap::Core::igTDataList<short>::getElementSize
@@ -13996,7 +13996,7 @@
 00331c20 00000c igDirectory_GetElementMeta Gap::Core::igTObjectList<Gap::Core::igDirEntry>::getElementMeta
 00331c30 00000c igStringObjList_GetElementMeta
 00331c40 00000c igThreadList_GetElementMeta
-00331c50 00000c beDataObjList_GetElementMeta
+00331c50 00000c beDataObjList_GetElementMeta Gap::Core::igTObjectList<Gap::Core::igNamedObject>::getElementMeta
 00331c60 00000c igLibraryList_GetElementMeta
 00331c70 00000c igStringRefListList_GetElementMeta
 00331c80 00000c igObjectListList_GetElementMeta
@@ -14531,18 +14531,18 @@
 00341cd0 000074 beTextureCtrlInfo_Register
 00341d50 00001c beTextureCtrlInfo_GetMetaObjectFunction
 00341d70 000098 beTextureCtrlInfo_InitFields
-00341e10 00004c beTextureCtrlAttr_GetMetaObject
-00341e60 0000d8 beTextureCtrlAttr_GetVTable
-00341f40 000020 beTextureCtrlAttr_EnsureRegistered
-00341f60 000074 beTextureCtrlAttr_Register
-00341fe0 00001c beTextureCtrlAttr_GetMetaObjectFunction
-00342000 000090 beTextureCtrlAttr_InitFields
-00342090 00004c beTextureCtrlData_GetMetaObject
-003420e0 0000d8 beTextureCtrlData_GetVTable
-003421c0 000020 beTextureCtrlData_EnsureRegistered
-003421e0 000074 beTextureCtrlData_Register
-00342260 00001c beTextureCtrlData_GetMetaObjectFunction
-00342280 000090 beTextureCtrlData_InitFields
+00341e10 00004c beTextureCtrlAttr_GetMetaObject Gap::Bec::beTextureCtrlAttr::getClassTypeSafe
+00341e60 0000d8 beTextureCtrlAttr_GetVTable Gap::Bec::beTextureCtrlAttr::retrieveVTablePointer
+00341f40 000020 beTextureCtrlAttr_EnsureRegistered Gap::Bec::beTextureCtrlAttr::arkRegister
+00341f60 000074 beTextureCtrlAttr_Register Gap::Bec::beTextureCtrlAttr::arkRegisterInternal
+00341fe0 00001c beTextureCtrlAttr_GetMetaObjectFunction Gap::Bec::beTextureCtrlAttr::getClassMetaSafe
+00342000 000090 beTextureCtrlAttr_InitFields Gap::Bec::beTextureCtrlAttr::arkRegisterInitialize
+00342090 00004c beTextureCtrlData_GetMetaObject Gap::Bec::beTextureCtrlData::getClassTypeSafe
+003420e0 0000d8 beTextureCtrlData_GetVTable Gap::Bec::beTextureCtrlData::retrieveVTablePointer
+003421c0 000020 beTextureCtrlData_EnsureRegistered Gap::Bec::beTextureCtrlData::arkRegister
+003421e0 000074 beTextureCtrlData_Register Gap::Bec::beTextureCtrlData::arkRegisterInternal
+00342260 00001c beTextureCtrlData_GetMetaObjectFunction Gap::Bec::beTextureCtrlData::getClassMetaSafe
+00342280 000090 beTextureCtrlData_InitFields Gap::Bec::beTextureCtrlData::arkRegisterInitialize
 00342310 000034 beTextureCtrl_CreateInstance
 00342350 000044 beTextureCtrl_GetOrCreateMetaObject
 003423a0 00004c beTextureCtrl_GetMetaObject
@@ -14552,14 +14552,14 @@
 00342500 000074 beTextureCtrl_Register
 00342580 00001c beTextureCtrl_GetMetaObjectFunction
 003425a0 000090 beTextureCtrl_InitFields
-00342630 000034 beTextureCtrlWork_Create
-00342670 000044 beTextureCtrlWork_GetOrCreateMetaObject
-003426c0 00004c beTextureCtrlWork_GetMetaObject
-00342710 0000e0 beTextureCtrlWork_GetVTable
-003427f0 000020 beTextureCtrlWork_EnsureRegistered
-00342810 000074 beTextureCtrlWork_Register
-00342890 00001c beTextureCtrlWork_GetMetaObjectFunction
-003428b0 0000b8 beTextureCtrlWork_InitFields
+00342630 000034 beTextureCtrlWork_Create Gap::Bec::beTextureCtrlWork::_instantiateFromPool
+00342670 000044 beTextureCtrlWork_GetOrCreateMetaObject Gap::Bec::beTextureCtrlWork::getClassTypeLazy
+003426c0 00004c beTextureCtrlWork_GetMetaObject Gap::Bec::beTextureCtrlWork::getClassTypeSafe
+00342710 0000e0 beTextureCtrlWork_GetVTable Gap::Bec::beTextureCtrlWork::retrieveVTablePointer
+003427f0 000020 beTextureCtrlWork_EnsureRegistered Gap::Bec::beTextureCtrlWork::arkRegister
+00342810 000074 beTextureCtrlWork_Register Gap::Bec::beTextureCtrlWork::arkRegisterInternal
+00342890 00001c beTextureCtrlWork_GetMetaObjectFunction Gap::Bec::beTextureCtrlWork::getClassMetaSafe
+003428b0 0000b8 beTextureCtrlWork_InitFields Gap::Bec::beTextureCtrlWork::arkRegisterInitialize
 00342970 000034 beTargetObj_CreateInstance
 003429b0 000044 beTargetObj_GetOrCreateMetaObject
 00342a00 00004c beTargetObj_GetMetaObject
@@ -14606,25 +14606,25 @@
 00343ad0 000020 beStaticInfo_EnsureRegistered
 00343af0 000064 beStaticInfo_Register
 00343b60 00001c beStaticInfo_GetMetaObjectFunction
-00343b80 00004c beBinDataObject_GetMetaObject
-00343bd0 000020 beBinDataObject_EnsureRegistered
-00343bf0 000068 beBinDataObject_Register
-00343c60 00001c beBinDataObject_GetMetaObjectFunction
+00343b80 00004c beBinDataObject_GetMetaObject Gap::Bec::beBinDataObject::getClassTypeSafe
+00343bd0 000020 beBinDataObject_EnsureRegistered Gap::Bec::beBinDataObject::arkRegister
+00343bf0 000068 beBinDataObject_Register Gap::Bec::beBinDataObject::arkRegisterInternal
+00343c60 00001c beBinDataObject_GetMetaObjectFunction Gap::Bec::beBinDataObject::getClassMetaSafe
 00343c80 00000c beBaseInfoData_GetPublishedMetaObject Gap::Bec::beBaseInfoData::getClassMeta
-00343c90 000090 beBinDataObject_InitFields
+00343c90 000090 beBinDataObject_InitFields Gap::Bec::beBinDataObject::arkRegisterInitialize
 00343d20 00004c beSoundInfo_GetMetaObject
 00343d70 000090 beSoundInfo_GetVTable
 00343e00 000020 beSoundInfo_EnsureRegistered
 00343e20 000074 beSoundInfo_Register
 00343ea0 00001c beSoundInfo_GetMetaObjectFunction
 00343ec0 000090 beSoundInfo_InitFields
-00343f50 00004c beSoundData_GetMetaObject
-00343fa0 00008c beSoundData_GetVTable
-00344030 000098 beBaseInfoData_Destroy
-003440d0 000020 beSoundData_EnsureRegistered
-003440f0 00006c beSoundData_Register
-00344160 00001c beSoundData_GetMetaObjectFunction
-00344180 0000d0 beSoundData_InitFields
+00343f50 00004c beSoundData_GetMetaObject Gap::Bec::beSoundData::getClassTypeSafe
+00343fa0 00008c beSoundData_GetVTable Gap::Bec::beSoundData::retrieveVTablePointer
+00344030 000098 beBaseInfoData_Destroy Gap::Bec::beBaseInfoData::~beBaseInfoData
+003440d0 000020 beSoundData_EnsureRegistered Gap::Bec::beSoundData::arkRegister
+003440f0 00006c beSoundData_Register Gap::Bec::beSoundData::arkRegisterInternal
+00344160 00001c beSoundData_GetMetaObjectFunction Gap::Bec::beSoundData::getClassMetaSafe
+00344180 0000d0 beSoundData_InitFields Gap::Bec::beSoundData::arkRegisterInitialize
 00344250 000054 beSound_GetMessageEnum
 003442b0 000034 beSound_CreateInstance
 003442f0 000044 beSound_GetOrCreateMetaObject
@@ -14675,13 +14675,13 @@
 00345230 000020 beSelectCtrlInfo_EnsureRegistered
 00345250 000064 beSelectCtrlInfo_Register
 003452c0 00001c beSelectCtrlInfo_GetMetaObjectFunction
-003452e0 00004c beSelectCtrlInfoRamData_GetMetaObject
-00345330 0000d8 beSelectCtrlInfoRamData_GetVTable
+003452e0 00004c beSelectCtrlInfoRamData_GetMetaObject Gap::Bec::beSelectCtrlInfoRamData::getClassTypeSafe
+00345330 0000d8 beSelectCtrlInfoRamData_GetVTable Gap::Bec::beSelectCtrlInfoRamData::retrieveVTablePointer
 00345410 000080 igSmartPointer_beSelectCtrlInfoWork_Destruct
-00345490 000020 beSelectCtrlInfoRamData_EnsureRegistered
-003454b0 000074 beSelectCtrlInfoRamData_Register
-00345530 00001c beSelectCtrlInfoRamData_GetMetaObjectFunction
-00345550 000128 beSelectCtrlInfoRamData_InitFields
+00345490 000020 beSelectCtrlInfoRamData_EnsureRegistered Gap::Bec::beSelectCtrlInfoRamData::arkRegister
+003454b0 000074 beSelectCtrlInfoRamData_Register Gap::Bec::beSelectCtrlInfoRamData::arkRegisterInternal
+00345530 00001c beSelectCtrlInfoRamData_GetMetaObjectFunction Gap::Bec::beSelectCtrlInfoRamData::getClassMetaSafe
+00345550 000128 beSelectCtrlInfoRamData_InitFields Gap::Bec::beSelectCtrlInfoRamData::arkRegisterInitialize
 00345680 000034 beSelectCtrlInfoWork_Create Gap::Bec::beSelectCtrlInfoWork::_instantiateFromPool
 003456c0 000044 beSelectCtrlInfoWork_GetOrCreateMetaObject Gap::Bec::beSelectCtrlInfoWork::getClassTypeLazy
 00345710 00004c beSelectCtrlInfoWork_GetMetaObject Gap::Bec::beSelectCtrlInfoWork::getClassTypeSafe
@@ -14759,12 +14759,12 @@
 00347210 000064 beSvPlatDataPC_Register Gap::Bec::beSvPlatDataPC::arkRegisterInternal
 00347280 00001c beSvPlatDataPC_GetMetaObjectFunction Gap::Bec::beSvPlatDataPC::getClassMetaSafe
 003472a0 00000c beSvPlatBaseData_GetPublishedMetaObject Gap::Bec::beSvPlatBaseData::getClassMeta
-003472b0 00004c beSvPlatDataXbox_GetMetaObject
-00347300 0000e8 beSvPlatDataXbox_GetVTable
-003473f0 000020 beSvPlatDataXbox_EnsureRegistered
-00347410 000074 beSvPlatDataXbox_Register
-00347490 00001c beSvPlatDataXbox_GetMetaObjectFunction
-003474b0 000144 beSvPlatDataXbox_InitFields
+003472b0 00004c beSvPlatDataXbox_GetMetaObject Gap::Bec::beSvPlatDataXbox::getClassTypeSafe
+00347300 0000e8 beSvPlatDataXbox_GetVTable Gap::Bec::beSvPlatDataXbox::retrieveVTablePointer
+003473f0 000020 beSvPlatDataXbox_EnsureRegistered Gap::Bec::beSvPlatDataXbox::arkRegister
+00347410 000074 beSvPlatDataXbox_Register Gap::Bec::beSvPlatDataXbox::arkRegisterInternal
+00347490 00001c beSvPlatDataXbox_GetMetaObjectFunction Gap::Bec::beSvPlatDataXbox::getClassMetaSafe
+003474b0 000144 beSvPlatDataXbox_InitFields Gap::Bec::beSvPlatDataXbox::arkRegisterInitialize
 00347600 000044 beXboxImage24k_GetOrCreateMetaObject Gap::Bec::beXboxImage24k::getClassTypeLazy
 00347650 00004c beXboxImage24k_GetMetaObject Gap::Bec::beXboxImage24k::getClassTypeSafe
 003476a0 00003c beXboxImage24k_GetVTable Gap::Bec::beXboxImage24k::retrieveVTablePointer
@@ -15088,12 +15088,12 @@
 0034ebd0 000020 beMovieInfo_EnsureRegistered
 0034ebf0 000064 beMovieInfo_Register
 0034ec60 00001c beMovieInfo_GetMetaObjectFunction
-0034ec80 00004c beMovieInfoData_GetMetaObject
-0034ecd0 0000a4 beMovieInfoData_GetVTable
-0034ed80 000020 beMovieInfoData_EnsureRegistered
-0034eda0 000074 beMovieInfoData_Register
-0034ee20 00001c beMovieInfoData_GetMetaObjectFunction
-0034ee40 000090 beMovieInfoData_InitFields
+0034ec80 00004c beMovieInfoData_GetMetaObject Gap::Bec::beMovieInfoData::getClassTypeSafe
+0034ecd0 0000a4 beMovieInfoData_GetVTable Gap::Bec::beMovieInfoData::retrieveVTablePointer
+0034ed80 000020 beMovieInfoData_EnsureRegistered Gap::Bec::beMovieInfoData::arkRegister
+0034eda0 000074 beMovieInfoData_Register Gap::Bec::beMovieInfoData::arkRegisterInternal
+0034ee20 00001c beMovieInfoData_GetMetaObjectFunction Gap::Bec::beMovieInfoData::getClassMetaSafe
+0034ee40 000090 beMovieInfoData_InitFields Gap::Bec::beMovieInfoData::arkRegisterInitialize
 0034eed0 000054 beMovie_GetMessageEnum
 0034ef30 000034 beMovie_CreateInstance
 0034ef70 000044 beMovie_GetOrCreateMetaObject
@@ -15243,57 +15243,57 @@
 00352dc0 00006c beModelCtrlInfo_Register
 00352e30 00001c beModelCtrlInfo_GetMetaObjectFunction
 00352e50 000088 beModelCtrlInfo_InitFields
-00352ee0 00004c beModelCtrlInfoRamData_GetMetaObject
-00352f30 000088 beModelCtrlInfoRamData_GetVTable
-00352fc0 000080 igSmartPointer_beModelCtrlInfoWork_Destruct EffectRef::~EffectRef
-00353040 000020 beModelCtrlInfoRamData_EnsureRegistered
-00353060 000074 beModelCtrlInfoRamData_Register
-003530e0 00001c beModelCtrlInfoRamData_GetMetaObjectFunction
-00353100 000140 beModelCtrlInfoRamData_InitFields
-00353240 000044 beModelCtrlInfoDataTrc_GetOrCreateMetaObject
-00353290 00004c beModelCtrlInfoDataTrc_GetMetaObject
-003532e0 0000d8 beModelCtrlInfoDataTrc_GetVTable
-003533c0 000020 beModelCtrlInfoDataTrc_EnsureRegistered
-003533e0 000074 beModelCtrlInfoDataTrc_Register
-00353460 00001c beModelCtrlInfoDataTrc_GetMetaObjectFunction
-00353480 000128 beModelCtrlInfoDataTrc_InitFields
-003535b0 00004c beModelCtrlInfoDataSeq_GetMetaObject
-00353600 0000d8 beModelCtrlInfoDataSeq_GetVTable
-003536e0 000020 beModelCtrlInfoDataSeq_EnsureRegistered
-00353700 000074 beModelCtrlInfoDataSeq_Register
-00353780 00001c beModelCtrlInfoDataSeq_GetMetaObjectFunction
-003537a0 000130 beModelCtrlInfoDataSeq_InitFields
-003538d0 00004c beModelCtrlInfoDataHit_GetMetaObject
-00353920 0000d8 beModelCtrlInfoDataHit_GetVTable
-00353a00 000020 beModelCtrlInfoDataHit_EnsureRegistered
-00353a20 000074 beModelCtrlInfoDataHit_Register
-00353aa0 00001c beModelCtrlInfoDataHit_GetMetaObjectFunction
-00353ac0 000128 beModelCtrlInfoDataHit_InitFields
-00353bf0 00004c beModelCtrlInfoDataAIH_GetMetaObject
-00353c40 00008c beModelCtrlInfoDataAIH_GetVTable
-00353cd0 000020 beModelCtrlInfoDataAIH_EnsureRegistered
-00353cf0 00006c beModelCtrlInfoDataAIH_Register
-00353d60 00001c beModelCtrlInfoDataAIH_GetMetaObjectFunction
-00353d80 000110 beModelCtrlInfoDataAIH_InitFields
-00353e90 00004c beModelCtrlInfoDataAIM_GetMetaObject
-00353ee0 0000d8 beModelCtrlInfoDataAIM_GetVTable
-00353fc0 000020 beModelCtrlInfoDataAIM_EnsureRegistered
-00353fe0 000074 beModelCtrlInfoDataAIM_Register
-00354060 00001c beModelCtrlInfoDataAIM_GetMetaObjectFunction
-00354080 000130 beModelCtrlInfoDataAIM_InitFields
-003541b0 000044 beModelCtrlAIMapList_GetOrCreateMetaObject
-00354200 00004c beModelCtrlAIMapList_GetMetaObject
-00354250 00003c beModelCtrlAIMapList_GetVTable
-00354290 000020 beModelCtrlAIMapList_EnsureRegistered
-003542b0 00006c beModelCtrlAIMapList_Register
-00354320 00001c beModelCtrlAIMapList_GetMetaObjectFunction
-00354340 00004c beModelCtrlAIMap_GetMetaObject
-00354390 0000f8 beModelCtrlAIMap_GetVTable
-00354490 000080 igSmartPointer_beModelCtrlAIDataList_Destruct
-00354510 000020 beModelCtrlAIMap_EnsureRegistered
-00354530 000074 beModelCtrlAIMap_Register
-003545b0 00001c beModelCtrlAIMap_GetMetaObjectFunction
-003545d0 0000f8 beModelCtrlAIMap_InitFields
+00352ee0 00004c beModelCtrlInfoRamData_GetMetaObject Gap::Bec::beModelCtrlInfoRamData::getClassTypeSafe
+00352f30 000088 beModelCtrlInfoRamData_GetVTable Gap::Bec::beModelCtrlInfoRamData::retrieveVTablePointer
+00352fc0 000080 igSmartPointer_beModelCtrlInfoWork_Destruct igSmartPointer<beModelCtrlInfoWork>::~igSmartPointer
+00353040 000020 beModelCtrlInfoRamData_EnsureRegistered Gap::Bec::beModelCtrlInfoRamData::arkRegister
+00353060 000074 beModelCtrlInfoRamData_Register Gap::Bec::beModelCtrlInfoRamData::arkRegisterInternal
+003530e0 00001c beModelCtrlInfoRamData_GetMetaObjectFunction Gap::Bec::beModelCtrlInfoRamData::getClassMetaSafe
+00353100 000140 beModelCtrlInfoRamData_InitFields Gap::Bec::beModelCtrlInfoRamData::arkRegisterInitialize
+00353240 000044 beModelCtrlInfoDataTrc_GetOrCreateMetaObject Gap::Bec::beModelCtrlInfoDataTrc::getClassTypeLazy
+00353290 00004c beModelCtrlInfoDataTrc_GetMetaObject Gap::Bec::beModelCtrlInfoDataTrc::getClassTypeSafe
+003532e0 0000d8 beModelCtrlInfoDataTrc_GetVTable Gap::Bec::beModelCtrlInfoDataTrc::retrieveVTablePointer
+003533c0 000020 beModelCtrlInfoDataTrc_EnsureRegistered Gap::Bec::beModelCtrlInfoDataTrc::arkRegister
+003533e0 000074 beModelCtrlInfoDataTrc_Register Gap::Bec::beModelCtrlInfoDataTrc::arkRegisterInternal
+00353460 00001c beModelCtrlInfoDataTrc_GetMetaObjectFunction Gap::Bec::beModelCtrlInfoDataTrc::getClassMetaSafe
+00353480 000128 beModelCtrlInfoDataTrc_InitFields Gap::Bec::beModelCtrlInfoDataTrc::arkRegisterInitialize
+003535b0 00004c beModelCtrlInfoDataSeq_GetMetaObject Gap::Bec::beModelCtrlInfoDataSeq::getClassTypeSafe
+00353600 0000d8 beModelCtrlInfoDataSeq_GetVTable Gap::Bec::beModelCtrlInfoDataSeq::retrieveVTablePointer
+003536e0 000020 beModelCtrlInfoDataSeq_EnsureRegistered Gap::Bec::beModelCtrlInfoDataSeq::arkRegister
+00353700 000074 beModelCtrlInfoDataSeq_Register Gap::Bec::beModelCtrlInfoDataSeq::arkRegisterInternal
+00353780 00001c beModelCtrlInfoDataSeq_GetMetaObjectFunction Gap::Bec::beModelCtrlInfoDataSeq::getClassMetaSafe
+003537a0 000130 beModelCtrlInfoDataSeq_InitFields Gap::Bec::beModelCtrlInfoDataSeq::arkRegisterInitialize
+003538d0 00004c beModelCtrlInfoDataHit_GetMetaObject Gap::Bec::beModelCtrlInfoDataHit::getClassTypeSafe
+00353920 0000d8 beModelCtrlInfoDataHit_GetVTable Gap::Bec::beModelCtrlInfoDataHit::retrieveVTablePointer
+00353a00 000020 beModelCtrlInfoDataHit_EnsureRegistered Gap::Bec::beModelCtrlInfoDataHit::arkRegister
+00353a20 000074 beModelCtrlInfoDataHit_Register Gap::Bec::beModelCtrlInfoDataHit::arkRegisterInternal
+00353aa0 00001c beModelCtrlInfoDataHit_GetMetaObjectFunction Gap::Bec::beModelCtrlInfoDataHit::getClassMetaSafe
+00353ac0 000128 beModelCtrlInfoDataHit_InitFields Gap::Bec::beModelCtrlInfoDataHit::arkRegisterInitialize
+00353bf0 00004c beModelCtrlInfoDataAIH_GetMetaObject Gap::Bec::beModelCtrlInfoDataAIH::getClassTypeSafe
+00353c40 00008c beModelCtrlInfoDataAIH_GetVTable Gap::Bec::beModelCtrlInfoDataAIH::retrieveVTablePointer
+00353cd0 000020 beModelCtrlInfoDataAIH_EnsureRegistered Gap::Bec::beModelCtrlInfoDataAIH::arkRegister
+00353cf0 00006c beModelCtrlInfoDataAIH_Register Gap::Bec::beModelCtrlInfoDataAIH::arkRegisterInternal
+00353d60 00001c beModelCtrlInfoDataAIH_GetMetaObjectFunction Gap::Bec::beModelCtrlInfoDataAIH::getClassMetaSafe
+00353d80 000110 beModelCtrlInfoDataAIH_InitFields Gap::Bec::beModelCtrlInfoDataAIH::arkRegisterInitialize
+00353e90 00004c beModelCtrlInfoDataAIM_GetMetaObject Gap::Bec::beModelCtrlInfoDataAIM::getClassTypeSafe
+00353ee0 0000d8 beModelCtrlInfoDataAIM_GetVTable Gap::Bec::beModelCtrlInfoDataAIM::retrieveVTablePointer
+00353fc0 000020 beModelCtrlInfoDataAIM_EnsureRegistered Gap::Bec::beModelCtrlInfoDataAIM::arkRegister
+00353fe0 000074 beModelCtrlInfoDataAIM_Register Gap::Bec::beModelCtrlInfoDataAIM::arkRegisterInternal
+00354060 00001c beModelCtrlInfoDataAIM_GetMetaObjectFunction Gap::Bec::beModelCtrlInfoDataAIM::getClassMetaSafe
+00354080 000130 beModelCtrlInfoDataAIM_InitFields Gap::Bec::beModelCtrlInfoDataAIM::arkRegisterInitialize
+003541b0 000044 beModelCtrlAIMapList_GetOrCreateMetaObject Gap::Bec::beModelCtrlAIMapList::getClassTypeLazy
+00354200 00004c beModelCtrlAIMapList_GetMetaObject Gap::Bec::beModelCtrlAIMapList::getClassTypeSafe
+00354250 00003c beModelCtrlAIMapList_GetVTable Gap::Bec::beModelCtrlAIMapList::retrieveVTablePointer
+00354290 000020 beModelCtrlAIMapList_EnsureRegistered Gap::Bec::beModelCtrlAIMapList::arkRegister
+003542b0 00006c beModelCtrlAIMapList_Register Gap::Bec::beModelCtrlAIMapList::arkRegisterInternal
+00354320 00001c beModelCtrlAIMapList_GetMetaObjectFunction Gap::Bec::beModelCtrlAIMapList::getClassMetaSafe
+00354340 00004c beModelCtrlAIMap_GetMetaObject Gap::Bec::beModelCtrlAIMap::getClassTypeSafe
+00354390 0000f8 beModelCtrlAIMap_GetVTable Gap::Bec::beModelCtrlAIMap::retrieveVTablePointer
+00354490 000080 igSmartPointer_beModelCtrlAIDataList_Destruct igSmartPointer<Gap::Bec::beModelCtrlAIDataList>::~igSmartPointer
+00354510 000020 beModelCtrlAIMap_EnsureRegistered Gap::Bec::beModelCtrlAIMap::arkRegister
+00354530 000074 beModelCtrlAIMap_Register Gap::Bec::beModelCtrlAIMap::arkRegisterInternal
+003545b0 00001c beModelCtrlAIMap_GetMetaObjectFunction Gap::Bec::beModelCtrlAIMap::getClassMetaSafe
+003545d0 0000f8 beModelCtrlAIMap_InitFields Gap::Bec::beModelCtrlAIMap::arkRegisterInitialize
 003546d0 000044 beModelCtrlAIDataList_GetOrCreateMetaObject Gap::Bec::beModelCtrlAIDataList::getClassTypeLazy
 00354720 00004c beModelCtrlAIDataList_GetMetaObject Gap::Bec::beModelCtrlAIDataList::getClassTypeSafe
 00354770 00003c beModelCtrlAIDataList_GetVTable Gap::Bec::beModelCtrlAIDataList::retrieveVTablePointer
@@ -15390,18 +15390,18 @@
 00356590 00006c beModelCtrlLUACALL_Register Gap::Bec::beModelCtrlLUACALL::arkRegisterInternal
 00356600 00001c beModelCtrlLUACALL_GetMetaObjectFunction Gap::Bec::beModelCtrlLUACALL::getClassMetaSafe
 00356620 000070 beModelCtrlLUACALL_InitFields Gap::Bec::beModelCtrlLUACALL::arkRegisterInitialize
-00356690 00004c beModelCtrlDataList_GetMetaObject
-003566e0 00003c beModelCtrlDataList_GetVTable
-00356720 000020 beModelCtrlDataList_EnsureRegistered
-00356740 00006c beModelCtrlDataList_Register
-003567b0 00001c beModelCtrlDataList_GetMetaObjectFunction
-003567d0 000044 beModelCtrlData_GetOrCreateMetaObject
-00356820 00004c beModelCtrlData_GetMetaObject
-00356870 0000d8 beModelCtrlData_GetVTable
-00356950 000020 beModelCtrlData_EnsureRegistered
-00356970 000074 beModelCtrlData_Register
-003569f0 00001c beModelCtrlData_GetMetaObjectFunction
-00356a10 000098 beModelCtrlData_InitFields
+00356690 00004c beModelCtrlDataList_GetMetaObject Gap::Bec::beModelCtrlDataList::getClassTypeSafe
+003566e0 00003c beModelCtrlDataList_GetVTable Gap::Bec::beModelCtrlDataList::retrieveVTablePointer
+00356720 000020 beModelCtrlDataList_EnsureRegistered Gap::Bec::beModelCtrlDataList::arkRegister
+00356740 00006c beModelCtrlDataList_Register Gap::Bec::beModelCtrlDataList::arkRegisterInternal
+003567b0 00001c beModelCtrlDataList_GetMetaObjectFunction Gap::Bec::beModelCtrlDataList::getClassMetaSafe
+003567d0 000044 beModelCtrlData_GetOrCreateMetaObject Gap::Bec::beModelCtrlData::getClassTypeLazy
+00356820 00004c beModelCtrlData_GetMetaObject Gap::Bec::beModelCtrlData::getClassTypeSafe
+00356870 0000d8 beModelCtrlData_GetVTable Gap::Bec::beModelCtrlData::retrieveVTablePointer
+00356950 000020 beModelCtrlData_EnsureRegistered Gap::Bec::beModelCtrlData::arkRegister
+00356970 000074 beModelCtrlData_Register Gap::Bec::beModelCtrlData::arkRegisterInternal
+003569f0 00001c beModelCtrlData_GetMetaObjectFunction Gap::Bec::beModelCtrlData::getClassMetaSafe
+00356a10 000098 beModelCtrlData_InitFields Gap::Bec::beModelCtrlData::arkRegisterInitialize
 00356ab0 000054 beModelCtrl_GetMessageEnum
 00356b10 00004c beModelCtrl_GetMetaObject
 00356b60 000020 beModelCtrl_EnsureRegistered
@@ -15427,13 +15427,13 @@
 00357190 000074 beMeterCtrlInfo_Register
 00357210 00001c beMeterCtrlInfo_GetMetaObjectFunction
 00357230 000098 beMeterCtrlInfo_InitFields
-003572d0 00004c beMeterCtrlOneData_GetMetaObject
-00357320 0000a4 beMeterCtrlOneData_GetVTable
-003573d0 000080 igSmartPointer_beMeterCtrlNode_Destruct
-00357450 000020 beMeterCtrlOneData_EnsureRegistered
-00357470 000074 beMeterCtrlOneData_Register
-003574f0 00001c beMeterCtrlOneData_GetMetaObjectFunction
-00357510 0000f0 beMeterCtrlOneData_InitFields
+003572d0 00004c beMeterCtrlOneData_GetMetaObject Gap::Bec::beMeterCtrlOneData::getClassTypeSafe
+00357320 0000a4 beMeterCtrlOneData_GetVTable Gap::Bec::beMeterCtrlOneData::retrieveVTablePointer
+003573d0 000080 igSmartPointer_beMeterCtrlNode_Destruct igSmartPointer<beMeterCtrlNode>::~igSmartPointer
+00357450 000020 beMeterCtrlOneData_EnsureRegistered Gap::Bec::beMeterCtrlOneData::arkRegister
+00357470 000074 beMeterCtrlOneData_Register Gap::Bec::beMeterCtrlOneData::arkRegisterInternal
+003574f0 00001c beMeterCtrlOneData_GetMetaObjectFunction Gap::Bec::beMeterCtrlOneData::getClassMetaSafe
+00357510 0000f0 beMeterCtrlOneData_InitFields Gap::Bec::beMeterCtrlOneData::arkRegisterInitialize
 00357600 000054 beMeterCtrl_GetMsgActionEnum
 00357660 000034 beMeterCtrl_CreateInstance
 003576a0 000044 beMeterCtrl_GetOrCreateMetaObject
@@ -15468,19 +15468,19 @@
 003581f0 000074 beMessengerWork_Register Gap::Bec::beMessengerWork::arkRegisterInternal
 00358270 00001c beMessengerWork_GetMetaObjectFunction Gap::Bec::beMessengerWork::getClassMetaSafe
 00358290 0000b8 beMessengerWork_InitFields Gap::Bec::beMessengerWork::arkRegisterInitialize
-00358350 000044 beMessengerGroupList_GetOrCreateMetaObject
-003583a0 00004c beMessengerGroupList_GetMetaObject
-003583f0 00003c beMessengerGroupList_GetVTable
-00358430 000020 beMessengerGroupList_EnsureRegistered
-00358450 00006c beMessengerGroupList_Register
-003584c0 00001c beMessengerGroupList_GetMetaObjectFunction
-003584e0 000034 beMessengerGroup_Create
-00358520 00004c beMessengerGroup_GetMetaObject
-00358570 0000a4 beMessengerGroup_GetVTable
-00358620 000020 beMessengerGroup_EnsureRegistered
-00358640 000074 beMessengerGroup_Register
-003586c0 00001c beMessengerGroup_GetMetaObjectFunction
-003586e0 0000d8 beMessengerGroup_InitFields
+00358350 000044 beMessengerGroupList_GetOrCreateMetaObject Gap::Bec::beMessengerGroupList::getClassTypeLazy
+003583a0 00004c beMessengerGroupList_GetMetaObject Gap::Bec::beMessengerGroupList::getClassTypeSafe
+003583f0 00003c beMessengerGroupList_GetVTable Gap::Bec::beMessengerGroupList::retrieveVTablePointer
+00358430 000020 beMessengerGroupList_EnsureRegistered Gap::Bec::beMessengerGroupList::arkRegister
+00358450 00006c beMessengerGroupList_Register Gap::Bec::beMessengerGroupList::arkRegisterInternal
+003584c0 00001c beMessengerGroupList_GetMetaObjectFunction Gap::Bec::beMessengerGroupList::getClassMetaSafe
+003584e0 000034 beMessengerGroup_Create Gap::Bec::beMessengerGroup::_instantiateFromPool
+00358520 00004c beMessengerGroup_GetMetaObject Gap::Bec::beMessengerGroup::getClassTypeSafe
+00358570 0000a4 beMessengerGroup_GetVTable Gap::Bec::beMessengerGroup::retrieveVTablePointer
+00358620 000020 beMessengerGroup_EnsureRegistered Gap::Bec::beMessengerGroup::arkRegister
+00358640 000074 beMessengerGroup_Register Gap::Bec::beMessengerGroup::arkRegisterInternal
+003586c0 00001c beMessengerGroup_GetMetaObjectFunction Gap::Bec::beMessengerGroup::getClassMetaSafe
+003586e0 0000d8 beMessengerGroup_InitFields Gap::Bec::beMessengerGroup::arkRegisterInitialize
 003587c0 000044 beMessengerDelayList_GetOrCreateMetaObject Gap::Bec::beMessengerDelayList::getClassTypeLazy
 00358810 00004c beMessengerDelayList_GetMetaObject Gap::Bec::beMessengerDelayList::getClassTypeSafe
 00358860 00003c beMessengerDelayList_GetVTable Gap::Bec::beMessengerDelayList::retrieveVTablePointer
@@ -15551,18 +15551,18 @@
 0035a140 000074 beMatCtrlSearch_Register Gap::Bec::beMatCtrlSearch::arkRegisterInternal
 0035a1c0 00001c beMatCtrlSearch_GetMetaObjectFunction Gap::Bec::beMatCtrlSearch::getClassMetaSafe
 0035a1e0 0000b8 beMatCtrlSearch_InitFields Gap::Bec::beMatCtrlSearch::arkRegisterInitialize
-0035a2a0 000044 beMatCtrlDataList_GetOrCreateMetaObject
-0035a2f0 00004c beMatCtrlDataList_GetMetaObject
-0035a340 00003c beMatCtrlDataList_GetVTable
-0035a380 000020 beMatCtrlDataList_EnsureRegistered
-0035a3a0 00006c beMatCtrlDataList_Register
-0035a410 00001c beMatCtrlDataList_GetMetaObjectFunction
-0035a430 00004c beMatCtrlData_GetMetaObject
-0035a480 0000d8 beMatCtrlData_GetVTable
-0035a560 000020 beMatCtrlData_EnsureRegistered
-0035a580 000074 beMatCtrlData_Register
-0035a600 00001c beMatCtrlData_GetMetaObjectFunction
-0035a620 000090 beMatCtrlData_InitFields
+0035a2a0 000044 beMatCtrlDataList_GetOrCreateMetaObject Gap::Bec::beMatCtrlDataList::getClassTypeLazy
+0035a2f0 00004c beMatCtrlDataList_GetMetaObject Gap::Bec::beMatCtrlDataList::getClassTypeSafe
+0035a340 00003c beMatCtrlDataList_GetVTable Gap::Bec::beMatCtrlDataList::retrieveVTablePointer
+0035a380 000020 beMatCtrlDataList_EnsureRegistered Gap::Bec::beMatCtrlDataList::arkRegister
+0035a3a0 00006c beMatCtrlDataList_Register Gap::Bec::beMatCtrlDataList::arkRegisterInternal
+0035a410 00001c beMatCtrlDataList_GetMetaObjectFunction Gap::Bec::beMatCtrlDataList::getClassMetaSafe
+0035a430 00004c beMatCtrlData_GetMetaObject Gap::Bec::beMatCtrlData::getClassTypeSafe
+0035a480 0000d8 beMatCtrlData_GetVTable Gap::Bec::beMatCtrlData::retrieveVTablePointer
+0035a560 000020 beMatCtrlData_EnsureRegistered Gap::Bec::beMatCtrlData::arkRegister
+0035a580 000074 beMatCtrlData_Register Gap::Bec::beMatCtrlData::arkRegisterInternal
+0035a600 00001c beMatCtrlData_GetMetaObjectFunction Gap::Bec::beMatCtrlData::getClassMetaSafe
+0035a620 000090 beMatCtrlData_InitFields Gap::Bec::beMatCtrlData::arkRegisterInitialize
 0035a6b0 000054 beMatCtrl_GetMessageEnum
 0035a710 000034 beMatCtrl_CreateInstance
 0035a750 000044 beMatCtrl_GetOrCreateMetaObject
@@ -15588,18 +15588,18 @@
 0035ae80 000074 beLuaInfo_Register
 0035af00 00001c beLuaInfo_GetMetaObjectFunction
 0035af20 000098 beLuaInfo_InitFields
-0035afc0 000044 beLuaDataList_GetOrCreateMetaObject
-0035b010 00004c beLuaDataList_GetMetaObject
-0035b060 00003c beLuaDataList_GetVTable
-0035b0a0 000020 beLuaDataList_EnsureRegistered
-0035b0c0 00006c beLuaDataList_Register
-0035b130 00001c beLuaDataList_GetMetaObjectFunction
-0035b150 00004c beLuaData_GetMetaObject
-0035b1a0 0000d8 beLuaData_GetVTable
-0035b280 000020 beLuaData_EnsureRegistered
-0035b2a0 000074 beLuaData_Register
-0035b320 00001c beLuaData_GetMetaObjectFunction
-0035b340 000090 beLuaData_InitFields
+0035afc0 000044 beLuaDataList_GetOrCreateMetaObject Gap::Bec::beLuaDataList::getClassTypeLazy
+0035b010 00004c beLuaDataList_GetMetaObject Gap::Bec::beLuaDataList::getClassTypeSafe
+0035b060 00003c beLuaDataList_GetVTable Gap::Bec::beLuaDataList::retrieveVTablePointer
+0035b0a0 000020 beLuaDataList_EnsureRegistered Gap::Bec::beLuaDataList::arkRegister
+0035b0c0 00006c beLuaDataList_Register Gap::Bec::beLuaDataList::arkRegisterInternal
+0035b130 00001c beLuaDataList_GetMetaObjectFunction Gap::Bec::beLuaDataList::getClassMetaSafe
+0035b150 00004c beLuaData_GetMetaObject Gap::Bec::beLuaData::getClassTypeSafe
+0035b1a0 0000d8 beLuaData_GetVTable Gap::Bec::beLuaData::retrieveVTablePointer
+0035b280 000020 beLuaData_EnsureRegistered Gap::Bec::beLuaData::arkRegister
+0035b2a0 000074 beLuaData_Register Gap::Bec::beLuaData::arkRegisterInternal
+0035b320 00001c beLuaData_GetMetaObjectFunction Gap::Bec::beLuaData::getClassMetaSafe
+0035b340 000090 beLuaData_InitFields Gap::Bec::beLuaData::arkRegisterInitialize
 0035b3d0 00004c beLuaDataObjectist_GetMetaObject
 0035b420 00003c beLuaDataObjectist_GetVTable
 0035b460 000020 beLuaDataObjectist_EnsureRegistered
@@ -15794,19 +15794,19 @@
 0035f890 000074 beGeneraterInfo_Register
 0035f910 00001c beGeneraterInfo_GetMetaObjectFunction
 0035f930 000098 beGeneraterInfo_InitFields
-0035f9d0 000044 beGeneraterDataList_GetOrCreateMetaObject
-0035fa20 00004c beGeneraterDataList_GetMetaObject
-0035fa70 00003c beGeneraterDataList_GetVTable
-0035fab0 000020 beGeneraterDataList_EnsureRegistered
-0035fad0 00006c beGeneraterDataList_Register
-0035fb40 00001c beGeneraterDataList_GetMetaObjectFunction
-0035fb60 00004c beGeneraterData_GetMetaObject
-0035fbb0 000114 beGeneraterData_GetVTable
-0035fcd0 000080 igSmartPointer_beGeneraterPlayerDataList_Destruct
-0035fd50 000020 beGeneraterData_EnsureRegistered
-0035fd70 000074 beGeneraterData_Register
-0035fdf0 00001c beGeneraterData_GetMetaObjectFunction
-0035fe10 000108 beGeneraterData_InitFields
+0035f9d0 000044 beGeneraterDataList_GetOrCreateMetaObject Gap::Bec::beGeneraterDataList::getClassTypeLazy
+0035fa20 00004c beGeneraterDataList_GetMetaObject Gap::Bec::beGeneraterDataList::getClassTypeSafe
+0035fa70 00003c beGeneraterDataList_GetVTable Gap::Bec::beGeneraterDataList::retrieveVTablePointer
+0035fab0 000020 beGeneraterDataList_EnsureRegistered Gap::Bec::beGeneraterDataList::arkRegister
+0035fad0 00006c beGeneraterDataList_Register Gap::Bec::beGeneraterDataList::arkRegisterInternal
+0035fb40 00001c beGeneraterDataList_GetMetaObjectFunction Gap::Bec::beGeneraterDataList::getClassMetaSafe
+0035fb60 00004c beGeneraterData_GetMetaObject Gap::Bec::beGeneraterData::getClassTypeSafe
+0035fbb0 000114 beGeneraterData_GetVTable Gap::Bec::beGeneraterData::retrieveVTablePointer
+0035fcd0 000080 igSmartPointer_beGeneraterPlayerDataList_Destruct igSmartPointer<Gap::Bec::beGeneraterPlayerDataList>::~igSmartPointer
+0035fd50 000020 beGeneraterData_EnsureRegistered Gap::Bec::beGeneraterData::arkRegister
+0035fd70 000074 beGeneraterData_Register Gap::Bec::beGeneraterData::arkRegisterInternal
+0035fdf0 00001c beGeneraterData_GetMetaObjectFunction Gap::Bec::beGeneraterData::getClassMetaSafe
+0035fe10 000108 beGeneraterData_InitFields Gap::Bec::beGeneraterData::arkRegisterInitialize
 0035ff20 000044 beGeneraterPlayerDataList_GetOrCreateMetaObject Gap::Bec::beGeneraterPlayerDataList::getClassTypeLazy
 0035ff70 00004c beGeneraterPlayerDataList_GetMetaObject Gap::Bec::beGeneraterPlayerDataList::getClassTypeSafe
 0035ffc0 00003c beGeneraterPlayerDataList_GetVTable Gap::Bec::beGeneraterPlayerDataList::retrieveVTablePointer
@@ -15819,18 +15819,18 @@
 00360200 000074 beGeneraterPlayerData_Register Gap::Bec::beGeneraterPlayerData::arkRegisterInternal
 00360280 00001c beGeneraterPlayerData_GetMetaObjectFunction Gap::Bec::beGeneraterPlayerData::getClassMetaSafe
 003602a0 0000b8 beGeneraterPlayerData_InitFields Gap::Bec::beGeneraterPlayerData::arkRegisterInitialize
-00360360 000044 beGeneraterItemDataList_GetOrCreateMetaObject
-003603b0 00004c beGeneraterItemDataList_GetMetaObject
-00360400 00003c beGeneraterItemDataList_GetVTable
-00360440 000020 beGeneraterItemDataList_EnsureRegistered
-00360460 00006c beGeneraterItemDataList_Register
-003604d0 00001c beGeneraterItemDataList_GetMetaObjectFunction
-003604f0 00004c beGeneraterItemData_GetMetaObject
-00360540 0000d8 beGeneraterItemData_GetVTable
-00360620 000020 beGeneraterItemData_EnsureRegistered
-00360640 000074 beGeneraterItemData_Register
-003606c0 00001c beGeneraterItemData_GetMetaObjectFunction
-003606e0 000098 beGeneraterItemData_InitFields
+00360360 000044 beGeneraterItemDataList_GetOrCreateMetaObject Gap::Bec::beGeneraterItemDataList::getClassTypeLazy
+003603b0 00004c beGeneraterItemDataList_GetMetaObject Gap::Bec::beGeneraterItemDataList::getClassTypeSafe
+00360400 00003c beGeneraterItemDataList_GetVTable Gap::Bec::beGeneraterItemDataList::retrieveVTablePointer
+00360440 000020 beGeneraterItemDataList_EnsureRegistered Gap::Bec::beGeneraterItemDataList::arkRegister
+00360460 00006c beGeneraterItemDataList_Register Gap::Bec::beGeneraterItemDataList::arkRegisterInternal
+003604d0 00001c beGeneraterItemDataList_GetMetaObjectFunction Gap::Bec::beGeneraterItemDataList::getClassMetaSafe
+003604f0 00004c beGeneraterItemData_GetMetaObject Gap::Bec::beGeneraterItemData::getClassTypeSafe
+00360540 0000d8 beGeneraterItemData_GetVTable Gap::Bec::beGeneraterItemData::retrieveVTablePointer
+00360620 000020 beGeneraterItemData_EnsureRegistered Gap::Bec::beGeneraterItemData::arkRegister
+00360640 000074 beGeneraterItemData_Register Gap::Bec::beGeneraterItemData::arkRegisterInternal
+003606c0 00001c beGeneraterItemData_GetMetaObjectFunction Gap::Bec::beGeneraterItemData::getClassMetaSafe
+003606e0 000098 beGeneraterItemData_InitFields Gap::Bec::beGeneraterItemData::arkRegisterInitialize
 00360780 000044 beGeneraterItemDataOneList_GetOrCreateMetaObject Gap::Bec::beGeneraterItemDataOneList::getClassTypeLazy
 003607d0 00004c beGeneraterItemDataOneList_GetMetaObject Gap::Bec::beGeneraterItemDataOneList::getClassTypeSafe
 00360820 00003c beGeneraterItemDataOneList_GetVTable Gap::Bec::beGeneraterItemDataOneList::retrieveVTablePointer
@@ -15859,12 +15859,12 @@
 00361000 000074 beFontInfo_Register
 00361080 00001c beFontInfo_GetMetaObjectFunction
 003610a0 000090 beFontInfo_InitFields
-00361130 00004c beFontInfoData_GetMetaObject
-00361180 000088 beFontInfoData_GetVTable
-00361210 000020 beFontInfoData_EnsureRegistered
-00361230 000074 beFontInfoData_Register
-003612b0 00001c beFontInfoData_GetMetaObjectFunction
-003612d0 000090 beFontInfoData_InitFields
+00361130 00004c beFontInfoData_GetMetaObject Gap::Bec::beFontInfoData::getClassTypeSafe
+00361180 000088 beFontInfoData_GetVTable Gap::Bec::beFontInfoData::retrieveVTablePointer
+00361210 000020 beFontInfoData_EnsureRegistered Gap::Bec::beFontInfoData::arkRegister
+00361230 000074 beFontInfoData_Register Gap::Bec::beFontInfoData::arkRegisterInternal
+003612b0 00001c beFontInfoData_GetMetaObjectFunction Gap::Bec::beFontInfoData::getClassMetaSafe
+003612d0 000090 beFontInfoData_InitFields Gap::Bec::beFontInfoData::arkRegisterInitialize
 00361360 000044 beUnicodeObjList_GetOrCreateMetaObject Gap::Bec::beUnicodeObjList::getClassTypeLazy
 003613b0 00004c beUnicodeObjList_GetMetaObject Gap::Bec::beUnicodeObjList::getClassTypeSafe
 00361400 00003c beUnicodeObjList_GetVTable Gap::Bec::beUnicodeObjList::retrieveVTablePointer
@@ -15982,41 +15982,41 @@
 00363d80 00006c beDemoKeepMes_Register Gap::Bec::beDemoKeepMes::arkRegisterInternal
 00363df0 00001c beDemoKeepMes_GetMetaObjectFunction Gap::Bec::beDemoKeepMes::getClassMetaSafe
 00363e10 000070 beDemoKeepMes_InitFields Gap::Bec::beDemoKeepMes::arkRegisterInitialize
-00363e80 000034 beDataObjListList_Create
-00363ec0 000044 beDataObjListList_GetOrCreateMetaObject
-00363f10 00004c beDataObjListList_GetMetaObject
-00363f60 00003c beDataObjListList_GetVTable
-00363fa0 000020 beDataObjListList_EnsureRegistered
-00363fc0 00006c beDataObjListList_Register
-00364030 00001c beDataObjListList_GetMetaObjectFunction
-00364050 000034 beDataObjList_Create
-00364090 000044 beDataObjList_GetOrCreateMetaObject
-003640e0 00004c beDataObjList_GetMetaObject
-00364130 00003c beDataObjList_GetVTable
-00364170 000020 beDataObjList_EnsureRegistered
-00364190 00006c beDataObjList_Register
-00364200 00001c beDataObjList_GetMetaObjectFunction
-00364220 000034 beDataObjFloatList_Create
-00364260 00004c beDataObjFloatList_GetMetaObject
-003642b0 0000d8 beDataObjFloatList_GetVTable
-00364390 000020 beDataObjFloatList_EnsureRegistered
-003643b0 000074 beDataObjFloatList_Register
-00364430 00001c beDataObjFloatList_GetMetaObjectFunction
-00364450 000098 beDataObjFloatList_InitFields
-003644f0 000034 beDataObjObjectList_Create
-00364530 00004c beDataObjObjectList_GetMetaObject
-00364580 0000d8 beDataObjObjectList_GetVTable
-00364660 000020 beDataObjObjectList_EnsureRegistered
-00364680 000074 beDataObjObjectList_Register
-00364700 00001c beDataObjObjectList_GetMetaObjectFunction
-00364720 000098 beDataObjObjectList_InitFields
-003647c0 000034 beDataObjStringList_Create
-00364800 00004c beDataObjStringList_GetMetaObject
-00364850 0000d8 beDataObjStringList_GetVTable
-00364930 000020 beDataObjStringList_EnsureRegistered
-00364950 000074 beDataObjStringList_Register
-003649d0 00001c beDataObjStringList_GetMetaObjectFunction
-003649f0 000098 beDataObjStringList_InitFields
+00363e80 000034 beDataObjListList_Create Gap::Bec::beDataObjListList::_instantiateFromPool
+00363ec0 000044 beDataObjListList_GetOrCreateMetaObject Gap::Bec::beDataObjListList::getClassTypeLazy
+00363f10 00004c beDataObjListList_GetMetaObject Gap::Bec::beDataObjListList::getClassTypeSafe
+00363f60 00003c beDataObjListList_GetVTable Gap::Bec::beDataObjListList::retrieveVTablePointer
+00363fa0 000020 beDataObjListList_EnsureRegistered Gap::Bec::beDataObjListList::arkRegister
+00363fc0 00006c beDataObjListList_Register Gap::Bec::beDataObjListList::arkRegisterInternal
+00364030 00001c beDataObjListList_GetMetaObjectFunction Gap::Bec::beDataObjListList::getClassMetaSafe
+00364050 000034 beDataObjList_Create Gap::Bec::beDataObjList::_instantiateFromPool
+00364090 000044 beDataObjList_GetOrCreateMetaObject Gap::Bec::beDataObjList::getClassTypeLazy
+003640e0 00004c beDataObjList_GetMetaObject Gap::Bec::beDataObjList::getClassTypeSafe
+00364130 00003c beDataObjList_GetVTable Gap::Bec::beDataObjList::retrieveVTablePointer
+00364170 000020 beDataObjList_EnsureRegistered Gap::Bec::beDataObjList::arkRegister
+00364190 00006c beDataObjList_Register Gap::Bec::beDataObjList::arkRegisterInternal
+00364200 00001c beDataObjList_GetMetaObjectFunction Gap::Bec::beDataObjList::getClassMetaSafe
+00364220 000034 beDataObjFloatList_Create Gap::Bec::beDataObjFloatList::_instantiateFromPool
+00364260 00004c beDataObjFloatList_GetMetaObject Gap::Bec::beDataObjFloatList::getClassTypeSafe
+003642b0 0000d8 beDataObjFloatList_GetVTable Gap::Bec::beDataObjFloatList::retrieveVTablePointer
+00364390 000020 beDataObjFloatList_EnsureRegistered Gap::Bec::beDataObjFloatList::arkRegister
+003643b0 000074 beDataObjFloatList_Register Gap::Bec::beDataObjFloatList::arkRegisterInternal
+00364430 00001c beDataObjFloatList_GetMetaObjectFunction Gap::Bec::beDataObjFloatList::getClassMetaSafe
+00364450 000098 beDataObjFloatList_InitFields Gap::Bec::beDataObjFloatList::arkRegisterInitialize
+003644f0 000034 beDataObjObjectList_Create Gap::Bec::beDataObjObjectList::_instantiateFromPool
+00364530 00004c beDataObjObjectList_GetMetaObject Gap::Bec::beDataObjObjectList::getClassTypeSafe
+00364580 0000d8 beDataObjObjectList_GetVTable Gap::Bec::beDataObjObjectList::retrieveVTablePointer
+00364660 000020 beDataObjObjectList_EnsureRegistered Gap::Bec::beDataObjObjectList::arkRegister
+00364680 000074 beDataObjObjectList_Register Gap::Bec::beDataObjObjectList::arkRegisterInternal
+00364700 00001c beDataObjObjectList_GetMetaObjectFunction Gap::Bec::beDataObjObjectList::getClassMetaSafe
+00364720 000098 beDataObjObjectList_InitFields Gap::Bec::beDataObjObjectList::arkRegisterInitialize
+003647c0 000034 beDataObjStringList_Create Gap::Bec::beDataObjStringList::_instantiateFromPool
+00364800 00004c beDataObjStringList_GetMetaObject Gap::Bec::beDataObjStringList::getClassTypeSafe
+00364850 0000d8 beDataObjStringList_GetVTable Gap::Bec::beDataObjStringList::retrieveVTablePointer
+00364930 000020 beDataObjStringList_EnsureRegistered Gap::Bec::beDataObjStringList::arkRegister
+00364950 000074 beDataObjStringList_Register Gap::Bec::beDataObjStringList::arkRegisterInternal
+003649d0 00001c beDataObjStringList_GetMetaObjectFunction Gap::Bec::beDataObjStringList::getClassMetaSafe
+003649f0 000098 beDataObjStringList_InitFields Gap::Bec::beDataObjStringList::arkRegisterInitialize
 00364a90 000034 beDataObjString_Create Gap::Bec::beDataObjString::_instantiateFromPool
 00364ad0 00004c beDataObjString_GetMetaObject Gap::Bec::beDataObjString::getClassTypeSafe
 00364b20 0000c8 beDataObjString_GetVTable Gap::Bec::beDataObjString::retrieveVTablePointer
@@ -16024,13 +16024,13 @@
 00364c10 00006c beDataObjString_Register Gap::Bec::beDataObjString::arkRegisterInternal
 00364c80 00001c beDataObjString_GetMetaObjectFunction Gap::Bec::beDataObjString::getClassMetaSafe
 00364ca0 000088 beDataObjString_InitFields Gap::Bec::beDataObjString::arkRegisterInitialize
-00364d30 000034 beDataObjBoolList_Create
-00364d70 00004c beDataObjBoolList_GetMetaObject
-00364dc0 0000d8 beDataObjBoolList_GetVTable
-00364ea0 000020 beDataObjBoolList_EnsureRegistered
-00364ec0 000074 beDataObjBoolList_Register
-00364f40 00001c beDataObjBoolList_GetMetaObjectFunction
-00364f60 000098 beDataObjBoolList_InitFields
+00364d30 000034 beDataObjBoolList_Create Gap::Bec::beDataObjBoolList::_instantiateFromPool
+00364d70 00004c beDataObjBoolList_GetMetaObject Gap::Bec::beDataObjBoolList::getClassTypeSafe
+00364dc0 0000d8 beDataObjBoolList_GetVTable Gap::Bec::beDataObjBoolList::retrieveVTablePointer
+00364ea0 000020 beDataObjBoolList_EnsureRegistered Gap::Bec::beDataObjBoolList::arkRegister
+00364ec0 000074 beDataObjBoolList_Register Gap::Bec::beDataObjBoolList::arkRegisterInternal
+00364f40 00001c beDataObjBoolList_GetMetaObjectFunction Gap::Bec::beDataObjBoolList::getClassMetaSafe
+00364f60 000098 beDataObjBoolList_InitFields Gap::Bec::beDataObjBoolList::arkRegisterInitialize
 00365000 000034 beDataObjBool_Create Gap::Bec::beDataObjBool::_instantiateFromPool
 00365040 00004c beDataObjBool_GetMetaObject Gap::Bec::beDataObjBool::getClassTypeSafe
 00365090 00008c beDataObjBool_GetVTable Gap::Bec::beDataObjBool::retrieveVTablePointer
@@ -16038,13 +16038,13 @@
 00365140 00006c beDataObjBool_Register Gap::Bec::beDataObjBool::arkRegisterInternal
 003651b0 00001c beDataObjBool_GetMetaObjectFunction Gap::Bec::beDataObjBool::getClassMetaSafe
 003651d0 000070 beDataObjBool_InitFields Gap::Bec::beDataObjBool::arkRegisterInitialize
-00365240 000034 beDataObjIntList_Create
-00365280 00004c beDataObjIntList_GetMetaObject
-003652d0 0000d8 beDataObjIntList_GetVTable
-003653b0 000020 beDataObjIntList_EnsureRegistered
-003653d0 000074 beDataObjIntList_Register
-00365450 00001c beDataObjIntList_GetMetaObjectFunction
-00365470 000098 beDataObjIntList_InitFields
+00365240 000034 beDataObjIntList_Create Gap::Bec::beDataObjIntList::_instantiateFromPool
+00365280 00004c beDataObjIntList_GetMetaObject Gap::Bec::beDataObjIntList::getClassTypeSafe
+003652d0 0000d8 beDataObjIntList_GetVTable Gap::Bec::beDataObjIntList::retrieveVTablePointer
+003653b0 000020 beDataObjIntList_EnsureRegistered Gap::Bec::beDataObjIntList::arkRegister
+003653d0 000074 beDataObjIntList_Register Gap::Bec::beDataObjIntList::arkRegisterInternal
+00365450 00001c beDataObjIntList_GetMetaObjectFunction Gap::Bec::beDataObjIntList::getClassMetaSafe
+00365470 000098 beDataObjIntList_InitFields Gap::Bec::beDataObjIntList::arkRegisterInitialize
 00365510 000034 beDataObjInt_Create Gap::Bec::beDataObjInt::_instantiateFromPool
 00365550 000044 beDataObjInt_GetOrCreateMetaObject Gap::Bec::beDataObjInt::getClassTypeLazy
 003655a0 00004c beDataObjInt_GetMetaObject Gap::Bec::beDataObjInt::getClassTypeSafe
@@ -16087,28 +16087,28 @@
 00366440 00006c beCriVolume_Register Gap::Bec::beCriVolume::arkRegisterInternal
 003664b0 00001c beCriVolume_GetMetaObjectFunction Gap::Bec::beCriVolume::getClassMetaSafe
 003664d0 000070 beCriVolume_InitFields Gap::Bec::beCriVolume::arkRegisterInitialize
-00366540 00004c beCriSfpData_GetMetaObject
-00366590 00008c beCriSfpData_GetVTable
-00366620 000020 beCriSfpData_EnsureRegistered
-00366640 000074 beCriSfpData_Register
-003666c0 00001c beCriSfpData_GetMetaObjectFunction
-003666e0 00000c beBinDataObject_GetPublishedMetaObject
-003666f0 000070 beCriSfpData_InitFields
+00366540 00004c beCriSfpData_GetMetaObject Gap::Bec::beCriSfpData::getClassTypeSafe
+00366590 00008c beCriSfpData_GetVTable Gap::Bec::beCriSfpData::retrieveVTablePointer
+00366620 000020 beCriSfpData_EnsureRegistered Gap::Bec::beCriSfpData::arkRegister
+00366640 000074 beCriSfpData_Register Gap::Bec::beCriSfpData::arkRegisterInternal
+003666c0 00001c beCriSfpData_GetMetaObjectFunction Gap::Bec::beCriSfpData::getClassMetaSafe
+003666e0 00000c beBinDataObject_GetPublishedMetaObject Gap::Bec::beBinDataObject::getClassMeta
+003666f0 000070 beCriSfpData_InitFields Gap::Bec::beCriSfpData::arkRegisterInitialize
 00366760 00001c beCriSfpData_StaticInitCallback
-00366780 000044 beCriHandleList_GetOrCreateMetaObject
-003667d0 00004c beCriHandleList_GetMetaObject
-00366820 00003c beCriHandleList_GetVTable
-00366860 000020 beCriHandleList_EnsureRegistered
-00366880 00006c beCriHandleList_Register
-003668f0 00001c beCriHandleList_GetMetaObjectFunction
-00366910 000034 beCriHandle_Create
-00366950 000044 beCriHandle_GetOrCreateMetaObject
-003669a0 00004c beCriHandle_GetMetaObject
-003669f0 000124 beCriHandle_GetVTable
-00366b20 000020 beCriHandle_EnsureRegistered
-00366b40 000074 beCriHandle_Register
-00366bc0 00001c beCriHandle_GetMetaObjectFunction
-00366be0 0000b8 beCriHandle_InitFields
+00366780 000044 beCriHandleList_GetOrCreateMetaObject Gap::Bec::beCriHandleList::getClassTypeLazy
+003667d0 00004c beCriHandleList_GetMetaObject Gap::Bec::beCriHandleList::getClassTypeSafe
+00366820 00003c beCriHandleList_GetVTable Gap::Bec::beCriHandleList::retrieveVTablePointer
+00366860 000020 beCriHandleList_EnsureRegistered Gap::Bec::beCriHandleList::arkRegister
+00366880 00006c beCriHandleList_Register Gap::Bec::beCriHandleList::arkRegisterInternal
+003668f0 00001c beCriHandleList_GetMetaObjectFunction Gap::Bec::beCriHandleList::getClassMetaSafe
+00366910 000034 beCriHandle_Create Gap::Bec::beCriHandle::_instantiateFromPool
+00366950 000044 beCriHandle_GetOrCreateMetaObject Gap::Bec::beCriHandle::getClassTypeLazy
+003669a0 00004c beCriHandle_GetMetaObject Gap::Bec::beCriHandle::getClassTypeSafe
+003669f0 000124 beCriHandle_GetVTable Gap::Bec::beCriHandle::retrieveVTablePointer
+00366b20 000020 beCriHandle_EnsureRegistered Gap::Bec::beCriHandle::arkRegister
+00366b40 000074 beCriHandle_Register Gap::Bec::beCriHandle::arkRegisterInternal
+00366bc0 00001c beCriHandle_GetMetaObjectFunction Gap::Bec::beCriHandle::getClassMetaSafe
+00366be0 0000b8 beCriHandle_InitFields Gap::Bec::beCriHandle::arkRegisterInitialize
 00366ca0 00004c beCriFxInfo_GetMetaObject
 00366cf0 000088 beCriFxInfo_GetVTable
 00366d80 000080 igSmartPointer_beCriFxXbData_Destruct
@@ -16138,11 +16138,11 @@
 003675d0 00006c beCriSndf_Register Gap::Bec::beCriSndf::arkRegisterInternal
 00367640 00001c beCriSndf_GetMetaObjectFunction Gap::Bec::beCriSndf::getClassMetaSafe
 00367660 000070 beCriSndf_InitFields Gap::Bec::beCriSndf::arkRegisterInitialize
-003676d0 00004c beCriAcxData_GetMetaObject
-00367720 00008c beCriAcxData_GetVTable
-003677b0 000020 beCriAcxData_EnsureRegistered
-003677d0 000064 beCriAcxData_Register
-00367840 00001c beCriAcxData_GetMetaObjectFunction
+003676d0 00004c beCriAcxData_GetMetaObject Gap::Bec::beCriAcxData::getClassTypeSafe
+00367720 00008c beCriAcxData_GetVTable Gap::Bec::beCriAcxData::retrieveVTablePointer
+003677b0 000020 beCriAcxData_EnsureRegistered Gap::Bec::beCriAcxData::arkRegister
+003677d0 000064 beCriAcxData_Register Gap::Bec::beCriAcxData::arkRegisterInternal
+00367840 00001c beCriAcxData_GetMetaObjectFunction Gap::Bec::beCriAcxData::getClassMetaSafe
 00367860 000034 beCri_CreateInstance
 003678a0 000044 beCri_GetOrCreateMetaObject
 003678f0 00004c beCri_GetMetaObject
@@ -16218,13 +16218,13 @@
 003692f0 000074 beCameraBoxData_Register Gap::Bec::beCameraBoxData::arkRegisterInternal
 00369370 00001c beCameraBoxData_GetMetaObjectFunction Gap::Bec::beCameraBoxData::getClassMetaSafe
 00369390 000110 beCameraBoxData_InitFields Gap::Bec::beCameraBoxData::arkRegisterInitialize
-003694a0 000034 beCameraCtrlInfoRamShake_Create
-003694e0 00004c beCameraCtrlInfoRamShake_GetMetaObject
-00369530 0000c8 beCameraCtrlInfoRamShake_GetVTable
-00369600 000020 beCameraCtrlInfoRamShake_EnsureRegistered
-00369620 00006c beCameraCtrlInfoRamShake_Register
-00369690 00001c beCameraCtrlInfoRamShake_GetMetaObjectFunction
-003696b0 000110 beCameraCtrlInfoRamShake_InitFields
+003694a0 000034 beCameraCtrlInfoRamShake_Create Gap::Bec::beCameraCtrlInfoRamShake::_instantiateFromPool
+003694e0 00004c beCameraCtrlInfoRamShake_GetMetaObject Gap::Bec::beCameraCtrlInfoRamShake::getClassTypeSafe
+00369530 0000c8 beCameraCtrlInfoRamShake_GetVTable Gap::Bec::beCameraCtrlInfoRamShake::retrieveVTablePointer
+00369600 000020 beCameraCtrlInfoRamShake_EnsureRegistered Gap::Bec::beCameraCtrlInfoRamShake::arkRegister
+00369620 00006c beCameraCtrlInfoRamShake_Register Gap::Bec::beCameraCtrlInfoRamShake::arkRegisterInternal
+00369690 00001c beCameraCtrlInfoRamShake_GetMetaObjectFunction Gap::Bec::beCameraCtrlInfoRamShake::getClassMetaSafe
+003696b0 000110 beCameraCtrlInfoRamShake_InitFields Gap::Bec::beCameraCtrlInfoRamShake::arkRegisterInitialize
 003697c0 000054 beCameraCtrl_GetMessageEnum
 00369820 000034 beCameraCtrl_CreateInstance
 00369860 000044 beCameraCtrl_GetOrCreateMetaObject
@@ -16316,25 +16316,25 @@
 0036b4d0 000074 beActionStarterInfo_Register
 0036b550 00001c beActionStarterInfo_GetMetaObjectFunction
 0036b570 000090 beActionStarterInfo_InitFields
-0036b600 000044 beAsTargetModelDataList_GetOrCreateMetaObject
-0036b650 00004c beAsTargetModelDataList_GetMetaObject
-0036b6a0 00003c beAsTargetModelDataList_GetVTable
-0036b6e0 000020 beAsTargetModelDataList_EnsureRegistered
-0036b700 00006c beAsTargetModelDataList_Register
-0036b770 00001c beAsTargetModelDataList_GetMetaObjectFunction
-0036b790 00004c beAsTargetModelData_GetMetaObject
-0036b7e0 0000d8 beAsTargetModelData_GetVTable
-0036b8c0 000020 beAsTargetModelData_EnsureRegistered
-0036b8e0 000074 beAsTargetModelData_Register
-0036b960 00001c beAsTargetModelData_GetMetaObjectFunction
-0036b980 000090 beAsTargetModelData_InitFields
-0036ba10 00004c beActionStarterData2_GetMetaObject
-0036ba60 0000d0 beActionStarterData2_GetVTable
-0036bb30 000020 beActionStarterData2_EnsureRegistered
-0036bb50 00006c beActionStarterData2_Register
-0036bbc0 00001c beActionStarterData2_GetMetaObjectFunction
+0036b600 000044 beAsTargetModelDataList_GetOrCreateMetaObject Gap::Bec::beAsTargetModelDataList::getClassTypeLazy
+0036b650 00004c beAsTargetModelDataList_GetMetaObject Gap::Bec::beAsTargetModelDataList::getClassTypeSafe
+0036b6a0 00003c beAsTargetModelDataList_GetVTable Gap::Bec::beAsTargetModelDataList::retrieveVTablePointer
+0036b6e0 000020 beAsTargetModelDataList_EnsureRegistered Gap::Bec::beAsTargetModelDataList::arkRegister
+0036b700 00006c beAsTargetModelDataList_Register Gap::Bec::beAsTargetModelDataList::arkRegisterInternal
+0036b770 00001c beAsTargetModelDataList_GetMetaObjectFunction Gap::Bec::beAsTargetModelDataList::getClassMetaSafe
+0036b790 00004c beAsTargetModelData_GetMetaObject Gap::Bec::beAsTargetModelData::getClassTypeSafe
+0036b7e0 0000d8 beAsTargetModelData_GetVTable Gap::Bec::beAsTargetModelData::retrieveVTablePointer
+0036b8c0 000020 beAsTargetModelData_EnsureRegistered Gap::Bec::beAsTargetModelData::arkRegister
+0036b8e0 000074 beAsTargetModelData_Register Gap::Bec::beAsTargetModelData::arkRegisterInternal
+0036b960 00001c beAsTargetModelData_GetMetaObjectFunction Gap::Bec::beAsTargetModelData::getClassMetaSafe
+0036b980 000090 beAsTargetModelData_InitFields Gap::Bec::beAsTargetModelData::arkRegisterInitialize
+0036ba10 00004c beActionStarterData2_GetMetaObject Gap::Bec::beActionStarterData2::getClassTypeSafe
+0036ba60 0000d0 beActionStarterData2_GetVTable Gap::Bec::beActionStarterData2::retrieveVTablePointer
+0036bb30 000020 beActionStarterData2_EnsureRegistered Gap::Bec::beActionStarterData2::arkRegister
+0036bb50 00006c beActionStarterData2_Register Gap::Bec::beActionStarterData2::arkRegisterInternal
+0036bbc0 00001c beActionStarterData2_GetMetaObjectFunction Gap::Bec::beActionStarterData2::getClassMetaSafe
 0036bbe0 00000c beActionStarterData_GetPublishedMetaObject Gap::Bec::beActionStarterData::getClassMeta
-0036bbf0 000070 beActionStarterData2_InitFields
+0036bbf0 000070 beActionStarterData2_InitFields Gap::Bec::beActionStarterData2::arkRegisterInitialize
 0036bc60 000044 beActionStarterDataList_GetOrCreateMetaObject Gap::Bec::beActionStarterDataList::getClassTypeLazy
 0036bcb0 00004c beActionStarterDataList_GetMetaObject Gap::Bec::beActionStarterDataList::getClassTypeSafe
 0036bd00 00003c beActionStarterDataList_GetVTable Gap::Bec::beActionStarterDataList::retrieveVTablePointer
@@ -16358,7 +16358,7 @@
 0036c2e0 000044 beAction2InfoWork_GetOrCreateMetaObject Gap::Bec::beAction2InfoWork::getClassTypeLazy
 0036c330 00004c beAction2InfoWork_GetMetaObject Gap::Bec::beAction2InfoWork::getClassTypeSafe
 0036c380 0000cc beAction2InfoWork_GetVTable Gap::Bec::beAction2InfoWork::retrieveVTablePointer
-0036c450 000080 igSmartPointer_beAction2Data_Destruct igSmartPointer<beAction2Data>::~igSmartPointer
+0036c450 000080 igSmartPointer_beAction2Data_Destruct igSmartPointer<Gap::Bec::beAction2Data>::~igSmartPointer
 0036c4d0 000020 beAction2InfoWork_EnsureRegistered Gap::Bec::beAction2InfoWork::arkRegister
 0036c4f0 000074 beAction2InfoWork_Register Gap::Bec::beAction2InfoWork::arkRegisterInternal
 0036c570 00001c beAction2InfoWork_GetMetaObjectFunction Gap::Bec::beAction2InfoWork::getClassMetaSafe
@@ -16382,48 +16382,48 @@
 0036cca0 000074 beAction2Info_Register
 0036cd20 00001c beAction2Info_GetMetaObjectFunction
 0036cd40 0000c8 beAction2Info_InitFields
-0036ce10 00004c beAction2FLASHSET_GetMetaObject
-0036ce60 00008c beAction2FLASHSET_GetVTable
-0036cef0 000020 beAction2FLASHSET_EnsureRegistered
-0036cf10 000064 beAction2FLASHSET_Register
-0036cf80 00001c beAction2FLASHSET_GetMetaObjectFunction
-0036cfa0 00004c beAction2WAITCHECK_GetMetaObject
-0036cff0 00008c beAction2WAITCHECK_GetVTable
-0036d080 000020 beAction2WAITCHECK_EnsureRegistered
-0036d0a0 00006c beAction2WAITCHECK_Register
-0036d110 00001c beAction2WAITCHECK_GetMetaObjectFunction
-0036d130 000070 beAction2WAITCHECK_InitFields
-0036d1a0 00004c beAction2FADESET_GetMetaObject
-0036d1f0 00008c beAction2FADESET_GetVTable
-0036d280 000020 beAction2FADESET_EnsureRegistered
-0036d2a0 00006c beAction2FADESET_Register
-0036d310 00001c beAction2FADESET_GetMetaObjectFunction
-0036d330 000070 beAction2FADESET_InitFields
-0036d3a0 00004c beAction2JOINTSET_GetMetaObject
-0036d3f0 0000c8 beAction2JOINTSET_GetVTable
-0036d4c0 000020 beAction2JOINTSET_EnsureRegistered
-0036d4e0 00006c beAction2JOINTSET_Register
-0036d550 00001c beAction2JOINTSET_GetMetaObjectFunction
-0036d570 000070 beAction2JOINTSET_InitFields
-0036d5e0 00004c beAction2MOTIONSET_GetMetaObject
-0036d630 00010c beAction2MOTIONSET_GetVTable
-0036d740 000020 beAction2MOTIONSET_EnsureRegistered
-0036d760 00006c beAction2MOTIONSET_Register
-0036d7d0 00001c beAction2MOTIONSET_GetMetaObjectFunction
-0036d7f0 000070 beAction2MOTIONSET_InitFields
-0036d860 000044 beAction2DataList_GetOrCreateMetaObject
-0036d8b0 00004c beAction2DataList_GetMetaObject
-0036d900 00003c beAction2DataList_GetVTable
-0036d940 000020 beAction2DataList_EnsureRegistered
-0036d960 00006c beAction2DataList_Register
-0036d9d0 00001c beAction2DataList_GetMetaObjectFunction
-0036d9f0 000044 beAction2Data_GetOrCreateMetaObject
-0036da40 00004c beAction2Data_GetMetaObject
-0036da90 0000d8 beAction2Data_GetVTable
-0036db70 000020 beAction2Data_EnsureRegistered
-0036db90 000074 beAction2Data_Register
-0036dc10 00001c beAction2Data_GetMetaObjectFunction
-0036dc30 000098 beAction2Data_InitFields
+0036ce10 00004c beAction2FLASHSET_GetMetaObject Gap::Bec::beAction2FLASHSET::getClassTypeSafe
+0036ce60 00008c beAction2FLASHSET_GetVTable Gap::Bec::beAction2FLASHSET::retrieveVTablePointer
+0036cef0 000020 beAction2FLASHSET_EnsureRegistered Gap::Bec::beAction2FLASHSET::arkRegister
+0036cf10 000064 beAction2FLASHSET_Register Gap::Bec::beAction2FLASHSET::arkRegisterInternal
+0036cf80 00001c beAction2FLASHSET_GetMetaObjectFunction Gap::Bec::beAction2FLASHSET::getClassMetaSafe
+0036cfa0 00004c beAction2WAITCHECK_GetMetaObject Gap::Bec::beAction2WAITCHECK::getClassTypeSafe
+0036cff0 00008c beAction2WAITCHECK_GetVTable Gap::Bec::beAction2WAITCHECK::retrieveVTablePointer
+0036d080 000020 beAction2WAITCHECK_EnsureRegistered Gap::Bec::beAction2WAITCHECK::arkRegister
+0036d0a0 00006c beAction2WAITCHECK_Register Gap::Bec::beAction2WAITCHECK::arkRegisterInternal
+0036d110 00001c beAction2WAITCHECK_GetMetaObjectFunction Gap::Bec::beAction2WAITCHECK::getClassMetaSafe
+0036d130 000070 beAction2WAITCHECK_InitFields Gap::Bec::beAction2WAITCHECK::arkRegisterInitialize
+0036d1a0 00004c beAction2FADESET_GetMetaObject Gap::Bec::beAction2FADESET::getClassTypeSafe
+0036d1f0 00008c beAction2FADESET_GetVTable Gap::Bec::beAction2FADESET::retrieveVTablePointer
+0036d280 000020 beAction2FADESET_EnsureRegistered Gap::Bec::beAction2FADESET::arkRegister
+0036d2a0 00006c beAction2FADESET_Register Gap::Bec::beAction2FADESET::arkRegisterInternal
+0036d310 00001c beAction2FADESET_GetMetaObjectFunction Gap::Bec::beAction2FADESET::getClassMetaSafe
+0036d330 000070 beAction2FADESET_InitFields Gap::Bec::beAction2FADESET::arkRegisterInitialize
+0036d3a0 00004c beAction2JOINTSET_GetMetaObject Gap::Bec::beAction2JOINTSET::getClassTypeSafe
+0036d3f0 0000c8 beAction2JOINTSET_GetVTable Gap::Bec::beAction2JOINTSET::retrieveVTablePointer
+0036d4c0 000020 beAction2JOINTSET_EnsureRegistered Gap::Bec::beAction2JOINTSET::arkRegister
+0036d4e0 00006c beAction2JOINTSET_Register Gap::Bec::beAction2JOINTSET::arkRegisterInternal
+0036d550 00001c beAction2JOINTSET_GetMetaObjectFunction Gap::Bec::beAction2JOINTSET::getClassMetaSafe
+0036d570 000070 beAction2JOINTSET_InitFields Gap::Bec::beAction2JOINTSET::arkRegisterInitialize
+0036d5e0 00004c beAction2MOTIONSET_GetMetaObject Gap::Bec::beAction2MOTIONSET::getClassTypeSafe
+0036d630 00010c beAction2MOTIONSET_GetVTable Gap::Bec::beAction2MOTIONSET::retrieveVTablePointer
+0036d740 000020 beAction2MOTIONSET_EnsureRegistered Gap::Bec::beAction2MOTIONSET::arkRegister
+0036d760 00006c beAction2MOTIONSET_Register Gap::Bec::beAction2MOTIONSET::arkRegisterInternal
+0036d7d0 00001c beAction2MOTIONSET_GetMetaObjectFunction Gap::Bec::beAction2MOTIONSET::getClassMetaSafe
+0036d7f0 000070 beAction2MOTIONSET_InitFields Gap::Bec::beAction2MOTIONSET::arkRegisterInitialize
+0036d860 000044 beAction2DataList_GetOrCreateMetaObject Gap::Bec::beAction2DataList::getClassTypeLazy
+0036d8b0 00004c beAction2DataList_GetMetaObject Gap::Bec::beAction2DataList::getClassTypeSafe
+0036d900 00003c beAction2DataList_GetVTable Gap::Bec::beAction2DataList::retrieveVTablePointer
+0036d940 000020 beAction2DataList_EnsureRegistered Gap::Bec::beAction2DataList::arkRegister
+0036d960 00006c beAction2DataList_Register Gap::Bec::beAction2DataList::arkRegisterInternal
+0036d9d0 00001c beAction2DataList_GetMetaObjectFunction Gap::Bec::beAction2DataList::getClassMetaSafe
+0036d9f0 000044 beAction2Data_GetOrCreateMetaObject Gap::Bec::beAction2Data::getClassTypeLazy
+0036da40 00004c beAction2Data_GetMetaObject Gap::Bec::beAction2Data::getClassTypeSafe
+0036da90 0000d8 beAction2Data_GetVTable Gap::Bec::beAction2Data::retrieveVTablePointer
+0036db70 000020 beAction2Data_EnsureRegistered Gap::Bec::beAction2Data::arkRegister
+0036db90 000074 beAction2Data_Register Gap::Bec::beAction2Data::arkRegisterInternal
+0036dc10 00001c beAction2Data_GetMetaObjectFunction Gap::Bec::beAction2Data::getClassMetaSafe
+0036dc30 000098 beAction2Data_InitFields Gap::Bec::beAction2Data::arkRegisterInitialize
 0036dcd0 000054 beAction2_GetMessageEnum
 0036dd30 000034 beAction2_CreateInstance
 0036dd70 000044 beAction2_GetOrCreateMetaObject
@@ -16467,22 +16467,22 @@
 0036ebc0 000210 ParticleInfo_InitFields
 0036edd0 00000c ParticleInfo_GetMeta
 0036ede0 000054 ParticleInfo_resetFields
-0036ee40 00000c beAction2Data_GetMeta
-0036ee50 00000c beAction2DataList_GetMeta
-0036ee60 00000c beAction2MOTIONSET_GetMeta
-0036ee70 00000c beAction2JOINTSET_GetMeta
-0036ee80 00000c beAction2FADESET_GetMeta
-0036ee90 00000c beAction2WAITCHECK_GetMeta
-0036eea0 00000c beAction2FLASHSET_GetMeta
+0036ee40 00000c beAction2Data_GetMeta Gap::Bec::beAction2Data::getMeta
+0036ee50 00000c beAction2DataList_GetMeta Gap::Bec::beAction2DataList::getMeta
+0036ee60 00000c beAction2MOTIONSET_GetMeta Gap::Bec::beAction2MOTIONSET::getMeta
+0036ee70 00000c beAction2JOINTSET_GetMeta Gap::Bec::beAction2JOINTSET::getMeta
+0036ee80 00000c beAction2FADESET_GetMeta Gap::Bec::beAction2FADESET::getMeta
+0036ee90 00000c beAction2WAITCHECK_GetMeta Gap::Bec::beAction2WAITCHECK::getMeta
+0036eea0 00000c beAction2FLASHSET_GetMeta Gap::Bec::beAction2FLASHSET::getMeta
 0036eeb0 00000c beAction2Info_GetMeta
 0036eec0 00000c beAction2InfoList_GetMeta
 0036eed0 00000c beAction2InfoRam_GetMeta
 0036eee0 00000c beAction2InfoWork_GetMeta Gap::Bec::beAction2InfoWork::getMeta
 0036eef0 00000c beActionStarterDataList_GetMeta Gap::Bec::beActionStarterDataList::getMeta
-0036ef00 00000c beActionStarterData2_GetMeta
+0036ef00 00000c beActionStarterData2_GetMeta Gap::Bec::beActionStarterData2::getMeta
 0036ef10 00000c beActionStarterData_GetMeta Gap::Bec::beActionStarterData::getMeta
-0036ef20 00000c beAsTargetModelData_GetMeta
-0036ef30 00000c beAsTargetModelDataList_GetMeta
+0036ef20 00000c beAsTargetModelData_GetMeta Gap::Bec::beAsTargetModelData::getMeta
+0036ef30 00000c beAsTargetModelDataList_GetMeta Gap::Bec::beAsTargetModelDataList::getMeta
 0036ef40 00000c beActionStarterInfo_GetMeta
 0036ef50 00000c beActionStarterInfoRam_GetMeta
 0036ef60 00000c beBaseInfoDataList_GetMeta Gap::Bec::beBaseInfoDataList::getMeta
@@ -16491,7 +16491,7 @@
 0036ef90 00000c beBaseInfoRamTimer_GetMeta
 0036efa0 00000c beBaseInfoRamList_GetMetaObject_Virtual
 0036efb0 00000c beBkColorInfo_GetMeta
-0036efc0 00000c beCameraCtrlInfoRamShake_GetMeta
+0036efc0 00000c beCameraCtrlInfoRamShake_GetMeta Gap::Bec::beCameraCtrlInfoRamShake::getMeta
 0036efd0 00000c beCameraBoxData_GetMeta Gap::Bec::beCameraBoxData::getMeta
 0036efe0 00000c beCameraDemoData_GetMeta Gap::Bec::beCameraDemoData::getMeta
 0036eff0 00000c beCameraCtrlInfo_GetMeta
@@ -16500,29 +16500,29 @@
 0036f020 00000c beCopyModelCtrl2_GetMeta
 0036f030 00000c beCopyTransform_GetMeta
 0036f040 00000c beCountry_GetMeta Gap::Bec::beCountry::getMeta
-0036f050 00000c beCriAcxData_GetMeta
-0036f060 000040 beBinDataObject_userDestruct
+0036f050 00000c beCriAcxData_GetMeta Gap::Bec::beCriAcxData::getMeta
+0036f060 000040 beBinDataObject_userDestruct Gap::Bec::beBinDataObject::userDestruct
 0036f0a0 00000c beCriSndf_GetMeta Gap::Bec::beCriSndf::getMeta
 0036f0b0 00000c beCriAudio_GetMeta
 0036f0c0 00000c beCriFxXbData_GetMeta Gap::Bec::beCriFxXbData::getMeta
 0036f0d0 00000c beCriFxInfo_GetMeta
-0036f0e0 00000c beCriHandle_GetMeta
-0036f0f0 00000c beCriHandleList_GetMeta
-0036f100 00000c beCriSfpData_GetMeta
+0036f0e0 00000c beCriHandle_GetMeta Gap::Bec::beCriHandle::getMeta
+0036f0f0 00000c beCriHandleList_GetMeta Gap::Bec::beCriHandleList::getMeta
+0036f100 00000c beCriSfpData_GetMeta Gap::Bec::beCriSfpData::getMeta
 0036f110 00000c beCriVolume_GetMeta Gap::Bec::beCriVolume::getMeta
 0036f120 00000c beDBManagerInfo_GetMeta
 0036f130 00000c beDataBase_GetMeta Gap::Bec::beDataBase::getMeta
 0036f140 00000c beDataBaseList_GetMeta Gap::Bec::beDataBaseList::getMeta
 0036f150 00000c beDataObjInt_GetMeta Gap::Bec::beDataObjInt::getMeta
-0036f160 00000c beDataObjIntList_GetMeta
+0036f160 00000c beDataObjIntList_GetMeta Gap::Bec::beDataObjIntList::getMeta
 0036f170 00000c beDataObjBool_GetMeta Gap::Bec::beDataObjBool::getMeta
-0036f180 00000c beDataObjBoolList_GetMeta
+0036f180 00000c beDataObjBoolList_GetMeta Gap::Bec::beDataObjBoolList::getMeta
 0036f190 00000c beDataObjString_GetMeta Gap::Bec::beDataObjString::getMeta
-0036f1a0 00000c beDataObjStringList_GetMeta
-0036f1b0 00000c beDataObjObjectList_GetMeta
-0036f1c0 00000c beDataObjFloatList_GetMeta
-0036f1d0 00000c beDataObjList_GetMeta
-0036f1e0 00000c beDataObjListList_GetMeta
+0036f1a0 00000c beDataObjStringList_GetMeta Gap::Bec::beDataObjStringList::getMeta
+0036f1b0 00000c beDataObjObjectList_GetMeta Gap::Bec::beDataObjObjectList::getMeta
+0036f1c0 00000c beDataObjFloatList_GetMeta Gap::Bec::beDataObjFloatList::getMeta
+0036f1d0 00000c beDataObjList_GetMeta Gap::Bec::beDataObjList::getMeta
+0036f1e0 00000c beDataObjListList_GetMeta Gap::Bec::beDataObjListList::getMeta
 0036f1f0 00000c beDemoKeepMes_GetMeta Gap::Bec::beDemoKeepMes::getMeta
 0036f200 00000c beDemoKeepMesList_GetMeta Gap::Bec::beDemoKeepMesList::getMeta
 0036f210 00000c beDemoManagerWork_GetMeta Gap::Bec::beDemoManagerWork::getMeta
@@ -16536,16 +16536,16 @@
 0036f290 00000c igFont_GetMeta
 0036f2a0 00000c beFontImageList_GetMeta
 0036f2b0 00000c beUnicodeObjList_GetMeta Gap::Bec::beUnicodeObjList::getMeta
-0036f2c0 00000c beFontInfoData_GetMeta
+0036f2c0 00000c beFontInfoData_GetMeta Gap::Bec::beFontInfoData::getMeta
 0036f2d0 00000c beFontInfo_GetMeta
 0036f2e0 00000c beGeneraterItemDataOne_GetMeta Gap::Bec::beGeneraterItemDataOne::getMeta
 0036f2f0 00000c beGeneraterItemDataOneList_GetMeta Gap::Bec::beGeneraterItemDataOneList::getMeta
-0036f300 00000c beGeneraterItemData_GetMeta
-0036f310 00000c beGeneraterItemDataList_GetMeta
+0036f300 00000c beGeneraterItemData_GetMeta Gap::Bec::beGeneraterItemData::getMeta
+0036f310 00000c beGeneraterItemDataList_GetMeta Gap::Bec::beGeneraterItemDataList::getMeta
 0036f320 00000c beGeneraterPlayerData_GetMeta Gap::Bec::beGeneraterPlayerData::getMeta
 0036f330 00000c beGeneraterPlayerDataList_GetMeta Gap::Bec::beGeneraterPlayerDataList::getMeta
-0036f340 00000c beGeneraterData_GetMeta
-0036f350 00000c beGeneraterDataList_GetMeta
+0036f340 00000c beGeneraterData_GetMeta Gap::Bec::beGeneraterData::getMeta
+0036f350 00000c beGeneraterDataList_GetMeta Gap::Bec::beGeneraterDataList::getMeta
 0036f360 00000c beGeneraterInfo_GetMeta
 0036f370 00000c beGeneraterInfoRam_GetMeta
 0036f380 00000c beGeneraterInfoWork_GetMeta Gap::Bec::beGeneraterInfoWork::getMeta
@@ -16568,11 +16568,11 @@
 0036f490 00000c beLuaDataObject_GetMeta Gap::Bec::beLuaDataObject::getMeta
 0036f4a0 000044 beLuaDataObject_userDestruct Gap::Bec::beLuaDataObject::userDestruct
 0036f4f0 00000c beLuaDataObjectist_GetMeta
-0036f500 00000c beLuaData_GetMeta
-0036f510 00000c beLuaDataList_GetMeta
+0036f500 00000c beLuaData_GetMeta Gap::Bec::beLuaData::getMeta
+0036f510 00000c beLuaDataList_GetMeta Gap::Bec::beLuaDataList::getMeta
 0036f520 00000c beLuaInfo_GetMeta
-0036f530 00000c beMatCtrlData_GetMeta
-0036f540 00000c beMatCtrlDataList_GetMeta
+0036f530 00000c beMatCtrlData_GetMeta Gap::Bec::beMatCtrlData::getMeta
+0036f540 00000c beMatCtrlDataList_GetMeta Gap::Bec::beMatCtrlDataList::getMeta
 0036f550 00000c beMatCtrlSearch_GetMeta Gap::Bec::beMatCtrlSearch::getMeta
 0036f560 00000c beMatCtrlSearchList_GetMeta Gap::Bec::beMatCtrlSearchList::getMeta
 0036f570 00000c beMatCtrlInfo_GetMeta
@@ -16582,16 +16582,16 @@
 0036f5b0 00000c beMessengerArgDataList_GetMeta Gap::Bec::beMessengerArgDataList::getMeta
 0036f5c0 00000c beMessengerDelay_GetMeta Gap::Bec::beMessengerDelay::getMeta
 0036f5d0 00000c beMessengerDelayList_GetMeta Gap::Bec::beMessengerDelayList::getMeta
-0036f5e0 00000c beMessengerGroup_GetMeta
-0036f5f0 00000c beMessengerGroupList_GetMeta
+0036f5e0 00000c beMessengerGroup_GetMeta Gap::Bec::beMessengerGroup::getMeta
+0036f5f0 00000c beMessengerGroupList_GetMeta Gap::Bec::beMessengerGroupList::getMeta
 0036f600 00000c beMessengerWork_GetMetaObject_Virtual Gap::Bec::beMessengerWork::getMeta
 0036f610 00000c beMessengerWorkList_GetMeta Gap::Bec::beMessengerWorkList::getMeta
-0036f620 00000c beMeterCtrlOneData_GetMeta
+0036f620 00000c beMeterCtrlOneData_GetMeta Gap::Bec::beMeterCtrlOneData::getMeta
 0036f630 00000c beMeterCtrlInfo_GetMeta
 0036f640 00000c beMeterCtrlInfoList_GetMeta
 0036f650 00000c beMeterCtrlNode_GetMeta
-0036f660 00000c beModelCtrlData_GetMeta
-0036f670 00000c beModelCtrlDataList_GetMeta
+0036f660 00000c beModelCtrlData_GetMeta Gap::Bec::beModelCtrlData::getMeta
+0036f670 00000c beModelCtrlDataList_GetMeta Gap::Bec::beModelCtrlDataList::getMeta
 0036f680 00000c beModelCtrlLUACALL_GetMeta Gap::Bec::beModelCtrlLUACALL::getMeta
 0036f690 00000c beModelCtrlLABEL_GetMeta Gap::Bec::beModelCtrlLABEL::getMeta
 0036f6a0 00000c beModelCtrlLABELCTRL_GetMeta Gap::Bec::beModelCtrlLABELCTRL::getMeta
@@ -16609,14 +16609,14 @@
 0036f760 00000c beModelCtrlHITBOX_GetMeta Gap::Bec::beModelCtrlHITBOX::getMeta
 0036f770 00000c beModelCtrlAIData_GetMeta Gap::Bec::beModelCtrlAIData::getMeta
 0036f780 00000c beModelCtrlAIDataList_GetMeta Gap::Bec::beModelCtrlAIDataList::getMeta
-0036f790 00000c beModelCtrlAIMap_GetMeta
-0036f7a0 00000c beModelCtrlAIMapList_GetMeta
-0036f7b0 00000c beModelCtrlInfoDataAIM_GetMeta
-0036f7c0 00000c beModelCtrlInfoDataAIH_GetMeta
-0036f7d0 00000c beModelCtrlInfoDataHit_GetMeta
-0036f7e0 00000c beModelCtrlInfoDataSeq_GetMeta
-0036f7f0 00000c beModelCtrlInfoDataTrc_GetMeta
-0036f800 00000c beModelCtrlInfoRamData_GetMeta
+0036f790 00000c beModelCtrlAIMap_GetMeta Gap::Bec::beModelCtrlAIMap::getMeta
+0036f7a0 00000c beModelCtrlAIMapList_GetMeta Gap::Bec::beModelCtrlAIMapList::getMeta
+0036f7b0 00000c beModelCtrlInfoDataAIM_GetMeta Gap::Bec::beModelCtrlInfoDataAIM::getMeta
+0036f7c0 00000c beModelCtrlInfoDataAIH_GetMeta Gap::Bec::beModelCtrlInfoDataAIH::getMeta
+0036f7d0 00000c beModelCtrlInfoDataHit_GetMeta Gap::Bec::beModelCtrlInfoDataHit::getMeta
+0036f7e0 00000c beModelCtrlInfoDataSeq_GetMeta Gap::Bec::beModelCtrlInfoDataSeq::getMeta
+0036f7f0 00000c beModelCtrlInfoDataTrc_GetMeta Gap::Bec::beModelCtrlInfoDataTrc::getMeta
+0036f800 00000c beModelCtrlInfoRamData_GetMeta Gap::Bec::beModelCtrlInfoRamData::getMeta
 0036f810 00000c beModelCtrlInfo_GetMeta
 0036f820 00000c beModelCtrlInfoList_GetMeta
 0036f830 00000c beModelCtrlMoveObject_GetMeta Gap::Bec::beModelCtrlMoveObject::getMeta
@@ -16630,7 +16630,7 @@
 0036f8b0 000008 beModelCtrlSubComBase_Update
 0036f8c0 000008 beModelCtrlSCHitBox_Stop
 0036f8d0 00000c beModelCtrlSubCom_GetMeta Gap::Bec::beModelCtrlSubCom::getMeta
-0036f8e0 00000c beMovieInfoData_GetMeta
+0036f8e0 00000c beMovieInfoData_GetMeta Gap::Bec::beMovieInfoData::getMeta
 0036f8f0 00000c beMovieInfo_GetMeta
 0036f900 00000c beLoadingNode_GetMeta
 0036f910 00000c beNodeAnim_GetMeta
@@ -16670,7 +16670,7 @@
 0036fff0 00000c beXboxImage24k_GetMeta Gap::Bec::beXboxImage24k::getMeta
 00370000 00006c beXboxImage24k_userConstruct Gap::Bec::beXboxImage24k::userConstruct
 00370070 000060 beXboxImage24k_userDestruct Gap::Bec::beXboxImage24k::userDestruct
-003700d0 00000c beSvPlatDataXbox_GetMeta
+003700d0 00000c beSvPlatDataXbox_GetMeta Gap::Bec::beSvPlatDataXbox::getMeta
 003700e0 00000c beSvPlatDataPC_GetMeta Gap::Bec::beSvPlatDataPC::getMeta
 003700f0 00000c beSvPlatBaseData_GetMeta Gap::Bec::beSvPlatBaseData::getMeta
 00370100 00000c beSaveUtilInfo_GetMeta
@@ -16680,20 +16680,20 @@
 00370140 00000c beSeInfoData_GetMeta Gap::Bec::beSeInfoData::getMeta
 00370150 00000c beSeInfo_GetMeta
 00370160 00000c beSelectCtrlInfoWork_GetMeta Gap::Bec::beSelectCtrlInfoWork::getMeta
-00370170 00000c beSelectCtrlInfoRamData_GetMeta
+00370170 00000c beSelectCtrlInfoRamData_GetMeta Gap::Bec::beSelectCtrlInfoRamData::getMeta
 00370180 00000c beSelectCtrlInfo_GetMeta
 00370190 00000c beShadow01Info_GetMeta
 003701a0 00000c beShadow01InfoList_GetMeta
 003701b0 00000c bePlaySE_GetMeta Gap::Bec::bePlaySE::getMeta
 003701c0 00000c bePlaySEList_GetMeta Gap::Bec::bePlaySEList::getMeta
-003701d0 00000c beSoundData_GetMeta
+003701d0 00000c beSoundData_GetMeta Gap::Bec::beSoundData::getMeta
 003701e0 00000c beBaseInfoData_GetMeta Gap::Bec::beBaseInfoData::getMeta
 003701f0 00000c beSoundInfo_GetMeta
 00370200 00000c beStaticInfo_GetMeta
 00370210 00000c beSwitchCtrlInfo_GetMeta
-00370220 00000c beTextureCtrlWork_GetMeta
-00370230 00000c beTextureCtrlData_GetMeta
-00370240 00000c beTextureCtrlAttr_GetMeta
+00370220 00000c beTextureCtrlWork_GetMeta Gap::Bec::beTextureCtrlWork::getMeta
+00370230 00000c beTextureCtrlData_GetMeta Gap::Bec::beTextureCtrlData::getMeta
+00370240 00000c beTextureCtrlAttr_GetMeta Gap::Bec::beTextureCtrlAttr::getMeta
 00370250 00000c beTextureCtrlInfo_GetMeta
 00370260 00000c beTextureCtrlInfoList_GetMeta
 00370270 00000c beTimerData_GetMeta Gap::Bec::beTimerData::getMeta
@@ -16717,34 +16717,34 @@
 00370420 00000c beWeaponInfoRam_GetMeta
 00370430 00000c beBaseInfoRam_GetMeta
 00370440 00000c beAction2InfoList_GetElementMeta
-00370450 00000c beAction2DataList_GetElementMeta
-00370460 00000c beAsTargetModelDataList_GetElementMeta
+00370450 00000c beAction2DataList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beAction2Data>::getElementMeta
+00370460 00000c beAsTargetModelDataList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beAsTargetModelData>::getElementMeta
 00370470 00000c beActionStarterDataList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beActionStarterData>::getElementMeta
-00370480 00000c beCriHandleList_GetElementMeta
+00370480 00000c beCriHandleList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beCriHandle>::getElementMeta
 00370490 00000c beDataBaseList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beDataBase>::getElementMeta
-003704a0 00000c beDataObjListList_GetElementMeta
+003704a0 00000c beDataObjListList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beDataObjList>::getElementMeta
 003704b0 00000c beDemoManagerWorkList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beDemoManagerWork>::getElementMeta
 003704c0 00000c beDemoKeepMesList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beDemoKeepMes>::getElementMeta
 003704d0 00000c beFontGeomAttrPairList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beFontGeomAttrPair>::getElementMeta
 003704e0 00000c beUnicodeObjList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beUnicodeObj>::getElementMeta
 003704f0 00000c beFontImageList_GetElementMeta
-00370500 00000c beGeneraterDataList_GetElementMeta
+00370500 00000c beGeneraterDataList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beGeneraterData>::getElementMeta
 00370510 00000c beGeneraterPlayerDataList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beGeneraterPlayerData>::getElementMeta
-00370520 00000c beGeneraterItemDataList_GetElementMeta
+00370520 00000c beGeneraterItemDataList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beGeneraterItemData>::getElementMeta
 00370530 00000c beGeneraterItemDataOneList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beGeneraterItemDataOne>::getElementMeta
 00370540 00000c beGroupKeepList_GetElementMeta
 00370550 00000c beHitLandResultDataList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beHitLandResultData>::getElementMeta
 00370560 00000c beLayerGroupList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beLayerGroup>::getElementMeta
 00370570 00000c igLightSetList_GetElementMeta Gap::Core::igTObjectList<Gap::Sg::igLightSet>::getElementMeta
-00370580 00000c beLuaDataList_GetElementMeta
+00370580 00000c beLuaDataList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beLuaData>::getElementMeta
 00370590 00000c beLuaDataObjectist_GetElementMeta
 003705a0 00000c beMatCtrlSearchList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beMatCtrlSearch>::getElementMeta
-003705b0 00000c beMatCtrlDataList_GetElementMeta
+003705b0 00000c beMatCtrlDataList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beMatCtrlData>::getElementMeta
 003705c0 00000c beMeterCtrlInfoList_GetElementMeta
 003705d0 00000c beModelCtrlInfoList_GetElementMeta
-003705e0 00000c beModelCtrlAIMapList_GetElementMeta
+003705e0 00000c beModelCtrlAIMapList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beModelCtrlAIMap>::getElementMeta
 003705f0 00000c beModelCtrlAIDataList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beModelCtrlAIData>::getElementMeta
-00370600 00000c beModelCtrlDataList_GetElementMeta
+00370600 00000c beModelCtrlDataList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beModelCtrlData>::getElementMeta
 00370610 00000c beModelCtrlMoveObjectList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beModelCtrlMoveObject>::getElementMeta
 00370620 00000c beNumberCtrlInfoList_GetElementMeta
 00370630 00000c beNumVerDataList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beNumVerData>::getElementMeta
@@ -16761,7 +16761,7 @@
 003706e0 00000c igAppearanceListList_GetElementMeta Gap::Core::igTObjectList<Gap::Sg::igAppearanceList>::getElementMeta
 003706f0 00000c beBaseInfoManagerList_GetElementMeta
 00370700 00000c beMessengerWorkList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beMessengerWork>::getElementMeta
-00370710 00000c beMessengerGroupList_GetElementMeta
+00370710 00000c beMessengerGroupList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beMessengerGroup>::getElementMeta
 00370720 00000c beMessengerDelayList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beMessengerDelay>::getElementMeta
 00370730 00000c beMessengerArgDataList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beMessengerArgData>::getElementMeta
 00370740 00000c beWeaponSeqDataList_GetElementMeta Gap::Core::igTObjectList<Gap::Bec::beWeaponSeqData>::getElementMeta
@@ -20521,7 +20521,7 @@
 00465870 00000c igFlyMode_OnMouseMove Gap::Viewer::igFlyMode::onMouseMove
 00465880 000038 igFlyMode_OnStickEvent Gap::Viewer::igFlyMode::onStickEvent
 004658c0 000008 igFlyMode_AimingChanged
-004658d0 000170 igFlyMode_ApplyTranslation
+004658d0 000170 igFlyMode_ApplyTranslation Gap::Viewer::igFlyMode::applyTranslation
 00465a40 00014c igFlyMode_ApplyRotation Gap::Viewer::igFlyMode::applyRotation
 00465b90 00012c igFlyMode_ApplyAim Gap::Viewer::igFlyMode::applyAim
 00465cc0 000080 igFlyMode_Update Gap::Viewer::igFlyMode::update

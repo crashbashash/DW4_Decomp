@@ -3,6 +3,12 @@
 
 #include "dw4/p2/p2core.h"
 
+/* A bit for each stage; `word` is the whole datum, which p2OpenDisplay clears. */
+typedef union p2StageMask {
+    long long word;
+    int stages;
+} p2StageMask;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -18,7 +24,7 @@ int p2StagesTextured(int all, unsigned int textured, int uncombined);
 int p2StagesUseVertexColour(int all);
 int p2StagesUseOddCombineMode(int first);
 /* Bit n: the texture bound to stage n has a palette. */
-extern int p2PalettedStages;
+extern p2StageMask p2PalettedStages;
 
 #ifdef __cplusplus
 }

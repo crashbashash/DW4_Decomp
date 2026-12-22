@@ -206,7 +206,6 @@
 0x001abad0	Gap::Sg::igTransformSequence1_5::vfunc_42	engine
 0x001abb00	Gap::Sg::igTransformSequence1_5::vfunc_41	engine
 0x001abb40	Gap::Sg::igTransformSequence1_5::vfunc_60	engine
-0x001acd20	Gap::Sg::igAnimationCombiner::vfunc_24	engine
 0x001ad380	Gap::Sg::igCompressedAnimationSequenceQS::vfunc_24	engine
 0x001aea60	Gap::Sg::igAnimationDatabase::vfunc_24	engine
 0x001af5e0	Gap::Sg::igAnimationState::vfunc_23	engine

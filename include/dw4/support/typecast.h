@@ -19,5 +19,12 @@ static inline char *dw4_cast_or_null(char *x, struct igMetaObject **meta) {
     }
     return 0;
 }
+/* The same test for a class that names its own metaobject through getClassMeta(). */
+template <class T> static inline T *dw4_cast_or_null(Gap::Core::igObject *x) {
+    if (x != 0 && x->isOfType(T::getClassMeta()) != 0) {
+        return (T *)x;
+    }
+    return 0;
+}
 #endif
 #endif

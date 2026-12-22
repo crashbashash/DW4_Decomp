@@ -27,19 +27,19 @@ void Vec3f_TransformProjective(float *out, const float *v, const float *m) {
     w = m[15] + (x * m[3] + y * m[7] + z * m[11]);
     if (w != 1.0f) {
         float inv;
-        if (fabs_(w) < 5e-7f) w = 5e-7f;
+        if (absf(w) < 5e-7f) w = 5e-7f;
         inv = 1.0f / w;
         out[0] *= inv; out[1] *= inv; out[2] *= inv;
     }
 }
 
-void FUN_001930f0(struct CurvePoint4 *out, struct CurvePoint4 *p1, struct CurvePoint4 *p2, struct CurvePoint4 *p3, struct CurvePoint4 *p4, float t) {
-    struct CurvePoint4 v1, v2, v3, v4, v5;
-    Vec3_Lerp(&v1.x, t, &p1->x, &p2->x);
-    Vec3_Lerp(&v2.x, t, &p2->x, &p3->x);
-    Vec3_Lerp(&v3.x, t, &p3->x, &p4->x);
-    Vec3_Lerp(&v4.x, t, &v1.x, &v2.x);
-    Vec3_Lerp(&v5.x, t, &v2.x, &v3.x);
-    Vec3_Lerp(&out->x, t, &v4.x, &v5.x);
+void Vec3_Bezier(float *out, const float *from, const float *controlPoint1, const float *controlPoint2, const float *to, float t) {
+    igVec3f fromControl, control, controlTo, left, right;
+    Vec3_Lerp(fromControl.vec, t, from, controlPoint1);
+    Vec3_Lerp(control.vec, t, controlPoint1, controlPoint2);
+    Vec3_Lerp(controlTo.vec, t, controlPoint2, to);
+    Vec3_Lerp(left.vec, t, fromControl.vec, control.vec);
+    Vec3_Lerp(right.vec, t, control.vec, controlTo.vec);
+    Vec3_Lerp(out, t, left.vec, right.vec);
 }
 

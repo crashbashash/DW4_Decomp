@@ -347,7 +347,7 @@ int FUN_0018b170(void *volume, igRay *ray) {
     tNear = -3.402823466e+38f;
     tFar = 3.402823466e+38f;
     for (i = 0; i < 3; i++) {
-        if (fabs_(ray->_dir[i]) < 5e-7f) {
+        if (absf(ray->_dir[i]) < 5e-7f) {
             if (box->_max[i] < ray->_pos[i] || ray->_pos[i] < box->_min[i]) {
                 return 0;
             }
@@ -371,7 +371,7 @@ int FUN_0018b170(void *volume, igRay *ray) {
         }
     }
     {
-        float dist = fabs_(tNear);
+        float dist = absf(tNear);
         /* matching construct: hand enumeration under C++ — int result set then cleared, no bool narrowing */
         int hit = 1;
         if (!(dist <= ray->_len)) {
@@ -542,34 +542,39 @@ void igAABox_GetCenter(const igAABox *box, float *center) {
     center[2] = box->_min[2] * 0.5f + box->_max[2] * 0.5f;
 }
 
-float FUN_0018b9e0(Ray *ray, V2 *a, V2 *b, V2 *c, V2 *hit, V2 *n, int mode) {
-    /* matching construct: enumeration — d1, d2 and d3 reused as temporaries in the hit-point calculation */
-    V2 e1,e2,ha,hb,hc,c1,c2,c3;
-    float denom, t, inv, d1, d2, d3, m1, m2, m3;
-    e1.x = b->x - a->x; e1.y = b->y - a->y; e1.z = b->z - a->z;
-    e2.x = c->x - a->x; e2.y = c->y - a->y; e2.z = c->z - a->z;
-    FUN_00192dd0((float *)n, (float *)&e1, (float *)&e2);
-    inv = 1.0f / sqrtf(dot(n, n));
-    n->x *= inv; n->y *= inv; n->z *= inv;
-    denom = n->dot(ray->d);
-    if (mode != 2) {
-        if ((isPos(denom) && mode == 0) || (isNeg(denom) && mode == 1) || isZero(denom) || denom != denom)
+float igRay_IntersectTriangle(const igRay *ray, const igVec3f *a, const igVec3f *b, const igVec3f *c, igVec3f *hit, igVec3f *normal, ISET_SIDES whichFaces) {
+    /* matching construct: enumeration — sideAB, sideBC and sideCA reused as temporaries in the hit-point calculation */
+    igVec3f edge1, edge2, toA, toB, toC, crossAB, crossBC, crossCA;
+    float denominator, t, sideAB, sideBC, sideCA;
+    edge1.subtract(*b, *a);
+    edge2.subtract(*c, *a);
+    FUN_00192dd0(normal->vec, edge1.vec, edge2.vec);
+    normal->scale(1.0f / normal->length());
+    denominator = normal->dot(ray->_dir);
+    if (whichFaces != BOTH_SIDES) {
+        if ((isPos(denominator) && whichFaces == FRONT_SIDE) || (isNeg(denominator) && whichFaces == BACK_SIDE) || isZero(denominator) || denominator != denominator) {
             return -2.0f;
+        }
     }
-    t = -n->dot(ray->o - *a) / denom;
-    if (isNeg(t) || !(t <= ray->maxT)) return -3.0f;
-    d1 = t*ray->d.x; hit->x = ray->o.x + d1; d2 = t*ray->d.y; hit->y = ray->o.y + d2; d3 = t*ray->d.z; hit->z = ray->o.z + d3;
-    ha.x = a->x - hit->x; ha.y = a->y - hit->y; ha.z = a->z - hit->z;
-    hb.x = b->x - hit->x; hb.y = b->y - hit->y; hb.z = b->z - hit->z;
-    hc.x = c->x - hit->x; hc.y = c->y - hit->y; hc.z = c->z - hit->z;
-    FUN_00192dd0((float *)&c1, (float *)&ha, (float *)&hb);
-    FUN_00192dd0((float *)&c2, (float *)&hb, (float *)&hc);
-    FUN_00192dd0((float *)&c3, (float *)&hc, (float *)&ha);
-    d1 = c1.x * n->x + c1.y * n->y + c1.z * n->z;
-    d2 = c2.x * n->x + c2.y * n->y + c2.z * n->z;
-    d3 = c3.x * n->x + c3.y * n->y + c3.z * n->z;
-    if ((isNeg(d1) & isNeg(d2) & isNeg(d3)) || (isPos(d1) & isPos(d2) & isPos(d3)))
+    t = -normal->dot(ray->_pos - *a) / denominator;
+    if (isNeg(t) || !(t <= ray->_len)) {
+        return -3.0f;
+    }
+    sideAB = t * ray->_dir.vec[0]; hit->vec[0] = ray->_pos.vec[0] + sideAB;
+    sideBC = t * ray->_dir.vec[1]; hit->vec[1] = ray->_pos.vec[1] + sideBC;
+    sideCA = t * ray->_dir.vec[2]; hit->vec[2] = ray->_pos.vec[2] + sideCA;
+    toA.subtract(*a, *hit);
+    toB.subtract(*b, *hit);
+    toC.subtract(*c, *hit);
+    FUN_00192dd0(crossAB.vec, toA.vec, toB.vec);
+    FUN_00192dd0(crossBC.vec, toB.vec, toC.vec);
+    FUN_00192dd0(crossCA.vec, toC.vec, toA.vec);
+    sideAB = crossAB.vec[0] * normal->vec[0] + crossAB.vec[1] * normal->vec[1] + crossAB.vec[2] * normal->vec[2];
+    sideBC = crossBC.vec[0] * normal->vec[0] + crossBC.vec[1] * normal->vec[1] + crossBC.vec[2] * normal->vec[2];
+    sideCA = crossCA.vec[0] * normal->vec[0] + crossCA.vec[1] * normal->vec[1] + crossCA.vec[2] * normal->vec[2];
+    if ((isNeg(sideAB) & isNeg(sideBC) & isNeg(sideCA)) || (isPos(sideAB) & isPos(sideBC) & isPos(sideCA))) {
         return t;
+    }
     return -4.0f;
 }
 

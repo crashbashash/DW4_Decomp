@@ -6,6 +6,7 @@ extern "C" {
 double fabs(double);
 float fabsf(float);
 float floorf(float);
+float ceilf(float);
 double scalbn(double, int);
 float scalbnf(float, int);
 double copysign(double, double);

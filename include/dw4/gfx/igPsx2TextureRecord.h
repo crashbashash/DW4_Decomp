@@ -26,8 +26,8 @@ struct igPsx2TextureRecord {
     int height;
     int depth;                    /* -1, never set otherwise */
     int unused44;
-    Gap::Gfx::igImage *sourceImage;                 /* the image setTextureSource was given (getTextureImage); counted */
-    Gap::Gfx::igImage *image;                       /* the level 0 image the GS texture is built from; counted */
+    igSmartPointer<Gap::Gfx::igImage> sourceImage;  /* the image setTextureSource was given (getTextureImage) */
+    igSmartPointer<Gap::Gfx::igImage> image;        /* the level 0 image the GS texture is built from */
     igSmartPointer<Gap::Gfx::igImage> *mipImages;   /* the six mip level images, allocated when mipCount is not 0 */
     unsigned int mipCount;        /* mip levels below level 0, at most 6 */
     int unused64[2];

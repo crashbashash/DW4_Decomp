@@ -118,7 +118,7 @@ The rows this pass added, by evidence class:
 `mwsfsvr_VsyncEnd` (56 → 20) is not a row: it is a rule-1 promotion whose walk now stops at its tail
 call; the framed body after it (`0x29a228`) is a rule-5 promotion. `_ri0_000` (64 → 148) is the
 SDK-descriptor split piece that now takes the walk's extent. `abort` keeps its 24 bytes: it
-ends in a call to a non-returning function and has no epilogue. `FUN_001eba30` and `__throw`
+ends in a call to a non-returning function and has no epilogue. `p2DebugBreak` and `__throw`
 keep their extents.
 
 A function whose extent changed and that has no C source links from the retail image at its

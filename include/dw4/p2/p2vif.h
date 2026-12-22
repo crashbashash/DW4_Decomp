@@ -7,6 +7,7 @@ extern "C" {
 
 int p2GetVifMask(void);
 float p2GetVifRowScale(void);
+void p2InitVifRegisters(void);
 void p2SetVifMask(int mask);
 void p2SetVifRowScale(float scale);
 

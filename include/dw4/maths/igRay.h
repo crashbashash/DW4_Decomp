@@ -1,5 +1,8 @@
 #ifndef DW4_IGRAY_H
 #define DW4_IGRAY_H
+#ifdef __cplusplus
+#include "dw4/maths/igVec3f.h"
+#endif
 
 struct igRay;
 
@@ -20,6 +23,9 @@ void igRay_SetFromPoints(struct igRay *ray, const float *from, const float *to);
 struct igMetaObject *igRay_GetOrCreateMetaObject(void);
 
 #ifdef __cplusplus
+/* The ray against the triangle a, b, c: the hit's distance, with the point and the unit normal written, or a
+ * negative value for a miss. */
+float igRay_IntersectTriangle(const struct igRay *ray, const igVec3f *a, const igVec3f *b, const igVec3f *c, igVec3f *hit, igVec3f *normal, ISET_SIDES whichFaces);
 }
 #endif
 

@@ -281,7 +281,7 @@ static inline void setGeneEnemyName(beGeneraterInfoWork *work, const char *name)
 static inline int allocatorFor(void *object)
 {
     int allocator = (int)(((Gap::Core::igObject *)object)->getMemoryPool());
-    return (int)(g_useOwnerAllocator ? allocator : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1));
+    return g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
 }
 
 /* The enemy record the generator spawns. */

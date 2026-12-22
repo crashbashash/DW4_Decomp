@@ -83,22 +83,6 @@ extern VifQuad p2GsRegisterPacketTail;
 extern unsigned char p2GsRegisterAddresses[];
 
 extern char text_p2readGSPrivRegister[];
-enum GsPrivRegister {
-    GSPRIV_PMODE = 0x0,
-    GSPRIV_SMODE2 = 0x2,
-    GSPRIV_DISPFB1 = 0x7,
-    GSPRIV_DISPLAY1 = 0x8,
-    GSPRIV_DISPFB2 = 0x9,
-    GSPRIV_DISPLAY2 = 0xA,
-    GSPRIV_EXTBUF = 0xB,
-    GSPRIV_EXTDATA = 0xC,
-    GSPRIV_EXTWRITE = 0xD,
-    GSPRIV_BGCOLOR = 0xE,
-    GSPRIV_CSR = 0x40,
-    GSPRIV_IMR = 0x41,
-    GSPRIV_BUSDIR = 0x44,
-    GSPRIV_SIGLBLID = 0x48
-};
 
 /* Memory-mapped 64-bit registers. */
 #define GS_PMODE    (*(long long *)0x12000000)
@@ -285,7 +269,7 @@ void p2SetPolygonMode(int mode) {
 void p2PrintGsRevision(void) {
     long long csr;
     int id, revision;
-    csr = p2readGSPrivRegister(0x40);
+    csr = p2readGSPrivRegister(GSPRIV_CSR);
     id = (csr >> 0x18) & 0xFF;
     revision = (csr >> 0x10) & 0xFF;
     printf(text_GS_csr_id_d_csr_rev_d, id, revision);
@@ -306,28 +290,10 @@ void p2RecordFinishedSequence(p2FinishFunc *finish, int arg) {
 }
 
 
-typedef struct {
-    unsigned long long SIGNAL:1;
-    unsigned long long FINISH:1;
-    unsigned long long HSINT:1;
-    unsigned long long VSINT:1;
-    unsigned long long EDWINT:1;
-    unsigned long long ZERO1:1;
-    unsigned long long ZERO2:1;
-    unsigned long long pad1:1;
-    unsigned long long FLUSH:1;
-    unsigned long long RESET:1;
-    unsigned long long p0:2;
-    unsigned long long NFIELD:1;
-    unsigned long long FIELD:1;
-    unsigned long long FIFO:2;
-    unsigned long long REV:8;
-    unsigned long long ID:8;
-    unsigned long long p1:32;
-} tGS_CSR;
-
-extern tGS_CSR p2GsCsr;
-extern long long p2GsImr;
+extern long long p2GsExtbuf;
+extern long long p2GsExtdata;
+extern long long p2GsExtwrite;
+extern long long p2GsSiglblid;
 extern int p2GsInterrupts;
 extern int p2GsVsyncInterrupts;
 extern int p2GsSignalInterrupts;
@@ -335,14 +301,14 @@ extern int p2GsSignalInterrupts;
 int p2GsInterruptHandler(int cause) {
     long long status;
 
-    p2GsImr = -1;
-    p2writeGSPrivRegister(0x41);
-    status = p2readGSPrivRegister(0x40);
+    p2GsImr.word = -1;
+    p2writeGSPrivRegister(GSPRIV_IMR);
+    status = p2readGSPrivRegister(GSPRIV_CSR);
     p2GsInterrupts++;
-    p2GsCsr.FINISH = (status & 2) ? 1 : 0;
-    p2GsCsr.VSINT = (status & 8) ? 1 : 0;
-    p2GsCsr.SIGNAL = (status & 1) ? 1 : 0;
-    p2writeGSPrivRegister(0x40);
+    p2GsCsr.field.finish = (status & 2) ? 1 : 0;
+    p2GsCsr.field.vsint = (status & 8) ? 1 : 0;
+    p2GsCsr.field.signal = (status & 1) ? 1 : 0;
+    p2writeGSPrivRegister(GSPRIV_CSR);
     if (p2DisplayClosing == 0) {
         if (status & 2) {
             p2FinishHandler();
@@ -356,8 +322,8 @@ int p2GsInterruptHandler(int cause) {
             p2GsSignalInterrupts++;
         }
     }
-    p2GsImr = -0xB01;
-    p2writeGSPrivRegister(0x41);
+    p2GsImr.word = -0xB01;
+    p2writeGSPrivRegister(GSPRIV_IMR);
     __asm__ __volatile__("sync\nei\n");
     return 0;
 }
@@ -729,54 +695,54 @@ long long p2readGSPrivRegister(int registerIndex) {
 
 void p2writeGSPrivRegister(int registerIndex) {
     switch (registerIndex) {
-    case 0:
-        *(long long *)0x12000000 = *(long long *)0x0056adf0;
+    case GSPRIV_PMODE:
+        GS_PMODE = p2GsPmode.word;
         break;
-    case 2:
-        *(long long *)0x12000020 = *(long long *)0x0056ae10;
+    case GSPRIV_SMODE2:
+        GS_SMODE2 = p2GsSmode2.word;
         break;
-    case 7:
-        *(long long *)0x12000070 = *(long long *)0x0056ada8;
+    case GSPRIV_DISPFB1:
+        GS_DISPFB1 = p2GsDispfb1.word;
         break;
-    case 8:
-        *(long long *)0x12000080 = *(long long *)0x0056adb8;
+    case GSPRIV_DISPLAY1:
+        GS_DISPLAY1 = p2GsDisplay1.word;
         break;
-    case 9:
-        *(long long *)0x12000090 = *(long long *)0x0056adb0;
+    case GSPRIV_DISPFB2:
+        GS_DISPFB2 = p2GsDispfb2.word;
         break;
-    case 10:
-        *(long long *)0x120000a0 = *(long long *)0x0056adc0;
+    case GSPRIV_DISPLAY2:
+        GS_DISPLAY2 = p2GsDisplay2.word;
         break;
-    case 11:
-        *(long long *)0x120000b0 = *(long long *)0x0056adc8;
+    case GSPRIV_EXTBUF:
+        GS_EXTBUF = p2GsExtbuf;
         break;
-    case 12:
-        *(long long *)0x120000c0 = *(long long *)0x0056ae20;
+    case GSPRIV_EXTDATA:
+        GS_EXTDATA = p2GsExtdata;
         break;
-    case 13:
-        *(long long *)0x120000d0 = *(long long *)0x0056add8;
+    case GSPRIV_EXTWRITE:
+        GS_EXTWRITE = p2GsExtwrite;
         break;
-    case 14:
-        *(long long *)0x120000e0 = *(long long *)0x0056ad90;
+    case GSPRIV_BGCOLOR:
+        GS_BGCOLOR = p2GsBgcolor.word;
         break;
-    case 64:
-        *(long long *)0x12001000 = *(long long *)0x0056ada0;
+    case GSPRIV_CSR:
+        GS_CSR = p2GsCsr.word;
         break;
-    case 65:
-        *(long long *)0x12001010 = *(long long *)0x0056ade0;
+    case GSPRIV_IMR:
+        GS_IMR = p2GsImr.word;
         break;
-    case 68:
-        *(long long *)0x12001040 = *(long long *)0x0056ad98;
+    case GSPRIV_BUSDIR:
+        GS_BUSDIR = p2GsBusdir;
         break;
-    case 72:
-        *(long long *)0x12001090 = *(long long *)0x0056ae00;
+    case GSPRIV_SIGLBLID:
+        *(long long *)0x12001090 = p2GsSiglblid;
         break;
     }
 }
 
 void FUN_001f8320(void) {
     if (p2FirstOpen != 0) {
-        p2readGSPrivRegister(0x48);
+        p2readGSPrivRegister(GSPRIV_SIGLBLID);
     }
 }
 

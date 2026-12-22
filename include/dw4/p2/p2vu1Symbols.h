@@ -7,6 +7,7 @@ extern "C" {
 
 void p2CloseVu1Symbols(void);
 int p2OpenVu1Symbols(const char *path, int base);
+int p2FindVu1Symbol(const char *name);
 
 #ifdef __cplusplus
 }

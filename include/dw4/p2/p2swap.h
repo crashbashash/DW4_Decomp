@@ -31,6 +31,7 @@ void p2EndFrame(void);
 void p2FinishHandler(void);
 void p2FlushVif1Packet(void);
 void p2GsSignalHandler(void);
+void p2InitSwap(void);
 int p2NewFinishSequence(int signal);
 void p2SetSingleFrameLatency(void);
 void p2SwapBuffers(void);

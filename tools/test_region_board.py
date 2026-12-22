@@ -9,6 +9,10 @@ SCRIPT = os.path.join(ROOT, "tools", "region_board.py")
 SOURCE = os.path.join(ROOT, "src", "libgcc", "divdi3.c")
 ARGS = ["--unit-va", "0x22e4b8", "--function", "__divdi3"]
 LAST_IF = "    if (c)\n"
+# one function of a unit of three, which verify checks as a whole
+UNIT_SOURCE = os.path.join(ROOT, "src", "cri", "adxcrs.c")
+UNIT_ARGS = ["--unit-va", "0x25f2c0", "--function", "ADXCRS_Lock"]
+CALL = "    SVM_Lock();\n"
 
 
 def toolchain_present():
@@ -28,8 +32,8 @@ def toolchain_present():
 
 @unittest.skipUnless(os.path.exists(SOURCE) and toolchain_present(), "needs the retail ELF and the compiler")
 class RegionBoardTest(unittest.TestCase):
-    def run_board(self, cand, *extra):
-        r = subprocess.run([sys.executable, SCRIPT, *ARGS, "--cand", cand, *extra],
+    def run_board(self, cand, *extra, args=ARGS):
+        r = subprocess.run([sys.executable, SCRIPT, *args, "--cand", cand, *extra],
                            cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         return r.stdout
@@ -51,6 +55,18 @@ class RegionBoardTest(unittest.TestCase):
         self.assertEqual(out.count("EXACT"), 7)  # six regions and the total line
         self.assertIn("R6   0x600-0x693  1/37 words differ", out)
         self.assertIn("total: 1/421 words differ, 6/7 regions EXACT", out)
+
+    def test_longer_draft_in_a_unit_is_not_exact(self):
+        with open(UNIT_SOURCE) as fh:
+            text = fh.read()
+        self.assertIn(CALL, text)
+        with tempfile.TemporaryDirectory() as tmp:
+            cand = os.path.join(tmp, "adxcrs.c")
+            with open(cand, "w") as fh:
+                fh.write(text.replace(CALL, CALL * 2))
+            out = self.run_board(cand, args=UNIT_ARGS)
+        self.assertIn("retail 20B, draft 28B, mode=aligned", out)
+        self.assertIn("0/1 regions EXACT", out)
 
     def test_record_and_show(self):
         with tempfile.TemporaryDirectory() as board:

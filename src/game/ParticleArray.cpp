@@ -37,14 +37,6 @@ igMetaObject *ParticleArray_GetMeta(void);
 igMetaObject *ParticleTimer_GetMeta(void);
 }
 
-/* Interpolation of one particle attribute over the particle's life (IG_GFX_PARTICLE_COORD). */
-enum igGfxParticleCoord {
-    IG_GFX_PARTICLE_COORD_NONE,
-    IG_GFX_PARTICLE_COORD_CONSTANT,
-    IG_GFX_PARTICLE_COORD_LINEAR,
-    IG_GFX_PARTICLE_COORD_QUADRATIC
-};
-
 /* One particle: each attribute's start value with its velocity and acceleration. */
 struct Particle {
     igVec3f position;
@@ -120,7 +112,7 @@ static inline igParticleFormat *particleFormat(ParticleArray *self) {
 }
 
 /* Whether an attribute moves over the particle's life rather than keeping its start value. */
-static inline bool isAnimated(igGfxParticleCoord coord) {
+static inline bool isAnimated(IG_GFX_PARTICLE_COORD coord) {
     return coord > IG_GFX_PARTICLE_COORD_CONSTANT;
 }
 
@@ -294,15 +286,15 @@ int ParticleArray_Update(ParticleArray *self, unsigned int num, unsigned int off
         float age2 = age * age;
         position = particle->position + particle->velocity * age + particle->acceleration * age2;
         pointSprite(self)->setPosition(i, &position);
-        if (*constantsWritten == 0 || isAnimated((igGfxParticleCoord)particleFormat(self)->_color)) {
+        if (*constantsWritten == 0 || isAnimated((IG_GFX_PARTICLE_COORD)particleFormat(self)->_color)) {
             color = particle->color + particle->colorVelocity * age + particle->colorAcceleration * age2;
             pointSprite(self)->setColor(i, igVec4f_PackColor((const float *)&color, 1));
         }
-        if (*constantsWritten == 0 || isAnimated((igGfxParticleCoord)particleFormat(self)->_width) || isAnimated((igGfxParticleCoord)particleFormat(self)->_height)) {
+        if (*constantsWritten == 0 || isAnimated((IG_GFX_PARTICLE_COORD)particleFormat(self)->_width) || isAnimated((IG_GFX_PARTICLE_COORD)particleFormat(self)->_height)) {
             size = particle->size + particle->sizeVelocity * age + particle->sizeAcceleration * age2;
             igPointSpriteExt_SetSize((igPointSpriteExt *)self->_pointSpriteInterface, i, size);
         }
-        if (*constantsWritten == 0 || isAnimated((igGfxParticleCoord)particleFormat(self)->_textureCoord)) {
+        if (*constantsWritten == 0 || isAnimated((IG_GFX_PARTICLE_COORD)particleFormat(self)->_textureCoord)) {
             texCoord0 = particle->texCoord0 + particle->texCoord0Velocity * age + particle->texCoord0Acceleration * age2;
             float count = self->_xImageCount;
             if (!(count <= 1.0f)) texCoord0[0] -= fmod(texCoord0[0], 1.0f / count);

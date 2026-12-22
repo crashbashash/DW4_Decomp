@@ -299,33 +299,6 @@ igMetaObject *igNonRefCountedThreadList_GetElementMeta(void) {
     return g_igThread_metaObject;
 }
 
-int List_LowerBoundWords(igTDataList<unsigned int> *list, unsigned int *key) {
-    unsigned int value;
-    int lo;
-    int hi;
-    int mid;
-    unsigned int k;
-    int n;
-    lo = 0;
-    n = list->_count;
-    hi = n - 1;
-    while (lo < hi) {
-        mid = (lo + hi) >> 1;
-        k = *key;
-        value = list->_data[mid];
-        if (value < k) {
-            lo = 1 + mid;
-        } else if (k < value) {
-            hi = mid - 1;
-        } else {
-            return mid;
-        }
-    }
-    if (!n) return 0;
-    lo = (list->_data[lo] < *key) ? lo + 1 : lo;
-    return lo;
-}
-
 int igStringRefList_GetElementSize(void) {
     return 4;
 }

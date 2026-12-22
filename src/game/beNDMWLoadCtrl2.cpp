@@ -1821,11 +1821,11 @@ void beNDMWDegiData__StoreToProperties(beNDMWDegiData *degi, void *props, int fo
     igProperty_GetRecord((igObject *)props, "MMP")->_data = record->maxMp;
     char *digimonName = record->digimonName;
     beDataObjString *rs = igProperty_GetRecordString((igObject *)props, "DIGIMONNAME");
-    if (((void *)g_stringPool) == 0) {
-        void *p = StringPool_Allocate(16);
+    if (g_stringPool == 0) {
+        StringPool *p = (StringPool *)StringPool_Allocate(16);
         if (p != 0)
-            p = StringPool_Construct((StringPool *)p);
-        ((void *)g_stringPool) = p;
+            p = StringPool_Construct(p);
+        g_stringPool = p;
     }
     char *interned = StringPool_Intern((StringPool *)g_stringPool, digimonName);
     char *old = (char *)rs->_data;

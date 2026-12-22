@@ -173,8 +173,8 @@ Under the earlier per-function profiles (`-O3,p`, before the unit was compiled w
 - Slot 32 (`beAction2_Prepare`) is called by `beBaseInfoManager`'s start (slot 23) and by its info
   clear (slot 26); the subclasses that fill it acquire a pad manager or release cached databases, so its
   role is only partly established.
-- `igAnimationCombiner_Update`, `igAnimationCombiner_ResetToPose` and `igAnimationCombiner_AddAnimationBlend` are named from
-  their use here and their bodies; the Alchemy method names are not recovered.
+- `igAnimationCombiner_ResetToPose` and `igAnimationCombiner_AddAnimationBlend` are named from their use here and their
+  bodies; the Alchemy method names are not recovered.
 - Unproven beyond `j_startback` (`AREA.AFS` entry 620): a model has two parallel registries.
   `beModelCtrlInfo` holds the sequences (`beModelCtrlInfoDataSeq`, `SQ_*` as `beModelCtrlData`) and
   `beAction2Info` holds the actions (`beAction2Data`). `beModelCtrlACTION`, `JUMP` and `WCHECK` records carry

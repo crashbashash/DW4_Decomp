@@ -63,6 +63,12 @@ public:
         vec[2] = vector[2];
         vec[3] = vector[3];
     }
+    void scale(const float scalar, const igVec4f &vector) {
+        vec[0] = scalar * vector.vec[0];
+        vec[1] = scalar * vector.vec[1];
+        vec[2] = scalar * vector.vec[2];
+        vec[3] = scalar * vector.vec[3];
+    }
     void makeMin(const igVec4f &vector) {
         if (vec[0] > vector.vec[0]) vec[0] = vector.vec[0];
         if (vec[1] > vector.vec[1]) vec[1] = vector.vec[1];

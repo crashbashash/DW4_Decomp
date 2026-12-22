@@ -81,11 +81,6 @@ void p2SetPassCount(int passes) {
 }
 
 /* Context 2 takes over the context 1 drawing area, frame, depth and test registers. */
-#define P2_COPY_TO_CONTEXT_2(reg)                                          \
-    gs = p2CurrentGsRegisters;                                             \
-    gs->reg[1].half[0] = gs->reg[0].half[0];                               \
-    gs->reg[1].half[1] = gs->reg[0].half[1]
-
 void p2CopyContext1ToContext2(void) {
     p2GsRegisterSet *gs;
 

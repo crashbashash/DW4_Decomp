@@ -357,6 +357,17 @@ their delays run out. Waiting code adds the clock time it spends blocked to `p2D
 `"p2lighting"` string that `p2lighting` passes it is that tag. `p2LockVu0` reproduces only as C++, so
 it stays a function of its own (`src/engine/p2LockVu0.cpp`) outside `p2vu0.c`.
 
+**Lighting is C++.** `src/engine/psx2Lighting.cpp` holds C-linkage functions, but the file was compiled as C++. A
+comparison such as `p2LightingMode == 1 || p2LightingMode == 5` gives retail's `daddiu 1` with the flag's narrow type
+only where it has type `bool`: b52 builds an `int` constant with `addiu`, and a `_Bool` under `#pragma c99 on` with a
+`sltu` of its own. In C each of these tests needs a helper that sets an `unsigned char` to 1 and clears it on the
+opposite condition; in C++ the tests are plain expressions, in the selector, the packet writer and `p2UpdateLights`
+alike, and every function of the file matches with them.
+
+`p2core.c` shows the same sign: every function of the file matches in both languages, but the plain conditional on
+`p2RequestedFrameMode` that `p2OpenDisplay` passes to `sceGsResetGraph` matches only as C++, and C needs a helper that
+returns the condition as a byte.
+
 **Watchdog.** Code that waits on the hardware or another thread sets its bit in
 `p2DmaWatchFlags.busy`. The bits are PacketBuffer 0, DMAFinishSequence 1, Swapbuffers 2,
 FinishSequence 3, TextureUnbind 4, DMAVIF0 5, DMAVIF1 6, DMAGIF 7, VSync 8, VU0UcodeLoad 9 and VU0Lock

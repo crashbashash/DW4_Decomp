@@ -430,7 +430,7 @@ void FUN_0022aab0(struct S_4 *arg0) {
     FUN_0022aa60((B *)arg0);
 }
 
-int FUN_0022aac0(T_4 *arg0, int arg1) {
+int igIterateGraph_Begin(T_4 *arg0, int arg1) {
     L_2 *a;
     int n;
     L_2 *b;
@@ -457,14 +457,14 @@ int FUN_0022aac0(T_4 *arg0, int arg1) {
     return arg1;
 }
 
-igNode *FUN_0022ab90(igIterateGraph *self, igNode *root, igMetaObject *kind) {
+igNode *igIterateGraph_BeginOfType(igIterateGraph *self, igNode *root, igMetaObject *kind) {
     int var_s0;
     int r;
-    var_s0 = FUN_0022aac0((T_4 *)self, (int)root);
-    if (((Gap::Core::igObject *)var_s0)->isOfType(kind) != 0) { r = var_s0; } else { var_s0 = (int)FUN_0022ac70(self, kind); r = var_s0; } return (igNode *)r;
+    var_s0 = igIterateGraph_Begin((T_4 *)self, (int)root);
+    if (((Gap::Core::igObject *)var_s0)->isOfType(kind) != 0) { r = var_s0; } else { var_s0 = (int)igIterateGraph_GetNextOfType(self, kind); r = var_s0; } return (igNode *)r;
 }
 
-igNode *FUN_0022ac00(igIterateGraph *self) {
+igNode *igIterateGraph_GetCurrent(igIterateGraph *self) {
     int temp_v1;
     void *temp_v0;
 
@@ -476,29 +476,90 @@ igNode *FUN_0022ac00(igIterateGraph *self) {
     return (igNode *)*(int *)(*(int *)((char *)(temp_v0) + 16) + ((temp_v1 - 1) * 4));
 }
 
-int FUN_0022ac40(void *it) {
-    return FUN_0022ad00((GraphIterator *)it) != 0;
+int igIterateGraph_Next(void *it) {
+    return igIterateGraph_GetNext((igIterateGraph *)it) != 0;
 }
 
-int FUN_0022ac60(void *arg0) {
+int igIterateGraph_IsNotLast(void *arg0) {
     return *(int *)((char *)(*(int *)((char *)(arg0) + 12)) + 8) > 0;
 }
 
-igNode *FUN_0022ac70(igIterateGraph *self, igMetaObject *kind) {
-    int v;
-
-    v = FUN_0022ad00((GraphIterator *)self);
-    while (FUN_0022ac60((void *)self) != 0) {
-        if (v != 0 && ((Gap::Core::igObject *)v)->isOfType(kind) != 0) {
-            return (igNode *)v;
+igNode *igIterateGraph_GetNextOfType(igIterateGraph *self, igMetaObject *kind) {
+    igNode *node = igIterateGraph_GetNext(self);
+    while (igIterateGraph_IsNotLast((void *)self) != 0) {
+        if (node != 0 && ((Gap::Core::igObject *)node)->isOfType(kind) != 0) {
+            return node;
         }
-        v = FUN_0022ad00((GraphIterator *)self);
+        node = igIterateGraph_GetNext(self);
     }
     return 0;
 }
 
+typedef igSmartPointer<Gap::Sg::igNonRefCountedNodeList> igNonRefCountedNodeListRef;
+typedef igSmartPointer<Gap::Core::igIntList> igIntListRef;
 
-void FUN_0022b0a0(float *matrix, igIterateGraph *self) {
+static inline igNonRefCountedNodeListRef &currentPath(igIterateGraph *self) {
+    return (igNonRefCountedNodeListRef &)self->_currentPath;
+}
+
+static inline igIntListRef &currentIndices(igIterateGraph *self) {
+    return (igIntListRef &)self->_currentIndices;
+}
+
+/* A group's first child comes next, then its other children in turn, each with everything below it. With
+ * _actorSkinIterationState set, an actor that is a first child gives its place to the first child of its skin's
+ * graph. */
+igNode *igIterateGraph_GetNext(igIterateGraph *self) {
+    int entering = 1;
+    int index = -1;
+    for (;;) {
+        int depth = currentPath(self)->getCount() - 1;
+        Gap::Sg::igNode *node = currentPath(self)->get(depth);
+        if (entering == 1) {
+            if (node->isOfType(Gap::Sg::igGroup::getClassMeta()) && ((Gap::Sg::igGroup *)node)->getChildCount() != 0) {
+                Gap::Sg::igNode *child = ((Gap::Sg::igGroup *)node)->getChild(0);
+                if (child->isOfType(Gap::Sg::igActor::getClassMeta()) && self->_actorSkinIterationState) {
+                    Gap::Sg::igNode *skin = ((Gap::Sg::igActor *)child)->_appearance->_skin->_skinnedGraph;
+                    if (skin->isOfType(Gap::Sg::igGroup::getClassMeta()) && ((Gap::Sg::igGroup *)skin)->getChildCount() != 0) {
+                        Gap::Sg::igNode *first = ((Gap::Sg::igGroup *)skin)->getChild(0);
+                        currentPath(self)->append(first);
+                        currentIndices(self)->append(0);
+                        return (igNode *)first;
+                    }
+                } else {
+                    currentPath(self)->append(child);
+                    currentIndices(self)->append(0);
+                }
+                return (igNode *)child;
+            }
+            currentPath(self)->removeLast();
+            if (depth == 0) {
+                return 0;
+            }
+            index = currentIndices(self)->getLast();
+            currentIndices(self)->removeLast();
+            entering = 0;
+        } else {
+            int count = ((Gap::Sg::igGroup *)node)->getChildCount();
+            int next = index + 1;
+            if (next == count) {
+                currentPath(self)->removeLast();
+                if (depth == 0) {
+                    return 0;
+                }
+                index = currentIndices(self)->getLast();
+                currentIndices(self)->removeLast();
+            } else {
+                Gap::Sg::igNode *child = ((Gap::Sg::igGroup *)node)->getChild(next);
+                currentPath(self)->append(child);
+                currentIndices(self)->append(next);
+                return (igNode *)child;
+            }
+        }
+    }
+}
+
+void igIterateGraph_EvaluateModelViewMatrix(float *matrix, igIterateGraph *self) {
     float sp60[16];
     unsigned int n, i;
     int *o;
@@ -590,9 +651,9 @@ static inline Iterator *createGraphIterator() {
  * The walk never re-reads the current node after advancing, so only the root is tested. */
 extern "C" int igOptimizer_CheckGraph(B_2 *log, int root) {
     igSmartPointer<Iterator> it(createGraphIterator());
-    FUN_0022aac0((T_4 *)it.get(), root);
-    igNode *node = FUN_0022ac00((igIterateGraph *)it.get());
-    for (; FUN_0022ac60(it.get()) != 0; FUN_0022ac40(it.get())) {
+    igIterateGraph_Begin((T_4 *)it.get(), root);
+    igNode *node = igIterateGraph_GetCurrent((igIterateGraph *)it.get());
+    for (; igIterateGraph_IsNotLast(it.get()) != 0; igIterateGraph_Next(it.get())) {
         if (((Gap::Core::igObject *)node)->isOfType(Gap::Sg::igSegment::getClassTypeSafe()) != 0) {
             log->put("The optimization doesn't support igSegment\n");
             return 0;

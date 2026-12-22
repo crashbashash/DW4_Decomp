@@ -122,8 +122,6 @@ static inline void SetMaskBit(igBitMask *mask, unsigned int n) {
 #include "dw4/support/list-services.h"
 #include "dw4/maths/igVec4f.h"
 extern "C" {
-int igAnimationCombiner_Update(void *combiner, long long now);
-
 void beAction2_Prepare(void);
 igMetaObject *beAction2_GetInfoMeta(void);
 void beAction2_OnAddRam(beAction2 *self, beAction2InfoRam *ram);
@@ -283,7 +281,7 @@ void beAction2WAITCHECK_Update(beAction2 *manager, beAction2InfoRam *ram) {
             startTime = animation->_startTime;
             if (duration != 0) {
                 long long remainder;
-                UnsignedDivMod64_Cached(offset - startTime, duration, &remainder);
+                getCycleTime(offset - startTime, duration, &remainder);
                 remainder += startTime;
             }
             igAnimationState_UpdateLocalTime(state, beModelCtrlNode2_LocalTime((beModelCtrlNode2 *)ram->_node, ((igInsightCore *)manager->_insight)->_worldTime));
@@ -580,7 +578,7 @@ void beAction2MOTIONSET_Update(beAction2 *manager, beAction2InfoRam *ram) {
         states = (igAnimationStateList *)combiner->_animationStateList;
         if (states->_count != 1) {
             now = beModelCtrlNode2_LocalTime((beModelCtrlNode2 *)ram->_node, ((igInsightCore *)manager->_insight)->_worldTime);
-            igAnimationCombiner_Update(combiner, now);
+            ((Gap::Sg::igAnimationCombiner *)combiner)->updateAnimStates(now);
             count = ((igAnimationStateList *)combiner->_animationStateList)->_count;
             i = 0;
             while (i < count) {
@@ -635,7 +633,7 @@ unsigned char beAction2MOTIONSET_Start(beAction2 *manager, beAction2InfoRam *ram
     int priority = animation->_priority;
     igAnimationCombiner_AddAnimationBlend(combiner, animation, 1, 1, 1, &priority, 0, transitionTime, blend, 1.0f, 0);
     long long now = beModelCtrlNode2_LocalTime((beModelCtrlNode2 *)ram->_node, ((igInsightCore *)manager->_insight)->_worldTime);
-    igAnimationCombiner_Update(combiner, now);
+    ((Gap::Sg::igAnimationCombiner *)combiner)->updateAnimStates(now);
     if (((char *)component->_hokanMode)[0] == 'S') {
         igAnimationState *state = ((igAnimationState **)((igAnimationStateList *)combiner->_animationStateList)->_data)[0];
         float ticks = (float)(unsigned int)(int)(((igInsightCore *)manager->_insight)->_worldTime >> 18);

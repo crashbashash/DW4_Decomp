@@ -896,7 +896,6 @@ extern "C" void igVertexArray1_1_CopyVertex(Gap::Gfx::igVertexArray *dst, unsign
 typedef void (*igParticleUpdateFunction)(int n, unsigned int i, int particles, int particleSize, void *vertexArray, void *pointSprite, float time);
 extern "C" void FUN_00181140(int n, unsigned int i, int particles, int particleSize, void *vertexArray, void *pointSprite, float time);
 extern "C" void FUN_00181350(int n, unsigned int i, int particles, int particleSize, void *vertexArray, void *pointSprite, float time);
-extern "C" void FUN_0015c950(ParticleArray *self, const igVertexFormat *format);
 /* igParticleArray's context (slot 26 looks an extension up by name), point-sprite interface (slots 34, 35) and
  * internal vertex array (slot 24). */
 class ParticleContextView : public igVirtualObject {
@@ -974,6 +973,9 @@ extern "C" int Gap__Bec__ParticleArray__vfunc_21(igParticleArrayRefs *self, igOb
  * for sprites, the point-sprite interface. */
 extern "C" void FUN_0015b880(igParticleArrayRefs *self);
 extern "C" void FUN_0015bc20(igParticleArrayRefs *self, int checkLife, int level);
+/* Picks the routine that writes the array's particles into its vertex array, from how the particle format moves
+ * each attribute and from the vertex format. */
+extern "C" void igParticleArray_SelectUpdateFunction(igParticleArrayRefs *self, const igVertexFormat &format);
 typedef struct L { int p0,p4; int n; int p12; int *data; } L;
 /* Vertex-data lookups: by component type and index, and with a user ID. */
 extern "C" igVertexData *FUN_0015f4a0(igVertexDataList *list, int type, unsigned int index);
@@ -1703,7 +1705,6 @@ extern "C" int igPsx2TextureFormat_GetP2Format(int format);
 extern "C" int DAT_00560a08[8];
 extern "C" unsigned int DAT_0048aca0[];
 extern "C" int DAT_0048acc0[];
-extern "C" bool igPsx2VisualContext_ApplyTextureState(Gap::Gfx::igPsx2VisualContext *vc, igPsx2TextureRecord *record, int stage, igPsx2ClutRecord *clut, int clutHandle);
 class TextureImageView260 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual int vX(int, int, int, int); };
 extern "C" int DAT_00560a28[4];
 extern "C" int DAT_00560a2c[4];

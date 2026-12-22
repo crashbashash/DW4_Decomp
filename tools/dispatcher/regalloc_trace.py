@@ -33,6 +33,8 @@ refuses to run on any other build.
 import argparse, collections, os, re, shutil, struct, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import cc  # noqa: E402
 WIBO = os.environ.get("DW4_WIBO", os.path.join(ROOT, "local", "wibo"))
 MWCC = os.path.join(ROOT, "local", "mwcps2", "combat", "mwccps2.exe")
 LOGBASE = 0x20000000
@@ -402,8 +404,12 @@ def trace(source, flags="-O3,p -Iinclude", compiler=None, text=None, adj_dir=Non
         os.mkdir(objdir)
         script = gdb_script(tmp, cave, objdir, P, coalesce)
         env = dict(os.environ, MWCIncludes=srcdir, REGALLOC_ADJ_DIR=os.path.abspath(adjdir), REGALLOC_MIN_NODES=str(min_nodes))
-        obj = os.path.join(objdir, "t.o")
-        r = subprocess.run(["gdb", "-q", "-batch", "-x", script, "--args", WIBO, compiler, "-c", *flags.split(), src, "-o", obj],
+        # a unit's session preludes (tools/cc.py) are compiled first in the same process, which then names the objects itself
+        flags, preludes = cc.split_session_preludes(flags)
+        sources = [cc.session_prelude_path(p) for p in preludes] + [src]
+        obj = os.path.join(objdir, os.path.splitext(os.path.basename(src))[0] + ".o" if preludes else "t.o")
+        r = subprocess.run(["gdb", "-q", "-batch", "-x", script, "--args", WIBO, compiler, "-c", *flags.split(), *sources,
+                            "-o", objdir + "/" if preludes else obj],
                            cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout)
         if "UNSUPPORTED-COMPILER" in r.stdout:
             raise SystemExit("the compiler image does not match the pinned build; no trace taken")

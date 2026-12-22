@@ -16,6 +16,7 @@ enum p2GsRegister {
     P2_GS_RGBAQ = 1,
     P2_GS_TEX0_1 = 6,
     P2_GS_TEX0_2 = 7,
+    P2_GS_XYOFFSET_1 = 17,
     P2_GS_PRMODECONT = 19,
     P2_GS_PRMODE = 20,
     P2_GS_TEXCLUT = 21,
@@ -38,7 +39,8 @@ enum p2GsRegister {
     P2_GS_FRAME_2 = 45,
     P2_GS_ZBUF_1 = 46,
     P2_GS_ZBUF_2 = 47,
-    P2_GS_SIGNAL = 53
+    P2_GS_SIGNAL = 53,
+    P2_GS_LABEL = 55
 };
 
 #define P2_GS_BIT(reg) (1LL << (reg))
@@ -230,6 +232,15 @@ typedef union p2GsBit {
     unsigned int half[2];
 } p2GsBit;
 
+/* LABEL: the id written for the bits the mask selects. */
+typedef union p2GsLabel {
+    unsigned long long word;
+    struct {
+        unsigned int id;
+        unsigned int mask;
+    } field;
+} p2GsLabel;
+
 typedef union p2GsXyz {
     unsigned long long word;
     struct {
@@ -347,7 +358,7 @@ typedef struct p2GsRegisterSet {
     unsigned long long hwreg;
     unsigned long long signal;          /* the SIGNAL id in the low word, its mask in the high */
     unsigned long long finish;
-    unsigned long long label;           /* the LABEL id in the low word, its mask in the high */
+    p2GsLabel label;
 } p2GsRegisterSet;
 
 /* Where the VU1 programs keep their buffers in VU1 data memory. The vertex batches are double
@@ -390,7 +401,7 @@ typedef struct p2DisplayList {
 /* What the display was opened with. */
 typedef struct p2DisplayState {
     int textureBase;                    /* the first VRAM page above the display buffers */
-    int f4;
+    int mode;                           /* the video mode p2OpenDisplay was given */
     short width;
     short height;
     short interlaced;
@@ -399,11 +410,11 @@ typedef struct p2DisplayState {
     short drawBuffer;                   /* the buffer being drawn, toggled at each swap */
     short displayBuffer;                /* the buffer on screen */
     short singleBuffered;
-    short f24;
-    short f26;
+    short depthBits;
+    short colourBits;
     short secondBufferPage;             /* the frame buffer page of buffer 1; buffer 0 is page 0 */
-    short f30;
-    short f32;
+    short offsetX;                      /* where the picture starts on the screen, as DISPLAY takes it */
+    short offsetY;
     short antialiasWidth;               /* the size of the buffer drawn into with antialiasing */
     short antialiasHeight;
     int renderTarget;                   /* -1 while drawing to the display buffer */
@@ -433,6 +444,12 @@ struct p2Texture;
 extern "C" {
 #endif
 
+/* Context 2 takes over a context 1 register image, word by word; `gs` is the caller's local. */
+#define P2_COPY_TO_CONTEXT_2(reg)                                          \
+    gs = p2CurrentGsRegisters;                                             \
+    gs->reg[1].half[0] = gs->reg[0].half[0];                               \
+    gs->reg[1].half[1] = gs->reg[0].half[1]
+
 extern int p2DirtyFlags;
 extern unsigned int p2ProgramFlags[P2_PROGRAM_COUNT];
 extern int p2CurrentProgram;
@@ -455,6 +472,15 @@ extern p2DisplayList *p2DisplayListPool;
 
 p2DisplayList *p2BeginDisplayList(int mode);
 void p2Clear(int mask, unsigned int colour, int depth);
+void p2ClearDrawBuffer(int colour, int depth);
+void p2InitDisplayListPool(void);
+void p2InitImagePool(void);
+/* programList and symbolTable name the files of the VU programs and their symbols; an antialias size of
+ * -1 draws at the display's own size. */
+void p2OpenDisplay(int mode, int colourBits, int depthBits, const char *programList,
+                   const char *symbolTable, int antialiasWidth, int antialiasHeight);
+void p2DebugBreak(void);
+void p2InitReadCircuits(int width, int height, int psm);
 void p2CloseDisplay(void);
 p2DisplayList *p2CopyDisplayList(p2DisplayList *list);
 int p2CopyDisplayListData(p2DisplayList *list, char *dest);
@@ -475,8 +501,12 @@ int p2GetDisplayListSize(p2DisplayList *list);
 void p2GetDisplaySize(int *width, int *height, int *framePsm, int *depthPsm);
 struct p2Texture *p2GetImageTexture(struct p2Image *image);
 void p2GetTextureBase(int *base);
+int p2FindVuProgram(const char *name);
+void p2InitVuPrograms(const char *programList, const char *symbolTable);
 int p2GetVuProgramAddress(int program);
 char *p2GetVuProgramName(int program);
+void p2SetVuProgram(int program, long long key, int listValue, unsigned int flags);
+void p2SetVuProgramName(int program, const char *name);
 void p2GrowDisplayList(void);
 int p2IsCapabilityEnabled(int capability);
 int p2IsVuProgramLoaded(int program);
@@ -484,6 +514,7 @@ int p2LoadVuPrograms(int *programs, int *extraPrograms, int count, int extraCoun
 p2DisplayList *p2RebaseDisplayList(unsigned int data, p2DisplayList *list);
 void p2ReleaseDisplayList(p2DisplayList *list);
 void p2SetAlphaTest(int method, int reference, int fail);
+void p2SetDisplayFlag(int flag, int on);
 void p2SetBlendEquation(int a, int b, int c, int d, int fix);
 void p2SetBlendIndexArray(const void *indices);
 void p2SetBlendMatrices(int base, int count);

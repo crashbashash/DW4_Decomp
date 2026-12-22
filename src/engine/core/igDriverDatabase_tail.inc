@@ -24,13 +24,13 @@ void igDriverDatabase_ReleaseDefaults(int self) {
     igObject_ReleaseDefaults((igObject *)self);
 }
 
-void igDriverDatabase_SetCurrentProperty(void *self, int property, const char *value) {
+void igDriverDatabase_SetProperty(void *self, int property, const char *value) {
     igStringObj_Set((igStringObj *)(((int *)((igObjectList *)((igDriverDatabase *)self)->_currentProperties)->_data)[property]), value);
 }
 
 char *g_stringObjEmptyText = "";
 
-int igDriverDatabase_GetCurrentProperty(void *self, int property) {
+int igDriverDatabase_GetProperty(void *self, int property) {
     int text;
 
     text = ((igStringObj *)((int *)((igObjectList *)((igDriverDatabase *)self)->_currentProperties)->_data)[property])->_buffer;
@@ -40,7 +40,37 @@ int igDriverDatabase_GetCurrentProperty(void *self, int property) {
     return text;
 }
 
-int igDriverDatabase_GetSubPropertyValue(igDriverDatabase *self, int property, int name) {
+typedef igSmartPointer<Gap::Core::igObjectList> igObjectListRef;
+
+/* Sets the value of one sub-type of a property, adding the sub-type when it is new. The property's lists of
+ * names and values are made with its first one. */
+void igDriverDatabase_SetSubProperty(igDriverDatabase *self, DRIVER_PROPERTY_TYPE property, const char *subType, const char *value) {
+    igSmartPointer<igStringRefList> names;
+    igSmartPointer<igStringRefList> values;
+    igStringRefList *existing = (igStringRefList *)((igObjectListRef &)self->_subPropertyNames)->get(property);
+    if (existing == 0) {
+        int pool = (int)((Gap::Core::igObject *)self)->getMemoryPool();
+        names.release();
+        names.p = igStringRefList_Create(pool);
+        pool = (int)((Gap::Core::igObject *)self)->getMemoryPool();
+        values.release();
+        values.p = igStringRefList_Create(pool);
+        ((igObjectListRef &)self->_subPropertyNames)->set(property, (Gap::Core::igObject *)names.get());
+        ((igObjectListRef &)self->_subPropertyValues)->set(property, (Gap::Core::igObject *)values.get());
+    } else {
+        names = existing;
+        values = (igStringRefList *)((igObjectListRef &)self->_subPropertyValues)->get(property);
+    }
+    int index = igStringRefList_IndexOf(names, igStringRef(subType).ref(), 0);
+    if (index >= 0) {
+        ((Gap::Core::igTDataList<igStringRef> *)values.get())->set(index, igStringRef(value));
+    } else {
+        StringList_AppendRetained(names, igStringRef(subType).ref());
+        StringList_AppendRetained(values, igStringRef(value).ref());
+    }
+}
+
+int igDriverDatabase_GetSubProperty(igDriverDatabase *self, int property, int name) {
     igSmartPointer<igObject> names;
     igSmartPointer<igObject> values;
     int key, value;
@@ -84,13 +114,13 @@ void igDriverDatabase_GatherProperties(void *self, igTDataList<Gap::Gfx::igVisua
     int i;
     igSmartPointer<igStringObj> text(((igStringObj *)igStringObj_Create((int)(((void *)((Gap::Core::igObject *)self)->getMemoryPool())))));
     if (igDriverDatabase_GetOSName((void *)(text.get())) != 0) {
-        igDriverDatabase_SetCurrentProperty(self, 0, textOf(text));
+        igDriverDatabase_SetProperty(self, 0, textOf(text));
     }
     if (igDriverDatabase_GetCpuVendor((void *)(text.get())) != 0) {
-        igDriverDatabase_SetCurrentProperty(self, 6, textOf(text));
+        igDriverDatabase_SetProperty(self, 6, textOf(text));
     }
     if (igDriverDatabase_GetCpuType((void *)(text.get())) != 0) {
-        igDriverDatabase_SetCurrentProperty(self, 7, textOf(text));
+        igDriverDatabase_SetProperty(self, 7, textOf(text));
     }
     if (list == 0 || list->_count == 0) {
         return;
@@ -440,9 +470,9 @@ void igDriverDatabase_ProcessConfigNode(igDriverDatabase *self, ConfigNode *node
         selector = ((ConfigSectionNode *)node)->selector;
         test = (ConfigSectionNode *)node;
         if (selector != 0 && selector->_length != 0) {
-            actual = (char *)igDriverDatabase_GetSubPropertyValue(self, test->id, (int)igStringObj_Text(selector));
+            actual = (char *)igDriverDatabase_GetSubProperty(self, test->id, (int)igStringObj_Text(selector));
         } else {
-            actual = (char *)igDriverDatabase_GetCurrentProperty(self, test->id);
+            actual = (char *)igDriverDatabase_GetProperty(self, test->id);
         }
         if (actual == 0 || strlen(actual) == 0) {
             matches = 0;

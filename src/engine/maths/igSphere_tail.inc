@@ -11,7 +11,7 @@ void FUN_0018d480(void) {
     FUN_0018fd90((IndexedWordKey *)g_igSphere_metaObject, (int)&FUN_0018dbc0);
     FUN_0018fd50((IndexedSlotKey *)g_igSphere_metaObject, (int)&FUN_0018dfc0);
     FUN_0018fe10((int *)g_igSphere_metaObject, (int)FUN_0018dcb0);
-    FUN_0018fdd0(g_igSphere_metaObject, (int)FUN_0018e040);
+    FUN_0018fdd0(g_igSphere_metaObject, (int)igSphere_ExtendByPoint);
     FUN_0018fe50((IndexedSlotKey *)g_igSphere_metaObject, (int)thunk_FUN_0018d630);
     FUN_0018fe90((IndexedWordKey *)g_igSphere_metaObject, (int)FUN_0018e150);
     FUN_0018fed0(g_igSphere_metaObject, (int)FUN_0018e160);
@@ -78,19 +78,15 @@ int FUN_0018d7b0(igSphere *sphere, igPlane *plane) {
     return hit;
 }
 
-/* matching construct: declaration-order sweep — dy, dx, dz order */
 int FUN_0018d820(igSphere *a, igSphere *b) {
     if (a->_radius < 0.0f || b->_radius < 0.0f) {
         return 0;
     }
     {
         float r = a->_radius + b->_radius;
-        float dy = a->_center[1] - b->_center[1];
-        float dx = a->_center[0] - b->_center[0];
-        float dz = a->_center[2] - b->_center[2];
         /* matching construct: hand enumeration under C++ — int result set then cleared, no bool narrowing */
         int hit = 1;
-        if (!(dx * dx + dy * dy + dz * dz <= r * r)) {
+        if (!(a->_center.distance2(b->_center) <= r * r)) {
             hit = 0;
         }
         return hit;
@@ -131,22 +127,42 @@ Intersection FUN_0018d9b0(igSphere *sphere, void *other)
     return FUN_0018ffa0((void **)other, (void **)sphere) ? kIntersecting : kDisjoint;
 }
 
-/* matching construct: declaration-order sweep — dy, dx, dz, distSq order */
+Intersection FUN_0018da00(igSphere *sphere, igAABox *box) {
+    float radius = sphere->_radius;
+    if (radius < 0.0f) {
+        return kDisjoint;
+    }
+    float radiusSq = radius * radius;
+    igVec3f toMin;
+    igVec3f toMax;
+    toMin.subtract(sphere->_center, box->_min);
+    toMax.subtract(sphere->_center, box->_max);
+    toMin.multiply(toMin);
+    toMax.multiply(toMax);
+    igVec3f farthest(toMin);
+    farthest.makeMax(toMax);
+    if (farthest[0] + farthest[1] + farthest[2] <= radiusSq) {
+        return kContained;
+    }
+    toMin.makeMin(toMax);
+    if (radiusSq < toMin[0] + toMin[1] + toMin[2]) {
+        return kDisjoint;
+    }
+    return kIntersecting;
+}
+
 int FUN_0018db20(igSphere *a, igSphere *b) {
     if (a->_radius < 0.0f) {
         return 0;
     }
-    {
-        float dy = a->_center[1] - b->_center[1]; float dx = a->_center[0] - b->_center[0]; float dz = a->_center[2] - b->_center[2]; float distSq;
-        distSq = dx * dx + dy * dy + dz * dz;
-        if (b->_radius <= a->_radius && distSq <= (a->_radius - b->_radius) * (a->_radius - b->_radius)) {
-            return 2;
-        }
-        if (distSq <= (a->_radius + b->_radius) * (a->_radius + b->_radius)) {
-            return 1;
-        }
-        return 0;
+    float distSq = a->_center.distance2(b->_center);
+    if (b->_radius <= a->_radius && distSq <= (a->_radius - b->_radius) * (a->_radius - b->_radius)) {
+        return 2;
     }
+    if (distSq <= (a->_radius + b->_radius) * (a->_radius + b->_radius)) {
+        return 1;
+    }
+    return 0;
 }
 
 int FUN_0018dbc0(void *volume, igRay *ray) {
@@ -172,19 +188,15 @@ int FUN_0018dbc0(void *volume, igRay *ray) {
     return 0;
 }
 
-/* matching construct: declaration-order sweep — dy, dx, dz order */
-int FUN_0018dcb0(igSphere *sphere, float *point) {
+int FUN_0018dcb0(igSphere *sphere, const igVec3f &point) {
     float radius = sphere->_radius;
     if (radius < 0.0f) {
         return 0;
     }
-    {
-        float dy = sphere->_center[1] - point[1]; float dx = sphere->_center[0] - point[0]; float dz = sphere->_center[2] - point[2];
-        if (dx * dx + dy * dy + dz * dz <= radius * radius) {
-            return 2;
-        }
-        return 0;
+    if (sphere->_center.distance2(point) <= radius * radius) {
+        return 2;
     }
+    return 0;
 }
 
 void FUN_0018dd20(S4 *p, S4 *q) {
@@ -255,6 +267,26 @@ void FUN_0018dfc0(void *parg0, S5 *arg1) {
     v[1] = arg1->y + s * arg1->dy;
     v[2] = arg1->z + s * arg1->dz;
     FUN_001900d0((void **)arg0, (int)v);
+}
+
+void igSphere_ExtendByPoint(igSphere *sphere, const igVec3f &point) {
+    if (isEmpty(sphere)) {
+        sphere->_center = point;
+        sphere->_radius = 0.0f;
+        return;
+    }
+    float distSq = sphere->_center.distance2(point);
+    if (distSq <= sphere->_radius * sphere->_radius) {
+        return;
+    }
+    float dist = sqrtf(distSq);
+    igVec3f dir;
+    dir.subtract(sphere->_center, point);
+    dir.scale(sphere->_radius / dist);
+    igVec3f nearPoint;
+    nearPoint.add(sphere->_center, dir);
+    sphere->_center.combine(0.5f, nearPoint, 0.5f, point);
+    sphere->_radius = 0.5f * (dist + sphere->_radius);
 }
 
 void thunk_FUN_0018d630(igSphere *sphere, const float *matrix) {

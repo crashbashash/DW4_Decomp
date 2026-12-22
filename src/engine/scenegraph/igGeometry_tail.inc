@@ -75,7 +75,7 @@ int igIntersectTraversal::intersect(igNode *traversedNode) {
             HitMatrix *matrix;
             unsigned int attrCount;
             unsigned int segmentCount;
-            void *aux;
+            int whichFaces;
             HitAttrList *attrs;
             HitSegmentList *segments;
             unsigned int s;
@@ -91,7 +91,7 @@ int igIntersectTraversal::intersect(igNode *traversedNode) {
             segmentCount = segments->count;
             for (s = 0; s < segmentCount; s++) {
                 HitBound *volume = (HitBound *)segments->data[s];
-                aux = self->query->aux->data[s];
+                whichFaces = self->query->_intersectFaceType->get(s);
                 unsigned int a;
                 if (self->matrices->count > 1) {
                     ((Gap::Core::igObject *)self->scratch)->copy((Gap::Core::igObject *)volume, 1);
@@ -105,7 +105,7 @@ int igIntersectTraversal::intersect(igNode *traversedNode) {
                         int *g = &pointReport.second;
                         *f = -1;
                         *g = -1;
-                        while (FUN_001cef70(self, attr, volume, &pointReport.point, &pointReport.normal, &pointReport.first, &pointReport.second, aux, 1) != 0) {
+                        while (igIntersectTraversal_IntersectRay(self, attr, (igRay *)volume, pointReport.point, pointReport.normal, pointReport.first, pointReport.second, whichFaces, true)) {
                             HitSegment *segment = segments->data[s];
                             int r;
                             pointReport.type = 4;
@@ -220,6 +220,103 @@ int igIntersectTraversal_TraverseTransform(ModelTraversal *self, TraversalNode *
         }
         List_RemoveWordAt((igDataList *)s, last);
         s->data[s->count] = 0;
+    }
+    return passStop(result);
+}
+
+/* Selects the geometry, gives it a bounding box from its attributes when it has none, and tests it with itself on
+ * the node stack. */
+int igIntersectTraversal_TraverseGeometry(Gap::Sg::igIntersectTraversal *self, Gap::Sg::igGeometry *geometry) {
+    if (self->_nodeSelectProcEnabled) {
+        int selection = self->_nodeSelectProc((::igTraversal *)self, (::igNode *)geometry);
+        if (selection == 1) {
+            return 0;
+        }
+        if (selection == 2) {
+            if (geometry->getMeta() != Gap::Sg::igNode::getClassMeta()) {
+                return passStop(igTraversal_TraverseChildren((::igTraversal *)self, (::igNode *)geometry));
+            }
+        }
+    }
+    igVolume *bound = geometry->_bound;
+    if (bound == 0) {
+        bool found = false;
+        unsigned int count = geometry->_attributes->getCount();
+        igVec3f min;
+        igVec3f max;
+        igVec3f boundMin;
+        igVec3f boundMax;
+        boundMin[0] = boundMin[1] = boundMin[2] = 1e20f;
+        boundMax[0] = boundMax[1] = boundMax[2] = -1e20f;
+        for (unsigned int i = 0; i < count; i++) {
+            Gap::Attrs::igAttr *attr = geometry->_attributes->get(i);
+            if (attr->isOfType(Gap::Attrs::igGeometryAttr::getClassMeta())) {
+                const igVertexFormat &format = ((Gap::Attrs::igGeometryAttr *)attr)->_vertexArray->getVertexFormat();
+                if (format.getBlendIndexCount() != 0 || format.getBlendWeightCount() != 0) {
+                    continue;
+                }
+                found = true;
+                FUN_001b1fa0((::igGeometryAttr *)attr, &min, &max);
+                if (min[0] < boundMin[0]) {
+                    boundMin[0] = min[0];
+                }
+                if (max[0] > boundMax[0]) {
+                    boundMax[0] = max[0];
+                }
+                if (min[1] < boundMin[1]) {
+                    boundMin[1] = min[1];
+                }
+                if (max[1] > boundMax[1]) {
+                    boundMax[1] = max[1];
+                }
+                if (min[2] < boundMin[2]) {
+                    boundMin[2] = min[2];
+                }
+                if (max[2] > boundMax[2]) {
+                    boundMax[2] = max[2];
+                }
+            } else if (attr->isOfType(igGeometryAttr2::getClassMeta())) {
+                igVertexData *weights = igGeometryAttr2_GetVertexArray((igGeometryAttr2 *)attr)->findVertexData(IG_VERTEX_COMPONENT_WEIGHT, 0);
+                /* Retail skips an attribute with no weight stream, the reverse of the test above. */
+                if (weights == 0) {
+                    continue;
+                }
+                found = true;
+                FUN_001b21d0((A_1b21d0 *)attr, &min, &max);
+                if (min[0] < boundMin[0]) {
+                    boundMin[0] = min[0];
+                }
+                if (max[0] > boundMax[0]) {
+                    boundMax[0] = max[0];
+                }
+                if (min[1] < boundMin[1]) {
+                    boundMin[1] = min[1];
+                }
+                if (max[1] > boundMax[1]) {
+                    boundMax[1] = max[1];
+                }
+                if (min[2] < boundMin[2]) {
+                    boundMin[2] = min[2];
+                }
+                if (max[2] > boundMax[2]) {
+                    boundMax[2] = max[2];
+                }
+            }
+        }
+        if (found) {
+            igSmartPointer<igAABox> box((igAABox *)igAABox_CreateInstance((int)self->getMemoryPool()));
+            box->_min = boundMin;
+            box->_max = boundMax;
+            geometry->_bound = (igVolume *)box.p;
+            bound = (igVolume *)box.p;
+        }
+    }
+    int result = 0;
+    if (bound != 0) {
+        self->_nodeStack->append(geometry);
+        result = self->intersect(geometry);
+        Gap::Sg::igNodeList *stack = self->_nodeStack;
+        stack->remove(stack->getCount() - 1);
     }
     return passStop(result);
 }

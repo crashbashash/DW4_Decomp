@@ -15,7 +15,7 @@ void igEnbayaContextPool::resetFields(int flags) {
     Gap__Core__igObject__resetFields((::igObject *)this, flags);
     temp_s2 = *(int *)((char *)g_objectSystem + 56);
     var_v0 = (int)((Gap::Core::igObject *)this)->getMemoryPool();
-    var_v0 = (int)(g_useOwnerAllocator != 0 ? var_v0 : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary));
+    var_v0 = g_useOwnerAllocator != 0 ? var_v0 : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
     sp5C = (void *)(igStringObj_Create(var_v0));
     temp_s0 = ((Gap::Core::igRegistry *)temp_s2)->getKeyCount(7);
     var_s1 = 0;

@@ -376,24 +376,76 @@ igVec3f const *igTransformSequence1_5::getEulerRotation(int index) const {
 }
 }
 
-void igTransformSequence1_5_InterpolateTranslation(igTransformSequence1_5 *self, float *out, int from, int to, float t) {
-    unsigned char method = self->_interpolationMethod[0];
+typedef igSmartPointer<igTDataList<igVec3f> > Vec3fListRef;
+typedef igSmartPointer<igTDataList<igVec4f> > QuaternionListRef;
+
+/* The value between two keys of a translation, Euler or scale channel: the first key alone (method 0), linear
+ * (method 1) or a cubic Bezier through the key's two control points. */
+template <class T>
+static inline void interpolateChannel(int method, const igSmartPointer<igTDataList<T> > &keys, const Vec3fListRef &controlPoints, float *out, int from, int to, float t) {
     if (method == 0) {
-        float *key = (float *)(((igVec3fList *)self->_xlateList)->_data + from * 12);
+        const float *key = (*keys)[from].vec;
         out[0] = key[0];
         out[1] = key[1];
         out[2] = key[2];
         return;
     }
     if (method == 1) {
-        int keys = ((igVec3fList *)self->_xlateList)->_data;
-        Vec3_Lerp(out, t, (const float *)(keys + from * 12), (const float *)(keys + to * 12));
+        Vec3_Lerp(out, t, (*keys)[from].vec, (*keys)[to].vec);
         return;
     }
-    FUN_001930f0(out, (float *)(((igVec3fList *)self->_xlateList)->_data + from * 12),
-                 (float *)(((igDataList *)self->_interpolationDataTranslation)->_data + from * 24),
-                 (float *)(((igDataList *)self->_interpolationDataTranslation)->_data + (from * 2 + 1) * 12),
-                 (float *)(((igVec3fList *)self->_xlateList)->_data + to * 12), t);
+    Vec3_Bezier(out, (*keys)[from].vec, (*controlPoints)[from * 2].vec, (*controlPoints)[from * 2 + 1].vec, (*keys)[to].vec, t);
+}
+
+void igTransformSequence1_5_InterpolateTranslation(igTransformSequence1_5 *self, float *out, int from, int to, float t) {
+    interpolateChannel(self->_interpolationMethod[0], (Vec3fListRef &)self->_xlateList,
+                       (Vec3fListRef &)self->_interpolationDataTranslation, out, from, to, t);
+}
+
+static inline void setTranslationDelta(float *m, const igVec3f &a, const igVec3f &b) {
+    float x = a.vec[0] - b.vec[0];
+    float y = a.vec[1] - b.vec[1];
+    float z = a.vec[2] - b.vec[2];
+    m[12] = x;
+    m[13] = y;
+    m[14] = z;
+}
+
+/* The transform between keys {from} and {to}: rotation about the centre of rotation, translation, scale. */
+void igTransformSequence1_5_InterpolateMatrix(igTransformSequence1_5 *self, igMatrix44f *matrix, int from, int to, float t) {
+    float translation[3];
+    float scale[3];
+    float euler[3];
+    igVec3f center;
+    igVec3f moved;
+    float quat[4];
+    igMatrix44f_SetIdentity(matrix->m);
+    if (self->_drivenChannels & 2) {
+        igTransformSequence1_5_InterpolateRotation(self, quat, from, to, t);
+        FUN_00192810(quat, matrix->m);
+    } else if (self->_drivenChannels & 4) {
+        interpolateChannel(self->_interpolationMethod[1], (QuaternionListRef &)self->_quatList,
+                           (Vec3fListRef &)self->_interpolationDataRotation, euler, from, to, t);
+        igMatrix44f_SetEulerRotation(matrix->m, degToRad(euler[0]), degToRad(euler[1]), degToRad(euler[2]));
+    } else {
+        goto translate;
+    }
+    center.set(self->_centerOfRotation);
+    moved = center;
+    Vec3f_TransformDirection(moved.vec, center.vec, matrix->m);
+    setTranslationDelta(matrix->m, center, moved);
+translate:
+    if (self->_drivenChannels & 1) {
+        igTransformSequence1_5_InterpolateTranslation(self, translation, from, to, t);
+        matrix->m[12] += translation[0];
+        matrix->m[13] += translation[1];
+        matrix->m[14] += translation[2];
+    }
+    if (self->_drivenChannels & 8) {
+        interpolateChannel(self->_interpolationMethod[2], (Vec3fListRef &)self->_scaleList,
+                           (Vec3fListRef &)self->_interpolationDataScale, scale, from, to, t);
+        FUN_00190cb0(matrix->m, scale);
+    }
 }
 
 void igTransformSequence1_5_InterpolateRotation(igTransformSequence1_5 *self, float *out, int from, int to, float t) {
@@ -408,7 +460,7 @@ void igTransformSequence1_5_InterpolateRotation(igTransformSequence1_5 *self, fl
     }
     if (method == 3) {
         int keys = ((igQuaternionfList *)self->_quatList)->_data;
-        FUN_00192ab0(out, t, (void *)(keys + from * 16), (void *)(keys + to * 16));
+        Quaternion_Slerp(out, t, (const float *)(keys + from * 16), (const float *)(keys + to * 16));
         return;
     }
     {
@@ -497,14 +549,14 @@ bool igTransformSequence1_5::getMatrix(igMatrix44f &matrix, long long time) {
             return 1;
         case 3:
         case 0:
-            UnsignedDivMod64_Cached(now - first, duration, &rem);
+            getCycleTime(now - first, duration, &rem);
             now = first + rem;
             if (_lastTime != 1 && now < keyTime((::igLongList *)_timeListLong.p, _lastTime - 1)) {
                 _lastTime = 1;
             }
             break;
         case 2: {
-            unsigned long long cycle = (unsigned long long)(unsigned int)UnsignedDivMod64_Cached(now - first, duration, &rem);
+            unsigned long long cycle = (unsigned long long)(unsigned int)getCycleTime(now - first, duration, &rem);
             if ((int)cycle & 1) {
                 now = end - rem;
             } else {
@@ -635,14 +687,14 @@ bool igTransformSequence1_5::evaluateRotationAndTranslation(float *quat, float *
             return 1;
         case 3:
         case 0:
-            UnsignedDivMod64_Cached(now - first, duration, &rem);
+            getCycleTime(now - first, duration, &rem);
             now = first + rem;
             if (*lastKey != 1 && now < keyTime((::igLongList *)_timeListLong.p, *lastKey - 1)) {
                 *lastKey = 1;
             }
             break;
         case 2: {
-            unsigned long long cycle = (unsigned long long)(unsigned int)UnsignedDivMod64_Cached(now - first, duration, &rem);
+            unsigned long long cycle = (unsigned long long)(unsigned int)getCycleTime(now - first, duration, &rem);
             if ((int)cycle & 1) {
                 now = end - rem;
             } else {
@@ -732,14 +784,14 @@ bool igTransformSequence1_5::evaluateRotation(float *quat, long long time, int *
             return 1;
         case 3:
         case 0:
-            UnsignedDivMod64_Cached(now - first, duration, &rem);
+            getCycleTime(now - first, duration, &rem);
             now = first + rem;
             if (*lastKey != 1 && now < keyTime((::igLongList *)_timeListLong.p, *lastKey - 1)) {
                 *lastKey = 1;
             }
             break;
         case 2: {
-            unsigned long long cycle = (unsigned long long)(unsigned int)UnsignedDivMod64_Cached(now - first, duration, &rem);
+            unsigned long long cycle = (unsigned long long)(unsigned int)getCycleTime(now - first, duration, &rem);
             if ((int)cycle & 1) {
                 now = end - rem;
             } else {

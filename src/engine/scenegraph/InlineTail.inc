@@ -244,30 +244,6 @@ bool igCompressedAnimationSequenceQS::evaluateRotation(float *quaternion, long l
 }
 }
 
-unsigned char igAnimationCombiner_GetHierarchyUpdated(igAnimationCombiner *self) {
-    return self->_hierarchyUpdated;
-}
-
-int igAnimationCombiner_GetBoneMatrixArray(igAnimationCombiner *self) {
-    return self->_boneMatrixArray;
-}
-
-int igAnimationCombiner_GetBoneMatrix(igAnimationCombiner *self, int arg1) {
-    return self->_boneMatrixArray + (arg1 << 6);
-}
-
-int igAnimationCombiner_GetBlendMatrixArray(igAnimationCombiner *self) {
-    return self->_blendMatrixArray;
-}
-
-int igAnimationCombiner_GetBlendMatrix(igAnimationCombiner *self, int arg1) {
-    return self->_blendMatrixArray + (arg1 << 6);
-}
-
-int FUN_001e35f0(igAnimationBindingList *self) {
-    return self->_capacity != 0;
-}
-
 int igUnsignedIntList_GetMeta(void) {
     return (int)Gap::Core::igUnsignedIntList::getClassMeta();
 }

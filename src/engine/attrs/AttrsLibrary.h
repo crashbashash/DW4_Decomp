@@ -346,10 +346,7 @@ struct Rc { int w0; int refs; };
 #include "dw4/gfx/igParticleArray.h"
 #include "dw4/gfx/igPrimLengthArray.h"
 #include "dw4/gfx/igScissorExt.h"
-extern "C" void FUN_00192360(const float *matrix, float *out, float *in, int count);
-extern "C" void FUN_00192430(const float *matrix, float *out, float *in, unsigned int count);
-extern "C" float FUN_0018b9e0(const void *ray, const float *a, const float *b, const float *c, float *hit,
-                               float *normal, int mode);
+
 extern "C" void Gap__Gfx__igVertexArray2__vfunc_24(void);
 
 /* The source's vtable: 68 unnamed padding slots, then the getter at offset 280. */

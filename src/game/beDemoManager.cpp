@@ -27,7 +27,7 @@ igMetaObject *beDemoManager_GetMetaObject_Virtual(void);
 /* The allocator an object's new members come from: its own, or the default one. */
 static inline int allocatorFor(void *object) {
     int allocator = (int)(((Gap::Core::igObject *)object)->getMemoryPool());
-    return (int)(g_useOwnerAllocator ? allocator : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1));
+    return g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
 }
 
 /* The game's string pool, created on first use. */

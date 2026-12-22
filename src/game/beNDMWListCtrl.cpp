@@ -426,6 +426,7 @@ public:
     SwapRef(void *o) : p((igObject *)o) { igObject *q = p; if (q) ++q->_refCount; }
     ~SwapRef() { ReleaseObject((igObject *)p); }
 };
+/* A counted device reference whose destructor is a second copy of igSmartPointer<igObject>'s. */
 class DeviceRef {
 public:
     igObject *p;
@@ -433,6 +434,7 @@ public:
     DeviceRef(void *o, RetainReference) : p((igObject *)o) { igObject *q = p; if (q) ++q->_refCount; }
     DeviceRef(const DeviceRef &r) : p(r.p) { if (p != 0) p->_refCount = p->_refCount + 1; }
     ~DeviceRef() { ReleaseObject((igObject *)p); }
+    operator const igSmartPointer<igObject> &() const { return reinterpret_cast<const igSmartPointer<igObject> &>(*this); }
 };
 extern "C" void beNDMWStatusCtrlDisk_Update(beNDMWStatusCtrlDisk *self);
 extern "C" void StringRefList_ResetRange(igStringRefList *list, int first, int count);
@@ -566,7 +568,6 @@ static inline void AppendBoth(ItemListRef &dst, igObjectList *a, igObjectList *b
 };
 /* kept local: no include/dw4 home (only CoreLibrary.h declares these). */
 class ItemListRef;
-class DeviceRef;
 extern "C" void beNDMWStatusSubMenu_SortByRevision(void *, const ItemListRef &);
 extern "C" void beNDMWStatusSubMenu_SortByRecordNo(void *, const ItemListRef &);
 extern "C" void beNDMWStatusSubMenu_Update(beNDMWStatusSubMenu *self);
@@ -4478,7 +4479,7 @@ void beNDMWStatusCtrlDisk_Update(beNDMWStatusCtrlDisk *self)
                     l2 = (igObjectList *)igProperty_GetRecordFolder(beMessenger_GetObject((beMessenger *)self->_messenger, 0), PLAYERNAME_3)->_data;
                     if (l2->_count > 0) {
                         DeviceRef firstDevice((void *)*(int *)l2->_data, kRetainReference);
-                        beNDMWWindow_QueueObjectText((beNDMWWindow *)self, STWINFONT14_2, names.v[i], (const igSmartPointer<igObject> &)DeviceRef(firstDevice), LEFT_3);
+                        beNDMWWindow_QueueObjectText((beNDMWWindow *)self, STWINFONT14_2, names.v[i], DeviceRef(firstDevice), LEFT_3);
                     }
                     bufC[0] = ((beNDMWItemDisk *)((int *)((igObjectList *)self->_diskList)->_data)[i])->_kazu + 0x30;
                     bufC[1] = 0;
@@ -5871,7 +5872,7 @@ void beNDMWStatusSubMenu_Update(beNDMWStatusSubMenu *self)
                         lst = (igObjectList *)igProperty_GetRecordFolder((igObject *)obj, PLAYERNAME_3)->_data;
                         if (lst->_count > 0) {
                             DeviceRef firstDevice((void *)*(int *)lst->_data, kRetainReference);
-                            beNDMWWindow_QueueObjectText((beNDMWWindow *)self, STWINFONT14_2, names.v[i], (const igSmartPointer<igObject> &)DeviceRef(firstDevice), LEFT_3);
+                            beNDMWWindow_QueueObjectText((beNDMWWindow *)self, STWINFONT14_2, names.v[i], DeviceRef(firstDevice), LEFT_3);
                         }
                         c = folder->_count;
                         LIST_ADD(self->_playerDeviceCnt, c)

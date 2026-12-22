@@ -104,6 +104,15 @@ void p2SetLight(int slot, p2Light *light);
 void p2SetLightingColor(const float *color);
 void p2SetMaterial(int slot, p2Material *material);
 void p2SetLightingMode(int mode);
+/* Sends the lit draw's light state when it changed: the selected light program's constant block. */
+void p2UpdateLights(void);
+/* Appends the selected light program's constants to a packet and returns the advanced cursor; with 0 it opens a
+ * packet of its own, with -1 it does so only when no lighting state is pending. */
+unsigned int *p2AppendLightingPacket(unsigned int *cursor);
+/* The quadwords p2UpdateLights writes for the current lights, for the display list to reserve. */
+int p2LightingBlockQuadwords(void);
+float *p2WriteLights(unsigned int *packet, int linearAttenuation);
+void p2WriteDirectionalLightColors(float **cursor, char colorIsAmbient);
 void p2WriteDirectionalLights(float rows[][4]);
 /* Uploads a matrix to the renderer's VU1 matrix `slot` (3 projection, 0 model-view, 4 texture, 5 texture
  * generation, 2 the one lighting keeps in DAT_00491090). */

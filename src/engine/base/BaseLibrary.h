@@ -126,8 +126,6 @@ extern int DAT_00561010[4];
 extern "C" {
 
 int FUN_002fdef0(int, int);
-struct GraphIterator;
-int FUN_0022ad00(struct GraphIterator *it);
 }
 
 #include "dw4/base/igOptBase.h"
@@ -574,9 +572,9 @@ int FUN_0022a9d0(struct S22a9d0 *arg0);
 void FUN_0022a9e0(S0 *arg0, S1 *arg1);
 int FUN_0022aa60(struct B *arg0);
 void FUN_0022aab0(struct S_4 *arg0);
-int FUN_0022aac0(T_4 *arg0, int arg1);
-int FUN_0022ac40(void *it);
-int FUN_0022ac60(void *arg0);
+int igIterateGraph_Begin(T_4 *arg0, int arg1);
+int igIterateGraph_Next(void *it);
+int igIterateGraph_IsNotLast(void *arg0);
 void igListenerInterface_resetFields(igInterface *arg0, int flags);
 int Gap__igListenerBase__vfunc_28(void);
 int Gap__igListenerBase__vfunc_27(void);

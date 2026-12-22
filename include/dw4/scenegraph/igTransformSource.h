@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-int UnsignedDivMod64_Cached(long long dividend, long long divisor, long long *remainder);
+int getCycleTime(long long dividend, long long divisor, long long *remainder);
 
 #ifdef __cplusplus
 }

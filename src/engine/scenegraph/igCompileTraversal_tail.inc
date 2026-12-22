@@ -535,41 +535,6 @@ int igCompileTraversal_TraverseSegment(void) {
     return 0;
 }
 
-void FUN_001bd170(struct A_1bd170 *arg0, struct B_1bd170 *arg1) {
-    int i;
-    int n;
-    int idx;
-    struct B_1bd170 *c;
-    struct Arr_1bd170 *o;
-    n = arg1->list->n;
-    for (i = 0; i < n; i++) {
-        c = (struct B_1bd170 *)arg1->list->data[i];
-        if (((Gap::Core::igObject *)c)->isOfType(Gap::Attrs::igDisplayListAttr::getClassMeta()) != 0) {
-            FUN_001bd170(arg0, c);
-        } else {
-            o = arg0->out;
-            idx = o->n;
-            if (idx < o->cap) {
-                o->n = n_of_1bd170(o) + 1;
-            } else {
-                ((Gap::Core::igDataList *)o)->resizeAndSetCount(idx + 1, 4);
-            }
-            o->data[idx] = (int)c;
-        }
-    }
-}
-
-class CompiledAttr {
-public:
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18();
-    virtual CompiledAttr *createCopy(int deep);
-    virtual igMetaObject *getMeta();
-    unsigned int _refCount;
-};
-typedef igTDataList<CompiledAttr *> CompiledAttrList;
 template <class T> static inline void setValueAt(igTDataList<T> *list, int i, T value) {
     if (list->_count != 0 && i >= 0 && i < list->_count) {
         list->_data[i] = value;
@@ -584,100 +549,118 @@ template <class T> static inline void appendValue(igTDataList<T> *list, T value)
     }
     list->_data[n] = value;
 }
-struct CompiledAttrSet {
-    char _pad0[32];
-    CompiledAttrList *_attributes;
-    char _pad36[16];
-    int _defaultAttrMode;
-    igTDataList<CompiledAttr **> *_attrSlots;
-    CompiledAttrList *_slotAttrs;
-    CompiledAttrList *_sharedAttrs;
-};
-static inline void appendSlotAttr(CompiledAttrSet *set, CompiledAttr *attr) {
-    int n;
-    CompiledAttrList *slotAttrs = set->_slotAttrs;
-    n = slotAttrs->_count;
-    if (n < slotAttrs->_capacity) {
-        slotAttrs->_count = slotAttrs->count() + 1;
-    } else {
-        ((Gap::Core::igDataList *)slotAttrs)->resizeAndSetCount(n + 1, 4);
-    }
-    slotAttrs->_data[n] = attr;
-}
-extern "C" void igAttrSet_ShareCompiledAttrs(CompiledAttrSet *set, igCompileTraversal *traversal);
 
-void igAttrSet_ShareCompiledAttrs(CompiledAttrSet *set, igCompileTraversal *traversal) {
-    CompiledAttrList *defaults = (CompiledAttrList *)((igAttrStackManager *)traversal->_attrStack)->_attrDefaults;
+static inline void appendAttr(igTDataList<Gap::Attrs::igAttr *> *const &list, Gap::Attrs::igAttr *attr) {
+    int n;
+    igTDataList<Gap::Attrs::igAttr *> *attrs = list;
+    n = attrs->_count;
+    if (n < attrs->_capacity) {
+        attrs->_count = attrs->count() + 1;
+    } else {
+        ((Gap::Core::igDataList *)attrs)->resizeAndSetCount(n + 1, 4);
+    }
+    attrs->_data[n] = attr;
+}
+
+/* Appends a display list's attributes to the graph's, nested display lists expanded in place. */
+void igCompiledGraph_AppendDisplayList(Gap::Sg::igCompiledGraph *graph, Gap::Attrs::igDisplayListAttr *displayList) {
+    int i;
+    int n;
+    n = displayList->_contents->_count;
+    for (i = 0; i < n; i++) {
+        int count;
+        Gap::Attrs::igAttr *attr = displayList->_contents->getArray()[i];
+        if (attr->isOfType(Gap::Attrs::igDisplayListAttr::getClassMeta()) != 0) {
+            igCompiledGraph_AppendDisplayList(graph, (Gap::Attrs::igDisplayListAttr *)attr);
+        } else {
+            igTDataList<Gap::Attrs::igAttr *> *attributes = graph->_attributes;
+            count = attributes->_count;
+            if (count < attributes->_capacity) {
+                attributes->_count = attributes->count() + 1;
+            } else {
+                ((Gap::Core::igDataList *)attributes)->resizeAndSetCount(count + 1, 4);
+            }
+            attributes->_data[count] = attr;
+        }
+    }
+}
+
+void igAttrSet_ShareCompiledAttrs(Gap::Sg::igCompiledGraph *graph, igCompileTraversal *traversal) {
+    igTDataList<Gap::Attrs::igAttr *> *defaults =
+        (igTDataList<Gap::Attrs::igAttr *> *)((igAttrStackManager *)traversal->_attrStack)->_attrDefaults;
     int i;
     int count;
-    if (set->_defaultAttrMode == 0) {
+    if (graph->_defaultAttrMode == 0) {
         i = 0;
-        while (i < set->_attributes->_count) {
-            if (defaults->find(set->_attributes->_data[i]) != -1) {
-                List_RemoveWordAt((igDataList *)set->_attributes, i);
+        while (i < graph->_attributes->_count) {
+            if (defaults->find(graph->_attributes->_data[i]) != -1) {
+                List_RemoveWordAt((igDataList *)graph->_attributes, i);
             } else {
                 i++;
             }
         }
         return;
     }
-    i = set->_attributes->_count;
-    if (set->_defaultAttrMode == 1) {
+    i = graph->_attributes->_count;
+    if (graph->_defaultAttrMode == 1) {
         while (i != 0) {
             i--;
-            if (defaults->find(set->_attributes->_data[i]) == -1) {
+            if (defaults->find(graph->_attributes->_data[i]) == -1) {
                 break;
             }
-            List_RemoveWordAt((igDataList *)set->_attributes, set->_attributes->_count - 1);
+            List_RemoveWordAt((igDataList *)graph->_attributes, graph->_attributes->_count - 1);
         }
     }
-    count = set->_attributes->_count;
+    count = graph->_attributes->_count;
     for (i = 0; i < count; i++) {
-        CompiledAttr *attr = set->_attributes->_data[i];
+        Gap::Attrs::igAttr *attr = graph->_attributes->_data[i];
         if (defaults->find(attr) != -1) {
             bool unique;
-            appendValue(set->_attrSlots, &set->_attributes->_data[i]);
-            int shared = set->_sharedAttrs->_count;
+            appendValue(graph->_defaultAttrSlots, &graph->_attributes->_data[i]);
+            int shared = graph->_sharedAttrs->_count;
             unique = true;
             if (Gap::Attrs::igLightStateAttr::getClassMeta() != attr->getMeta()) {
                 int j;
                 for (j = 0; j < shared; j++) {
-                    CompiledAttr *other = set->_sharedAttrs->_data[j];
-                    if (((Gap::Core::igObject *)other)->isAlikeShallow((Gap::Core::igObject *)attr)) {
-                        setValueAt(set->_attributes, i, other);
-                        appendSlotAttr(set, other);
+                    Gap::Attrs::igAttr *other = (Gap::Attrs::igAttr *)graph->_sharedAttrs->get(j);
+                    if (other->isAlikeShallow(attr)) {
+                        setValueAt(graph->_attributes, i, other);
+                        appendAttr(graph->_defaultAttrs, other);
                         unique = false;
                         break;
                     }
                 }
             }
             if (unique) {
-                CompiledAttr *copy = attr->createCopy(0);
-                setValueAt(set->_attributes, i, copy);
-                appendSlotAttr(set, copy);
-                ((Gap::Core::igObjectList *)set->_sharedAttrs)->append((Gap::Core::igObject *)copy);
-                releaseRefCounted(copy);
+                Gap::Attrs::igAttr *copy = (Gap::Attrs::igAttr *)attr->cloneViaMetadata(0);
+                setValueAt(graph->_attributes, i, copy);
+                appendAttr(graph->_defaultAttrs, copy);
+                graph->_sharedAttrs->append(copy);
+                copy->release();
             }
         }
     }
 }
 
-void FUN_001bd6b0(Links *links, Shape *shape) {
+/* Records every place in the graph's attribute list that holds one of the traversal's model-view matrices,
+ * with the matrix's index. */
+void igCompiledGraph_RecordMatrixSlots(Gap::Sg::igCompiledGraph *graph, igCompileTraversal *traversal) {
+    typedef igTDataList<Gap::Attrs::igAttr *> AttrList;
     int index;
     igTDataList<int> *indices;
     int n;
     int i;
     int j;
-    void **slot;
-    void *target;
+    Gap::Attrs::igAttr **slot;
+    Gap::Attrs::igAttr *matrix;
     int index2;
-    igTDataList<void **> *slots;
-    n = shape->list->count();
+    igTDataList<Gap::Attrs::igAttr **> *slots;
+    n = ((AttrList *)traversal->_mvmList)->count();
     for (i = 0; i < n; i++) {
-        target = shape->list->_data[i];
-        j = links->targets->find(target);
+        matrix = ((AttrList *)traversal->_mvmList)->_data[i];
+        j = graph->_attributes->find(matrix);
         while (j != -1) {
-            indices = links->indices;
+            indices = graph->_matrixIndices;
             index = indices->_count;
             if (index < indices->_capacity) {
                 indices->_count = indices->count() + 1;
@@ -685,8 +668,8 @@ void FUN_001bd6b0(Links *links, Shape *shape) {
                 ((Gap::Core::igDataList *)indices)->resizeAndSetCount(index + 1, 4);
             }
             indices->_data[index] = i;
-            slot = links->targets->_data + j;
-            slots = links->slots;
+            slot = graph->_attributes->_data + j;
+            slots = graph->_matrixSlots;
             index2 = slots->_count;
             if (index2 < slots->_capacity) {
                 slots->_count = slots->count() + 1;
@@ -694,49 +677,138 @@ void FUN_001bd6b0(Links *links, Shape *shape) {
                 ((Gap::Core::igDataList *)slots)->resizeAndSetCount(index2 + 1, 4);
             }
             slots->_data[index2] = slot;
-            j = links->targets->find(target, j + 1);
+            j = graph->_attributes->find(matrix, j + 1);
         }
     }
 }
 
-int FUN_001bd890(RemapOwner *o, RemapContext *ctx) {
-    int count = o->_items->_count;
+typedef igTDataList<void *> MatrixObjectPtrList;
+
+static inline void setMatrixCount(Gap::Attrs::igBlendMatrixPaletteAttr *palette, unsigned int count) {
+    if (palette->_capacity < count) {
+        if (palette->_matrixCache != 0) {
+            palette->free((void *)palette->_matrixCache);
+        }
+        if (palette->_matrixIndices != 0) {
+            palette->free((void *)palette->_matrixIndices);
+        }
+        palette->_matrixIndices = (int)palette->malloc(count * 4);
+        palette->_capacity = count;
+    }
+    palette->_currentMatrixCount = count;
+}
+
+/* Gives every blend-matrix list a palette of its own, its matrices replaced by their indices in the
+ * traversal's matrix-object list, records the palettes, and puts the graph's copy of the matrix-optimization
+ * state in place of the traversal's. */
+int igCompiledGraph_BuildBlendPalettes(Gap::Sg::igCompiledGraph *graph, igCompileTraversal *traversal) {
+    int count = graph->_attributes->_count;
     int i;
     for (i = 0; i < count; i++) {
-        RemapObject *item = o->_items->_data[i];
-        if (((Gap::Core::igObject *)item)->isOfType(g_igVertexBlendMatrixListAttr_metaObject) != 0) {
-            RemapEntry *e = ((RemapEntry *)Gap::Sg::igBlendListRecord::_instantiateFromPool((igMemoryPoolView *)(void *)((Gap::Core::igObject *)ctx)->getMemoryPool()));
-            RemapTable *t;
+        Gap::Attrs::igAttr *attr = graph->_attributes->_data[i];
+        if (attr->isOfType(g_igVertexBlendMatrixListAttr_metaObject) != 0) {
+            Gap::Sg::igBlendListRecord *record = Gap::Sg::igBlendListRecord::_instantiateFromPool(((Gap::Core::igObject *)traversal)->getMemoryPool());
+            Gap::Attrs::igBlendMatrixPaletteAttr *palette;
             unsigned int n;
             int j;
-            ((Gap::Core::igObjectList *)o->_entries)->append((Gap::Core::igObject *)e);
-            releaseRefCounted(e);
-            t = ((RemapTable *)Gap::Attrs::igBlendMatrixPaletteAttr::_instantiateFromPool(((Gap::Core::igObject *)ctx)->getMemoryPool()));
-            setTarget(e, t);
-            releaseRefCounted(t);
-            e->_slot = &o->_items->_data[i];
-            setAt(o->_items, i, (RemapObject *)t);
-            n = item->_indices->_count;
-            setCount_1bd890(t, n);
+            graph->_blendRecords->append(record);
+            record->release();
+            palette = Gap::Attrs::igBlendMatrixPaletteAttr::_instantiateFromPool(((Gap::Core::igObject *)traversal)->getMemoryPool());
+            record->_attr = palette;
+            palette->release();
+            record->_fwdPtr = (Gap::Attrs::igAttr *)&graph->_attributes->_data[i];
+            setValueAt(graph->_attributes, i, (Gap::Attrs::igAttr *)palette);
+            igVertexBlendMatrixListAttr *blendList = (igVertexBlendMatrixListAttr *)attr;
+            n = ((MatrixObjectPtrList *)blendList->_matrixList)->_count;
+            setMatrixCount(palette, n);
             for (j = 0; j < (int)n; j++) {
-                int r = ctx->_pool->find(item->_indices->_data[j]);
-                if (r == -1) {
-                    r = 0;
+                int index = ((MatrixObjectPtrList *)traversal->_moList)->find(((MatrixObjectPtrList *)blendList->_matrixList)->_data[j]);
+                if (index == -1) {
+                    index = 0;
                 }
-                t->_data[(unsigned int)j] = r;
+                ((int *)palette->_matrixIndices)[(unsigned int)j] = index;
             }
-        } else if (((Gap::Core::igObject *)item)->isOfType(Gap::Attrs::igBlendMatrixPaletteAttr::getClassMeta()) != 0) {
-            RemapEntry *e = ((RemapEntry *)Gap::Sg::igBlendListRecord::_instantiateFromPool((igMemoryPoolView *)(void *)((Gap::Core::igObject *)ctx)->getMemoryPool()));
-            ((Gap::Core::igObjectList *)o->_entries)->append((Gap::Core::igObject *)e);
-            releaseRefCounted(e);
-            setTarget(e, item);
-            e->_slot = &o->_items->_data[i];
-            setAt(o->_items, i, item);
-        } else if (Gap::Attrs::igMatrixOptStateAttr::getClassMeta() == item->getMeta()) {
-            RemapObject *v = o->_fallback;
-            setAt(o->_items, i, v);
+        } else if (attr->isOfType(Gap::Attrs::igBlendMatrixPaletteAttr::getClassMeta()) != 0) {
+            Gap::Sg::igBlendListRecord *record = Gap::Sg::igBlendListRecord::_instantiateFromPool(((Gap::Core::igObject *)traversal)->getMemoryPool());
+            graph->_blendRecords->append(record);
+            record->release();
+            record->_attr = (Gap::Attrs::igBlendMatrixPaletteAttr *)attr;
+            record->_fwdPtr = (Gap::Attrs::igAttr *)&graph->_attributes->_data[i];
+            setValueAt(graph->_attributes, i, attr);
+        } else if (Gap::Attrs::igMatrixOptStateAttr::getClassMeta() == attr->getMeta()) {
+            Gap::Attrs::igAttr *state = graph->_matrixOptimization;
+            setValueAt(graph->_attributes, i, state);
         }
     }
     return 0;
 }
 
+/* Compiles the graph's children for the visual context: 0 on success, 1 without children, 3 when the subtree
+ * holds a shader, 4 when nothing was compiled; the result is kept in _status. */
+int igCompiledGraph_Compile(Gap::Sg::igCompiledGraph *self, Gap::Gfx::igVisualContext *vc) {
+    Gap::Attrs::igDisplayListAttr *output;
+    if (self->_attributes->_count > 0) {
+        self->reset();
+    }
+    Gap::Sg::igCompileTraversal *traversal = (Gap::Sg::igCompileTraversal *)FUN_001a2ef0((int)((Gap::Core::igObject *)vc)->getMemoryPool());
+    traversal->setVisualContext(vc);
+    self->_matrixOptimization = (Gap::Attrs::igMatrixOptStateAttr *)traversal->_matrixOptimization->cloneViaMetadata(0);
+    self->_matrixOptimization->release();
+    igMatrix44f viewMatrix;
+    igMatrix44f_SetIdentity(viewMatrix.m);
+    Gap::Sg::igGroup *group = Gap::Sg::igGroup::_instantiateFromPool(traversal->getMemoryPool());
+    int count = self->getChildCount();
+    if (count == 0) {
+        group->release();
+        traversal->release();
+        return self->_status = 1;
+    }
+    for (int i = 0; i < count; i++) {
+        group->appendChild(self->getChild(i));
+    }
+    traversal->setViewMatrix(&viewMatrix);
+    traversal->apply(group);
+    output = (Gap::Attrs::igDisplayListAttr *)((igCommonTraversalDispatchView *)traversal)->getOutput();
+    group->release();
+    if (traversal->_containsShader) {
+        traversal->release();
+        return self->_status = 3;
+    }
+    igCompiledGraph_AppendDisplayList(self, output);
+    if (self->_attributes->_count == 0) {
+        traversal->release();
+        return self->_status = 4;
+    }
+    int i;
+    int n = traversal->_mvmList->_count;
+    for (i = 0; i < n; i++) {
+        self->_mvmList->append(traversal->_mvmList->get(i));
+    }
+    n = traversal->_xformInfoList->_count;
+    for (i = 0; i < n; i++) {
+        self->_xformInfoList->append(traversal->_xformInfoList->get(i));
+    }
+    self->_moCount = traversal->_moList->_count;
+    if (g_compileKeepBound != 0 && traversal->_bound != 0 && self->_bound == 0) {
+        igAABox *box = igAABox_CreateInstance((int)traversal->getMemoryPool());
+        box->_min = traversal->_bound->_min;
+        box->_max = traversal->_bound->_max;
+        self->_bound = (igVolume *)box;
+        box->release();
+    }
+    n = ((Gap::Core::igObjectList *)traversal->_environmentShader2List.p)->_count;
+    for (i = 0; i < n; i++) {
+        ((Gap::Core::igObjectList *)self->_environmentShader2List.p)->append(((Gap::Core::igObjectList *)traversal->_environmentShader2List.p)->get(i));
+    }
+    igAttrSet_ShareCompiledAttrs(self, (igCompileTraversal *)traversal);
+    igCompiledGraph_RecordMatrixSlots(self, (igCompileTraversal *)traversal);
+    int status = self->_status = igCompiledGraph_BuildBlendPalettes(self, (igCompileTraversal *)traversal);
+    if (status != 0) {
+        self->reset();
+        self->_status = status;
+        traversal->release();
+        return status;
+    }
+    traversal->release();
+    return 0;
+}

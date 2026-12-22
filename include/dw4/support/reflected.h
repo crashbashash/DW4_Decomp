@@ -16573,6 +16573,12 @@ typedef struct igParticleFormat {
     int _spriteSpace;                              /* +36   igEnumMetaField */
     int _rotation;                                 /* +40   igEnumMetaField */
     int _lifetime;                                 /* +44   igEnumMetaField */
+#ifdef __cplusplus
+    inline IG_GFX_PARTICLE_COORD getPosition() const { return (IG_GFX_PARTICLE_COORD)_position; }
+    inline IG_GFX_PARTICLE_COORD getColor() const { return (IG_GFX_PARTICLE_COORD)_color; }
+    inline IG_GFX_PARTICLE_COORD getWidth() const { return (IG_GFX_PARTICLE_COORD)_width; }
+    inline IG_GFX_PARTICLE_COORD getLifetime() const { return (IG_GFX_PARTICLE_COORD)_lifetime; }
+#endif
 } igParticleFormat;
 
 #ifdef __cplusplus
@@ -25923,6 +25929,16 @@ public:
     IG_ABSTRACT_OBJECT_DEFINE(igAnimationSystem)
 protected:
     static igMetaField *k_animHierarchy;
+public:
+    inline virtual bool configured() const { return _animHierarchy != 0; }
+    virtual igMatrix44f *update(igTraversal *traversal, igActor *actor) = 0;
+    inline int getBoneCount() { return _animHierarchy->getBoneCount(); }
+    virtual bool getHierarchyUpdated() const = 0;
+    virtual void setHierarchyUpdated(bool flag) = 0;
+    virtual igMatrix44f *getBoneMatrixArray() = 0;
+    virtual igMatrix44f *getBoneMatrix(unsigned int index) = 0;
+    virtual igMatrix44f *getBlendMatrixArray() = 0;
+    virtual igMatrix44f *getBlendMatrix(unsigned int index) = 0;
 };
 }
 }
@@ -26384,6 +26400,10 @@ public:
     virtual void deactivate();
     virtual void preVisit();
     virtual void postVisit();
+    inline float getCurrentBlendRatio() const { return _currentBlendRatio; }
+    inline long long getCycleMatchDurationRange() const { return _cycleMatchDurationRange; }
+    inline void setAnimationTime(long long newLocalTime, long long currentAbsoluteTime) { float currentTimeFloat = (float)((unsigned int)(currentAbsoluteTime >> 18)); currentTimeFloat *= _timeScale; long long currentTimeLong = (long long)currentTimeFloat; currentTimeLong <<= 18; _timeBias = newLocalTime - currentTimeLong; }
+    inline void setPlaySpeed(float newPlaySpeed, long long currentAbsoluteTime) { float currentTimeFloat = (float)((unsigned int)(currentAbsoluteTime >> 18)); float currentTimeFloatWithScale = currentTimeFloat * _timeScale; long long currentTimeLong = (long long)currentTimeFloatWithScale; currentTimeLong <<= 18; currentTimeLong += _timeBias; _timeBias = currentTimeLong; float currentTimeWithNewPlayspeed = currentTimeFloat * newPlaySpeed; long long currentTimeWithNewPlayspeedLong = (long long)currentTimeWithNewPlayspeed; currentTimeWithNewPlayspeedLong <<= 18; _timeBias -= currentTimeWithNewPlayspeedLong; _timeScale = newPlaySpeed; }
 };
 }
 }
@@ -26469,15 +26489,15 @@ public:
     igSmartPointer<igAnimationCombinerBoneInfoListList> _boneInfoListList; /* +48   igObjectRefMetaField */
     igSmartPointer<igIntList> _boneInfoListBase;   /* +52   igObjectRefMetaField */
     igSmartPointer<igAnimationStateList> _animationStateList; /* +56   igObjectRefMetaField */
-    int _resultQuaternionArray;                    /* +60   igMemoryRefMetaField */
-    int _animationCacheMatrixArray;                /* +64   igMemoryRefMetaField */
+    igVec4f *_resultQuaternionArray;               /* +60   igMemoryRefMetaField */
+    igMatrix44f *_animationCacheMatrixArray;       /* +64   igMemoryRefMetaField */
     char _pad68[4];
     long long _cacheTime;                          /* +72   igLongMetaField */
     unsigned char _cacheValid;                     /* +80   igBoolMetaField */
-    unsigned char _hierarchyUpdated;               /* +81   igBoolMetaField */
+    bool _hierarchyUpdated;                        /* +81   igBoolMetaField */
     char _pad82[2];
-    int _boneMatrixArray;                          /* +84   igMemoryRefMetaField */
-    int _blendMatrixArray;                         /* +88   igMemoryRefMetaField */
+    igMatrix44f *_boneMatrixArray;                 /* +84   igMemoryRefMetaField */
+    igMatrix44f *_blendMatrixArray;                /* +88   igMemoryRefMetaField */
     char _pad92[4];
     IG_OBJECT_DEFINE(igAnimationCombiner)
 private:
@@ -26507,6 +26527,15 @@ public:
     inline long long getCleanStatesTransitionMargin() const { return _cleanStatesTransitionMargin; }
     virtual void userPostLoad();
     virtual void userDestruct();
+    virtual igMatrix44f *update(igTraversal *traversal, igActor *actor);
+    virtual bool configured() const;
+    inline virtual bool getHierarchyUpdated() const { return _hierarchyUpdated; }
+    virtual void setHierarchyUpdated(bool flag);
+    inline virtual igMatrix44f *getBoneMatrixArray() { return _boneMatrixArray; }
+    inline virtual igMatrix44f *getBoneMatrix(unsigned int index) { return &_boneMatrixArray[index]; }
+    inline virtual igMatrix44f *getBlendMatrixArray() { return _blendMatrixArray; }
+    inline virtual igMatrix44f *getBlendMatrix(unsigned int index) { return &_blendMatrixArray[index]; }
+    int updateAnimStates(long long time);
 };
 }
 }
@@ -28947,8 +28976,9 @@ public:
     igResult removeDependency(const void *before, const void *after);
     void removeAllDependencies(const void *object);
 private:
-    void reOrderObjects();
+    void computeOrder();
 public:
+    void reOrderObjects();
     void internalAppend(igObject *object, bool unique);
 };
 }
@@ -29993,6 +30023,7 @@ public:
     virtual void update(float seconds);
     virtual void onAttach();
     virtual void onDetach();
+    void applyTranslation(float seconds);
     void applyRotation(float seconds);
     void applyAim();
 };
@@ -32230,6 +32261,7 @@ protected:
     static igMetaField *k_shadowUseStencil;
 public:
     void shade(igCommonTraversal *ct);
+    void computeProjectionMatrices(igCommonTraversal *ct);
     virtual void userConstruct(int flag);
     virtual void userDestruct();
     virtual void reset();
@@ -33442,6 +33474,7 @@ public:
     void uninitializeTextures(int keepLists);
     void createFrameBufferTextures();
     void freeFrameBufferTextures(int keepTextures);
+    bool applyTextureState(void *texture, int stage, void *palette, int clutHandle);
     void loadTextureBuffers(igPsx2TextureRecord *record);
     void resetTextureStages();
     void setTextureFuncAndColorComponent(int function, unsigned char colorComponent);

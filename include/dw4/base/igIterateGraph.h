@@ -17,13 +17,15 @@ struct igMetaObject *igIterateGraph_GetOrCreateMetaObject(void);
 void igIterateGraph_EnsureRegistered(void);
 
 /* Starts a walk of the graph under `root`; returns the first node of class `kind` (or a subclass), null when none. */
-struct igNode *FUN_0022ab90(struct igIterateGraph *self, struct igNode *root, struct igMetaObject *kind);
+struct igNode *igIterateGraph_BeginOfType(struct igIterateGraph *self, struct igNode *root, struct igMetaObject *kind);
 /* The node the walk is at, null when it has finished. */
-struct igNode *FUN_0022ac00(struct igIterateGraph *self);
+struct igNode *igIterateGraph_GetCurrent(struct igIterateGraph *self);
 /* Advances to the next node of class `kind` (or a subclass) and returns it, null at the end of the graph. */
-struct igNode *FUN_0022ac70(struct igIterateGraph *self, struct igMetaObject *kind);
+struct igNode *igIterateGraph_GetNextOfType(struct igIterateGraph *self, struct igMetaObject *kind);
+/* Advances to the next node, each one ahead of its children, and returns it; null at the end of the graph. */
+struct igNode *igIterateGraph_GetNext(struct igIterateGraph *self);
 /* Writes to `matrix` the product of the igTransform matrices on the path to the current node. */
-void FUN_0022b0a0(float *matrix, struct igIterateGraph *self);
+void igIterateGraph_EvaluateModelViewMatrix(float *matrix, struct igIterateGraph *self);
 
 #ifdef __cplusplus
 }

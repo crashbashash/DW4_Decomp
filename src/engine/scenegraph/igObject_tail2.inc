@@ -87,69 +87,126 @@ void FUN_001d1760(void *arg0, long long arg1) {
 
     temp_a0 = *(int *)((char *)arg0 + 52);
     if (temp_a0 != 0) {
-        FUN_001d1a90((KeyAnim *)temp_a0, *(igFloatListView **)((char *)arg0 + 44), arg1);
+        FUN_001d1a90((KeyAnim *)temp_a0, *(Gap::Core::igFloatList **)((char *)arg0 + 44), arg1);
     }
     FUN_001d15a0((KeyReducer *)arg0);
 }
 
-void FUN_001d17a0(KeyTrackOwner *self, igFloatListView *out, int last) {
+/* Writes the first (last == 0) or the last value of every track to the list. */
+void FUN_001d17a0(KeyAnim *self, Gap::Core::igFloatList *out, int last) {
     int i;
 
     if (last == 0) {
-        for (i = 0; i < self->count; i++) {
-            igFloatListView *k = self->tracks->data[i]->keys;
-            if (k->count > 0) {
-                setValue(out, i, k->data);
+        for (i = 0; i < self->_trackCount; i++) {
+            Gap::Core::igFloatList *values = self->_tracks->get(i)->_values;
+            if (values->getCount() > 0) {
+                out->set(i, values->get(0));
             }
         }
     } else {
-        for (i = 0; i < self->count; i++) {
-            igFloatListView *k = self->tracks->data[i]->keys;
-            setValue(out, i, &k->data[k->count - 1]);
+        for (i = 0; i < self->_trackCount; i++) {
+            Gap::Core::igFloatList *values = self->_tracks->get(i)->_values;
+            out->set(i, values->get(values->getCount() - 1));
         }
     }
 }
 
-void FUN_001d18a0(S_1d18a0 *arg0, int *arg1, int *arg2, float *arg3, K_1d18a0 *arg4, int arg5, unsigned arg6)
-{
-    unsigned a;
-    unsigned *keys;
-    if (arg5 <= 0) {
-        *arg1 = 0;
-        *arg2 = 0;
-        *arg3 = 0.0f;
+/* Finds the keys on either side of a time and how far between them it falls; past the last key a looping
+ * animation (play mode 3) runs towards the first one. */
+void FUN_001d18a0(KeyAnim *self, int *key, int *nextKey, float *fraction, Gap::Core::igUnsignedIntList *keyTimes, int keyCount, unsigned int time) {
+    unsigned int start;
+    if (keyCount <= 0) {
+        *key = 0;
+        *nextKey = 0;
+        *fraction = 0.0f;
         return;
     }
-    *arg2 = 0;
-    while (*arg2 < arg5 && arg6 > arg4->keys[*arg2]) {
-        *arg2 += 1;
+    *nextKey = 0;
+    while (*nextKey < keyCount && time > keyTimes->get(*nextKey)) {
+        *nextKey += 1;
     }
-    if (*arg2 >= arg5) {
-        if (arg0->f24 == 3) {
-            *arg1 = arg5 - 1;
-            *arg2 = 0;
-            a = arg4->keys[*arg1];
-            *arg3 = (float)(arg6 - a) / (float)(arg0->f56 - a);
+    if (*nextKey >= keyCount) {
+        if (self->_playMode == 3) {
+            *key = keyCount - 1;
+            *nextKey = 0;
+            start = keyTimes->get(*key);
+            *fraction = (float)(time - start) / (float)(self->_duration - start);
             return;
         }
-        *arg2 = arg5 - 1;
-        *arg1 = arg5 - 1;
-        *arg3 = 0.0f;
+        *nextKey = keyCount - 1;
+        *key = keyCount - 1;
+        *fraction = 0.0f;
         return;
     }
-    if (*arg2 == 0) {
-        *arg1 = *arg2;
-        *arg3 = 0.0f;
+    if (*nextKey == 0) {
+        *key = *nextKey;
+        *fraction = 0.0f;
         return;
     }
-    *arg1 = *arg2 - 1;
-    keys = arg4->keys;
-    a = keys[*arg1];
-    *arg3 = (float)(arg6 - a) / (float)(keys[*arg2] - a);
+    *key = *nextKey - 1;
+    start = keyTimes->get(*key);
+    *fraction = (float)(time - start) / (float)(keyTimes->get(*nextKey) - start);
 }
 
 void FUN_001d1a80(int a0, int a1, long long time) {
-    FUN_001d1a90((KeyAnim *)a0, *(igFloatListView **)((char *)a1 + 48), time);
+    FUN_001d1a90((KeyAnim *)a0, *(Gap::Core::igFloatList **)((char *)a1 + 48), time);
+}
+
+/* Evaluates every track at a time and writes the values to the list. */
+void FUN_001d1a90(KeyAnim *self, Gap::Core::igFloatList *out, long long time) {
+    long long elapsed = time - self->_startTime;
+    unsigned int t;
+    int key;
+    int nextKey;
+    float fraction;
+    int trackKey;
+    int trackNextKey;
+    float trackFraction;
+    if (elapsed <= 0) {
+        FUN_001d17a0(self, out, 0);
+        return;
+    }
+    t = (int)(elapsed >> 18);
+    if (self->_playMode == 1 && self->_duration < t) {
+        FUN_001d17a0(self, out, 1);
+        return;
+    }
+    if (self->_playMode == 4 && t >= self->_duration * 2) {
+        FUN_001d17a0(self, out, 0);
+        return;
+    }
+    if (self->_playMode == 2 || self->_playMode == 4) {
+        unsigned int duration = self->_duration;
+        unsigned int period = duration * 2;
+        t = t % period;
+        if (duration < t) {
+            t = period - t;
+        }
+    } else {
+        t = t % self->_duration;
+    }
+    FUN_001d18a0(self, &key, &nextKey, &fraction, self->_keyTimes, self->_keyCount, t);
+    for (int i = 0; i < self->_trackCount; i++) {
+        KeyAnimTrack *track = self->_tracks->get(i);
+        if (track->_values->getCount() > 0) {
+            float value;
+            if (track->_keyCount > 0) {
+                FUN_001d18a0(self, &trackKey, &trackNextKey, &trackFraction, track->_keyTimes, track->_keyCount, t);
+            } else {
+                trackKey = key;
+                trackFraction = fraction;
+                trackNextKey = nextKey;
+            }
+            if (self->_interpolation == 2) {
+                value = keyBezier(track->_values->get(trackKey), track->_tangents->get(trackKey * 2), track->_tangents->get(trackKey * 2 + 1), track->_values->get(trackNextKey), trackFraction);
+            } else if (self->_interpolation == 1) {
+                value = keyLerp(track->_values->get(trackKey), track->_values->get(trackNextKey), trackFraction);
+            } else {
+                value = track->_values->get(trackKey);
+            }
+            out->set(i, value);
+        }
+    }
 }
 
 void FUN_001d1da0(MorphLevelState *self, float t) {

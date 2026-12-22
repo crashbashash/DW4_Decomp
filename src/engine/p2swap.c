@@ -24,9 +24,8 @@
 #include "dw4/p2/p2viewport.h"
 #include "dw4/p2/p2watchdog.h"
 
-/* The GS privileged CSR register and its FIELD bit: set while the odd field is shown. */
+/* CSR's FIELD bit: set while the odd field is shown. */
 enum {
-    P2_GS_CSR = 0x40,
     P2_GS_CSR_FIELD = 0x2000
 };
 
@@ -51,19 +50,8 @@ typedef union p2DmaTag {
     unsigned int word[4];
 } p2DmaTag;
 
-/* The GS privileged DISPFB register image: the frame buffer a read circuit shows. */
-typedef union p2GsDispfb {
-    unsigned long long word;
-    struct {
-        unsigned short fbp : 9;
-        unsigned short fbw : 6;
-    } field;
-} p2GsDispfb;
-
 int swapbuffersPredicate(long long frame);
 
-extern p2GsDispfb p2GsDispfb1;
-extern p2GsDispfb p2GsDispfb2;
 extern p2DmaTag p2DisplayPacketTag;
 extern struct SemaParam p2SwapSemaParam;
 
@@ -247,8 +235,8 @@ void p2SwapBuffers(void) {
                 page = 0;
             }
             p2GsDispfb1.field.fbp = page;
-            p2writeGSPrivRegister(9);
-            p2writeGSPrivRegister(7);
+            p2writeGSPrivRegister(GSPRIV_DISPFB2);
+            p2writeGSPrivRegister(GSPRIV_DISPFB1);
         }
     }
     if (p2Display.singleBuffered == 0) {
@@ -294,7 +282,7 @@ void p2VsyncHandler(void) {
     p2VsyncsSinceSwap += 1;
     p2Vsyncs += 1;
     if (p2SwapOnVsync != 0) {
-        csr = p2readGSPrivRegister(P2_GS_CSR);
+        csr = p2readGSPrivRegister(GSPRIV_CSR);
         if (p2Display.singleBuffered != 0) {
             if (p2FrameDrawn != 0 && (p2VsyncsSinceSwap >= 2 || p2SwapInterval == 0)) {
                 p2VsyncsSinceSwap = 0;
@@ -361,8 +349,8 @@ void p2VsyncHandler(void) {
         if (status.currentCount != status.maxCount) {
             iSignalSema(p2SwapSema);
         }
-        p2writeGSPrivRegister(9);
-        p2writeGSPrivRegister(7);
+        p2writeGSPrivRegister(GSPRIV_DISPFB2);
+        p2writeGSPrivRegister(GSPRIV_DISPFB1);
         p2TryStartDmaPacket(P2_DMA_VIF1);
     }
 }
@@ -466,7 +454,7 @@ void p2GsSignalHandler(void) {
     struct SemaParam status;
 
     p2GsSignalCount += 1;
-    p2FinishSequenceDone = (int)p2readGSPrivRegister(0x48);
+    p2FinishSequenceDone = (int)p2readGSPrivRegister(GSPRIV_SIGLBLID);
     iReferSemaStatus(p2FinishSema, &status);
     if (status.currentCount != status.maxCount) {
         iSignalSema(p2FinishSema);

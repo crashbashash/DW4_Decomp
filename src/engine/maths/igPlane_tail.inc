@@ -96,8 +96,8 @@ int FUN_0018cb10(Plane *a, Plane *b) {
     float d;
     int r;
     float dot = a->x * b->x + a->y * b->y + a->z * b->z;
-    if (fabs_(dot - 1.0f) < 5e-7f) { return (b->d > a->d) ? 2 : 0; }
- if (fabs_(1.0f + dot) < 5e-7f) { d = b->d; p.x = d * b->x; p.y = d * b->y; p.z = d * b->z; return igPlane_ContainsPoint((igPlane *)a, (float *)&p) ? 2 : 0;} else return 1;
+    if (absf(dot - 1.0f) < 5e-7f) { return (b->d > a->d) ? 2 : 0; }
+ if (absf(1.0f + dot) < 5e-7f) { d = b->d; p.x = d * b->x; p.y = d * b->y; p.z = d * b->z; return igPlane_ContainsPoint((igPlane *)a, (float *)&p) ? 2 : 0;} else return 1;
 }
 
 /* matching construct: hand enumeration — each corner is read z, y, x into locals and then built from them */

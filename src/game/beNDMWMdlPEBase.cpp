@@ -106,7 +106,7 @@ static inline int OwnAllocator(void *object) {
 static inline void EnsureDataList(beBaseInfoRam *ram) {
     if (ram->_dataList == 0) {
         int allocator = (int)((Gap::Core::igObject *)ram)->getMemoryPool();
-        igSmartPointer<beBaseInfoDataList> created(beBaseInfoDataList_Create((int)(g_useOwnerAllocator != 0 ? allocator : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1))));
+        igSmartPointer<beBaseInfoDataList> created(beBaseInfoDataList_Create(g_useOwnerAllocator != 0 ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1)));
         AssignReference(ram->_dataList, created.p);
     }
 }
@@ -598,7 +598,7 @@ void beNDMWMdlPEBase_LoadDownData(beNDMWMdlPEBase *self, beBaseInfoRam *ram, beN
         int ownAllocator;
         ownAllocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
         /* An enemy starts from zeroes, owned by the stack reference until the work holds its own. */
-        IntListRef created((igIntList *)igIntList_Create((int)(g_useOwnerAllocator != 0 ? ownAllocator : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1))));
+        IntListRef created((igIntList *)igIntList_Create(g_useOwnerAllocator != 0 ? ownAllocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1)));
         if (created.p->_count < DOWN_DATA_COUNT + 1) ((Gap::Core::igDataList *)created.p)->setCapacity(DOWN_DATA_COUNT, sizeof(int));
         if (created.p->_capacity >= DOWN_DATA_COUNT) created.p->_count = DOWN_DATA_COUNT;
         else ((Gap::Core::igDataList *)created.p)->resizeAndSetCount(DOWN_DATA_COUNT, sizeof(int));
@@ -621,7 +621,7 @@ void beNDMWMdlPEBase_LoadUpData(beNDMWMdlPEBase *self, beBaseInfoRam *ram, beNDM
         int ownAllocator;
         ownAllocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
         /* An enemy starts from zeroes, owned by the stack reference until the work holds its own. */
-        IntListRef created((igIntList *)igIntList_Create((int)(g_useOwnerAllocator != 0 ? ownAllocator : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1))));
+        IntListRef created((igIntList *)igIntList_Create(g_useOwnerAllocator != 0 ? ownAllocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1)));
         if (created.p->_count < UP_DATA_COUNT + 1) ((Gap::Core::igDataList *)created.p)->setCapacity(UP_DATA_COUNT, sizeof(int));
         if (created.p->_capacity >= UP_DATA_COUNT) created.p->_count = UP_DATA_COUNT;
         else ((Gap::Core::igDataList *)created.p)->resizeAndSetCount(UP_DATA_COUNT, sizeof(int));

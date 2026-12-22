@@ -537,7 +537,7 @@ def unit_row(units_path, va):
             continue
         lo, hi = int(fields[0], 16), int(fields[1], 16)
         if lo <= va < hi:
-            if fields[7] != "whole file":
+            if fields[7].split(";")[0] != "whole file":
                 sys.exit("0x%x is in %s, which is not a whole-file unit" % (va, fields[2]))
             return lo, hi, fields[2], fields[3], fields[4], fields[5]
     sys.exit("no units.tsv row holds 0x%x" % va)

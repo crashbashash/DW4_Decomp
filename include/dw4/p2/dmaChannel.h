@@ -34,6 +34,7 @@ void p2AddDmaPredicate(int channel, int (*predicate)(long long), long long arg);
 long long p2AddPreviousFinishFuncPredicate(void);
 int p2DmaSequenceLastCompleted(int channel, long long sequence);
 long long p2GetVif1WaitSequence(void);
+void p2InitDmaChannels(void);
 void p2RegisterPredicateName(int (*predicate)(long long), const char *name);
 void p2ReserveDmaCompletions(int count);
 void p2ShutdownDmaChannels(void);

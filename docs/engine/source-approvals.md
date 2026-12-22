@@ -847,7 +847,8 @@ function's uses of these words, and the `$gp` swaps of `_sceCd_cbLoop` and `_sce
 ### dma-channel-cop0
 
 The engine's DMA channel queues in `src/engine/dmaChannel.c`, an MWCC file. Two functions read the COP0 Status
-register before taking a node from a shared pool, and one waits on the COP0 condition.
+register before taking a node from a shared pool, one reads it to tell whether it runs in an interrupt handler, and
+one waits on the COP0 condition.
 
 * A COP0 register read has no C spelling except MWCC's `__I_` instruction builtins: `__I_mfc0(3, 12);
   __I_srl(6, 3, 16); status = __I_and(3, 3, 6);` matches too, and counts as `asm` here, as each builtin emits the
@@ -867,6 +868,15 @@ register before taking a node from a shared pool, and one waits on the COP0 cond
   callee defined earlier whose body holds inline assembly gives that (an `asm` function, a C function with an
   `asm { }` block or an `__asm__` statement), while an `extern` callee makes the caller save `s0`-`s2`. Nothing
   shows the original wrote a whole `asm` function, so it is C with an `asm` row.
+* `p2StoreImage` reads Status with the same statement. Its six `asm` uses are that read, the `sync.p` after each of
+  its three DMA starts (COP0's pipeline barrier, which C cannot spell) and the two directives around the register
+  writes ([dma-packet-kick](#dma-packet-kick)). The plain `sync` statements need no row.
+* Its read of Status is `volatile`, and the keyword stands on that statement alone: it is a read of a hardware
+  register, and with it the compiler leaves the function's common values unshared and the FIFO address in a saved
+  register, as retail has them. Stripped, the function is 217 words against 235; no other `asm` form of the read
+  gives retail's size. The other `asm` statements match with or without the keyword, so they do not have it.
+* The other two keywords are on GIF_STAT and VIF1_STAT, hardware registers polled in loops
+  ([sony-hardware-registers](#sony-hardware-registers)). Stripped, the loops differ (21 and 33 words).
 
 ### dma-channel-shared-words
 
@@ -923,32 +933,38 @@ keyword of both.
 
 ### dma-packet-kick
 
-`p2StartDmaPacket` in `src/engine/dmaChannel.c` starts a channel's packet: it writes QWC, TADR and CHCR, then
-branches to the function's end. Retail has `sw CHCR; b; nop` in the VIF0 and VIF1 cases.
+The six places in `src/engine/dmaChannel.c` that program a DMA channel, three in `p2StartDmaPacket` (VIF0, VIF1, GIF)
+and three in `p2StoreImage`, write its registers between `.set noreorder` and `.set reorder`, one `asm { }` statement
+each, in the file's `P2_IN_ORDER` macro. The writes themselves are C. The macro is two `asm` uses for each function
+that names it, however often. CHCR starts the channel, so the other registers have to be written before it, which is
+the reason to forbid reordering.
 
-* MWCC's delay-slot filler (traced in the compiler, `0x4c7690`) takes the first instruction before a branch that
-  nothing later in the block depends on; in these cases that is the CHCR store, so plain C gives `b; sw CHCR`.
-  The store stays put only when a later instruction in the block pins it, and the only one that leaves retail's
-  bytes is a `nop`, which the filler then takes into the slot itself. An `__asm__("nop")` after each CHCR store
-  is that instruction. Without one of them the function is 4 bytes short, without both 8.
-* No C form has been found for the `nop`: `return` for `break`, a label, `goto` to the end, an empty `__asm__("")`
-  or `asm { }`, `do { } while (0)`, a redundant `if`, `continue` in a wrapping loop, a direct `*D0_CHCR = 389` and
-  `volatile` register pointers all give the 8-byte-short function. Only `__I_nop()` matches, and as an instruction
-  builtin it counts as `asm`.
-* The GIF case writes CHCR the same way and calls the same timer as the VIF1 case; it differs only in being the
-  last case, which falls through to the end with no branch, so there is no delay slot after its store and no
-  `nop` (a third one makes the function 4 bytes longer). What retail shows is a `nop` exactly where a branch
-  follows the store, which an unfilled delay slot of unknown cause would also look like.
-* The `sync` before the switch is written `__asm__ volatile`. Without the keyword, or as `asm { sync }`, the
-  function is the same size with `li v1,389` loaded once before the switch. The match needs the keyword and the
-  stores written `v = 389; *Dn_CHCR = v;` together: with the keyword and `*Dn_CHCR = 389;` the load is still
-  hoisted. No pragma replaces the keyword (`opt_propagation`, `opt_common_subs`, `opt_loop_invariants`,
-  `opt_dead_assignments`, `opt_lifetimes`, `opt_dead_code`, `global_optimizer` and `peephole` off,
-  `optimization_level` 0 to 3 all differ; `schedule off` makes the function 612 bytes against retail's 560).
-  `scheduling off` is not a b52 pragma (`warn_illpragma` reports it) and compiles as if it were absent.
-* The second counted keyword is the file's `volatile` declaration of the watchdog's flag word at `0x56d670`,
-  where the busy bits it sets live ([dma-channel-shared-words](#dma-channel-shared-words)). It is inert in this
-  function, which matches without it, and counts only because the function names the declaration.
+* C has no spelling for an assembler directive. MWCC acts on these: between them it emits the statements in the order
+  written, moves nothing across either one and leaves a branch's delay slot empty.
+* The pair explains what retail has in both functions. In `p2StartDmaPacket` the VIF0 and VIF1 cases end `sw CHCR; b;
+  nop`, where the delay-slot filler (traced in the compiler, `0x4c7690`) would otherwise take the CHCR store; the GIF
+  case is the last one and has no branch, so it has no `nop`. In `p2StoreImage` the first QWC store stays behind the
+  subtraction written before it, although nothing it needs comes from there.
+* Only this pair matches both functions. Retail is 140 and 235 words:
+
+| directives before / after the writes | `p2StartDmaPacket` | `p2StoreImage` |
+| --- | --- | --- |
+| none | 138 words, 76 differ | 235, 17 differ |
+| `noreorder` / none | 138, 66 differ | matches |
+| none / `reorder` | 146, 122 differ | 235, 17 differ |
+| `reorder` / `noreorder` | 138, 66 differ | matches |
+| `noreorder` twice | 138, 66 differ | matches |
+| `reorder` twice | 146, 121 differ | 235, 13 differ |
+| `noat` / `at` | 146, 121 differ | 235, 13 differ |
+
+* `.set noat` and `.set at` match as well when each value goes through a temporary (`v = 389; *D0_CHCR = v;`). They
+  are not the original's: every one of these stores addresses its register through `at`.
+* Without the pair `p2StartDmaPacket` needed an `__asm__("nop")` after the CHCR store of the VIF0 and VIF1 cases and
+  not of the GIF case, a `volatile` on the `sync` before the `switch`, and the temporary for each value. With it the
+  cases are alike and none of the three is needed.
+* The keyword the `volatile` row counts is the file's declaration of the watchdog's flag word at `0x56d670`, where the
+  busy bits it sets live ([dma-channel-shared-words](#dma-channel-shared-words)). It is inert in this function, and
+  counts only because the function names the declaration.
 
 ### gs-interrupt-sync-ei
 
@@ -1051,8 +1067,8 @@ file: `p2SoftwareBlendFourWeights`, `p2SoftwareBlendThreeWeights`, `p2SoftwareBl
 * Alchemy writes VU0 code this way throughout: the Gfx, Maths, SceneGraph and psx2Lighting libraries and Enbaya
   hold COP2 macro code that b52 built, and a Maths function has the same unaligned-load sequence into `$vf17` with
   `a2` and `a3` as scratch inside a C loop. Enbaya's two functions are the only other VU0 code approved.
-* The block form, not GCC-style `__asm__`, is the better supported spelling. The unmatched
-  `p2SoftwareBlendWeights` reads a float weight with `lwc1` and moves it with `mfc1 a2` inside its inner loop;
+* The block form, not GCC-style `__asm__`, is the better supported spelling. The sibling for any number of weights,
+  `p2SoftwareBlendWeights`, reads a float weight with `lwc1` and moves it with `mfc1 a2` inside its inner loop;
   b52 loads a float `"r"` operand with `lw` (a plain local, a direct element, an inline helper's parameter, union
   and pointer punning and `* 1.0f` all tried) and rejects an `"f"` operand of `mfc1`, while an `asm { }` block
   that writes `mfc1 a2, weight` against a float local gives retail's `lwc1`, the `andi`/`sll`/`sll`/`addu` and the
@@ -1066,9 +1082,24 @@ The same anchor covers the product of two aligned matrices (0x190470) in the Mat
 of both matrices, the `vmulax`/`vmadday`/`vmaddaz`/`vmaddw` row products, `sqc2` of the result). One `asm` use, one
 row.
 
-`igMatrix44f_Multiply` and `igMatrix44f_PreMultiply` have no source: an MWCC `asm` function reproduces each, but the
-owner held that form out (2026-11-17). A SceneGraph function (0x1be190) inlines Multiply's body (C alignment test, then
-the instructions), so the original is likely an inline C function with `asm` blocks; that form is still 4 rows short.
+The unaligned matrix products `igMatrix44f_Multiply` (0x1904f0) and `igMatrix44f_PreMultiply` (0x1906d0) are C functions in
+the same file. Each tests the operands' alignment in C and calls the inline helpers that hold the VU0 code: the aligned
+product (the helper the function at 0x190470 is made of), the two unaligned loads (`mtsab; lq; lq; qfsrv; qmtc2`) or, in
+`PreMultiply`, one load per matrix with its own alignment test, and the product with its store (`sqc2`, or
+`qmfc2; sw; prot3w; pcpyud` when the destination is unaligned). Three `asm` uses each, no `volatile`.
+
+* The blocks hold the alignment tests of the store and of `PreMultiply`'s two loads (`andi a2,m,0xf` with its branch),
+  which C can spell. They are the original's own assembly: all of these tests use `a2` (0x190628, 0x190754, 0x1907a8,
+  0x19083c, and 0x1be900 and 0x1beb74 in the two copies the SceneGraph function at 0x1be190 inlines), while the
+  compiler's tests in the same functions use the lowest free register, `v1` (0x1904f8, 0x1906d4) or `v0` (0x1be7d0,
+  0x1bea44).
+* Written in C around blocks that hold only the VU0 and quadword code, the store test leaves two words in either function
+  (the test and its branch in `v1`), `PreMultiply`'s two load tests at least 27 words of 133 with the aligned case
+  first and six the other way round (the slot of the branch stays empty, the function is one word longer). Plain
+  `asm { }` and `asm volatile { }` give the same counts.
+* `b` in `Multiply` is read from its argument register on the aligned path and copied to `v1` on the unaligned one: the
+  helpers take `float *` where the function has `const float *`, so each call's parameter is a value of its own.
+
 `igMatrix44f_Copy` is not covered by this anchor: its `lq`/`sq`/`lwc1`/`swc1` all have C spellings. Its block is approved
 under [quadword-copy-registers](#quadword-copy-registers).
 
@@ -1116,7 +1147,7 @@ by the weight and three `vadd.xyzw` into the sum, and `sqc2` of the sum. The gro
   file's `igVectorBlending_BlendWeighted` and `igVectorBlending_BlendOneWeight`.
 
 The lit-path light block writer (0x1fb710, `p2WriteLights`, `p2lighting`, psx2Lighting whole file,
-`src/engine/psx2Lighting.c`) is C around two `asm volatile { }` blocks: the ambient accumulation into record 0
+`src/engine/psx2Lighting.cpp`) is C around two `asm volatile { }` blocks: the ambient accumulation into record 0
 (`lqc2` of the record, the material ambient and the light ambient, `vmulaw.xyz`, `vmadd.xyz`, `sqc2`) and the
 homogeneous transform of a light's eye position by the inverted light matrix (`lqc2` of the point and four rows,
 `vmulax`/`vmadday`/`vmaddaz`/`vmaddw`, `vdiv`, `vwaitq`, `vmulq.xyz`, `sqc2`). The record stream, the loops, the
@@ -1129,11 +1160,69 @@ matrix inversion, the VU0 lock and the template-initialised point `{x, y, z, 1.0
   `light` scratch registers there), with either one or both blocks `asm volatile` it matches. As for the morph, the
   source writes both blocks that way (owner's conditional standing rule, 2026-11-17).
 
+The two vector-array transforms of the Maths file (0x192360, 0x192430) are C loops around one block per vector: the
+unaligned load of the vector, the product with the matrix in `$vf1`-`$vf4` (loaded by one of two blocks after a C
+alignment test) and the store `qmfc2; sw; prot3w; sw; prot3w; sw`. The second also divides by w (`vdiv`, `vwaitq`,
+`vmulq`). Three `asm` and three `volatile` each.
+
+* With plain `asm { }` blocks MWCC computes `i * 12` once for the source and the destination (five words differ in each);
+  no spelling of the index splits it. A `volatile` block turns the optimizer off for the function
+  ([understanding a resisting shape](understanding-shapes.md#asm-and-volatile)), the two products stay apart, and with every
+  block `asm volatile` both match. `#pragma opt_common_subs off`, which the owner refused in 2026, is not needed.
+
+The quaternion slerp (0x192ab0) is C around three blocks: `qmtc2` of the cosine and the factor, the two weights as
+polynomials in both (two 4x4 coefficient tables) with the first quaternion's load, and the second one's load with the
+weighted sum and its store. The dot product, the choice of the shorter arc, the table addresses and the linear
+interpolation of nearly equal quaternions are C. Three `asm` and three `volatile`.
+
+* With plain blocks it is 137 words against 131 (32 differ after alignment): the target quaternion's elements are stored
+  through hoisted addresses. With every block `asm volatile` it matches.
+* The four result words are stored inside the last block, between `prot3w` and `pcpyud`. Written in C on `int` locals,
+  interleaved with one-instruction blocks or after all four lanes are extracted, eight words differ, registers only: the
+  compiler takes `a1` and `v1`, retail has `a2` and `a3` with `v1`, `a1` and `a2` free, the block's own registers.
+* `mfc1` into `int` locals inside the block matches; reading the floats' bits in C (`*(int *)&t`) gives 142 words. The
+  tables' addresses (`la` in the block, or two pointer locals) match either way, so they are C.
+
+The software blend for any number of weights (0x1e90c0, `p2SoftwareBlendWeights`, `src/engine/p2core.c`) is a C loop over the
+vertices and one over the weights around three blocks: the position load, one weighted matrix product and the store. The
+matrix address, the weight and the steps are C. Three `asm` and three `volatile`.
+
+* With plain blocks the function is 60 words against 62 (57 differ in place): the matrix address becomes one shift and the
+  weight is loaded straight into `a2` with `lw`. With every block `asm volatile` it matches. The weight's bits go through an `int`
+  local (`mfc1 weightBits, weight`); with `a2` named in the block instead, 33 more words differ, registers only.
+
+The directional lights' tail of the light block (0x1fbaf0, `src/engine/psx2Lighting.cpp`) is C around four blocks: the
+zeroed ambient sum and, per light, the diffuse product (`mfc1`, `ctc2` to the I register, `lqc2`, `vmuli`, `vmul`,
+`sqc2`), the ambient sum and the unlit record. Four `asm` and four `volatile`.
+
+* With plain blocks it is 122 words against 121 (51 differ after alignment): `mode == 4 || mode == 5` becomes one range
+  test. With every block `asm volatile` it matches.
+
+The light update (0x1f9430, `p2UpdateLights`, the same file, 6732 bytes) is C around eight such blocks: the scene colour from
+the material (two), the lights' ambient added to it (two), a light's diffuse record and the unlit one, and for the spot
+lights the ambient sum and the negated direction. The packet words, the clamps, the shininess weights in `double`, the spot
+cone and both general record formats are C. Eight `asm` and eight `volatile`, holding only `lqc2`, `sqc2`, `mfc1`, `ctc2` and
+`v*`.
+
+* With plain blocks it is 1575 words against 1683, and nearly every word differs. With every block `asm volatile` it
+  matches.
+* The colour scales reach the I register as floats (`mfc1`, then `ctc2`) in every block but one; its scale is the
+  integer `0x437F0000`, since retail loads it with `lui` alone.
+
+The visual context's CPU blend (0x16de00, `igPsx2VisualContext::softwareBlendVertex`,
+`src/engine/gfx/igPsx2VisualContext_tail3.inc`) is a C++ member around three blocks, the position load, one weighted matrix
+product and the store. The virtual calls, the loops and every operand are C. Three `asm` and three `volatile`.
+
+* With plain blocks it is 214 words against 208. With every block `asm volatile` it matches.
+* The store block writes through the address of the pointer to the result, not through the pointer (`addiu v1,sp,168;
+  sw v0,168(sp)` and `sw a2,0(v1)`): a bug of the original, which wrote `la` of the pointer variable. In C it is the
+  address of the local, and gives the same bytes.
+
 ### quadword-copy-registers
 
 Two 64-byte matrix copies each hold one `asm` statement of `lq`/`sq`, under the owner's standing rule for quadword copies
 C cannot allocate (2026-11-19): `igMatrix44f_Copy` (0x1908f0, Maths whole file, `src/engine/maths/igMatrix44f.inc`) and
-`p2SetMatrix` (0x1fbce0, `src/engine/psx2Lighting.c`), which reaches its statement through the inline copy helper
+`p2SetMatrix` (0x1fbce0, `src/engine/psx2Lighting.cpp`), which reaches its statement through the inline copy helper
 `p2CopyMatrix`, inlined three times (the packet, `p2LightMatrix`, `DAT_00491090`).
 
 * Everything but the quadword moves is C: the alignment test `((dst | src) & 0xF) == 0`, the branch and the word-by-word

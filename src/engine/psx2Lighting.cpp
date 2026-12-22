@@ -45,8 +45,6 @@ enum {
     P2_NORMAL_ARRAYS = 0xE180
 };
 
-float *p2WriteLights(unsigned int *packet, int linearAttenuation);
-
 extern char p2LightingEnabled;
 extern char p2LightsNeedTransform;
 extern int p2LightsChanged;
@@ -59,6 +57,14 @@ extern p2Material *p2Materials[P2_MATERIAL_SLOTS];
 extern int p2NormalArraySource;
 extern int p2LightSpecular;
 extern float p2LightMatrix[16];
+/* p2UpdateLights' own packet words: the DMA tag, the VIF codes that wait for the last program, unpack three- and
+ * four-float vectors, mark the packet and pad it. */
+extern p2DmaTag p2LightsTag;
+extern p2VifCode p2LightsFlush;
+extern p2VifCode p2LightsUnpackVec3;
+extern p2VifCode p2LightsUnpackVec4;
+extern p2VifCode p2LightsMark;
+extern p2VifCode p2LightsNop;
 extern p2DmaTag p2LightingTag;
 extern p2VifCode p2LightingFlush;
 extern p2VifCode p2LightingUnpack;
@@ -194,28 +200,22 @@ void p2SetMaterial(int slot, p2Material *material) {
     p2DirtyFlags |= P2_DIRTY_LIGHTING;
 }
 
-static inline int p2IsMode51(void) {
-    unsigned char r = 1;
-
-    if (p2LightingMode != 1 && p2LightingMode != 5) {
-        r = 0;
-    }
-    return r;
+static inline bool p2IsMode51(void) {
+    return p2LightingMode == 1 || p2LightingMode == 5;
 }
 
-static inline int p2NoLocalAmbient(void) {
+static inline bool p2IsMode45(void) {
+    return p2LightingMode == 4 || p2LightingMode == 5;
+}
+
+static inline bool p2NoLocalAmbient(void) {
     return !p2LocalLightAmbient;
 }
 
 /* Every local light attenuates linearly only and none has an ambient colour: the LINEAR_ATT programs
  * take two records per light instead of four. */
-static inline int p2AllLinearAttenuation(void) {
-    unsigned char r = 0;
-
-    if (p2LinearAttenuationLightCount == p2LocalLightCount && p2NoLocalAmbient()) {
-        r = 1;
-    }
-    return r;
+static inline bool p2AllLinearAttenuation(void) {
+    return p2LinearAttenuationLightCount == p2LocalLightCount && !p2LocalLightAmbient;
 }
 
 /* Rebuilds the light tables when a light, the material or the mode changed: the slots of the
@@ -254,7 +254,7 @@ void p2RefreshLightState(void) {
     }
     p2LocalLightCount = 0;
     p2LightSpotCone = 0;
-    p2LightSpecular = (unsigned char)(colorMaterial && p2LightingMode == 3 && p2MaterialSpecularState);
+    p2LightSpecular = colorMaterial && p2LightingMode == 3 && p2MaterialSpecularState;
     p2LightAttenuation = 0;
     p2LinearAttenuationLightCount = 0;
     p2LocalLightAmbient = 0;
@@ -408,6 +408,677 @@ void p2RefreshLightState(void) {
         p2DirtyFlags |= 0x81;
     }
     p2LightsChanged = 0;
+}
+
+/* Ends a VIF1 write at the cursor: past the packet's limit the packet is handed over, or the display list grows. */
+static inline void p2EndVif1Write(unsigned int *cursor) {
+    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)cursor;
+    if (p2DmaCurrentPacket[P2_DMA_VIF1]->cursor >= p2DmaCurrentPacket[P2_DMA_VIF1]->limit) {
+        if (p2DisplayListMode != 0) {
+            p2GrowDisplayList();
+        } else {
+            p2SubmitDmaPacket(P2_DMA_VIF1);
+        }
+    }
+}
+
+#define P2_PUT_TAG(tag) \
+    { \
+        unsigned int *header = cursor; \
+        cursor += 4; \
+        header[0] = tag.word[0]; \
+        header[1] = tag.word[1]; \
+        header[2] = tag.word[2]; \
+        header[3] = tag.word[3]; \
+    }
+#define P2_PUT_WORD(value) \
+    { \
+        unsigned int *word = cursor++; \
+        *word = (value); \
+    }
+#define P2_PUT(type, value) \
+    *(type *)cursor = (value); \
+    cursor++
+
+/* Sends the lights to the VU1 light programs. Up to four directional lights go through p2AppendLightingPacket's rows
+ * and a colour record each, with the scene colour (summed with the lights' ambient) and the shininess weights;
+ * the local-light program 1 through p2AppendLightingPacket alone; the fast spot-light program 3 as a cone,
+ * position, ambient, diffuse and direction record per light; every other set as the general program's records,
+ * unscaled colours and the materials apart with colour material on, their products without.
+ * Byte-only order: the locals shared by the paths are declared in the order the registers take. */
+void p2UpdateLights(void) {
+    char colorIsDiffuse;
+    char colorIsSpecular;
+    unsigned int *tag;
+    p2Light *light;
+    p2Material *material;
+    char colorIsAmbient;
+    int colorMaterial;
+    unsigned int *cursor;
+    int eyeLocalLight;
+    unsigned int flags;
+
+    flags = p2ProgramFlags[p2CurrentProgram];
+    eyeLocalLight = (flags >> 20) & 1;
+    colorMaterial = (flags >> 12) & 1;
+    material = p2Materials[0];
+    if (!p2LightingEnabled || ((flags >> 22) & 1)) {
+        return;
+    }
+    cursor = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    p2LightsNeedTransform = p2UseInfiniteLightProgram || (p2UseLocalLightProgram[1] && !eyeLocalLight);
+    if (p2UseInfiniteLightProgram != 0) {
+        int i;
+        float *diffuse;
+        int fullBits;
+        int halfBits;
+        int unlitBits;
+        float color[4];
+        int colorIsEmission;
+
+        colorIsAmbient = p2LightingMode == 1 || p2LightingMode == 5;
+        colorIsDiffuse = p2LightingMode == 4 || p2LightingMode == 5;
+        colorIsEmission = p2LightingMode == 2;
+        colorIsSpecular = p2LightingMode == 3 && p2LightSpecular;
+        tag = cursor;
+        P2_PUT_TAG(p2LightsTag);
+        if (colorMaterial && (colorIsAmbient || colorIsEmission)) {
+            if (colorIsAmbient) {
+                *(__int128 *)color = *(__int128 *)p2LightingColor;
+            } else {
+                float *result = color;
+                float *lightingColor = p2LightingColor;
+                int scaleBits = 0x437F0000;
+                asm volatile {
+                    ctc2 scaleBits, vi21
+                    lqc2 vf1, 0(material)
+                    lqc2 vf2, 0(lightingColor)
+                    vmuli.xyz vf3, vf1, I
+                    vmul.xyz vf4, vf3, vf2
+                    sqc2 vf4, 0(result)
+                }
+            }
+        } else {
+            float *result = color;
+            float *emission = material->emission;
+            float *lightingColor = p2LightingColor;
+            float scale = 255.0f;
+            int scaleBits;
+            asm volatile {
+                lqc2 vf1, 0(emission)
+                lqc2 vf2, 0(material)
+                lqc2 vf3, 0(lightingColor)
+                mfc1 scaleBits, scale
+                ctc2 scaleBits, vi21
+                vmulaw.xyz ACC, vf1, vf0w
+                vmadd.xyz vf5, vf2, vf3
+                vmuli.xyz vf6, vf5, I
+                sqc2 vf6, 0(result)
+            }
+        }
+        for (i = 0; i < p2DirectionalLightCount; i++) {
+            light = p2Lights[p2DirectionalLights[i]];
+            if (light != 0 && light->active != 0) {
+                if (colorMaterial && colorIsAmbient) {
+                    float *sum = color;
+                    float *lightAmbient = light->ambient;
+                    asm volatile {
+                        lqc2 vf1, 0(sum)
+                        lqc2 vf2, 0(lightAmbient)
+                        vadd.xyz vf1, vf1, vf2
+                        sqc2 vf1, 0(sum)
+                    }
+                } else {
+                    float *sum = color;
+                    float *lightAmbient = light->ambient;
+                    float full = 255.0f;
+                    int fullBits;
+                    asm volatile {
+                        lqc2 vf1, 0(sum)
+                        lqc2 vf2, 0(material)
+                        lqc2 vf3, 0(lightAmbient)
+                        mfc1 fullBits, full
+                        ctc2 fullBits, vi21
+                        vmulaw.xyz ACC, vf1, vf0w
+                        vmuli.xyz vf4, vf2, I
+                        vmadd.xyz vf1, vf3, vf4
+                        sqc2 vf1, 0(sum)
+                    }
+                }
+            }
+        }
+        cursor = p2AppendLightingPacket(cursor);
+        p2LightsUnpackVec4.field.num = 4;
+        p2LightsUnpackVec4.field.immediate = p2VuBuffers.address7 + 6;
+        P2_PUT_WORD(p2LightsNop.word);
+        P2_PUT_WORD(p2LightsNop.word);
+        P2_PUT_WORD(p2LightsNop.word);
+        P2_PUT_WORD(p2LightsUnpackVec4.word);
+        for (i = 0; i < 4; i++) {
+            light = p2Lights[p2DirectionalLights[i]];
+            diffuse = material->diffuse;
+            if (light != 0 && i < p2DirectionalLightCount) {
+                if (colorMaterial && colorIsDiffuse) {
+                    *(__int128 *)cursor = *(__int128 *)light->diffuse;
+                    cursor += 4;
+                } else {
+                    float *lightDiffuse = light->diffuse;
+                    float half = 128.0f;
+                    float full = 255.0f;
+                    asm volatile {
+                        mfc1 fullBits, full
+                        ctc2 fullBits, vi21
+                        lqc2 vf1, 0(diffuse)
+                        lqc2 vf2, 0(lightDiffuse)
+                        vmuli.xyz vf3, vf1, I
+                        mfc1 halfBits, half
+                        ctc2 halfBits, vi21
+                        vmul.xyz vf4, vf3, vf2
+                        vmuli.w vf4, vf1, I
+                        sqc2 vf4, 0(cursor)
+                    }
+                    cursor += 4;
+                }
+            } else {
+                float half = 128.0f;
+                asm volatile {
+                    lqc2 vf1, 0(diffuse)
+                    mfc1 unlitBits, half
+                    ctc2 unlitBits, vi21
+                    vmulx.xyz vf2, vf0, vf0x
+                    vmuli.w vf2, vf1, I
+                    sqc2 vf2, 0(cursor)
+                }
+                cursor += 4;
+            }
+        }
+        if (p2LightSpecular != 0) {
+            p2LightsUnpackVec3.field.num = 6;
+            p2LightsUnpackVec3.field.immediate = p2VuBuffers.address7 + 10;
+            P2_PUT_WORD(p2LightsUnpackVec3.word);
+            for (i = 0; i < 4; i++) {
+                light = p2Lights[p2DirectionalLights[i]];
+                if (light != 0 && i < p2DirectionalLightCount) {
+                    if (colorMaterial && colorIsSpecular) {
+                        P2_PUT(float, light->specular[0]);
+                        P2_PUT(float, light->specular[1]);
+                        P2_PUT(float, light->specular[2]);
+                    } else {
+                        P2_PUT(float, 255.0f * (material->specular[0] * light->specular[0]));
+                        P2_PUT(float, 255.0f * (material->specular[1] * light->specular[1]));
+                        P2_PUT(float, 255.0f * (material->specular[2] * light->specular[2]));
+                    }
+                } else {
+                    P2_PUT(float, 0.0f);
+                    P2_PUT(float, 0.0f);
+                    P2_PUT(float, 0.0f);
+                }
+            }
+        } else {
+            p2LightsUnpackVec3.field.num = 2;
+            p2LightsUnpackVec3.field.immediate = p2VuBuffers.address7 + 14;
+            P2_PUT_WORD(p2LightsUnpackVec3.word);
+        }
+        P2_PUT(float, 255.0f < color[0] ? 255.0f : color[0]);
+        P2_PUT(float, 255.0f < color[1] ? 255.0f : color[1]);
+        P2_PUT(float, 255.0f < color[2] ? 255.0f : color[2]);
+        if (colorMaterial && colorIsAmbient) {
+            P2_PUT(float, 255.0f * material->emission[0]);
+            P2_PUT(float, 255.0f * material->emission[1]);
+            P2_PUT(float, 255.0f * material->emission[2]);
+        } else {
+            P2_PUT(float, 0.0f);
+            P2_PUT(float, 0.0f);
+            P2_PUT(float, 0.0f);
+        }
+        if (p2LightSpecular != 0) {
+            /* the shininess blended between the four exponents 2, 4, 8 and 16 */
+            float shininess = material->shininess;
+            float weight2 = 0.0f;
+            float weight4 = weight2;
+            float weight8 = weight2;
+            float weight16 = weight2;
+            if (shininess <= 2.0f) {
+                weight2 = 1.0f;
+            } else if (shininess <= 4.0f) {
+                weight2 = (4.0f - shininess) / 2.0f;
+                weight4 = (shininess - 2.0) / 2.0;
+            } else if (shininess <= 8.0f) {
+                weight4 = (8.0f - shininess) / 4.0f;
+                weight8 = (shininess - 4.0) / 4.0;
+            } else if (shininess <= 16.0f) {
+                weight8 = (16.0f - shininess) / 8.0f;
+                weight16 = (shininess - 8.0) / 8.0;
+            } else {
+                weight16 = 1.0f;
+            }
+            p2LightsUnpackVec4.field.num = 1;
+            p2LightsUnpackVec4.field.immediate = p2VuBuffers.address7 + 16;
+            P2_PUT_WORD(p2LightsUnpackVec4.word);
+            P2_PUT(float, weight2);
+            P2_PUT(float, weight4);
+            P2_PUT(float, weight8);
+            P2_PUT(float, weight16);
+        }
+        while ((unsigned int)cursor & 0xF) {
+            P2_PUT_WORD(p2LightsNop.word);
+        }
+        *(unsigned short *)tag = ((int)cursor - (int)tag) / 16 - 1;
+        p2EndVif1Write(cursor);
+    } else if (p2UseLocalLightProgram[1] != 0) {
+        p2AppendLightingPacket(0);
+    } else if (p2UseLocalLightProgram[3] != 0) {
+        int i;
+        float *out;
+
+        colorIsAmbient = p2LightingMode == 1 || p2LightingMode == 5;
+        p2LightsTag.qwc = p2LocalLightCount * 5 + 5;
+        p2LightsUnpackVec4.field.num = p2LocalLightCount * 5 + 4;
+        if (p2UseLocalLightProgram[4] != 0) {
+            p2LightsTag.qwc += 7;
+            p2LightsUnpackVec4.field.num += 7;
+            if (colorMaterial && colorIsAmbient) {
+                p2LightsTag.qwc += 1;
+                p2LightsUnpackVec4.field.num += 1;
+            }
+        }
+        P2_PUT_TAG(p2LightsTag);
+        p2LightsUnpackVec4.field.immediate = p2VuBuffers.address7;
+        P2_PUT_WORD(p2LightsFlush.word);
+        P2_PUT_WORD(p2LightsMark.word);
+        P2_PUT_WORD(p2LightsNop.word);
+        P2_PUT_WORD(p2LightsUnpackVec4.word);
+        out = (float *)cursor;
+        *(__int128 *)out = *(__int128 *)material->emission;
+        ((int *)out)[3] = p2LocalLightCount;
+        if (p2UseLocalLightProgram[4] != 0 && (!colorMaterial || !colorIsAmbient)) {
+            for (i = 0; i < p2DirectionalLightCount; i++) {
+                light = p2Lights[p2DirectionalLights[i]];
+                if (light != 0) {
+                    float *record = out;
+                    float *ambient = light->ambient;
+                    asm volatile {
+                        lqc2 vf1, 0(record)
+                        lqc2 vf2, 0(material)
+                        lqc2 vf3, 0(ambient)
+                        vmulaw.xyz ACC, vf1, vf0w
+                        vmadd.xyz vf1, vf3, vf2
+                        sqc2 vf1, 0(record)
+                    }
+                }
+            }
+        }
+        out += 4;
+        *(__int128 *)out = *(__int128 *)material->ambient;
+        out += 4;
+        *(__int128 *)out = *(__int128 *)material->diffuse;
+        out += 4;
+        *(__int128 *)out = *(__int128 *)p2LightingColor;
+        out += 4;
+        for (i = 0; i < p2LocalLightCount; i++) {
+            light = p2Lights[p2LocalLights[i]];
+            if (light != 0) {
+                float falloff = 0.01f;
+                float range = 0.001f;
+                float edge = light->falloff;
+                float cosine = cosf(3.141592653589793 * light->cutoffAngle / 180);
+                float scale;
+                float spread;
+                float *direction;
+                float *record;
+
+                falloff = edge < falloff ? falloff : edge;
+                spread = cosine * (1.0f + 1.0f / falloff);
+                if (!(spread <= 1.0f)) {
+                    spread = 1.0f;
+                }
+                spread = spread - cosine;
+                range = spread < range ? range : spread;
+                scale = 1.0f / range;
+                if (scale < 0.0f) {
+                    scale = 0.0f;
+                }
+                *out = -cosine * scale;
+                out++;
+                *out = scale;
+                out++;
+                *out = light->cutoffAngle == 180.0f ? 1.0f : 0.0f;
+                out++;
+                *out = 0.0f;
+                out++;
+                *(__int128 *)out = *(__int128 *)light->eyePosition;
+                out += 4;
+                *(__int128 *)out = *(__int128 *)light->ambient;
+                out += 4;
+                *(__int128 *)out = *(__int128 *)light->diffuse;
+                out += 4;
+                direction = light->direction;
+                record = out;
+                asm volatile {
+                    lqc2 vf1, 0(direction)
+                    vsubw.xyz vf2, vf0, vf0w
+                    vmulx.w vf3, vf0, vf0x
+                    vmul.xyz vf3, vf2, vf1
+                    sqc2 vf3, 0(record)
+                }
+                out += 4;
+            }
+        }
+        if (p2UseLocalLightProgram[4] != 0) {
+            p2WriteDirectionalLightColors(&out, colorIsAmbient);
+        }
+        p2EndVif1Write((unsigned int *)out);
+    } else if (colorMaterial && p2LocalLightCount != 0) {
+        unsigned int *header;
+        unsigned int *flush;
+        unsigned int *mark;
+        unsigned int *nop;
+        unsigned int *unpack;
+        int lightSize;
+        int count;
+        int i;
+
+        header = cursor;
+        cursor += 4;
+        flush = cursor++;
+        mark = cursor++;
+        nop = cursor++;
+        unpack = cursor++;
+        lightSize = p2ActiveLightCount * 3;
+        p2LightsUnpackVec4.field.immediate = p2VuBuffers.address7;
+        p2LightsUnpackVec4.field.num = lightSize * 2 + 6;
+        p2LightsTag.qwc = p2LightsUnpackVec4.field.num + 1;
+        header[0] = p2LightsTag.word[0];
+        header[1] = p2LightsTag.word[1];
+        header[2] = p2LightsTag.word[2];
+        header[3] = p2LightsTag.word[3];
+        *flush = p2LightsFlush.word;
+        *mark = p2LightsMark.word;
+        *nop = p2LightsNop.word;
+        *unpack = p2LightsUnpackVec4.word;
+        P2_PUT(int, p2ActiveLightCount);
+        P2_PUT(int, p2ActiveLightCount);
+        P2_PUT(int, p2ActiveLightCount);
+        P2_PUT(int, p2ActiveLightCount);
+        P2_PUT(float, p2LightingColor[0]);
+        P2_PUT(float, p2LightingColor[1]);
+        P2_PUT(float, p2LightingColor[2]);
+        P2_PUT(float, 0.0f);
+        P2_PUT(float, 255.0f * material->ambient[0]);
+        P2_PUT(float, 255.0f * material->ambient[1]);
+        P2_PUT(float, 255.0f * material->ambient[2]);
+        P2_PUT(float, 0.0f);
+        P2_PUT(float, 255.0f * material->diffuse[0]);
+        P2_PUT(float, 255.0f * material->diffuse[1]);
+        P2_PUT(float, 255.0f * material->diffuse[2]);
+        P2_PUT(float, 128.0f * material->diffuse[3]);
+        if (p2LightSpecular != 0) {
+            P2_PUT(float, 255.0f * material->specular[0]);
+            P2_PUT(float, 255.0f * material->specular[1]);
+            P2_PUT(float, 255.0f * material->specular[2]);
+        } else {
+            P2_PUT(float, 0.0f);
+            P2_PUT(float, 0.0f);
+            P2_PUT(float, 0.0f);
+        }
+        P2_PUT(float, material->shininess);
+        P2_PUT(float, 255.0f * material->emission[0]);
+        P2_PUT(float, 255.0f * material->emission[1]);
+        P2_PUT(float, 255.0f * material->emission[2]);
+        P2_PUT(float, 0.0f);
+        for (i = 0, count = 0; i < P2_LIGHT_SLOTS && count < p2ActiveLightCount; i++) {
+            light = p2Lights[i];
+            if (light != 0 && light->active != 0) {
+                count++;
+                if (light->type != 0) {
+                    P2_PUT(float, light->eyePosition[0]);
+                    P2_PUT(float, light->eyePosition[1]);
+                    P2_PUT(float, light->eyePosition[2]);
+                    P2_PUT(float, 1.0f);
+                } else {
+                    P2_PUT(float, light->direction[0]);
+                    P2_PUT(float, light->direction[1]);
+                    P2_PUT(float, light->direction[2]);
+                    P2_PUT(float, 0.0f);
+                }
+                P2_PUT(float, light->ambient[0]);
+                P2_PUT(float, light->ambient[1]);
+                P2_PUT(float, light->ambient[2]);
+                P2_PUT(float, 0.0f);
+                P2_PUT(float, light->localDirection[0]);
+                P2_PUT(float, light->localDirection[1]);
+                P2_PUT(float, light->localDirection[2]);
+                if (light->flags & 4) {
+                    P2_PUT(float, cosf(3.141592653589793 * light->cutoffAngle / 180));
+                } else {
+                    P2_PUT(float, 180.0f);
+                }
+                P2_PUT(float, light->attenuation[0]);
+                P2_PUT(float, light->attenuation[1]);
+                P2_PUT(float, light->attenuation[2]);
+                P2_PUT(float, ceilf(light->falloff));
+                P2_PUT(float, light->diffuse[0]);
+                P2_PUT(float, light->diffuse[1]);
+                P2_PUT(float, light->diffuse[2]);
+                P2_PUT(float, light->diffuse[3]);
+                P2_PUT(float, light->specular[0]);
+                P2_PUT(float, light->specular[1]);
+                P2_PUT(float, light->specular[2]);
+                P2_PUT(float, 0.0f);
+            }
+        }
+        p2EndVif1Write(cursor);
+    } else {
+        int size = 2;
+        int recordSize = 1;
+        unsigned int *header;
+        unsigned int *flush;
+        unsigned int *mark;
+        unsigned int *nop;
+        unsigned int *unpack;
+        int lightSize;
+        int count;
+        int i;
+
+        if (p2LightSpotCone != 0 || p2LightAttenuation != 0) {
+            recordSize++;
+        }
+        recordSize++;
+        if (p2LightSpecular != 0) {
+            recordSize += 3;
+        }
+        if (p2LightSpotCone != 0) {
+            recordSize += 2;
+        }
+        if (p2LightAttenuation != 0) {
+            recordSize += 1;
+        }
+        header = cursor;
+        cursor += 4;
+        flush = cursor++;
+        mark = cursor++;
+        nop = cursor++;
+        unpack = cursor++;
+        lightSize = p2ActiveLightCount * recordSize;
+        p2LightsUnpackVec4.field.immediate = p2VuBuffers.address7;
+        p2LightsUnpackVec4.field.num = size + lightSize;
+        p2LightsTag.qwc = p2LightsUnpackVec4.field.num + 1;
+        header[0] = p2LightsTag.word[0];
+        header[1] = p2LightsTag.word[1];
+        header[2] = p2LightsTag.word[2];
+        header[3] = p2LightsTag.word[3];
+        *flush = p2LightsFlush.word;
+        *mark = p2LightsMark.word;
+        *nop = p2LightsNop.word;
+        *unpack = p2LightsUnpackVec4.word;
+        P2_PUT(int, p2ActiveLightCount);
+        P2_PUT(int, p2ActiveLightCount);
+        P2_PUT(int, p2ActiveLightCount);
+        P2_PUT(int, p2ActiveLightCount);
+        ((float *)cursor)[0] = material->emission[0] + material->ambient[0] * p2LightingColor[0];
+        ((float *)cursor)[1] = material->emission[1] + material->ambient[1] * p2LightingColor[1];
+        ((float *)cursor)[2] = material->emission[2] + material->ambient[2] * p2LightingColor[2];
+        if (p2LightAttenuation == 0 && p2LightSpotCone == 0) {
+            for (i = 0, count = 0; i < P2_LIGHT_SLOTS && count < p2ActiveLightCount; i++) {
+                light = p2Lights[i];
+                if (light != 0) {
+                    count++;
+                    ((float *)cursor)[0] += material->ambient[0] * light->ambient[0];
+                    ((float *)cursor)[1] += material->ambient[1] * light->ambient[1];
+                    ((float *)cursor)[2] += material->ambient[2] * light->ambient[2];
+                }
+            }
+        }
+        ((float *)cursor)[0] = ((float *)cursor)[0] < 1.0f ? ((float *)cursor)[0] : 1.0f;
+        ((float *)cursor)[1] = ((float *)cursor)[1] < 1.0f ? ((float *)cursor)[1] : 1.0f;
+        ((float *)cursor)[2] = ((float *)cursor)[2] < 1.0f ? ((float *)cursor)[2] : 1.0f;
+        ((float *)cursor)[3] = material->diffuse[3];
+        cursor += 4;
+        for (i = 0, count = 0; i < P2_LIGHT_SLOTS && count < p2ActiveLightCount; i++) {
+            light = p2Lights[i];
+            if (light != 0) {
+                count++;
+                if (light->type != 0) {
+                    P2_PUT(float, light->eyePosition[0]);
+                    P2_PUT(float, light->eyePosition[1]);
+                    P2_PUT(float, light->eyePosition[2]);
+                    P2_PUT(float, 1.0f);
+                } else {
+                    P2_PUT(float, light->direction[0]);
+                    P2_PUT(float, light->direction[1]);
+                    P2_PUT(float, light->direction[2]);
+                    P2_PUT(float, 0.0f);
+                }
+                if (p2LightAttenuation != 0 || p2LightSpotCone != 0) {
+                    P2_PUT(float, material->ambient[0] * light->ambient[0]);
+                    P2_PUT(float, material->ambient[1] * light->ambient[1]);
+                    P2_PUT(float, material->ambient[2] * light->ambient[2]);
+                    P2_PUT(float, 0.0f);
+                }
+                if (p2LightAttenuation != 0) {
+                    P2_PUT(float, light->attenuation[0]);
+                    P2_PUT(float, light->attenuation[1]);
+                    P2_PUT(float, light->attenuation[2]);
+                    P2_PUT(float, 1.0f);
+                }
+                if (p2LightSpotCone != 0) {
+                    P2_PUT(float, light->direction[0]);
+                    P2_PUT(float, light->direction[1]);
+                    P2_PUT(float, light->direction[2]);
+                    if (light->flags & 4) {
+                        P2_PUT(float, cosf(3.141592653589793 * light->cutoffAngle / 180));
+                        P2_PUT(float, light->falloff);
+                        P2_PUT(float, light->falloff);
+                        P2_PUT(float, light->falloff);
+                        P2_PUT(float, 0.0f);
+                    } else {
+                        P2_PUT(float, 180.0f);
+                        P2_PUT(float, 0.0f);
+                        P2_PUT(float, 0.0f);
+                        P2_PUT(float, 0.0f);
+                        P2_PUT(float, 0.0f);
+                    }
+                }
+                P2_PUT(float, material->diffuse[0] * light->diffuse[0]);
+                P2_PUT(float, material->diffuse[1] * light->diffuse[1]);
+                P2_PUT(float, material->diffuse[2] * light->diffuse[2]);
+                P2_PUT(float, material->diffuse[3]);
+                if (p2LightSpecular != 0) {
+                    if (p2MaterialSpecularState != 0) {
+                        P2_PUT(float, material->specular[0] * light->specular[0]);
+                        P2_PUT(float, material->specular[1] * light->specular[1]);
+                        P2_PUT(float, material->specular[2] * light->specular[2]);
+                    } else {
+                        P2_PUT(float, 0.0f);
+                        P2_PUT(float, 0.0f);
+                        P2_PUT(float, 0.0f);
+                    }
+                    P2_PUT(float, 0.0f);
+                    P2_PUT(float, material->shininess);
+                    P2_PUT(float, material->shininess);
+                    P2_PUT(float, material->shininess);
+                    P2_PUT(float, material->shininess);
+                    if (light->type == 0) {
+                        P2_PUT(float, light->direction[0]);
+                        P2_PUT(float, light->direction[1]);
+                        P2_PUT(float, light->direction[2]);
+                        P2_PUT(float, 0.0f);
+                    } else {
+                        P2_PUT(float, 0.0f);
+                        P2_PUT(float, 0.0f);
+                        P2_PUT(float, 0.0f);
+                        P2_PUT(float, 0.0f);
+                    }
+                }
+            }
+        }
+        p2EndVif1Write(cursor);
+    }
+}
+
+#undef P2_PUT_TAG
+#undef P2_PUT
+#undef P2_PUT_WORD
+
+int p2LightingBlockQuadwords(void) {
+    unsigned int flags;
+    int colorMaterial;
+    int unlit;
+    unsigned char linearAttenuation;
+    unsigned char mode51;
+    int size;
+    int perLight;
+
+    flags = p2ProgramFlags[p2CurrentProgram];
+    unlit = (flags >> 22) & 1;
+    colorMaterial = (flags >> 12) & 1;
+    if ((p2VertexFormat & P2_FORMAT_RECORDING) || unlit) {
+        size = 78;
+    } else if (p2UseInfiniteLightProgram != 0) {
+        size = 17;
+    } else if (p2UseLocalLightProgram[1] != 0) {
+        linearAttenuation = p2AllLinearAttenuation();
+        /* matching construct: dead read - a second use of the flag beside the product numbers it before the light count */
+        perLight = linearAttenuation ? 2 : 4;
+        size = 4;
+        size += p2LocalLightCount * (linearAttenuation ? 2 : 4);
+        if (p2UseLocalLightProgram[2] != 0) {
+            mode51 = p2IsMode51();
+            size += 7;
+            if (colorMaterial && mode51) {
+                size += 1;
+            }
+        }
+    } else if (p2UseLocalLightProgram[3] != 0) {
+        size = 4;
+        size += p2LocalLightCount * 5;
+        if (p2UseLocalLightProgram[4] != 0) {
+            mode51 = p2IsMode51();
+            size += 7;
+            if (colorMaterial && mode51) {
+                size += 1;
+            }
+        }
+    } else if (colorMaterial && p2LocalLightCount != 0) {
+        size = p2ActiveLightCount * 6 + 6;
+    } else {
+        perLight = 1;
+        if (p2LightSpotCone != 0 || p2LightAttenuation != 0) {
+            perLight++;
+        }
+        perLight++;
+        if (p2LightSpecular != 0) {
+            perLight += 3;
+        }
+        if (p2LightSpotCone != 0) {
+            perLight += 2;
+        }
+        if (p2LightAttenuation != 0) {
+            perLight += 1;
+        }
+        size = p2ActiveLightCount * perLight + 2;
+    }
+    return size;
 }
 
 void p2SetLightingMode(int mode) {
@@ -573,8 +1244,6 @@ void p2WriteDirectionalLights(float rows[][4]) {
     }
 }
 
-void FUN_001fbaf0(float **cursor, char mode51);
-
 /* Writes the lit path's constant block for the VU1 light programs and returns the advanced cursor: the
  * material's emission (plus each directional light's ambient times the material ambient when the
  * infinite-light program lights the draw) with the local-light count, the material ambient and diffuse,
@@ -607,7 +1276,7 @@ float *p2WriteLights(unsigned int *packet, int linearAttenuation) {
         for (i = 0; i < p2DirectionalLightCount; i++) {
             light = p2Lights[p2DirectionalLights[i]];
             if (light != 0) {
-                /* the cursor is address-taken (FUN_001fbaf0 advances it), so the block reads a copy */
+                /* the cursor is address-taken (p2WriteDirectionalLightColors advances it), so the block reads a copy */
                 float *record = cursor;
                 float *ambient = light->ambient;
                 /* volatile: retail reloads the cursor and p2DirectionalLightCount every pass and keeps
@@ -691,9 +1360,82 @@ float *p2WriteLights(unsigned int *packet, int linearAttenuation) {
         }
     }
     if (p2UseLocalLightProgram[2]) {
-        FUN_001fbaf0(&cursor, (char)mode51);
+        p2WriteDirectionalLightColors(&cursor, (char)mode51);
     }
     return cursor;
+}
+
+/* Writes the directional lights' rows at the cursor and one colour record per directional slot: the light's
+ * diffuse scaled by the material's, or the light's own when the vertex colour is the diffuse. When the vertex
+ * colour is the ambient, the lights' summed ambient goes between them. */
+void p2WriteDirectionalLightColors(float **cursor, char colorIsAmbient) {
+    int i;
+    int colorMaterial = (p2ProgramFlags[p2CurrentProgram] >> 12) & 1;
+    unsigned char colorIsDiffuse = p2IsMode45();
+    p2Material *material = p2Materials[0];
+    float *ambient;
+
+    p2WriteDirectionalLights((float (*)[4])*cursor);
+    *cursor += 12;
+    ambient = *cursor;
+    if (colorMaterial && colorIsAmbient) {
+        asm volatile {
+            vmulx.xyzw vf1, vf0, vf0x
+            sqc2 vf1, 0(ambient)
+        }
+        *cursor += 4;
+    }
+    for (i = 0; i < 4; i++) {
+        p2Light *light = p2Lights[p2DirectionalLights[i]];
+        float *materialDiffuse = material->diffuse;
+        if (light != 0 && i < p2DirectionalLightCount) {
+            if (colorMaterial && colorIsDiffuse) {
+                *(*(__int128 **)cursor)++ = *(__int128 *)light->diffuse;
+            } else {
+                float *record = *cursor;
+                float *diffuse = light->diffuse;
+                float full = 255.0f;
+                float half = 128.0f;
+                int fullBits;
+                int halfBits;
+                asm volatile {
+                    mfc1 fullBits, full
+                    ctc2 fullBits, vi21
+                    lqc2 vf1, 0(materialDiffuse)
+                    lqc2 vf2, 0(diffuse)
+                    vmuli.xyz vf3, vf1, I
+                    mfc1 halfBits, half
+                    ctc2 halfBits, vi21
+                    vmul.xyz vf4, vf3, vf2
+                    vmuli.w vf4, vf1, I
+                    sqc2 vf4, 0(record)
+                }
+                *cursor += 4;
+            }
+            if (colorMaterial && colorIsAmbient) {
+                float *lightAmbient = light->ambient;
+                asm volatile {
+                    lqc2 vf1, 0(ambient)
+                    lqc2 vf2, 0(lightAmbient)
+                    vadd.xyz vf1, vf1, vf2
+                    sqc2 vf1, 0(ambient)
+                }
+            }
+        } else {
+            float *record = *cursor;
+            float half = 128.0f;
+            int halfBits;
+            asm volatile {
+                lqc2 vf1, 0(materialDiffuse)
+                mfc1 halfBits, half
+                ctc2 halfBits, vi21
+                vmulx.xyz vf2, vf0, vf0x
+                vmuli.w vf2, vf1, I
+                sqc2 vf2, 0(record)
+            }
+            *cursor += 4;
+        }
+    }
 }
 
 /* Copies a 4x4 matrix: four quadwords through a2 and a3 when both are 16-byte aligned, else word by word. */

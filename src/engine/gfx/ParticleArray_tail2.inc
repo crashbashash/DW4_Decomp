@@ -7,6 +7,62 @@ void igParticleArray_UserPostLoad(igParticleArray *self) {
     }
 }
 
+void igParticleArray_SelectUpdateFunction(igParticleArrayRefs *self, const igVertexFormat &format) {
+    bool hasLifetime = self->_particleFormat->getLifetime() > IG_GFX_PARTICLE_COORD_NONE;
+    bool hasRadians = format.hasSpriteRadians();
+    int spriteCoords = format.getPointSpriteCoordCount() - 1;
+    int position = self->_particleFormat->getPosition() - IG_GFX_PARTICLE_COORD_LINEAR;
+    int color = self->_particleFormat->getColor() - IG_GFX_PARTICLE_COORD_CONSTANT;
+    int width = self->_particleFormat->getWidth() - IG_GFX_PARTICLE_COORD_CONSTANT;
+    if (color < 0) {
+        color = 0;
+    }
+    if (width < 0) {
+        width = 0;
+    }
+    if (spriteCoords < 0) {
+        spriteCoords = 0;
+    }
+    igParticleUpdateFunction functions[2][3][3][2] = {
+        {
+            {
+                {FUN_00181140, FUN_00181140},
+                {FUN_00181350, (igParticleUpdateFunction)FUN_001815b0},
+                {(igParticleUpdateFunction)FUN_001818c0, (igParticleUpdateFunction)FUN_00181b60},
+            },
+            {
+                {(igParticleUpdateFunction)FUN_00181e30, (igParticleUpdateFunction)FUN_00181e30},
+                {(igParticleUpdateFunction)FUN_00182110, (igParticleUpdateFunction)FUN_001824d0},
+                {(igParticleUpdateFunction)FUN_00182800, (igParticleUpdateFunction)FUN_00182b00},
+            },
+            {
+                {(igParticleUpdateFunction)FUN_00182e20, (igParticleUpdateFunction)FUN_00182e20},
+                {(igParticleUpdateFunction)FUN_001830b0, (igParticleUpdateFunction)FUN_001833c0},
+                {(igParticleUpdateFunction)FUN_001836f0, (igParticleUpdateFunction)FUN_00183a20},
+            },
+        },
+        {
+            {
+                {(igParticleUpdateFunction)FUN_00183d70, (igParticleUpdateFunction)FUN_00183d70},
+                {(igParticleUpdateFunction)FUN_00183fd0, (igParticleUpdateFunction)FUN_00184240},
+                {(igParticleUpdateFunction)FUN_001844d0, (igParticleUpdateFunction)FUN_00184770},
+            },
+            {
+                {(igParticleUpdateFunction)FUN_00184a30, (igParticleUpdateFunction)FUN_00184a30},
+                {(igParticleUpdateFunction)FUN_00184cc0, (igParticleUpdateFunction)FUN_00184ff0},
+                {(igParticleUpdateFunction)FUN_00185340, (igParticleUpdateFunction)FUN_00185670},
+            },
+            {
+                {(igParticleUpdateFunction)FUN_001859c0, (igParticleUpdateFunction)FUN_001859c0},
+                {(igParticleUpdateFunction)FUN_00185c80, (igParticleUpdateFunction)FUN_00185fb0},
+                {(igParticleUpdateFunction)FUN_00186300, (igParticleUpdateFunction)FUN_00186660},
+            },
+        },
+    };
+    if (position >= 0 && !hasRadians && !hasLifetime) {
+        self->_updateFunction = functions[position][color][width][spriteCoords];
+    }
+}
 
 void Gap__Bec__ParticleArray__vfunc_36(ParticleArray *arg0) {
     igObject *t;

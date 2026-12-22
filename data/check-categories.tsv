@@ -2601,6 +2601,7 @@
 00155490	FUN_00155490	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 001554a0	FUN_001554a0	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 00155b80	igObject_GetMetaObject_Virtual	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
+00155b90	FUN_00155b90	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 00155c00	FUN_00155c00	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 00155db0	FUN_00155db0	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 00155f10	FUN_00155f10	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
@@ -2693,6 +2694,7 @@
 0015c850	igParticleArray_ReleaseDefaults	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0015c8f0	Gap__Gfx__igParticleArray__resetFields	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0015c900	igParticleArray_UserPostLoad	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
+0015c950	igParticleArray_SelectUpdateFunction	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0015ca40	Gap__Bec__ParticleArray__vfunc_36	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0015cb50	igPointSpriteExt_SetContext	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0015cb60	igPointSpriteExt_ConfigureVertexArray	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
@@ -2959,6 +2961,7 @@
 0016dbe0	igPsx2VisualContext_BeginDraw	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0016dca0	igPsx2VisualContext_EndDraw	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0016ddd0	igPsx2VisualContext_FlushDraw	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
+0016de00	igPsx2VisualContext_SoftwareBlendVertex	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0016e140	FUN_0016e140	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0016e180	Gap__Gfx__igPsx2BlendEquationExt__vfunc_29	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0016e1a0	Gap__Gfx__igPsx2BlendEquationExt__vfunc_30	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
@@ -3219,12 +3222,14 @@
 0017b190	igPsx2VisualContext_GetTextureComponentSize	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0017b1d0	igPsx2VisualContext_LoadTexture	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0017b1f0	igPsx2VisualContext_SetTexture	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
+0017b400	igPsx2VisualContext_ApplyTextureState	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0017b5f0	igPsx2VisualContext_LoadTextureBuffers	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0017b9f0	igPsx2VisualContext_GetCurrentTexture	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0017ba00	igPsx2VisualContext_UnloadTexture	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0017bb60	igPsx2VisualContext_DeleteTexture	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0017bd80	igPsx2VisualContext_SetTextureSource	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0017bda0	igPsx2VisualContext_SetTextureSourceFromBuffer	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
+0017be80	igPsx2VisualContext_SetTextureSourceLevel	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0017c4d0	igPsx2VisualContext_GetTextureImage	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0017c4f0	igPsx2VisualContext_SetTextureSourceFromTexture	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
 0017c500	igPsx2VisualContext_SetTextureMinificationFilter	match	DEFERRED duplicate 0x1363f0 __dt__36igSmartPointer<Q33Gap4Core8igObject>Fv 128B (compared under the profile of its retail unit)
@@ -3673,7 +3678,7 @@
 0018b940	FUN_0018b940	match	-
 0018b970	FUN_0018b970	match	-
 0018b990	igAABox_GetCenter	match	-
-0018b9e0	FUN_0018b9e0	match	-
+0018b9e0	igRay_IntersectTriangle	match	-
 0018be80	ParseNumberList	match	-
 0018c3c0	igMatrix44fMetaField_SwapBytes	match	-
 0018c420	igMatrix44fMetaField_ValueFromString	match	-
@@ -3710,12 +3715,14 @@
 0018d820	FUN_0018d820	match	-
 0018d8b0	igSphere_IntersectsRay	match	-
 0018d9b0	FUN_0018d9b0	match	-
+0018da00	FUN_0018da00	match	-
 0018db20	FUN_0018db20	match	-
 0018dbc0	FUN_0018dbc0	match	-
 0018dcb0	FUN_0018dcb0	match	-
 0018dd20	FUN_0018dd20	match	-
 0018de10	FUN_0018de10	match	-
 0018dfc0	FUN_0018dfc0	match	-
+0018e040	igSphere_ExtendByPoint	match	-
 0018e140	thunk_FUN_0018d630	match	-
 0018e150	FUN_0018e150	match	-
 0018e160	FUN_0018e160	match	-
@@ -3802,7 +3809,9 @@
 00190370	FUN_00190370	match	-
 00190380	igMatrix44f_SetIdentity	match	-
 001903d0	FUN_001903d0	match	-
-00190470	FUN_00190470	match	-
+00190470	igMatrix44f_MultiplyAligned	match	-
+001904f0	igMatrix44f_Multiply	match	-
+001906d0	igMatrix44f_PreMultiply	match	-
 001908f0	igMatrix44f_Copy	match	-
 001909b0	igMatrix44f_FromTranslation	match	-
 00190a10	igMatrix44f_SetTranslation	match	-
@@ -3829,11 +3838,14 @@
 00191f30	igMatrix44f_Invert	match	-
 00192030	igMatrix44f_Adjugate	match	-
 00192290	FUN_00192290	match	-
+00192360	igMatrix44f_TransformVectors	match	-
+00192430	igMatrix44f_TransformPoints	match	-
 00192510	FUN_00192510	match	-
 001925f0	igMatrix44f_GetQuaternion	match	-
 00192810	FUN_00192810	match	-
 001928e0	Quaternion_GetRotation	match	-
 00192990	FUN_00192990	match	-
+00192ab0	Quaternion_Slerp	match	-
 00192cc0	Quaternion_Lerp	match	-
 00192dd0	FUN_00192dd0	match	-
 00192e10	Vec3f_CrossInPlace	match	-
@@ -3841,7 +3853,7 @@
 00192f00	Vec3_Lerp	match	-
 00192f50	Vec3f_TransformDirection	match	-
 00192fc0	Vec3f_TransformProjective	match	-
-001930f0	FUN_001930f0	match	-
+001930f0	Vec3_Bezier	match	-
 001931b0	igVec4f_PackColor	match	-
 00193540	Color4f_Unpack	match	-
 00193c50	FUN_00193c50	match	-
@@ -4899,17 +4911,19 @@
 001abc20	FUN_001abc20	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001abca0	FUN_001abca0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001abdf0	FUN_001abdf0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
-001abed0	FUN_001abed0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
-001ac040	FUN_001ac040	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
-001acb10	FUN_001acb10	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
-001acb50	FUN_001acb50	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001abed0	igAnimationCombiner_DetermineBase	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001ac040	igAnimationCombiner_FinishAllBaseStates	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001ac140	Gap__Sg__igAnimationCombiner__updateAnimStates	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001acb10	igAnimationCombiner_GetAnimationStateTime	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001acb50	igAnimationCombiner_CleanStates	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001acd20	Gap__Sg__igAnimationCombiner__update	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001ad300	igAnimationCombiner_SetHierarchyUpdated	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001ad310	igCompressedAnimationSequenceQS_evaluateRotationAndTranslation	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001ad380	Gap__Sg__igCompressedAnimationSequenceQS__vfunc_24	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001ad390	Gap__Bec__beHitLandModelTraversal__vfunc_24	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001ad3d0	igAnimationCombiner_UserPostLoad	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001ad5c0	FUN_001ad5c0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
-001ad770	FUN_001ad770	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001ad770	igAnimationCombiner_RecomputeBoneListBases	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001ad860	FUN_001ad860	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001ad990	FUN_001ad990	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001adec0	FUN_001adec0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
@@ -4918,7 +4932,7 @@
 001ae1b0	FUN_001ae1b0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001ae1d0	FUN_001ae1d0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001ae250	FUN_001ae250	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
-001ae2d0	FUN_001ae2d0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001ae2d0	igAnimationCombiner_Remove	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001ae660	igAnimationCombiner_AddAnimationBlend	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001ae6f0	igAnimationCombiner_userDestruct	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001ae740	igAnimationCombiner_Configured	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
@@ -4958,6 +4972,7 @@
 001b12f0	igAttrStackManager_PushOverrideAttr	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001b13d0	igAttrStackManager_PopOverrideAttr	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001b1490	igAttrStackManager_MarkStackChanged	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001b1590	igBillboard_BuildRotation	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001b1aa0	FUN_001b1aa0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001b1cf0	igBitMask_SetAll	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001b1dc0	igBitMask_ClearAll	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
@@ -5084,10 +5099,11 @@
 001bd0e0	FUN_001bd0e0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001bd150	igCompileTraversal_TraverseActor	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001bd160	igCompileTraversal_TraverseSegment	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
-001bd170	FUN_001bd170	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001bd170	igCompiledGraph_AppendDisplayList	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001bd270	igAttrSet_ShareCompiledAttrs	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
-001bd6b0	FUN_001bd6b0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
-001bd890	FUN_001bd890	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001bd6b0	igCompiledGraph_RecordMatrixSlots	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001bd890	igCompiledGraph_BuildBlendPalettes	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001bdc80	igCompiledGraph_Compile	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001bf020	FUN_001bf020	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001bf030	Gap__Sg__igCompressedAnimationSequenceQS__vfunc_44	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001bf3d0	FUN_001bf3d0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
@@ -5258,11 +5274,13 @@
 001cea90	Gap__Bec__beHitLandModelTraversal__vfunc_21	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001ceaa0	Gap__Bec__beHitLandModelTraversal__vfunc_22	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001ceab0	FUN_001ceab0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001cef70	igIntersectTraversal_IntersectRay	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001cf950	igGeometryAttr2_GetIndexArray	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001cf980	igIntersectTraversal_TraverseNode	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001cf990	igIntersectTraversal_TraverseGroup	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001cfaa0	igIntersectTraversal_TraverseTransform	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001cfc60	igTransform_GetMeta	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001cfc70	igIntersectTraversal_TraverseGeometry	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001d0120	igGeometry_GetMeta	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001d0130	FUN_001d0130	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001d02d0	igLightSet_GetInherantFlags	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
@@ -5282,6 +5300,7 @@
 001d17a0	FUN_001d17a0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001d18a0	FUN_001d18a0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001d1a80	FUN_001d1a80	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001d1a90	FUN_001d1a90	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001d1da0	FUN_001d1da0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001d21b0	igSmartPointer_igTextureStateAttr_Destruct	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001d2230	FUN_001d2230	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
@@ -5305,6 +5324,7 @@
 001d39a0	igPlanarShadowShader_GetMeta	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001d39b0	igPlanarShadowShader_userDestruct	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001d3c00	Gap__Sg__igPlanarShadowShader__vfunc_39	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001d3c60	Gap__Sg__igPlanarShadowShader__computeProjectionMatrices	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001d3e20	FUN_001d3e20	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001d4180	FUN_001d4180	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001d4420	igProjectiveShadowShader_userConstruct	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
@@ -5412,7 +5432,7 @@
 001dd250	FUN_001dd250	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001dd370	FUN_001dd370	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001dd3e0	FUN_001dd3e0	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
-001dd4b0	UnsignedDivMod64_Cached	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001dd4b0	getCycleTime	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001dd570	Gap__Sg__igTransformSequence1_5__vfunc_66	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001dd690	Gap__Sg__igTransformSequence1_5__vfunc_45	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001dd6c0	igTransformSequence1_5_UserMakeConcrete	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
@@ -5427,6 +5447,7 @@
 001de9c0	Gap__Sg__igTransformSequence1_5__vfunc_61	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001deb20	Gap__Sg__igTransformSequence1_5__vfunc_48	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001deb50	igTransformSequence1_5_InterpolateTranslation	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
+001dec40	igTransformSequence1_5_InterpolateMatrix	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001def90	igTransformSequence1_5_InterpolateRotation	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001df040	igTransformSequence1_5_FindKeys	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
 001df1d0	igTransformSequence1_5_FindUniformKeys	match	DEFERRED duplicate 0x1510a0 __ct__11igMatrix44fFv 40B (compared under the profile of its retail unit)
@@ -5850,6 +5871,7 @@
 001e8be0	p2SetColorScaler	match	-
 001e8d10	p2SetScissor	match	-
 001e9090	p2SetSoftwareBlendSource	match	-
+001e90c0	p2SoftwareBlendWeights	match	-
 001e91c0	p2SoftwareBlendFourWeights	match	-
 001e9320	p2SoftwareBlendThreeWeights	match	-
 001e9450	p2SoftwareBlendTwoWeights	match	-
@@ -5864,6 +5886,7 @@
 001e99d0	p2SetClearPasses	match	-
 001e99f0	p2Clear	match	-
 001e9d90	p2ClearDrawBuffer	match	-
+001ea180	p2DrawClearSprites	match	-
 001ea3f0	p2InitImagePool	match	-
 001ea420	p2GetImageTexture	match	-
 001ea430	p2CreateImage	match	-
@@ -5872,9 +5895,11 @@
 001ea8c0	p2InitVuPrograms	match	-
 001ea9c0	p2UnloadVuPrograms	match	-
 001eaa50	p2LoadVuPrograms	match	-
+001eab60	p2LoadVuProgram	match	-
 001eadf0	p2GetVuProgramAddress	match	-
 001eae10	p2AliasVuProgram	match	-
 001eae60	p2AddVuProgram	match	-
+001eafa0	p2ParseVuProgramList	match	-
 001eb310	p2SetVuProgramName	match	-
 001eb380	p2GetVuProgramName	match	-
 001eb3b0	p2SetVuProgram	match	-
@@ -5888,12 +5913,14 @@
 001eb6a0	p2GetComponentScale	match	-
 001eb730	p2GetComponentSize	match	-
 001eb810	p2UploadComponentScales	match	-
-001eba30	FUN_001eba30	assembly	-
-001eba74	FUN_001eba74	assembly	-
+001eba30	p2DebugBreak	assembly	-
+001eba74	p2ArmBreakpoint	assembly	-
 001ebaf0	p2SetFrameMode	match	-
 001ebb10	p2SetDisplayFrameCount	match	-
 001ebb70	p2SetDisplayFlag	match	-
 001ebc00	p2GetDisplayFlags	match	-
+001ebc10	p2OpenDisplay	match	-
+001ed120	p2InitReadCircuits	match	-
 001edbc0	p2GetDisplaySize	match	-
 001edcb0	p2GetTextureBase	match	-
 001edcc0	p2SetColourMask	match	-
@@ -5947,6 +5974,7 @@
 001f0710	p2DmaSequenceDone	match	-
 001f0730	p2ShutdownDmaChannels	match	-
 001f0930	p2WaitDmaCondition	match	-
+001f0960	p2StoreImage	match	-
 001f0d10	p2UnpackByteTriples	match	-
 001f0e70	p2UnpackBytePairs	match	-
 001f0fa0	p2UnpackBytes	match	-
@@ -6008,10 +6036,13 @@
 001f8aa0	p2SetLightingColor	match	-
 001f8ae0	p2SetMaterial	match	-
 001f8b50	p2RefreshLightState	match	-
+001f9430	p2UpdateLights	match	-
+001fae80	p2LightingBlockQuadwords	match	-
 001fb0a0	p2SetLightingMode	match	-
 001fb0e0	p2AppendLightingPacket	match	-
 001fb470	p2WriteDirectionalLights	match	-
 001fb710	p2WriteLights	match	-
+001fbaf0	p2WriteDirectionalLightColors	match	-
 001fbce0	p2SetMatrix	match	-
 001fc030	p2AdjointMatrix	match	-
 001fc2b0	p2InvertMatrix	match	-
@@ -6521,13 +6552,14 @@
 0022a9e0	FUN_0022a9e0	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
 0022aa60	FUN_0022aa60	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
 0022aab0	FUN_0022aab0	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
-0022aac0	FUN_0022aac0	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
-0022ab90	FUN_0022ab90	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
-0022ac00	FUN_0022ac00	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
-0022ac40	FUN_0022ac40	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
-0022ac60	FUN_0022ac60	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
-0022ac70	FUN_0022ac70	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
-0022b0a0	FUN_0022b0a0	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
+0022aac0	igIterateGraph_Begin	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
+0022ab90	igIterateGraph_BeginOfType	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
+0022ac00	igIterateGraph_GetCurrent	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
+0022ac40	igIterateGraph_Next	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
+0022ac60	igIterateGraph_IsNotLast	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
+0022ac70	igIterateGraph_GetNextOfType	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
+0022ad00	igIterateGraph_GetNext	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
+0022b0a0	igIterateGraph_EvaluateModelViewMatrix	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
 0022b150	igListenerInterface_resetFields	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
 0022b180	Gap__igListenerBase__vfunc_28	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
 0022b190	Gap__igListenerBase__vfunc_27	match	DEFERRED duplicate 0x150eb0 __dt__26igSmartPointer<9igIntList>Fv 128B (compared under the profile of its retail unit)
@@ -12046,6 +12078,7 @@
 002d6f50	igRendererOrderedList_Append	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 002d7090	igDependencyOrderedList_AddDependency	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 002d7130	igDependencyOrderedList_Rebuild	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
+002d7280	igDependencyOrderedList_ComputeOrder	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 002d7690	igRendererOrderedList_Clear	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 002d7750	igObjectList_RemoveRetained	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 002d7760	igDependencyOrderedList_RemoveDependency	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
@@ -12113,9 +12146,10 @@
 002d9530	igDoubleMetaField_GetAlignment	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 002d9540	igDriverDatabase_InitDefaults	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 002d96c0	igDriverDatabase_ReleaseDefaults	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
-002d96f0	igDriverDatabase_SetCurrentProperty	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
-002d9710	igDriverDatabase_GetCurrentProperty	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
-002d9cf0	igDriverDatabase_GetSubPropertyValue	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
+002d96f0	igDriverDatabase_SetProperty	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
+002d9710	igDriverDatabase_GetProperty	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
+002d9740	igDriverDatabase_SetSubProperty	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
+002d9cf0	igDriverDatabase_GetSubProperty	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 002da010	igDriverDatabase_GatherProperties	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 002da1c0	igDriverDatabase_Load	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 002da710	igDriverDatabase_LoadFromFile	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
@@ -13649,6 +13683,7 @@
 0032f4b0	SystemAllocator_CollectHardwareRegions	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 0032f5d0	SystemAllocator_CollectProgramRegions	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 0032f780	SystemAllocator_Sbrk	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
+0032f7f0	igPsx2Thread_ThreadEntry	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 0032f840	igPsx2Thread_IsEqual	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 0032f860	igPsx2Thread_InitDefaults	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 0032f8c0	igPsx2Thread_AdoptCurrentThread	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
@@ -13896,7 +13931,7 @@
 00331a40	igNonRefCountedThreadList_GetElementMeta	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 00331a50	igDependencyList_GetElementSize	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 00331a60	igPointerList_GetElementSize	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
-00331a70	List_LowerBoundWords	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
+00331a70	igPointerList_BinaryInsert	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 00331b10	igFloatList_GetElementSize	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 00331b20	igUnsignedCharList_GetElementSize	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
 00331b30	igShortList_GetElementSize	match	DEFERRED duplicate 0x1510d0 __ct__37igSmartPointer<Q33Gap4Core9igIntList>Fv 12B (compared under the profile of its retail unit)
@@ -20442,6 +20477,7 @@
 00465870	igFlyMode_OnMouseMove	match	-
 00465880	igFlyMode_OnStickEvent	match	-
 004658c0	igFlyMode_AimingChanged	match	-
+004658d0	igFlyMode_ApplyTranslation	match	-
 00465a40	igFlyMode_ApplyRotation	match	-
 00465b90	igFlyMode_ApplyAim	match	-
 00465cc0	igFlyMode_Update	match	-

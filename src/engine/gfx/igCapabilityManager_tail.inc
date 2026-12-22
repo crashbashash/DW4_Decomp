@@ -36,7 +36,7 @@ void igCapabilityManager::detectDriverDatabaseProperties(igDriverDatabase *arg1)
     int i;
     for (i = 0; i < 27; i++) {
         sprintf(sp50, "%d", ((V *)this)->vX(capabilityIds[i]));
-        igDriverDatabase_SetSubPropertyValue((igDriverDatabase *)arg1, 8, capabilityNames[i], sp50);
+        igDriverDatabase_SetSubProperty((igDriverDatabase *)arg1, DRIVER_PROPERTY_GFX_CAPABILITY, capabilityNames[i], sp50);
     }
 }
 }

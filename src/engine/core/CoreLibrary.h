@@ -675,10 +675,9 @@ extern "C" int igCallStackTracer_HasSymbols(void);
 extern "C" void igCallStackTracer_PreExit(void);
 extern "C" void igCallStackTracer_Exit(void);
 extern "C" int **igCharMetaField_Construct(int **arg0, int extra1);
-extern "C" void igDependencyOrderedList_TopologicalSort(igDependencyOrderedList *self);
 extern "C" void *igDirectory_GetEntryAlias(int *arg0, int arg1);
 extern "C" void igDriverDatabase_ReleaseDefaults(int self);
-extern "C" int igDriverDatabase_GetCurrentProperty(void *arg0, int arg1);
+extern "C" int igDriverDatabase_GetProperty(void *arg0, int arg1);
 extern "C" void igDriverDatabase_ClearRawDatabase(int *p);
 extern "C" void *igDriverDatabase_ConfigNode_Destruct(void *arg0, long long arg1);
 extern "C" void igDriverDatabase_LoadFromString(void *arg0, int arg1);
@@ -1663,7 +1662,7 @@ template <class T> static inline void insertObject(igDataList *list, int index, 
     List_InsertWords(list, index, 1, &word);
 }
 extern "C" void igDriverDatabase_InitDefaults(igDriverDatabase *database);
-extern "C" int igDriverDatabase_GetSubPropertyValue(igDriverDatabase *arg0, int arg1, int arg2);
+extern "C" int igDriverDatabase_GetSubProperty(igDriverDatabase *arg0, int arg1, int arg2);
 
 /* A node of the parsed driver database (vtable g_ConfigNode_vtable); section and settings nodes extend it.
  * Slot 0 is the deleting destructor. */
@@ -3163,7 +3162,7 @@ public:
     int _arg;
     int _stack;
     unsigned int _stackSize;
-    int _function;
+    int (*_function)(int arg);
     unsigned char _isMaster;
     unsigned char _userStack;
     char _pad46[2];
@@ -3388,6 +3387,5 @@ extern "C" int igStackMemoryPool_IsSecondaryAllocator(igStackMemoryPool *self);
 extern "C" void igStringRefList_UserPreWrite(igObjectDispatchView *self);
 extern "C" void igStringRefList_TrimCapacity(igStringRefList *l);
 extern "C" void igMallocMemoryPool_Deactivate(igMallocMemoryPool *self);
-extern "C" int List_LowerBoundWords(igTDataList<unsigned int> *arg0, unsigned int *arg1);
 
 #endif

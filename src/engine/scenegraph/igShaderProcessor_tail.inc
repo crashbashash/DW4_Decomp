@@ -23,17 +23,17 @@ void FUN_001cb010(void *self, IniValueTarget *target, IniValueList *list) {
             igStringObj_SetInt((int)text.p, value->value.i, "%d");
             s = text.p->value.s;
             s = (s == 0) ? g_stringObjEmptyText : s;
-            igDriverDatabase_SetSubPropertyValue((igDriverDatabase *)target, 10, (const char *)igObjectStringMap_GetNameAt(list, i), s);
+            igDriverDatabase_SetSubProperty((igDriverDatabase *)target, DRIVER_PROPERTY_USER_INT, (const char *)igObjectStringMap_GetNameAt(list, i), s);
         } else if (((Gap::Core::igObject *)value)->isOfType(igFloatObject_GetMetaObject()) != 0) {
             igStringObj_SetFloat((int)text.p, "%f", value->value.f);
             s = text.p->value.s;
             s = (s == 0) ? g_stringObjEmptyText : s;
-            igDriverDatabase_SetSubPropertyValue((igDriverDatabase *)target, 11, (const char *)igObjectStringMap_GetNameAt(list, i), s);
+            igDriverDatabase_SetSubProperty((igDriverDatabase *)target, DRIVER_PROPERTY_USER_FLOAT, (const char *)igObjectStringMap_GetNameAt(list, i), s);
         } else if (((Gap::Core::igObject *)value)->isOfType(igBoolObject_GetMetaObject()) != 0) {
             igStringObj_SetBool((int)text.p, value->value.b, 0);
             s = text.p->value.s;
             s = (s == 0) ? g_stringObjEmptyText : s;
-            igDriverDatabase_SetSubPropertyValue((igDriverDatabase *)target, 12, (const char *)igObjectStringMap_GetNameAt(list, i), s);
+            igDriverDatabase_SetSubProperty((igDriverDatabase *)target, DRIVER_PROPERTY_USER_BOOL, (const char *)igObjectStringMap_GetNameAt(list, i), s);
         }
     }
 }

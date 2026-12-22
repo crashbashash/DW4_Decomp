@@ -16,9 +16,9 @@ recovered. The packs carry serialised `igLightAttr` records, but those are proto
 | --- | --- | --- |
 | `p2AppendLightingPacket` | 900 | the **program selector**: tests the capability bits of the current VU1 program record, chooses a lit or unlit path |
 | `p2WriteLights` (`p2lighting`) | 980 | the **lit** path: emits the light constant block and returns the advanced cursor |
-| `p2WriteDirectionalLights` | 660 | the **unlit** path: writes the first four directional lights' directions as x, y and z rows, plus three rows of half vectors toward a viewer on +z when specular lighting is on (also used from `FUN_001fbaf0`) |
-| `FUN_001fbaf0` | 484 | the tail `p2lighting` calls when the `0x56AFAE` mode is on; appends a 48-byte block and an optional 16-byte record |
-| `p2UpdateLights` | 6684 | the per-frame light updater (calls `p2AppendLightingPacket`); also the ambient accumulation in `0x1f9f20` |
+| `p2WriteDirectionalLights` | 660 | the **unlit** path: writes the first four directional lights' directions as x, y and z rows, plus three rows of half vectors toward a viewer on +z when specular lighting is on (also used from `p2WriteDirectionalLightColors`) |
+| `p2WriteDirectionalLightColors` | 484 | the tail `p2lighting` calls when the `0x56AFAE` mode is on: the `p2WriteDirectionalLights` rows, the lights' summed ambient when the vertex colour is the ambient (colour-material modes 1 and 5), and four colour records, each the light's diffuse times the material's at 255, or the light's diffuse alone when the vertex colour is the diffuse (modes 4 and 5) |
+| `p2UpdateLights` | 6684 | sends the lights to the VU1 light programs: directional rows and colour records with the scene colour and shininess weights for the infinite-light program, `p2AppendLightingPacket` alone for the local one, a cone, position, ambient, diffuse and direction record per spot light, and general records for every other set |
 | `p2RefreshLightState` | 2260 | the light-state refresh: fills the slot tables `p2DirectionalLights`/`p2LocalLights`, the counts and the light flags from `p2Lights`, and selects the lighting feature and its variant (*How the refresh classifies the lights*) |
 | `p2InitGsRegisterAddresses` | 660 | fills `p2GsRegisterAddresses` (`0x56AE50`), the GS register address of each register-set slot (`0,1,…,10,12,13,20,…,0x62,0x7f`), which `p2UploadGsRegisters` writes beside each value as the A+D address |
 | `p2SetLight` / `p2SetMaterial` | 108 / 108 | store a light into `p2Lights` (`0x56AF40`) or the material into `p2Materials` (`0x56AF60`) at a caller-supplied slot |
@@ -74,7 +74,7 @@ homogeneous-transform `L[0x70]` (divide by `w`, then normalize through `0x0020e0
 `p2AdjointMatrix` returns is `m[0]·adj[0] − m[1]·adj[4] + m[2]·adj[8] − m[3]·adj[12]`, which is the
 determinant only when `m[1]·adj[4] + m[3]·adj[12] = 0` (for instance when `m[1]` and `m[3]` are zero,
 as in the identity). When the matrix is not needed, record B is the plain `L[0x70]`. Finally, if
-`0x56AFAE` is set, it calls `FUN_001fbaf0(&cursor, mode51)` to append the unlit tail.
+`0x56AFAE` is set, it calls `p2WriteDirectionalLightColors(&cursor, mode51)` to append the directional lights' rows and colours.
 
 ### What the records are, semantically
 
@@ -145,7 +145,7 @@ so the records are prototypes, not the running values.
 | `0x56AFA0` | `p2LightAttenuation` | int | some light is attenuated (light flag 2), or the general program lights the draw: the light records carry the attenuation |
 | `0x56AFA4` | `p2LocalLightAmbient` | int | some local light has an ambient colour (light flag `0x10`) |
 | `0x56AFA8` | `p2LinearAttenuationLightCount` | int | local lights whose attenuation is linear only (light flag `0x20`) |
-| `0x56AFAC` | `p2UseLocalLightProgram` | u8[5] | the local-light program selected: 1 `LOCAL`, 2 the same with four infinite lights (`N_INFINITE_4`, also gates the ambient pass and the `FUN_001fbaf0` tail), 3 `SPOT`, 4 spot with infinite lights |
+| `0x56AFAC` | `p2UseLocalLightProgram` | u8[5] | the local-light program selected: 1 `LOCAL`, 2 the same with four infinite lights (`N_INFINITE_4`, also gates the ambient pass and the `p2WriteDirectionalLightColors` tail), 3 `SPOT`, 4 spot with infinite lights |
 | `0x56AFD0` | `p2LightMatrix` | mat4 | the **light matrix** (identity in every state observed) |
 | `0x56AEE0` | `p2LightingColor` | 16 B | the colour emitted as record 3 (`p2SetLightingColor`) |
 | `0x56AED0` | `p2LightingMode` | int | the colour-material mode (`p2SetLightingMode`; `igPsx2VisualContext_SetMaterialColorMode` maps its modes 1-5 to 1, 4, 5, 3, 2); 3 is the specular colour |

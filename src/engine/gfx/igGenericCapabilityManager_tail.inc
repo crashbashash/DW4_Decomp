@@ -79,6 +79,21 @@ void *igObject_GetMetaObject_Virtual(void){return Gap::Core::igObject::getClassM
 namespace Gap {
 namespace Gfx {
 
+/* The collection list and each collection are object lists (in the kit, igTObjectList instances of
+ * igCustomStateCollection and igCustomState); their flat structs are read through igObjectList. */
+igCustomState *igVisualContext::getCustomState(int collection, unsigned int index)
+{
+    if (collection >= ((Gap::Core::igObjectList *)_customStates.p)->getCount()
+        || ((Gap::Core::igObjectList *)_customStates.p)->get(collection) == 0) {
+        return 0;
+    }
+    if (index >= (unsigned int)((Gap::Core::igObjectList *)((Gap::Core::igObjectList *)_customStates.p)->get(collection))->getCount()
+        || ((Gap::Core::igObjectList *)((Gap::Core::igObjectList *)_customStates.p)->get(collection))->get(index) == 0) {
+        return 0;
+    }
+    return (igCustomState *)((Gap::Core::igObjectList *)((Gap::Core::igObjectList *)_customStates.p)->get(collection))->get(index);
+}
+
 igResult igVisualContext::deleteCustomStateCollection(int collection)
 {
     int i;

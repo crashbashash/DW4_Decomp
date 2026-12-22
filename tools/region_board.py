@@ -104,7 +104,9 @@ def verify_mode(mods, obj, group, profile, src, env, wibo, va, name, size, unit_
                 return os.path.exists(out)
             _ok, report, _ = verify.verify_emitted_unit(work, group, elf, symbols, profile, recompile,
                                                         requested=va)
-            head = re.compile(r"^(MATCH|DIFFER) (?:emitted|duplicate) 0x%x \S+ (\d+)B" % va)
+            # a rejected object's report gives the body as `28B, retail 20B` and its words in another form:
+            # verify did not compare it, so it goes to aligned mode
+            head = re.compile(r"^(MATCH|DIFFER) (?:emitted|duplicate) 0x%x \S+ \d+B(?!, retail)" % va)
             word = re.compile(r"^   !!\[(\d+)\] retail")
         else:
             img = verify.read_elf(elf)
