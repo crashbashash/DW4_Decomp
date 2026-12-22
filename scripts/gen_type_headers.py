@@ -117,7 +117,7 @@ KIT_VECTOR = {
 # kit's igSimpleShader has no registered class.
 FORWARD_TYPES = ("igMatrix44f", "igCapabilityManager", "igVertexArrayLock",
                  "igComponentEditInfo2", "igPsx2TextureRecord", "igPsx2ClutRecord", "p2Light", "p2Material",
-                 "StatisticsCapture", "igSimpleShaderDispatchView", "igWindow")
+                 "StatisticsCapture", "igSimpleShaderDispatchView", "igWindow", "ConfigNode")
 # Kit headers reflected.h reads under C++ for the types converted classes name: the kit's enums (igGfx/igGfx.h:
 # IG_GFX_ALPHA_FUNCTION, ...) the attributes' accessors take and return while their fields keep the reflected
 # `int` storage (the kit's igEnum), igMatrix44f for a typed matrix field, igVertexComponentFilter, the mask

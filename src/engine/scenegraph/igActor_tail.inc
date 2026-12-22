@@ -532,8 +532,8 @@ int FUN_001b9f00(igCompileTraversal *arg0, igAttrSet *arg1) {
     igSorter *temp_s0;
     igAttrList *temp_v1;
     temp_s0 = (igSorter *)arg0->_sorter;
-    FUN_001d9bb0((void *)temp_s0, arg0->_attrStack);
-    temp_v0 = FUN_001be190(arg1, (igCompileTraversal *)arg0);
+    igSorter_CloseDisplayList((void *)temp_s0, arg0->_attrStack);
+    temp_v0 = igCompiledGraph_Update((Gap::Sg::igCompiledGraph *)arg1, (Gap::Sg::igCompileTraversal *)arg0);
     if (temp_v0 == 0) {
         temp_v1 = (igAttrList *)arg1->_attributes;
         List_AppendWords((igDataList *)(*(int *)((char *)(temp_s0->_dlist) + 12)), temp_v1->_count, (const int *)temp_v1->_data);
@@ -594,7 +594,7 @@ int igCommonTraversal_TraverseBumpMapShader(int a0, int arg1) {
 int igCommonTraversal_TraverseCartoonShader(int arg0_, int arg1) {
     T_1ba200 *arg0 = (T_1ba200 *)arg0_;
     ((Gap::Sg::igAttrStackManager *)arg0->f34)->pushAttr((Gap::Attrs::igAttr *)arg0->fe8);
-    igCommonTraversal_DrawCartoonShader((igCartoonShader *)arg1, (igCommonTraversal *)arg0);
+    igCartoonShader_Draw((igCartoonShader *)arg1, (igCommonTraversal *)arg0);
     ((Gap::Sg::igAttrStackManager *)arg0->f34)->popAttr((Gap::Attrs::igAttr *)arg0->fe8);
     return 0;
 }
@@ -646,7 +646,7 @@ int FUN_001ba260(igCommonTraversal *self, MultiPassShaderView *shader) {
             manager->fastPopAttr((Gap::Attrs::igAttr *)data[i]);
         }
     }
-    FUN_001dc610((igSorter *)self->_sorter);
+    ((Gap::Sg::igSorter *)self->_sorter)->endCompoundRenderPackage();
     if (passCount > 1) {
         ((Gap::Sg::igAttrStackManager *)self->_attrStack)->fastPopAttr((Gap::Attrs::igAttr *)self->_matrixOptimization);
     }

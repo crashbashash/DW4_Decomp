@@ -59,7 +59,7 @@ What to try first when a draft is a few words from retail. Each item names a cau
 different branches, masks and blocks. Phrase comparisons, loops, switches, early returns and temporaries as the
 function's matched neighbours in the same file do, and take an idiom from them before inventing one. The Gfx
 library's metaobject tests are all `if (!g || ((g->_validity & 4) != 0) == false)` (`src/engine/gfx/*.inc`), a
-flag test written `== false` throughout; `src/engine/p2draw.c` takes each element from its cursor as
+flag test written `== false` throughout; `src/engine/p2draw.cpp` takes each element from its cursor as
 `strip = header++;` and then stores through `strip`. A draft that spells the same test or walk another way starts
 from bytes the original author never produced.
 
@@ -425,7 +425,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     element for the next statement, while a scalar pointer global is loaded once. A `[4]` declaration of the same
     word matched only because it is an array; the real array with a constant index does the same.
   - *Spelling:* declare the real array and index it, `p2DmaCurrentPacket[P2_DMA_GIF]->head = 0;`.
-  - *Unit:* `src/engine/p2texture.c` (0x2097f0).
+  - *Unit:* `src/engine/p2texture.cpp` (0x2097f0).
 - **A scalar passed by `const float &` is reloaded for every use.**
   - *Symptom:* a vector scaled by one value: retail loads the value again (`lwc1`) before each component's `mul.s`,
     where a by-value parameter keeps it in one FP register.
@@ -636,6 +636,39 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     `found = openPath(self, folder.p->vfunc_23(name));`, written in the function itself. The same call inside a
     second inline helper's `return` reads once (0x305d30: 1152 against 1160).
   - *Unit:* `src/engine/core/CoreLibrary.cpp` (0x2e3a60, 0x2e3f50, 0x2e82a0, 0x305d30, 0x2da1c0, 0x308860).
+- **A named smart pointer initialised from a temporary is released like the temporary.**
+  - *Symptom:* a freshly created object's holder, never read afterwards, is released with the slot read twice
+    (`lw v1,348(sp); beqz v1; ... sw v0,4(v1); lw a0,348(sp); lw v0,4(a0)`), where the candidate reads it once.
+  - *Cause:* `Ref unused = Ref(create(pool));` builds the temporary in the named slot and the release's parameter folds
+    back into it; `Ref unused(create(pool));` calls the constructor on the local, which takes its address. A later member
+    call on the local (a conversion, `->`, `get()`) takes the address too and gives the single read in both forms, so
+    only a holder nothing reads tells the two apart.
+  - *Spelling:* the kit creates into a holder (`igStringRefListRef names = igStringRefList::instantiateRefFromPool(pool);`),
+    so the copy form is its plain equivalent and serves for every created holder of a function.
+  - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1c7680).
+- **An igObject reference is tested from one load and released from another.**
+  - *Symptom:* `lw a0,328(sp); bnez a0; nop; lw a0,328(sp); beqz a0`: the early return after a null test loads the holder
+    again, where the candidate goes straight on with the tested register. A holder of a derived class shares the load.
+  - *Cause:* the holder is an `igSmartPointer< ::igObject>`. Its release passes the pointer in its own type, a derived
+    class's needs a conversion, and `Gap::Core::igObject`'s static takes a pointer to `const`; the conversions decide
+    which read merges with the test (the pass was not traced). Declaring the callee's return as the flat `::igObject` holder
+    settles every caller at once.
+  - *Spelling:* `igSmartPointer< ::igObject> object = generateObject(name); if (object == 0) return false;`, the test and
+    the later uses through the conversion operator.
+  - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1c7680, 0x1c8c80).
+- **A loop temporary's release written twice, joined at the cursor's step, is a `continue`.**
+  - *Symptom:* a call's result is tested inside a loop; both the failing arm and the arm that uses the value release the
+    string read, and they meet at the statement that advances the cursor, with the index's `addiu` ahead of it.
+  - *Cause:* the string dies at the `continue` and at the end of the body, and the cursor advances in the `for`'s
+    increment, after the index. An `if` around the use gives one release, and an advance at the end of the body puts the
+    index after it.
+  - *Spelling:* `for (j = 0; j < count; j++, at = (char *)field->align(at + field->getSize())) { ... if (!read) continue; ... }`,
+    with `field` declared ahead of the loop.
+  - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1c7680, 0x1c8c80).
+- **A length read through a getter is numbered after the object it is read from.** `string->insertBefore(text,
+  getLength(), strlen(text))`: with the length copied to a local, or read as a field in the argument, the string and its
+  length exchange saved registers in the later appends of a function or the length is loaded after `strlen`. The getter
+  in the argument gives both. *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1c7680).
 - **A returned pointer taken through the holder's conversion keeps its own copy for the release.** `lw s0,140(sp);
   move a0,s0; beqz a0; move v0,s0`, with the count updated through `a0`: `return holder;` (`operator T *`) or
   `return holder.get();`. `return holder.p;` shares the read with the destructor and updates the count through
@@ -651,6 +684,18 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   pointer arithmetic (`(char *)(&entry.stat + 1)`, the byte after the stat) and the other as the member keeps them
   apart; casts or `&entry.name[0]` on the same member are folded together. *Unit:*
   `src/engine/core/CoreLibrary.cpp` (`igPsx2Folder_ListFiles`).
+- **A constant kept inside an address by integer arithmetic is hoisted as a value of its own.**
+  - *Symptom:* in a nest of loops `addiu t6,s1,32` stands in front of the row loop, after its index is zeroed, and
+    each row adds its offset to it. Written as pointer arithmetic (`base + 32 + row + column`) the constant ends up in
+    the store (`sh t9,32(t5)`) and the function is 32 bytes short. With a pointer local set in front of the loop every
+    instruction is right and 28 registers are not: the local colours after a product the outer loop hoisted
+    (`t8` beside `t6`), in retail before it (`t6` beside `t7`), and the spilled temporaries follow.
+  - *Cause:* the front end moves the constants of a pointer sum to the outside, where they fold into the access. A
+    sum on the converted address is an integer expression and stays as written, so `(unsigned int)base + 32` is
+    invariant in the row loop and `IRO_MoveInvariantExpressions` moves it into a temporary. It handles the outer loop
+    first, so this temporary is numbered after the outer loop's; a declared local is numbered before both.
+  - *Spelling:* `*((unsigned short *)((unsigned int)block + 32) + y * width + x) = value;` with no pointer local.
+  - *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x15a750).
 - **A cast between a base and a field leaves an address to move, and reads that do not merge.**
   - *Symptom:* a function with loops has one more 16-byte stack slot than retail and loads a byte through a
     spilled pointer (`lw v0,176(sp); lbu v0,0(v0)`) where retail reads it off the base (`lbu v1,75(s2)`); and a
@@ -813,7 +858,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Spelling:* a doubleword cursor stepped twice per entry: the data written as its two words, `write++`, then
     `*write++ = address`. The packet header written four words at a time with `p.q++` after each quadword merges
     into one `+32` in place, which retail also has.
-  - *Unit:* `src/engine/p2readback.c` (0x203580, 0x203c50).
+  - *Unit:* `src/engine/p2readback.cpp` (0x203580, 0x203c50).
 - **A handle parameter cast to a record in a local numbers the record after the other locals.**
   - *Symptom:* saved registers exchanged between a pointer parameter and two locals (`s4`/`s2`/`s3` for the texture,
     the destination and the size where retail has `s2`/`s4`/`s3`), instructions identical.
@@ -827,7 +872,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     parameters typed as records are all copied ahead of the constant). `bool result = true; Record *record = (Record
     *)texture; Clut *clut = (Clut *)palette;` gives it; `void *`, `const void *`, `int` and a base-class pointer
     compile alike, and the casts written ahead of `result` do not.
-  - *Units:* `src/engine/p2readback.c` (0x203c50), `src/engine/gfx/GfxLibrary.cpp` (0x17b400).
+  - *Units:* `src/engine/p2readback.cpp` (0x203c50), `src/engine/gfx/GfxLibrary.cpp` (0x17b400).
 - **A second reaching assignment blocks the first constant-propagation pass.**
   - *Symptom:* a traversal loop that sets `result = 0` in one branch and tests `result == 1` and `result == 2` in
     the same pass: retail keeps both tests and the loop test inline at the top; every plain spelling loses the tests
@@ -921,6 +966,32 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     as one-line wrappers over them, the large function keeping its explicit calls. This reaches retail's bytes
     without its node count and carries a `matching construct` note.
   - *Unit:* `src/game/beNDMWListCtrl.cpp` (0x4165d0; the large function is 0x41acf0).
+- **A family of near-identical functions at the end of a file is one function template.**
+  - *Symptom:* thirty functions of the same frame and control flow, all reached only through a table of pointers,
+    each combining the same few steps in another choice. The smallest two have every helper expanded; the others call
+    even the accessors that return `this + 12`, and the out-of-line copies of those helpers follow the first function
+    that calls them, in the reverse of the order it calls them in. The functions come in the order of the table and
+    are the last code of the file.
+  - *Cause:* MWCC instantiates a template function when it is named and emits it after everything the file defines.
+    The steps of one element are an inline of their own, called from each of the function's loops. Bottom-up inlining
+    expands that inline's callees first; where the result would pass `inline_max_size` it leaves all of them as calls
+    and expands the inline itself. With the steps written in the template function directly every helper is expanded
+    in every instance.
+  - *Spelling:* `template <Kind a, Kind b, Kind c, class Size> void update(...)` with the choices as `if`s on its
+    parameters, the per-element inline a template with the same parameters, and the table initialised with the
+    instances. Table entries that repeat an address name one instance. Two instances of equal bytes that are not
+    merged have different parameters and the same steps; here one combination evaluates an attribute that moves
+    linearly with its acceleration as well, which the source writes in its condition.
+  - *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x181140 to 0x1869e0, the table read by 0x15c950).
+- **A struct copy that is a call: the compiler's own copy assignment, left out of line.**
+  - *Symptom:* one large function calls a small one, right behind it in the file and called from nowhere else, that
+    copies one word or four and returns the destination; elsewhere in the function the same copies are expanded.
+  - *Cause:* in C++ the assignment of a struct with bit-fields runs its implicit `operator=`, an inline function. In
+    bottom-up mode the calls inside an inline helper stay out of line once the helper is past `inline_max_size`; the
+    copies in smaller helpers and in the function itself are expanded. With the pragma at 500 or bottom-up inlining
+    off every copy expands; `inline_max_total_size` plays no part here.
+  - *Spelling:* `*p->tag++ = tag;` and `p->code[3] = code;` in the helpers, and no hand-written copy function.
+  - *Unit:* `src/engine/p2draw.cpp` (0x1f47c0; the copies are 0x1f6460 and 0x1f6470).
 
 ### Control flow
 
@@ -984,6 +1055,22 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     it is a load it guards the moved block with the loop test. The widened `unsigned short` count is moved
     the same way, which is why no count local may be declared: `i < count` on the parameter.
   - *Unit:* `src/engine/core/CoreLibrary.cpp` (0x322a70, 0x31d640).
+- **A by-value `const` parameter that is passed on by reference guards the loop it is expanded in.**
+  - *Symptom:* each loop is entered by a jump to a block at the end of the function that computes the loop's bound,
+    tests it (`addu end; sltu at; beqz at; nop`) and jumps to the loop's test, the blocks of several loops in reverse
+    order. Nothing else is in the block, so there seems to be nothing that was moved there. Plain spellings of the
+    loop jump straight to its test with the bound's `addu` in the slot.
+  - *Cause (IR dump, and `IRO_PullOutInvariantAssignments`, 0x530270):* the guard is made for an invariant
+    *assignment* in the body, one the loop may never reach, not for an invariant expression. An inline taking
+    `const float time` starts with `time = (const) argument`. As a rule copy propagation removes it before the loop
+    phases run, whatever the parameter's type. When the inline hands the parameter to a `const float &`
+    (`velocity * time` with `operator*(const float &)`), its address is taken, the copy stays, and it is pulled out
+    with the guard. The next round folds the address away and propagates the copy; the block stays. A plain `float` or a
+    `const float &` parameter is propagated in time and makes no guard. The bound has to be written in the loop's
+    test (`i < first + count`): a local for it is set in front of the jump.
+  - *Spelling:* `inline void evaluate(T &out, const T &value, const T &velocity, const float time) { out = value +
+    velocity * time; }`, called in `for (unsigned int i = first; i < first + count; i++)`.
+  - *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x181140, 0x181350).
 
 - **An early return of a variable holding zero gets its own return block.** `list = 0; if (inProgress) return
   list;` is propagated to `return 0` and compiled as `b; move v0,zero` in the middle of the function; retail's
@@ -1143,6 +1230,17 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   index is converted (`(cast)i * stride` in the IR dump) and `IRO_DoStrengthReduction` leaves the multiplication. An
   `int` stride local and an `unsigned` index are both strength-reduced; reading the field directly reloads it on every
   pass. *Unit:* `src/game/beWaterPlain.cpp` (0x3a1290).
+- **An `unsigned` parameter passed on to `int` parameters is a value of its own.**
+  - *Symptom:* only the frame differs: two spilled parameters share the top of the frame in the candidate
+    (`172(sp)`, `168(sp)`), and in retail one of them sits in a 16-byte slot of its own lower down (`188(sp)`,
+    `160(sp)`, 16 bytes more). In a sibling that spills nothing, a parameter's copy takes the lowest saved register
+    and is made at its first use (`move s0,t3` after a branch) instead of among the prologue's moves.
+  - *Cause:* the callees take `int` and the parameter is `unsigned int`. The conversion is a node, `IRO_CommonSubs`
+    shares it between the two calls in a temporary, and the temporary is what lives across them: numbered after every
+    local, it colours first, and when it is spilled it gets a variable's 16-byte slot. A parameter that is spilled
+    itself goes to its 4-byte home beside the others.
+  - *Spelling:* the count in the type its owner has it in (`unsigned int matrixCount`), passed plain.
+  - *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x180170, 0x180ab0).
 - **`const bool &`, `const int &` and `const float &` literal temporaries become data.** A literal passed by
   `const &` to an inline becomes an anonymous `@N` object per call: a one-byte `.sdata` constant for a `bool`, a
   four-byte `.data` word for an `int` (a probe under `-O4,p -sdatathreshold 2` puts one `.data` section per call;
@@ -1234,6 +1332,16 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   `((igSmartPointer<igObject> *)&p->_field)->~igSmartPointer();` (and `~igStringRef()` for a string field): the
   expanded destructor keeps its test of `this`. A helper spelling the test (`T **self = &field; if (self)`) is
   not the source. *Unit:* `src/engine/core/CoreLibrary.cpp` (0x2c3b00).
+- **An object list's `find` stores the object it looks for, after the list is loaded.**
+  - *Symptom:* `lw a2,0(s1); sw s4,160(sp); lw a1,8(a2); lw a0,160(sp)` in front of a loop over a list's elements:
+    a value already in a saved register goes to the stack and is read back once.
+  - *Cause:* the kit's `igObjectList::find(const igObject *obj, int startIndex)` passes `(igObject *const &)obj` to the
+    template's `find(T const &)`: the reference takes the parameter's address, so it lives in memory, and the code
+    generator hoists its load out of the loop. Called on an `igObjectList` directly, the store comes ahead of the
+    list's load; one inline further out, in the typed list's own `find`, the list is loaded first.
+  - *Spelling:* the call through the typed list, `igTObjectList<T>::find(object, 0)`; a list pointer in a local
+    before the call gives the same order.
+  - *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x17f720).
 - **A list's inserted pointer word is a class member.** `sw v0,104(sp); lw v1,104(sp); beqz v1` before the
   reference increment and `List_InsertWords(list, index, 1, &word)`: the word is the member of a one-word
   class with a retaining constructor (`RetainedWord<T>`), read back after the constructor's store. A pointer
@@ -1330,7 +1438,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
       the `sltu` where retail has it after the `and`. Retail's order is that of a three-instruction block
       followed by compiled code.
   - *The status read names `a1`:* with the read's register left to the compiler (the `"=r"` operand of the
-    statement in `src/engine/dmaChannel.c`, or an `asm { }` block on a local) it is `v1`, with the mask in
+    statement in `src/engine/dmaChannel.cpp`, or an `asm { }` block on a local) it is `v1`, with the mask in
     `a1`; retail has both in `a1`. `mfc0 $5, $12; srl $6, $5, 16; and $5, $5, $6; move %0, $5` gives it, and
     the `move` is coalesced away. The statement needs no clobber list.
   - *The receiver's two registers:* with the pass off a `const` copy of the parameter keeps its own register:
@@ -1353,6 +1461,18 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   argument, or assigned to the variable in both arms of an `if`/`else` is `addiu` whatever the type.
   *Probe:* `T W(int c) { T x = 7; if (c) x = 5; return x; }` and `void P(S *t, int c) { T x = 7; if (c) x = 5;
   t->f = x; }` for each type `T`, `struct B { unsigned u3 : 3; int s3 : 3; }` with `b->u3 = 5; b->s3 = 2;`.
+  A conditional expression is the other way to it: `t->f = (unsigned char)x < 2 ? (unsigned char)x : (unsigned char)2`
+  gives `lbu v0; slti at,v0,2; ... daddiu v0,zero,2` with one store, which the delay-slot filler copies into the
+  first arm's branch, so the listing shows two. With the cast on the constant left out, or the byte in a local first,
+  it is `li v0,2`. *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x1762d0).
+- **Addresses passed in reverse order from one small vector.**
+  - *Symptom:* two or three floats are copied to the stack and their addresses passed (`addiu a2,sp,136; addiu
+    a3,sp,132; addiu t0,sp,128`), and the candidate's slots are four bytes higher in the same frame.
+  - *Cause:* scalar locals are packed from the top of the frame. A three-float vector is one 12-byte object, placed
+    on an 8-byte boundary, so four bytes stay unused above it.
+  - *Spelling:* `igVec3f rotation = particle->rotation;` and `&rotation.vec[2], &rotation.vec[1], &rotation.vec[0]`.
+    It also says what the source record holds: a vector there, not three floats.
+  - *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x1762d0, 0x175f40).
 - **Pooled literals are shared across the file.** A float constant that needs memory (`0.3f`, `0.7f`, loaded
   `lwc1 $f1,0(gp)` from `.lit4`) and a string literal are emitted once per file: a later function that uses the
   same value references the earlier function's literal. Compiled alone, the later function gets its own. Constants
@@ -1449,13 +1569,90 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Spelling:* one prototype for both halves, `int f(long long arg)` with the work local `long long m`; a
     destructor's flag is its real `short deleteFlag`. Fixing only one of two wrong types (an `__divdi3` declared
     `int` feeding a `long long` parameter) adds 8 bytes; fixing both is neutral.
-  - *Units:* `src/engine/renderState.c` (0x202fa0 and its caller), `src/engine/scenegraph/SceneGraphLibrary.cpp`
-    (0x195970), `src/game/beNDMWMdlPlayer.cpp`; the bit-field in `src/engine/p2texture.c` (0x209210, called by
+  - *Units:* `src/engine/renderState.cpp` (0x202fa0 and its caller), `src/engine/scenegraph/SceneGraphLibrary.cpp`
+    (0x195970), `src/game/beNDMWMdlPlayer.cpp`; the bit-field in `src/engine/p2texture.cpp` (0x209210, called by
     0x17b400).
 - **A small vector passed by value needs a user copy constructor to be passed by pointer.** A callee taking an
   `igVec2f` by value is called with a pointer to a copy of the argument on PS2 (the Xbox build passes it on the
   stack); without a user-defined copy constructor MWCC passes the struct in a register (`ld a2`). The copy also
   decides the caller's frame slot for the local. *Unit:* `src/game/ParticleArray.cpp` (0x3a3c10).
+
+- **A struct copied member by member is a C++ struct assignment (b52, probed).**
+  - *Symptom:* a run of globals is copied into a record piece by piece: two `ld`/`sd` pairs straight off the
+    globals, then four `ld` and four `sd` through one address register, then a last `ld`/`sd` through another,
+    both addresses built ahead of the first load. In C the pieces need separate statements, wrapper structs and
+    casts; the one assignment is a counted loop (`li a0,7; ld; sd; bgtz`).
+  - *Cause:* the C++ front end expands an assignment of a struct into one assignment for each member; the C
+    front end copies a block (both probed with 56 bytes). A scalar, a bit-field's storage unit and an anonymous union are
+    read off the symbol; a member that is itself an array, a struct or a named union is copied through a
+    register that holds its address. A member is copied in its own type (`lw`, `lhu`, `lwc1` for a struct of two
+    `int`), so the widths give the members' types.
+  - *Spelling:* the file is C++ and the whole is one struct: `entry->passState = p2CurrentPassState;`. A loop
+    that compares the same bytes as doublewords is a second sign of the one struct.
+  - *Unit:* `src/engine/p2stateCache.cpp` (0x205920, compared at 0x204ea0).
+- **A DMA tag or VIF code written word by word is a C++ struct assignment.**
+  - *Symptom:* a packet template goes out in four `lw`/`sw` pairs, or a one-word code in one, through a copy of the packet
+    pointer (`move a0,s3; addiu s3,s3,4; sw v1,0(a0)`). Stores written out as `p[0] = tag.word[0]` need a pointer local for
+    each.
+  - *Cause:* the entry above, with the destination: the tag's members are 32-bit storage units, so each is an `lw`/`sw`. The
+    same statement in C copies with `lwc1`/`swc1`.
+  - *Spelling:* structs of bit-fields (`p2DmaTag`, `p2VifCode` in `dw4/p2/p2dma.h`). The pointer's form decides the rest:
+    `*(p2VifCode *)p++ = code;` on a word pointer; `*cursor->code++ = code;` through a pointer to a union of typed pointers
+    where the function takes the cursor by address; `quad->code[1] = code; quad++;` where retail stores at fixed offsets from
+    a quadword pointer; `*(p2DmaTag *)p = tag; p += 4;` or an inline that returns the tag and steps `p` for a tag. An
+    `*((T *)p)++` assigns to a cast, which only MWCC takes.
+  - *Unit:* `src/engine/p2draw.cpp` (0x1f4180, 0x1f43e0), `src/engine/p2vif.cpp` (0x20e080), `src/engine/p2gs.cpp` (0x1f7b00,
+    0x1f7c90), `src/engine/psx2ParticleFormat.cpp` (0x1fe390).
+- **A local union of pointers stays in a register while only its pointer members are used (b52, C++).** Assigned or read
+  through an integer member it moves to the stack, and in a register it takes a later id than every declared local, so the
+  lowest saved register wherever it is declared. *Unit:* `src/engine/p2gs.cpp` (0x1f7c90), `src/engine/p2draw.cpp`
+  (0x1f2730).
+- **A local initialised from a global struct is copied with `lwc1`/`swc1` and keeps its stack slot (b52, C++).** The same
+  copy as an assignment is `lw`/`sw` and the local disappears. Retail's three codes copied so are declared where they are
+  copied, in the middle of the function, and their slots follow that order. *Unit:* `src/engine/p2vif.cpp` (0x20e080).
+- **`flag ? BIT : 0` with an enumerator is not the same with a number (b52, C++).** Swapping one
+  for the other changes the registers of the whole function; why is not traced (the enumerator arm needs a conversion the
+  literal does not). *Spelling:* bit masks that are combined with `|=` are macros.
+  *Unit:* `src/engine/p2draw.cpp` (0x1f1120), `src/engine/renderState.cpp` (0x1fffb0).
+- **A value loaded twice with nothing written between is a read through `const` beside a plain one (C++).** A semaphore id
+  recorded and then waited on, a slot looked up again in an inline: an accessor taking `const int &`, or a pointer to
+  `const` elements, keeps the second load where two plain reads merge. `volatile` gives the same bytes without saying why.
+  *Unit:* `src/engine/p2swap.cpp` (0x207560), `src/engine/dmaChannel.cpp` (0x1eef70, 0x1f05a0).
+- **C++ emits uninitialised data in the order of its definitions, C last definition first (b52).** The definitions of a
+  converted file are turned round to follow retail's addresses. *Unit:* `src/engine/renderState.cpp`.
+- **Two enum operands take their registers the other way round (b52, C++).**
+  - *Symptom:* `if (current != record->primitive) { current = record->primitive; ... }`: retail has the record's
+    value in the lower register and the global in the next (`lw v1,4(a0); lw a0,global; beq a0,v1`), ours the
+    reverse, two words and the two loads' users. No `int` spelling moves it: locals, inlines by value, by
+    reference and as a template, casts, one operand as an enum.
+  - *Cause (not traced):* with `int` operands the field, read twice, is an optimizer temporary with an id below the
+    global's code-generator load. Declaring both as the enum reverses the two.
+  - *Spelling:* the global and the field have the enum type. C++ only: in C an enum is an `int`.
+  - *Unit:* `src/engine/psx2ParticleFormat.cpp` (0x1fe390); probed on `src/engine/p2core.cpp` compiled as C++ (0x1ee750).
+- **The first arm of a conditional is the value `movz`/`movn` starts from (b52).**
+  - *Symptom:* `move a3,zero; li a2,8; movn a3,a2,t0` where `p ? 8 : 0` gives `li a2,8; movz a2,zero,a3`, one
+    instruction shorter; `!p ? 0 : 8` and `p != 0 ? 8 : 0` give the same as `p ? 8 : 0`.
+  - *Cause:* the register is loaded with the arm written first and conditionally overwritten with the other.
+    `!p` is turned into the plain test with the arms exchanged; a compare with zero is not.
+  - *Spelling:* `p == 0 ? 0 : 8`.
+  - *Unit:* `src/engine/p2stateCache.cpp` (0x205920, 0x204ea0).
+- **A local read as another type stays in a loop.**
+  - *Symptom:* a loop compares each record with two words of a stack local; retail loads the first ahead of the
+    loop and the second inside it (`ld a1,0(s0)`), where a local of the type compared has both hoisted, in the
+    lower registers.
+  - *Cause:* `IRO_MoveInvariantExpressions` moves the read of a local only when the read has the local's own
+    type. Read through a cast (a halved `__int128`, `const long long` for `long long`), the value stays in the
+    loop; the code generator then hoists the one it can load off `sp`, with a late id, and leaves the one
+    behind an address register.
+  - *Spelling:* the local is the 16-byte key itself, `__int128 key;`, and its halves are
+    `((long long *)&key)[n]`, as the function that packs it writes them.
+  - *Unit:* `src/engine/p2stateCache.cpp` (0x204ea0).
+- **`1024 - a - 78` keeps both constants when one variable is worked down.**
+  - *Symptom:* `li v1,1024; subu v1,v1,s5; addiu v1,v1,-78; div zero,v1,a0` where the expression written out
+    folds to `li a0,946`; with the first difference in a local of its own the constants stay apart and the
+    quotient's two operands sit in each other's register.
+  - *Spelling:* `batch = 1024 - address; batch -= 78; batch /= (in + out) * 2;`.
+  - *Unit:* `src/engine/renderState.cpp` (0x201a90).
 
 ### Scheduling (b52)
 
@@ -1520,6 +1717,19 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     `#pragma schedule off` shows the statement order directly.
   - *Spelling:* `p2DirtyFlags |= 1; p2DirtyFlags &= ~P2_DIRTY_LIGHTING; p2VertexArrayMask &= ~P2_NORMAL_ARRAYS;`.
   - *Unit:* `src/engine/psx2Lighting.cpp` (0x1f8b50).
+  - *Unit:* `src/engine/psx2Lighting.cpp` (0x1f8b50).
+- **An instruction early in a listing can come from a late statement: its temporary says so.**
+  - *Symptom:* six bits are taken from one flags word. Retail has two of the shift pairs first, with their
+    temporary in `t0`, and the other four after an unrelated store, with theirs in `a0`; writing the two first
+    gives them `a0` and puts them after the store as well.
+  - *Cause:* the scheduler runs again after allocation and moves an instruction up as far as its registers
+    allow. The four share `a0` with an earlier value and wait for its last use; the two were allocated while
+    `a0` to `a3` held the results of the four, so they got `t0`, which nothing else uses, and are free to
+    move. The temporary's register shows which values were live when it was made, and with that the order of
+    the statements.
+  - *Spelling:* the two assignments last. (They are also what is propagated into a test at the end of the
+    block, so a sibling with the flags already in a register shows the same bit last.)
+  - *Unit:* `src/engine/p2stateCache.cpp` (0x205920; sibling 0x204ea0).
 
 ### Scheduling (EE GCC)
 
@@ -1869,13 +2079,13 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     same copy without the cast (initializer or assignment) merges into the parameter's node and changes nothing.
     The parameter's declared type does not matter (`void *`, `int`, the same type: all alike), so an untyped
     `void *list` parameter makes the cast ordinary code; the cast copy declared last is far worse.
-  - *Unit:* `src/engine/p2texture.c` (0x20bb20).
+  - *Unit:* `src/engine/p2texture.cpp` (0x20bb20).
 - **A value with two definitions takes a different temporary register from a `?:` (b52).**
   - *Symptom:* `move a0,zero; addiu a0,s3,-1; sll v0,a0,3; subu v1,v0,a0` where retail keeps the value and the
     product in `v1` (`subu v1,v0,v1`).
   - *Spelling:* `set = program > 1 ? program - 1 : 0;` for `set = 0; if (program > 1) set = program - 1;`; the
     `?:` written inside the index expression instead of into the local is worse.
-  - *Unit:* `src/engine/p2texture.c` (0x20bb20).
+  - *Unit:* `src/engine/p2texture.cpp` (0x20bb20).
 - **A read through a pointer to `const` is not reused by a later modify of the same word (b52).**
   - *Symptom:* retail loads a global again for `g &= ~1` on a branch although the register that took
     `previous = g` before the branch is still live (`lw v1,g; and v0,v1,v0` where ours has `and v0,s0,v0`).
@@ -1883,7 +2093,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     same lvalue, across branches; a read typed `const` (a getter taking `const int *`, a `const` pointer local,
     `*(const int *)&g`) is a different load and is not shared. Casts to `int`/`unsigned`, an unsigned global, a
     helper taking `int *` and the optimizer pragmas do not separate the two.
-  - *Unit:* `src/engine/p2texture.c` (0x20bb20, `p2ReadStages`).
+  - *Unit:* `src/engine/p2texture.cpp` (0x20bb20, `p2ReadStages`).
 - **An address held across a `switch` with the byte loaded again: a pointer to the sub-object, taken before it (b52).**
   - *Symptom:* `addiu a1,a0,70` in the dispatch block and `lb a0,0(a1) ... sb v0,0(a1)` in one case, where a plain
     `p->state = v` gives `lb a1,70(a0) ... sb v0,70(a0)` (no address) and a plain `switch (p->state)` keeps the
@@ -1892,7 +2102,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     (`P2TextureFlags *flags = &textures[i]->flags;`), while the switch reads the state through the `const` getter.
     A bit-field has no address, so the two bits have to sit in a named struct; `P2Texture` keeps them both ways in
     an unnamed union (the C++ units need `#pragma cpp_extensions on` around it for the unnamed struct).
-  - *Unit:* `src/engine/p2texture.c` (0x20bb20), `include/dw4/p2/p2texture.h`.
+  - *Unit:* `src/engine/p2texture.cpp` (0x20bb20), `include/dw4/p2/p2texture.h`.
 - **What a declaration changes at the call.** A `(...)` or K&R `()` declaration and a prototype give the same
   call when the arguments are word-sized `int`, pointer or enum values, or constants. They differ in these cases,
   so each is tested on every caller when a declaration moves to its home:
@@ -1909,7 +2119,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - a typed prototype can change the order in which a caller loads its arguments even with word-sized
     parameters: giving one image function of the Gfx library a prototype reordered the argument loads of two
     matched callers.
-  - *Units:* `src/engine/igViewerRenderer.cpp`, `src/engine/p2viewport.c`, `src/game/ParticleArray.cpp` (floats),
+  - *Units:* `src/engine/igViewerRenderer.cpp`, `src/engine/p2viewport.cpp`, `src/game/ParticleArray.cpp` (floats),
     `src/game/beActionStarter.cpp` (a byte parameter), `src/game/GameMain.cpp` (a byte global),
     `src/engine/gfx/GfxLibrary.cpp` (0x157990 and 0x1566c0 calling 0x159320).
 - **A `const` reference parameter takes its temporary where retail built it.** A callee taking `const igVec3f &`
@@ -2188,6 +2398,38 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Spelling:* `int i;` once, used by every loop, with the other spilled locals declared at the top in the order of
     their slots.
   - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1ac140, 0x1acd20).
+- **The spill slots of a loop-heavy function list its variables; a copy that disappears still orders them.**
+  - *Symptom:* the instructions match and every spill slot differs, in a function with a loop per case (one row, one
+    column, both). Read from the highest slot down, retail has one loop's row index and output pointer among the
+    first locals and the other loop's index and output pointer in the two lowest slots, with the hoisted values
+    (`row * 2`, `width >> 1`) between.
+  - *Cause:* the order is the id order of the entries above. The two lowest slots are second lifetimes, so the
+    loops share one index and one output pointer; a value in between is the optimizer's, so the source has no
+    local for it. `IRO_SplitLifetimes` numbers the later lifetimes in the order the function first refers to each
+    variable, and a copy that propagation removes counts as a reference: texel pointers that the first loop only
+    copies from its row pointers (`to = destRow; first = sourceRow; second = nextRow;`, no instruction in the output)
+    are numbered ahead of the inner index in the last loop. Without the copies 21 words differ there.
+  - *Spelling:* the shared variables declared at the top and used by every case, `width >> 1` written at each use, and
+    the same inner loop over the same pointers in every case. Locals set once stay declared where they are set.
+  - *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x157ad0).
+- **One union serving several loops gets a stack slot per loop, the later ones in reverse.**
+  - *Symptom:* a float rebuilt from its bits (`sw v0,N(sp); lwc1 f1,N(sp)`) in four loops of one function. The first
+    loop uses the top slot of the frame, above the smart pointers declared after it (`620(sp)`); the other three use
+    slots below every temporary, and the last loop has the highest of them (`576`, `580`, `584` in code order).
+    A union in an inline helper, in each loop's block or one per loop at the top gives slots that fall in code order,
+    or moves the slots of the temporaries.
+  - *Cause (IR dump):* `IRO_SplitLifetimes` splits a union as it does a register variable. The first loop keeps the
+    declared object; each later loop gets a new one, made from the last loop back to the second (`@83`, then `@85`)
+    after everything else in the function, and the slots fall in the order the objects were made.
+  - *Spelling:* one `union { int i; float f; } bits;` at the head of the function, used by every loop.
+  - *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x163810).
+- **A value narrowed in place stays one variable; a cast assignment sends both branches through `v0`.**
+  - *Symptom:* a value set from a call or a conversion in two branches is moved to its saved register in each branch
+    (`b; move s0,v0` and `mfc1 s0,f0`); the candidate has `mfc1 v0,f0` and one `move s0,v0` after the join, 4 words.
+  - *Cause (not traced):* the source narrows the value in one of the branches that follow. `q = (unsigned char)q` is an
+    assignment of an expression, `q &= 0xFF` a modification of the variable. Naming the call's result first gives
+    retail's bytes as well (the entry on a value set from a call in both branches), without a reason of its own.
+  - *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x163810).
 - **Spilled locals take their stack slots from the last declared to the first.** A function with more
   long-lived locals than saved registers keeps some in 16-byte frame slots; the slots rise in the reverse of
   declaration order, so their offsets give the declaration block. Where a value returned after a scoped
@@ -2237,8 +2479,10 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     inline function is an expression at that point, even one that expands to a single temporary, so
     `size(p) + (p->words + 1) * 4` becomes `(p->words + 1) * 4 + @temp`.
   - *Spelling:* give the term retail adds first a local of its own (`payload = size(p); total = payload + ...`), or
-    put the whole sum in the inline, where the left term is the inline's own local.
-  - *Unit:* `src/engine/core/CoreLibrary.cpp` (the arena allocator).
+    put the whole sum in the inline, where the left term is the inline's own local. The local is gone from the code
+    (the optimizer puts it back into its one use), and only the order stays.
+  - *Units:* `src/engine/core/CoreLibrary.cpp` (the arena allocator); the `or`s and the add of a colour packed from
+    its channels, one local per inline, `src/engine/gfx/GfxLibrary.cpp` (0x17ccb0).
 - **An inline's return value replaces the variable it is assigned to.**
   - *Symptom:* two saved registers exchanged, and no declaration order of the locals moves them.
   - *Cause:* in `total = sum(p)` copy propagation replaces `total` with the inline's return temporary, which takes
@@ -2261,7 +2505,23 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Spelling:* no local for the referenced object: `self->_particleFormat->getColor() - IG_GFX_PARTICLE_COORD_CONSTANT`
     at each read, `_particleFormat` an `igSmartPointer` and the getter returning the enum, every local declared where
     it is first set.
-  - *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x15c950).
+  - *In a branch condition:* the same cause exchanges the pointer with the fields two or more tests read through it
+    (`lw v1,8(s4)` with the fields in `a0` and `v0`; the candidate has the pointer in `a0`), and a delay slot near by
+    can change with it: the branch takes the next block's instruction only when the register that instruction writes
+    is not live at the target. The read is the unit's rule, not a cure for one function: write every read of the
+    object through the holder and the enum getters, even where a plain field read would match.
+  - *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x15c950, 0x15b280, 0x15b880, 0x175860, 0x1762d0, 0x175f40).
+- **One holder handed to another object's holder goes through that object's setter.**
+  - *Symptom:* `sprites->_vertexArray = self->_vertexArray` (both smart pointers) has two saved registers exchanged at
+    the head of the function, the object that takes the pointer in `s1` or `s3` and the pointer in `s0`; or the
+    address of the target field sits in a saved register (`addiu s1,v1,24 ... sw zero,0(s1)`) where retail stores
+    `sw zero,24(s0)`.
+  - *Cause:* the assignment operator's `this` is the address of the field. As the argument of an inline setter the
+    object itself is the inline's value, numbered after the pointer it is given, and the field keeps its offset.
+  - *Spelling:* the class's own accessor, `self->_sprites->setVertexArray(self->_vertexArray)` and
+    `setVertexArray(0)`, with no locals for either pointer. A function-level local for the pointer, assigned inside
+    the branch, gives the same bytes in one of the two functions and has no reason in the code.
+  - *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x15b880, 0x15bc20; the release alone in 0x15c850 and 0x15ca40).
 - **A value read through an accessor inline is numbered with the inline's values.** A saved flag
   (`used = usedBit(p)`), a link store whose value is loaded (`setForward(p, *bin)`) and a size kept in a named local
   rather than updated in place each gave retail's temporaries where the written-out expression exchanged two of
@@ -2291,7 +2551,12 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     are the function's `newEnd` and `newTop` assigned a second time, which is what gives them the first
     temporary registers; a local for the end exchanges three temporaries, and the sum written out at both uses
     is computed after the alignment test instead of before it.
-  - *Unit:* `src/engine/core/CoreLibrary.cpp` (0x315170, 0x312ba0).
+  - *A neighbour's id can be the one that matters.* A count and a mode, both live across the same calls, sat in each
+    other's saved register (`s3`/`s4`), and no order of the two moved them. A third value beside them reused the
+    variable of two earlier lookups, so it was numbered after both; the count was then pushed first and the mode
+    waited a scan. With a local for each lookup (`colorData`, `positions`, `blendIndices`) the third value is
+    pushed first and the two follow in id order.
+  - *Units:* `src/engine/core/CoreLibrary.cpp` (0x315170, 0x312ba0), `src/engine/gfx/GfxLibrary.cpp` (0x17f720).
 - **A named local keeps an argument out of the inline's arithmetic.** `addiu a2,s5,-8; addiu a0,a2,-4;
   ... addiu v0,a2,-12`: the argument is computed once and the inline subtracts from it. Passed as an
   expression (`resize(chunk, size - 8)`) the constants fold (`-12`, `-20` from the variable); a `const`
@@ -2458,23 +2723,34 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Spelling:* `list->append(item)` on a smart-pointer field (or `((ListRef &)self->_list)->append(item)` on a flat
     struct's word), with the template's `append` starting `const int count = _count;`, the kit's own line, and
     `_count = getCount() + 1;`. Every written-out append probed (0x2d7090, 0x1da8b0, 0x1dc610, 0x1b1490, 0x1dd6c0)
-    compiles to the same bytes as this call; the two entries below describe them as they were first matched.
+    compiles to the same bytes as this call.
   - *Units:* `src/engine/base/BaseLibrary.cpp` (0x22ad00), `src/engine/core/CoreLibrary.cpp` (0x2d7280, 0x2d7090).
-- **A list append's count must be numbered before its list.** igSorter's endCompoundRenderPackage appends one
-  package to one of three lists; with the kit's `igTDataList<T>::append(const T &)` (or any helper taking the
-  list) every instruction matches but the sorter sits in `s2` and the lists in `s1`, where retail has them the
-  other way. In the allocator's graph each list has degree 25 (K) and stays until the second scan, where the
-  sorter, the lowest id, is pushed first and so coloured after the lists. The list is the inline's parameter
-  and numbered before the inline's `count` local, and `int n = list->count()` is an `int` copy of an inline's
-  result, numbered late as well. Relabelling the dumped graph (`regalloc_sim.py`) gives retail's colours as soon
-  as each count's id is below its list's: the count (degree 24) is pushed in the first scan, its list drops to
-  24 and follows in that same scan, and the sorter is pushed after both. Spelling: each append written out in
-  its branch with `int count;` declared ahead of the list pointer, the count read through the flat list's
-  `const int &getCount()` (a plain read that keeps the declaration's id) and `_count++`, which then reloads the
-  count as retail does (`count = _count` folds the reload into the count). A list local declared before the
-  count, a function-level count and list shared by the three branches (one web each), and a helper copying its
-  list parameter into a local declared after the count (coalesced) each leave the 35 words. *Unit:*
-  `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1dc610).
+- **A `const int` local passed to an `int` parameter is a conversion, and its uses share a copy.**
+  - *Symptom:* in front of a list's `setCount(n)` retail copies the count (`move a1,s1; bltz a1; ... slt at,v0,a1;
+    ... sw a1,8(a0)`) where the candidate tests the saved register itself (`bltz s1; ... move a1,s1` in a delay
+    slot), four or eight bytes short; another call of the same inline in the function has no copy.
+  - *Cause (IR dump):* every use of the inline's parameter is `(cast)n` when the argument is a `const int` local, and a
+    plain `n` when it is an `int`. `IRO_CommonSubs` shares the repeated conversion in a temporary of its own. Where
+    the function also uses `n` unconverted (a loop's `i < n`) both values live and the temporary is the copy in `a1`;
+    where nothing else does, the temporary simply replaces `n`. Two identical blocks, one with the copy and one
+    without, therefore differ in `const` alone. Reading the count again through the getter (`setCount(list->getCount())`)
+    gives no copy.
+  - *Spelling:* `const int count = packages->getCount(); indices->setCount(count); for (int i = 0; i < count; i++) ...`,
+    and plain `int` where retail has no copy.
+  - *Also:* `const` on a pointer local moves its spill slot. A spilled array pointer read through a getter sat above
+    the one set before it; declared `T *const *const` and set second it takes the slot below, and with either change
+    alone the two slots stay exchanged. The numbering was not traced.
+  - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1daa00; the pointer in 0x1d9bc0).
+- **A key passed through two reference conversions is copied once for each, and a chain of small inlines runs out of budget.**
+  - *Symptom:* a binary search's key is stored to one stack slot, loaded, stored to a second and read from there both
+    before the loop and after it (`sw a0,328(sp); lw a0,328(sp); sw a0,324(sp); lw a3,324(sp)`), and the values are
+    compared unsigned (`sltu`) although the search looks like one over words.
+  - *Cause:* the list holds object pointers. The typed list's `sortedFind(const T *)` passes
+    `(igObject *const &)obj` to its base's, which does the same to the data list's `sortedFind(const T &)`: each level
+    takes the address of its own by-value parameter. The key is the object pointer, not an integer.
+  - *Spelling:* the kit's three members, `attributes->sortedFind(light)`. The code around it is written in the function:
+    behind the kit's own lookup helper, `-inline bottomup` expands the helper and leaves the members inside it as calls.
+  - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1d9bc0).
 - **A value one neighbour over the limit follows the first lower-numbered neighbour, so that neighbour's declaration places it.**
   - *Symptom:* registers only: a group node held across a loop sits in `s0` or `s3` where retail has `s4`, above the
     loop's count (`s3`) and index (`s2`), and the other saved registers follow it.
@@ -2545,7 +2821,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     `xyz2.x = ofx + ((x + w) << 4);`. The same function shows its statement order in the float registers too: the
     four `trunc.w.s` temporaries of the viewport take `$f3` down to `$f0` in the order the conversions are written,
     which is x, y, height, width, so the locals are initialised in that order.
-  - *Unit:* `src/engine/p2core.c` (0x1ea180).
+  - *Unit:* `src/engine/p2core.cpp` (0x1ea180).
 - **Values the code generator hoists take code-selection ids, after the compare temporaries.**
   - *Symptom:* in a changed-bit scan retail holds the previous word in `a0` and the current compare temporary in
     `a1`; every spelling has them the other way round (ten words), however its loop, declarations and compares are
@@ -2560,6 +2836,21 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     `get()` by 4. The scan is a plain `for` with `break`. The `li a3,1` shared by `1 << bit` and `_wkChgFlag = 1`
     comes from the code generator and needs no source.
   - *Unit:* `src/game/beMatCtrl.cpp` (0x38b1f0).
+- **`variable + constant` is hoisted by the code generator, `(cast)variable + constant` by the optimizer.**
+  - *Symptom:* only the registers of the values set in front of a loop differ, and as a rotation. Of two shift counts
+    computed alike for two channels (`addiu a3,s3,-8` and `addiu v0,s4,-8`), retail colours one last and the other
+    first; the candidate colours both first (`v1`, `v0`). No allocator graph edit reaches retail.
+  - *Cause (IR dump):* `IRO_MoveInvariantExpressions` moves `8 - bits` and `(1 << (8 - bits)) - 1` out of the loop but
+    leaves `bits + -8`, which the code generator then hoists, with an id after every optimizer value. When the
+    variable is read through a conversion, `(cast)bits + -8`, the optimizer moves it like the others, in the order it
+    meets them, so it is numbered first. Two alike expressions that retail numbers on opposite sides therefore differ
+    in type: one of the two values is not of the type the shared inline takes.
+  - *Spelling:* `int createSharedClut(int alphaBits, const int intensityBits, int *palette)` with the inline's
+    parameter a plain `int`. The `const` is inferred: it is the one mismatch that leaves the signed compares as
+    retail has them, and a `const` on some by-value parameters of a signature is the kit's habit
+    (`getKeyName(igInt sectionHandle, const igUnsignedInt index, ...)`). An `unsigned` parameter gives the same
+    registers and matches only when the sum of the two counts goes through an `int` local first.
+  - *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x17ccb0).
 - **A vector difference made in place reads its components in order.**
   - *Symptom:* three components are loaded in pairs x, y, z and subtracted into the register they were loaded in
     (`lwc1 f5; lwc1 f2; lwc1 f4; lwc1 f1; lwc1 f3; lwc1 f0; sub.s f5,f5,f2; sub.s f4,f4,f1; …`); the candidate starts
@@ -2652,11 +2943,47 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     the temporaries of by-value results come below them in the order they were created. Declaring a vector where it
     is initialised, rather than at the top, moves its slot.
   - *Unit:* `src/game/beModelCtrl.cpp` (0x396340).
+- **The float argument's place in a prototype shows at the call.** Floats and integers travel in separate registers, so
+  `f(time, n)` and `f(n, time)` receive alike, and a definition matches with either. The call does not: the plain
+  arguments are made ready in parameter order, so `mov.s $f12,$f20` ahead of `move a0,s3` is a `float` declared first.
+  It fixes the parameter order of functions reached only through a pointer.
+  *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x15c230).
 - **An argument that contains a call is evaluated with the calls, in order, before plain loads.** Inlines count: a
   work's sub-command pointer read through an inline accessor is loaded right after the rotation, as in retail, where
   the same field passed plainly is loaded only at the call. Arguments that contain calls are evaluated left to
   right, so the parameter order of a call whose float arguments travel in registers can be read from the order of
   the calls in front of it. *Unit:* `src/game/beModelCtrl.cpp` (0x396340).
+- **A parameter chosen by a conditional is spilled to a full slot.**
+  - *Symptom:* every instruction matches but the frame is 16 bytes larger, and one spilled parameter sits 16-aligned
+    (`sw a1,368(sp)`) with the next at 364, where retail keeps both in 4-byte homes side by side (364, 360).
+  - *Cause:* `n = limit < count ? limit : count` copies the parameter into the conditional's result, and coalescing
+    merges the two nodes. The merged node is a local like any other and gets a 16-byte slot; a parameter that is
+    only itself gets its 4-byte home.
+  - *Spelling:* the arm converts the parameter, so that no plain copy is left: `... : (int)count` where the other arm
+    is an `int`.
+  - *Unit:* `src/engine/psx2ParticleFormat.cpp` (0x1fe390).
+- **Values the loop phases hoist need no locals, and their slots tell their order.**
+  - *Symptom:* five products of one count are computed ahead of a loop and spilled to consecutive slots. Written as
+    locals the last of them takes a slot far below, whichever way they are declared.
+  - *Cause:* retail's are `IRO_MoveInvariantExpressions` temporaries: numbered in the order the loop body reaches them,
+    with the byte read ahead of them and the values of the inner loops behind.
+  - *Spelling:* each written where it is used (`p += count * 3;`, `code.num = n * count;`, `f(format, index + i, ...)`).
+  - *Unit:* `src/engine/psx2ParticleFormat.cpp` (0x1fe390).
+- **A value worked out in two steps on one variable keeps that variable's id.**
+  - *Symptom:* in every expansion of one inline helper two temporaries of an address test are exchanged
+    (`addu v1; srl v0; sra v0,v1` in retail, `addu v0; srl v1; sra v0,v0` in the candidate), and no declaration order,
+    `const` or type of the variable moves them.
+  - *Cause:* a variable assigned once and read once is replaced by its expression, whose temporary takes a late id
+    and colours first. Assigned twice it stays a variable with its early id and colours after the temporaries.
+  - *Spelling:* `tail = (int)(src + count * 8); tail = (tail >> 3) & 1;`, with the integers declared ahead of `src`.
+  - *Unit:* `src/engine/p2draw.cpp` (0x1f47c0).
+- **Two writes through a cursor step it once: the second and third words are one struct.**
+  - *Symptom:* `sw v1,0(v0); lw v1,cursor; addiu v0,v1,8; sw v0,cursor; sw m,4(v1)`, where two
+    `*cursor.word++ = x;` give two steps of 4.
+  - *Cause:* a step of a union's pointer member is not merged with the next one. The offset of 4 and the step of 8 are
+    a member store through the stepped pointer. A plain pointer in place of the union merges two steps as well.
+  - *Spelling:* `cursor.batchEnd->counts = n; cursor.batchEnd++->programCall = *programCall;`.
+  - *Unit:* `src/engine/p2draw.cpp` (0x1f64a0).
 
 ### Compile session (b52)
 
@@ -2705,8 +3032,9 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Spelling:* the blocks written `asm volatile { }`, all of them, and the C between them written as it would run: an
     inline's result, a cast or a temporary local is no longer folded away, so a local that only made the bytes under
     plain blocks can usually go. Declaration order and the expression's own shape decide the registers.
-  - *Units:* `src/engine/maths/igMatrix44f.inc` (0x192360, 0x192430, 0x192ab0), `src/engine/p2core.c` (0x1e90c0),
-    `src/engine/psx2Lighting.cpp` (0x1fbaf0), `src/engine/gfx/igPsx2VisualContext_tail3.inc` (0x16de00).
+  - *Units:* `src/engine/maths/igMatrix44f.inc` (0x192360, 0x192430, 0x192ab0), `src/engine/p2core.cpp` (0x1e90c0),
+    `src/engine/psx2Lighting.cpp` (0x1fbaf0, 0x1f9430), `src/engine/gfx/igPsx2VisualContext_tail3.inc` (0x16de00),
+    `src/engine/scenegraph/igCompileTraversal_tail.inc` (0x1be190, through the expanded matrix product).
 - **In a function with the optimizer off, a loop's constants are declared in the loop.**
   - *Symptom:* `lui; mtc1` of a float and `mfc1` of its bits in front of a loop whose blocks hold only the `ctc2`; a
     source that sets the constants before the loop has them a few instructions early, or in other registers.
@@ -2724,6 +3052,19 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Spelling:* the pointers taken first (`header = cursor; cursor += 4; flush = cursor++; mark = cursor++;`), the sizes
     computed, then the stores.
   - *Unit:* `src/engine/psx2Lighting.cpp` (0x1f9430).
+- **An unoptimized function shows which accessor each read went through.**
+  - *Symptom:* in a function with the optimizer off, list reads differ by site: `lw v1,60(s4); sll v0,s2,2; lw
+    v1,16(v1); addu v0,v1,v0` at one and `lw v0,88(s4); sll v1,s0,2; lw v0,16(v0); addu v0,v0,v1` at another; the top
+    of a stack is `addiu v0,v0,-1; sll; addu; lw 0(v0)`; a field is loaded again for the `return` after its own test.
+  - *Cause:* nothing merges the reads afterwards. The first list form is the `get(index)` accessor, the second the
+    element read in place; the kept `-1` is an index passed to an accessor; the second load is a plain read beside a
+    `const` getter's. A by-value parameter bound to a `const T &` through a reference cast keeps its stack slot, one slot
+    per forwarding function.
+  - *Spelling:* the class library's own inline functions, in their own text: a binary search and a two-step handle lookup
+    copied from the kit's header matched as they stand where hand-written equivalents did not. An inline helper whose
+    own callees make it too large leaves them as calls ([Inlining](#inlining-b52)), so what retail expands was written
+    in the function.
+  - *Unit:* `src/engine/scenegraph/igCompileTraversal_tail.inc` (0x1be190).
 - **A register the compiler would not pick marks a test as part of the `asm` block.**
   - *Symptom:* beside VU0 code, `andi a2,a0,0xf; bnez a2` with `v1` free, where the function's other alignment test is
     in `v1`; an inlined copy of the code still has `a2` while its other test moved to `v0`.
@@ -2738,11 +3079,12 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Symptom:* `bnez v1,unaligned; move v1,a2` and the aligned path reading through `a2`; the candidate has `move
     t0,a2` at entry and `t0` on both paths.
   - *Cause:* the block on the other path writes `a2`. A helper's parameter of the argument's own type is propagated away,
-    so the function's parameter itself is live across the write and cannot stay in `a2`. When the argument needs a
-    conversion (`const float *` to `float *`) the helper's parameter stays a value of its own; the function's
+    so the function's parameter itself is live across the write and cannot stay in `a2`. In an `asm volatile`
+    helper nothing is propagated (above), and with plain blocks a conversion does it (`const float *` to `float *`): the
+    helper's parameter stays a value of its own; the function's
     parameter then ends at the copy, keeps `a2`, and the copy takes the lowest free register. The copy has to come
     before the first write of `a2`: a helper that loads both matrices has it, two helpers called in turn do not.
-  - *Spelling:* helpers that take `float *`, called with a cast, one helper per path.
+  - *Spelling:* one `asm volatile` helper per path, the matrices passed plainly.
   - *Unit:* `src/engine/maths/igMatrix44f.inc` (0x1904f0).
 - **One more temporary in the loop recolours every long-lived value.**
   - *Symptom:* instructions identical, and the values live through a vertex loop rotated: the count in `v1` and the
@@ -2753,7 +3095,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     register of the compiler's, not in the named `a2` (`mfc1 a2` is what that temporary happens to get).
   - *Spelling:* `int weightBits; asm volatile { mfc1 weightBits, weight ... qmtc2 weightBits, vf8 }`, with `i` and `j`
     declared first.
-  - *Unit:* `src/engine/p2core.c` (0x1e90c0).
+  - *Unit:* `src/engine/p2core.cpp` (0x1e90c0).
 - **`la` of a pointer variable is the variable's address.**
   - *Symptom:* a pointer to a local is stored to its own stack slot, the slot's address is built next to it, and VU0
     results are stored through the slot's address (`addiu v0,sp,152; addiu v1,sp,168; sw v0,168(sp); sw a2,0(v1)`).
@@ -2781,20 +3123,20 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
 - **A `static` C function holding one `asm` block gives the same bytes and caller effect as an `asm` function.**
   The caller's argument registers stay live across a call to any `static` function defined earlier that contains
   inline assembly; that proves "static, earlier, contains asm", not "asm function". *Unit:*
-  `src/engine/dmaChannel.c`.
+  `src/engine/dmaChannel.cpp`.
 - **Hand-written assembly shows in alignment and MMI.** A 4-aligned object or a loop top at 4 mod 8 under
   ee-gcc 2.96, `lui`/`ori` for -1 where 2.96 uses `addiu`, and MMI byte operations (`psubb`, `pcpyh`, `psubw`) with no
   C spelling: the R5900 string and memory routines. *Unit:* `src/newlib/`.
 - **MWCC's assembler writes `li reg,0` as `addi`.** In an MWCC `asm` function `li a1,0` assembles to
   `addi a1,zero,0`; retail's constant builds have `ori a1,zero,0`, which the source writes out. *Unit:*
-  `src/engine/p2core.c` (0x1eba30).
+  `src/engine/p2core.cpp` (0x1eba30).
 - **An MWCC `asm { }` instruction that names a machine register is a scheduling barrier (traced).** The operand
   builder marks such an instruction (PCode flag `0x100`, from `0x4ccd26` on), and the scheduler makes every marked
   instruction depend on everything before it in its block and everything after depend on it (`0x4c4060` tests
   `0x100108`). An instruction whose operands are all C variables is not marked, and neither are the expansions of
   `la` and `dli`. So when retail interleaves C code with an `asm` block's instructions, write the block's registers
   as C locals and let the allocator place them: the declaration order decides which register each one gets.
-  `gdb_pcode.py` prints the flag, and `gdb_schedtrace.py` shows the barrier's edges. *Unit:* `src/engine/p2gs.c`
+  `gdb_pcode.py` prints the flag, and `gdb_schedtrace.py` shows the barrier's edges. *Unit:* `src/engine/p2gs.cpp`
   (0x1f78d0).
 - **Hardware writes in source order and a `nop` where the slot could take the last one: a `.set noreorder` region.**
   - *Symptom:* a run of register stores each finished before the next begins (`li v0,2; lui at; sw; andi v0; lui at;
@@ -2805,10 +3147,10 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     else in the listing shows them.
   - *Reading it:* a bare `nop`, a reused value temporary or a `volatile` barrier `sync` that a draft needs beside
     hardware writes stands in for the pair. Test both directives together: one alone changes the rest of the function.
-  - *Unit:* `src/engine/dmaChannel.c` (0x1f00e0, 0x1f0960).
+  - *Unit:* `src/engine/dmaChannel.cpp` (0x1f00e0, 0x1f0960).
 - **A `volatile` `asm` statement with an output keeps the optimizer from sharing values in the whole function (b52).**
   Repeated reads and sums are computed again each time, a constant address stays in a saved register and a narrow
-  local is sign-extended at each copy. *Unit:* `src/engine/dmaChannel.c` (0x1f0960).
+  local is sign-extended at each copy. *Unit:* `src/engine/dmaChannel.cpp` (0x1f0960).
 - **Three shapes only `volatile` gives under ee-gcc 2.96.** No type, alias set, pointer spelling or statement
   barrier has reproduced these, so a function that needs one of them was compiled with a `volatile` access (the
   owner still decides the row, [source approvals](source-approvals.md)):

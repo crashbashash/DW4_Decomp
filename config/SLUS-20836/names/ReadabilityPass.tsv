@@ -152,8 +152,6 @@
 0x001f4140	p2AlignVifPacket	engine
 0x001f4300	p2WriteVifRow	engine
 0x001f47c0	p2SubmitVertices	engine
-0x001f6460	p2CopyWord	engine
-0x001f6470	p2CopyQuadword	engine
 0x001f64a0	p2SubmitIndexedVertices	engine
 0x001f8790	p2InitLighting	engine
 0x001f8830	p2EnableLight	engine
@@ -174,7 +172,6 @@
 0x001fc510	p2StagesUseVertexColour	engine
 0x001fc680	p2GetPassCombineMode	engine
 0x001fc770	p2WritePassPacket	engine
-0x001fca50	p2GetPassMasks	engine
 0x00204100	p2ResetDmaPacketCount	engine
 0x00204150	p2SetPoolSize	engine
 0x00204240	p2GrowPool	engine
@@ -373,8 +370,6 @@
 0x00382eb0	beFont_ConvertToUnicode	game
 0x003843c0	beUnicodeObj_AllocateBuffer	game
 0x00389ff0	beLua::RunNamedChunk	game
-0x00393c80	beModelCtrlInfoWork_SetSeqLabel	game
-0x00395250	beModelCtrl_RunCommands	game
 0x00396740	beModelCtrl::OnGenerate	game
 0x0039fd70	beSystem_Start	game
 0x0039fff0	beSystem_Stop	game
@@ -997,7 +992,6 @@
 0x002293d0	igSmartPointer_igIterateGraph_Destruct	engine
 0x001f8b50	p2RefreshLightState	engine
 0x001fffb0	p2BuildVertexFormat	engine
-0x001b4c40	igCommonTraversal_DrawCartoonShader	engine
 0x001ba200	igCommonTraversal_TraverseCartoonShader	engine
 0x001ba1a0	igCommonTraversal_TraverseBumpMapShader	engine
 0x00186ed0	igVectorMorphing_StaticInitCallback	engine

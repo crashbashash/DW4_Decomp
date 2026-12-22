@@ -50,7 +50,6 @@ unsigned char *sfcre_SerachMpaAau(SfdMpaHdr *hdr, unsigned char *p, int size);
 void sfcre_ReadAauHdr(SfdMpaHdr *hdr, unsigned char *p);
 int sfcre_AnalyMpv(unsigned char *buf, int size, SfdAnaInf *inf);
 
-/* matching construct: manual — declared int with no return statement (implicit-int style), which keeps the final call a jal */
 void SFD_AnalyCreInf(unsigned char *buf, int size, SfdAnaInf *inf) {
     char guard[16];
 
@@ -65,13 +64,31 @@ void SFD_AnalyCreInf(unsigned char *buf, int size, SfdAnaInf *inf) {
     sfd_Unlock(guard);
 }
 
-/* matching construct: manual — declared int with no return statement (implicit-int style), which keeps the final call a jal */
 int sfcre_AnalyCreInf(unsigned char *buf, int size, SfdAnaInf *inf) {
+    int found;
+
     sfcre_SetDflCreInf(inf);
-    if (sfana_ChkReserved(buf, size, inf) == 0 && sfcre_AnalyMps(buf, size, inf) == 0
-        && sfcre_AnalyMpv(buf, size, inf) == 0 && sfcre_AnalyAdx(buf, size, inf) == 0) {
-        sfana_ChkMpa(buf, size, inf);
+    found = sfana_ChkReserved(buf, size, inf);
+    if (found != 0) {
+        return found;
     }
+    found = sfcre_AnalyMps(buf, size, inf);
+    if (found != 0) {
+        return found;
+    }
+    found = sfcre_AnalyMpv(buf, size, inf);
+    if (found != 0) {
+        return found;
+    }
+    found = sfcre_AnalyAdx(buf, size, inf);
+    if (found != 0) {
+        return found;
+    }
+    found = sfana_ChkMpa(buf, size, inf);
+    if (found != 0) {
+        return found;
+    }
+    return 0;
 }
 
 void sfcre_SetDflCreInf(SfdAnaInf *inf) {

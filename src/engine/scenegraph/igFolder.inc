@@ -8,34 +8,30 @@ void igFolder_ListDirectories(void **arg0) {
     }
 }
 
-int FUN_001ce400(IniStringObject **out, char *path) {
-    IniPathResolver *resolver = (IniPathResolver *)g_igFolder_instance.p;
-    if (resolver == 0) {
-        *out = 0;
-        retain_1ce400(*out);
-        return;
+namespace Gap {
+namespace Sg {
+
+/* The full path of a shader file in the shader folder, null without a folder or when the file cannot be opened. */
+igSmartPointer< ::igStringObj> igIniShaderManager::getShaderFilePath(const char *shaderFileName)
+{
+    igFolder *folder = _shaderFolder.p;
+    if (folder == 0) {
+        return igSmartPointer< ::igStringObj>((::igStringObj *)0, kRetainReference);
     }
-    void *allocator = g_useOwnerAllocator != 0 ? ((void *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent)) : ((void *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary));
-    igSmartPointer<IniFileObject> file(((IniFileObject *)Gap::Core::igFile::_instantiateFromPool((igMemoryPoolView *)allocator)));
-    StringObjectRef result(0);
-    int opened;
-    {
-        IniStringRef name = resolver->resolve(path);
-        char *text = name.p->text;
-        IniFileObject *opener = file.p;
-        text = (text == 0) ? g_stringObjEmptyText : text;
-        opened = opener->open(text, "r");
-    }
+    igMemoryPoolView *pool = g_useOwnerAllocator != 0 ? Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent) : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
+    igSmartPointer<igFile> file = igSmartPointer<igFile>(igFile::_instantiateFromPool(pool));
+    igSmartPointer< ::igStringObj> result((::igStringObj *)0, kRetainReference);
+    igFile *opened = file->fopen(stringText(folder->getPathToFile(shaderFileName).p), "r");
     if (opened != 0) {
-        void *stringAllocator = ((void *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString));
-        release_1ce400(result.p);
-        result.p = ((IniStringObject *)igStringObj_Create((int)stringAllocator));
-        igStringObj_Set((igStringObj *)result.p, (char *)file->handle);
-        file->close();
+        igMemoryPoolView *stringPool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString);
+        result.release();
+        result.p = (::igStringObj *)igStringObj_Create((int)stringPool);
+        igStringObj_Set(result, file->_fileName.p);
+        file->fclose();
     }
-    *out = result.p;
-    retain_1ce400(*out);
-    return 0;
+    return result;
+}
+}
 }
 
 int FUN_001ce640(void *arg0, int arg1) {

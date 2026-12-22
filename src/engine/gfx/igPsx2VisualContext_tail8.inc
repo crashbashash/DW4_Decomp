@@ -22,18 +22,9 @@ static inline unsigned int rescaleColorAlpha(unsigned int color, int alphaRange)
 }
 
 /* Stores each colour of `colors` into `converted` with its alpha rescaled to `alphaRange`. */
-void FUN_0017fd80(Gap::Core::igUnsignedIntList **colors, Gap::Core::igUnsignedIntList **converted, int alphaRange) {
-    unsigned int i = 0;
-    unsigned int color;
-    Gap::Core::igUnsignedIntList *list;
-    while (i < (unsigned int)(*colors)->_count) {
-        color = (*colors)->get(i);
-        color = rescaleColorAlpha(color, alphaRange);
-        list = *converted;
-        if (list->_count != 0 && (int)i >= 0 && (int)i < list->_count) {
-            list->get(i) = color;
-        }
-        i++;
+void FUN_0017fd80(igSmartPointer<Gap::Core::igUnsignedIntList> colors, igSmartPointer<Gap::Core::igUnsignedIntList> converted, int alphaRange) {
+    for (unsigned int i = 0; i < (unsigned int)colors->_count; i++) {
+        converted->set(i, rescaleColorAlpha(colors->get(i), alphaRange));
     }
 }
 

@@ -501,16 +501,16 @@ void igReport_VPrintf(const char *format, int args) {
     }
 }
 
-int igReport_ErrorPrintf(int format, ...) { 
+void igReport_ErrorPrintf(int format, ...) {
     int n = __builtin_args_info(2);
     int off;
     if (n >= 8) off = 0; else off = (8 - n) * 8;
-    return igReport_VErrorPrintf(format, (int)((char*)__builtin_next_arg(format) - off)); }
+    igReport_VErrorPrintf(format, (int)((char*)__builtin_next_arg(format) - off)); }
 
 unsigned char g_reportErrorOutputEnabled = 1;
 unsigned char g_reportEchoToStderr = 1;
 
-int igReport_VErrorPrintf(int format, int args) {
+void igReport_VErrorPrintf(int format, int args) {
     char buf[4096];
     int length;
 

@@ -27,10 +27,6 @@ int __swrite(void *cookie, const char *buf, int n)
     return _write_r(fp->_data, fp->_file, buf, n);
 }
 
-/* kept local: the definition takes and returns int, but this caller is compiled against the long form (an int prototype adds
- * the 64-bit conversions) */
-long _lseek_r(struct _reent *ptr, int fd, long offset, int whence);
-
 long __sseek(void *cookie, long offset, int whence)
 {
     FILE *fp = cookie;

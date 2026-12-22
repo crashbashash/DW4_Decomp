@@ -603,7 +603,7 @@ void igPsx2VisualContext::setClut(int handle, igClut *clut) {
         paletteSize = 16;
     }
     if (record->palette != 0 && record->image != 0) {
-        p2WaitDmaSequence(2, p2GetTextureUploadSequence((P2Texture *)p2GetImageTexture((p2Image *)record->image)));
+        p2WaitDmaSequence(2, p2GetTextureUploadSequence(p2GetImageTexture((p2Image *)record->image)));
     } else if (record->palette == 0) {
         record->palette = ((igMemoryPoolView *)this->getImageMemoryPool())->AllocateAligned(paletteSize * 4, 128);
     }

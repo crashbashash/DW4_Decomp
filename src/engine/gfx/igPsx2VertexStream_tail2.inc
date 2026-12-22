@@ -34,6 +34,85 @@ void igPsx2VertexStream::userPostLoad()
         _stream = (void *)p2GetDisplayListData((p2DisplayList *)_renderListHandle);
     }
 }
+
+/* Takes the vertex data, index array and strip lengths of a vertex array. With the GS alpha scaling asked for, the
+ * colour data is replaced by a copy whose alpha the GS reads as is. The stream is then compiled into a display
+ * list, unless it is only read, or is indexed in the compile-all mode; when its blending has to be worked out at
+ * draw time nothing is compiled and the result is false. */
+bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataList, igIndexArray *indexArray, igPrimLengthArray *primLengthArray, igVisualContext *vc)
+{
+    _vertexDataList = vertexDataList;
+    _isConfigured = true;
+    _stream = 0;
+    _renderListHandle = 0;
+    vc->setIndexArray(indexArray);
+    vc->setPrimLengthArray(primLengthArray);
+    igVertexData *colorData = FUN_0015f4a0(vertexDataList, IG_VERTEX_COMPONENT_COLOR, 0);
+    if (colorData != 0 && _scaleAlphaState) {
+        int index = ((Gap::Core::igTObjectList<Gap::Core::igObject> *)vertexDataList.p)->find((Gap::Core::igObject *)colorData, 0);
+        Gap::Core::igUnsignedIntList *colors = 0;
+        if (isListOf(componentList(colorData), Gap::Core::igUnsignedIntList::getClassMeta())) {
+            colors = (Gap::Core::igUnsignedIntList *)componentList(colorData);
+        } else if (isListOf(componentList(colorData), g_igVec4ucList_metaObject)) {
+            colors = (Gap::Core::igUnsignedIntList *)componentList(colorData);
+        }
+        int colorCount = colors->_count;
+        igSmartPointer<Gap::Core::igUnsignedIntList> scaled(Gap::Core::igUnsignedIntList::_instantiateFromPool(getMemoryPool()));
+        scaled->setCount(colorCount);
+        FUN_0017fd80(igSmartPointer<Gap::Core::igUnsignedIntList>(colors, kRetainReference), scaled, 128);
+        igSmartPointer<igVertexData> replacement((igVertexData *)igVertexData_Create((int)getMemoryPool()));
+        ::setVertexDataList(replacement, scaled);
+        replacement->_componentType = IG_VERTEX_COMPONENT_COLOR;
+        ((Gap::Core::igObjectList *)vertexDataList.p)->append((igObject *)replacement.p);
+        ((Gap::Core::igObjectList *)vertexDataList.p)->remove(index);
+    }
+    if (_accessMode == IG_VERTEX_ACCESS_READ || vc == 0 || (indexArray != 0 && _streamMode == IG_VERTEX_STREAM_COMPILE_ALL)) {
+        return true;
+    }
+    bool useTexture = false;
+    int blendState = FUN_001774c0((::igPsx2VisualContext *)vc, this, &useTexture);
+    if (blendState == 3 || blendState == 1) {
+        return false;
+    }
+    int mode = _accessMode == IG_VERTEX_ACCESS_READ_WRITE ? 2 : 1;
+    igVertexData *positions = FUN_0015f4a0(vertexDataList, IG_VERTEX_COMPONENT_POSITION, 0);
+    unsigned int vertexCount = ((_primitive & IG_GFX_DRAW_DRAWMULTIPLE) && primLengthArray != 0) ? primLengthArray->_numStrips : ((Gap::Core::igDataList *)componentList(positions))->_count / positions->_componentSize;
+    unsigned int blendIndexSize = 0;
+    igVertexData *blendIndices = FUN_0015f4a0(vertexDataList, IG_VERTEX_COMPONENT_INDEX, 0);
+    if (blendIndices != 0) {
+        if (isListOf(componentList(blendIndices), Gap::Core::igUnsignedCharList::getClassMeta())) {
+            blendIndexSize = blendIndices->_componentSize;
+        } else if (isListOf(componentList(blendIndices), g_igVec3ucList_metaObject)) {
+            blendIndexSize = 3;
+        } else if (isListOf(componentList(blendIndices), g_igVec4ucList_metaObject)) {
+            blendIndexSize = 4;
+        }
+        _blendMatrixCount = vc->getBlendingMatricesCount();
+        _blendIndexCount = blendIndexSize;
+    } else {
+        _blendMatrixCount = 0;
+        _blendIndexCount = 0;
+    }
+    _renderListHandle = (int)p2BeginDisplayList(mode);
+    FUN_0017eb90((::igPsx2VisualContext *)vc, _vertexDataList, _primitive, vertexCount, 0, 0, useTexture);
+    p2EndDisplayList();
+    _vertexCountCompiled = vertexCount;
+    IG_GFX_TEXTURE_COORD_SOURCE coordSource;
+    int coordIndex;
+    vc->getTextureStageCoordSource(0, coordSource, coordIndex);
+    _textureCoordCompiled[0] = coordIndex;
+    if (vc->getPixelPipelineMode() == IG_GFX_PIXEL_PIPELINE_MODE_PSX2_MULTISTAGE) {
+        for (int pass = 1; pass < ((igPsx2VisualContext *)vc)->_bMultiPassNum; pass++) {
+            vc->getTextureStageCoordSource(pass, coordSource, coordIndex);
+            _textureCoordCompiled[pass] = coordIndex;
+        }
+        _multipassCompiled = ((igPsx2VisualContext *)vc)->_bMultiPassNum;
+    } else {
+        _multipassCompiled = 0;
+    }
+    _stream = (void *)p2GetDisplayListData((p2DisplayList *)_renderListHandle);
+    return true;
+}
 }
 }
 

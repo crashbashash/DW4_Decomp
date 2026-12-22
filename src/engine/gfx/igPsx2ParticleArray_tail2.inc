@@ -1,8 +1,30 @@
-int igPsx2ParticleArray_Update(igPsx2ParticleArray *self, float time, unsigned int num, unsigned int offset, int *status) {
-    void *context;
+/* Sizes the array for `maxNum` particles of `format`. The VU1 path takes every format but two: sprites sized in screen
+ * coordinates and several triangle strips, which go to igParticleArray's vertex arrays. Returns the bytes the arrays
+ * take. */
+int igPsx2ParticleArray_Configure(igPsx2ParticleArrayDispatchView *self, igParticleFormat *format, unsigned int maxNum, Gap::Gfx::igVisualContext *context, float lifeStart, float lifeEnd) {
+    if (self->_particleFormat == 0) {
+        self->_particleFormat = igSmartPointer<igParticleFormat>((igParticleFormat *)igParticleFormat_Create((int)((Gap::Core::igObject *)self)->getMemoryPool()));
+    }
+    ((Gap::Core::igObject *)self->_particleFormat.p)->copy((Gap::Core::igObject *)format, 1);
+    if (self->_particleFormat->getSpriteSpace() == IG_GFX_SPRITE_SIZE_SCREEN_COORDINATE && self->_particleFormat->getSpriteType() != IG_GFX_SPRITE_TYPE_NONE
+        || self->_particleFormat->getPrimType() == IG_GFX_DRAW_TRIANGLE_STRIP && self->_particleFormat->getSpriteType() == IG_GFX_SPRITE_TYPE_NONE && self->_primLengthArrayNum > 1) {
+        return igParticleArray_Configure(self, format, maxNum, context, lifeStart, lifeEnd);
+    }
+    self->_particleLifeStart = lifeStart;
+    self->_particleLifeEnd = lifeEnd;
+    self->_currentTime = 0.0f;
+    self->_context = context;
+    self->_maxNum = maxNum;
+    self->_hardwareSupport = true;
+    if (self->_particleDataSize == 0) {
+        self->_particleDataSize = sizeof(igParticleRecord);
+    }
+    return igPsx2ParticleArray_CreateParticleBlock(self);
+}
 
+int igPsx2ParticleArray_Update(igPsx2ParticleArrayDispatchView *self, float time, unsigned int num, unsigned int offset, int *status) {
     if (!self->_hardwareSupport) {
-        return igParticleArray_Update((igParticleArray *)self, num, offset, status, time);
+        return igParticleArray_Update(self, num, offset, status, time);
     }
     self->_currentTime = time;
     if (!(time <= self->_particleLifeEnd + self->_particleLifetimeEndOffset)) {
@@ -17,9 +39,9 @@ int igPsx2ParticleArray_Update(igPsx2ParticleArray *self, float time, unsigned i
     self->_particleNum = num;
     self->_particleOffset = offset;
     if (self->_context == 0) {
-        context = (void *)igVisualContext_FindFirst();
+        Gap::Gfx::igVisualContext *context = (Gap::Gfx::igVisualContext *)igVisualContext_FindFirst();
         if (context != 0) {
-            ((ParticleArrayCalls *)self)->configure(self->_particleLifeStart, self->_particleFormat, self->_particleLifeEnd, self->_maxNum, context);
+            self->configure(self->_particleFormat, self->_maxNum, context, self->_particleLifeStart, self->_particleLifeEnd);
             *status = 0;
         } else {
             *status = 1;
@@ -35,157 +57,253 @@ int igPsx2ParticleArray_Update(igPsx2ParticleArray *self, float time, unsigned i
     return 1;
 }
 
-void Gap__Gfx__igPsx2ParticleArray__vfunc_29(PA_175ba0 *arg0) {
-    if (arg0->f92 == 0) {
-        Gap__Bec__ParticleArray__vfunc_27((igParticleArrayRefs *)arg0);
+void igPsx2ParticleArray_Draw(igPsx2ParticleArrayDispatchView *self) {
+    if (!self->_hardwareSupport) {
+        igParticleArray_Draw(self);
         return;
     }
-    float t = arg0->f28;
-    if (!(t <= arg0->f24 + arg0->f84) || t < arg0->f20) return;
-        DAT_00560660[0] += arg0->f56;
-        if (p2IsCapabilityEnabled(0x17) != 0) {
-            p2DisableCapability(0x17);
-        }
-        p2DrawParticles(arg0->f100, arg0->f56, arg0->f52, arg0->f28);
-        if (arg0->f104 != 0) {
-            arg0->f112 = p2GetVif1WaitSequence();
-        }
-}
-
-int Gap__Gfx__igPsx2ParticleArray__vfunc_24(PA_175c70 *arg0, int arg1) {
-    ((DW4VC_100_1 *)arg0)->vX(arg1, arg0->n);
-    return arg0->n - 1;
-}
-
-int *Gap__Gfx__igPsx2ParticleArray__vfunc_26(igPsx2ParticleArray *self, unsigned int index) {
-    Psx2ParticleFormat *ps2Format;
-
-    self->_currentEditIndex = index;
-    if (self->_hardwareSupport == 0) {
-        return (int *)Gap__Bec__ParticleArray__vfunc_24((ParticleArray *)self, index);
+    float time = self->_currentTime;
+    if (!(time <= self->_particleLifeEnd + self->_particleLifetimeEndOffset) || time < self->_particleLifeStart) return;
+    DAT_00560660[0] += self->_particleNum;
+    if (p2IsCapabilityEnabled(0x17) != 0) {
+        p2DisableCapability(0x17);
     }
-    if (index >= (unsigned int) self->_arrayIndex) {
+    p2DrawParticles(self->_ps2ParticleFormat, self->_particleNum, self->_particleOffset, self->_currentTime);
+    if (self->_bSynchronize) {
+        self->_lSequence = p2GetVif1WaitSequence();
+    }
+}
+
+int igPsx2ParticleArray_AppendParticle(igPsx2ParticleArrayDispatchView *self, const igParticleRecord *particle) {
+    self->setParticle(particle, self->_arrayIndex);
+    return self->_arrayIndex - 1;
+}
+
+/* Decodes particle `index` out of the PS2 block, 0 when the array has none there; commitParticle writes it back. */
+igParticleRecord *igPsx2ParticleArray_GetParticle(igPsx2ParticleArrayDispatchView *self, unsigned int index) {
+    self->_currentEditIndex = index;
+    if (!self->_hardwareSupport) {
+        return igParticleArray_GetParticle(self, index);
+    }
+    if (index >= self->_arrayIndex) {
         return 0;
     }
-    FUN_0015b1e0(&g_decodedParticle_00560ac0[0]);
-    ps2Format = (Psx2ParticleFormat *)self->_ps2ParticleFormat;
-    /* The decoded particle is a block of floats: positions, colours, sizes, angles, the texture coordinate. */
-    FUN_001fdca0(ps2Format, index, (float *)&g_decodedParticle_00560ac0[0], (float *)&g_decodedParticle_00560acc[0], (float *)&g_decodedParticle_00560ad8[0]);
-    FUN_001fdd60(ps2Format, index, (float *)&g_decodedParticle_00560ae4[0], (float *)&g_decodedParticle_00560af4[0], (float *)&g_decodedParticle_00560b04[0]);
-    FUN_001fdeb0(ps2Format, index, (float *)&g_decodedParticle_00560b14[0], (float *)&g_decodedParticle_00560b1c[0], (float *)&g_decodedParticle_00560b24[0]);
-    FUN_001fe100(ps2Format, index, (float *)&g_decodedParticle_00560b44[0], (float *)&g_decodedParticle_00560b40[0], (float *)&g_decodedParticle_00560b3c[0]);
-    FUN_001fe260(ps2Format, index, (float *)&g_decodedParticle_00560b4c[0], (float *)&g_decodedParticle_00560b48[0]);
-    FUN_001fe320(ps2Format, index, (float *)&g_decodedParticle_00560b2c[0]);
-    return &g_decodedParticle_00560ac0[0];
+    igParticleRecord_Reset(&g_decodedParticle);
+    Psx2ParticleFormat *format = self->_ps2ParticleFormat;
+    p2GetParticlePosition(format, index, g_decodedParticle.position.vec, g_decodedParticle.velocity.vec, g_decodedParticle.acceleration.vec);
+    p2GetParticleColour(format, index, g_decodedParticle.color.vec, g_decodedParticle.colorVelocity.vec, g_decodedParticle.colorAcceleration.vec);
+    p2GetParticleSize(format, index, g_decodedParticle.size.vec, g_decodedParticle.sizeVelocity.vec, g_decodedParticle.sizeAcceleration.vec);
+    p2GetParticleRotation(format, index, &g_decodedParticle.rotation.vec[2], &g_decodedParticle.rotation.vec[1], &g_decodedParticle.rotation.vec[0]);
+    p2GetParticleLifetime(format, index, &g_decodedParticle.lifetime.vec[1], &g_decodedParticle.lifetime.vec[0]);
+    p2GetParticleTexCoord(format, index, g_decodedParticle.textureCoord0.vec);
+    return &g_decodedParticle;
 }
 
-void Gap__Gfx__igPsx2ParticleArray__vfunc_27(igPsx2ParticleArray *arg0, char *arg1) {
-    char b[144];
-    FUN_00175f20(&b[0], arg1);
-    FUN_00175f20(&b[12], arg1 + 12);
-    FUN_00175f20(&b[24], arg1 + 24);
-    FUN_00175ef0(&b[36], arg1 + 36);
-    FUN_00175ef0(&b[52], arg1 + 52);
-    FUN_00175ef0(&b[68], arg1 + 68);
-    FUN_00175ed0(&b[84], arg1 + 84);
-    FUN_00175ed0(&b[92], arg1 + 92);
-    FUN_00175ed0(&b[100], arg1 + 100);
-    FUN_00175ed0(&b[108], arg1 + 108);
-    FUN_00175ed0(&b[116], arg1 + 116);
-    FUN_00175f20(&b[124], arg1 + 124);
-    FUN_00175ed0(&b[136], arg1 + 136);
-    ((DW4VC_100_2_175df0 *)(arg0))->vX(&b[0], arg0->_currentEditIndex);
+/* Writes `particle` back over the one the last getParticle handed out. */
+void igPsx2ParticleArray_CommitParticle(igPsx2ParticleArrayDispatchView *self, const igParticleRecord *particle) {
+    igParticleRecord record;
+    FUN_00175f20(&record.position, &particle->position);
+    FUN_00175f20(&record.velocity, &particle->velocity);
+    FUN_00175f20(&record.acceleration, &particle->acceleration);
+    FUN_00175ef0(&record.color, &particle->color);
+    FUN_00175ef0(&record.colorVelocity, &particle->colorVelocity);
+    FUN_00175ef0(&record.colorAcceleration, &particle->colorAcceleration);
+    FUN_00175ed0(&record.size, &particle->size);
+    FUN_00175ed0(&record.sizeVelocity, &particle->sizeVelocity);
+    FUN_00175ed0(&record.sizeAcceleration, &particle->sizeAcceleration);
+    FUN_00175ed0(&record.textureCoord0, &particle->textureCoord0);
+    FUN_00175ed0(&record.textureCoord1, &particle->textureCoord1);
+    FUN_00175f20(&record.rotation, &particle->rotation);
+    FUN_00175ed0(&record.lifetime, &particle->lifetime);
+    self->setParticle(&record, self->_currentEditIndex);
 }
 
-void *FUN_00175ed0(void *arg0, void *arg1) {
-    *(float *)((char *)(arg0) + 0) = (float) *(float *)((char *)(arg1) + 0);
-    *(float *)((char *)(arg0) + 4) = (float) *(float *)((char *)(arg1) + 4);
-    return arg0;
+igVec2f *FUN_00175ed0(igVec2f *self, const igVec2f *vector) {
+    self->vec[0] = vector->vec[0];
+    self->vec[1] = vector->vec[1];
+    return self;
 }
 
-void *FUN_00175ef0(void *arg0, void *arg1) {
-    *(float *)((char *)(arg0) + 0) = (float) *(float *)((char *)(arg1) + 0);
-    *(float *)((char *)(arg0) + 4) = (float) *(float *)((char *)(arg1) + 4);
-    *(float *)((char *)(arg0) + 8) = (float) *(float *)((char *)(arg1) + 8);
-    *(float *)((char *)(arg0) + 12) = (float) *(float *)((char *)(arg1) + 12);
-    return arg0;
+igVec4f *FUN_00175ef0(igVec4f *self, const igVec4f *vector) {
+    self->vec[0] = vector->vec[0];
+    self->vec[1] = vector->vec[1];
+    self->vec[2] = vector->vec[2];
+    self->vec[3] = vector->vec[3];
+    return self;
 }
 
-void *FUN_00175f20(void *arg0, void *arg1) {
-    *(float *)((char *)(arg0) + 0) = (float) *(float *)((char *)(arg1) + 0);
-    *(float *)((char *)(arg0) + 4) = (float) *(float *)((char *)(arg1) + 4);
-    *(float *)((char *)(arg0) + 8) = (float) *(float *)((char *)(arg1) + 8);
-    return arg0;
+igVec3f *FUN_00175f20(igVec3f *self, const igVec3f *vector) {
+    self->vec[0] = vector->vec[0];
+    self->vec[1] = vector->vec[1];
+    self->vec[2] = vector->vec[2];
+    return self;
 }
 
-void Gap__Gfx__igPsx2ParticleArray__vfunc_34(igPsx2ParticleArray *self, float fp) {
-    self->_particleLifeStart = fp;
-    if (self->_timeControlState & 2) {
-        *(float *)(self->_ps2ParticleFormat + 24) = fp;
+/* Writes `particle` into the PS2 particle block as particle `index`, its colour clamped to [0, 1] when it is constant,
+ * once the DMA that still reads the block is done. */
+void igPsx2ParticleArray_SetParticle(igPsx2ParticleArrayDispatchView *self, const igParticleRecord *particle, unsigned int index) {
+    if (!self->_hardwareSupport) {
+        igParticleArray_SetParticle(self, particle, index);
         return;
     }
-    *(int *)(self->_ps2ParticleFormat + 24) = 0xFF800000;
+    if (self->_bSynchronize) {
+        p2WaitDmaSequence(1, self->_lSequence);
+    }
+    Psx2ParticleFormat *format = self->_ps2ParticleFormat;
+    p2SetParticlePosition(format, index, particle->position.vec, particle->velocity.vec, particle->acceleration.vec);
+    if (self->_particleFormat->getColor() != IG_GFX_PARTICLE_COORD_NONE) {
+        if (self->_particleFormat->getColor() == IG_GFX_PARTICLE_COORD_CONSTANT) {
+            igVec4f color = particle->color;
+            color.makeMax(g_vec4Zero);
+            color.makeMin(g_vec4One);
+            p2SetParticleColour(format, index, color.vec, 0, 0);
+        } else {
+            p2SetParticleColour(format, index, particle->color.vec, particle->colorVelocity.vec, particle->colorAcceleration.vec);
+        }
+    }
+    if (self->_particleFormat->getHeight() != IG_GFX_PARTICLE_COORD_NONE || self->_particleFormat->getWidth() != IG_GFX_PARTICLE_COORD_NONE) {
+        p2SetParticleSize(format, index, particle->size.vec, particle->sizeVelocity.vec, particle->sizeAcceleration.vec);
+    }
+    if (self->_particleFormat->getTextureCoord() != IG_GFX_PARTICLE_COORD_NONE) {
+        p2SetParticleTexCoord(format, index, particle->textureCoord0.vec);
+    }
+    if (self->_particleFormat->getRotation() != IG_GFX_PARTICLE_COORD_NONE) {
+        igVec3f rotation = particle->rotation;
+        p2SetParticleRotation(format, index, &rotation.vec[2], &rotation.vec[1], &rotation.vec[0]);
+    }
+    if (self->_particleFormat->getLifetime() != IG_GFX_PARTICLE_COORD_NONE) {
+        igVec2f lifetime = particle->lifetime;
+        p2SetParticleLifetime(format, index, &lifetime.vec[1], &lifetime.vec[0]);
+    }
+    if (self->_arrayIndex <= index) {
+        self->_arrayIndex = index + 1;
+    }
 }
 
-void Gap__Gfx__igPsx2ParticleArray__vfunc_35(igPsx2ParticleArray *self, float fparg0) {
-    self->_particleLifeEnd = fparg0;
-    if (self->_timeControlState & 2) {
-        *(float *)(self->_ps2ParticleFormat + 28) = fparg0;
+void igPsx2ParticleArray_SetLifeStart(igPsx2ParticleArrayDispatchView *self, float time) {
+    self->_particleLifeStart = time;
+    if (self->_timeControlState & IG_GFX_PARTICLE_ARRAY_START_END) {
+        self->_ps2ParticleFormat->lifeStart = time;
         return;
     }
-    *(int *)(self->_ps2ParticleFormat + 28) = 0x7f800000;
+    *(int *)&self->_ps2ParticleFormat->lifeStart = 0xFF800000; /* minus infinity */
 }
 
-void Gap__Gfx__igPsx2ParticleArray__vfunc_39(igPsx2ParticleArray *arg0, int arg1) {
-    arg0->_timeControlState = arg1;
-    ((DW4VC_136_1 *)(((char *)(arg0) + 0)))->vX((float)(arg0->_particleLifeStart));
-    ((DW4VC_140_1 *)(((char *)(arg0) + 0)))->vX((float)(arg0->_particleLifeEnd));
+void igPsx2ParticleArray_SetLifeEnd(igPsx2ParticleArrayDispatchView *self, float time) {
+    self->_particleLifeEnd = time;
+    if (self->_timeControlState & IG_GFX_PARTICLE_ARRAY_START_END) {
+        self->_ps2ParticleFormat->lifeEnd = time;
+        return;
+    }
+    *(int *)&self->_ps2ParticleFormat->lifeEnd = 0x7F800000; /* infinity */
 }
 
-void igPsx2ParticleArray_UserApplyWriteProxy(PA_1765f0 *arg0) {
-    char *e;
-    char *buf;
-    unsigned i;
-    char *d;
-    if (arg0->flag != 0) {
-        buf = ((AL *)((Gap::Core::igObject *)arg0)->getMemoryPool())->vX(arg0->stride * arg0->n);
-        for (i = 0; i < arg0->n; i++) {
-            e = ((PV *)arg0)->vX(i);
-            d = buf + i * arg0->stride;
-            FUN_0015b820(d, e);
-            FUN_0015b820(d + 12, e + 12);
-            FUN_0015b820(d + 24, e + 24);
-            FUN_0015b7f0(d + 36, e + 36);
-            FUN_0015b7f0(d + 52, e + 52);
-            FUN_0015b7f0(d + 68, e + 68);
-            FUN_0015b7d0(d + 84, e + 84);
-            FUN_0015b7d0(d + 92, e + 92);
-            FUN_0015b7d0(d + 100, e + 100);
-            FUN_0015b7d0(d + 108, e + 108);
-            FUN_0015b7d0(d + 116, e + 116);
-            FUN_0015b820(d + 124, e + 124);
-            FUN_0015b7d0(d + 136, e + 136);
+void igPsx2ParticleArray_SetTimeControlState(igPsx2ParticleArrayDispatchView *self, int state) {
+    self->_timeControlState = state;
+    self->setLifeStart(self->_particleLifeStart);
+    self->setLifeEnd(self->_particleLifeEnd);
+}
+
+/* Creates the PS2 particle format from the array's own, lays out its packet block and moves the particles already in
+ * the array there. Returns the block's size. */
+int igPsx2ParticleArray_CreateParticleBlock(igPsx2ParticleArrayDispatchView *self) {
+    self->_ps2ParticleFormat = (Psx2ParticleFormat *)((Gap::Core::igObject *)self)->getMemoryPool()->Allocate(sizeof(Psx2ParticleFormat));
+    Psx2ParticleFormat *format = self->_ps2ParticleFormat;
+    format->positionCount = self->_particleFormat->getPosition();
+    format->colourCount = self->_particleFormat->getColor();
+    format->widthCount = self->_particleFormat->getWidth();
+    format->heightCount = self->_particleFormat->getHeight();
+    format->texCoordCount = self->_particleFormat->getTextureCoord();
+    format->rotationCount = self->_particleFormat->getRotation();
+    format->lifetimeCount = (unsigned char)self->_particleFormat->getLifetime() < IG_GFX_PARTICLE_COORD_LINEAR
+        ? (unsigned char)self->_particleFormat->getLifetime() : (unsigned char)IG_GFX_PARTICLE_COORD_LINEAR;
+    format->count = self->_maxNum;
+    format->timeControlState = self->_timeControlState;
+    self->setLifeStart(self->_particleLifeStart);
+    self->setLifeEnd(self->_particleLifeEnd);
+    if (self->_particleFormat->getSpriteType() != IG_GFX_SPRITE_TYPE_NONE) {
+        format->primitive = P2_PRIM_SPRITE;
+    } else {
+        switch (self->_particleFormat->getPrimType()) {
+        case IG_GFX_DRAW_POINTS: format->primitive = P2_PRIM_POINT; break;
+        case IG_GFX_DRAW_LINES: format->primitive = P2_PRIM_LINE; break;
+        case IG_GFX_DRAW_LINE_STRIP: format->primitive = P2_PRIM_LINE_STRIP; break;
+        case IG_GFX_DRAW_TRIANGLES: format->primitive = P2_PRIM_TRIANGLE; break;
+        case IG_GFX_DRAW_TRIANGLE_STRIP: format->primitive = P2_PRIM_TRIANGLE_STRIP; break;
+        case IG_GFX_DRAW_TRIANGLE_FAN: format->primitive = P2_PRIM_TRIANGLE_FAN; break;
         }
-        if (arg0->data != 0) {
-            Memory_FreeBuffer(arg0->data);
+    }
+    int size = p2LayoutParticleFormat(format);
+    char *data = (char *)((Gap::Core::igObject *)self)->getMemoryPool()->AllocateAligned(size, 16);
+    format->data = data;
+    p2WriteParticleBlockCodes(format);
+    if (self->_particleArray != 0) {
+        for (unsigned int i = 0; i < self->_maxNum; i++) {
+            igParticleRecord *particle = (igParticleRecord *)((char *)self->_particleArray + i * self->_particleDataSize);
+            p2SetParticlePosition(format, i, particle->position.vec, particle->velocity.vec, particle->acceleration.vec);
+            if (self->_particleFormat->getColor() != IG_GFX_PARTICLE_COORD_NONE) {
+                p2SetParticleColour(format, i, particle->color.vec, particle->colorVelocity.vec, particle->colorAcceleration.vec);
+            }
+            if (self->_particleFormat->getHeight() != IG_GFX_PARTICLE_COORD_NONE || self->_particleFormat->getWidth() != IG_GFX_PARTICLE_COORD_NONE) {
+                p2SetParticleSize(format, i, particle->size.vec, particle->sizeVelocity.vec, particle->sizeAcceleration.vec);
+            }
+            if (self->_particleFormat->getRotation() != IG_GFX_PARTICLE_COORD_NONE) {
+                igVec3f rotation = particle->rotation;
+                p2SetParticleRotation(format, i, &rotation.vec[2], &rotation.vec[1], &rotation.vec[0]);
+            }
+            if (self->_particleFormat->getLifetime() != IG_GFX_PARTICLE_COORD_NONE) {
+                igVec2f lifetime = particle->lifetime;
+                p2SetParticleLifetime(format, i, &lifetime.vec[1], &lifetime.vec[0]);
+            }
+            if (self->_particleFormat->getTextureCoord() != IG_GFX_PARTICLE_COORD_NONE) {
+                p2SetParticleTexCoord(format, i, particle->textureCoord0.vec);
+            }
         }
-        arg0->data = buf;
+        Memory_FreeBuffer(self->_particleArray);
+    }
+    self->_particleArray = data;
+    return size;
+}
+
+/* Unpacks the particles from the PS2 block into plain records for the file writer. */
+void igPsx2ParticleArray_UserApplyWriteProxy(igPsx2ParticleArrayDispatchView *self) {
+    if (self->_hardwareSupport) {
+        char *records = (char *)((Gap::Core::igObject *)self)->getMemoryPool()->Allocate(self->_particleDataSize * self->_maxNum);
+        for (unsigned int i = 0; i < self->_maxNum; i++) {
+            igParticleRecord *particle = self->getParticle(i);
+            igParticleRecord *record = (igParticleRecord *)(records + i * self->_particleDataSize);
+            FUN_0015b820(&record->position, &particle->position);
+            FUN_0015b820(&record->velocity, &particle->velocity);
+            FUN_0015b820(&record->acceleration, &particle->acceleration);
+            FUN_0015b7f0(&record->color, &particle->color);
+            FUN_0015b7f0(&record->colorVelocity, &particle->colorVelocity);
+            FUN_0015b7f0(&record->colorAcceleration, &particle->colorAcceleration);
+            FUN_0015b7d0(&record->size, &particle->size);
+            FUN_0015b7d0(&record->sizeVelocity, &particle->sizeVelocity);
+            FUN_0015b7d0(&record->sizeAcceleration, &particle->sizeAcceleration);
+            FUN_0015b7d0(&record->textureCoord0, &particle->textureCoord0);
+            FUN_0015b7d0(&record->textureCoord1, &particle->textureCoord1);
+            FUN_0015b820(&record->rotation, &particle->rotation);
+            FUN_0015b7d0(&record->lifetime, &particle->lifetime);
+        }
+        if (self->_particleArray != 0) {
+            Memory_FreeBuffer(self->_particleArray);
+        }
+        self->_particleArray = records;
     }
 }
 
-void igPsx2ParticleArray_ReleaseDefaults(igPsx2ParticleArray *self) {
-    long long sequence;
-
+void igPsx2ParticleArray_ReleaseDefaults(igPsx2ParticleArrayDispatchView *self) {
     if (self->_ps2ParticleFormat != 0) {
-        if (self->_bSynchronize != 0) {
-            sequence = self->_lSequence;
+        if (self->_bSynchronize) {
+            long long sequence = self->_lSequence;
             if (sequence != 0) {
                 p2WaitDmaSequence(1, sequence);
             }
         }
-        Memory_FreeBuffer((void *)self->_ps2ParticleFormat);
+        Memory_FreeBuffer(self->_ps2ParticleFormat);
     }
-    igParticleArray_ReleaseDefaults((ParticleArray *)self);
+    igParticleArray_ReleaseDefaults(self);
 }
 
 /* Run the shared slot-57 step, then store the value into the +392 word of the object (past the

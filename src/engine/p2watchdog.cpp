@@ -14,14 +14,17 @@
 #pragma push
 #pragma readonly_strings on
 
+extern "C" {
+void p2PrintWatchdogReport(void);
 void p2RunWatchdog(void *arg);
+}
 
 int p2WatchdogThread = -1;
 int p2WatchdogDisabled = 1;
-volatile int p2WatchdogTicks;
+char p2WatchdogStack[0x1000];
 /* other threads and the DMA handlers write these words while the thread runs */
 volatile p2DmaWatch p2DmaWatchFlags;
-char p2WatchdogStack[0x1000];
+volatile int p2WatchdogTicks;
 extern char newline[];
 
 void p2StartWatchdog(void) {

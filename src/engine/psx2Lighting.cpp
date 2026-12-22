@@ -4,31 +4,11 @@
 #include "dw4/p2/dmaChannel.h"
 #include "dw4/p2/p2draw.h"
 #include "dw4/p2/p2lighting.h"
+#include "dw4/p2/p2packet.h"
 #include "dw4/p2/p2vu0.h"
 #include "dw4/p2/renderState.h"
 #include "dw4/p2/p2viewport.h"
 #include <math.h>
-
-/* A VIF code, written to the packet as one word. */
-typedef union p2VifCode {
-    struct {
-        unsigned short immediate;
-        unsigned char num;
-        unsigned char command;
-    } field;
-    unsigned int word;
-} p2VifCode;
-
-/* A DMA tag with its quadword count in the low half, written to the packet as four words. */
-typedef union p2DmaTag {
-    unsigned short qwc;
-    unsigned int word[4];
-} p2DmaTag;
-
-/* p2DirtyFlags: the renderer state the next draw must send again. */
-enum {
-    P2_DIRTY_LIGHTING = 0x04
-};
 
 /* The lighting features of the VU1 programs. Each is a bit of p2VertexArrayMask, the capabilities the
  * program variant search matches, and a slot of p2VariantSlots, which holds the variant selected. */
@@ -48,13 +28,11 @@ enum {
 extern char p2LightingEnabled;
 extern char p2LightsNeedTransform;
 extern int p2LightsChanged;
-extern int p2LightingMode;
 extern float p2LightingColor[4];
 extern int p2DirectionalLightCount;
 extern unsigned char p2DirectionalLights[P2_LIGHT_SLOTS];
 extern p2Light *p2Lights[P2_LIGHT_SLOTS];
 extern p2Material *p2Materials[P2_MATERIAL_SLOTS];
-extern int p2NormalArraySource;
 extern int p2LightSpecular;
 extern float p2LightMatrix[16];
 /* p2UpdateLights' own packet words: the DMA tag, the VIF codes that wait for the last program, unpack three- and
@@ -76,7 +54,6 @@ extern p2DmaTag p2MatrixTag;
 extern p2VifCode p2MatrixUnpack;
 extern p2VifCode p2MatrixMark;
 extern p2VifCode p2MatrixNop;
-extern int p2MatricesChanged;
 extern float DAT_00491090[16];
 /* p2RefreshLightState's light classification: whether the four-infinite-light program lights the
  * draw, how many local (point and spot) lights there are, whether one of them has an ambient colour,
@@ -109,7 +86,7 @@ void p2InitLighting(void) {
     }
     p2Materials[0] = 0;
     p2Materials[1] = 0;
-    p2DirtyFlags |= P2_DIRTY_LIGHTING;
+    p2DirtyFlags |= P2_DIRTY_LIGHTS;
     p2DisableCapability(12);
     p2LightsChanged = 1;
     p2LightsNeedTransform = 0;
@@ -134,7 +111,7 @@ void p2EnableLight(int slot) {
     }
     p2LightsChanged = 1;
     p2StatLightSwitches += 1;
-    p2DirtyFlags |= P2_DIRTY_LIGHTING | 0x80;
+    p2DirtyFlags |= P2_DIRTY_LIGHTS | 0x80;
 }
 
 void p2DisableLight(int slot) {
@@ -153,7 +130,7 @@ void p2DisableLight(int slot) {
     *light = 0;
     p2LightsChanged = 1;
     p2StatLightSwitches += 1;
-    p2DirtyFlags |= P2_DIRTY_LIGHTING | 0x80;
+    p2DirtyFlags |= P2_DIRTY_LIGHTS | 0x80;
 }
 
 void p2EnableLighting(void) {
@@ -161,7 +138,7 @@ void p2EnableLighting(void) {
         p2LightingEnabled = 1;
         p2LightsChanged = 1;
         p2StatLightingSwitches += 1;
-        p2DirtyFlags |= P2_DIRTY_LIGHTING | 0x93;
+        p2DirtyFlags |= P2_DIRTY_LIGHTS | 0x93;
     }
 }
 
@@ -171,7 +148,7 @@ void p2DisableLighting(void) {
         p2StatLightingSwitches += 1;
         p2VertexArrayMask &= ~P2_NORMAL_ARRAYS;
         p2LightsChanged = 1;
-        p2DirtyFlags |= P2_DIRTY_LIGHTING | 0x93;
+        p2DirtyFlags |= P2_DIRTY_LIGHTS | 0x93;
     }
 }
 
@@ -182,12 +159,12 @@ void p2SetLight(int slot, p2Light *light) {
     }
     p2StatLightSets += 1;
     p2Lights[slot] = light;
-    p2DirtyFlags |= P2_DIRTY_LIGHTING;
+    p2DirtyFlags |= P2_DIRTY_LIGHTS;
 }
 
 void p2SetLightingColor(const float *color) {
     memcpy(p2LightingColor, color, sizeof(p2LightingColor));
-    p2DirtyFlags |= P2_DIRTY_LIGHTING;
+    p2DirtyFlags |= P2_DIRTY_LIGHTS;
 }
 
 void p2SetMaterial(int slot, p2Material *material) {
@@ -197,7 +174,7 @@ void p2SetMaterial(int slot, p2Material *material) {
         material->flags &= ~P2_MATERIAL_CHANGED;
     }
     p2Materials[slot] = material;
-    p2DirtyFlags |= P2_DIRTY_LIGHTING;
+    p2DirtyFlags |= P2_DIRTY_LIGHTS;
 }
 
 static inline bool p2IsMode51(void) {
@@ -245,7 +222,7 @@ void p2RefreshLightState(void) {
             p2DirtyFlags |= 2;
         }
         p2DirtyFlags |= 1;
-        p2DirtyFlags &= ~P2_DIRTY_LIGHTING;
+        p2DirtyFlags &= ~P2_DIRTY_LIGHTS;
         p2VertexArrayMask &= ~P2_NORMAL_ARRAYS;
         return;
     }
@@ -410,36 +387,6 @@ void p2RefreshLightState(void) {
     p2LightsChanged = 0;
 }
 
-/* Ends a VIF1 write at the cursor: past the packet's limit the packet is handed over, or the display list grows. */
-static inline void p2EndVif1Write(unsigned int *cursor) {
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)cursor;
-    if (p2DmaCurrentPacket[P2_DMA_VIF1]->cursor >= p2DmaCurrentPacket[P2_DMA_VIF1]->limit) {
-        if (p2DisplayListMode != 0) {
-            p2GrowDisplayList();
-        } else {
-            p2SubmitDmaPacket(P2_DMA_VIF1);
-        }
-    }
-}
-
-#define P2_PUT_TAG(tag) \
-    { \
-        unsigned int *header = cursor; \
-        cursor += 4; \
-        header[0] = tag.word[0]; \
-        header[1] = tag.word[1]; \
-        header[2] = tag.word[2]; \
-        header[3] = tag.word[3]; \
-    }
-#define P2_PUT_WORD(value) \
-    { \
-        unsigned int *word = cursor++; \
-        *word = (value); \
-    }
-#define P2_PUT(type, value) \
-    *(type *)cursor = (value); \
-    cursor++
-
 /* Sends the lights to the VU1 light programs. Up to four directional lights go through p2AppendLightingPacket's rows
  * and a colour record each, with the scene colour (summed with the lights' ambient) and the shininess weights;
  * the local-light program 1 through p2AppendLightingPacket alone; the fast spot-light program 3 as a cone,
@@ -481,7 +428,7 @@ void p2UpdateLights(void) {
         colorIsEmission = p2LightingMode == 2;
         colorIsSpecular = p2LightingMode == 3 && p2LightSpecular;
         tag = cursor;
-        P2_PUT_TAG(p2LightsTag);
+        *p2NextTag(cursor) = p2LightsTag;
         if (colorMaterial && (colorIsAmbient || colorIsEmission)) {
             if (colorIsAmbient) {
                 *(__int128 *)color = *(__int128 *)p2LightingColor;
@@ -548,12 +495,12 @@ void p2UpdateLights(void) {
             }
         }
         cursor = p2AppendLightingPacket(cursor);
-        p2LightsUnpackVec4.field.num = 4;
-        p2LightsUnpackVec4.field.immediate = p2VuBuffers.address7 + 6;
-        P2_PUT_WORD(p2LightsNop.word);
-        P2_PUT_WORD(p2LightsNop.word);
-        P2_PUT_WORD(p2LightsNop.word);
-        P2_PUT_WORD(p2LightsUnpackVec4.word);
+        p2LightsUnpackVec4.num = 4;
+        p2LightsUnpackVec4.immediate = p2VuBuffers.lighting + 6;
+        *(p2VifCode *)cursor++ = p2LightsNop;
+        *(p2VifCode *)cursor++ = p2LightsNop;
+        *(p2VifCode *)cursor++ = p2LightsNop;
+        *(p2VifCode *)cursor++ = p2LightsUnpackVec4;
         for (i = 0; i < 4; i++) {
             light = p2Lights[p2DirectionalLights[i]];
             diffuse = material->diffuse;
@@ -593,43 +540,43 @@ void p2UpdateLights(void) {
             }
         }
         if (p2LightSpecular != 0) {
-            p2LightsUnpackVec3.field.num = 6;
-            p2LightsUnpackVec3.field.immediate = p2VuBuffers.address7 + 10;
-            P2_PUT_WORD(p2LightsUnpackVec3.word);
+            p2LightsUnpackVec3.num = 6;
+            p2LightsUnpackVec3.immediate = p2VuBuffers.lighting + 10;
+            *(p2VifCode *)cursor++ = p2LightsUnpackVec3;
             for (i = 0; i < 4; i++) {
                 light = p2Lights[p2DirectionalLights[i]];
                 if (light != 0 && i < p2DirectionalLightCount) {
                     if (colorMaterial && colorIsSpecular) {
-                        P2_PUT(float, light->specular[0]);
-                        P2_PUT(float, light->specular[1]);
-                        P2_PUT(float, light->specular[2]);
+                        *(float *)cursor++ = light->specular[0];
+                        *(float *)cursor++ = light->specular[1];
+                        *(float *)cursor++ = light->specular[2];
                     } else {
-                        P2_PUT(float, 255.0f * (material->specular[0] * light->specular[0]));
-                        P2_PUT(float, 255.0f * (material->specular[1] * light->specular[1]));
-                        P2_PUT(float, 255.0f * (material->specular[2] * light->specular[2]));
+                        *(float *)cursor++ = 255.0f * (material->specular[0] * light->specular[0]);
+                        *(float *)cursor++ = 255.0f * (material->specular[1] * light->specular[1]);
+                        *(float *)cursor++ = 255.0f * (material->specular[2] * light->specular[2]);
                     }
                 } else {
-                    P2_PUT(float, 0.0f);
-                    P2_PUT(float, 0.0f);
-                    P2_PUT(float, 0.0f);
+                    *(float *)cursor++ = 0.0f;
+                    *(float *)cursor++ = 0.0f;
+                    *(float *)cursor++ = 0.0f;
                 }
             }
         } else {
-            p2LightsUnpackVec3.field.num = 2;
-            p2LightsUnpackVec3.field.immediate = p2VuBuffers.address7 + 14;
-            P2_PUT_WORD(p2LightsUnpackVec3.word);
+            p2LightsUnpackVec3.num = 2;
+            p2LightsUnpackVec3.immediate = p2VuBuffers.lighting + 14;
+            *(p2VifCode *)cursor++ = p2LightsUnpackVec3;
         }
-        P2_PUT(float, 255.0f < color[0] ? 255.0f : color[0]);
-        P2_PUT(float, 255.0f < color[1] ? 255.0f : color[1]);
-        P2_PUT(float, 255.0f < color[2] ? 255.0f : color[2]);
+        *(float *)cursor++ = 255.0f < color[0] ? 255.0f : color[0];
+        *(float *)cursor++ = 255.0f < color[1] ? 255.0f : color[1];
+        *(float *)cursor++ = 255.0f < color[2] ? 255.0f : color[2];
         if (colorMaterial && colorIsAmbient) {
-            P2_PUT(float, 255.0f * material->emission[0]);
-            P2_PUT(float, 255.0f * material->emission[1]);
-            P2_PUT(float, 255.0f * material->emission[2]);
+            *(float *)cursor++ = 255.0f * material->emission[0];
+            *(float *)cursor++ = 255.0f * material->emission[1];
+            *(float *)cursor++ = 255.0f * material->emission[2];
         } else {
-            P2_PUT(float, 0.0f);
-            P2_PUT(float, 0.0f);
-            P2_PUT(float, 0.0f);
+            *(float *)cursor++ = 0.0f;
+            *(float *)cursor++ = 0.0f;
+            *(float *)cursor++ = 0.0f;
         }
         if (p2LightSpecular != 0) {
             /* the shininess blended between the four exponents 2, 4, 8 and 16 */
@@ -652,16 +599,16 @@ void p2UpdateLights(void) {
             } else {
                 weight16 = 1.0f;
             }
-            p2LightsUnpackVec4.field.num = 1;
-            p2LightsUnpackVec4.field.immediate = p2VuBuffers.address7 + 16;
-            P2_PUT_WORD(p2LightsUnpackVec4.word);
-            P2_PUT(float, weight2);
-            P2_PUT(float, weight4);
-            P2_PUT(float, weight8);
-            P2_PUT(float, weight16);
+            p2LightsUnpackVec4.num = 1;
+            p2LightsUnpackVec4.immediate = p2VuBuffers.lighting + 16;
+            *(p2VifCode *)cursor++ = p2LightsUnpackVec4;
+            *(float *)cursor++ = weight2;
+            *(float *)cursor++ = weight4;
+            *(float *)cursor++ = weight8;
+            *(float *)cursor++ = weight16;
         }
         while ((unsigned int)cursor & 0xF) {
-            P2_PUT_WORD(p2LightsNop.word);
+            *(p2VifCode *)cursor++ = p2LightsNop;
         }
         *(unsigned short *)tag = ((int)cursor - (int)tag) / 16 - 1;
         p2EndVif1Write(cursor);
@@ -673,21 +620,21 @@ void p2UpdateLights(void) {
 
         colorIsAmbient = p2LightingMode == 1 || p2LightingMode == 5;
         p2LightsTag.qwc = p2LocalLightCount * 5 + 5;
-        p2LightsUnpackVec4.field.num = p2LocalLightCount * 5 + 4;
+        p2LightsUnpackVec4.num = p2LocalLightCount * 5 + 4;
         if (p2UseLocalLightProgram[4] != 0) {
             p2LightsTag.qwc += 7;
-            p2LightsUnpackVec4.field.num += 7;
+            p2LightsUnpackVec4.num += 7;
             if (colorMaterial && colorIsAmbient) {
                 p2LightsTag.qwc += 1;
-                p2LightsUnpackVec4.field.num += 1;
+                p2LightsUnpackVec4.num += 1;
             }
         }
-        P2_PUT_TAG(p2LightsTag);
-        p2LightsUnpackVec4.field.immediate = p2VuBuffers.address7;
-        P2_PUT_WORD(p2LightsFlush.word);
-        P2_PUT_WORD(p2LightsMark.word);
-        P2_PUT_WORD(p2LightsNop.word);
-        P2_PUT_WORD(p2LightsUnpackVec4.word);
+        *p2NextTag(cursor) = p2LightsTag;
+        p2LightsUnpackVec4.immediate = p2VuBuffers.lighting;
+        *(p2VifCode *)cursor++ = p2LightsFlush;
+        *(p2VifCode *)cursor++ = p2LightsMark;
+        *(p2VifCode *)cursor++ = p2LightsNop;
+        *(p2VifCode *)cursor++ = p2LightsUnpackVec4;
         out = (float *)cursor;
         *(__int128 *)out = *(__int128 *)material->emission;
         ((int *)out)[3] = p2LocalLightCount;
@@ -769,113 +716,101 @@ void p2UpdateLights(void) {
         }
         p2EndVif1Write((unsigned int *)out);
     } else if (colorMaterial && p2LocalLightCount != 0) {
-        unsigned int *header;
-        unsigned int *flush;
-        unsigned int *mark;
-        unsigned int *nop;
-        unsigned int *unpack;
+        p2DmaTag *header;
         int lightSize;
         int count;
         int i;
 
-        header = cursor;
-        cursor += 4;
-        flush = cursor++;
-        mark = cursor++;
-        nop = cursor++;
-        unpack = cursor++;
+        header = p2NextTag(cursor);
         lightSize = p2ActiveLightCount * 3;
-        p2LightsUnpackVec4.field.immediate = p2VuBuffers.address7;
-        p2LightsUnpackVec4.field.num = lightSize * 2 + 6;
-        p2LightsTag.qwc = p2LightsUnpackVec4.field.num + 1;
-        header[0] = p2LightsTag.word[0];
-        header[1] = p2LightsTag.word[1];
-        header[2] = p2LightsTag.word[2];
-        header[3] = p2LightsTag.word[3];
-        *flush = p2LightsFlush.word;
-        *mark = p2LightsMark.word;
-        *nop = p2LightsNop.word;
-        *unpack = p2LightsUnpackVec4.word;
-        P2_PUT(int, p2ActiveLightCount);
-        P2_PUT(int, p2ActiveLightCount);
-        P2_PUT(int, p2ActiveLightCount);
-        P2_PUT(int, p2ActiveLightCount);
-        P2_PUT(float, p2LightingColor[0]);
-        P2_PUT(float, p2LightingColor[1]);
-        P2_PUT(float, p2LightingColor[2]);
-        P2_PUT(float, 0.0f);
-        P2_PUT(float, 255.0f * material->ambient[0]);
-        P2_PUT(float, 255.0f * material->ambient[1]);
-        P2_PUT(float, 255.0f * material->ambient[2]);
-        P2_PUT(float, 0.0f);
-        P2_PUT(float, 255.0f * material->diffuse[0]);
-        P2_PUT(float, 255.0f * material->diffuse[1]);
-        P2_PUT(float, 255.0f * material->diffuse[2]);
-        P2_PUT(float, 128.0f * material->diffuse[3]);
+        p2LightsUnpackVec4.immediate = p2VuBuffers.lighting;
+        p2LightsUnpackVec4.num = lightSize * 2 + 6;
+        p2LightsTag.qwc = p2LightsUnpackVec4.num + 1;
+        *header = p2LightsTag;
+        *(p2VifCode *)cursor++ = p2LightsFlush;
+        *(p2VifCode *)cursor++ = p2LightsMark;
+        *(p2VifCode *)cursor++ = p2LightsNop;
+        *(p2VifCode *)cursor++ = p2LightsUnpackVec4;
+        *(int *)cursor++ = p2ActiveLightCount;
+        *(int *)cursor++ = p2ActiveLightCount;
+        *(int *)cursor++ = p2ActiveLightCount;
+        *(int *)cursor++ = p2ActiveLightCount;
+        *(float *)cursor++ = p2LightingColor[0];
+        *(float *)cursor++ = p2LightingColor[1];
+        *(float *)cursor++ = p2LightingColor[2];
+        *(float *)cursor++ = 0.0f;
+        *(float *)cursor++ = 255.0f * material->ambient[0];
+        *(float *)cursor++ = 255.0f * material->ambient[1];
+        *(float *)cursor++ = 255.0f * material->ambient[2];
+        *(float *)cursor++ = 0.0f;
+        *(float *)cursor++ = 255.0f * material->diffuse[0];
+        *(float *)cursor++ = 255.0f * material->diffuse[1];
+        *(float *)cursor++ = 255.0f * material->diffuse[2];
+        *(float *)cursor++ = 128.0f * material->diffuse[3];
         if (p2LightSpecular != 0) {
-            P2_PUT(float, 255.0f * material->specular[0]);
-            P2_PUT(float, 255.0f * material->specular[1]);
-            P2_PUT(float, 255.0f * material->specular[2]);
+            *(float *)cursor++ = 255.0f * material->specular[0];
+            *(float *)cursor++ = 255.0f * material->specular[1];
+            *(float *)cursor++ = 255.0f * material->specular[2];
         } else {
-            P2_PUT(float, 0.0f);
-            P2_PUT(float, 0.0f);
-            P2_PUT(float, 0.0f);
+            *(float *)cursor++ = 0.0f;
+            *(float *)cursor++ = 0.0f;
+            *(float *)cursor++ = 0.0f;
         }
-        P2_PUT(float, material->shininess);
-        P2_PUT(float, 255.0f * material->emission[0]);
-        P2_PUT(float, 255.0f * material->emission[1]);
-        P2_PUT(float, 255.0f * material->emission[2]);
-        P2_PUT(float, 0.0f);
+        *(float *)cursor++ = material->shininess;
+        *(float *)cursor++ = 255.0f * material->emission[0];
+        *(float *)cursor++ = 255.0f * material->emission[1];
+        *(float *)cursor++ = 255.0f * material->emission[2];
+        *(float *)cursor++ = 0.0f;
         for (i = 0, count = 0; i < P2_LIGHT_SLOTS && count < p2ActiveLightCount; i++) {
             light = p2Lights[i];
             if (light != 0 && light->active != 0) {
                 count++;
                 if (light->type != 0) {
-                    P2_PUT(float, light->eyePosition[0]);
-                    P2_PUT(float, light->eyePosition[1]);
-                    P2_PUT(float, light->eyePosition[2]);
-                    P2_PUT(float, 1.0f);
+                    *(float *)cursor++ = light->eyePosition[0];
+                    *(float *)cursor++ = light->eyePosition[1];
+                    *(float *)cursor++ = light->eyePosition[2];
+                    *(float *)cursor++ = 1.0f;
                 } else {
-                    P2_PUT(float, light->direction[0]);
-                    P2_PUT(float, light->direction[1]);
-                    P2_PUT(float, light->direction[2]);
-                    P2_PUT(float, 0.0f);
+                    *(float *)cursor++ = light->direction[0];
+                    *(float *)cursor++ = light->direction[1];
+                    *(float *)cursor++ = light->direction[2];
+                    *(float *)cursor++ = 0.0f;
                 }
-                P2_PUT(float, light->ambient[0]);
-                P2_PUT(float, light->ambient[1]);
-                P2_PUT(float, light->ambient[2]);
-                P2_PUT(float, 0.0f);
-                P2_PUT(float, light->localDirection[0]);
-                P2_PUT(float, light->localDirection[1]);
-                P2_PUT(float, light->localDirection[2]);
+                *(float *)cursor++ = light->ambient[0];
+                *(float *)cursor++ = light->ambient[1];
+                *(float *)cursor++ = light->ambient[2];
+                *(float *)cursor++ = 0.0f;
+                *(float *)cursor++ = light->localDirection[0];
+                *(float *)cursor++ = light->localDirection[1];
+                *(float *)cursor++ = light->localDirection[2];
                 if (light->flags & 4) {
-                    P2_PUT(float, cosf(3.141592653589793 * light->cutoffAngle / 180));
+                    *(float *)cursor++ = cosf(3.141592653589793 * light->cutoffAngle / 180);
                 } else {
-                    P2_PUT(float, 180.0f);
+                    *(float *)cursor++ = 180.0f;
                 }
-                P2_PUT(float, light->attenuation[0]);
-                P2_PUT(float, light->attenuation[1]);
-                P2_PUT(float, light->attenuation[2]);
-                P2_PUT(float, ceilf(light->falloff));
-                P2_PUT(float, light->diffuse[0]);
-                P2_PUT(float, light->diffuse[1]);
-                P2_PUT(float, light->diffuse[2]);
-                P2_PUT(float, light->diffuse[3]);
-                P2_PUT(float, light->specular[0]);
-                P2_PUT(float, light->specular[1]);
-                P2_PUT(float, light->specular[2]);
-                P2_PUT(float, 0.0f);
+                *(float *)cursor++ = light->attenuation[0];
+                *(float *)cursor++ = light->attenuation[1];
+                *(float *)cursor++ = light->attenuation[2];
+                *(float *)cursor++ = ceilf(light->falloff);
+                *(float *)cursor++ = light->diffuse[0];
+                *(float *)cursor++ = light->diffuse[1];
+                *(float *)cursor++ = light->diffuse[2];
+                *(float *)cursor++ = light->diffuse[3];
+                *(float *)cursor++ = light->specular[0];
+                *(float *)cursor++ = light->specular[1];
+                *(float *)cursor++ = light->specular[2];
+                *(float *)cursor++ = 0.0f;
             }
         }
         p2EndVif1Write(cursor);
     } else {
         int size = 2;
         int recordSize = 1;
-        unsigned int *header;
-        unsigned int *flush;
-        unsigned int *mark;
-        unsigned int *nop;
-        unsigned int *unpack;
+        p2DmaTag *header;
+        p2VifCode *flush;
+        p2VifCode *mark;
+        p2VifCode *nop;
+        p2VifCode *unpack;
         int lightSize;
         int count;
         int i;
@@ -893,28 +828,24 @@ void p2UpdateLights(void) {
         if (p2LightAttenuation != 0) {
             recordSize += 1;
         }
-        header = cursor;
-        cursor += 4;
-        flush = cursor++;
-        mark = cursor++;
-        nop = cursor++;
-        unpack = cursor++;
+        header = p2NextTag(cursor);
+        flush = (p2VifCode *)cursor++;
+        mark = (p2VifCode *)cursor++;
+        nop = (p2VifCode *)cursor++;
+        unpack = (p2VifCode *)cursor++;
         lightSize = p2ActiveLightCount * recordSize;
-        p2LightsUnpackVec4.field.immediate = p2VuBuffers.address7;
-        p2LightsUnpackVec4.field.num = size + lightSize;
-        p2LightsTag.qwc = p2LightsUnpackVec4.field.num + 1;
-        header[0] = p2LightsTag.word[0];
-        header[1] = p2LightsTag.word[1];
-        header[2] = p2LightsTag.word[2];
-        header[3] = p2LightsTag.word[3];
-        *flush = p2LightsFlush.word;
-        *mark = p2LightsMark.word;
-        *nop = p2LightsNop.word;
-        *unpack = p2LightsUnpackVec4.word;
-        P2_PUT(int, p2ActiveLightCount);
-        P2_PUT(int, p2ActiveLightCount);
-        P2_PUT(int, p2ActiveLightCount);
-        P2_PUT(int, p2ActiveLightCount);
+        p2LightsUnpackVec4.immediate = p2VuBuffers.lighting;
+        p2LightsUnpackVec4.num = size + lightSize;
+        p2LightsTag.qwc = p2LightsUnpackVec4.num + 1;
+        *header = p2LightsTag;
+        *flush = p2LightsFlush;
+        *mark = p2LightsMark;
+        *nop = p2LightsNop;
+        *unpack = p2LightsUnpackVec4;
+        *(int *)cursor++ = p2ActiveLightCount;
+        *(int *)cursor++ = p2ActiveLightCount;
+        *(int *)cursor++ = p2ActiveLightCount;
+        *(int *)cursor++ = p2ActiveLightCount;
         ((float *)cursor)[0] = material->emission[0] + material->ambient[0] * p2LightingColor[0];
         ((float *)cursor)[1] = material->emission[1] + material->ambient[1] * p2LightingColor[1];
         ((float *)cursor)[2] = material->emission[2] + material->ambient[2] * p2LightingColor[2];
@@ -939,75 +870,75 @@ void p2UpdateLights(void) {
             if (light != 0) {
                 count++;
                 if (light->type != 0) {
-                    P2_PUT(float, light->eyePosition[0]);
-                    P2_PUT(float, light->eyePosition[1]);
-                    P2_PUT(float, light->eyePosition[2]);
-                    P2_PUT(float, 1.0f);
+                    *(float *)cursor++ = light->eyePosition[0];
+                    *(float *)cursor++ = light->eyePosition[1];
+                    *(float *)cursor++ = light->eyePosition[2];
+                    *(float *)cursor++ = 1.0f;
                 } else {
-                    P2_PUT(float, light->direction[0]);
-                    P2_PUT(float, light->direction[1]);
-                    P2_PUT(float, light->direction[2]);
-                    P2_PUT(float, 0.0f);
+                    *(float *)cursor++ = light->direction[0];
+                    *(float *)cursor++ = light->direction[1];
+                    *(float *)cursor++ = light->direction[2];
+                    *(float *)cursor++ = 0.0f;
                 }
                 if (p2LightAttenuation != 0 || p2LightSpotCone != 0) {
-                    P2_PUT(float, material->ambient[0] * light->ambient[0]);
-                    P2_PUT(float, material->ambient[1] * light->ambient[1]);
-                    P2_PUT(float, material->ambient[2] * light->ambient[2]);
-                    P2_PUT(float, 0.0f);
+                    *(float *)cursor++ = material->ambient[0] * light->ambient[0];
+                    *(float *)cursor++ = material->ambient[1] * light->ambient[1];
+                    *(float *)cursor++ = material->ambient[2] * light->ambient[2];
+                    *(float *)cursor++ = 0.0f;
                 }
                 if (p2LightAttenuation != 0) {
-                    P2_PUT(float, light->attenuation[0]);
-                    P2_PUT(float, light->attenuation[1]);
-                    P2_PUT(float, light->attenuation[2]);
-                    P2_PUT(float, 1.0f);
+                    *(float *)cursor++ = light->attenuation[0];
+                    *(float *)cursor++ = light->attenuation[1];
+                    *(float *)cursor++ = light->attenuation[2];
+                    *(float *)cursor++ = 1.0f;
                 }
                 if (p2LightSpotCone != 0) {
-                    P2_PUT(float, light->direction[0]);
-                    P2_PUT(float, light->direction[1]);
-                    P2_PUT(float, light->direction[2]);
+                    *(float *)cursor++ = light->direction[0];
+                    *(float *)cursor++ = light->direction[1];
+                    *(float *)cursor++ = light->direction[2];
                     if (light->flags & 4) {
-                        P2_PUT(float, cosf(3.141592653589793 * light->cutoffAngle / 180));
-                        P2_PUT(float, light->falloff);
-                        P2_PUT(float, light->falloff);
-                        P2_PUT(float, light->falloff);
-                        P2_PUT(float, 0.0f);
+                        *(float *)cursor++ = cosf(3.141592653589793 * light->cutoffAngle / 180);
+                        *(float *)cursor++ = light->falloff;
+                        *(float *)cursor++ = light->falloff;
+                        *(float *)cursor++ = light->falloff;
+                        *(float *)cursor++ = 0.0f;
                     } else {
-                        P2_PUT(float, 180.0f);
-                        P2_PUT(float, 0.0f);
-                        P2_PUT(float, 0.0f);
-                        P2_PUT(float, 0.0f);
-                        P2_PUT(float, 0.0f);
+                        *(float *)cursor++ = 180.0f;
+                        *(float *)cursor++ = 0.0f;
+                        *(float *)cursor++ = 0.0f;
+                        *(float *)cursor++ = 0.0f;
+                        *(float *)cursor++ = 0.0f;
                     }
                 }
-                P2_PUT(float, material->diffuse[0] * light->diffuse[0]);
-                P2_PUT(float, material->diffuse[1] * light->diffuse[1]);
-                P2_PUT(float, material->diffuse[2] * light->diffuse[2]);
-                P2_PUT(float, material->diffuse[3]);
+                *(float *)cursor++ = material->diffuse[0] * light->diffuse[0];
+                *(float *)cursor++ = material->diffuse[1] * light->diffuse[1];
+                *(float *)cursor++ = material->diffuse[2] * light->diffuse[2];
+                *(float *)cursor++ = material->diffuse[3];
                 if (p2LightSpecular != 0) {
                     if (p2MaterialSpecularState != 0) {
-                        P2_PUT(float, material->specular[0] * light->specular[0]);
-                        P2_PUT(float, material->specular[1] * light->specular[1]);
-                        P2_PUT(float, material->specular[2] * light->specular[2]);
+                        *(float *)cursor++ = material->specular[0] * light->specular[0];
+                        *(float *)cursor++ = material->specular[1] * light->specular[1];
+                        *(float *)cursor++ = material->specular[2] * light->specular[2];
                     } else {
-                        P2_PUT(float, 0.0f);
-                        P2_PUT(float, 0.0f);
-                        P2_PUT(float, 0.0f);
+                        *(float *)cursor++ = 0.0f;
+                        *(float *)cursor++ = 0.0f;
+                        *(float *)cursor++ = 0.0f;
                     }
-                    P2_PUT(float, 0.0f);
-                    P2_PUT(float, material->shininess);
-                    P2_PUT(float, material->shininess);
-                    P2_PUT(float, material->shininess);
-                    P2_PUT(float, material->shininess);
+                    *(float *)cursor++ = 0.0f;
+                    *(float *)cursor++ = material->shininess;
+                    *(float *)cursor++ = material->shininess;
+                    *(float *)cursor++ = material->shininess;
+                    *(float *)cursor++ = material->shininess;
                     if (light->type == 0) {
-                        P2_PUT(float, light->direction[0]);
-                        P2_PUT(float, light->direction[1]);
-                        P2_PUT(float, light->direction[2]);
-                        P2_PUT(float, 0.0f);
+                        *(float *)cursor++ = light->direction[0];
+                        *(float *)cursor++ = light->direction[1];
+                        *(float *)cursor++ = light->direction[2];
+                        *(float *)cursor++ = 0.0f;
                     } else {
-                        P2_PUT(float, 0.0f);
-                        P2_PUT(float, 0.0f);
-                        P2_PUT(float, 0.0f);
-                        P2_PUT(float, 0.0f);
+                        *(float *)cursor++ = 0.0f;
+                        *(float *)cursor++ = 0.0f;
+                        *(float *)cursor++ = 0.0f;
+                        *(float *)cursor++ = 0.0f;
                     }
                 }
             }
@@ -1016,9 +947,6 @@ void p2UpdateLights(void) {
     }
 }
 
-#undef P2_PUT_TAG
-#undef P2_PUT
-#undef P2_PUT_WORD
 
 int p2LightingBlockQuadwords(void) {
     unsigned int flags;
@@ -1085,7 +1013,7 @@ void p2SetLightingMode(int mode) {
     p2LightingMode = mode;
     p2LightsChanged = 1;
     p2StatLightingModeSets += 1;
-    p2DirtyFlags |= P2_DIRTY_LIGHTING | 0x01;
+    p2DirtyFlags |= P2_DIRTY_LIGHTS | 0x01;
 }
 
 unsigned int *p2AppendLightingPacket(unsigned int *cursor) {
@@ -1096,7 +1024,6 @@ unsigned int *p2AppendLightingPacket(unsigned int *cursor) {
     int mode51;
     int linearAttenuation;
     int words;
-    unsigned int *p;
 
     if (p2LightingEnabled != 0) {
         refresh = cursor == (unsigned int *)-1;
@@ -1105,7 +1032,7 @@ unsigned int *p2AppendLightingPacket(unsigned int *cursor) {
         colorMaterial = (p2ProgramFlags[p2CurrentProgram] >> 12) & 1;
         mode51 = p2IsMode51();
         linearAttenuation = p2AllLinearAttenuation();
-        if ((refresh && (p2DirtyFlags & P2_DIRTY_LIGHTING)) ||
+        if ((refresh && (p2DirtyFlags & P2_DIRTY_LIGHTS)) ||
             (p2UseInfiniteLightProgram == 0 && p2UseLocalLightProgram[1] == 0)) {
             return 0;
         }
@@ -1116,65 +1043,46 @@ unsigned int *p2AppendLightingPacket(unsigned int *cursor) {
         }
         if (p2UseLocalLightProgram[1] != 0) {
             p2LightingTag.qwc = p2LocalLightCount * (linearAttenuation ? 2 : 4) + 5;
-            p2LightingUnpack.field.num = p2LocalLightCount * (linearAttenuation ? 2 : 4) + 4;
-            words = p2LightingUnpack.field.num * 4;
+            p2LightingUnpack.num = p2LocalLightCount * (linearAttenuation ? 2 : 4) + 4;
+            words = p2LightingUnpack.num * 4;
             if (p2UseLocalLightProgram[2] != 0) {
                 p2LightingTag.qwc += 7;
-                p2LightingUnpack.field.num += 7;
+                p2LightingUnpack.num += 7;
                 words += 28;
                 if (colorMaterial && mode51) {
                     words += 4;
                     p2LightingTag.qwc += 1;
-                    p2LightingUnpack.field.num += 1;
+                    p2LightingUnpack.num += 1;
                 }
             }
-            p2LightingUnpack.field.immediate = p2VuBuffers.address7;
-            /* matching construct: hand search — the word written through a copy of the cursor */
-            p = cursor++;
-            *p = p2LightingFlush.word;
-            p = cursor++;
-            *p = p2LightingMark.word;
-            p = cursor++;
-            *p = p2LightingNop.word;
-            p = cursor++;
-            *p = p2LightingUnpack.word;
+            p2LightingUnpack.immediate = p2VuBuffers.lighting;
+            *(p2VifCode *)cursor++ = p2LightingFlush;
+            *(p2VifCode *)cursor++ = p2LightingMark;
+            *(p2VifCode *)cursor++ = p2LightingNop;
+            *(p2VifCode *)cursor++ = p2LightingUnpack;
             p2WriteLights(cursor, linearAttenuation);
             cursor += words;
         } else {
             if (p2LightSpecular != 0) {
-                p2LightingUnpack.field.num = 6;
+                p2LightingUnpack.num = 6;
                 p2LightingTag.qwc = 7;
                 words = 24;
             } else {
-                p2LightingUnpack.field.num = 3;
+                p2LightingUnpack.num = 3;
                 p2LightingTag.qwc = 4;
                 words = 12;
             }
-            p2LightingUnpack.field.immediate = p2VuBuffers.address7;
-            p = cursor++;
-            *p = p2LightingFlush.word;
-            p = cursor++;
-            *p = p2LightingNop.word;
-            p = cursor++;
-            *p = p2LightingMark.word;
-            p = cursor++;
-            *p = p2LightingUnpack.word;
+            p2LightingUnpack.immediate = p2VuBuffers.lighting;
+            *(p2VifCode *)cursor++ = p2LightingFlush;
+            *(p2VifCode *)cursor++ = p2LightingNop;
+            *(p2VifCode *)cursor++ = p2LightingMark;
+            *(p2VifCode *)cursor++ = p2LightingUnpack;
             p2WriteDirectionalLights((float (*)[4])cursor);
             cursor += words;
         }
         if (newPacket) {
-            tag[0] = p2LightingTag.word[0];
-            tag[1] = p2LightingTag.word[1];
-            tag[2] = p2LightingTag.word[2];
-            tag[3] = p2LightingTag.word[3];
-            p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)cursor;
-            if (p2DmaCurrentPacket[P2_DMA_VIF1]->cursor >= p2DmaCurrentPacket[P2_DMA_VIF1]->limit) {
-                if (p2DisplayListMode != 0) {
-                    p2GrowDisplayList();
-                } else {
-                    p2SubmitDmaPacket(P2_DMA_VIF1);
-                }
-            }
+            *(p2DmaTag *)tag = p2LightingTag;
+            p2EndVif1Write(cursor);
         }
     }
     return cursor;
@@ -1459,16 +1367,13 @@ void p2SetMatrix(int slot, const float *matrix) {
     float scale;
 
     q = (unsigned __int128 *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-    p2MatrixUnpack.field.immediate = p2MatrixAddresses[slot];
-    ((unsigned int *)q)[0] = p2MatrixTag.word[0];
-    ((unsigned int *)q)[1] = p2MatrixTag.word[1];
-    ((unsigned int *)q)[2] = p2MatrixTag.word[2];
-    ((unsigned int *)q)[3] = p2MatrixTag.word[3];
+    p2MatrixUnpack.immediate = p2MatrixAddresses[slot];
+    *(p2DmaTag *)q = p2MatrixTag;
     q++;
-    ((unsigned int *)q)[0] = p2MatrixMark.word;
-    ((unsigned int *)q)[1] = p2MatrixFlush.word;
-    ((unsigned int *)q)[2] = p2MatrixNop.word;
-    ((unsigned int *)q)[3] = p2MatrixUnpack.word;
+    ((p2VifCode *)q)[0] = p2MatrixMark;
+    ((p2VifCode *)q)[1] = p2MatrixFlush;
+    ((p2VifCode *)q)[2] = p2MatrixNop;
+    ((p2VifCode *)q)[3] = p2MatrixUnpack;
     q++;
     p2CopyMatrix((float *)q, matrix);
     if (slot == 3) {
@@ -1483,14 +1388,7 @@ void p2SetMatrix(int slot, const float *matrix) {
         ((float *)q)[13] *= scale;
     }
     q += 4;
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)q;
-    if (p2DmaCurrentPacket[P2_DMA_VIF1]->cursor >= p2DmaCurrentPacket[P2_DMA_VIF1]->limit) {
-        if (p2DisplayListMode != 0) {
-            p2GrowDisplayList();
-        } else {
-            p2SubmitDmaPacket(P2_DMA_VIF1);
-        }
-    }
+    p2EndVif1Write((unsigned int *)q);
     switch (slot) {
     case 0:
         p2MatricesChanged |= 0xF;

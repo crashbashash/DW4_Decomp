@@ -74,7 +74,7 @@ void *Memory_ReallocateAlignedAlias(void *buffer, unsigned int size, unsigned sh
     return Memory_ReallocateAligned(buffer, size, alignment);
 }
 
-int Memory_FreeBuffer(void *buffer)
+void Memory_FreeBuffer(void *buffer)
 {
     igMemoryPoolView *allocator;
 
@@ -86,9 +86,9 @@ int Memory_FreeBuffer(void *buffer)
     }
 }
 
-int Memory_FreeBufferAliasA(void *buffer)
+void Memory_FreeBufferAliasA(void *buffer)
 {
-    return Memory_FreeBuffer(buffer);
+    Memory_FreeBuffer(buffer);
 }
 
 void Memory_FreeBufferWithAllocator(void *block, igMemoryPoolView *pool)

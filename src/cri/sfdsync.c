@@ -33,8 +33,7 @@ int SFCON_IsVideoEndcodeSkip(void *sfd) {
     return 0;
 }
 
-/* matching construct: manual — declared int with no return statement (implicit-int style), which keeps the final call a jal */
-int SFCON_UpdateConcatTime(void *sfd, int amount) {
+void SFCON_UpdateConcatTime(void *sfd, int amount) {
     SfdPly *hn = sfd;
     char guard[16];
     SfdTim *tim = &hn->tim;

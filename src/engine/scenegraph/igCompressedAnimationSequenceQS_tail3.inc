@@ -305,7 +305,7 @@ void FUN_001c03a0(DepthOfFieldNode *arg0, A1_1c03a0 *arg1) {
                 FUN_001dc500((A_1dc500 *)arg1->f68, 0, 0);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562668[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562670[0]);
-                FUN_001d9bb0((void *)arg1->f68, s0);
+                igSorter_CloseDisplayList((void *)arg1->f68, s0);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562660[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)g_depthOfFieldFarProjectionAttr);
                 igTraversal_TraverseChildren((igTraversal *)(arg1), (igNode *)arg0);
@@ -313,11 +313,11 @@ void FUN_001c03a0(DepthOfFieldNode *arg0, A1_1c03a0 *arg1) {
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_00562660[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_00562670[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_00562668[0]);
-                FUN_001d9bb0((void *)arg1->f68, s0);
+                igSorter_CloseDisplayList((void *)arg1->f68, s0);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005626c8[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005626a8[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005626d0[0]);
-                FUN_001d9bb0((void *)arg1->f68, s0);
+                igSorter_CloseDisplayList((void *)arg1->f68, s0);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562680[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562688[0]);
                 if (s1->v148(16) != 0) {
@@ -342,18 +342,18 @@ void FUN_001c03a0(DepthOfFieldNode *arg0, A1_1c03a0 *arg1) {
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_005626d0[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_005626a8[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_005626c8[0]);
-                FUN_001d9bb0((void *)arg1->f68, s0);
+                igSorter_CloseDisplayList((void *)arg1->f68, s0);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)g_depthOfFieldNearProjectionAttr);
                 igTraversal_TraverseChildren((igTraversal *)(arg1), (igNode *)arg0);
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)g_depthOfFieldNearProjectionAttr);
-                FUN_001d9bb0((void *)arg1->f68, s0);
-                FUN_001dc610((igSorter *)arg1->f68);
+                igSorter_CloseDisplayList((void *)arg1->f68, s0);
+                ((Gap::Sg::igSorter *)arg1->f68)->endCompoundRenderPackage();
                 return;
             }
         }
         FUN_001dc500((A_1dc500 *)arg1->f68, 0, 0);
         igTraversal_TraverseChildren((igTraversal *)(arg1), (igNode *)arg0);
-        FUN_001dc610((igSorter *)arg1->f68);
+        ((Gap::Sg::igSorter *)arg1->f68)->endCompoundRenderPackage();
     }
 }
 

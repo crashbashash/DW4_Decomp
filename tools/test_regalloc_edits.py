@@ -164,7 +164,7 @@ class Members(unittest.TestCase):
         with open(table) as fh:
             self.assertNotIn(group.owner, [int(k, 0) for k in json.load(fh)])
         with open(symbols) as fh:
-            self.assertIn("001dc610 000204 endCompoundRenderPackage__7XSorterFv\n", fh.read())
+            self.assertRegex(fh.read(), r"(?m)^001dc610 000204 endCompoundRenderPackage__7XSorterFv(?: |$)")
         self.assertTrue(os.path.exists(os.path.join(os.path.dirname(symbols), "compiler-names.tsv")))
 
 

@@ -16,13 +16,14 @@ public:
     virtual void d28();
     virtual void reset();                                                                  /* slot 29 */
     ::igTDataList<Gap::Attrs::igAttr *> *_attributes;                                      /* +32 */
-    ::igTDataList<int> *_matrixIndices;                                                    /* +36 */
-    ::igTDataList<Gap::Attrs::igAttr **> *_matrixSlots;                                    /* +40 */
-    int f44;                                                                               /* +44 */
+    Gap::Core::igIntList *_matrixIndices;                                                  /* +36 */
+    Gap::Core::igTDataList<Gap::Attrs::igAttr **> *_matrixSlots;                           /* +40 */
+    /* The matrices of the current traversal, by compiled transform: the graph's update fills it. */
+    Gap::Core::igTDataList<Gap::Attrs::igModelViewMatrixAttr *> *_currentMvms;             /* +44 */
     Gap::Core::igTObjectList<igBlendListRecord> *_blendRecords;                            /* +48 */
     int _defaultAttrMode;                                                                  /* +52 */
-    ::igTDataList<Gap::Attrs::igAttr **> *_defaultAttrSlots;                               /* +56 */
-    ::igTDataList<Gap::Attrs::igAttr *> *_defaultAttrs;                                    /* +60 */
+    Gap::Core::igTDataList<Gap::Attrs::igAttr **> *_defaultAttrSlots;                      /* +56 */
+    Gap::Attrs::igNonRefCountedAttrList *_defaultAttrs;                                    /* +60 */
     Gap::Core::igObjectList *_sharedAttrs;                                                 /* +64 */
     igSmartPointer<igModelViewMatrixAttrList> _mvmList;                                    /* +68 */
     igSmartPointer<igCompiledTransformList> _xformInfoList;                                /* +72 */
@@ -30,6 +31,8 @@ public:
     int _status;                                                                           /* +80 */
     igSmartPointer<igMatrixOptStateAttr> _matrixOptimization;                              /* +84 */
     igSmartPointer< ::igEnvironmentMapShader2List> _environmentShader2List;                /* +88 */
+
+    inline int getStatus() const { return _status; }
 };
 }
 }

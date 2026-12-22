@@ -52,23 +52,6 @@ extern char E2020_mwPlyCreate_cant_create_SJ[];
 extern char E201185_cant_create_SfxHn[];
 extern char E201212_mwPlyCreate_cant_set_AddInfSJ[];
 
-/* what an SFD's input SJ is laid over */
-typedef enum SfdSupplyKind {
-    SFD_SUPPLY_INPUT_RING = 0,    /* the player's input ring */
-    SFD_SUPPLY_MEM = 1,           /* a memory buffer */
-    SFD_SUPPLY_USR = 2            /* a caller's SJ */
-} SfdSupplyKind;
-
-/* where SFD reads its input from (SFD_SetSupplySj's argument); the buffer is passed as an address */
-typedef struct SfdSupplyPrm {
-    SfdSupplyKind kind;
-    SfdSj *sj;
-    unsigned int buf;
-    int size;
-    int xsize;
-    int rsv;                      /* 0 here; a positive value makes SFD refuse a ring supply */
-} SfdSupplyPrm;
-
 /* the buffer sizes mwsfcre_CreateSfd works out for the player being made */
 extern unsigned int mwsfd_sisjadr; /* the input ring's start, aligned to 64 bytes */
 extern int sjb;                    /* the input ring (the file SJ) */
@@ -288,14 +271,14 @@ void MWSFCRE_SetSupplySj(MwsfdPly *ply) {
     if (sj == ply->memSj) {
         prm.kind = SFD_SUPPLY_MEM;
         prm.sj = sj;
-        prm.buf = (unsigned int)ply->memBuf;
+        prm.buf = ply->memBuf;
         prm.size = ply->memSize;
         prm.xsize = 0;
         prm.rsv = 0;
     } else if (sj == ply->defSj) {
         prm.kind = SFD_SUPPLY_INPUT_RING;
         prm.sj = sj;
-        prm.buf = (unsigned int)ply->inputBuf;
+        prm.buf = ply->inputBuf;
         prm.size = ply->inputBufSize;
         prm.xsize = ply->inputXSize;
         prm.rsv = 0;

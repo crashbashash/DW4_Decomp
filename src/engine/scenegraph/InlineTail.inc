@@ -119,14 +119,7 @@ void igTransformSequence1_5::userMakeConcrete(igMetaObject *sourceObjectType) {
         if (_timeList) {
             for (int i = 0; i < _timeList->_count; i++) {
                 long long time = (long long)(_timeList->get(i) * 1000000000LL);
-                igLongList *list = _timeListLong;
-                int count = ((const igLongList *)list)->_count;
-                if (count < list->_capacity) {
-                    list->_count++;
-                } else {
-                    list->resizeAndSetCount(count + 1, sizeof(long long));
-                }
-                ((long long *)list->_data)[count] = time;
+                _timeListLong->append(time);
             }
             _timeList->_count = 0;
         }

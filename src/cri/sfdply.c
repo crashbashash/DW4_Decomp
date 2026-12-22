@@ -9,7 +9,7 @@ typedef void (*SfdCntFn)(SfdPly *h, int arg, int *counter);
 typedef void (*SfdTmrFn)(SfdPly *h, int arg, SfdPlyInf *tmr);
 
 extern int SFPLY_cond_dfl_guard[];
-extern void (*sfply_vbin_nest)(SfdPly *h, int value);
+extern void (*sfply_vbin_nest)(SfdPly *h, SfdFrameInfo *frm);
 extern SfdPly *sfply_handles[8];
 extern int sfply_sys_stat;
 extern unsigned int sfply_last_hnctrl_wksiz;
@@ -19,9 +19,9 @@ extern int sfply_reset_flg;
 extern void (*SFPLY_ResetPtsm)(SfdPtsm *ptsm);
 
 
-long SFPL2_Pause(SfdPly *h, unsigned int mode);
-long sfpl2_PauseExec(SfdPly *h, int mode);
-long sfpl2_TrPause(SfdPly *h, int value);
+int SFPL2_Pause(SfdPly *h, unsigned int mode);
+int sfpl2_PauseExec(SfdPly *h, int mode);
+int sfpl2_TrPause(SfdPly *h, int value);
 void sfply_ChkCondDfl(void);
 void sfply_ExecOne(SfdPly *h);
 void sfply_ExecOneSub(SfdPly *h);
@@ -37,7 +37,7 @@ int sfply_StatStby(SfdPly *h);
 int sfply_StatPlay(SfdPly *h);
 int sfply_StatFin(SfdPly *h);
 int sfply_IsStartSync(SfdPly *h);
-long sfply_ChkBpa(SfdPly *h);
+int sfply_ChkBpa(SfdPly *h);
 int sfply_IsBpaOn(SfdPly *h);
 int sfply_IsBpaOff(SfdPly *h);
 int sfply_IsAnyoneTerm(SfdPly *h);
@@ -59,7 +59,7 @@ void sfply_InitTmrInf(SfdTmrInf *tmr);
 int sfply_TrCreate(SfdPly *h);
 int sfply_TrDestroy(SfdPly *h);
 int sfply_Start(SfdPly *h);
-long sfply_TrStart(SfdPly *h);
+int sfply_TrStart(SfdPly *h);
 void SFPLY_SetResetFlg(int on);
 int sfply_TrStop(SfdPly *h);
 int sfply_ResetHn(SfdPly *h);
@@ -77,30 +77,29 @@ int SFD_Pause(void *sfd, int sw) {
     SfdPly *h = sfd;
     int mode;
     int pause;
+    int result;
     if (SFLIB_CheckHn(h) != 0) {
         return sfd_ReportError(0, 0xFF000142);
     }
     pause = h->pause;
-    mode = 1;
     if (sw == 0) {
         if (pause == 0) {
             return 0;
         }
         mode = 0;
-    } else if (pause != 0) {
+    } else if (pause == 0) {
+        mode = 1;
+    } else {
         mode = 2;
     }
     h->pause = sw;
-    SFPL2_Pause(h, mode);
-    /* matching construct: permuter-found do-while(0) around the flag store; without it the beqz delay
-       slot takes the error code's ori instead of mode = 1 (2 words) */
-    do {
-        h->pending = 1;
-    } while (0);
+    result = SFPL2_Pause(h, mode);
+    h->pending = 1;
+    return result;
 }
 
-long SFPL2_Pause(SfdPly *h, unsigned int mode) {
-    long r = 0;
+int SFPL2_Pause(SfdPly *h, unsigned int mode) {
+    int r = 0;
     switch (mode) {
     case 2:
         if (h->stat == 4) r = sfpl2_PauseExec(h, mode);
@@ -115,7 +114,7 @@ long SFPL2_Pause(SfdPly *h, unsigned int mode) {
     return r;
 }
 
-long sfpl2_PauseExec(SfdPly *h, int mode) {
+int sfpl2_PauseExec(SfdPly *h, int mode) {
     if (h->reqStat != 3 && h->reqStat != 4) {
         return 0;
     }
@@ -123,10 +122,12 @@ long sfpl2_PauseExec(SfdPly *h, int mode) {
     return sfpl2_TrPause(h, mode);
 }
 
-/* matching construct: hand — the long return type (callee returns int) is what keeps
-   retail's plain jal instead of a sibling tail call */
-long sfpl2_TrPause(SfdPly *h, int value) {
-    return SFTRN_CallTrtTrif(h, 7, 8, value, 0);
+int sfpl2_TrPause(SfdPly *h, int value) {
+    int result = SFTRN_CallTrtTrif(h, 7, 8, value, 0);
+    if (result != 0) {
+        return result;
+    }
+    return 0;
 }
 
 int SFD_Standby(void *sfd) {
@@ -433,10 +434,10 @@ int sfply_IsStartSync(SfdPly *h) {
     return sfply_IsEtrg(h) != 0;
 }
 
-long sfply_ChkBpa(SfdPly *h) {
+int sfply_ChkBpa(SfdPly *h) {
     char lock[16];
     SfdPlyInf *t = &h->plyInf;
-    long result;
+    int result;
     sfd_Lock(lock);
     result = 0;
     if (t->bpaActive == 0) {
@@ -509,7 +510,7 @@ int sfply_IsAnyoneTerm(SfdPly *h) {
 }
 
 int sfply_EnoughViData(SfdPly *h) {
-    SfdBufInf *e = &h->buf[h->trn[2].bufIn].u.ring.sup;
+    SfdSupplyPrm *e = &h->buf[h->trn[2].bufIn].u.ring.sup;
     SfdSj *sj = e->sj;
     int v = sj->vtbl->getNumData(sj, 1);
     if (v < e->size * 80 / 100 && v < SFSET_GetCond(h, 70)) {
@@ -519,7 +520,7 @@ int sfply_EnoughViData(SfdPly *h) {
 }
 
 int sfply_EnoughAiData(SfdPly *h) {
-    SfdBufInf *e = &h->buf[h->trn[3].bufIn].u.ring.sup;
+    SfdSupplyPrm *e = &h->buf[h->trn[3].bufIn].u.ring.sup;
     SfdSj *sj = e->sj;
     if (sj->vtbl->getNumData(sj, 1) < e->size * 80 / 100) {
         return 0;
@@ -827,15 +828,17 @@ int sfply_TrDestroy(SfdPly *h) {
 
 int SFD_Start(void *sfd) {
     SfdPly *h = sfd;
+    int result;
     if (SFLIB_CheckHn(h) != 0) {
         return sfd_ReportError(0, 0xFF000132);
     }
     if (SFSET_GetCond(h, 47) == 1) {
-        SFPL2_Standby(h);
+        result = SFPL2_Standby(h);
     } else {
-        sfply_Start(h);
+        result = sfply_Start(h);
     }
     h->pending = 1;
+    return result;
 }
 
 int sfply_Start(SfdPly *h) {
@@ -843,21 +846,23 @@ int sfply_Start(SfdPly *h) {
     return 0;
 }
 
-/* matching construct: hand — the long return type (callee returns int) is what keeps
-   retail's plain jal instead of a sibling tail call */
-long sfply_TrStart(SfdPly *h) {
-    return SFTRN_CallTrtTrif(h, 7, 6, 0, 0);
+int sfply_TrStart(SfdPly *h) {
+    int result = SFTRN_CallTrtTrif(h, 7, 6, 0, 0);
+    if (result != 0) {
+        return result;
+    }
+    return 0;
 }
 
-/* matching construct: implicit-int return (declared int, no value returned) — epilogue order */
 int SFD_Stop(void *sfd) {
     SfdPly *h = sfd;
+    int result;
     if (SFLIB_CheckHn(h) != 0) {
-        sfd_ReportError(0, 0xFF000133);
-        return;
+        return sfd_ReportError(0, 0xFF000133);
     }
-    SFPLY_Stop(h);
+    result = SFPLY_Stop(h);
     h->pending = 1;
+    return result;
 }
 
 int SFPLY_Stop(void *sfd) {
@@ -1054,38 +1059,38 @@ int SFPLY_IsTermSupply(SfdPly *h) {
     return SFBUF_GetTermFlg(h, h->trn[0].bufOut[0]) != 0;
 }
 
-int SFD_GetFrm(void *sfd, int *out) {
+int SFD_GetFrm(void *sfd, SfdFrameInfo **out) {
     SfdPly *h = sfd;
     int result;
-    int value;
+    SfdFrameInfo *frm;
     *out = 0;
     if (SFLIB_CheckHn(h) != 0) {
         return sfd_ReportError(0, 0xFF000136);
     }
     result = SFTRN_CallTrtTrif(h, 6, 11, (int)out, 0);
-    value = *out;
-    if (value != 0) {
+    frm = *out;
+    if (frm != 0) {
         h->plyInf.frmOut = 1;
     }
     if (sfply_vbin_nest != 0) {
-        sfply_vbin_nest(h, value);
+        sfply_vbin_nest(h, frm);
     }
     return result;
 }
 
-int SFD_RelFrm(void *sfd, int value) {
+int SFD_RelFrm(void *sfd, SfdFrameInfo *frm) {
     SfdPly *h = sfd;
     if (SFLIB_CheckHn(h) != 0) {
         return sfd_ReportError(0, 0xFF000137);
     }
     h->plyInf.frmOut = 0;
-    return SFTRN_CallTrtTrif(h, 6, 12, value, 0);
+    return SFTRN_CallTrtTrif(h, 6, 12, (int)frm, 0);
 }
 
-int SFD_SetSupplySj(void *sfd, struct SfdBufInf *inf) {
+int SFD_SetSupplySj(void *sfd, SfdSupplyPrm *prm) {
     SfdPly *h = sfd;
     if (SFLIB_CheckHn(h) != 0) {
         return sfd_ReportError(0, 0xFF000139);
     }
-    return SFBUF_SetSupplySj(h, inf);
+    return SFBUF_SetSupplySj(h, prm);
 }

@@ -425,7 +425,7 @@ void beCri_Update(beCri *self) {
 
 /* The effect handle a play of `kind` (1 an ADX voice, 0 a sound-bank voice) and `priority` takes: the
  * first idle capable handle, else the oldest capable handle whose priority is not above the request's,
- * which is stopped. -1 when there is none. */
+ * which is stopped. */
 int beCri_AcquireVoice(beCri *self, unsigned char kind, short priority) {
     beCriHandle *handle; /* matching construct: declaration-order search — the handle and its audio declared before the lists */
     beCriAudio *audio;
@@ -461,6 +461,7 @@ int beCri_AcquireVoice(beCri *self, unsigned char kind, short priority) {
         }
         list = (beCriHandleList *)self->_hdSEs; /* matching construct: hand search — re-read as in the first scan */
     }
+    /* the original never sets best to -1: with no handle to take, both lines use an unset value */
     if (best != -1) beCri_StopHandle(self, ((beCriHandle **)handles->_data)[best]);
     return best;
 }

@@ -191,7 +191,7 @@ struct MwsfdPly {
     signed char pause;              /* 118: the pause switch, re-applied on start */
     char pad119;
     int nEntry;                     /* 120: files entered by mwPlyEntryFname, cleared by mwSfdStop */
-    void *curFrm;                   /* 124: the frame held by mwPlyGetCurFrm */
+    struct SfdFrameInfo *curFrm;          /* 124: the frame held by mwPlyGetCurFrm */
     int limit;                      /* 128 */
     int count;                      /* 132 */
     int numSkipDisp;                /* 136 */
@@ -228,7 +228,7 @@ struct MwsfdPly {
     int inputBufSize;               /* 476 */
     int inputXSize;                 /* 480 */
     int srcType;                    /* 484: SfdSupplyKind of a caller's SJ (2) */
-    unsigned int srcBuf;            /* 488: the caller's SJ: buffer address, size and extra size, all 0 */
+    char *srcBuf;                   /* 488: the caller's SJ: buffer address, size and extra size, all 0 */
     int srcSize;                    /* 492 */
     int srcXSize;                   /* 496 */
     SfdSj *memSj;                   /* 500: the SJ made over mwSfdStartMem's buffer */

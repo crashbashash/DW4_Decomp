@@ -4,6 +4,7 @@
 #define DW4_CRI_CRI_MWSFD_H
 
 #include "dw4/cri/mwply.h"
+#include "dw4/cri/svm.h"
 
 struct MwsfdFrm;
 
@@ -105,7 +106,7 @@ void MWSFSEE_StartFnameSub2(void *ply, int ofst, int nsct);
 void MWSFSEE_ChkSupply(void *ply);
 
 /* frames */
-void mwPlyCalcYccPlane(int a, int b, int c, MwsfdPlanes *out);
+void mwPlyCalcYccPlane(char *bufadr, int width, int height, MwsfdPlanes *out);
 void mwPlyRelCurFrm(MwsfdPly *ply);
 int mwPlyGetNumSkipDisp(MwsfdPly *ply);
 void mwply_GetPicInf(char *buf, unsigned int size, MwsfdHdrInf *hdr);
@@ -179,8 +180,11 @@ void MWSST_Destroy(MwsfdSst *sst);
 /* the servers */
 void MWSFSVM_Init(void);
 void MWSFSVM_Finish(void);
+void MWSFSVM_EntryIdVfunc(int id, SvmSvrFunc fn, void *obj);
 void MWSFSVM_DeleteVfunc(void);
+void MWSFSVM_EntryIdleFunc(SvmSvrFunc fn, void *obj);
 void MWSFSVM_DeleteIdleFunc(void);
+void MWSFSVM_EntryMainFunc(SvmSvrFunc fn, void *obj);
 void MWSFSVM_DeleteMainFunc(void);
 void mwsfsvr_SetVsyncHooks(void);
 void mwsfsvr_DelVsyncHooks(void);

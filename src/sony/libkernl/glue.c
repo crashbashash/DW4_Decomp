@@ -86,7 +86,7 @@ long VSync2(void)
     return vsync.time;
 }
 
-int write(int fd, void *buf, int size)
+int write(int fd, const void *buf, int size)
 {
     if ((unsigned int)(fd - STDOUT) < 2) {
         if (ttyinit == 0) {
@@ -128,7 +128,7 @@ int ioctl(void)
     return -1;
 }
 
-int lseek(int fd, int offset, int whence)
+long lseek(int fd, long offset, int whence)
 {
     return -1;
 }

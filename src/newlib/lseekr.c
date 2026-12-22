@@ -1,9 +1,9 @@
-#include "dw4/newlib/newlib_reent.h"
+#include "dw4/newlib/newlib_syscalls.h"
 #include "dw4/sony/libkernl.h"
 
-int _lseek_r(struct _reent *ptr, int fd, int offset, int whence)
+long _lseek_r(struct _reent *ptr, int fd, long offset, int whence)
 {
-    int ret;
+    long ret;
 
     errno = 0;
     if ((ret = lseek(fd, offset, whence)) == -1 && errno != 0) {

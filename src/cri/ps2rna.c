@@ -516,17 +516,12 @@ void ps2rna_init_port(void)
     }
 }
 
-int ps2rna_finish_port(void)
+void ps2rna_finish_port(void)
 {
-    int ret;
-
     if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
-        ret = DTX_CallUrpc(PS2RNA_RPC_FINISH_PORT, 0, 0, 0, 0);
+        DTX_CallUrpc(PS2RNA_RPC_FINISH_PORT, 0, 0, 0, 0);
         ps2rna_port_on[0] = 0;
         ps2rna_port_on[1] = 0;
-        /* matching construct: hand search — the request result stays live in v0 (the pair is cleared through
-           v1), so it is returned on this path; the inactive path falls off the end with no value */
-        return ret;
     }
 }
 
@@ -614,24 +609,23 @@ int PS2RNA_IsPortOpen(unsigned int port)
     return on;
 }
 
-/* matching construct: hand search — int return type with no return value (implicit-int style); a void
-   return type lets GCC turn the last call into a sibling call */
-int PS2RNA_Finish(void)
+void PS2RNA_Finish(void)
 {
-    if (ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) {
-        if (--ps2rna_init_cnt == 0) {
-            sceSifFreeIopHeap(ps2rna_rna_heap);
-            ps2rna_rna_heap = 0;
-            DTX_Destroy(ps2rna_dtx);
-            ps2rna_dtx = 0;
-            sceSifFreeIopHeap(ps2rna_dtx_heap);
-            ps2rna_dtx_heap = 0;
-            ps2rna_finish_psj();
-            ps2rna_finish_port();
-            DTX_Finish();
-            SJX_Finish();
-            SJRMT_Finish();
-        }
+    if (ps2rna_setup_voice == 1 && ps2rna_nvoice <= 0) {
+        return;
+    }
+    if (--ps2rna_init_cnt == 0) {
+        sceSifFreeIopHeap(ps2rna_rna_heap);
+        ps2rna_rna_heap = 0;
+        DTX_Destroy(ps2rna_dtx);
+        ps2rna_dtx = 0;
+        sceSifFreeIopHeap(ps2rna_dtx_heap);
+        ps2rna_dtx_heap = 0;
+        ps2rna_finish_psj();
+        ps2rna_finish_port();
+        DTX_Finish();
+        SJX_Finish();
+        SJRMT_Finish();
     }
 }
 
@@ -981,11 +975,12 @@ void PS2RNA_SetOutBalance(Ps2Rna *rna, int balance)
     }
 }
 
-/* matching construct: hand search — int return type with no return value (implicit-int style); a void
-   return type lets GCC turn the report call into a sibling call */
-int PS2RNA_SetBitPerSmpl(Ps2Rna *rna, int bps)
+void PS2RNA_SetBitPerSmpl(Ps2Rna *rna, int bps)
 {
-    if ((ps2rna_setup_voice != 1 || ps2rna_nvoice > 0) && bps != PS2RNA_BIT_PER_SMPL) {
+    if (ps2rna_setup_voice == 1 && ps2rna_nvoice <= 0) {
+        return;
+    }
+    if (bps != PS2RNA_BIT_PER_SMPL) {
         ADXMSG_PrintErr(PS2RNA_SetBitPerSmpl_not_support_d_bps, bps);
     }
 }

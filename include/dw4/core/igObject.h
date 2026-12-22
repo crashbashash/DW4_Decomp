@@ -37,7 +37,7 @@ void igObject_InitDefaults(struct igObject *self);
 void igObject_ReleaseDefaults(struct igObject *self);
 void igObject_UserPostLoad(void);
 
-int Memory_FreeBufferAliasC(void *block);
+void Memory_FreeBufferAliasC(void *block);
 
 int igObject_GetFieldValueByName(void **self, int name);
 void igObject_ResetFields(struct igObjectDispatchView *object);

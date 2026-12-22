@@ -3,8 +3,6 @@
 
 #include "dw4/p2/p2core.h"
 
-struct p2TextureRecord;
-
 /* The state byte of a texture record. */
 typedef struct P2TextureFlags {
     signed char state : 7;              /* P2_TEXTURE_* */
@@ -28,8 +26,8 @@ typedef struct P2Texture {
     struct P2Texture *prev;
     struct P2Texture *chain;            /* records fenced with this one (its mipmap levels) */
     struct P2Texture *palette;
-    int reserved40;
-    void *clut;
+    void *memory;                       /* the first record of a pool block keeps the block */
+    p2Image *clut;                      /* of the texture that uploads a palette, the palette */
     void *image;
     int source;                         /* 0: the image; 1-3: a display buffer (P2_TEXTURE_SOURCE_*) */
     int address;                        /* the VRAM block address, -1 while it has none */
@@ -76,7 +74,9 @@ enum {
 #ifdef __cplusplus
 extern "C" {
 #endif
-extern struct p2TextureRecord *p2FreeTextures;
+extern P2Texture *p2FreeTextures;
+/* The texture bound to each stage this frame. */
+extern P2Texture *p2TextureStages[17];
 /* The depth texture p2SetRenderTarget drew into, -1 for the display's Z buffer. */
 extern int p2DepthTarget;
 /* Textures bound since the statistics were last read. */

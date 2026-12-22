@@ -48,7 +48,7 @@ component count/stride:
   `igFloatList`, `igLongList`, `igUnsignedCharList`, `igShortList`,
   `igUnsignedShortList` (each → returns `vd->_componentSize`, `vd + 0x18`) then
   `igVec2fList` → 2, `igVec3fList` → 3, `igVec4ucList` → 4, else 0.
-* `FUN_00162ca0(vd)`: called by slots 25 and `FUN_001805a0`; same shape, fewer
+* `FUN_00162ca0(vd)`: called by slots 25 and `igPsx2VisualContext_BlendVertexStream`; same shape, fewer
   classes.
 
 `igVertexArray2Helper_FloatToFixedPoint` / `igVertexArray2Helper_FixedPointToFloat` are private helpers called only from slot 61.

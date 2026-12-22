@@ -1919,9 +1919,11 @@ int igMemoryPoolContextInfo_GetMemoryPoolHandle(int name) {
 }
 
 igMemoryPoolView *Memory_GetCurrentAllocator(void) {
-    if (Memory_GetAllocatorBySelector(2) == 0) {
-        Memory_GetAllocatorBySelector(0);
+    igMemoryPoolView *pool = Memory_GetAllocatorBySelector(2);
+    if (pool == 0) {
+        pool = Memory_GetAllocatorBySelector(0);
     }
+    return pool;
 }
 
 int igMemoryPoolContextInfo_GetMemoryPoolInfoCount(void *info) {

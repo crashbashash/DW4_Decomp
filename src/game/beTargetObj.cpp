@@ -186,7 +186,7 @@ extern "C" void beTargetObj_FindFacing(beTargetObj *self, igVec3fList *positions
             bestX = px;
             bestY = py;
             bestZ = pz;
-            ramNo = ((int *)ramNos->_data)[i];
+            ramNo = ((int *)ramNos->_data)[i];  /* the original has no null test: enemies come without a list */
         }
     }
     outPosition->vec[0] = bestX;

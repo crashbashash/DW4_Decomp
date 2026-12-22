@@ -1,13 +1,93 @@
-void igParticleArray_UserPostLoad(igParticleArray *self) {
-    int temp_v0;
-
-    temp_v0 = (int)igVisualContext_FindFirst();
-    if (temp_v0 != 0) {
-        ((DW4VC_92_5 *)(((char *)(self) + 0)))->vX((int)(((ParticleArray *)self)->_particleFormat), (int)(*(int *)((char *)(self) + 12)), (int)(temp_v0), ((ParticleArray *)self)->_particleLifeStart, ((ParticleArray *)self)->_particleLifeEnd);
+void igParticleArray_UserPostLoad(igParticleArrayDispatchView *self) {
+    Gap::Gfx::igVisualContext *context = (Gap::Gfx::igVisualContext *)igVisualContext_FindFirst();
+    if (context != 0) {
+        self->configure(self->_particleFormat, self->_maxNum, context, self->_particleLifeStart, self->_particleLifeEnd);
     }
 }
 
-void igParticleArray_SelectUpdateFunction(igParticleArrayRefs *self, const igVertexFormat &format) {
+/* One attribute of a particle at `time`: its start value moved by its velocity and, in the second form, by its
+ * acceleration. */
+template <class T>
+inline void evaluateAttribute(T &out, const T &value, const T &velocity, const float time)
+{
+    out = value + velocity * time;
+}
+
+template <class T>
+inline void evaluateAttribute(T &out, const T &value, const T &velocity, const T &acceleration, const float time, const float timeSquared)
+{
+    out = value + velocity * time + acceleration * timeSquared;
+}
+
+/* The attributes of `particle` that move, at `time`. A particle's size is one float or two. */
+template <IG_GFX_PARTICLE_COORD positionCoord, IG_GFX_PARTICLE_COORD colorCoord, IG_GFX_PARTICLE_COORD sizeCoord, class Size>
+inline void evaluateParticle(const igParticleRecord *particle, igVec3f &position, igVec4f &color, Size &size, const float time, const float timeSquared)
+{
+    if (positionCoord == IG_GFX_PARTICLE_COORD_LINEAR) {
+        evaluateAttribute(position, particle->getPosition(), particle->getVelocity(), time);
+    } else {
+        evaluateAttribute(position, particle->getPosition(), particle->getVelocity(), particle->getAcceleration(), time, timeSquared);
+    }
+    /* A linear colour beside a linear size is evaluated as a quadratic one. */
+    if (colorCoord == IG_GFX_PARTICLE_COORD_QUADRATIC || (colorCoord == IG_GFX_PARTICLE_COORD_LINEAR && sizeCoord == IG_GFX_PARTICLE_COORD_LINEAR)) {
+        evaluateAttribute(color, particle->getColor(), particle->getColorVelocity(), particle->getColorAcceleration(), time, timeSquared);
+    } else if (colorCoord == IG_GFX_PARTICLE_COORD_LINEAR) {
+        evaluateAttribute(color, particle->getColor(), particle->getColorVelocity(), time);
+    }
+    if (sizeCoord == IG_GFX_PARTICLE_COORD_LINEAR) {
+        evaluateAttribute(size, (const Size &)particle->getSize(), (const Size &)particle->getSizeVelocity(), time);
+    } else if (sizeCoord == IG_GFX_PARTICLE_COORD_QUADRATIC) {
+        evaluateAttribute(size, (const Size &)particle->getSize(), (const Size &)particle->getSizeVelocity(), (const Size &)particle->getSizeAcceleration(), time, timeSquared);
+    }
+}
+
+/* Writes `count` particles from `first` on at `time` into `vertexArray`, through `sprites` when the particles are
+ * sprites: the position and each attribute whose IG_GFX_PARTICLE_COORD says it moves. */
+template <IG_GFX_PARTICLE_COORD positionCoord, IG_GFX_PARTICLE_COORD colorCoord, IG_GFX_PARTICLE_COORD sizeCoord, class Size>
+void updateParticles(float time, int count, unsigned int first, const void *particles, unsigned int particleSize, Gap::Gfx::igVertexArray *vertexArray, igPointSpriteExtDispatchView *sprites)
+{
+    igVec3f position;
+    igVec4f color;
+    Size size;
+    float timeSquared = time * time;
+    if (sprites != 0) {
+        sprites->setVertexArray(vertexArray);
+        for (unsigned int i = first; i < first + count; i++) {
+            const igParticleRecord *particle = (const igParticleRecord *)((const char *)particles + i * particleSize);
+            evaluateParticle<positionCoord, colorCoord, sizeCoord, Size>(particle, position, color, size, time, timeSquared);
+            sprites->setPosition(i, position);
+            if (colorCoord > IG_GFX_PARTICLE_COORD_CONSTANT) {
+                sprites->setColor(i, igVec4f_PackColor(color.vec, 1));
+            }
+            if (sizeCoord > IG_GFX_PARTICLE_COORD_CONSTANT) {
+                sprites->setPointSpriteSize(i, size);
+            }
+        }
+        sprites->setVertexArray(0);
+    } else {
+        for (unsigned int i = first; i < first + count; i++) {
+            const igParticleRecord *particle = (const igParticleRecord *)((const char *)particles + i * particleSize);
+            evaluateParticle<positionCoord, colorCoord, sizeCoord, Size>(particle, position, color, size, time, timeSquared);
+            vertexArray->setPosition(i, position);
+            if (colorCoord > IG_GFX_PARTICLE_COORD_CONSTANT) {
+                vertexArray->setColor(i, igVec4f_PackColor(color.vec, 1));
+            }
+            if (sizeCoord > IG_GFX_PARTICLE_COORD_CONSTANT) {
+                vertexArray->setPointSpriteSize(i, size);
+            }
+        }
+    }
+}
+
+/* The writers for one motion of position and colour, by the size's motion and its number of floats. */
+#define PARTICLE_UPDATE_FUNCTIONS(position, color) \
+    { \
+        {updateParticles<position, color, IG_GFX_PARTICLE_COORD_CONSTANT, float>, updateParticles<position, color, IG_GFX_PARTICLE_COORD_CONSTANT, float>}, \
+        {updateParticles<position, color, IG_GFX_PARTICLE_COORD_LINEAR, float>, updateParticles<position, color, IG_GFX_PARTICLE_COORD_LINEAR, igVec2f>}, \
+        {updateParticles<position, color, IG_GFX_PARTICLE_COORD_QUADRATIC, float>, updateParticles<position, color, IG_GFX_PARTICLE_COORD_QUADRATIC, igVec2f>}, \
+    }
+
+void igParticleArray_SelectUpdateFunction(igParticleArrayDispatchView *self, const igVertexFormat &format) {
     bool hasLifetime = self->_particleFormat->getLifetime() > IG_GFX_PARTICLE_COORD_NONE;
     bool hasRadians = format.hasSpriteRadians();
     int spriteCoords = format.getPointSpriteCoordCount() - 1;
@@ -25,38 +105,14 @@ void igParticleArray_SelectUpdateFunction(igParticleArrayRefs *self, const igVer
     }
     igParticleUpdateFunction functions[2][3][3][2] = {
         {
-            {
-                {FUN_00181140, FUN_00181140},
-                {FUN_00181350, (igParticleUpdateFunction)FUN_001815b0},
-                {(igParticleUpdateFunction)FUN_001818c0, (igParticleUpdateFunction)FUN_00181b60},
-            },
-            {
-                {(igParticleUpdateFunction)FUN_00181e30, (igParticleUpdateFunction)FUN_00181e30},
-                {(igParticleUpdateFunction)FUN_00182110, (igParticleUpdateFunction)FUN_001824d0},
-                {(igParticleUpdateFunction)FUN_00182800, (igParticleUpdateFunction)FUN_00182b00},
-            },
-            {
-                {(igParticleUpdateFunction)FUN_00182e20, (igParticleUpdateFunction)FUN_00182e20},
-                {(igParticleUpdateFunction)FUN_001830b0, (igParticleUpdateFunction)FUN_001833c0},
-                {(igParticleUpdateFunction)FUN_001836f0, (igParticleUpdateFunction)FUN_00183a20},
-            },
+            PARTICLE_UPDATE_FUNCTIONS(IG_GFX_PARTICLE_COORD_LINEAR, IG_GFX_PARTICLE_COORD_CONSTANT),
+            PARTICLE_UPDATE_FUNCTIONS(IG_GFX_PARTICLE_COORD_LINEAR, IG_GFX_PARTICLE_COORD_LINEAR),
+            PARTICLE_UPDATE_FUNCTIONS(IG_GFX_PARTICLE_COORD_LINEAR, IG_GFX_PARTICLE_COORD_QUADRATIC),
         },
         {
-            {
-                {(igParticleUpdateFunction)FUN_00183d70, (igParticleUpdateFunction)FUN_00183d70},
-                {(igParticleUpdateFunction)FUN_00183fd0, (igParticleUpdateFunction)FUN_00184240},
-                {(igParticleUpdateFunction)FUN_001844d0, (igParticleUpdateFunction)FUN_00184770},
-            },
-            {
-                {(igParticleUpdateFunction)FUN_00184a30, (igParticleUpdateFunction)FUN_00184a30},
-                {(igParticleUpdateFunction)FUN_00184cc0, (igParticleUpdateFunction)FUN_00184ff0},
-                {(igParticleUpdateFunction)FUN_00185340, (igParticleUpdateFunction)FUN_00185670},
-            },
-            {
-                {(igParticleUpdateFunction)FUN_001859c0, (igParticleUpdateFunction)FUN_001859c0},
-                {(igParticleUpdateFunction)FUN_00185c80, (igParticleUpdateFunction)FUN_00185fb0},
-                {(igParticleUpdateFunction)FUN_00186300, (igParticleUpdateFunction)FUN_00186660},
-            },
+            PARTICLE_UPDATE_FUNCTIONS(IG_GFX_PARTICLE_COORD_QUADRATIC, IG_GFX_PARTICLE_COORD_CONSTANT),
+            PARTICLE_UPDATE_FUNCTIONS(IG_GFX_PARTICLE_COORD_QUADRATIC, IG_GFX_PARTICLE_COORD_LINEAR),
+            PARTICLE_UPDATE_FUNCTIONS(IG_GFX_PARTICLE_COORD_QUADRATIC, IG_GFX_PARTICLE_COORD_QUADRATIC),
         },
     };
     if (position >= 0 && !hasRadians && !hasLifetime) {
@@ -64,26 +120,17 @@ void igParticleArray_SelectUpdateFunction(igParticleArrayRefs *self, const igVer
     }
 }
 
-void Gap__Bec__ParticleArray__vfunc_36(ParticleArray *arg0) {
-    igObject *t;
-    PointSpriteView *s0;
-
-    t = (igObject *)arg0->_context;
-    igObject::release(t);
-    arg0->_context = 0;
-    s0 = (PointSpriteView *)arg0->_pointSpriteInterface;
-    if (s0 != 0) {
-        if ((DW4VC_236 *)s0->f24 == (DW4VC_236 *)arg0->_internalVertexArray) {
-            t = s0->getF24();
-            igObject::release(t);
-            s0->f24 = 0;
+/* Lets go of the context and what was made with it. */
+void igParticleArray_ReleaseContext(igParticleArrayDispatchView *self) {
+    self->_context.clear();
+    if (self->_pointSpriteInterface != 0) {
+        if (self->_pointSpriteInterface->_vertexArray == self->_internalVertexArray) {
+            self->_pointSpriteInterface->setVertexArray(0);
         }
-        t = (igObject *)arg0->_pointSpriteInterface;
-        igObject::release(t);
-        arg0->_pointSpriteInterface = 0;
+        self->_pointSpriteInterface.clear();
     }
-    if (arg0->_internalVertexArray != 0) {
-        ((DW4VC_236 *)arg0->_internalVertexArray)->vX();
+    if (self->_internalVertexArray != 0) {
+        self->_internalVertexArray->reset();
     }
 }
 
@@ -339,7 +386,7 @@ void igPointSpriteExt_Draw(PointSpriteDraw *self, int count, int first) {
         corner.vec[2] = center.vec[2];
         self->_vertexArray->setPosition(vertex + 3, &corner);
     }
-    self->_context->v71(3, count * 2, first * 6);
+    self->_context->draw(IG_GFX_DRAW_TRIANGLES, count * 2, first * 6);
 }
 
 
@@ -475,13 +522,14 @@ void igPointSpriteExt_GetTextureCoordPointer(igPointSpriteExt *self, int arg1, i
     ((DW4VC_208_2 *)(temp_a0_2))->vX((int)(0), (int)((arg2 * 6) + 3));
 }
 
-void igPointSpriteExt_SetUniformSize(igPointSpriteExtView *self, unsigned int index, float value)
+void igPointSpriteExtDispatchView::setPointSpriteSize(unsigned int index, float size)
 {
-    self->_vertexArray->vfunc_51(index, value);
+    _vertexArray->setPointSpriteSize(index, size);
 }
 
-void igPointSpriteExt_SetSize(igPointSpriteExt *self, int index, igVec2f size) {
-    ((igPointSpriteExtView *)self)->_vertexArray->setPointSize2(index, size);
+void igPointSpriteExtDispatchView::setPointSpriteSize(unsigned int index, igVec2f size)
+{
+    _vertexArray->setPointSpriteSize(index, size);
 }
 
 void igPointSpriteExt_SetRadian(igPointSpriteExtView *self)

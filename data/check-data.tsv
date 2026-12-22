@@ -682,6 +682,7 @@
 0048a1f0	108	.data	001493e0	match
 0048a260	376	.data	001493e0	match
 0048a3e0	144	.data	001493e0	match
+0048ad00	8	.data	001493e0	match
 0048ad10	32	.data	001869e0	match
 0048ad30	32	.data	001869e0	match
 0048ad50	8	.data	001869e0	match
@@ -1111,6 +1112,7 @@
 0048da18	4	.data	00194380	match
 0048da20	4	.data	00194380	match
 0048da58	4	.data	00194380	match
+0048da60	96	.data	00194380	match
 0048daf0	8	.data	001e3ff0	match
 0048daf8	8	.data	001e3ff0	match
 0048db00	8	.data	001e3ff0	match
@@ -1155,6 +1157,8 @@
 00490bd0	16	.data	001e74b0	match
 00490c04	4	.data	0020cc10	match
 00490c08	4	.data	0020cc10	match
+00490d00	24	.data	001eef70	match
+00490d20	24	.data	001eef70	match
 00491070	4	.data	001f6f50	match
 00491078	4	.data	001f6f50	match
 00491080	4	.data	001f6f50	match
@@ -1162,8 +1166,8 @@
 004912e0	16	.data	001f8790	match
 00491330	16	.data	001fc310	match
 00491340	16	.data	001fc310	match
-00491350	8	.data	001fc310	match
-00491358	8	.data	001fc310	match
+00491350	4	.data	001fc310	match
+00491358	4	.data	001fc310	match
 00491360	16	.data	001fc310	match
 00491370	4	.data	001fc310	match
 00491378	4	.data	001fc310	match
@@ -1175,6 +1179,20 @@
 004913a8	8	.data	001fc310	match
 004913c0	8	.data	001fc310	match
 004913c8	4	.data	001fc310	match
+004913e0	16	.data	001fd5a0	match
+004913f0	16	.data	001fd5a0	match
+00491400	16	.data	001fd5a0	match
+00491410	4	.data	001fd5a0	match
+00491418	4	.data	001fd5a0	match
+00491420	4	.data	001fd5a0	match
+00491428	4	.data	001fd5a0	match
+00491430	4	.data	001fd5a0	match
+00491438	4	.data	001fd5a0	match
+00491440	4	.data	001fd5a0	match
+00491448	4	.data	001fd5a0	match
+00491450	4	.data	001fd5a0	match
+00491460	8	.data	001fd5a0	match
+00491468	4	.data	001fd5a0	match
 004914b0	16	.data	001ff3b0	match
 004914c0	4	.data	001ff3b0	match
 004914c8	4	.data	001ff3b0	match
@@ -1198,6 +1216,7 @@
 00491598	4	.data	001ff3b0	match
 004915a0	4	.data	001ff3b0	match
 004915a8	4	.data	001ff3b0	match
+00491700	24	.data	00206570	match
 004918c0	4	.data	0020cc10	match
 004918d0	24	.data	0020cc10	match
 004918f0	24	.data	0020cc10	match
@@ -4458,6 +4477,7 @@
 004d5f60	22	.rodata	00142f10	match
 004d5f80	23	.rodata	00142f10	match
 004d5f98	12	.rodata	00142f10	match
+004d5fa8	3	.rodata	00142f10	match
 004d5fb0	9	.rodata	00145ce0	match
 004d5fc0	16	.rodata	00145ce0	match
 004d5fd0	8	.rodata	00145ce0	match
@@ -5619,6 +5639,7 @@
 004de6c8	2	.rodata	001493e0	match
 004de6d0	336	.rodata	001493e0	match
 004de820	188	.rodata	001493e0	match
+004de8e0	7	.rodata	001493e0	match
 004de8e8	14	.rodata	001493e0	match
 004de900	21	.rodata	001493e0	match
 004de920	17	.rodata	001493e0	match
@@ -5683,7 +5704,9 @@
 004df130	22	.rodata	001493e0	match
 004df150	21	.rodata	001493e0	match
 004df170	336	.rodata	001493e0	match
+004df2c0	6	.rodata	001493e0	match
 004df2d0	52	.rodata	001493e0	match
+004df310	52	.rodata	001493e0	match
 004df350	24	.rodata	001493e0	match
 004df370	26	.rodata	001493e0	match
 004df390	32	.rodata	001493e0	match
@@ -5712,6 +5735,7 @@
 004df630	27	.rodata	001493e0	match
 004df650	24	.rodata	001493e0	match
 004df670	32	.rodata	001493e0	match
+004df690	24	.rodata	001493e0	match
 004df6d0	764	.rodata	001493e0	match
 004df9d0	62	.rodata	001493e0	match
 004dfa10	44	.rodata	001493e0	match
@@ -6505,7 +6529,11 @@
 004e4678	9	.rodata	00194380	match
 004e4688	8	.rodata	00194380	match
 004e4690	14	.rodata	00194380	match
+004e46a0	11	.rodata	00194380	match
+004e46b0	10	.rodata	00194380	match
 004e46c0	7	.rodata	00194380	match
+004e46c8	7	.rodata	00194380	match
+004e46d0	10	.rodata	00194380	match
 004e46e0	6	.rodata	00194380	match
 004e46e8	10	.rodata	00194380	match
 004e46f8	5	.rodata	00194380	match
@@ -6598,9 +6626,12 @@
 004e5150	11	.data	001f8790	match
 004e5160	28	.rodata	001fc310	match
 004e5180	28	.rodata	001fc310	match
+004e51a0	28	.rodata	001fd5a0	match
+004e51c0	28	.rodata	001fd5a0	match
 004e51e0	20	.data	00203580	match
 004e5200	36	.rodata	00203580	match
 004e5230	56	.rodata	00204100	match
+004e5270	56	.rodata	00204100	match
 004e52b0	56	.rodata	00204100	match
 004e52f0	56	.rodata	00204100	match
 004e5330	21	.rodata	00206570	match
@@ -15682,6 +15713,7 @@
 005614f8	4	.bss	00194380	match
 00561500	4	.bss	00194380	match
 00561508	4	.bss	00194380	match
+00561510	4	.bss	00194380	match
 00561518	4	.bss	00194380	match
 00561520	4	.bss	00194380	match
 00561528	4	.bss	00194380	match
@@ -16259,6 +16291,7 @@
 00562c58	4	.bss	001e3ff0	match
 00562c60	4	.bss	001e3ff0	match
 0056b068	4	.bss	001fc310	match
+0056b070	4	.bss	001fd5a0	match
 0056b078	4	.bss	001ff3b0	match
 0056b080	16	.bss	001ff3b0	match
 0056b090	4	.bss	001ff3b0	match
@@ -16311,11 +16344,8 @@
 0056b600	8	.bss	001ff3b0	match
 0056b608	4	.bss	001ff3b0	match
 0056b610	288	.bss	001ff3b0	match
-0056b730	16	.bss	001ff3b0	match
-0056b740	16	.bss	001ff3b0	match
-0056b750	16	.bss	001ff3b0	match
-0056b760	16	.bss	001ff3b0	match
-0056b770	16	.bss	001ff3b0	match
+0056b730	48	.bss	001ff3b0	match
+0056b760	32	.bss	001ff3b0	match
 0056b780	16	.bss	001ff3b0	match
 0056b790	16	.bss	001ff3b0	match
 0056b7a0	304	.bss	001ff3b0	match

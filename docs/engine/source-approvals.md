@@ -846,7 +846,7 @@ function's uses of these words, and the `$gp` swaps of `_sceCd_cbLoop` and `_sce
 
 ### dma-channel-cop0
 
-The engine's DMA channel queues in `src/engine/dmaChannel.c`, an MWCC file. Two functions read the COP0 Status
+The engine's DMA channel queues in `src/engine/dmaChannel.cpp`, an MWCC file. Two functions read the COP0 Status
 register before taking a node from a shared pool, one reads it to tell whether it runs in an interrupt handler, and
 one waits on the COP0 condition.
 
@@ -883,16 +883,12 @@ one waits on the COP0 condition.
 Words of the engine's DMA channel and frame code that thread code and an interrupt handler or another thread
 both write: the two flag words at `0x56d670` and `0x56d678` (the three DMAC handlers, `p2StartDmaPacket`, the
 three waits and the watchdog), the frame count at `0x56bf70` (`p2VsyncHandler`, reached from the GS interrupt
-handler) and the watchdog's tick counter at `0x56d680` (`p2RunWatchdog` and `p2SubmitDmaPacket`). With them, the
-semaphore ids at `0x569030`, `0x56bf90` and `0x56bf80`, which are written only at init (`p2InitDmaChannels`,
-`p2InitSwap`): nothing writes them concurrently, so their keywords rest on the reload alone, retail loading each
-twice back to back where a plain read loads it once.
+handler) and the watchdog's tick counter at `0x56d680` (`p2RunWatchdog` and `p2SubmitDmaPacket`).
 
 Each file declares each of these words once, `volatile`, at file scope, so every function naming one counts it:
-`p2InitSwap` (the two ids it creates and the frame count it zeroes), `swapbuffersPredicate` (the frame count),
-`p2GsSignalHandler` (the finish semaphore id) and `p2PrintWatchdogReport` (the flag words). Their keywords do no
-work there; the files match with every declaration `volatile`. The flag words' declaration is their home,
-`dw4/p2/p2watchdog.h`, which `p2watchdog.c` includes beside its definition, so the watchdog's functions count the
+`p2InitSwap` (the frame count it zeroes), `swapbuffersPredicate` (the frame count) and `p2PrintWatchdogReport` (the
+flag words). Their keywords do no work there; the files match with every declaration `volatile`. The flag words' declaration is their home,
+`dw4/p2/p2watchdog.h`, which `p2watchdog.cpp` includes beside its definition, so the watchdog's functions count the
 keyword of both.
 
 * The handler is registered with `AddDmacHandler` and ends with `sync` and `ei`. It clears a bit in both flag
@@ -901,22 +897,17 @@ keyword of both.
   loads the second. Through a plain array, a struct or two separate words the compiler knows the two cannot
   overlap and loads the second word first; only a `volatile` declaration keeps the order, which the interrupt
   sharing makes the source's own.
-* `p2WaitDmaSequence` reads the semaphore id twice, once to record it and once to wait on it, with no write
-  between; retail loads it twice, and with both reads plain they merge (356 bytes against 364). It spells the
-  qualifier as a `*(volatile int *)` cast on the read it passes to `WaitSema`, where the other two waits use the
-  declaration; one cast is enough, and either one alone keeps the load. `p2DmaWaitSema` is declared plain in
-  its file; a `volatile` declaration there matches as well.
+* The waits read their semaphore's id twice, once to record it and once to wait on it, with no write between, and
+  retail loads it twice where two plain reads merge. That needs no keyword: in C++ the recorded id comes from a
+  `const int &` accessor (`p2BlockOnSema`, `dw4/p2/p2semaphore.h`), which does not merge with the plain read.
 * Each DMAC handler (`p2Vif0DmaHandler`, `p2Vif1DmaHandler`, `p2GifDmaHandler`) clears its channel's bit in
   the same flag words, declared `volatile` in its file. The keyword is inert there (the handlers match with the
   words read through a plain cast) and counts because each names the declaration.
-* The frame-wait function that sets and clears another bit in the flag words also waits on a semaphore at
-  `0x56bf90`, read twice as above (without the keyword it loses a load), and polls a 64-bit count at
+* The frame-wait function that sets and clears another bit in the flag words also polls a 64-bit count at
   `0x56bf70` until it passes a target. A GS interrupt handler, registered with `AddIntcHandler`, advances that
   count. The loop calls a function, so it reloads with or without the keyword; the keyword keeps the order of
   the accesses, and the interrupt writer makes it the source's own.
-* The finish-sequence wait sets and clears its own bit in the flag words the same way and waits on the finish
-  semaphore at `0x56bf80`, whose id it reads twice (to record it and to wait on it); the GS SIGNAL handler
-  signals that semaphore. Without the keyword the two reads merge.
+* The finish-sequence wait sets and clears its own bit in the flag words the same way.
 * A watchdog thread, created from a thread parameter block at `0x4965d0` (entry `0x20e6a0` at `0x4965d4`, a 4 KB
   stack at `0x56c670`, `gp` `0x55c870`, priority 1), copies the first flag word into the second on each tick and
   aborts if the bits it copied last time are still set: the DMA handler clears them when the work completes. It
@@ -928,12 +919,12 @@ keyword of both.
   `p2VsyncHandler` tests the drawn flag and sets the pending flag and clears the drawn one on every flip path;
   `p2SwapBuffers` and `p2InitSwap` write both from the game thread; `p2RecordFrameTime`, a finish function the
   GS FINISH handler (`p2FinishHandler`) runs, sets the drawn flag. The vertical-blank handler reads the drawn flag
-  again on each path where retail reloads it. Both words are declared `volatile` once in the file, so `p2InitSwap`
-  counts 5, `p2SwapBuffers` 4, `p2VsyncHandler` 4 and `p2RecordFrameTime` 1.
+  again on each path where retail reloads it. Both words are declared `volatile` once in the file, so `p2InitSwap`,
+  `p2SwapBuffers` and `p2VsyncHandler` count 3 with the frame count and `p2RecordFrameTime` 1.
 
 ### dma-packet-kick
 
-The six places in `src/engine/dmaChannel.c` that program a DMA channel, three in `p2StartDmaPacket` (VIF0, VIF1, GIF)
+The six places in `src/engine/dmaChannel.cpp` that program a DMA channel, three in `p2StartDmaPacket` (VIF0, VIF1, GIF)
 and three in `p2StoreImage`, write its registers between `.set noreorder` and `.set reorder`, one `asm { }` statement
 each, in the file's `P2_IN_ORDER` macro. The writes themselves are C. The macro is two `asm` uses for each function
 that names it, however often. CHCR starts the channel, so the other registers have to be written before it, which is
@@ -968,7 +959,7 @@ the reason to forbid reordering.
 
 ### gs-interrupt-sync-ei
 
-The GS interrupt handler in `src/engine/p2gs.c` and the two timer interrupt handlers in `src/engine/p2timer.c`, MWCC
+The GS interrupt handler in `src/engine/p2gs.cpp` and the two timer interrupt handlers in `src/engine/p2timer.cpp`, MWCC
 files whose handlers are registered with `AddIntcHandler`, end with `sync` and `ei` in one
 `__asm__ __volatile__("sync\nei\n")`, the statement of ps2sdk's `ExitHandler()` macro
 (`local/ps2sdk-ref/ee/kernel/include/kernel.h:29`) and of Sony's own `eekernel.h` in SDK 3.0.3 (source text
@@ -1005,7 +996,7 @@ named and the keyword kept. Each function has an `asm` row and a `volatile` row.
   `iPollSema`).
 * The three instructions are those of the engine's other three copies of the test (#dma-channel-cop0): the read,
   the shift into `a2`, the `and` back into the read's register. In both semaphore functions that register is
-  `a1`. With it left to the compiler (the `"=r"` operand of the statement in `src/engine/dmaChannel.c`) it is
+  `a1`. With it left to the compiler (the `"=r"` operand of the statement in `src/engine/dmaChannel.cpp`) it is
   `v1` and the mask lands in `a1`, two instructions off in each function; with `$5` named the bytes match. So
   this copy names both registers and copies the result to its operand (`move %0, $5`), a copy the register
   allocator removes: `mfc0 $5, $12; srl $6, $5, 16; and $5, $5, $6; move %0, $5`. It needs no clobber list: the
@@ -1052,7 +1043,7 @@ hold one GCC-style `__asm__` statement of VU0 macro-mode code.
 
 ### alchemy-vu0-macro
 
-The four fixed-count software vertex-blend functions of the engine's `p2` renderer in `src/engine/p2core.c`, an MWCC
+The four fixed-count software vertex-blend functions of the engine's `p2` renderer in `src/engine/p2core.cpp`, an MWCC
 file: `p2SoftwareBlendFourWeights`, `p2SoftwareBlendThreeWeights`, `p2SoftwareBlendTwoWeights` and
 `p2SoftwareBlendOneWeight`. Each is a C loop around one MWCC `asm { }` block of VU0 macro-mode code.
 
@@ -1083,22 +1074,25 @@ of both matrices, the `vmulax`/`vmadday`/`vmaddaz`/`vmaddw` row products, `sqc2`
 row.
 
 The unaligned matrix products `igMatrix44f_Multiply` (0x1904f0) and `igMatrix44f_PreMultiply` (0x1906d0) are C functions in
-the same file. Each tests the operands' alignment in C and calls the inline helpers that hold the VU0 code: the aligned
-product (the helper the function at 0x190470 is made of), the two unaligned loads (`mtsab; lq; lq; qfsrv; qmtc2`) or, in
-`PreMultiply`, one load per matrix with its own alignment test, and the product with its store (`sqc2`, or
-`qmfc2; sw; prot3w; pcpyud` when the destination is unaligned). Three `asm` uses each, no `volatile`.
+the same file, and the compiled graph's update in the SceneGraph library (0x1be190,
+`src/engine/scenegraph/igCompileTraversal_tail.inc`) expands the product twice in place. The VU0 code is in the inline
+helpers of `include/dw4/maths/igMatrix44fVu0.h`: the aligned product (which the function at 0x190470 is made of), the two
+unaligned loads (`mtsab; lq; lq; qfsrv; qmtc2`) or, for `PreMultiply`, one load per matrix with its own alignment test,
+and the product with its store (`sqc2`, or `qmfc2; sw; prot3w; pcpyud` when the destination is unaligned). The alignment
+test in front of them is C. Three `asm` and three `volatile` in each of the three functions, one of each at 0x190470.
 
 * The blocks hold the alignment tests of the store and of `PreMultiply`'s two loads (`andi a2,m,0xf` with its branch),
   which C can spell. They are the original's own assembly: all of these tests use `a2` (0x190628, 0x190754, 0x1907a8,
-  0x19083c, and 0x1be900 and 0x1beb74 in the two copies the SceneGraph function at 0x1be190 inlines), while the
-  compiler's tests in the same functions use the lowest free register, `v1` (0x1904f8, 0x1906d4) or `v0` (0x1be7d0,
-  0x1bea44).
+  0x19083c, and 0x1be900 and 0x1beb74 in the two copies expanded in 0x1be190), while the compiler's tests in the same
+  functions use the lowest free register, `v1` (0x1904f8, 0x1906d4) or `v0` (0x1be7d0, 0x1bea44).
 * Written in C around blocks that hold only the VU0 and quadword code, the store test leaves two words in either function
   (the test and its branch in `v1`), `PreMultiply`'s two load tests at least 27 words of 133 with the aligned case
   first and six the other way round (the slot of the branch stays empty, the function is one word longer). Plain
   `asm { }` and `asm volatile { }` give the same counts.
-* `b` in `Multiply` is read from its argument register on the aligned path and copied to `v1` on the unaligned one: the
-  helpers take `float *` where the function has `const float *`, so each call's parameter is a value of its own.
+* The `volatile` is decided by the expanded copies: with the helpers' blocks plain, 0x1be190 is 921 words against 929
+  and 494 differ after alignment; with them `asm volatile` it matches, as the optimizer is off for it. The three Maths
+  functions match with either, the products then only when the helpers take `float *` and the call casts to it; with
+  `volatile` they take `const float *` and no cast.
 
 `igMatrix44f_Copy` is not covered by this anchor: its `lq`/`sq`/`lwc1`/`swc1` all have C spellings. Its block is approved
 under [quadword-copy-registers](#quadword-copy-registers).
@@ -1183,7 +1177,7 @@ interpolation of nearly equal quaternions are C. Three `asm` and three `volatile
 * `mfc1` into `int` locals inside the block matches; reading the floats' bits in C (`*(int *)&t`) gives 142 words. The
   tables' addresses (`la` in the block, or two pointer locals) match either way, so they are C.
 
-The software blend for any number of weights (0x1e90c0, `p2SoftwareBlendWeights`, `src/engine/p2core.c`) is a C loop over the
+The software blend for any number of weights (0x1e90c0, `p2SoftwareBlendWeights`, `src/engine/p2core.cpp`) is a C loop over the
 vertices and one over the weights around three blocks: the position load, one weighted matrix product and the store. The
 matrix address, the weight and the steps are C. Three `asm` and three `volatile`.
 
@@ -1275,7 +1269,7 @@ count returns to zero it reloads `sp` from 0x562a48.
 
 ### p2-debug-breakpoint
 
-Two routines of the engine's `p2` renderer in `src/engine/p2core.c` (0x1eba30, 0x1eba74) arm the EE's instruction
+Two routines of the engine's `p2` renderer in `src/engine/p2core.cpp` (0x1eba30, 0x1eba74) arm the EE's instruction
 breakpoint: the first reads the breakpoint control register (`mfbpc`), clears its enable bit when it is set and writes
 it back (`mtbpc`, `sync.p`), then calls the second, which points the instruction address register at its own return
 address plus 92 (`mtiab`, mask `mtiabm`) and sets the control bits (`mfbpc`, `and`, `or`, `mtbpc`, `sync.p`). Both
@@ -1289,7 +1283,7 @@ are MWCC `asm` functions (`asm-function` rows, one each).
 
 ### p2gs-dirty-register-scan
 
-`p2UploadDirtyGsRegisters` in `src/engine/p2gs.c`, an MWCC file, sends the GS registers marked in
+`p2UploadDirtyGsRegisters` in `src/engine/p2gs.cpp`, an MWCC file, sends the GS registers marked in
 `p2GsDirtyRegisters`. Each pass of its inner loop finds the highest set bit of the 64-bit mask, clears it, and appends
 that register's value and address to the VIF1 packet, at most 16 to a packet. The scan is two `asm { }` blocks: one
 sets up the mask's address and the constant 31 for each packet, and one is the scan. The loops, the register table
@@ -1403,13 +1397,11 @@ includes it, so `sfx.c` declares both unprototyped and `SFX_Destroy` calls them 
 
 ### local-decl-libc-types
 
-Three symbols whose libc header form differs from what the code was compiled against.
+Two symbols whose libc header form differs from what the code was compiled against.
 
 * `_ctype_` (2 copies: `strtol.c`, `strtoul.c`): `const unsigned char _ctype_[]`, not the libc header's `char`; the
   character-class lookups stay unsigned (bytes).
-* `_lseek_r` (`stdio.c`): its definition takes and returns `int`, but `__swrite` and `__sseek` are compiled against
-  the `long` form; an `int` prototype adds the 64-bit conversions to them.
-* `fprintf` (`p2timer.c`): the unit uses newlib's `struct __sFILE` and `_reent` through `_impure_ptr`, and libc's
+* `fprintf` (`p2timer.cpp`): the unit uses newlib's `struct __sFILE` and `_reent` through `_impure_ptr`, and libc's
   `stdio.h` redefines `FILE` and `_reent`, so the unit declares the one prototype itself.
 
 ## Open questions

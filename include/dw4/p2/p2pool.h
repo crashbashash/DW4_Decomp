@@ -31,11 +31,17 @@ enum p2PoolType {
 extern "C" {
 #endif
 
+/* How many quadwords a channel's packet holds, and how many of its last ones are kept back from the data. */
+typedef struct p2DmaPacketSize {
+    int size;
+    int reserve;
+} p2DmaPacketSize;
+
 /* The packets of each DMA channel's ring, and the size of a packet of each channel. */
 extern int p2DmaPacketCount[P2_DMA_CHANNEL_COUNT];
-extern int p2DmaPacketSizeVif0;
-extern int p2DmaPacketSizeVif1;
-extern int p2DmaPacketSizeGif;
+extern p2DmaPacketSize p2DmaPacketSizes[P2_DMA_CHANNEL_COUNT];
+/* The quadwords of a block of multipass setup packets. */
+extern int p2MultiPassBlockSize;
 
 void p2GrowPool(int type, void *freeList);
 void p2SetPoolSize(int type, int size);

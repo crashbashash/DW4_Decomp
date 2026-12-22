@@ -37,9 +37,6 @@ extern volatile int mwsfsvr_vsync_cnt2; /* bumped by the vsync server */
 
 void LSC_EntryErrFunc(void (*fn)(void *obj, const char *msg), void *obj);
 int mwPlySfdInit(int arg);
-void MWSFSVM_EntryIdVfunc(int n, void (*fn)(), int arg);
-void MWSFSVM_EntryIdleFunc(void (*fn)(), int arg);
-void MWSFSVM_EntryMainFunc(void (*fn)(), int arg);
 
 void mwsflib_LscErrFunc(void *obj, const char *msg);
 void mwsflib_SetSvrFunc(MwsfdInitPrm *iprm);
@@ -329,9 +326,9 @@ int MWSFLIB_GetSeekFlg(void)
     return MWSFLIB_GetLibWorkPtr()->workFlag;
 }
 
-void mwply_SetTimeFn(MwsfdPly *ply, int a, int b, int c)
+void mwply_SetTimeFn(MwsfdPly *ply, SfdExtClockFn get, int wrap, int ctx)
 {
-    SFD_SetExtClockFn(mwPlyGetSfdHn(ply), a, b, c);
+    SFD_SetExtClockFn(mwPlyGetSfdHn(ply), get, wrap, ctx);
 }
 
 void mwply_ExecTime(MwsfdPly *ply)

@@ -14,6 +14,7 @@ public:
 
 /* igDataPump copies its interface's output into a field of a destination object (_destObj, _destMeta). */
 extern "C" {
+extern igMetaObject *g_igDataPumpInterface_metaObject;
 igDataPump *igDataPump_Create(igMemoryPoolView *pool);
 void igDataPump_SetDestByFieldName(igDataPump *self, const igSmartPointer<Gap::Core::igObject> &destObj, const char *destName);
 void igDataPump_SetDataPumpInterface(igDataPump *self, const igSmartPointer<igDataPumpInterface> &dpi);

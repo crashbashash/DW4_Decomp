@@ -57,7 +57,7 @@ void MWSFSVM_Finish(void)
     SVM_Finish();
 }
 
-void MWSFSVM_EntryVint(void (*fn)(void *obj), void *obj)
+void MWSFSVM_EntryVint(SvmSvrFunc fn, void *obj)
 {
     mwsfsvr_vint_svr_id = SVM_SetCbSvr(SVM_SVR_VINT, fn, obj);
 }
@@ -195,7 +195,7 @@ void MWSFSVM_GotoIdleBorder(void)
     SVM_GotoSvrBorder(SVM_SVR_MWIDLE);
 }
 
-void mwPlyEntryErrFn(void (*fn)(void *obj, const char *msg), void *obj)
+void mwPlyEntryErrFn(SvmErrFunc fn, void *obj)
 {
     ADXM_SetCbErr(fn, obj);
 }

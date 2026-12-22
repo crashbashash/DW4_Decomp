@@ -4225,7 +4225,7 @@ void beNDMWLoadIntf2SelSlot__PublishCursor(beNDMWLoadIntf2SelSlot *self) {
         break;
     case SELSLOT_GAMECUBE:
     case SELSLOT_XBOX:
-        break;
+        break;  /* the original leaves entries unset for the other consoles' slots */
     }
     PlayCursor(self, entries[self->_selPoint].sequence, 0);
 }

@@ -627,8 +627,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    `uninitializeCluts`, `deleteClut`, `createClut`, `copyClutPalette`, `setClut`, `uploadClut`, `freeClutImage` and
    the statistics-capture members (`resetStatisticCaptures`, `releaseStatisticCaptures`, `printStatisticCapture`,
    `loadStatisticCaptures`, over `StatisticsCapture` and the real `igStringObj`) and `applyTextureState`, which
-   takes the texture and colour-table records as `void *` and casts them in the body. `CreateSharedClut` (0x17ccb0)
-   is not decompiled: it stays a free function linked from retail, since memberize needs a definition. `constructFields` calls `igVisualContext::constructFields`. Still on stand-ins:
+   takes the texture and colour-table records as `void *` and casts them in the body, and `createSharedClut`. `constructFields` calls `igVisualContext::constructFields`. Still on stand-ins:
    `TextureImageView260`, igImage's `setData` slot as `setTextureSource(handle, void *)` calls it (four words, where
    igImage declares two parameters), and `deleteRenderDestination`'s slot view, whose extra argument keeps the pool in
    the second argument register as retail does. The gfx classes' registration is igen's: gfx's latch at 0x149bc0 is
@@ -671,8 +670,8 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    platformLoad/platformSave/platformConvert hooks, correctBytesPerRow, oldLoad and the pure toggleComponentOrder; the
    hook and slot-45 names are DW4's own); the hooks and `convert` return `unsigned char` as retail's callers mask them;
    `_pClut` is `igSmartPointer<igClut>`, `_pNameString` an `igStringRef`; `setName` takes the string as the kit does;
-   igImageMipMapList's element meta is now the Gap class's. reduceAux (0x157ad0) and the tile copy at 0x15a750 have no
-   source yet. `igFileImage` (abstract, no members), `igFileImagePng` (typed `_file` `igSmartPointer<igFile>`;
+   igImageMipMapList's element meta is now the Gap class's. The tile copy at 0x15a750 has no source
+   yet. `igFileImage` (abstract, no members), `igFileImagePng` (typed `_file` `igSmartPointer<igFile>`;
    overrides `releaseDefaults`, `copy`, `load(const char *)` and `toggleComponentOrder`; retail's `copy` calls
    `src->getMeta()` after igImage's, as igPsx2Image's does and the bare call is what igFileImagePng spells (the Xbox
    build's igFileImagePng does not override `copy`, so no shape is known for it); the PNG reader at 0x167860 is not
@@ -719,8 +718,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    after `releaseDefaults` and links from retail, because MWCC emits a class's vtable, and so igTgaLoader's `getMeta`
    copy, in the unit that defines its first non-inline virtual (a declared-only `load` first leaves both to retail).
    `igVertexStream`/`igPsx2VertexStream` are converted (enum `_accessMode` of the kit's
-   `IG_VERTEX_ACCESS_MODE`, four values, with the inline `getAccessMode()`, which the stream's flat callers read; igPsx2VertexStream's
-   `configure`, 0x17f720, links from retail). `igVertexArray2Helper` is converted (DW4's older virtual form of
+   `IG_VERTEX_ACCESS_MODE`, four values, with the inline `getAccessMode()`, which the stream's flat callers read). `igVertexArray2Helper` is converted (DW4's older virtual form of
    igGfx/igVertexArray2Helper.h: slots 21-59 in retail's order, vtable 0x5262a0, the inline `reset` at 0x180e40, the
    statics `getWeightCount`/`getIndexCount`; `compressVertexData`, 0x163810, is declared and links from retail).
    `igPrimLengthArray` (alchemy-kit_202309 igGfx/igPrimLengthArray.h, abstract) and `igPrimLengthArray1_1` are
@@ -807,10 +805,10 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    destructors its `retrieveVTablePointer` temporary needs are the compiler's template copies; the C-named stand-ins
    are gone, and gui and viewer still call two of them (`igDisplayListAttr`, `igCullFaceAttr`) by their symbols.txt
    names through the prototypes in igSmartPointer.h. The list destructor (0x1970e0) needs `--at` in the unit's
-   rows: the present row had it stripped. `userConstruct` open-codes the list append (byte-only, commented).
+   rows: the present row had it stripped. `sequentialStateReduce` and `endCompoundRenderPackage` are members.
    `igAttrStackManager` and `igNonRefCountedAttrStackManagerList` are converted (spec scratch/SgSorter/specs/manager.py;
    the kit's names for push/pop, the light-state members, flush, setup and registration). `MarkStackChanged`
-   (0x1b1490) is the kit's private `updateAttrUpdateList`, its two list appends written out (byte-only, commented).
+   (0x1b1490) is the kit's private `updateAttrUpdateList`.
    `igAttrStack` and the manager declare the kit's public inlines (`getTop`/`push`/`pop`/`pushOverride`/`popOverride`,
    `getAttrHandle`/`getStack`/`fastPushAttr`/`fastPopAttr`/`fastPushOverride`/`fastPopOverride`); `igAttrStack::pushItem`
    reads the count as `(const int &)_count` (byte-only: the kit's `getCount()` swaps the count's and the stack's

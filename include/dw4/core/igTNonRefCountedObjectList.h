@@ -17,10 +17,16 @@ public:
     inline T *get(int index) const { return (T *)igNonRefCountedObjectList::get(index); }
     inline void set(int index, T *object) { igNonRefCountedObjectList::set(index, object); }
     inline void append(T *object) { igNonRefCountedObjectList::append(object); }
+    inline void append(int numObjects, T *const *objects) {
+        igNonRefCountedObjectList::append(numObjects, (igObject *const *)objects);
+    }
     inline int find(const T *obj, int startIndex = 0) const {
         return igNonRefCountedObjectList::find((igObject *const &)obj, startIndex);
     }
     inline virtual igMetaObject *getElementMeta() const { return T::getClassMeta(); }
+    inline int sortedFind(const T *obj) const {
+        return igNonRefCountedObjectList::sortedFind((igObject *const &)obj);
+    }
 };
 }
 }

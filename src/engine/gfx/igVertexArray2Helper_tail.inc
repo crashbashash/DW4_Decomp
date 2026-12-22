@@ -828,6 +828,182 @@ float igVertexArray2Helper_FixedPointToFloat(int value, int fractionBits) {
     return (float)(value >> fractionBits);
 }
 
+namespace Gap {
+namespace Gfx {
+
+/* A fresh, empty list for the quantised values; its creation reference is adopted. */
+template <class List> static inline void createQuantizedList(igSmartPointer<List> &holder, AdoptReference)
+{
+    holder.release();
+    holder.p = List::_instantiateFromPool(0);
+}
+
+static inline float quantizeMagnitude(float x) { return x < 0.0f ? -x : x; }
+
+/* One component of a vector list: quantise it, append it to the list being built and keep the largest error
+ * that dequantising it back shows. A macro, as an inline function this large keeps its list appends as calls. */
+#define QUANTIZE_COMPONENT(value)                                                     \
+    {                                                                                 \
+        int q;                                                                        \
+        float error;                                                                  \
+        if (useFixedPoint) {                                                          \
+            q = igVertexArray2Helper_FloatToFixedPoint(value, fraction);              \
+        } else {                                                                      \
+            q = (int)((float)(1 << fraction) * (value + (float)(1 << range)));        \
+        }                                                                             \
+        if (chars) {                                                                  \
+            chars->append(q);                                                         \
+        } else if (uchars) {                                                          \
+            uchars->append(q);                                                        \
+        } else if (shorts) {                                                          \
+            shorts->append(q);                                                        \
+        } else if (ushorts) {                                                         \
+            ushorts->append(q);                                                       \
+        }                                                                             \
+        if (useFixedPoint) {                                                          \
+            error = value - igVertexArray2Helper_FixedPointToFloat(q, fraction);      \
+        } else {                                                                      \
+            bits.i = q + exponent;                                                    \
+            error = value - (bits.f - (float)bias);                                   \
+        }                                                                             \
+        if (quantizeMagnitude(error) > quantizeMagnitude(maxError)) maxError = error; \
+    }
+
+/* Replaces one float vertex-data list (scalar, 2-, 3- or 4-component) by a list of `byteCount`-wide fixed-point
+ * values with `fraction` fraction bits, and returns the largest error the quantisation made (-1 when the vertex
+ * data does not exist). */
+float igVertexArray2Helper::compressVertexData(IG_VERTEX_COMPONENT_TYPE type, int byteCount, bool useFixedPoint, bool isSigned, int fraction, int index)
+{
+    int i;
+    int j;
+    igVertexData *vertexData = _vertexArray->findVertexData(type, index);
+    Gap::Core::igObject *list;
+    Gap::Core::igFloatList *scalars;
+    Gap::Core::igTDataList<igVec2f> *pairs;
+    Gap::Core::igTDataList<igVec3f> *triples;
+    Gap::Core::igTDataList<igVec4f> *quads;
+    if (vertexData == 0) {
+        return -1.0f;
+    }
+    list = (Gap::Core::igObject *)vertexData->_data;
+    if (list != 0 && list->isOfType(Gap::Core::igFloatList::getClassMeta()) != 0) {
+        scalars = (Gap::Core::igFloatList *)list;
+    } else {
+        scalars = 0;
+    }
+    list = (Gap::Core::igObject *)vertexData->_data;
+    if (list != 0 && list->isOfType(g_igVec2fList_metaObject) != 0) {
+        pairs = (Gap::Core::igTDataList<igVec2f> *)list;
+    } else {
+        pairs = 0;
+    }
+    list = (Gap::Core::igObject *)vertexData->_data;
+    if (list != 0 && list->isOfType(g_igVec3fList_metaObject) != 0) {
+        triples = (Gap::Core::igTDataList<igVec3f> *)list;
+    } else {
+        triples = 0;
+    }
+    list = (Gap::Core::igObject *)vertexData->_data;
+    if (list != 0 && list->isOfType(g_igVec4fList_metaObject) != 0) {
+        quads = (Gap::Core::igTDataList<igVec4f> *)list;
+    } else {
+        quads = 0;
+    }
+
+    /* The float a quantised value stands for: its bits go into a float with a fixed exponent, and the bias that
+     * exponent adds is taken off again. */
+    union { int i; float f; } bits;
+    float maxError = 0.0f;
+    igSmartPointer<Gap::Core::igCharList> chars(0, kRetainReference);
+    igSmartPointer<Gap::Core::igUnsignedCharList> uchars(0, kRetainReference);
+    igSmartPointer<Gap::Core::igShortList> shorts(0, kRetainReference);
+    igSmartPointer<Gap::Core::igUnsignedShortList> ushorts(0, kRetainReference);
+    if (byteCount == 1 && isSigned) {
+        createQuantizedList(chars, AdoptReference());
+    } else if (byteCount == 1 && !isSigned) {
+        createQuantizedList(uchars, AdoptReference());
+    } else if (byteCount == 2 && isSigned) {
+        createQuantizedList(shorts, AdoptReference());
+    } else if (byteCount == 2 && !isSigned) {
+        createQuantizedList(ushorts, AdoptReference());
+    }
+    if (byteCount * 8 < fraction + isSigned) {
+        fraction = 2;
+    }
+    int range = byteCount * 8 - (int)isSigned - fraction;
+    int exponent = (150 - fraction) << 23;
+    unsigned int bias = (1 << (23 - fraction)) + (isSigned ? 1 << range : 0);
+
+    if (scalars) {
+        for (i = 0; i < scalars->getCount(); i++) {
+            float value = scalars->get(i);
+            int q;
+            float error;
+            if (useFixedPoint) {
+                q = igVertexArray2Helper_FloatToFixedPoint(value, fraction);
+            } else {
+                q = (int)((float)(1 << fraction) * (value + (float)(1 << range)));
+            }
+            if (chars) {
+                chars->append(q);
+            } else if (uchars) {
+                uchars->append(q);
+                q &= 0xFF;
+            } else if (shorts) {
+                shorts->append(q);
+            } else if (ushorts) {
+                ushorts->append(q);
+                q &= 0xFFFF;
+            }
+            if (useFixedPoint) {
+                error = value - igVertexArray2Helper_FixedPointToFloat(q, fraction);
+            } else {
+                bits.i = q + exponent;
+                error = value - (bits.f - (float)bias);
+            }
+            if (quantizeMagnitude(error) > quantizeMagnitude(maxError)) maxError = error;
+        }
+    } else if (pairs) {
+        for (i = 0; i < pairs->getCount(); i++) {
+            for (j = 0; j < 2; j++) {
+                float value = pairs->get(i)[j];
+                QUANTIZE_COMPONENT(value)
+            }
+        }
+        vertexData->_componentSize = 2;
+    } else if (triples) {
+        for (i = 0; i < triples->getCount(); i++) {
+            for (j = 0; j < 3; j++) {
+                float value = triples->get(i)[j];
+                QUANTIZE_COMPONENT(value)
+            }
+        }
+        vertexData->_componentSize = 3;
+    } else if (quads) {
+        for (i = 0; i < quads->getCount(); i++) {
+            for (j = 0; j < 4; j++) {
+                float value = quads->get(i)[j];
+                QUANTIZE_COMPONENT(value)
+            }
+        }
+        vertexData->_componentSize = 4;
+    }
+
+    if (chars) {
+        setVertexDataList(vertexData, chars);
+    } else if (uchars) {
+        setVertexDataList(vertexData, uchars);
+    } else if (shorts) {
+        setVertexDataList(vertexData, shorts);
+    } else if (ushorts) {
+        setVertexDataList(vertexData, ushorts);
+    }
+    vertexData->_componentFraction = fraction;
+    return maxError;
+}
+}
+}
+
 ObjectRefWord *FUN_00164870(ObjectRefWord *self,int delete_storage) {
     if(self) {
         ObjectRefTarget *object=self->value;

@@ -97,7 +97,7 @@ void **igQueue_StartServiceThread(void *queue, int function, unsigned stackSize)
 
 igPsx2ThreadManagerView *g_threadManager;
 
-int igStandardQueue_StopServiceThreads(igStandardQueueView *queue) {
+void igStandardQueue_StopServiceThreads(igStandardQueueView *queue) {
     igResult terminated, joined;
     int n;
     igPsx2ThreadView *p;
@@ -143,8 +143,8 @@ int igStandardQueue_StopServiceThreads(igStandardQueueView *queue) {
     }
 }
 
-int igQueue_ReleaseDefaults(int extra0)
+void igQueue_ReleaseDefaults(int extra0)
 {
-    return igStandardQueue_StopServiceThreads((igStandardQueueView *)extra0);
+    igStandardQueue_StopServiceThreads((igStandardQueueView *)extra0);
 }
 

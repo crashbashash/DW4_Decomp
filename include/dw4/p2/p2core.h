@@ -60,20 +60,18 @@ enum {
 };
 
 /* Bits of p2VertexFormat: which arrays the vertex program unpacks. */
-enum p2VertexFormatBit {
-    P2_FORMAT_NORMALS = 0x1,
-    P2_FORMAT_COLOURS = 0x2,
-    P2_FORMAT_TEXCOORDS = 0x4,
-    P2_FORMAT_ARRAY_BITS = 0x7,
-    P2_FORMAT_BLEND_WEIGHTS = 0x8,
-    P2_FORMAT_BLEND = 0x10,
-    P2_FORMAT_RECORDING = 0x20,
-    P2_FORMAT_SPRITE_SIZE_MODE0 = 0x40,
-    P2_FORMAT_SPRITE_SIZE_MODE1 = 0x80,
-    P2_FORMAT_SPRITE_SIZE = 0xC0,
-    P2_FORMAT_SPRITE_BYTES = 0x100,
-    P2_FORMAT_SPRITE_WORDS = 0x200
-};
+#define P2_FORMAT_NORMALS 0x1
+#define P2_FORMAT_COLOURS 0x2
+#define P2_FORMAT_TEXCOORDS 0x4
+#define P2_FORMAT_ARRAY_BITS 0x7
+#define P2_FORMAT_BLEND_WEIGHTS 0x8
+#define P2_FORMAT_BLEND 0x10
+#define P2_FORMAT_RECORDING 0x20
+#define P2_FORMAT_SPRITE_SIZE_MODE0 0x40
+#define P2_FORMAT_SPRITE_SIZE_MODE1 0x80
+#define P2_FORMAT_SPRITE_SIZE 0xC0
+#define P2_FORMAT_SPRITE_BYTES 0x100
+#define P2_FORMAT_SPRITE_WORDS 0x200
 
 /* The capability bits of a program's p2ProgramFlags entry. */
 enum p2Capability {
@@ -87,6 +85,7 @@ enum p2Capability {
     P2_CAP_TEXTURE_MATRIX = 13,
     P2_CAP_15 = 15,                     /* 15 and 16: meaning not known */
     P2_CAP_NORMALIZE_NORMALS = 18,
+    P2_CAP_SEPARATE_PROGRAMS = 19,      /* a program for each feature, not the ones that merge several */
     P2_CAP_ARRAY_FORMAT = 22,           /* the format follows the bound arrays outside recording too */
     P2_CAP_MULTIPASS = 23,
     P2_CAP_25 = 25,                     /* meaning not known */
@@ -232,7 +231,7 @@ typedef union p2GsBit {
     unsigned int half[2];
 } p2GsBit;
 
-/* LABEL: the id written for the bits the mask selects. */
+/* LABEL and SIGNAL: the id written for the bits the mask selects. */
 typedef union p2GsLabel {
     unsigned long long word;
     struct {
@@ -356,28 +355,76 @@ typedef struct p2GsRegisterSet {
     unsigned long long trxreg;
     unsigned long long trxdir;
     unsigned long long hwreg;
-    unsigned long long signal;          /* the SIGNAL id in the low word, its mask in the high */
+    p2GsLabel signal;
     unsigned long long finish;
     p2GsLabel label;
 } p2GsRegisterSet;
 
-/* Where the VU1 programs keep their buffers in VU1 data memory. The vertex batches are double
- * buffered through the VIF BASE and OFFSET registers; batchVertexLimit is how many vertices one
- * batch holds. */
+/* Where the VU1 programs keep their buffers in VU1 data memory, in quadwords; -1 for one the vertex
+ * format does without. The vertex batches are double buffered through the VIF BASE and OFFSET registers, and
+ * a component's address counts from the start of a batch buffer; batchVertexLimit is how many vertices
+ * one batch holds. */
 typedef struct p2VuBufferLayout {
-    short address0;
-    short address1;
-    short address2;
-    short address3;
-    short address4;
-    short byteUnpackAddress;
-    short address6;
-    short address7;
-    short address8;
+    short positions;
+    short normals;                      /* sprites: their sizes; without normals, the blend weights */
+    short colours;
+    short texCoords;
+    short blendWeights;                 /* sprites: a second quadword */
+    short blendIndices;
+    short output;                       /* where the program builds the batch's GS packet */
+    short lighting;                     /* the lighting block and the blend matrices, from address 0 */
+    short blendMatrices;
     short base;                         /* VIF BASE: the first batch buffer */
     short offset;                       /* VIF OFFSET: where the second starts, from the first */
     short batchVertexLimit;
 } p2VuBufferLayout;
+
+/* Each program's texturing: its texture function, two bits a program, and whether it maps
+ * textures, a bit a program. */
+typedef struct p2ProgramTextureState {
+    unsigned int functions;
+    unsigned short enabled;
+} p2ProgramTextureState;
+
+/* A bit for each stage; `word` is the whole datum, which p2OpenDisplay clears. */
+typedef union p2StageMask {
+    long long word;
+    int stages;
+} p2StageMask;
+#define P2_STAGES_BOTH_PALETTED 3       /* both programs of a multipass draw */
+
+/* What every render program draws with, packed into doublewords, so that the state cache can copy and
+ * compare the state of a multipass draw as a whole. */
+typedef struct p2PassState {
+    unsigned long long combineBits;     /* four bits a program: whether it combines textures, and how */
+    union {
+        unsigned long long textureWord;
+        p2ProgramTextureState texture;
+    };
+    unsigned long long blendEquations[4]; /* sixteen bits a program: the blend equation as ALPHA packs it */
+    p2StageMask paletted;               /* the stages whose texture has a palette */
+} p2PassState;
+
+/* The components of a vertex p2SetComponentLayout gives a layout. */
+enum p2Component {
+    P2_COMPONENT_POSITION,
+    P2_COMPONENT_NORMAL,
+    P2_COMPONENT_TEXCOORD,
+    P2_COMPONENT_BLEND_WEIGHT,
+    P2_COMPONENT_SPRITE_SIZE
+};
+
+/* What the vertices of a draw make up (p2CurrentPrimitive). */
+enum p2Primitive {
+    P2_PRIM_POINT,
+    P2_PRIM_LINE,
+    P2_PRIM_LINE_STRIP,
+    P2_PRIM_TRIANGLE,
+    P2_PRIM_TRIANGLE_STRIP,
+    P2_PRIM_TRIANGLE_FAN,
+    P2_PRIM_SPRITE,
+    P2_PRIM_TRIANGLE_STRIPS /* a list of triangle strips */
+};
 
 /* One heap block of a recorded display list; the first block describes the whole list. */
 typedef struct p2DisplayList {
@@ -393,7 +440,7 @@ typedef struct p2DisplayList {
     int format;
     int vertexCount;
     int primitiveCount;
-    int primitive;
+    enum p2Primitive primitive;
     short blendWeightCount;
     short blendMatrixCount;
 } p2DisplayList;
@@ -436,9 +483,18 @@ typedef struct p2VuProgram {
     int reservedWords[4];
 } p2VuProgram;
 
-struct p2Clut;
-struct p2Image;
-struct p2Texture;
+struct P2Texture;
+
+/* A palette: colours in the caller's memory and the texture record that uploads them. */
+typedef struct p2Image {
+    void *memory;                 /* the first record of a pool block keeps the block */
+    struct p2Image *next;
+    void *pixels;
+    struct P2Texture *texture;
+    signed char format : 2;       /* the size: 0 16 colours, 1 256 */
+    signed char order : 4;        /* the GS palette storage mode (CSM) */
+    short layout : 4;             /* the colours' GS pixel format (CPSM) */
+} p2Image;
 
 #ifdef __cplusplus
 extern "C" {
@@ -458,6 +514,7 @@ extern p2GsRegisterSet *p2CurrentGsRegisters;
 extern long long p2GsDirtyRegisters;
 extern long long p2StatCapabilityChanges;
 extern int p2ExtraPassCount;
+extern p2PassState p2CurrentPassState;
 extern p2DisplayState p2Display;
 extern int p2DisplayFlags;
 extern int p2FirstOpen;
@@ -467,7 +524,7 @@ extern int p2BlockedSema;
 extern int p2PreviousFinishFuncDone;
 extern p2VuBufferLayout p2VuBuffers;
 extern p2VuProgram p2VuPrograms[P2_VU_PROGRAM_COUNT];
-extern struct p2Image *p2ImagePool;
+extern p2Image *p2ImagePool;
 extern p2DisplayList *p2DisplayListPool;
 
 p2DisplayList *p2BeginDisplayList(int mode);
@@ -484,13 +541,13 @@ void p2InitReadCircuits(int width, int height, int psm);
 void p2CloseDisplay(void);
 p2DisplayList *p2CopyDisplayList(p2DisplayList *list);
 int p2CopyDisplayListData(p2DisplayList *list, char *dest);
-struct p2Image *p2CreateImage(int format, int order, int layout, void *pixels);
+p2Image *p2CreateImage(int format, int order, int layout, void *pixels);
 void p2DisableCapability(int capability);
 void p2EnableCapability(int capability);
 void p2EndDisplayList(void);
 int p2FindVuProgramByBitCount(int bitCount, int first);
 int p2FindVuProgramVariants(long long key, int *variants, int bit);
-void p2FreeImage(struct p2Image *image);
+void p2FreeImage(p2Image *image);
 int p2GetComponentFixedScale(int component, int *scale);
 int p2GetComponentSize(int component);
 int p2GetDisplayFlags(void);
@@ -499,7 +556,7 @@ int p2GetDisplayListBlendWeightCount(p2DisplayList *list);
 unsigned int p2GetDisplayListData(p2DisplayList *list);
 int p2GetDisplayListSize(p2DisplayList *list);
 void p2GetDisplaySize(int *width, int *height, int *framePsm, int *depthPsm);
-struct p2Texture *p2GetImageTexture(struct p2Image *image);
+struct P2Texture *p2GetImageTexture(p2Image *image);
 void p2GetTextureBase(int *base);
 int p2FindVuProgram(const char *name);
 void p2InitVuPrograms(const char *programList, const char *symbolTable);
@@ -512,6 +569,7 @@ int p2IsCapabilityEnabled(int capability);
 int p2IsVuProgramLoaded(int program);
 int p2LoadVuPrograms(int *programs, int *extraPrograms, int count, int extraCount);
 p2DisplayList *p2RebaseDisplayList(unsigned int data, p2DisplayList *list);
+int p2CallDisplayList(p2DisplayList *list);
 void p2ReleaseDisplayList(p2DisplayList *list);
 void p2SetAlphaTest(int method, int reference, int fail);
 void p2SetDisplayFlag(int flag, int on);
@@ -521,7 +579,7 @@ void p2SetBlendMatrices(int base, int count);
 void p2SetBlendWeightArray(const void *weights);
 void p2SetBlendWeightCount(int count, int limit);
 void p2SetClearWidth(int width);
-void p2SetClut(struct p2Clut *clut);
+void p2SetClut(p2Image *clut);
 int p2SetColorScaler(int state, const float *value);
 void p2SetColourClamp(int on);
 void p2SetColourMask(int r, int g, int b, int a);
@@ -543,6 +601,9 @@ void p2UploadComponentScales(void);
 extern int p2ClearPasses;
 extern int p2ColorScalerState;
 extern int p2BlendWeightCount;
+extern const void *p2BlendIndexArray;
+extern const void *p2BlendWeightArray;
+extern int p2BlendMatrixCount;
 extern int p2FogMode;
 extern int p2GsIntcHandlerId;
 void p2EnableWatchdog(int on);

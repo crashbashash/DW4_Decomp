@@ -1,7 +1,9 @@
 #include "dw4/support/eekernel.h"
 #include "dw4/sony/libkernl.h"
 #define __extension__
+extern "C" {
 #include "dw4/newlib/newlib_reent.h"
+}
 #include "dw4/p2/p2timer.h"
 
 #pragma push
@@ -55,27 +57,30 @@ typedef union p2TimerCount {
 } p2TimerCount;
 
 /* kept local: libc's stdio.h redefines FILE and _reent, which clash with newlib_reent.h's, the ones `_impure_ptr` needs here */
-int fprintf(struct __sFILE *stream, const char *format, ...);
+extern "C" int fprintf(struct __sFILE *stream, const char *format, ...);
+
+extern "C" {
 void p2StartTimers(void);
+void p2StopTimers(void);
 int p2Timer1Handler(int cause);
 int p2Timer0Handler(int cause);
 void p2ArmAlarmTimer(void);
+void p2InsertAlarm(p2Alarm *alarm, int milliseconds);
 void p2AddAlarm(int sema, int milliseconds);
+}
 
-int p2TimerUsers;
-int p2AlarmSema;
-p2Alarm *p2PendingAlarms;
-p2Alarm p2Alarms[P2_ALARM_COUNT];
-p2TimerMode p2Timer1Mode;
-long long p2NanosecondsBase;
-long long p2ClockOverflows;
-p2TimerMode p2Timer0Mode;
 int p2AlarmWraps;
+p2TimerMode p2Timer0Mode;
+long long p2ClockOverflows;
+long long p2NanosecondsBase;
+p2TimerMode p2Timer1Mode;
+p2Alarm p2Alarms[P2_ALARM_COUNT];
+p2Alarm *p2PendingAlarms;
+int p2AlarmSema;
+int p2TimerUsers;
 int p2Timer0HandlerId = -1;
 int p2Timer1HandlerId = -1;
 p2Alarm *p2FreeAlarms = p2Alarms;
-struct SemaParam p2AlarmSemaParam = {0, 1, 1, 0, 0, 0};
-struct SemaParam p2SleepSemaParam = {0, 1, 0, 0, 0, 0};
 
 void p2InitTimer(void) {
     if (p2TimerUsers++ == 0) {
@@ -105,12 +110,11 @@ void p2ShutdownTimer(void) {
 /* Links the alarm pool into the free list, installs both handlers and starts timer 1 counting
  * BUSCLK/16 with its overflow interrupt. */
 void p2StartTimers(void) {
-    struct SemaParam param;
+    struct SemaParam param = { 0, 1, 1, 0, 0, 0 };
     p2TimerCount count;
     p2TimerCount compare;
     int i;
 
-    param = p2AlarmSemaParam;
     for (i = 0; i < P2_ALARM_COUNT; i++) {
         p2Alarms[i].next = &p2Alarms[i + 1];
     }
@@ -215,12 +219,11 @@ void p2Sleep(int seconds) {
 }
 
 void p2SleepMilliseconds(int milliseconds) {
-    struct SemaParam param;
+    struct SemaParam param = { 0, 1, 0, 0, 0, 0 };
     long long start;
     long long end;
     int sema;
 
-    param = p2SleepSemaParam;
     sema = CreateSema(&param);
     p2AddAlarm(sema, milliseconds);
     p2ReadClock(&start);

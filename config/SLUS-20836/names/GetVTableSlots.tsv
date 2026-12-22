@@ -24,7 +24,6 @@
 0x00143e20	Gap::igPsx2AudioContext::vfunc_30	engine
 0x00143fd0	Gap::igPsx2AudioContext::vfunc_47	engine
 0x00144000	Gap::igPsx2AudioContext::vfunc_31	engine
-0x00144300	Gap::igPsx2AudioContext::vfunc_32	engine
 0x00144610	Gap::igPsx2AudioContext::vfunc_48	engine
 0x00144680	Gap::igPsx2AudioContext::vfunc_51	engine
 0x001446f0	Gap::igPsx2AudioContext::vfunc_52	engine
@@ -182,15 +181,6 @@
 0x001701a0	Gap::Gfx::igPsx2ScissorExt::vfunc_31	engine
 0x001701b0	Gap::Gfx::igPsx2ScissorExt::vfunc_32	engine
 0x001701e0	Gap::Gfx::igPsx2ScissorExt::vfunc_33	engine
-0x00175860	Gap::Gfx::igPsx2ParticleArray::vfunc_23	engine
-0x00175ba0	Gap::Gfx::igPsx2ParticleArray::vfunc_29	engine
-0x00175c70	Gap::Gfx::igPsx2ParticleArray::vfunc_24	engine
-0x00175cb0	Gap::Gfx::igPsx2ParticleArray::vfunc_26	engine
-0x00175df0	Gap::Gfx::igPsx2ParticleArray::vfunc_27	engine
-0x00175f40	Gap::Gfx::igPsx2ParticleArray::vfunc_25	engine
-0x00176200	Gap::Gfx::igPsx2ParticleArray::vfunc_34	engine
-0x00176240	Gap::Gfx::igPsx2ParticleArray::vfunc_35	engine
-0x00176280	Gap::Gfx::igPsx2ParticleArray::vfunc_39	engine
 0x0017cef0	Gap::Gfx::igPsx2UserUCodeExt::vfunc_29	engine
 0x0017f2b0	Gap::Gfx::igPsx2VertexArray2::vfunc_23	engine
 0x0017f570	Gap::Gfx::igPsx2VertexArray2::vfunc_24	engine

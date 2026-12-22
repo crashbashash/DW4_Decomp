@@ -22,16 +22,17 @@ void mpv_ResetErr(MpvErrObj *err) {
 }
 
 
-void MPV_EntryErrFunc(MpvHn *mpv, int (*fn)(void *arg), void *arg) {
+int MPV_EntryErrFunc(MpvHn *mpv, MpvErrFn fn, void *obj) {
     MpvErrObj *err;
+    int status = MPVLIB_CheckHn(mpv);
 
-    if (MPVLIB_CheckHn(mpv) != 0) {
-        mpv_ReportError(0, 0xFF030203);
-        return;
+    if (status != 0) {
+        return mpv_ReportError(0, 0xFF030203);
     }
     err = &mpv->err;
     err->fn = fn;
-    err->arg = arg;
+    err->arg = obj;
+    return status;
 }
 
 int MPV_GetErrInf(MpvHn *mpv, MpvErrObj *out) {
@@ -44,7 +45,7 @@ int MPV_GetErrInf(MpvHn *mpv, MpvErrObj *out) {
     return status;
 }
 
-int mpv_CallErrFn(MpvErrObj *err, int code);
+void mpv_CallErrFn(MpvErrObj *err, int code);
 
 int mpv_ReportError(MpvHn *mpv, int code) {
     if (mpv == 0) {
@@ -55,18 +56,13 @@ int mpv_ReportError(MpvHn *mpv, int code) {
     return code;
 }
 
-/* Records code and, when it is an error, calls the error callback; returns the callback's result. */
-int mpv_CallErrFn(MpvErrObj *err, int code) {
+/* Records code and, when it is an error, passes it to the error callback. */
+void mpv_CallErrFn(MpvErrObj *err, int code) {
     err->code = code;
-    if (code != 0) {
-        code = (int)err->fn;
-        if (code != 0) {
-            code = err->fn(err->arg);
-        }
+    if (code != 0 && err->fn != 0) {
+        err->fn(err->arg, code);
     }
-    return code;
 }
-
 
 /* Decodes a picture from memory through a temporary memory stream joint; *used gets the bytes taken. */
 int MPV_DecodeFrm(MpvHn *mpv, SfdSjChunk *buf, int *used, struct SfdFrmPara *para) {

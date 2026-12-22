@@ -141,7 +141,7 @@ void sceTtyHandler(int event, int param, TtyInfo *ti)
     }
 }
 
-int sceTtyWrite(char *buf, int n)
+int sceTtyWrite(const char *buf, int n)
 {
     int written = 0;
     int datalen = 0;

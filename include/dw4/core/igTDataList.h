@@ -39,6 +39,13 @@ public:
             Parent::append(list->_count, list->_data, sizeof(T));
         }
     }
+    inline void append(int numItems, const T *items) {
+        if (sizeof(T) == 4) {
+            Parent::append4(numItems, (const unsigned char *)items);
+        } else {
+            Parent::append(numItems, (const unsigned char *)items, sizeof(T));
+        }
+    }
     inline void append(const T &item) {
         const int count = _count;
         if (count < _capacity) {
@@ -71,7 +78,10 @@ public:
         }
         T *data = getArrayInternal();
         const T tmp = data[index1];
-        data[index1] = data[index2];
+        /* matching construct: variant sweep — the second element read through a const reference; the kit's own
+         * `data[index1] = data[index2]` lets both reads reuse a compare's loads where retail reads one of them again */
+        const T &other = data[index2];
+        data[index1] = other;
         data[index2] = tmp;
     }
     inline void insert(int index, int numItems, const T *items) {

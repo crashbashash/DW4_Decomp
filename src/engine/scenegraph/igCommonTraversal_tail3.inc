@@ -35,7 +35,7 @@ void igCommonTraversal::reset() {
 
     temp_a0 = arg0->f68;
     if (temp_a0->f128 == 0) {
-        FUN_001d9bb0((void *)temp_a0, (int)arg0->f52);
+        igSorter_CloseDisplayList((void *)temp_a0, (int)arg0->f52);
     }
     arg0->f48 = 0;
     arg0->f52->v92();

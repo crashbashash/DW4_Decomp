@@ -102,6 +102,12 @@ igFlushRenderer	virtual void draw();
 igParticleFormat	inline IG_GFX_PARTICLE_COORD getPosition() const { return (IG_GFX_PARTICLE_COORD)_position; }
 igParticleFormat	inline IG_GFX_PARTICLE_COORD getColor() const { return (IG_GFX_PARTICLE_COORD)_color; }
 igParticleFormat	inline IG_GFX_PARTICLE_COORD getWidth() const { return (IG_GFX_PARTICLE_COORD)_width; }
+igParticleFormat	inline IG_GFX_PARTICLE_COORD getHeight() const { return (IG_GFX_PARTICLE_COORD)_height; }
+igParticleFormat	inline IG_GFX_PARTICLE_COORD getTextureCoord() const { return (IG_GFX_PARTICLE_COORD)_textureCoord; }
+igParticleFormat	inline IG_GFX_DRAW getPrimType() const { return (IG_GFX_DRAW)_primType; }
+igParticleFormat	inline IG_GFX_SPRITE_TYPE getSpriteType() const { return (IG_GFX_SPRITE_TYPE)_spriteType; }
+igParticleFormat	inline IG_GFX_SPRITE_SIZE_SPACE getSpriteSpace() const { return (IG_GFX_SPRITE_SIZE_SPACE)_spriteSpace; }
+igParticleFormat	inline IG_GFX_PARTICLE_COORD getRotation() const { return (IG_GFX_PARTICLE_COORD)_rotation; }
 igParticleFormat	inline IG_GFX_PARTICLE_COORD getLifetime() const { return (IG_GFX_PARTICLE_COORD)_lifetime; }
 igMetaObject	bool isValid() const { return (_validity & 4) ? true : false; }
 igMetaField	IG_BOOTSTRAP_ABSTRACT_OBJECT_DEFINE(igMetaField)
@@ -1079,6 +1085,12 @@ igBlendMatrixPaletteAttr	virtual void synchronizeDefault(igVisualContext *vc);
 igDisplayListAttr	IG_OBJECT_DEFINE(igDisplayListAttr)
 igDisplayListAttr	protected: static igMetaField *k_contents;
 igDisplayListAttr	inline igNonRefCountedAttrList *getAttrs() { return _contents; }
+igDisplayListAttr	inline int append(igAttr *attr) { const int ret = _contents->getCount(); _contents->append(attr); return ret; }
+igDisplayListAttr	inline void append(igAttr *const *al, int nA) { _contents->append(nA, al); }
+igDisplayListAttr	inline void set(int idx, igAttr *attr) { _contents->set(idx, attr); }
+igDisplayListAttr	inline igAttr *get(int idx) { return _contents->get(idx); }
+igDisplayListAttr	inline int getCount() const { return _contents->getCount(); }
+igDisplayListAttr	inline void setCount(int n) { _contents->setCount(n); }
 igDisplayListAttr	virtual void apply(igVisualContext *rc);
 igDisplayListAttr	virtual void synchronizeDefault(igVisualContext *vc);
 igDisplayListAttr	virtual void reset();
@@ -1228,6 +1240,7 @@ igNonRefCountedObjectList	private: static igMetaField *k_data;
 igNonRefCountedObjectList	private: typedef igTDataList<igObject *> Parent;
 igNonRefCountedObjectList	inline virtual void userPreWrite() { trimCapacity(); }
 igNonRefCountedObjectList	inline virtual igMetaObject *getElementMeta() const { return igObject::getClassMeta(); }
+igNonRefCountedObjectList	inline int sortedFind(const igObject *obj) const { return Parent::sortedFind((igObject *const &)obj); }
 igNonRefCountedAttrList	IG_OBJECT_DEFINE(igNonRefCountedAttrList)
 igMetaEnum	IG_OBJECT_DEFINE(igMetaEnum)
 igMetaEnum	private: static igMetaField *k_name;
@@ -1362,12 +1375,20 @@ igRenderDestinationAttr	static igMetaEnum *getRENDERDESTINATION_TEXTURE_CREATE_M
 igRenderDestinationAttr	private: static igMetaEnum *RENDERDESTINATION_TEXTURE_CREATE_MODE_Meta;
 igRenderDestinationAttr	virtual void releaseDefaults();
 igRenderDestinationAttr	virtual void apply(igVisualContext *vc);
+igRenderDestinationAttr	inline void setState(bool bEnable) { _bEnabled = bEnable; }
+igRenderDestinationAttr	inline void setType(IG_GFX_RENDERDESTINATION_TYPE iType) { _iType = iType; }
 igRenderDestinationAttr	inline IG_GFX_RENDERDESTINATION_TYPE getType(void) const { return (IG_GFX_RENDERDESTINATION_TYPE)_iType; }
+igRenderDestinationAttr	inline void setCreateMode(RENDERDESTINATION_CREATE_MODE iMode) { _iCreateMode = iMode; }
 igRenderDestinationAttr	inline RENDERDESTINATION_CREATE_MODE getCreateMode(void) { return (RENDERDESTINATION_CREATE_MODE)_iCreateMode; }
+igRenderDestinationAttr	inline void setHandle(int iRDHandle) { _iRDHandle = iRDHandle; }
 igRenderDestinationAttr	inline int getHandle(void) { return _iRDHandle; }
 igRenderDestinationAttr	inline void setSize(int w, int h) { _iSizeX = w; _iSizeY = h; }
+igRenderDestinationAttr	inline void setTexture(igTextureAttr *pTexture) { _pTex = pTexture; }
 igRenderDestinationAttr	inline igTextureAttr *getTexture(void) { return _pTex; }
+igRenderDestinationAttr	inline void setTextureCreateMode(RENDERDESTINATION_TEXTURE_CREATE_MODE iMode) { _iTexCreateMode = iMode; }
 igRenderDestinationAttr	inline RENDERDESTINATION_TEXTURE_CREATE_MODE getTextureCreateMode(void) { return (RENDERDESTINATION_TEXTURE_CREATE_MODE)_iTexCreateMode; }
+igRenderDestinationAttr	inline void setDepthBitsPerPixel(int iBits) { _iDepthBitCount = iBits; }
+igRenderDestinationAttr	inline void setStencilBitsPerPixel(int iBits) { _iStencilBitCount = iBits; }
 igRenderDestinationAttr	virtual void synchronizeDefault(igVisualContext *pVC);
 igRenderDestinationAttr	virtual void reset();
 igSetRenderDestinationAttr	IG_OBJECT_DEFINE(igSetRenderDestinationAttr)
@@ -1375,6 +1396,7 @@ igSetRenderDestinationAttr	private: static igMetaField *k_pRDAttr;
 igSetRenderDestinationAttr	virtual void releaseDefaults();
 igSetRenderDestinationAttr	virtual void reset();
 igSetRenderDestinationAttr	virtual void apply(igVisualContext *pVC);
+igSetRenderDestinationAttr	inline void setRenderDestinationAttr(igRenderDestinationAttr *pRDAttr) { _pRDAttr = pRDAttr; }
 igSetRenderDestinationAttr	inline igRenderDestinationAttr *getRenderDestinationAttr(void) { return _pRDAttr; }
 igSetRenderDestinationAttr	virtual void synchronizeDefault(igVisualContext *vc);
 igImageMipMapList	IG_OBJECT_DEFINE(igImageMipMapList)
@@ -1828,6 +1850,7 @@ igPsx2VertexArray1_1	virtual float getPointSpriteRadian(unsigned int idx) const;
 igPsx2VertexArray1_1	virtual void reset();
 igPsx2VertexArray1_1	protected: void allocateBlendedVertexLists();
 igPsx2VertexArray1_1	protected: void freeBlendedVertexLists();
+igPsx2VertexArray1_1	public: void blendVertices(unsigned int blendIndex, const igMatrix44f *blendMatrices, const igMatrix44f *inverseTranspose, void **blendedPositions, void **blendedNormals, unsigned int matrixCount);
 igRegistryValue	IG_OBJECT_DEFINE(igRegistryValue)
 igRegistryValue	static igMetaField *k_section;
 igRegistryValue	static igMetaField *k_value;
@@ -1972,7 +1995,7 @@ igImage	virtual void copySubImage(const igImage *src, int offX, int offY, int wi
 igImage	virtual void scale(int x, int y, igImage *src = 0);
 igImage	void setClut(igClut *clut);
 igImage	bool canConvert(IG_GFX_TEXTURE_FORMAT tfmt, igSmartPointer<igImageConvert> convert) const;
-igImage	unsigned char convert(IG_GFX_TEXTURE_FORMAT format, const igImage *src);
+igImage	bool convert(IG_GFX_TEXTURE_FORMAT format, const igImage *src);
 igImage	virtual void reduce(igImage *img);
 igImage	inline int getSize() const { return _imageSize; }
 igImage	inline void *getData() { return _pImage; }
@@ -1991,7 +2014,7 @@ igImage	virtual void allocateImageMemory();
 igImage	inline int getTotalBitsPerPixel() const { return (int)(_bitsRed + _bitsGrn + _bitsBlu + _bitsAlpha + _bitsIdx + _bitsInt + _bitsDepth); }
 igImage	inline virtual void setComponentOrder(IG_GFX_IMAGE_ORDER order) { _order = order; }
 igImage	inline IG_GFX_IMAGE_ORDER getComponentOrder() const { return (IG_GFX_IMAGE_ORDER)_order; }
-igImage	virtual unsigned char load(const char *fileName);
+igImage	virtual bool load(const char *fileName);
 igImage	inline igClut *getClut() { return _pClut; }
 igImage	inline const igClut *getClut() const { return _pClut; }
 igImage	inline bool isCompressed() const { return _compressed; }
@@ -2002,14 +2025,14 @@ igImage	virtual void setPixel(int x, int y, const void *src);
 igImage	virtual void load(void *data, IG_GFX_TEXTURE_FORMAT pixelFormat, IG_GFX_IMAGE_ORDER order, int width, int height);
 igImage	void load(void *data, IG_GFX_TEXTURE_FORMAT pixelFormat, int width, int height);
 igImage	virtual void reduceAux(igImage *img, int reduceType);
-igImage	virtual unsigned char platformLoad(const char *fileName);
-igImage	virtual unsigned char platformLoad(igFile *file);
-igImage	virtual unsigned char platformSave(igFile *file);
-igImage	virtual unsigned char platformConvert(IG_GFX_TEXTURE_FORMAT format, const igImage *img);
+igImage	virtual bool platformLoad(const char *fileName);
+igImage	virtual bool platformLoad(igFile *file);
+igImage	virtual bool platformSave(igFile *file);
+igImage	virtual bool platformConvert(IG_GFX_TEXTURE_FORMAT format, const igImage *img);
 igImage	inline virtual void correctBytesPerRow(int &bytesPerRow) {}
-igImage	virtual unsigned char oldLoad(igFile *file);
+igImage	virtual bool oldLoad(igFile *file);
 igImage	virtual bool toggleComponentOrder() = 0;
-igImage	protected: unsigned char newLoad(igFile *file);
+igImage	protected: bool newLoad(igFile *file);
 igImage	virtual void releaseDefaults();
 igImage	virtual void userPostRead();
 igImage	virtual void userPostLoad();
@@ -2027,7 +2050,8 @@ igImage	static bool isPacked(IG_GFX_TEXTURE_FORMAT fmt);
 igImage	static bool isUninterpreted(IG_GFX_TEXTURE_FORMAT fmt);
 igImage	static bool isIndexed(IG_GFX_TEXTURE_FORMAT fmt);
 igImage	static bool isPackedSubByte(IG_GFX_TEXTURE_FORMAT fmt);
-igImage	static unsigned char hasAlpha(IG_GFX_TEXTURE_FORMAT fmt);
+igImage	static bool hasAlpha(IG_GFX_TEXTURE_FORMAT fmt);
+igImage	static void makeTiledFormat(const igImage *image, void *newdata);
 igImage	void setPlatformSpecificOrder();
 igImage	void autoSetUnfilledParameters();
 igMemoryImage	IG_ABSTRACT_OBJECT_DEFINE(igMemoryImage)
@@ -2038,11 +2062,11 @@ igPsx2Image	virtual void userApplyWriteProxy(int value);
 igPsx2Image	virtual void userMakeConcrete(igMetaObject *meta);
 igPsx2Image	virtual void copy(const igImage *src, bool copyImage = true);
 igPsx2Image	virtual void load(void *data, IG_GFX_TEXTURE_FORMAT pixelFormat, IG_GFX_IMAGE_ORDER order, int width, int height);
-igPsx2Image	virtual unsigned char platformLoad(const char *fileName);
-igPsx2Image	virtual unsigned char platformLoad(igFile *file);
-igPsx2Image	virtual unsigned char platformSave(igFile *file);
-igPsx2Image	virtual unsigned char platformConvert(IG_GFX_TEXTURE_FORMAT format, const igImage *img);
-igPsx2Image	virtual unsigned char oldLoad(igFile *file);
+igPsx2Image	virtual bool platformLoad(const char *fileName);
+igPsx2Image	virtual bool platformLoad(igFile *file);
+igPsx2Image	virtual bool platformSave(igFile *file);
+igPsx2Image	virtual bool platformConvert(IG_GFX_TEXTURE_FORMAT format, const igImage *img);
+igPsx2Image	virtual bool oldLoad(igFile *file);
 igPsx2Image	virtual bool toggleComponentOrder();
 igFile	IG_ABSTRACT_OBJECT_DEFINE(igFile)
 igFile	enum OpenMode { kRead, kWrite, kAppend, kReadWrite, kReadBinary, kWriteBinary, kAppendBinary, kReadWriteBinary, kDefaultOpenMode };
@@ -2157,9 +2181,9 @@ igFileImagePng	IG_OBJECT_DEFINE(igFileImagePng)
 igFileImagePng	protected: static igMetaField *k_file;
 igFileImagePng	public: virtual void releaseDefaults();
 igFileImagePng	virtual void copy(const igImage *src, bool copyImage = true);
-igFileImagePng	virtual unsigned char load(const char *fileName);
+igFileImagePng	virtual bool load(const char *fileName);
 igFileImagePng	virtual bool toggleComponentOrder();
-igFileImagePng	protected: int cleanup(png_structp png, png_infop info, png_infop endInfo, void *rowPointers, void *pixels, int result, int reading);
+igFileImagePng	protected: bool cleanup(png_structp png, png_infop info, png_infop endInfo, unsigned char **rowPointers, unsigned char *pixels, bool result, bool reading);
 igFileImagePng	IG_GFX_TEXTURE_FORMAT estimatePixelFormat(int bitDepth, int colorType, png_color_8p significantBits, IG_GFX_TEXTURE_FORMAT *format);
 igFileImagePng	bool setReadTransforms(png_structp png, png_infop info);
 igExternalImageEntry	IG_OBJECT_DEFINE(igExternalImageEntry)
@@ -2381,6 +2405,8 @@ igPsx2ImageConvert	static void la_44_To_pal_4(unsigned char *dest, const unsigne
 igPsx2ImageConvert	static void alpha_8_To_pal_4(unsigned char *dest, const unsigned char *source, int nSample, void *misc);
 igImageLoader	IG_ABSTRACT_OBJECT_DEFINE(igImageLoader)
 igImageLoader	public: virtual bool load(igStringObj *fileName, igImage *image) = 0;
+igImageLoader	protected: void setImageData(igImage *image, void *data);
+igImageLoader	protected: void estimateImageSize(igImage *image, IG_GFX_TEXTURE_FORMAT format, unsigned int width, unsigned int height, int &imageSize, unsigned int &components, int &bytesPerRow);
 igTgaLoader	IG_OBJECT_DEFINE(igTgaLoader)
 igTgaLoader	protected: static igMetaField *k_file;
 igTgaLoader	protected: static igMetaField *k_palette;
@@ -3402,6 +3428,7 @@ igPsx2VisualContext	void resetTextureStages();
 igPsx2VisualContext	void setTextureFuncAndColorComponent(int function, unsigned char colorComponent);
 igPsx2VisualContext	void setTextureStageFuncAndColorComponent(int stage, int function, unsigned char colorComponent);
 igPsx2VisualContext	int getSharedClut(int format, int *p2Format);
+igPsx2VisualContext	int createSharedClut(int alphaBits, const int intensityBits, int *palette);
 igPsx2VisualContext	bool readRenderDestination(int handle, igImage *image, int x, int y, int width, int height, int flags);
 igPsx2VisualContext	void initializeCluts();
 igPsx2VisualContext	void uninitializeCluts(int keepPool);
@@ -3797,6 +3824,22 @@ igIniShaderFactory	virtual void resetFileCache();
 igIniShaderFactory	virtual void preloadFileCache();
 igIniShaderFactory	virtual void userPostLoad();
 igIniShaderFactory	virtual void trimCapacity();
+igIniShaderFactory	igObjectStringMap *getCachedObjects(const char *implementationName);
+igIniShaderFactory	protected: bool loadImplementationFile(unsigned char forceReload);
+igIniShaderFactory	protected: bool loadInterfaceFile(unsigned char forceReload);
+igIniShaderFactory	protected: igStringRef getConfigurationFileName();
+igIniShaderFactory	protected: void cacheConfigFiles(igTDataList<ConfigNode *> *tokenStream);
+igIniShaderFactory	protected: igSmartPointer<igRegistry> loadRegistryFile(const char *fileName);
+igIniShaderFactory	protected: igSmartPointer<igDriverDatabase> loadDriverFile(const char *fileName);
+igIniShaderFactory	protected: igSmartPointer<igStringObj> loadTextFile(const char *fileName);
+igIniShaderFactory	protected: bool readFieldValue(int objectSection, const char *fieldName, igObject *instance, igMetaField *field, unsigned char &disableCaching);
+igIniShaderFactory	protected: igSmartPointer< ::igObject> readObjectValue(int objectSection, const char *objectName, igMetaObject *objectType, igStringRefList *valueNames);
+igIniShaderFactory	protected: igSmartPointer< ::igObject> generateObject(const char *objectName, unsigned char disableCaching);
+igIniShaderFactory	protected: void mapProcessorFields(igShaderProcessor *processor, igObjectList *objects, igStringRefList *objectNames, igStringRefList *processorFieldMap, igStringRefList *processorFieldReversedMap);
+igIniShaderFactory	protected: void addChildMappings(igObjectStringMap *userParameters, const char *parameterName, igGroup *group);
+igIniShaderFactory	protected: void addUserParameters(igDriverDatabase *driverDB, igObjectStringMap *userParameters);
+igIniShaderFactory	protected: void applyConfigurationSettings(const char *configurationFileName, igRegistry *target, int section, igCapabilityManager *platformCapabilities, igObjectStringMap *userParameters);
+igIniShaderFactory	protected: bool doConfigure(igSimpleShaderDispatchView *toConfigure, igCapabilityManager *platformCapabilities);
 igAttrSet	IG_OBJECT_DEFINE(igAttrSet)
 igAttrSet	protected: static igMetaField *k_attributes;
 igAttrSet	static igMetaField *k_trigger;
@@ -4307,6 +4350,8 @@ igHotKeyBinding	static igMetaField *k_button;
 igHotKeyBinding	static igMetaField *k_action;
 igHotKeyBindingList	IG_OBJECT_DEFINE(igHotKeyBindingList)
 igSorter	IG_OBJECT_DEFINE(igSorter)
+igSorter	enum SORTER_MODE { PACKAGE_TRANSPARENT = 1, PACKAGE_OPAQUE = 2, SORT_TRANSPARENT = PACKAGE_TRANSPARENT, SORT_TRANSPARENT_DISTANCE = 4, SORT_TRANSPARENT_TEXTURE = 8, SORT_OPAQUE_DISTANCE_FTB = 16, SORT_OPAQUE_TEXTURE = 32, SORT_OPAQUE_TEXTURE_DISTANCE_FTB = 64, SORT_OPAQUE = SORT_OPAQUE_TEXTURE | SORT_OPAQUE_TEXTURE_DISTANCE_FTB | SORT_OPAQUE_DISTANCE_FTB };
+igSorter	enum TRANSPARENCY_DRAW_MODE { TRANSPARENCY_DRAW_DEFAULT = 0, TRANSPARENCY_DRAW_NO_DEPTH_WRITE = 1, TRANSPARENCY_DRAW_SEPARATE_FRONT_AND_BACK = 2, TRANSPARENCY_DRAW_SEPARATE_FRONT_AND_BACK_NO_DEPTH_WRITE = 3 };
 igSorter	static igMetaField *k_dlist;
 igSorter	static igMetaField *k_mode;
 igSorter	static igMetaField *k_renderPackagePool;
@@ -4346,6 +4391,8 @@ igSorter	static igMetaField *k_printOutputState;
 igSorter	virtual void userConstruct(int flag);
 igSorter	virtual igDisplayListAttr *getOutput(igAttrStackManager *amgr);
 igSorter	virtual void reset();
+igSorter	void sequentialStateReduce(igRenderPackageList *plist, igIntList *plistIndices, igDisplayListAttr *result, igAttrStackManager *amgr);
+igSorter	void endCompoundRenderPackage();
 igAttrStackManager	IG_OBJECT_DEFINE(igAttrStackManager)
 igAttrStackManager	static igMetaField *k_stackChanged;
 igAttrStackManager	private: static igMetaField *k_numAttrStacks;
@@ -4391,6 +4438,11 @@ igAttrStackManager	inline int getAttrHandle(const igMetaObject *meta, int unitID
 igAttrStackManager	inline int getAttrHandle(const igAttr *attr, int unitID) const { return _attrStackIndexTable[attr->getAttrIndex()] + unitID; }
 igAttrStackManager	inline int getAttrHandle(const igAttr *attr) const { return getAttrHandle(attr, attr->getUnitID()); }
 igAttrStackManager	inline igAttrStack *getStack(int attrHandle) const { return _attrStacks->get(attrHandle); }
+igAttrStackManager	inline igAttrStack *getStack(const igMetaObject *meta) const { return getStack(getAttrHandle(meta)); }
+igAttrStackManager	inline igAttrStack *getStack(const igMetaObject *meta, int unitID) const { return getStack(getAttrHandle(meta, unitID)); }
+igAttrStackManager	inline igAttrStack **getStacksArray() const { return const_cast<igAttrStack **>(_attrStacks->getArray()); }
+igAttrStackManager	inline igAttr *getDefaultAttr(const igMetaObject *meta) const { return getDefaultAttr(meta, 0); }
+igAttrStackManager	inline igAttr *getDefaultAttr(const igMetaObject *meta, int unitID) const { igAttrStack *stack = getStack(meta, unitID); return stack->_default; }
 igAttrStackManager	inline void fastPushAttr(const igAttr *attribute) { const int attrHandle = getAttrHandle(attribute); fastPushAttr(attribute, attrHandle); }
 igAttrStackManager	inline void fastPushAttr(const igAttr *attribute, int attrHandle) { igAttrStack *attrStack = getStack(attrHandle); attrStack->push(attribute); updateAttrUpdateList(attrStack, attrHandle); }
 igAttrStackManager	inline void fastPopAttr(const igAttr *attribute) { int attrHandle = getAttrHandle(attribute); fastPopAttr(attribute, attrHandle); }

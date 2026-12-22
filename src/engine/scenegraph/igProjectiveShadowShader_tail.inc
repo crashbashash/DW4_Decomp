@@ -99,6 +99,180 @@ void igProjectiveShadowShader_ConfigureSharedAttrs(void) {
     ((ShadowSetupObj *)DAT_005628d0[0])->s30(0);
 }
 
+struct BlurRing {
+    float alpha;
+    int samples;
+    float radius;
+};
+
+struct BlurTexCoord {
+    int u;
+    int v;
+    int du;
+    int dv;
+};
+
+int igProjectiveShadowShader_BuildBlurQuads(Gap::Attrs::igGeometryAttr **out, int width, int height, int *textureSize) {
+    BlurRing rings[4];
+    int total;
+    unsigned int r;
+    rings[0].alpha = 0.4f;
+    rings[0].samples = 8;
+    rings[0].radius = 1.0f;
+    rings[1].alpha = 0.6f;
+    rings[1].samples = 6;
+    rings[1].radius = 0.8f;
+    rings[2].alpha = 0.8f;
+    rings[2].samples = 4;
+    rings[2].radius = 0.5f;
+    rings[3].alpha = 1.0f;
+    rings[3].samples = 1;
+    rings[3].radius = 0.0f;
+    BlurTexCoord texCoords[6] = { { 0, 0, 1, 1 }, { 1, 0, -1, 1 }, { 0, 1, 1, -1 }, { 1, 1, -1, -1 }, { 0, 1, 1, -1 }, { 1, 0, -1, 1 } };
+    igVec3f positions[6];
+    igVec4f color;
+    igVec2f uv;
+    positions[0].set(-1.0f, -1.0f, 0.0f);
+    positions[1].set(1.0f, -1.0f, 0.0f);
+    positions[2].set(-1.0f, 1.0f, 0.0f);
+    positions[3].set(1.0f, 1.0f, 0.0f);
+    positions[4].set(-1.0f, 1.0f, 0.0f);
+    positions[5].set(1.0f, -1.0f, 0.0f);
+    total = 0;
+    for (unsigned int i = 0; i < 4; i++) {
+        total += rings[i].samples;
+    }
+    igSmartPointer<Gap::Attrs::igGeometryAttr> quads((Gap::Attrs::igGeometryAttr *)igGeometryAttr_Create((int)Memory_GetCurrentAllocator()));
+    igVertexFormat format;
+    format.setHasPositions(true);
+    format.setHasVertexColors(true);
+    format.setTextureCoordCount(1);
+    quads->configureVertexArray(format, total * 6, 0, 0);
+    quads->configurePrimitive(IG_GFX_DRAW_TRIANGLES, total * 2, 0);
+    for (r = 0; r < 4; r++) {
+        int samples = rings[r].samples;
+        int s;
+        color.set(0.0f, 0.0f, 0.0f, rings[r].alpha);
+        for (s = 0; s < samples; s++) {
+            float invWidth = 1.0f / (float)width;
+            float invHeight = 1.0f / (float)height;
+            int base = (s + samples * r) * 6;
+            float x = 8.0f * DAT_004e47e0[s].vec[0] * rings[r].radius;
+            float y = 8.0f * DAT_004e47e0[s].vec[1] * rings[r].radius;
+            int v;
+            if (x > (float)*textureSize) {
+                *textureSize = (int)ceil(x) + 1;
+            }
+            if (y > (float)*textureSize) {
+                *textureSize = (int)ceil(y) + 1;
+            }
+            x *= invWidth;
+            y *= invHeight;
+            for (v = 0; v < 6; v++) {
+                int index = base + v;
+                quads->_vertexArray->setPosition(index, positions[v]);
+                quads->_vertexArray->setColor(index, color);
+                uv.vec[0] = (float)texCoords[v].u + x * (float)texCoords[v].du;
+                uv.vec[1] = 1.0f - ((float)texCoords[v].v + y * (float)texCoords[v].dv);
+                quads->_vertexArray->setTextureCoord(0, index, uv);
+            }
+        }
+    }
+    *out = quads;
+    Gap::Core::igObject::ref(*out);
+    return 0;
+}
+
+void igProjectiveShadowShader_Initialize(igProjectiveShadowShader *shader) {
+    Gap::Sg::igProjectiveShadowShader *self = (Gap::Sg::igProjectiveShadowShader *)shader;
+    int border = 1;
+    Gap::Attrs::igGeometryAttr *quads;
+    igVec3f eye;
+    igVec3f origin;
+    igVec3f up;
+    igProjectiveShadowShader_BuildBlurQuads(&quads, self->_shadowTexW, self->_shadowTexH, &border);
+    self->_quadsGeom->_attributes->append(quads);
+    self->_quadsGeom->setFlags(4, true);
+    self->_pShadowTexRD->setSize(self->_shadowTexW, self->_shadowTexH);
+    self->_pBlurTexRD->setSize(self->_shadowTexW, self->_shadowTexH);
+    self->_shadowViewport->setRegion(0, 0, self->_shadowTexW, self->_shadowTexH, 0.0f, 1.0f);
+    self->_shadowInnerViewport->setRegion(border, border, self->_shadowTexW - border * 2, self->_shadowTexH - border * 2, 0.0f, 1.0f);
+
+    /* Texture coordinates of the whole map scaled and moved into the viewport inside the border. */
+    float scaleX = (float)(self->_shadowTexW - border * 2) / (float)self->_shadowTexW;
+    float scaleY = (float)(self->_shadowTexH - border * 2) / (float)self->_shadowTexH;
+    float offsetX = (float)border / (float)self->_shadowTexW;
+    float offsetY = (float)border / (float)self->_shadowTexH;
+    float *matrix = g_projectiveShadowViewportMatrix.m;
+    matrix[12] = offsetX;
+    matrix[13] = offsetY;
+    matrix[0] = scaleX;
+    matrix[5] = scaleY;
+    matrix[1] = 0.0f;
+    matrix[2] = 0.0f;
+    matrix[3] = 0.0f;
+    matrix[4] = 0.0f;
+    matrix[6] = 0.0f;
+    matrix[7] = 0.0f;
+    matrix[8] = 0.0f;
+    matrix[9] = 0.0f;
+    matrix[10] = 1.0f;
+    matrix[11] = 0.0f;
+    matrix[14] = 0.0f;
+    matrix[15] = 1.0f;
+
+    if (self->_blurState) {
+        self->_pShadowTex->setMagnificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
+        self->_pShadowTex->setMinificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
+    }
+    FUN_00191860(self->_blurProjAttr->getMatrix(), -1.0f, 1.0f, -1.0f, 1.0f, -8.0f, 8.0f);
+    up.set(0.0f, 1.0f, 0.0f);
+    origin.set(0.0f, 0.0f, 0.0f);
+    eye.set(0.0f, 0.0f, 5.0f);
+    igMatrix44f_MakeLookAt(self->_blurMVMAttr->getMatrix()->m, eye.vec, origin.vec, up.vec);
+    self->_viewToProjectedLightTextureMatrix->setProjectiveState(true);
+
+    self->_pShadowTex->setMagnificationFilter(IG_GFX_TEXTURE_FILTER_LINEAR);
+    self->_pShadowTex->setMinificationFilter(IG_GFX_TEXTURE_FILTER_LINEAR);
+    self->_pShadowTex->setWrapS(IG_GFX_TEXTURE_WRAP_CLAMP);
+    self->_pShadowTex->setWrapT(IG_GFX_TEXTURE_WRAP_CLAMP);
+    self->_pShadowTexBind->setUnitID(0);
+    self->_pShadowTexBind->setTexture(self->_pShadowTex);
+    self->_pShadowTex->setSource(IG_GFX_TEXTURE_SOURCE_BUFFER);
+    self->_pBlurTex->setSource(IG_GFX_TEXTURE_SOURCE_BUFFER);
+    self->_pBlurTex->setMagnificationFilter(IG_GFX_TEXTURE_FILTER_LINEAR);
+    self->_pBlurTex->setMinificationFilter(IG_GFX_TEXTURE_FILTER_LINEAR);
+    self->_pBlurTex->setWrapS(IG_GFX_TEXTURE_WRAP_CLAMP);
+    self->_pBlurTex->setWrapT(IG_GFX_TEXTURE_WRAP_CLAMP);
+    self->_pBlurTexBind->setUnitID(0);
+    self->_pBlurTexBind->setTexture(self->_pBlurTex);
+
+    self->_pShadowTexRD->setState(true);
+    self->_pShadowTexRD->setHandle(-1);
+    self->_pShadowTexRD->setType(IG_GFX_RENDERDESTINATION_TEXTURE);
+    self->_pShadowTexRD->setCreateMode(Gap::Attrs::igRenderDestinationAttr::RENDERDESTINATION_CREATE_MODE_AUTONOMOUS);
+    self->_pShadowTexRD->setTextureCreateMode(Gap::Attrs::igRenderDestinationAttr::RENDERDESTINATION_TEXTURE_CREATE_MODE_AUTO_CREATE);
+    self->_pShadowTexRD->setTexture(self->_pShadowTex);
+    self->_unloadShadowTexRD->setTexture(self->_pShadowTex);
+    self->_pSetShadowTexRD->setRenderDestinationAttr(self->_pShadowTexRD);
+    self->_pShadowTexRD->setDepthBitsPerPixel(0);
+    self->_pShadowTexRD->setStencilBitsPerPixel(0);
+
+    self->_pBlurTexRD->setState(true);
+    self->_pBlurTexRD->setHandle(-1);
+    self->_pBlurTexRD->setType(IG_GFX_RENDERDESTINATION_TEXTURE);
+    self->_pBlurTexRD->setCreateMode(Gap::Attrs::igRenderDestinationAttr::RENDERDESTINATION_CREATE_MODE_AUTONOMOUS);
+    self->_pBlurTexRD->setTextureCreateMode(Gap::Attrs::igRenderDestinationAttr::RENDERDESTINATION_TEXTURE_CREATE_MODE_AUTO_CREATE);
+    self->_pBlurTexRD->setTexture(self->_pBlurTex);
+    self->_unloadBlurTexRD->setTexture(self->_pBlurTex);
+    self->_pSetBlurTexRD->setRenderDestinationAttr(self->_pBlurTexRD);
+    self->_pBlurTexRD->setDepthBitsPerPixel(0);
+    self->_pBlurTexRD->setStencilBitsPerPixel(0);
+
+    self->_pShadowTexBind1->setUnitID(1);
+    Gap::Core::igObject::release(quads);
+}
+
 void FUN_001d5430(void) {
     R_1d5430 *t;
     t = ((R_1d5430 * *)DAT_005628d8)[0];
@@ -287,7 +461,7 @@ int FUN_001d5a70(P *arg0, Q_1d5a70 *arg1) {
     ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)arg0->w152);
     ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_00562850[0]);
     ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_00562820[0]);
-    FUN_001dc610((igSorter *)arg1->w68);
+    ((Gap::Sg::igSorter *)arg1->w68)->endCompoundRenderPackage();
     return arg0->w164;
 }
 
@@ -323,7 +497,7 @@ void FUN_001d5c40(A0_1d5c40 *arg0, A1_1d5c40 *arg1) {
     ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005627e8[0]);
     ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)arg1->fe8);
     FUN_001d5e00((void *)arg0, (S1_1d5e00 *)arg1);
-    FUN_001dc610((igSorter *)arg1->f44);
+    ((Gap::Sg::igSorter *)arg1->f44)->endCompoundRenderPackage();
 }
 
 void FUN_001d5e00(void *arg0, S1_1d5e00 *arg1) {

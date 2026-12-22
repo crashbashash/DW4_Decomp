@@ -370,7 +370,7 @@ int SFD_GetTimeAfterSeek(SfdPly *hn, int *time, int *unit)
 
 int sfdtim_GetTimeAfterSeek(SfdPly *hn, int *time, int *unit)
 {
-    SFTIM_GetTime(hn, time, unit);
+    return SFTIM_GetTime(hn, time, unit);
 }
 
 int SFTIM_GetTime(void *sfd, int *time, int *unit)

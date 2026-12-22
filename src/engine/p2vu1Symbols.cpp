@@ -6,8 +6,8 @@
 
 extern char p2Vu1SymbolText[];
 int p2Vu1SymbolsUnsplit = 1;
-int p2Vu1SymbolBase;
 int p2Vu1SymbolTextLength;
+int p2Vu1SymbolBase;
 
 /* Splits the text into NUL-terminated names and offsets once; offsets are read relative to `base`. */
 int p2OpenVu1Symbols(const char *path, int base) {

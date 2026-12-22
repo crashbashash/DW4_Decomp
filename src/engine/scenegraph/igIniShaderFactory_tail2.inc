@@ -4,10 +4,10 @@ namespace Sg {
 bool igIniShaderFactory::configureShader(igSimpleShaderDispatchView *toConfigure, igInterpretedShaderData *configuration, igCapabilityManager *platformCapabilities)
 {
     unsigned char useDefault = 1;
-    if (FUN_001c6520((O_1c6520 *)this, 1) != 0) {
+    if (loadImplementationFile(1)) {
         _data = configuration;
         _mp = (igMemoryPool *)((Gap::Core::igObject *)toConfigure)->getMemoryPool();
-        useDefault = !FUN_001cb340((ShaderProcessorView *)this, (ShaderTarget *)toConfigure, (int)platformCapabilities);
+        useDefault = !doConfigure(toConfigure, platformCapabilities);
     }
     if (useDefault)
         igShaderFactory::configureShader(toConfigure, configuration, platformCapabilities);
@@ -25,27 +25,25 @@ void igIniShaderFactory::resetFileCache()
 {
     igObjectStringMap_Clear(_fileCache);
 }
-}
-}
 
-void FUN_001ccd10(IniShaderFactoryView *self, IniNodeList *list) {
+/* Loads every file the settings of a driver database's tokens name, section by section, into the file cache. */
+void igIniShaderFactory::cacheConfigFiles(igTDataList<ConfigNode *> *tokenStream)
+{
     int i;
     int j;
-    if (list != 0) {
-        for (i = 0; i < list->count; i++) {
-            IniNode *node = list->data[i];
+    if (tokenStream != 0) {
+        for (i = 0; i < tokenStream->_count; i++) {
+            IniConfigNode *node = (IniConfigNode *)tokenStream->_data[i];
             switch (node->type) {
             case 0:
-                FUN_001ccd10(self, node->children);
+                cacheConfigFiles(node->children);
                 break;
             case 1: {
-                IniEntryList *entries = node->entries;
-                for (j = 0; j < entries->count; j++) {
-                    IniEntry *e = entries->data[j];
-                    if (igStringObj_HasFileExtension((igStringObj *)e->name, ".file") != 0) {
-                        char *s = e->value->text;
-                        s = (s == 0) ? g_stringObjEmptyText : s;
-                        FUN_001cdbb0((IniFactoryView *)self, s);
+                igTDataList<IniConfigSetting *> *settings = node->settings;
+                for (j = 0; j < settings->_count; j++) {
+                    IniConfigSetting *setting = settings->_data[j];
+                    if (igStringObj_HasFileExtension(setting->name, ".file") != 0) {
+                        loadTextFile(stringText(setting->value));
                     }
                 }
                 break;
@@ -55,29 +53,24 @@ void FUN_001ccd10(IniShaderFactoryView *self, IniNodeList *list) {
     }
 }
 
-namespace Gap {
-namespace Sg {
-
 void igIniShaderFactory::preloadFileCache() {
     if (_fileCachingMode != NO_CACHING) {
-        FUN_001c6520((O_1c6520 *)this, 0);
-        FUN_001c66c0((Node *)this, 0);
-        IniStrRef name = FUN_001c6fa0((IniSectionNode *)this);
+        loadImplementationFile(0);
+        loadInterfaceFile(0);
+        igStringRef name = getConfigurationFileName();
         if (name.p != 0) {
-            SectionRef shader(0);
-            shader = FUN_001cd9f0((IniShaderFactoryView *)this, name.p);
-            if (shader.get() != 0) {
-                IniNodeList *nodes = (IniNodeList *)igDriverDatabase_ParseDatabase((igDriverDatabase *)shader.get());
-                FUN_001ccd10((IniShaderFactoryView *)this, nodes);
-                igDriverDatabase_DeleteConfigNodeList(shader.get(), (igTDataList<ConfigNode *> *)nodes);
+            igSmartPointer< ::igDriverDatabase> driverDB((::igDriverDatabase *)0, kRetainReference);
+            driverDB = loadDriverFile(name.p);
+            if (driverDB != 0) {
+                igTDataList<ConfigNode *> *tokens = igDriverDatabase_ParseDatabase(driverDB);
+                cacheConfigFiles(tokens);
+                igDriverDatabase_DeleteConfigNodeList((::igDriverDatabase *)driverDB, tokens);
             }
         }
         for (int i = 0; i < _implementation->getRawValueCount(); i++) {
-            IniFactoryEntry *e = (IniFactoryEntry *)_implementation->getRawValue(i);
-            if (e != 0 && e->f16 != 0 && e->f12 != 0 && igStringObj_HasFileExtension((igStringObj *)e->f16, ".file") != 0) {
-                char *path;
-                if (e->f12->name == 0) path = g_stringObjEmptyText; else path = e->f12->name;
-                FUN_001cdbb0((IniFactoryView *)this, path);
+            igRegistryValue *entry = _implementation->getRawValue(i);
+            if (entry != 0 && entry->_valueName != 0 && entry->_value != 0 && igStringObj_HasFileExtension(entry->_valueName, ".file") != 0) {
+                loadTextFile(stringText(entry->_value));
             }
         }
     }
@@ -95,145 +88,78 @@ void igIniShaderFactory::trimCapacity()
     if (_fileCachingMode != PERSISTENT_CACHE)
         resetFileCache();
 }
-}
-}
 
-#define SLOT(T, x) (*(T **)&(x))
-#define ADD(o) do { if (o != 0) { o->_refCount = o->_refCount + 1; } } while (0)
-#define DROP(T, x) \
-    do { \
-        T *o_ = (x); \
-        if (o_ != 0) { \
-            o_->_refCount = o_->_refCount - 1; \
-            if (((unsigned long long)((long long)(int)o_->_refCount << 0x29) >> 0x29) == 0) { \
-                igObject_Destroy((igObject *)o_); \
-            } \
-        } \
-    } while (0)
-#define SET_OUT(v) \
-    do { \
-        *out = (v); \
-        { IniDocument *a_ = *out; ADD(a_); } \
-    } while (0)
-#define FINISH() \
-    do { \
-        DROP(IniCacheTable, cache); \
-        DROP(IniDocument, parsed); \
-        DROP(IniDocument, result); \
-        return 0; \
-    } while (0)
-#define USE_CACHE(source) \
-    do { \
-        held = (source); \
-        ADD(held); \
-        DROP(IniCacheTable, cache); \
-        SLOT(IniCacheTable, cache) = held; \
-    } while (0)
-int FUN_001cd150(IniDocument **out, IniFactoryState *self, char *name) {
-    IniDocument *result;
-    IniDocument *parsed;
-    IniCacheTable *cache;
-    IniDocument *found;
-    IniDocument *path;
-    IniCacheTable *held;
-    SLOT(IniDocument, result) = 0;
-    { IniDocument *a_ = result; ADD(a_); }
-    SLOT(IniDocument, parsed) = 0;
-    { IniDocument *a_ = parsed; ADD(a_); }
-    SLOT(IniCacheTable, cache) = 0;
-    { IniCacheTable *a_ = cache; ADD(a_); }
-    if (name == 0) {
-        SET_OUT(0);
-        FINISH();
+/* A registry read from an ini shader file, through the file cache unless caching is off. A cached registry is handed
+ * out as a copy, since the factory writes the configuration's settings into the one it holds. */
+igSmartPointer<igRegistry> igIniShaderFactory::loadRegistryFile(const char *fileName)
+{
+    igSmartPointer<igRegistry> result((igRegistry *)0, kRetainReference);
+    igSmartPointer<igRegistry> source((igRegistry *)0, kRetainReference);
+    igSmartPointer<igObjectStringMap> cache((igObjectStringMap *)0, kRetainReference);
+    if (fileName == 0) {
+        return igSmartPointer<igRegistry>((igRegistry *)0, kRetainReference);
     }
-    if (self->mode != 0) {
-        if (self->mode == 3) {
-            IniSourceList *source = (IniSourceList *)g_globalContext->getInfoByType((const char *)text_system, "igShaderInfo", 0);
-            IniFieldEntry *entry;
-            if (source == 0 || ((Gap::Core::igObject *)source)->isOfType(Gap::Sg::igShaderInfo::getClassMeta()) == 0) {
-                SET_OUT(result);
-                FINISH();
+    if (_fileCachingMode != NO_CACHING) {
+        if (_fileCachingMode == GLOBAL_CACHE) {
+            igShaderInfo *info = (igShaderInfo *)g_globalContext->getInfoByType((const char *)text_system, "igShaderInfo", 0);
+            if (info == 0 || !info->isOfType(igShaderInfo::getClassMeta())) {
+                return result;
             }
-            entry = ((IniFieldEntry *)((Gap::Core::igObjectList *)source->entries)->search((Gap::Core::igStringMetaField *)Gap::Sg::igIniShaderFactory::k_implementationName, name));
-            if (entry != 0) {
-                USE_CACHE(entry->cache);
+            igIniShaderFactory *factory = (igIniShaderFactory *)((Gap::Core::igObjectList *)info->_factoryList.p)->search((igStringMetaField *)k_implementationName, fileName);
+            if (factory != 0) {
+                cache = factory->_fileCache;
             } else {
-                USE_CACHE(self->cache);
+                cache = _fileCache;
             }
         } else {
-            USE_CACHE(self->cache);
+            cache = _fileCache;
         }
-        SLOT(IniDocument, found) = ((IniDocument *)igObjectStringMap_GetObject(cache, (const char *)name));
-        { IniDocument *a_ = found; ADD(a_); }
-        if (found != 0 && ((Gap::Core::igObject *)found)->isOfType(Gap::Core::igRegistry::getClassMeta()) != 0) {
-            IniDocument *keep = found;
-            ADD(keep);
-            DROP(IniDocument, parsed);
-            SLOT(IniDocument, parsed) = keep;
+        igSmartPointer< ::igObject> cached((::igObject *)igObjectStringMap_GetObject(cache, fileName), kRetainReference);
+        if (cached != 0 && ((igObject *)(::igObject *)cached)->isOfType(igRegistry::getClassMeta())) {
+            source = (igRegistry *)(igObject *)(::igObject *)cached;
         }
-        DROP(IniDocument, found);
     }
-    if (parsed == 0) {
-        FUN_001ce400((IniStringObject * *)&path, name);
+    if (source == 0) {
+        igSmartPointer< ::igStringObj> path = igIniShaderManager::getShaderFilePath(fileName);
         if (path == 0) {
-            SET_OUT(0);
-            DROP(IniDocument, path);
-            FINISH();
+            return igSmartPointer<igRegistry>((igRegistry *)0, kRetainReference);
         }
         {
-            void *allocator = ((void *)((Gap::Core::igObject *)self)->getMemoryPool());
-            char *text;
-            IniDocument *loading;
-            DROP(IniDocument, parsed);
-            SLOT(IniDocument, parsed) = (IniDocument *)Gap::Core::igRegistry::_instantiateFromPool((igMemoryPoolView *)allocator);
-            loading = parsed;
-            text = path->text;
-            text = (text == 0) ? g_stringObjEmptyText : text;
-            if (!((Gap::Core::igRegistry *)loading)->load(text, "")) {
-                SET_OUT(0);
-                DROP(IniDocument, path);
-                FINISH();
-            }
-            if (self->mode != 0) {
-                igObjectStringMap_Add((igObjectStringMap *)cache, (const char *)name, parsed);
-            }
-            DROP(IniDocument, path);
+            igMemoryPoolView *pool = getMemoryPool();
+            source.release();
+            source.p = igRegistry::_instantiateFromPool(pool);
+        }
+        if (!source->load(stringText(path), "")) {
+            return igSmartPointer<igRegistry>((igRegistry *)0, kRetainReference);
+        }
+        if (_fileCachingMode != NO_CACHING) {
+            igObjectStringMap_Add(cache, fileName, (igRegistry *)source);
         }
     }
-    if (self->mode == 0) {
-        IniDocument *keep = parsed;
-        ADD(keep);
-        DROP(IniDocument, result);
-        SLOT(IniDocument, result) = keep;
+    if (_fileCachingMode == NO_CACHING) {
+        result = source;
     } else {
-        void *allocator = ((void *)((Gap::Core::igObject *)self)->getMemoryPool());
-        DROP(IniDocument, result);
-        SLOT(IniDocument, result) = (IniDocument *)Gap::Core::igRegistry::_instantiateFromPool((igMemoryPoolView *)allocator);
-        ((Gap::Core::igRegistry *)result)->merge((Gap::Core::igRegistry *)parsed, 1);
+        {
+            igMemoryPoolView *pool = getMemoryPool();
+            result.release();
+            result.p = igRegistry::_instantiateFromPool(pool);
+        }
+        result->merge(source, 1);
     }
-    SET_OUT(result);
-    FINISH();
+    return result;
 }
-#undef SLOT
-#undef ADD
-#undef DROP
-#undef SET_OUT
-#undef FINISH
-#undef USE_CACHE
 
-SectionRef FUN_001cd9f0(IniShaderFactoryView *self, char *name) {
-    SectionRef result(0);
-    igSmartPointer<IniSectionText> section = FUN_001cdbb0((IniFactoryView *)self, name);
-    if (section.get() != 0) {
-        void *allocator = (void *)((Gap::Core::igObject *)self)->getMemoryPool();
-        char *text;
+/* A driver database read from a file, starting from the object system's own properties. */
+igSmartPointer<igDriverDatabase> igIniShaderFactory::loadDriverFile(const char *fileName)
+{
+    igSmartPointer< ::igDriverDatabase> result((::igDriverDatabase *)0, kRetainReference);
+    igSmartPointer< ::igStringObj> text = loadTextFile(fileName);
+    if (text != 0) {
+        igMemoryPoolView *pool = getMemoryPool();
         result.release();
-        result.p = (IniSectionObject *)igDriverDatabase_Create((int)allocator);
-        ((Gap::Core::igObject *)(result.get()))->copyDeep((Gap::Core::igObject *)(((IniTypeTable *)g_objectSystem)->meta));
-        IniSectionObject *created = result.get();
-        text = section.get()->text;
-        text = (text == 0) ? g_stringObjEmptyText : text;
-        if (igDriverDatabase_LoadFromFile(created, (int)text, (int)name) == 0) {
+        result.p = (::igDriverDatabase *)igDriverDatabase_Create((int)pool);
+        ((igObject *)(::igDriverDatabase *)result)->copyDeep((igObject *)g_objectSystem->driverDatabase);
+        if (igDriverDatabase_LoadFromFile((::igDriverDatabase *)result, (int)stringText(text), (int)fileName) == 0) {
             result.release();
             result.p = 0;
         }
@@ -241,69 +167,62 @@ SectionRef FUN_001cd9f0(IniShaderFactoryView *self, char *name) {
     return result;
 }
 
-igSmartPointer<IniSectionText> FUN_001cdbb0(IniFactoryView *self, char *name) {
-    igSmartPointer<IniSectionText> result((IniSectionText *)0, kRetainReference);
-    igSmartPointer<IniNamedObject> cache((IniNamedObject *)0, kRetainReference);
-    int size;
-    if (name == 0) {
-        return igSmartPointer<IniSectionText>((IniSectionText *)0, kRetainReference);
+/* The text of a shader file, through the file cache unless caching is off. */
+igSmartPointer<igStringObj> igIniShaderFactory::loadTextFile(const char *fileName)
+{
+    igSmartPointer< ::igStringObj> result((::igStringObj *)0, kRetainReference);
+    igSmartPointer<igObjectStringMap> cache((igObjectStringMap *)0, kRetainReference);
+    if (fileName == 0) {
+        return igSmartPointer< ::igStringObj>((::igStringObj *)0, kRetainReference);
     }
-    if (self->mode != 0) {
-        IniSectionText *found;
-        if (self->mode == 3) {
-            IniSourceList *source = (IniSourceList *)g_globalContext->getInfoByType((const char *)text_system, "igShaderInfo", 0);
-            IniFieldEntry_1cdbb0 *entry;
-            if (source == 0 || ((Gap::Core::igObject *)source)->isOfType(Gap::Sg::igShaderInfo::getClassMeta()) == 0) {
-                return igSmartPointer<IniSectionText>((IniSectionText *)0, kRetainReference);
+    if (_fileCachingMode != NO_CACHING) {
+        if (_fileCachingMode == GLOBAL_CACHE) {
+            igShaderInfo *info = (igShaderInfo *)g_globalContext->getInfoByType((const char *)text_system, "igShaderInfo", 0);
+            if (info == 0 || !info->isOfType(igShaderInfo::getClassMeta())) {
+                return igSmartPointer< ::igStringObj>((::igStringObj *)0, kRetainReference);
             }
-            entry = ((IniFieldEntry_1cdbb0 *)((Gap::Core::igObjectList *)source->entries)->search((Gap::Core::igStringMetaField *)Gap::Sg::igIniShaderFactory::k_implementationName, name));
-            if (entry != 0) {
-                cache = entry->cache;
+            igIniShaderFactory *factory = (igIniShaderFactory *)((Gap::Core::igObjectList *)info->_factoryList.p)->search((igStringMetaField *)k_implementationName, fileName);
+            if (factory != 0) {
+                cache = factory->_fileCache;
             } else {
-                cache = self->cache;
+                cache = _fileCache;
             }
         } else {
-            cache = self->cache;
+            cache = _fileCache;
         }
-        found = ((IniSectionText *)igObjectStringMap_GetObject(cache.p, (const char *)name));
-        if (found != 0 && ((Gap::Core::igObject *)found)->isOfType(g_igStringObj_metaObject) != 0) {
-            result = found;
+        igObject *cached = (igObject *)igObjectStringMap_GetObject(cache, fileName);
+        if (cached != 0 && cached->isOfType(g_igStringObj_metaObject)) {
+            result = (::igStringObj *)(void *)cached;
         }
     }
-    if (result.p == 0) {
-        IniStringRef path;
-        FUN_001ce400(&path.p, name);
-        if (path.p == 0) {
-            return igSmartPointer<IniSectionText>((IniSectionText *)0, kRetainReference);
+    if (result == 0) {
+        igSmartPointer< ::igStringObj> path = igIniShaderManager::getShaderFilePath(fileName);
+        if (path == 0) {
+            return igSmartPointer< ::igStringObj>((::igStringObj *)0, kRetainReference);
         }
         {
-            void *allocator = ((void *)((Gap::Core::igObject *)self)->getMemoryPool());
-            char *text;
-            char *buffer;
-            IniFileHandle *opening;
+            igMemoryPoolView *pool = getMemoryPool();
             result.release();
-            result.p = ((IniSectionText *)igStringObj_Create((int)allocator));
-            igSmartPointer<IniFileHandle> file((IniFileHandle *)Gap::Core::igFile::_instantiateFromPool(((Gap::Core::igObject *)self)->getMemoryPool()));
-            text = path.p->text;
-            opening = file.p;
-            text = (text == 0) ? g_stringObjEmptyText : text;
-            if (opening->open(text, "rb") == 0) {
-                return igSmartPointer<IniSectionText>((IniSectionText *)0, kRetainReference);
-            }
-            file.p->seek(0, 2);
-            size = file.p->tell();
-            file.p->seek(0, 0);
-            buffer = (char *)((Gap::Core::igObject *)self)->malloc(size + 1);
-            file.p->read(buffer, size, 1);
-            file.p->close();
-            buffer[size] = 0;
-            igStringObj_Set((igStringObj *)result.p, buffer);
-            ((Gap::Core::igObject *)self)->free(buffer);
-            if (self->mode != 0) {
-                igObjectStringMap_Add((igObjectStringMap *)cache.p, (const char *)name, result.p);
-            }
+            result.p = (::igStringObj *)igStringObj_Create((int)pool);
+        }
+        igSmartPointer<igFile> file = igSmartPointer<igFile>(igFile::_instantiateFromPool(getMemoryPool()));
+        if (file->fopen(stringText(path), "rb") == 0) {
+            return igSmartPointer< ::igStringObj>((::igStringObj *)0, kRetainReference);
+        }
+        file->fseek(0, 2);
+        int size = file->ftell();
+        file->fseek(0, 0);
+        char *buffer = (char *)malloc(size + 1);
+        file->fread(buffer, size, 1);
+        file->fclose();
+        buffer[size] = 0;
+        igStringObj_Set(result, buffer);
+        free(buffer);
+        if (_fileCachingMode != NO_CACHING) {
+            igObjectStringMap_Add(cache, fileName, (::igStringObj *)result);
         }
     }
     return result;
 }
-
+}
+}

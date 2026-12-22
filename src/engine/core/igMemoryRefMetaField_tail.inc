@@ -17,7 +17,6 @@ void igMemoryRefMetaField::setDefault(void *val)
  * the owning object's allocator when the name is empty or unknown. */
 void igMemoryRefMetaField::construct(igObject *src)
 {
-    int status;
     igMemoryPoolView *pool;
     const char *poolName;
     unsigned int elementCount;
@@ -35,7 +34,7 @@ void igMemoryRefMetaField::construct(igObject *src)
         } else {
             pool = src->getMemoryPool();
         }
-        igMetaField_AllocateArray(&status, (::igMemoryRefMetaField *)this, src, elementCount, pool);
+        igMetaField_AllocateArray((::igMemoryRefMetaField *)this, src, elementCount, pool);
     }
 }
 

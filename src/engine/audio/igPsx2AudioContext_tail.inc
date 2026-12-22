@@ -164,25 +164,25 @@ void Gap__igPsx2AudioContext__vfunc_29(int *arg0, void *arg1, int arg2) {
 
 /* matching construct: a small sweep of spellings */
 void Gap__igPsx2AudioContext__vfunc_30(void *self, int index, struct PlayRequest *req) {
-    struct Voice *v = &((struct VoiceTable *)g_audioTableOwner.p)->items[index];
+    Voice *v = voiceAt(index);
     if (req->channels > 1) {
         v->stereo = 1;
     }
     switch (req->mode) {
     case 1:
         v->paused = 1;
-        v->loop = 1;
+        v->resident = 1;
         break;
     case 2:
-        v->loop = 1;
+        v->resident = 1;
         v->playing = 1;
         break;
     case 3:
-        v->seek = 1;
+        v->streamed = 1;
         v->paused = 1;
         break;
     case 4:
-        v->seek = 1;
+        v->streamed = 1;
         v->position = (unsigned int)floor(req->start);
         v->playing = 1;
         break;
@@ -208,31 +208,31 @@ void FUN_00144030(int *arg0, UploadContext *arg1, int arg2, int arg3, int arg4, 
     int *p;
     unsigned char s3;
     int *q;
-    UploadEntry *e;
+    Voice *e;
 
     s3 = arg6;
     if (arg3 & 0xF) {
         *arg0 = g_resultFailure.v;
         return;
     }
-    e = (UploadEntry *)((char *)((UploadTable *)g_audioTableOwner.p)->tab + arg2 * 36);
-    if (e->c0) {
+    e = voiceAt(arg2);
+    if (e->takesNoData) {
         *arg0 = g_resultFailure.v;
         return;
     }
     p = (int *)(((Gap::Core::igObject *)arg1)->mallocAligned(16, (unsigned short)16));
     q = (int *)(((Gap::Core::igObject *)arg1)->mallocAligned(16, (unsigned short)16));
-    if (e->b2) {
-        k = 4;
-    } else if (e->b3) {
-        k = 2;
+    if (e->streamed) {
+        k = kSoundLoadStreamed;
+    } else if (e->resident) {
+        k = kSoundLoadResident;
     } else {
-        k = 24;
+        k = kSoundLoadAuto | kSoundLoadPaused;
     }
-    if (e->b7) {
-        k |= 0x10;
+    if (e->paused) {
+        k |= kSoundLoadPaused;
     }
-    p[0] = (e->f4 << 8) | (k & 0xFF);
+    p[0] = (e->streamBufferSize << 8) | (k & 0xFF);
     p[1] = arg5;
     p[2] = arg4;
     p[3] = arg3 & 0xDFFFFFFF;
@@ -240,30 +240,103 @@ void FUN_00144030(int *arg0, UploadContext *arg1, int arg2, int arg3, int arg4, 
     if (s3) {
         igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)arg1->h, arg2 | 0x70000, p, 16, 0, 0, 0);
         if (arg8 != 0) {
-            *q = 2;
+            *q = kSoundReplyStreamed;
         } else {
-            *q = 1;
+            *q = kSoundReplyResident;
         }
     } else {
         igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)arg1->h, arg2 | 0x70000, p, 16, q, 16, 0);
     }
     ((Gap::Core::igObject *)arg1)->free((void *)p);
-    e->c4 = 1;
+    e->dirty = 1;
     v = *q;
-    if (v != -1) {
-        if (v == 2) {
-            e->b2 = 1;
-            if (e->f0 != 0) {
-                igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)arg1->h, arg2 | 0x240000, e->f0, 0, 0);
+    if (v != kSoundReplyFailed) {
+        if (v == kSoundReplyStreamed) {
+            e->streamed = 1;
+            if (e->position != 0) {
+                igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)arg1->h, arg2 | 0x240000, e->position, 0, 0);
             }
         } else {
-            e->b3 = 1;
+            e->resident = 1;
         }
         ((Gap::Core::igObject *)arg1)->free((void *)q);
         *arg0 = g_resultSuccess.v;
     } else {
         ((Gap::Core::igObject *)arg1)->free((void *)q);
         *arg0 = g_resultFailure.v;
+    }
+}
+
+/* Has the IOP sound module load the sound file `name` for voice `index`, held the way `request` asks or, without one, as
+ * the module chooses. */
+igResult igPsx2AudioContext_LoadSoundFile(igPsx2AudioContext *self, int index, char *name, PlayRequest *request) {
+    int *reply;
+    int size;
+    unsigned char *packet;
+    char *path;
+    Voice *voice;
+    int length;
+    voice = voiceAt(index);
+    path = Gap::Core::igPsx2File::makeCompletePath(name);
+    length = strlen(path) + 5;
+    size = length + ((16 - (length & 0xF)) & 0xF);
+    if (size > 128) {
+        return g_resultFailure;
+    }
+    packet = (unsigned char *)((Gap::Core::igObject *)self)->mallocAligned(size, (unsigned short)16);
+    if (request != 0) {
+        switch (request->mode) {
+        case 1:
+            packet[0] = kSoundLoadResident | kSoundLoadPaused;
+            break;
+        case 2:
+            packet[0] = kSoundLoadResident;
+            break;
+        case 3:
+            packet[0] = kSoundLoadStreamed | kSoundLoadPaused;
+            break;
+        case 4:
+            packet[0] = kSoundLoadStreamed;
+            break;
+        case 0:
+            return g_resultFailure;
+        default:
+            return g_resultFailure;
+        }
+    } else {
+        packet[0] = kSoundLoadAuto | kSoundLoadPaused;
+    }
+    unsigned int bufferSize = voice->streamBufferSize;
+    packet[1] = bufferSize;
+    packet[2] = bufferSize >> 8;
+    packet[3] = bufferSize >> 16;
+    sprintf((char *)packet + 4, "%s", path);
+    Memory_FreeBuffer(path);
+    reply = (int *)((Gap::Core::igObject *)self)->mallocAligned(16, (unsigned short)16);
+    igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)self->_connection, index | 0x60000, packet, size, reply, 16, 0);
+    ((Gap::Core::igObject *)self)->free(packet);
+    voice->dirty = 1;
+    if (*reply != kSoundReplyFailed) {
+        if (request != 0) {
+            voice->playing = 1;
+            if (request->mode == 3 || request->mode == 1) {
+                voice->paused = 1;
+            }
+        }
+        if (*reply == kSoundReplyStreamed) {
+            voice->streamed = 1;
+            if (request != 0) {
+                igPsx2IopRpcConnectionView *connection = (igPsx2IopRpcConnectionView *)self->_connection;
+                igPsx2IopRpcConnection_CallWithData(connection, index | 0x240000, (unsigned int)floor(request->start), 0, 0);
+            }
+        } else {
+            voice->resident = 1;
+        }
+        ((Gap::Core::igObject *)self)->free(reply);
+        return g_resultSuccess;
+    } else {
+        ((Gap::Core::igObject *)self)->free(reply);
+        return g_resultFailure;
     }
 }
 

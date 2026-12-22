@@ -3,6 +3,7 @@
 #include "dw4/p2/p2core.h"
 #include "dw4/p2/p2gs.h"
 #include "dw4/p2/p2pool.h"
+#include "dw4/p2/p2semaphore.h"
 #include "dw4/p2/p2swap.h"
 #include "dw4/p2/p2timer.h"
 #include "dw4/p2/p2watchdog.h"
@@ -32,18 +33,25 @@ typedef struct p2PredicateName {
     const char *name;
 } p2PredicateName;
 
+extern "C" {
 int AddDmacHandler(int channel, int (*handler)(int channel), int next);
 
 void p2CompleteDmaPacket(int channel, p2DmaPacket *packet);
 void p2SignalDmaWait(int unused);
 int p2DmaPredicatesSatisfied(int channel);
 void p2FreeDmaCompletions(int channel);
+int p2Vif0DmaHandler(int channel);
 int p2Vif1DmaHandler(int channel);
 int p2GifDmaHandler(int channel);
+void p2InitDmaChannel(int channel);
 void p2InitDmaPredicatePool(void);
+static void p2FreeDmaPredicates(int channel);
 void p2InitDmaCompletionPool(void);
 int p2PreviousFinishFuncDonePredicate(long long arg);
+int p2DmaSequenceDone(int channel, long long sequence);
 void p2StartDmaPacket(int channel);
+static void p2WaitDmaCondition(void);
+}
 
 extern p2DmaPacket *p2DmaActivePacket[P2_DMA_CHANNEL_COUNT];
 extern long long p2DmaStartedSequence[P2_DMA_CHANNEL_COUNT];
@@ -53,31 +61,16 @@ extern char p2DmaChannelIdle[P2_DMA_CHANNEL_COUNT];
 extern p2PredicateName p2PredicateNames[10];
 extern char p2StoreImagePending;
 extern int p2DmaWaitSema;
-extern struct SemaParam p2DmaWaitSemaParam;
-extern struct SemaParam p2DmaFreePacketSemaParam;
-extern int p2DmaPacketReserveVif0;
-extern int p2DmaPacketReserveVif1;
-extern int p2DmaPacketReserveGif;
 extern int p2DmaFreePacketSema[P2_DMA_CHANNEL_COUNT];
 extern char p2DmaWaitingForPacket[P2_DMA_CHANNEL_COUNT];
 extern const char text_p2PreviousFinishFuncDonePredicat[];
 
-#include "dw4/p2/p2core.h"
-
-extern unsigned int p2DmaEndTag[4];
+extern p2DmaTag p2DmaEndTag;
 extern long long p2DmaOverlapStartTime;
 extern long long p2Vif1DmaStartTime;
 extern long long p2GifDmaStartTime;
 extern long long p2Vif1DmaEndTime;
 extern long long p2GifDmaEndTime;
-
-typedef struct DmaTagHead {
-    unsigned int qwc : 16;
-    unsigned int pad : 10;
-    unsigned int pce : 2;
-    unsigned int id : 3;
-    unsigned int irq : 1;
-} DmaTagHead;
 
 typedef struct p2DmaCallback {
     void (*func)(void *arg);
@@ -90,13 +83,9 @@ static inline int p2HasFinishPredicate(const p2DmaPacket *packet) {
 }
 
 static inline void p2EndDmaChain(int channel) {
-    /* matching construct: manual variant search — the byte offset keeps the slot address apart from
-     * p2SubmitDmaPacket's `current`, so it is rebuilt here as retail does */
-    unsigned int *p = (unsigned int *)(*(p2DmaPacket **)((char *)p2DmaCurrentPacket + channel * 4))->cursor;
-    p[0] = p2DmaEndTag[0];
-    p[1] = p2DmaEndTag[1];
-    p[2] = p2DmaEndTag[2];
-    p[3] = p2DmaEndTag[3];
+    p2DmaPacket *const *current = p2DmaCurrentPacket;
+
+    *(p2DmaTag *)current[channel]->cursor = p2DmaEndTag;
 }
 
 void p2SubmitDmaPacket(int channel) {
@@ -146,12 +135,7 @@ void p2SubmitDmaPacket(int channel) {
         if (p2DmaFreePackets[channel] < 2) {
             p2DmaWaitingForPacket[channel] = 1;
             EIntr();
-            {
-                int *sema = &p2DmaFreePacketSema[channel];
-                p2BlockedSema = *sema;
-                WaitSema(*sema);
-            }
-            p2BlockedSema = -1;
+            p2BlockOnSema(p2DmaFreePacketSema[channel]);
         } else {
             EIntr();
         }
@@ -282,13 +266,13 @@ int p2GifDmaHandler(int channel) {
 
 /* Gives a packet its chain buffer: size quadwords from the driver heap, 128-byte aligned and reached
  * through the uncached-accelerated segment, with reserve quadwords kept back below the end. */
-void p2InitDmaPacket(p2DmaPacket *packet, int size, int reserve, int f44) {
+void p2InitDmaPacket(p2DmaPacket *packet, int size, int reserve, int softLimit) {
     packet->memory = Memory_AllocateAligned16(size * sizeof(unsigned __int128) + 127, 22);
     packet->chain = (((unsigned int)packet->memory + 127) & ~127) | 0x30000000;
     packet->cursor = packet->chain;
     packet->end = packet->chain + size * 16 - 16;
     packet->limit = packet->end - reserve * 16;
-    packet->f44 = packet->chain + f44 * 16;
+    packet->softLimit = packet->chain + softLimit * 16;
     packet->sequence = 0;
     packet->predicates = 0;
     packet->completions = 0;
@@ -301,8 +285,8 @@ void p2InitDmaPacket(p2DmaPacket *packet, int size, int reserve, int f44) {
     packet->storeImageTarget.qwc = 0;
     packet->storeImageTarget.addr = 0;
     packet->waitSequence = -1;
-    ((DmaTagHead *)packet->chain)->id = 7;
-    ((DmaTagHead *)packet->chain)->qwc = 0;
+    ((p2DmaTag *)packet->chain)->id = 7;
+    ((p2DmaTag *)packet->chain)->qwc = 0;
 }
 
 /* Sets up one channel's packet ring and installs its DMAC handler. */
@@ -332,8 +316,8 @@ void p2InitDmaChannel(int channel) {
 /* Creates the wait semaphores, sets the pool sizes and brings up VIF1, GIF and (when it has packets)
  * VIF0, then enables the DMAC. */
 void p2InitDmaChannels(void) {
-    struct SemaParam wait = p2DmaWaitSemaParam;
-    struct SemaParam lock = p2DmaFreePacketSemaParam;
+    struct SemaParam wait = { 0, 50, 1, 3, 0, 0 };
+    struct SemaParam lock = { 0, 1, 0, 3, 0, 0 };
 
     if (p2FirstOpen != 0) {
         p2DmaWaitSema = CreateSema(&wait);
@@ -341,21 +325,21 @@ void p2InitDmaChannels(void) {
         p2DmaFreePacketSema[P2_DMA_VIF1] = CreateSema(&lock);
         p2DmaFreePacketSema[P2_DMA_GIF] = CreateSema(&lock);
     }
-    p2DmaPacketReserveVif0 = 64;
-    p2DmaPacketReserveVif1 = 320;
-    p2DmaPacketReserveGif = 96;
+    p2DmaPacketSizes[P2_DMA_VIF0].reserve = 64;
+    p2DmaPacketSizes[P2_DMA_VIF1].reserve = 320;
+    p2DmaPacketSizes[P2_DMA_GIF].reserve = 96;
     p2StoreImagePending = 0;
     p2DmaWaitingForPacket[P2_DMA_VIF0] = 0;
     p2DmaWaitingForPacket[P2_DMA_VIF1] = 0;
     p2DmaWaitingForPacket[P2_DMA_GIF] = 0;
-    if (p2DmaPacketSizeVif0 == -1) p2DmaPacketSizeVif0 = 256;
-    if (p2DmaPacketSizeVif1 == -1) p2DmaPacketSizeVif1 = 2048;
-    if (p2DmaPacketSizeGif == -1) p2DmaPacketSizeGif = 256;
+    if (p2DmaPacketSizes[P2_DMA_VIF0].size == -1) p2DmaPacketSizes[P2_DMA_VIF0].size = 256;
+    if (p2DmaPacketSizes[P2_DMA_VIF1].size == -1) p2DmaPacketSizes[P2_DMA_VIF1].size = 2048;
+    if (p2DmaPacketSizes[P2_DMA_GIF].size == -1) p2DmaPacketSizes[P2_DMA_GIF].size = 256;
     p2InitDmaPredicatePool();
     p2InitDmaCompletionPool();
     p2InitDmaChannel(P2_DMA_VIF1);
     p2InitDmaChannel(P2_DMA_GIF);
-    if (p2DmaPacketSizeVif0 != 0 && p2DmaPacketCount[P2_DMA_VIF0] != 0) {
+    if (p2DmaPacketSizes[P2_DMA_VIF0].size != 0 && p2DmaPacketCount[P2_DMA_VIF0] != 0) {
         p2InitDmaChannel(P2_DMA_VIF0);
     } else {
         p2DmaHandlerIds[P2_DMA_VIF0] = -1;
@@ -427,7 +411,7 @@ int p2DmaPredicatesSatisfied(int channel) {
     p2DmaPredicate *node = p2DmaActivePacket[channel]->predicates;
     satisfied = 1;
     while (node != 0) {
-        result = node->test(node->arg) != 0 ? 1 : 0;
+        result = node->test(node->arg) ? 1 : 0;
         satisfied &= result;
         if (satisfied == 0) {
             break;
@@ -618,7 +602,7 @@ long long p2GetVif1WaitSequence(void) {
 
 void p2WaitDmaSequence(int channel, long long sequence) {
     int wait;
-    long long *completed;
+    const long long *completed;
     long long start;
     long long end;
 
@@ -634,12 +618,10 @@ void p2WaitDmaSequence(int channel, long long sequence) {
         p2DmaWatchFlags.busy |= 2;
         EIntr();
         p2FlushVif1Packet();
-        completed = (long long *)((char *)p2DmaCompletedSequence + channel * 8);
-        while (sequence > *completed) {
+        completed = p2DmaCompletedSequence;
+        while (sequence > completed[channel]) {
             p2ReadClock(&start);
-            p2BlockedSema = p2DmaWaitSema;
-            WaitSema(*(volatile int *)&p2DmaWaitSema);
-            p2BlockedSema = -1;
+            p2BlockOnSema(p2DmaWaitSema);
             p2ReadClock(&end);
             p2DmaWaitTime += (int)(end - start);
         }

@@ -7,15 +7,11 @@ extern unsigned char mps_endian_mark[4];
 extern char *volatile mps_version_ptr;
 extern MpsWork *mps_work;
 
-/* matching construct: hand search — returns the validation result on the success path (keeps it live in v0,
-   so the copy uses v1/a0); the error path returns no value, as in the implicit-int original */
 int MPS_GetPackHd(MpsHn *mps, MpsPackHd *out) {
-    int result;
+    int result = MPSLIB_CheckHn(mps);
 
-    result = MPSLIB_CheckHn(mps);
     if (result != 0) {
-        MPSLIB_SetErr(0, 0xFF020201);
-        return;
+        return MPSLIB_SetErr(0, 0xFF020201);
     }
     *out = mps->pack;
     return result;
@@ -41,14 +37,11 @@ int MPS_GetSysHd(MpsHn *mps, MpsSysHd *out) {
     return result;
 }
 
-/* matching construct: hand search — as MPS_GetPackHd */
 int MPS_GetPesInf(MpsHn *mps, MpsPesInf *out) {
-    int result;
+    int result = MPSLIB_CheckHn(mps);
 
-    result = MPSLIB_CheckHn(mps);
     if (result != 0) {
-        MPSLIB_SetErr(0, 0xFF020203);
-        return;
+        return MPSLIB_SetErr(0, 0xFF020203);
     }
     *out = mps->pes;
     return result;

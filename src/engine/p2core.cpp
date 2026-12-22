@@ -1,4 +1,4 @@
-/* p2core.c - the p2 renderer's state, VU program table, display and display lists.
+/* p2core.cpp - the p2 renderer's state, VU program table, display and display lists.
  *
  * The renderer keeps one image of the GS drawing registers per render program and marks each
  * register it changes in p2GsDirtyRegisters; the next draw sends the marked ones. Program 0 draws
@@ -29,6 +29,7 @@
 #include "dw4/p2/p2vu0.h"
 #include "dw4/p2/p2vu1Symbols.h"
 #include "dw4/p2/p2multipass.h"
+#include "dw4/p2/p2packet.h"
 #include "dw4/p2/p2watchdog.h"
 #include "dw4/p2/p2viewport.h"
 #include "dw4/core/igMemory.h"
@@ -76,49 +77,6 @@ enum {
     P2_INTC_VIF1 = 5
 };
 
-/* A VIF code word. */
-typedef union p2VifCode {
-    struct {
-        unsigned short immediate;
-        unsigned char num;
-        unsigned char command : 7;
-        unsigned char interrupt : 1;
-    } field;
-    unsigned int word;
-} p2VifCode;
-
-/* A DMA tag that sends the quadwords after it, and the VIF codes it carries. */
-typedef struct p2DmaTagWords {
-    unsigned int word[4];
-} p2DmaTagWords;
-
-/* A DMA tag whose address field follows the next quadword. */
-typedef union p2DmaChainTag {
-    unsigned int word[4];
-    struct {
-        unsigned short qwc;
-        unsigned short id;
-        unsigned int addr : 31;
-        unsigned int spr : 1;
-    } field;
-} p2DmaChainTag;
-
-/* The fog constants' packet: tag, flush, then an UNPACK of three words to VU1. */
-typedef struct p2FogUploadTemplate {
-    p2DmaTagWords tag;
-    unsigned int unpack;
-    unsigned int f20;
-    unsigned int flush;
-} p2FogUploadTemplate;
-
-/* The packets of the colour scaler and the component scales: tag, flush, UNPACK of a quadword. */
-typedef struct p2VectorUploadTemplate {
-    p2DmaTagWords tag;
-    unsigned int flush;
-    unsigned int f20;
-    p2VifCode unpack;
-} p2VectorUploadTemplate;
-
 /* How one vertex component is stored: fixed point with this many integer and fraction bits,
  * or float when both are zero. */
 typedef struct p2ComponentLayout {
@@ -128,62 +86,11 @@ typedef struct p2ComponentLayout {
     unsigned short : 1;
 } p2ComponentLayout;
 
-enum p2Component {
-    P2_COMPONENT_POSITION,
-    P2_COMPONENT_NORMAL,
-    P2_COMPONENT_TEXCOORD,
-    P2_COMPONENT_BLEND_WEIGHT,
-    P2_COMPONENT_SPRITE_SIZE
-};
-
-/* An image the renderer created for the visual context: a texture node of the image pool. */
-typedef struct p2Texture {
-    char pad0[44];
-    struct p2Image *owner;
-} p2Texture;
-
-typedef struct p2Image {
-    int f0;
-    struct p2Image *next;
-    void *pixels;
-    p2Texture *texture;
-    signed char format : 2;
-    signed char order : 4;
-    short layout : 4;
-} p2Image;
-
-/* A palette the texture code binds with its texture. */
-typedef struct p2ClutImage {
-    char pad0[56];
-    int address;
-} p2ClutImage;
-
-typedef struct p2Clut {
-    char pad0[12];
-    p2ClutImage *image;
-    int : 2;
-    int storageMode : 4;
-    int format : 4;
-} p2Clut;
-
-/* Each program's texturing: its texture function, two bits a program, and whether it maps
- * textures, a bit a program. */
-typedef struct p2ProgramTextureState {
-    unsigned int functions;
-    unsigned short enabled;
-} p2ProgramTextureState;
-
-/* A program's blend equation, kept as its ALPHA register packs it. */
-typedef struct p2BlendEquation {
-    unsigned short a : 2;
-    unsigned short b : 2;
-    unsigned short c : 2;
-    unsigned short d : 2;
-    unsigned short fix : 8;
-} p2BlendEquation;
-
 #include "dw4/p2/renderState.h"
 
+extern "C" {
+static void p2UpdateDepthTest(void);
+void p2InitCapabilities(void);
 void p2SetCapability(int capability, int on);
 void p2UploadFog(void);
 void p2SoftwareBlendOneWeight(int count, float *out);
@@ -192,36 +99,46 @@ void p2SoftwareBlendThreeWeights(int count, float *out);
 void p2SoftwareBlendFourWeights(int count, float *out);
 void p2SoftwareBlendWeights(int count, int weights, float *out);
 void p2DrawClearSprites(int width, int height, unsigned int depth);
+void p2UnloadVuPrograms(int vu);
 int p2LoadVuProgram(int program);
+void p2AliasVuProgram(int program, int target);
+int p2AddVuProgram(unsigned int flags, unsigned int start, unsigned int end);
 void p2ParseVuProgramList(const char *list);
+void p2FreeVuProgramNames(void);
+void p2GetComponentScale(int component, int *scale);
+void p2ArmBreakpoint(void);
 p2DisplayList *p2AllocDisplayList(void);
 void p2FreeDisplayListBlock(p2DisplayList *list);
+int p2PatchDisplayListTextures(p2DisplayList *list);
+void p2FreeDisplayList(p2DisplayList *list);
+}
 
 extern char p2DepthTestEnabled[P2_PROGRAM_COUNT];
 extern char p2DepthFunction[P2_PROGRAM_COUNT];
 extern char p2DepthWriteDisabled[P2_PROGRAM_COUNT];
-extern p2BlendEquation p2BlendEquations[P2_PROGRAM_COUNT];
-extern p2ProgramTextureState p2ProgramTexture;
 extern float p2FogScale;
 extern float p2FogOffset;
 extern float p2FogEnable;
-extern p2FogUploadTemplate p2FogUpload;
-extern unsigned int p2FogUploadNop;
-extern p2VectorUploadTemplate p2ColorScalerUpload;
-extern unsigned int p2ColorScalerUploadNop;
-extern p2VectorUploadTemplate p2ComponentScaleUpload;
-extern unsigned int p2ComponentScaleUploadNop;
+extern p2DmaTag p2FogUploadTag;
+extern p2VifCode p2FogUploadUnpack;
+extern p2VifCode p2FogUploadFlushe;
+extern p2VifCode p2FogUploadNop;
+extern p2DmaTag p2ColorScalerUploadTag;
+extern p2VifCode p2ColorScalerUploadFlushe;
+extern p2VifCode p2ColorScalerUploadUnpack;
+extern p2VifCode p2ColorScalerUploadNop;
+extern p2DmaTag p2ComponentScaleUploadTag;
+extern p2VifCode p2ComponentScaleUploadFlushe;
+extern p2VifCode p2ComponentScaleUploadUnpack;
+extern p2VifCode p2ComponentScaleUploadNop;
 
 extern const float *p2BlendPositions;
 extern const float *p2BlendMatrices;
-extern const void *p2BlendWeights;
+extern const float *p2BlendWeights;
 extern const unsigned char *p2BlendIndices;
 extern int p2BlendIndexStride;
 extern int p2BlendWeightLimit;
 extern int p2BlendMatrixBase;
-extern int p2BlendMatrixCount;
-extern const void *p2BlendIndexArray;
-extern const void *p2BlendWeightArray;
 
 extern int p2ClearWidth;
 extern int p2ClearPass;
@@ -258,21 +175,17 @@ extern p2DmaPacket *p2SavedVif1Packet;
 extern p2DmaPacket p2DisplayListPacket;
 extern p2DisplayList *p2RecordingBlock;
 extern p2DisplayList *p2RecordingList;
-extern p2DmaChainTag p2DisplayListReturnTag;
-extern p2DmaChainTag p2DisplayListNextTag;
+extern p2DmaTag p2DisplayListReturnTag;
+extern p2DmaTag p2DisplayListNextTag;
+extern p2DmaTag p2DisplayListCallTag;
+/* The packet that puts the light program's address in VU1 memory ahead of a list. */
+extern p2DmaTag p2DisplayListLightTag;
+extern p2VifCode p2DisplayListNop;
+extern p2VifCode p2DisplayListFlushe;
+extern p2VifCode p2DisplayListLightProgramUnpack;
+/* Set, lists are called without bringing the renderer state up to date; nothing sets it. */
+extern char p2DisplayListKeepsState;
 extern unsigned int p2TexturePatchMarker;
-
-/* Writing past the limit of the current VIF1 packet hands it over: while a display list is
- * recorded the list grows a block instead. */
-static inline void p2EndVif1Write(void) {
-    if (p2DmaCurrentPacket[P2_DMA_VIF1]->cursor >= p2DmaCurrentPacket[P2_DMA_VIF1]->limit) {
-        if (p2DisplayListMode != 0) {
-            p2GrowDisplayList();
-        } else {
-            p2SubmitDmaPacket(P2_DMA_VIF1);
-        }
-    }
-}
 
 /* Switches a capability of the current program on; the switch runs only on a change. */
 void p2EnableCapability(int capability) {
@@ -377,9 +290,9 @@ void p2SetCapability(int capability, int on) {
         }
         bit = 1 << p2CurrentProgram;
         if (on) {
-            p2ProgramTexture.enabled |= bit;
+            p2CurrentPassState.texture.enabled |= bit;
         } else {
-            p2ProgramTexture.enabled &= ~bit;
+            p2CurrentPassState.texture.enabled &= ~bit;
         }
         break;
     case 2:
@@ -485,7 +398,7 @@ void p2SetCapability(int capability, int on) {
     case 18:
         p2DirtyFlags |= 0x11;
         break;
-    case 19:
+    case P2_CAP_SEPARATE_PROGRAMS:
         p2DirtyFlags |= 0x11;
         break;
     case 20:
@@ -546,7 +459,7 @@ void p2SetDepthFunction(int function, int writeDisabled) {
 /* Sets the GS blend equation of the current program, (A - B) * C >> 7 + D, and keeps it packed
  * as the program's ALPHA image. */
 void p2SetBlendEquation(int a, int b, int c, int d, int fix) {
-    *(unsigned short *)&p2BlendEquations[p2CurrentProgram] = a | (b << 2) | (c << 4) | (d << 6) | (fix << 8);
+    ((unsigned short *)p2CurrentPassState.blendEquations)[p2CurrentProgram] = a | (b << 2) | (c << 4) | (d << 6) | (fix << 8);
     if (p2CurrentProgram == 0) {
         p2CurrentGsRegisters->alpha[0].field.a = a;
         p2CurrentGsRegisters->alpha[0].field.b = b;
@@ -651,20 +564,16 @@ void p2SetFogColour(float r, float g, float b) {
 void p2UploadFog(void) {
     unsigned int *p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
 
-    p[0] = p2FogUpload.tag.word[0];
-    p[1] = p2FogUpload.tag.word[1];
-    p[2] = p2FogUpload.tag.word[2];
-    p[3] = p2FogUpload.tag.word[3];
-    p[4] = p2FogUpload.flush;
-    p[5] = p2FogUploadNop;
-    p[6] = p2FogUploadNop;
-    p[7] = p2FogUploadNop;
-    p[8] = p2FogUpload.unpack;
+    *(p2DmaTag *)p = p2FogUploadTag;
+    *(p2VifCode *)&p[4] = p2FogUploadFlushe;
+    *(p2VifCode *)&p[5] = p2FogUploadNop;
+    *(p2VifCode *)&p[6] = p2FogUploadNop;
+    *(p2VifCode *)&p[7] = p2FogUploadNop;
+    *(p2VifCode *)&p[8] = p2FogUploadUnpack;
     ((float *)p)[9] = p2FogScale;
     ((float *)p)[10] = p2FogOffset;
     ((float *)p)[11] = p2FogEnable;
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)(p + 12);
-    p2EndVif1Write();
+    p2EndVif1Write(p + 12);
 }
 
 /* Linear fog (mode 0) runs from 255 at start to 0 at end; modes 1 and 2 take the density. */
@@ -711,20 +620,16 @@ int p2SetColorScaler(int state, const float *value) {
 
     if (state != 0) {
         p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-        p[0] = p2ColorScalerUpload.tag.word[0];
-        p[1] = p2ColorScalerUpload.tag.word[1];
-        p[2] = p2ColorScalerUpload.tag.word[2];
-        p[3] = p2ColorScalerUpload.tag.word[3];
-        p[4] = p2ColorScalerUpload.flush;
-        p[5] = p2ColorScalerUploadNop;
-        p[6] = p2ColorScalerUploadNop;
-        p[7] = p2ColorScalerUpload.unpack.word;
+        *(p2DmaTag *)p = p2ColorScalerUploadTag;
+        *(p2VifCode *)&p[4] = p2ColorScalerUploadFlushe;
+        *(p2VifCode *)&p[5] = p2ColorScalerUploadNop;
+        *(p2VifCode *)&p[6] = p2ColorScalerUploadNop;
+        *(p2VifCode *)&p[7] = p2ColorScalerUploadUnpack;
         ((float *)p)[8] = value[0];
         ((float *)p)[9] = value[1];
         ((float *)p)[10] = value[2];
         ((float *)p)[11] = value[3];
-        p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)(p + 12);
-        p2EndVif1Write();
+        p2EndVif1Write(p + 12);
     }
     p2ColorScalerState = state;
     p2DirtyFlags |= 0x11;
@@ -793,7 +698,7 @@ void p2SetSoftwareBlendSource(const float *positions, const float *matrices, con
                               const unsigned char *indices, int indexStride) {
     p2BlendPositions = positions;
     p2BlendMatrices = matrices;
-    p2BlendWeights = weights;
+    p2BlendWeights = (const float *)weights;
     p2BlendIndices = indices;
     p2BlendIndexStride = indexStride;
 }
@@ -1128,16 +1033,10 @@ void p2SetBlendMatrices(int base, int count) {
 
 /* The blend matrices' packet: a DMA tag over every batch, then per batch of up to 64 matrices
  * a STCYCL, two NOPs and an UNPACK V4-32 of the batch into VU1 data memory. */
-typedef struct p2BlendMatrixUploadTemplate {
-    p2DmaChainTag tag;
-    p2VifCode unpack;
-    unsigned int f20;
-    unsigned int stcycl;
-} p2BlendMatrixUploadTemplate;
-
-extern p2BlendMatrixUploadTemplate p2BlendMatrixUpload;
-extern unsigned int p2BlendMatrixUploadNop;
-extern p2VuBufferLayout p2VuBuffers;
+extern p2DmaTag p2BlendMatrixUploadTag;
+extern p2VifCode p2BlendMatrixUploadUnpack;
+extern p2VifCode p2BlendMatrixUploadStcycl;
+extern p2VifCode p2BlendMatrixUploadNop;
 
 typedef struct p2BlendMatrix {
     unsigned __int128 row[4];
@@ -1146,7 +1045,6 @@ typedef struct p2BlendMatrix {
 /* Sends the current blend matrices to VU1 when the program blends vertices and they changed. */
 void p2UploadBlendMatrices(void) {
     unsigned int flags = p2ProgramFlags[p2CurrentProgram];
-    unsigned int *tag;
     p2BlendMatrix *dest;
     unsigned int count;
     unsigned int batches;
@@ -1169,23 +1067,19 @@ void p2UploadBlendMatrices(void) {
     }
     count = p2BlendMatrixCount;
     batches = (count - 1) / 64 + 1;
-    p2BlendMatrixUpload.tag.field.qwc = batches + count * 4;
-    tag = (unsigned int *)p++;
-    tag[0] = p2BlendMatrixUpload.tag.word[0];
-    tag[1] = p2BlendMatrixUpload.tag.word[1];
-    tag[2] = p2BlendMatrixUpload.tag.word[2];
-    tag[3] = p2BlendMatrixUpload.tag.word[3];
-    address = p2VuBuffers.address8;
+    p2BlendMatrixUploadTag.qwc = batches + count * 4;
+    *(p2DmaTag *)p++ = p2BlendMatrixUploadTag;
+    address = p2VuBuffers.blendMatrices;
     matrices = (unsigned __int128 *)p2BlendMatrixBase;
     while (batches != 0) {
         n = count < 64 ? count : 64;
         quadwords = n * 4;
-        p2BlendMatrixUpload.unpack.field.immediate = address;
-        p2BlendMatrixUpload.unpack.field.num = quadwords;
-        ((unsigned int *)p)[0] = p2BlendMatrixUpload.stcycl;
-        ((unsigned int *)p)[1] = p2BlendMatrixUploadNop;
-        ((unsigned int *)p)[2] = p2BlendMatrixUploadNop;
-        ((unsigned int *)p)[3] = p2BlendMatrixUpload.unpack.word;
+        p2BlendMatrixUploadUnpack.immediate = address;
+        p2BlendMatrixUploadUnpack.num = quadwords;
+        ((p2VifCode *)p)[0] = p2BlendMatrixUploadStcycl;
+        ((p2VifCode *)p)[1] = p2BlendMatrixUploadNop;
+        ((p2VifCode *)p)[2] = p2BlendMatrixUploadNop;
+        ((p2VifCode *)p)[3] = p2BlendMatrixUploadUnpack;
         p++;
         src = (p2BlendMatrix *)matrices;
         dest = (p2BlendMatrix *)p;
@@ -1207,8 +1101,7 @@ void p2UploadBlendMatrices(void) {
         address += quadwords;
         matrices += quadwords;
     }
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)p;
-    p2EndVif1Write();
+    p2EndVif1Write((unsigned int *)p);
 }
 
 void p2SetClearWidth(int width) {
@@ -1298,11 +1191,6 @@ static inline unsigned char p2DrawingToAntialiasBuffer(void) {
     return (p2GetDisplayFlags() & P2_DISPLAY_ANTIALIAS) && p2CurrentGsRegisters->frame[0].field.fbp == 0;
 }
 
-/* Whether each field is drawn on its own at half the height. */
-static inline unsigned char p2FieldRendering(void) {
-    return !p2RequestedFrameMode;
-}
-
 /* Opens the display: resets the GS for the video mode (NTSC 0-4, PAL 5-9 and 25-29, VESA 10-17,
  * HD 23), lays out the frame, depth and texture memory, brings up DMA, VU programs, pools and the
  * renderer state, and clears the buffers. colourBits and depthBits are 16, 24 or 32; with an
@@ -1334,35 +1222,35 @@ void p2OpenDisplay(int mode, int colourBits, int depthBits, const char *programL
     sceGsSyncV(0);
     switch (mode) {
     case 0:
-        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_NTSC, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_NTSC, !p2RequestedFrameMode ? SCE_GS_FRAME : SCE_GS_FIELD);
         width = 256;
         interlaced = 1;
         height = p2RequestedFrameMode ? 448 : 224;
         strcpy(name, "NTSC");
         break;
     case 1:
-        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_NTSC, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_NTSC, !p2RequestedFrameMode ? SCE_GS_FRAME : SCE_GS_FIELD);
         width = 320;
         interlaced = 1;
         height = p2RequestedFrameMode ? 448 : 224;
         strcpy(name, "NTSC");
         break;
     case 2:
-        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_NTSC, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_NTSC, !p2RequestedFrameMode ? SCE_GS_FRAME : SCE_GS_FIELD);
         width = 384;
         interlaced = 1;
         height = p2RequestedFrameMode ? 448 : 224;
         strcpy(name, "NTSC");
         break;
     case 3:
-        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_NTSC, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_NTSC, !p2RequestedFrameMode ? SCE_GS_FRAME : SCE_GS_FIELD);
         width = 512;
         interlaced = 1;
         height = p2RequestedFrameMode ? 448 : 224;
         strcpy(name, "NTSC");
         break;
     case 4:
-        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_NTSC, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_NTSC, !p2RequestedFrameMode ? SCE_GS_FRAME : SCE_GS_FIELD);
         width = 640;
         interlaced = 1;
         height = p2RequestedFrameMode ? 448 : 224;
@@ -1411,42 +1299,42 @@ void p2OpenDisplay(int mode, int colourBits, int depthBits, const char *programL
         strcpy(name, "HD");
         break;
     case 5:
-        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, !p2RequestedFrameMode ? SCE_GS_FRAME : SCE_GS_FIELD);
         width = 256;
         interlaced = 1;
         height = p2RequestedFrameMode ? 576 : 288;
         strcpy(name, "PAL");
         break;
     case 6:
-        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, !p2RequestedFrameMode ? SCE_GS_FRAME : SCE_GS_FIELD);
         width = 320;
         interlaced = 1;
         height = p2RequestedFrameMode ? 576 : 288;
         strcpy(name, "PAL");
         break;
     case 7:
-        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, !p2RequestedFrameMode ? SCE_GS_FRAME : SCE_GS_FIELD);
         width = 384;
         interlaced = 1;
         height = p2RequestedFrameMode ? 576 : 288;
         strcpy(name, "PAL");
         break;
     case 8:
-        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, !p2RequestedFrameMode ? SCE_GS_FRAME : SCE_GS_FIELD);
         width = 512;
         interlaced = 1;
         height = p2RequestedFrameMode ? 576 : 288;
         strcpy(name, "PAL");
         break;
     case 9:
-        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, !p2RequestedFrameMode ? SCE_GS_FRAME : SCE_GS_FIELD);
         width = 640;
         interlaced = 1;
         height = p2RequestedFrameMode ? 576 : 288;
         strcpy(name, "PAL");
         break;
     case 25:
-        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, !p2RequestedFrameMode ? SCE_GS_FRAME : SCE_GS_FIELD);
         width = 256;
         interlaced = 1;
         offsetX = 656;
@@ -1455,7 +1343,7 @@ void p2OpenDisplay(int mode, int colourBits, int depthBits, const char *programL
         strcpy(name, "PAL");
         break;
     case 26:
-        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, !p2RequestedFrameMode ? SCE_GS_FRAME : SCE_GS_FIELD);
         width = 320;
         interlaced = 1;
         offsetX = 656;
@@ -1464,7 +1352,7 @@ void p2OpenDisplay(int mode, int colourBits, int depthBits, const char *programL
         strcpy(name, "PAL");
         break;
     case 27:
-        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, !p2RequestedFrameMode ? SCE_GS_FRAME : SCE_GS_FIELD);
         width = 384;
         interlaced = 1;
         offsetX = 656;
@@ -1473,7 +1361,7 @@ void p2OpenDisplay(int mode, int colourBits, int depthBits, const char *programL
         strcpy(name, "PAL");
         break;
     case 28:
-        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, !p2RequestedFrameMode ? SCE_GS_FRAME : SCE_GS_FIELD);
         width = 512;
         interlaced = 1;
         offsetX = 656;
@@ -1482,7 +1370,7 @@ void p2OpenDisplay(int mode, int colourBits, int depthBits, const char *programL
         strcpy(name, "PAL");
         break;
     case 29:
-        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, p2FieldRendering() ? SCE_GS_FRAME : SCE_GS_FIELD);
+        sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_PAL, !p2RequestedFrameMode ? SCE_GS_FRAME : SCE_GS_FIELD);
         width = 640;
         interlaced = 1;
         offsetX = 656;
@@ -1680,12 +1568,12 @@ void p2OpenDisplay(int mode, int colourBits, int depthBits, const char *programL
     p2CurrentGsRegisters->label.field.id = 0xBABE;
     p2CurrentGsRegisters->label.field.mask = 0xFFFF;
     p2SendGsRegister(P2_GS_LABEL);
-    p2PalettedStages.word = 0;
+    p2CurrentPassState.paletted.word = 0;
     p2FlushVif1Packet();
     FUN_001f8320();
     p2CurrentGsRegisters->prmodecont.field.on = 0;
     p2CurrentGsRegisters->prmode.field.ctxt = 0;
-    p2CurrentPrimitive = 0;
+    p2CurrentPrimitive = P2_PRIM_POINT;
     p2CurrentGsRegisters->prim.field.type = 0;
     {
         int registers[4] = { P2_GS_PRMODECONT, P2_GS_PRMODE, P2_GS_PRIM, P2_GS_SCANMSK };
@@ -1926,13 +1814,23 @@ void p2InitImagePool(void) {
     p2GrowPool(P2_POOL_IMAGE, &p2ImagePool);
 }
 
-p2Texture *p2GetImageTexture(p2Image *image) {
+P2Texture *p2GetImageTexture(p2Image *image) {
     return image->texture;
+}
+
+/* Takes a record from the pool. */
+static inline p2Image *p2AllocImage(void) {
+    p2Image *image;
+
+    if (p2ImagePool == 0) p2GrowPool(P2_POOL_IMAGE, &p2ImagePool);
+    image = p2ImagePool;
+    p2ImagePool = image->next;
+    image->pixels = 0;
+    return image;
 }
 
 /* Creates a small lookup image (an 8x2 32-bit or a 16x16 16-bit one) over caller memory. */
 p2Image *p2CreateImage(int format, int order, int layout, void *pixels) {
-    /* matching construct: declaration-order permutation sweep (24 variants) */
     int psm;
     int width;
     int height;
@@ -1954,41 +1852,37 @@ p2Image *p2CreateImage(int format, int order, int layout, void *pixels) {
         break;
     case 1:
         width = 16;
+        height = 16;
         psm = 14;
-        height = width;
         break;
     default:
         return 0;
     }
-    if (p2ImagePool == 0) p2GrowPool(P2_POOL_IMAGE, &p2ImagePool);
-    image = p2ImagePool;
-    p2ImagePool = image->next;
-    image->pixels = 0;
+    image = p2AllocImage();
     image->pixels = pixels;
     image->format = format;
     image->order = order;
     image->layout = layout;
-    image->texture = (struct p2Texture *)p2LoadTexture(image->pixels, width, height, psm, 0);
-    if (image->texture != 0) image->texture->owner = image;
+    image->texture = p2LoadTexture(image->pixels, width, height, psm, 0);
+    if (image->texture != 0) image->texture->clut = image;
     return image;
 }
 
 /* Binds a palette for the current program's texture context. */
-/* matching construct: a small sweep of spellings */
-void p2SetClut(p2Clut *clut) {
-    if (clut->image == 0) return;
+void p2SetClut(p2Image *clut) {
+    if (clut->texture == 0) return;
     if (p2CurrentProgram == 0) {
-        p2CurrentGsRegisters->tex0[0].field.cbp = clut->image->address;
-        p2CurrentGsRegisters->tex0[0].field.cpsm = clut->format;
-        p2CurrentGsRegisters->tex0[0].field.csm = clut->storageMode;
+        p2CurrentGsRegisters->tex0[0].field.cbp = clut->texture->address;
+        p2CurrentGsRegisters->tex0[0].field.cpsm = clut->layout;
+        p2CurrentGsRegisters->tex0[0].field.csm = clut->order;
         p2CurrentGsRegisters->tex0[0].field.csa = 0;
         p2CurrentGsRegisters->tex0[0].field.cld = 2;
         p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
         p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_TEXTURE_30) | P2_GS_BIT(P2_GS_TEXCLUT) | P2_GS_BIT(P2_GS_TEX0_1);
     } else {
-        p2CurrentGsRegisters->tex0[1].field.cbp = clut->image->address;
-        p2CurrentGsRegisters->tex0[1].field.cpsm = clut->format;
-        p2CurrentGsRegisters->tex0[1].field.csm = clut->storageMode;
+        p2CurrentGsRegisters->tex0[1].field.cbp = clut->texture->address;
+        p2CurrentGsRegisters->tex0[1].field.cpsm = clut->layout;
+        p2CurrentGsRegisters->tex0[1].field.csm = clut->order;
         p2CurrentGsRegisters->tex0[1].field.csa = 0;
         p2CurrentGsRegisters->tex0[1].field.cld = 2;
         p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
@@ -2090,18 +1984,12 @@ int p2LoadVuPrograms(int *programs, int *extraPrograms, int count, int extraCoun
 
 /* The packet that sends a program's microcode: a DMA cnt tag over the VIF codes, then per
  * 256-instruction piece an MPG and a DMA ref tag to the microcode in the symbol image. */
-typedef struct p2VuProgramUploadTemplate {
-    p2DmaTagWords cnt;
-    p2DmaChainTag ref;
-    unsigned int mark;
-    unsigned int f36;
-    p2VifCode mpg;
-    unsigned int f44;
-    unsigned int flush;
-} p2VuProgramUploadTemplate;
-
-extern p2VuProgramUploadTemplate p2VuProgramUpload;
-extern unsigned int p2VuProgramUploadNop;
+extern p2DmaTag p2VuProgramUploadTag;
+extern p2DmaTag p2VuProgramUploadRefTag;
+extern p2VifCode p2VuProgramUploadMark;
+extern p2VifCode p2VuProgramUploadMpg;
+extern p2VifCode p2VuProgramUploadFlushe;
+extern p2VifCode p2VuProgramUploadNop;
 
 /* Puts a program into VU memory unless it is there: an alias takes its address from the
  * program it shares microcode with, loading that one when it is not loaded. Returns 0 when
@@ -2145,26 +2033,20 @@ int p2LoadVuProgram(int index) {
         p = (unsigned int *)p2DmaCurrentPacket[channel]->cursor;
         while (remaining > 0) {
             n = remaining < 256 ? remaining : 256;
-            p2VuProgramUpload.mpg.field.num = n;
-            p2VuProgramUpload.ref.field.qwc = n >> 1;
-            p2VuProgramUpload.mpg.field.immediate = address;
-            p2VuProgramUpload.ref.field.addr = code;
+            p2VuProgramUploadMpg.num = n;
+            p2VuProgramUploadRefTag.qwc = n >> 1;
+            p2VuProgramUploadMpg.immediate = address;
+            p2VuProgramUploadRefTag.addr = code;
             remaining -= n;
             address += n;
-            p[0] = p2VuProgramUpload.cnt.word[0];
-            p[1] = p2VuProgramUpload.cnt.word[1];
-            p[2] = p2VuProgramUpload.cnt.word[2];
-            p[3] = p2VuProgramUpload.cnt.word[3];
-            p[4] = p2VuProgramUpload.flush;
-            p[5] = p2VuProgramUpload.mark;
-            p[6] = p2VuProgramUploadNop;
-            p[7] = p2VuProgramUpload.mpg.word;
+            *(p2DmaTag *)p = p2VuProgramUploadTag;
+            *(p2VifCode *)&p[4] = p2VuProgramUploadFlushe;
+            *(p2VifCode *)&p[5] = p2VuProgramUploadMark;
+            *(p2VifCode *)&p[6] = p2VuProgramUploadNop;
+            *(p2VifCode *)&p[7] = p2VuProgramUploadMpg;
             ref = p += 8;
             p += 4;
-            ref[0] = p2VuProgramUpload.ref.word[0];
-            ref[1] = p2VuProgramUpload.ref.word[1];
-            ref[2] = p2VuProgramUpload.ref.word[2];
-            ref[3] = p2VuProgramUpload.ref.word[3];
+            *(p2DmaTag *)ref = p2VuProgramUploadRefTag;
             code += n * 8;
         }
         p2DmaCurrentPacket[channel]->cursor = (unsigned int)p;
@@ -2466,17 +2348,14 @@ void p2UploadComponentScales(void) {
     if (!(p2VertexFormat & (P2_FORMAT_RECORDING | P2_FORMAT_TEXCOORDS))) scale[2] = 0;
     if (!(p2VertexFormat & (P2_FORMAT_RECORDING | P2_FORMAT_BLEND_WEIGHTS))) scale[3] = 0;
     if (!(p2VertexFormat & (P2_FORMAT_RECORDING | P2_FORMAT_SPRITE_SIZE))) scale[4] = 0;
-    p[0] = p2ComponentScaleUpload.tag.word[0];
-    p[1] = p2ComponentScaleUpload.tag.word[1];
-    p[2] = p2ComponentScaleUpload.tag.word[2];
-    p[3] = p2ComponentScaleUpload.tag.word[3];
-    p2ComponentScaleUpload.unpack.field.immediate = 30;
-    p2ComponentScaleUpload.unpack.field.num = 1;
-    p2ComponentScaleUpload.unpack.field.command = 0x6C;
-    p[4] = p2ComponentScaleUpload.flush;
-    p[5] = p2ComponentScaleUploadNop;
-    p[6] = p2ComponentScaleUploadNop;
-    p[7] = p2ComponentScaleUpload.unpack.word;
+    *(p2DmaTag *)p = p2ComponentScaleUploadTag;
+    p2ComponentScaleUploadUnpack.immediate = 30;
+    p2ComponentScaleUploadUnpack.num = 1;
+    p2ComponentScaleUploadUnpack.command = P2_VIF_UNPACK_V4;
+    *(p2VifCode *)&p[4] = p2ComponentScaleUploadFlushe;
+    *(p2VifCode *)&p[5] = p2ComponentScaleUploadNop;
+    *(p2VifCode *)&p[6] = p2ComponentScaleUploadNop;
+    *(p2VifCode *)&p[7] = p2ComponentScaleUploadUnpack;
     ((float *)p)[8] = (float)scale[0];
     if (p2ComponentLayouts[P2_COMPONENT_NORMAL].integerBits + p2ComponentLayouts[P2_COMPONENT_NORMAL].fractionBits != 0)
         ((float *)p)[9] = (float)scale[1];
@@ -2484,8 +2363,7 @@ void p2UploadComponentScales(void) {
         ((float *)p)[9] = (float)scale[4];
     ((float *)p)[10] = (float)scale[2];
     ((float *)p)[11] = (float)scale[3];
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)(p + 12);
-    p2EndVif1Write();
+    p2EndVif1Write(p + 12);
 }
 
 void p2ArmBreakpoint(void);
@@ -2768,7 +2646,7 @@ p2DisplayList *p2BeginDisplayList(int mode) {
         p2VertexFormat = P2_FORMAT_RECORDING;
     }
     p2DisplayListMode = mode;
-    p2DrawPipeline = 2;
+    p2DrawPipeline = P2_PIPELINE_RECORDING;
     list = p2AllocDisplayList();
     p2RecordingBlock = list;
     p2RecordingList = list;
@@ -2782,7 +2660,7 @@ p2DisplayList *p2BeginDisplayList(int mode) {
     p2SavedVif1Packet = p2DmaCurrentPacket[P2_DMA_VIF1];
     p2DmaCurrentPacket[P2_DMA_VIF1] = &p2DisplayListPacket;
     p2DisplayListPacket.limit = p2DisplayListPacket.end - P2_DISPLAY_LIST_RESERVE;
-    p2DisplayListPacket.f44 = p2DisplayListPacket.limit;
+    p2DisplayListPacket.softLimit = p2DisplayListPacket.limit;
     list->data = p2DisplayListPacket.chain;
     return list;
 }
@@ -2810,22 +2688,19 @@ void p2EndDisplayList(void) {
         }
         list->fixedPoint = fixedPoint;
         list->format = p2VertexFormat;
-        p2DrawPipeline = 0;
+        p2DrawPipeline = P2_PIPELINE_VERTEX_ARRAYS;
         p2VertexFormat &= ~P2_FORMAT_RECORDING;
         p2DirtyFlags |= 0x90;
         p = (unsigned int *)p2DisplayListPacket.cursor;
-        p[0] = p2DisplayListReturnTag.word[0];
-        p[1] = p2DisplayListReturnTag.word[1];
-        p[2] = p2DisplayListReturnTag.word[2];
-        p[3] = p2DisplayListReturnTag.word[3];
+        *(p2DmaTag *)p = p2DisplayListReturnTag;
         block = p2RecordingBlock;
         block->end = (unsigned int)(p + 4);
         p2DisplayListMode = 0;
         p2DmaCurrentPacket[P2_DMA_VIF1] = p2SavedVif1Packet;
         size = block->end - block->data;
-        data = Memory_ReallocateAligned16((void *)block->data, size, P2_HEAP_DISPLAY_LIST);
+        data = (char *)Memory_ReallocateAligned16((void *)block->data, size, P2_HEAP_DISPLAY_LIST);
         if ((unsigned int)data != block->data && block->previous) {
-            ((p2DmaChainTag *)(block->previous->end - 16))->field.addr = (unsigned int)data;
+            ((p2DmaTag *)(block->previous->end - 16))->addr = (unsigned int)data;
         }
         block->data = (unsigned int)data;
         block->end = (unsigned int)(data + size);
@@ -2852,13 +2727,10 @@ void p2GrowDisplayList(void) {
     p2DisplayListPacket.cursor = p2DisplayListPacket.chain;
     p2DisplayListPacket.end = p2DisplayListPacket.chain + P2_DISPLAY_LIST_BLOCK_SIZE - 16;
     p2DisplayListPacket.limit = p2DisplayListPacket.end - P2_DISPLAY_LIST_RESERVE;
-    p2DisplayListPacket.f44 = p2DisplayListPacket.limit;
+    p2DisplayListPacket.softLimit = p2DisplayListPacket.limit;
     block->data = p2DisplayListPacket.chain;
-    p2DisplayListNextTag.field.addr = p2DisplayListPacket.chain;
-    p[0] = p2DisplayListNextTag.word[0];
-    p[1] = p2DisplayListNextTag.word[1];
-    p[2] = p2DisplayListNextTag.word[2];
-    p[3] = p2DisplayListNextTag.word[3];
+    p2DisplayListNextTag.addr = p2DisplayListPacket.chain;
+    *(p2DmaTag *)p = p2DisplayListNextTag;
     previous->end = (unsigned int)(p + 4);
 }
 
@@ -2868,6 +2740,87 @@ int p2GetDisplayListBlendWeightCount(p2DisplayList *list) {
 
 int p2GetDisplayListBlendMatrixCount(p2DisplayList *list) {
     return list->blendMatrixCount;
+}
+
+/* Sends a recorded display list with a DMA call tag, after bringing the renderer state the
+ * list was recorded with up to date. */
+int p2CallDisplayList(p2DisplayList *list) {
+    int patched = 0;
+    unsigned int *p;
+
+    p2VertexCount += list->vertexCount;
+    p2PrimitiveCount += list->primitiveCount;
+    p2StatDisplayListVertices += list->vertexCount;
+    p2StatDisplayListPrimitives += list->primitiveCount;
+    if (p2DisplayListKeepsState == 0) {
+        unsigned char fixedPoint = list->fixedPoint;
+        if (fixedPoint ^ ((p2ProgramFlags[p2CurrentProgram] >> P2_CAP_FIXED_POINT) & 1)) {
+            if (fixedPoint) {
+                p2EnableCapability(P2_CAP_FIXED_POINT);
+            } else {
+                p2DisableCapability(P2_CAP_FIXED_POINT);
+            }
+        }
+        if (p2CurrentPrimitive != list->primitive) {
+            p2CurrentPrimitive = list->primitive;
+            p2DirtyFlags |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_GIF_TAGS;
+            p2PrimitiveChanges++;
+        }
+        if (p2ConstantColour ^ list->constantColour) {
+            p2DirtyFlags |= P2_DIRTY_FUNCTION_TABLES | P2_DIRTY_VERTEX_FORMAT;
+            p2ConstantColour = list->constantColour;
+            p2ColourModeChanges++;
+        }
+        if (((p2VertexFormat ^ list->format) & 0x3CF) || p2DrawPipeline != P2_PIPELINE_DISPLAY_LIST) {
+            p2DirtyFlags |= P2_DIRTY_VU_BUFFERS;
+        }
+        p2DrawPipeline = P2_PIPELINE_DISPLAY_LIST;
+        if (p2DirtyFlags != 0) {
+            p2VertexFormat = list->format;
+            p2PrepareRenderState(P2_DIRTY_ALL);
+            p2SendRenderState(P2_DIRTY_ALL);
+            p2VertexFormat &= ~P2_FORMAT_RECORDING;
+        }
+    }
+    if (p2StatMask & 1) p2StatVertexCount1 += list->vertexCount;
+    if (p2StatMask & 2) p2StatVertexCount2 += list->vertexCount;
+    if (p2StatMask & 4) p2StatVertexCount4 += list->vertexCount;
+    if (p2StatMask & 8) p2StatVertexCount8 += list->vertexCount;
+    if (p2StatMask & 0x10) p2StatVertexCount16 += list->vertexCount;
+    if (p2ExtraPassCount != 0 && ((p2ProgramFlags[p2CurrentProgram] >> P2_CAP_MULTIPASS) & 1)) {
+        char wait = 0;
+        int i;
+        for (i = 0; i <= p2ExtraPassCount; i++) {
+            P2Texture *texture = p2TextureStages[i];
+            P2TextureFlags *flags = &texture->flags;
+
+            if (texture != 0 && texture->detached) {
+                flags->detached = 0;
+                if (p2CurrentPassState.paletted.stages == P2_STAGES_BOTH_PALETTED) {
+                    wait = 1;
+                }
+            }
+        }
+        if (wait) {
+            p2WaitFinishSequence(p2NewFinishSequence(1));
+            patched = p2PatchDisplayListTextures(list);
+        }
+    }
+    p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    if (p2LightCalcPending == 1) {
+        *(p2DmaTag *)p = p2DisplayListLightTag;
+        *(p2VifCode *)&p[4] = p2DisplayListNop;
+        *(p2VifCode *)&p[5] = p2DisplayListFlushe;
+        *(p2VifCode *)&p[6] = p2DisplayListLightProgramUnpack;
+        p[7] = p2TakeLightProgramAddress();
+        p += 8;
+    }
+    p2DisplayListCallTag.addr = list->data;
+    *(p2DmaTag *)p = p2DisplayListCallTag;
+    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)(p + 4);
+    list->sequence = p2DmaCurrentPacket[P2_DMA_VIF1]->sequence;
+    p2ReserveVif1(0);
+    return patched;
 }
 
 /* Fills in the texture registers a display list left open: each patch is an A+D pair marked

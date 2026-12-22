@@ -652,6 +652,7 @@ void beModelCtrl_UpdateMapAI(beModelCtrl *self, void *info, beBaseInfoRam *ram, 
                 zones = zones + 1;
             } while (++i < count);
         }
+        /* the original leaves zone unset for an empty zone list */
         work->_targetDirection[1] = beTargetObj_GetTargetBearing(zone->_dirRadian);
         zoneName = (char *)zone->_name;
         if (zoneName != 0) {
@@ -991,7 +992,7 @@ void beModelCtrlInfoRideOn2_Move(beModelCtrlInfoRideOn2 *self) {
 void beModelCtrlInfoRideOn3_Move(beModelCtrlInfoRideOn3 *self, void *m) {
     igVec3f t;
     igVec3f d;
-    float e, x, g, k, b, z, len, inv, y, c, a;
+    float e, x, g, k, b, z, len, inv, y, c, a, speed;
     igMatrix44f_SetTranslation((float *)((char *)self->_oldMatrix), g_vec3Zero.vec);
     igMatrix44f_GetTranslation((const float *)m, (float *)&t);
     d[0] = self->_worldPosition.vec[0];
@@ -1016,18 +1017,15 @@ void beModelCtrlInfoRideOn3_Move(beModelCtrlInfoRideOn3 *self, void *m) {
         len = -len;
     }
     if (!(len < c)) {
-        k = k;
+        speed = k;
+    } else if (len <= b) {
+        speed = a;
     } else {
-        k = a;
-        if (len <= b) {
-            k = k;
-        } else {
-            k = a - ((len - b) / (g / e));
-        }
+        speed = a - (len - b) / (g / e);
     }
-    d[0] = d[0] * k;
-    d[1] = d[1] * k;
-    d[2] = d[2] * k;
+    d[0] = d[0] * speed;
+    d[1] = d[1] * speed;
+    d[2] = d[2] * speed;
     igMatrix44f_SetTranslation(NodeMatrix(self->_modelNode), (const float *)&d);
 }
 
@@ -2032,6 +2030,7 @@ void beModelCtrl_UpdateDirection(beModelCtrl *self, beBaseInfo *info, beBaseInfo
     float step;
     float from;
     float to;
+    float turned;
     float up;
     float down;
     float wrapped;
@@ -2063,12 +2062,13 @@ void beModelCtrl_UpdateDirection(beModelCtrl *self, beBaseInfo *info, beBaseInfo
                     wrapped = to; wrapped += 6.2831855f; up = wrapped - from;
                 }
                 if (up < down) {
-                    if (up > step) to = from + step;
-                    else to = to;
-                } else if (down > step) {
-                    to = from - step;
-                } else to = to;
-                *next = to;
+                    if (up > step) turned = from + step;
+                    else turned = to;
+                } else {
+                    if (down > step) turned = from - step;
+                    else turned = to;
+                }
+                *next = turned;
             }
         }
         target++; current++; offset += 4; next++; axis++;

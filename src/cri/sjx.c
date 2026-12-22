@@ -49,7 +49,7 @@ typedef struct SjxList {
 static char *sjx_build = "\nSJX Ver.1.08 Build:Oct  6 2004 11:47:21\n";
 static int sjx_init_cnt = 0;
 static unsigned int sjx_eewk = 0;
-static int sjx_iopheap = 0;
+static void *sjx_iopheap = 0;
 static unsigned int sjx_iopwk = 0;
 static SjxObj sjx_obj[SJX_MAX_OBJ] = {0};
 static DtxObj *sjx_dtx = 0;
@@ -139,7 +139,7 @@ void SJX_Init(void)
                 }
             }
         }
-        sjx_iopwk = (sjx_iopheap + SJX_ALIGN) & -SJX_ALIGN;
+        sjx_iopwk = ((unsigned int)sjx_iopheap + SJX_ALIGN) & -SJX_ALIGN;
         sjx_dtx = DTX_Create(SJX_DTX_ID, (char *)sjx_eewk, sjx_iopwk, sjx_wklen);  /* the work areas are aligned as addresses */
         if (sjx_dtx == 0) {
             ADXMSG_PrintErr("E0100302: SJX_Init can't create DTX\n");

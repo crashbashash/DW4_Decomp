@@ -478,7 +478,7 @@ void FUN_001d7b70(S0_1d7b70 *arg0, S1_1d7b70 *arg1) {
         ((Gap::Sg::igAttrStackManager *)temp_s2)->popOverride((Gap::Attrs::igAttr *)((int *)DAT_005628f8)[0]);
         ((Gap::Sg::igAttrStackManager *)temp_s2)->popOverride((Gap::Attrs::igAttr *)((int *)DAT_005629d0)[0]);
         ((Gap::Sg::igAttrStackManager *)temp_s2)->popOverride((Gap::Attrs::igAttr *)arg0->f148);
-        FUN_001dc610((igSorter *)arg1->f68);
+        ((Gap::Sg::igSorter *)arg1->f68)->endCompoundRenderPackage();
     }
     Gap::Sg::igCommonTraversal::_setTraversalFunctions((Gap::Sg::igTraversalFunctionList *)DAT_005628e8[0]);
     temp_s3 = arg1->f52;
@@ -558,7 +558,7 @@ void FUN_001d7b70(S0_1d7b70 *arg0, S1_1d7b70 *arg1) {
     ((Gap::Sg::igAttrStackManager *)temp_s3)->popOverride((Gap::Attrs::igAttr *)((int *)DAT_00562998)[0]);
     ((Gap::Sg::igAttrStackManager *)temp_s3)->popOverride((Gap::Attrs::igAttr *)((int *)DAT_005629c0)[0]);
     Gap::Sg::igCommonTraversal::_setTraversalFunctions((Gap::Sg::igTraversalFunctionList *)temp_s2_3);
-    FUN_001dc610((igSorter *)arg1->f68);
+    ((Gap::Sg::igSorter *)arg1->f68)->endCompoundRenderPackage();
     Gap::Sg::igCommonTraversal::_setTraversalFunctions((Gap::Sg::igTraversalFunctionList *)temp_s4);
 }
 

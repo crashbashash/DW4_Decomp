@@ -1,23 +1,20 @@
 #ifndef DW4_P2DRAW_H
 #define DW4_P2DRAW_H
 
+#include "dw4/p2/p2core.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/* p2CurrentPrimitive */
-enum p2Primitive {
-    P2_PRIM_POINT,
-    P2_PRIM_LINE,
-    P2_PRIM_LINE_STRIP,
-    P2_PRIM_TRIANGLE,
-    P2_PRIM_TRIANGLE_STRIP,
-    P2_PRIM_TRIANGLE_FAN,
-    P2_PRIM_SPRITE,
-    P2_PRIM_TRIANGLE_STRIPS /* a list of triangle strips */
-};
-extern int p2CurrentPrimitive;
+extern enum p2Primitive p2CurrentPrimitive;
 extern int p2VertexFormat;
+/* What the last draw came from: the vertex buffers are laid out again when it changes. */
+#define P2_PIPELINE_VERTEX_ARRAYS 0
+#define P2_PIPELINE_ARRAY_FORMAT 1
+#define P2_PIPELINE_RECORDING 2
+#define P2_PIPELINE_DISPLAY_LIST 3
+#define P2_PIPELINE_PARTICLES 4
 extern int p2DrawPipeline;
 extern int p2ConstantColour;
 /* How sprites take their size; p2SetSpriteSizeMode sets it. */
@@ -27,6 +24,9 @@ extern const unsigned char *p2SpriteBytes;
 /* Statistics: vertices and primitives drawn, and vertices blended with four weights. */
 extern unsigned long long p2VertexCount;
 extern unsigned long long p2PrimitiveCount;
+/* Those drawn from display lists. */
+extern long long p2StatDisplayListVertices;
+extern long long p2StatDisplayListPrimitives;
 extern long long p2StatFourWeightBlendVertices;
 extern unsigned long long p2IndexedVertexCount;
 /* Vertices drawn per path, counted for the paths p2StatMask selects. */

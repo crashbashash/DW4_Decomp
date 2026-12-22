@@ -1,6 +1,7 @@
 #ifndef DW4_SCENE_GRAPH_LIBRARY_H
 #define DW4_SCENE_GRAPH_LIBRARY_H
 
+#include <stdlib.h>
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igTDataList.h"
@@ -48,6 +49,8 @@
 #include "dw4/scenegraph/igAppearance.h"
 #include "dw4/scenegraph/igAttrStackManager.h"
 #include "dw4/scenegraph/igBitMask.h"
+#include "dw4/scenegraph/igIniShaderManager.h"
+#include "dw4/scenegraph/igShaderFunction.h"
 #include "dw4/scenegraph/igSimpleShader.h"
 #include "dw4/scenegraph/igEnbayaAnimationSource.h"
 #include "dw4/scenegraph/igObjectPool.h"
@@ -82,6 +85,7 @@
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/attrs/igMatrixOptStateAttr.h"
 #include "dw4/maths/igMatrix44f.h"
+#include "dw4/maths/igMatrix44fVu0.h"
 #include "dw4/attrs/igLightingStateAttr.h"
 #include "dw4/attrs/igLightStateAttr.h"
 #include "dw4/attrs/igLightAttr.h"
@@ -869,8 +873,6 @@ struct O4130 { char pad0[32]; struct M4130 *f32; char pad1[20]; struct A4130 *f5
 struct Q_1b2fa0 { char p0[8]; int count; char pc[4]; int *data; };
 struct A4220 { char p0[144]; struct Q_1b2fa0 *f144; };
 struct B4220 { char p0[52]; int f52; };
-struct S4500 { char p0[12]; int k; char p1[100]; float firstX,firstY,firstZ,secondX,secondY,secondZ; };
-struct O4500 { char p0[56]; float x,y,z; int w; char p1[64]; struct S4500 *s; };
 extern const NodeProcTable DAT_0048d8f0;
 
 extern "C" int g_igTimeTransform_metaObject[4];
@@ -905,7 +907,6 @@ extern "C" VC_1b2fa0 *DAT_00562638[4];
 
 struct igBumpMapShader;
 extern "C" void FUN_001b3030(igBumpMapShader *self, igCommonTraversal *traversal);
-extern "C" void FUN_001dc610(igSorter *sorter);
 
 class igTraversalStackView {
 public:
@@ -1112,7 +1113,7 @@ typedef struct LightFieldMeta { int _pad0[2]; int _offset; } LightFieldMeta;
 typedef struct LightTraversalView { char _pad0[52]; CullAttrState *_state; char _pad38[12]; int _collector; char _pad48[92]; float _view[16]; } LightTraversalView;
 extern "C" LightFieldMeta *DAT_0055f0a0[4];
 
-extern "C" int FUN_001be190(igAttrSet *set, igCompileTraversal *traversal);
+extern "C" int igCompiledGraph_Update(Gap::Sg::igCompiledGraph *graph, Gap::Sg::igCompileTraversal *traversal);
 struct L_1b9fc0 { char p8[8]; int n; char p12[4]; int *data; };
 struct B_1b9fc0 { char p32[32]; struct L_1b9fc0 *f32; };
 struct A_1b9fc0 { char p52[52]; int f52; };
@@ -1120,8 +1121,45 @@ typedef struct { float x, y, z; } CullVec3;
 typedef struct CullTraversalView { char _pad0[52]; CullAttrState *_state; } CullTraversalView;
 typedef struct CullNodeView { char _pad0[52]; CullVec3 _center; } CullNodeView;
 typedef struct S_1ba1a0 { char pad52[52]; int f52; char pad56[176]; int f232; } S_1ba1a0;
-struct igCartoonShader;
-extern "C" void igCommonTraversal_DrawCartoonShader(igCartoonShader *self, igCommonTraversal *traversal);
+/* The attribute objects igCartoonShader_Draw drives through their virtual slots. */
+class ShaderAttrView_1b4c40 : public igVirtualObject {
+public:
+    virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5();
+    virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10();
+    virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15();
+    virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20();
+    virtual int query(int what);
+    virtual void d22();
+    virtual void setEnabled(int enabled);
+    virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28();
+    virtual void d29();
+    virtual void set30(int value);
+    virtual void set31(int value);
+    virtual void set32(int value);
+    virtual void set33(int value);
+    short _cachedAttrIndex;
+    short _cachedUnitID;
+    ShaderAttrView_1b4c40 *_texture;
+};
+/* The kit's cartoon shader (igSg/igCartoonShader.h): the outline and shade textures, the geometries collected
+ * with their model-view matrices, the two texture coordinate sets generated for them and the light they are
+ * generated from. */
+struct igCartoonShader : public igGroup {
+    ShaderAttrView_1b4c40 *_oTex;
+    ShaderAttrView_1b4c40 *_sTex;
+    igTDataList<igModelViewMatrixAttr *> *_mats;
+    igTDataList<igGeometry *> *_geoms;
+    int _oTexCoordIndex;
+    int _sTexCoordIndex;
+    igVec4f _lightPosition;
+    float _m[16];
+    Gap::Attrs::igLightAttr *_light;
+    Gap::Sg::igTraversalFunctionList *_savedTraversalFunctions;
+    igMetaObjectList *_geometryMetaObjects;
+    ShaderAttrView_1b4c40 *_tcs0;
+    ShaderAttrView_1b4c40 *_tcs1;
+};
+extern "C" void igCartoonShader_Draw(igCartoonShader *self, igCommonTraversal *traversal);
 typedef struct { char pad[52]; int f34; char pad2[176]; int fe8; } T_1ba200;
 typedef struct S_1ba650 { char p[52]; int f52; char q[176]; int f232; } S_1ba650;
 class VC1 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual int vX(int); };
@@ -1823,177 +1861,14 @@ class Obj_1c6260 { public: virtual void d0(); virtual void d1(); virtual void d2
 class Obj_1c6340 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void vX(int); };
 struct Q_1c6340 { int p0; int p1; unsigned int count; int p3; Obj_1c6340 **data; };
 
-typedef struct Ob { int w0; unsigned refs; int w2; } Ob;
-typedef struct O_1c6520 { int w[6]; int f24; Ob *f28; Ob *f32; int f36; int f40; } O_1c6520;
-/* Resolve the scene-node handle (+32) of a named child. With force == 0 and a cached handle (+32) it
- * returns 1 at once. Otherwise it refreshes the parent, drops the old handle, resets the interned
- * label (+36, +40), looks up the child index, reads two attributes of the child (a string and an
- * object-name string) into the stack holders, resolves both and, when their text differs, builds a
- * fresh handle, else it reuses the parent. The handle's own child index goes to +40 and the resolved
- * string to +36. Every return path releases the four stack holders.
- * Matching constructs: sp40/sp44 are RP holders (empty-destructor stack objects stay in memory, so
- * the `sp44 = 0; if (sp44) ++refs` pair is a store then a reload); sp3C/sp38/sp34 are the
- * address-taken out-parameter temporaries, released through their own memory slot (REL_TMP, re-read
- * after the decrement); a smart-pointer assignment holds the new value in a local (`n`) between the
- * retain and the store; sp40's pointer is read into `o40` before the `a = ...f8` test so the load
- * fills the branch delay slot. */
-struct Obj_1c66c0 {
-    int vt;
-    union {
-        int w;
-        struct { unsigned cnt : 23; unsigned f : 9; } b;
-    } u;
-    const char *f8;
-};
-struct RP { Obj_1c66c0 *p; ~RP() {} };
-struct Node {
-    char pad0[24];
-    char *f24;
-    Obj_1c66c0 *f28;       /* parent handle */
-    Obj_1c66c0 *f32;       /* resolved handle (reference counted) */
-    char *f36;      /* interned label string */
-    int f40;
-};
-
-typedef struct IniSectionNode { char _pad0[28]; int _parent; } IniSectionNode;
-
-struct ShaderObject : public igObject { };
-struct Factory { char pad32[32]; int f32; int f36; int f40; };
-struct ShaderObject_1ca6c0 : public igObject {};
-struct ShaderNameList : public igObject { int count; int capacity; char **data; };
-struct ShaderMetaView;
-struct ShaderProcessorTypes { char pad0[16]; igSmartPointer<igDataPumpInfo> dataPumpInfo; char pad20[8]; void *types; };
-struct ShaderProcessorView { char pad0[24]; int kind; int ini; char pad1[12]; int allocatorKey; ShaderProcessorTypes *info; };
 extern "C" int igIniShaderFactory_SetFieldValue(Gap::Sg::igIniShaderFactory *self, Gap::Core::igObject *target, Gap::Core::igMetaField *field,
                             Gap::Core::igObject *value, igDataPumpInterface *source);
-struct ShaderCacheView;
 
-extern "C" int FUN_001c7680(ShaderProcessorView *, int, char *, ShaderObject_1ca6c0 *, void *, unsigned char *);
-struct L_1cafc0 { char p0[8]; int n; char pc[4]; int *items; };
-struct IniValueObject : public igObject { union { int i; float f; unsigned char b; char *s; } value; };
-struct IniValueList;
-struct IniValueTarget;
-
-struct IniSectionObject { int pad0; int _refCount; char *name; };
-struct IniTypeTable { char pad0[60]; void *meta; };
-struct IniShaderFactoryView;
-static inline void releaseSection(IniSectionObject *object) {
-    if (object != 0) {
-        object->_refCount = object->_refCount - 1;
-        if ((object->_refCount & 0x7FFFFF) == 0) {
-            igObject_Destroy((igObject *)object);
-        }
-    }
-}
-struct SectionRef {
-    IniSectionObject *p;
-    SectionRef() {}
-    SectionRef(IniSectionObject *object) : p(object) {
-        if (p != 0) {
-            p->_refCount = p->_refCount + 1;
-        }
-    }
-    SectionRef(const SectionRef &other) : p(other.p) {
-        if (p != 0) {
-            p->_refCount = p->_refCount + 1;
-        }
-    }
-    ~SectionRef() {
-        releaseSection(p);
-    }
-    SectionRef &operator=(const SectionRef &other) {
-        IniSectionObject *next = other.p;
-        if (next != 0) {
-            next->_refCount = next->_refCount + 1;
-        }
-        release();
-        p = next;
-        return *this;
-    }
-    void release() {
-        releaseSection(p);
-    }
-    IniSectionObject *get() const { return p; }
-};
-extern "C" SectionRef FUN_001cd9f0(IniShaderFactoryView *self, char *name);
-class DW4VC_96_1 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual int vX(int); };
-struct IniObjectRef { int pad0; int _refCount; };
-struct IniStringValue { char pad0[8]; char *text; };
-struct IniEntry { char *name; IniStringValue *value; };
-struct IniEntryList { char pad0[8]; int count; char pad1[4]; IniEntry **data; };
-struct IniNodeList;
-struct IniNode { int type; char pad0[4]; IniEntryList *entries; char pad1[4]; IniNodeList *children; };
-struct IniNodeList { char pad0[8]; int count; char pad1[4]; IniNode **data; };
-struct IniShaderFactoryView;
-struct IniDocument { int pad0; int _refCount; char *text; };
-struct IniCacheTable { int pad0; int _refCount; };
-struct IniSourceList { char pad0[20]; void *entries; };
-struct IniFieldEntry { char pad0[56]; IniCacheTable *cache; };
-struct IniFactoryState { char pad0[20]; int mode; char pad1[32]; IniCacheTable *cache; };
+/* A driver database's parsed tokens as the shader factory walks them: a node is a section of further nodes (type 0) or a
+ * list of settings (type 1). */
+struct IniConfigSetting { igStringObj *name; igStringObj *value; };
+struct IniConfigNode { int type; char pad0[4]; igTDataList<IniConfigSetting *> *settings; char pad1[4]; igTDataList<ConfigNode *> *children; };
 extern "C" int text_system[4];
-struct IniSectionText : public igObject { char *text; };
-struct IniNamedObject : public igObject {};
-struct IniFieldEntry_1cdbb0 { char pad0[56]; IniNamedObject *cache; };
-struct IniFactoryView { char pad0[20]; int mode; char pad1[32]; IniNamedObject *cache; };
-class IniFileHandle : public igVirtualObject {
-public:
-        virtual void d1();    virtual void d2();    virtual void d3();    virtual void d4();    virtual void d5();    virtual void d6();    virtual void d7();    virtual void d8();    virtual void d9();    virtual void d10();    virtual void d11();    virtual void d12();    virtual void d13();    virtual void d14();    virtual void d15();    virtual void d16();    virtual void d17();    virtual void d18();    virtual void d19();    virtual void d20();    virtual void d21();    virtual void d22();
-    virtual int open(char *, const char *);
-    virtual void close();
-    virtual void read(char *, int, int);
-    virtual void d26();    virtual void d27();    virtual void d28();    virtual void d29();    virtual void d30();    virtual void d31();    virtual void d32();    virtual void d33();    virtual void d34();    virtual void d35();
-    virtual void seek(int, int);
-    virtual int tell();
-};
-struct IniStringObject : public igObject { char *text; };
-static inline void drop(IniStringObject *object) {
-    if (object != 0) {
-        object->_refCount = object->_refCount - 1;
-        if ((object->_refCount & 0x7FFFFF) == 0) {
-            igObject_Destroy(object);
-        }
-    }
-}
-class IniStringRef {
-public:
-    IniStringObject *p;
-    IniStringRef() {}
-    IniStringRef(const IniStringRef &o);
-    ~IniStringRef() { drop(p); }
-};
-class IniPathResolver {
-public:
-    virtual void d0();    virtual void d1();    virtual void d2();    virtual void d3();    virtual void d4();    virtual void d5();    virtual void d6();    virtual void d7();    virtual void d8();    virtual void d9();    virtual void d10();    virtual void d11();    virtual void d12();    virtual void d13();    virtual void d14();    virtual void d15();    virtual void d16();    virtual void d17();    virtual void d18();    virtual void d19();    virtual void d20();
-    virtual IniStringRef resolve(char *);
-};
-class IniFileObject : public igVirtualObject {
-public:
-    virtual void d1();    virtual void d2();    virtual void d3();    virtual void d4();    virtual void d5();    virtual void d6();    virtual void d7();    virtual void d8();    virtual void d9();    virtual void d10();    virtual void d11();    virtual void d12();    virtual void d13();    virtual void d14();    virtual void d15();    virtual void d16();    virtual void d17();    virtual void d18();    virtual void d19();    virtual void d20();    virtual void d21();    virtual void d22();
-    virtual int open(char *, const char *);
-    virtual void close();
-    
-    char pad0[4];
-    int handle;
-};
-
-static inline void retain_1ce400(IniStringObject *object) {
-    if (object != 0) {
-        object->_refCount = object->_refCount + 1;
-    }
-}
-static inline void release_1ce400(IniStringObject *object) {
-    if (object != 0) {
-        object->_refCount = object->_refCount - 1;
-        if ((object->_refCount & 0x7FFFFF) == 0) {
-            igObject_Destroy(object);
-        }
-    }
-}
-struct StringObjectRef {
-    IniStringObject *p;
-    StringObjectRef(IniStringObject *object) : p(object) { retain_1ce400(p); }
-    ~StringObjectRef() { release_1ce400(p); }
-};
 
 extern "C" igSmartPointer<igVolumeList> FUN_0018f760(igMemoryPoolView *allocator);
 typedef struct MatrixStackEntry { float f[16]; } MatrixStackEntry;
@@ -2612,19 +2487,13 @@ public:
 };
 /* igObject header: the reference count at +4 is not a reflected field */
 typedef struct RefCountedHeader { char pad4[4]; int references; } RefCountedHeader;
-typedef struct SortItemView { char pad[24]; float key; } SortItemView;
-typedef struct SortListView { int _vtable; unsigned int _refCount; int _count; int _capacity; SortItemView **_data; } SortListView;
-extern "C" void *DAT_005629f8[4];
-typedef struct SortItemView_1d9a30 { char pad[20]; char *pos; float key; } SortItemView_1d9a30;
-typedef struct SortListView_1d9a30 { int _vtable; unsigned int _refCount; int _count; int _capacity; SortItemView_1d9a30 **_data; } SortListView_1d9a30;
+typedef igTDataList<igRenderPackage *> RenderPackagePointerList;
+extern "C" void *DAT_005629f8[4]; /* the packages whose indices are being sorted */
 typedef struct R_1d9ac0 { int w0; int refs; } R_1d9ac0;
 typedef struct L_1d9ac0 { char pad[8]; int cnt; char pad2[4]; R_1d9ac0 **arr; } L_1d9ac0;
 struct B_1d9ac0 { char pad[32]; L_1d9ac0 *list; };
 struct A_1d9ac0 { char pad[100]; struct B_1d9ac0 *b; };
-extern "C" int FUN_001da220(void *, int, int);
-struct Obj_1da6e0 { char pad[20]; unsigned key; };
-struct Tbl { char pad[16]; struct Obj_1da6e0 **arr; };
-struct Pair { int a; int b; };
+extern "C" void igSorter_InternalQuickSortCompareCachedValue(Gap::Sg::igSorter *sorter, int left, int right);
 typedef struct SorterPackageView { char pad[20]; unsigned int key; } SorterPackageView;
 typedef struct SorterPackageListView { int _vtable; unsigned int _refCount; int _count; int _capacity; SorterPackageView **_data; } SorterPackageListView;
 typedef struct SorterIndexListView { int _vtable; unsigned int _refCount; int _count; int _capacity; int *_data; } SorterIndexListView;
@@ -3161,10 +3030,9 @@ extern "C" int FUN_001b4120(int *p);
 extern "C" int FUN_001b4130(struct O4130 *arg0);
 extern "C" void FUN_001b4220(struct A4220 *arg0, struct B4220 *arg1);
 extern "C" void FUN_001b42c0(TravFlattenView *self, int root);
-extern "C" void FUN_001b4500(struct O4500 *o, struct S4500 *s, int b);
+extern "C" void igCartoonShader_UpdateLightPosition(igCartoonShader *self);
 extern "C" int FUN_001b4bb0(igCommonTraversal *arg0, int arg1);
-struct LightingTexGenView;
-extern "C" void FUN_001b4570(LightingTexGenView *self, igCommonTraversal *traversal);
+extern "C" void igCartoonShader_GenerateTexCoords(igCartoonShader *self, igCommonTraversal *traversal);
 extern "C" V128 *FUN_001b7330(O_1b7330 *arg0, float *arg1);
 extern "C" void FUN_001b73d0(struct S_1b73d0 *arg0);
 extern "C" int FUN_001b7740(void **arg0, void **arg1);
@@ -3246,76 +3114,29 @@ extern unsigned char DAT_00554980;
 extern "C" int igCompiledGraph_Compile(Gap::Sg::igCompiledGraph *self, Gap::Gfx::igVisualContext *vc);
 extern "C" void igGroup_userDestruct(T_1c5e20 *arg0);
 extern "C" void FUN_001c63e0(int arg0, int arg1);
-struct IniStrRef {
-    char *p;
-    IniStrRef() {}
-    IniStrRef(char *text) : p(text) {}
-    IniStrRef(const igStringRef &s) : p(s.p) { if (p != 0) ((int *)p)[-1] = ((int *)p)[-1] + 1; }
-    IniStrRef(const IniStrRef &o) : p(o.p) { if (p != 0) ((int *)p)[-1] = ((int *)p)[-1] + 1; }
-    static inline void Release(char *s) {
-        int *x = (int *)s;
-        if (x != 0) { int *hd = x - 2; int c = x[-1] - 1; x[-1] = c; if (c == 0) StringChunk_ReleaseHeader((StringChunk *)*hd, (StringTokenHeader *)hd); }
-    }
-    ~IniStrRef() { Release(p); }
-    /* The holder as the list services take it: a pointer to the string word. */
-    char *const *ref() const { return &p; }
-};
-extern "C" IniStrRef FUN_001c6fa0(IniSectionNode *node);
-extern "C" int FUN_001c6520(O_1c6520 *arg0, int arg1);
-extern "C" int FUN_001c66c0(Node *self, int force);
-extern "C" int FUN_001ca6b0(int *p, int);
-extern "C" igSmartPointer<ShaderObject_1ca6c0> FUN_001ca6c0(ShaderProcessorView *self, char *name, unsigned char flag);
-class IniFieldTarget {
-public:
-    virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9();
-    virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19();
-    virtual void *getMeta();
-};
-struct IniItemList { char pad0[8]; int count; char pad1[4]; void **data; };
-struct IniFieldView { char pad0[56]; void *refMeta; };
-static inline IniFieldView *asObjectRefField(IniFieldView *f) {
-    if (f != 0 && ((Gap::Core::igObject *)f)->isOfType(Gap::Core::igObjectRefMetaField::getClassMeta()) != 0) {
-        return f;
-    }
-    return 0;
+/* The kit's igObjectList::get, which returns the pointer. */
+static inline Gap::Core::igObject *objectAt(const Gap::Core::igObjectList *list, int index) { return list->get(index); }
+/* The kit's igStringObj::getLength, getBuffer and append and igStringRefList::removeAll on the flat classes. */
+static inline unsigned int stringLength(const igStringObj *string) { return string->_length; }
+static inline const char *stringText(const igStringObj *string) {
+    if (string->_buffer == 0) return g_stringObjEmptyText;
+    return (const char *)string->_buffer;
 }
-static inline void *itemAt(IniItemList *l, int i) { return l->data[i]; }
-extern "C" void FUN_001cade0(void *self, IniFieldTarget *target, IniItemList *items, void *names, void *lookup, void *fieldNames);
-extern "C" void FUN_001cb010(void *self, IniValueTarget *target, IniValueList *list);
-extern "C" void FUN_001cb1f0(void *self, char *name, int ini, int section, DW4VC_96_1 *target, IniValueList *values);
-extern "C" void FUN_001cb2d0(void *self, void *types, const char *key, void *target);
-class ShaderPassList {
-public:
-    virtual void d0();    virtual void d1();    virtual void d2();    virtual void d3();    virtual void d4();    virtual void d5();    virtual void d6();    virtual void d7();    virtual void d8();    virtual void d9();    virtual void d10();    virtual void d11();    virtual void d12();    virtual void d13();    virtual void d14();    virtual void d15();    virtual void d16();    virtual void d17();    virtual void d18();    virtual void d19();    virtual void d20();
-    virtual void setCount(int);
-    virtual void d22();
-    virtual void prepare();
-};
-class ShaderTarget {
-public:
-    virtual void d0();    virtual void d1();    virtual void d2();    virtual void d3();    virtual void d4();    virtual void d5();    virtual void d6();    virtual void d7();    virtual void d8();    virtual void d9();    virtual void d10();    virtual void d11();    virtual void d12();    virtual void d13();    virtual void d14();    virtual void d15();    virtual void d16();    virtual void d17();    virtual void d18();    virtual void d19();    virtual void d20();    virtual void d21();    virtual void d22();    virtual void d23();    virtual void d24();    virtual void d25();    virtual void d26();    virtual void d27();    virtual void d28();
-    virtual void clear();
-    virtual void d30();    virtual void d31();    virtual void d32();    virtual void d33();    virtual void d34();    virtual void d35();    virtual void d36();    virtual void d37();    virtual void d38();    virtual void d39();
-    virtual void setFlag(unsigned char);
-    virtual void d41();    virtual void d42();
-    virtual void setInfo(ShaderObject_1ca6c0 *);
-    char pad0[32];
-    ShaderPassList *passes;
-};
-struct ShaderStringObject : public igObject { char *text; int length; };
-extern "C" int FUN_001cb340(ShaderProcessorView *self, ShaderTarget *target, int arg);
-extern "C" igSmartPointer<igObject> FUN_001c8c80(ShaderProcessorView *self, int section, const char *key, void *meta, ShaderNameList *shared);
+static inline void appendText(igStringObj *string, const char *text) {
+    igStringObj_Insert(string, (char *)text, stringLength(string), strlen(text));
+}
+static inline void removeAllStrings(igStringRefList *list) {
+    const int end = list->_count;
+    for (int i = 0; i < end; i++) {
+        ((igStringRef *)list->_data)[i] = (const char *)0;
+    }
+    list->_count = 0;
+}
+/* The kit's igObject::isNotOfType. */
+static inline bool isNotOfType(const Gap::Core::igObject *object, const igMetaObject *meta) { return !object->isOfType(meta); }
 
-extern "C" IniStrRef FUN_001ccb20(igStringRefList *list);
-extern "C" void FUN_001ccd10(IniShaderFactoryView *self, IniNodeList *list);
-struct IniShaderFactoryFields { char pad0[20]; int f20; char pad1[4]; int f28; };
-struct IniFactoryEntry { char pad0[12]; IniSectionObject *f12; char *f16; };
-extern "C" int FUN_001cd150(IniDocument **out, IniFactoryState *self, char *name);
-extern "C" igSmartPointer<IniSectionText> FUN_001cdbb0(IniFactoryView *self, char *name);
-struct IniHeldObject { int vt; int refs; };
-struct IniFactoryBinding { char pad[44]; IniHeldObject *r44; IniHeldObject *r48; };
+extern "C" igStringRef StringList_GetFirst(igStringRefList *list);
 extern "C" void igFolder_ListDirectories(void **arg0);
-extern "C" int FUN_001ce400(IniStringObject **out, char *path);
 extern "C" int FUN_001ce640(void *arg0, int arg1);
 extern "C" igSmartPointer<Gap::Gfx::igIndexArray> igGeometryAttr2_GetIndexArray(igGeometryAttr2 *attr);
 extern "C" int igIntersectTraversal_TraverseGroup(A_1cf990 *arg0, B_1cf990 *arg1);
@@ -3360,17 +3181,19 @@ extern "C" int FUN_001d8310(void *arg0, int arg1);
 extern "C" int FUN_001d8330(void *arg0, unsigned int arg1);
 extern "C" void FUN_001d9090(SkeletonBitOwnerView *o, int index, int value);
 extern "C" void **FUN_001d9870(void **arg0, short arg1);
-extern "C" int FUN_001d9970(int *a, int *b);
-extern "C" int FUN_001d99d0(int *arg0, int *arg1);
-extern "C" int FUN_001d9a30(int *a, int *b);
+extern "C" int igSorter_ComparePackageDistance(const void *a, const void *b);
+extern "C" int igSorter_ComparePackageTexture(const void *a, const void *b);
+extern "C" int igSorter_ComparePackageTextureDistance(const void *a, const void *b);
 extern "C" void FUN_001d9ac0(struct A_1d9ac0 *arg0, int arg1, int arg2);
-extern "C" void FUN_001d9bb0(void *arg0, int arg1);
-extern "C" void FUN_001da6e0(igSorter *arg0);
-extern "C" void FUN_001da790(SorterOpaqueView *o);
+extern "C" void igSorter_CloseDisplayList(void *arg0, int arg1);
+extern "C" void igSorter_QuickSortCompareCachedValue(igSorter *arg0);
+extern "C" void igSorter_BubbleSortCompareCachedValue(SorterOpaqueView *o);
 extern "C" void FUN_001db500(A_1db500 *arg0);
 extern "C" void FUN_001dc400(igSorter *arg0, igGroup *arg1, igAttrStackManager *arg2);
 extern "C" void FUN_001dc500(A_1dc500 *arg0, unsigned char arg1, int arg2);
 extern "C" void FUN_001d23a0(void *shader);
+extern "C" igVec2f DAT_004e47e0[8];
+extern "C" int igProjectiveShadowShader_BuildBlurQuads(Gap::Attrs::igGeometryAttr **out, int width, int height, int *textureSize);
 struct MultiPassShaderView;
 extern "C" int FUN_001ba260(igCommonTraversal *self, MultiPassShaderView *shader);
 /* Slot 23 of the capability manager answers a capability query. */
@@ -3819,8 +3642,6 @@ static inline void clearBit(SkeletonBitListView *l, int i) {
     unsigned int v = mask & *p;
     if (c != 0 && w >= 0 && c > w) { *p = v; }
 }
-static inline int count_of_1da6e0(const igDataList *list) { return list->_count; }
-static inline int a_of(const struct Pair *pair) { return pair->a; }
 static inline int count_of_1db500(const L_1db500 *list) { return list->count; }
 static inline int cnt_of(const struct L_1dc400 *list) { return list->cnt; }
 static inline int count_of_1dca40(const List_1dca40 *list) { return list->count; }

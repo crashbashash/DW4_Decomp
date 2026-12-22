@@ -37,56 +37,20 @@ igMetaObject *ParticleArray_GetMeta(void);
 igMetaObject *ParticleTimer_GetMeta(void);
 }
 
-/* One particle: each attribute's start value with its velocity and acceleration. */
-struct Particle {
-    igVec3f position;
-    igVec3f velocity;
-    igVec3f acceleration;
-    igVec4f color;
-    igVec4f colorVelocity;
-    igVec4f colorAcceleration;
-    igVec2f size;
-    igVec2f sizeVelocity;
-    igVec2f sizeAcceleration;
-    igVec2f texCoord0;
-    igVec2f texCoord1;
-    char f124[20];
+/* One particle: igParticleArray's record with a time offset of its own and moving texture coordinates. */
+struct Particle : public igParticleRecord {
     float timeOffset;
-    igVec2f texCoord0Velocity;
-    igVec2f texCoord0Acceleration;
-    igVec2f texCoord1Velocity;
-    igVec2f texCoord1Acceleration;
+    igVec2f textureCoord0Velocity;
+    igVec2f textureCoord0Acceleration;
+    igVec2f textureCoord1Velocity;
+    igVec2f textureCoord1Acceleration;
 };
 
-/* ParticleArray's virtuals: slot 21 configures the array for a format, slot 24 returns a particle,
- * slot 30 the format, and slot 38 whether igParticleArray's own update is enough.
- * ABI view only: never instantiated. */
-class igParticleArrayDispatchView : public igObjectDispatchView {
+/* ABI view only: never instantiated. */
+class ParticleArrayDispatchView : public igParticleArrayDispatchView {
 public:
-    virtual void configure(int format, unsigned int maxNum, void *context, float lifeStart, float lifeEnd);
-    virtual void d22(); virtual void d23();
-    virtual Particle *getParticle(unsigned int index);
-    virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29();
-    virtual igParticleFormat *getParticleFormat();
-    virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37();
-    virtual int usesBaseUpdate();
+    virtual int usesBaseUpdate();   /* whether igParticleArray's own update is enough */
 };
-
-/* igPointSpriteExt's per-sprite setters.
- * ABI view only: never instantiated. */
-class igPointSpriteExtDispatchView : public igObjectDispatchView {
-public:
-    virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29();
-    virtual void d30(); virtual void d31();
-    virtual void setSpriteSizeSpace(int space);
-    virtual void configure(igObject *vertexArray, igVertexFormat *format, unsigned int maxNum, int mode);
-    virtual void setPosition(unsigned int index, const igVec3f *position);
-    virtual void getPosition(unsigned int index, igVec3f *position);
-    virtual void setColor(unsigned int index, unsigned int color);
-    virtual void d37(); virtual void d38(); virtual void d39();
-    virtual void setTexCoord(int unit, unsigned int index, const igVec2f *texCoord);
-};
-
 
 /* Stores a new reference to `object` in an object-reference field, releasing the one it held. */
 static inline void assignReference(int &field, igObject *object) {
@@ -225,14 +189,14 @@ int ParticleArray_Update(ParticleArray *self, unsigned int num, unsigned int off
         return 1;
     }
     self->_currentTime -= start;
-    if (((igParticleArrayDispatchView *)self)->usesBaseUpdate()) {
-        return igParticleArray_Update((igParticleArray *)self, num, offset, status, self->_currentTime);
+    if (((ParticleArrayDispatchView *)self)->usesBaseUpdate()) {
+        return igParticleArray_Update((igParticleArrayDispatchView *)self, num, offset, status, self->_currentTime);
     }
     if (self->_context == 0) {
         createContext(self);
         if (self->_context != 0) {
             if (!self->_configured) {
-                ((igParticleArrayDispatchView *)self)->configure(self->_particleFormat, self->_maxNum, (void *)self->_context, self->_particleLifeStart, self->_particleLifeEnd);
+                ((igParticleArrayDispatchView *)self)->configure(particleFormat(self), self->_maxNum, (Gap::Gfx::igVisualContext *)self->_context, self->_particleLifeStart, self->_particleLifeEnd);
             }
         } else {
             *status = 1;
@@ -257,8 +221,8 @@ int ParticleArray_Update(ParticleArray *self, unsigned int num, unsigned int off
         format.setHasVertexColors(true);
         if (particleFormat(self)->_textureCoord != IG_GFX_PARTICLE_COORD_NONE) format.setTextureCoordCount(1);
         format.setPointSpriteCoordCount(2);
-        pointSprite(self)->configure((igObject *)self->_vertexArray1, &format, self->_maxNum, 4);
-        pointSprite(self)->configure((igObject *)self->_vertexArray2, &format, self->_maxNum, 4);
+        pointSprite(self)->configureVertexArray((Gap::Gfx::igVertexArray *)self->_vertexArray1, &format, self->_maxNum, 4);
+        pointSprite(self)->configureVertexArray((Gap::Gfx::igVertexArray *)self->_vertexArray2, &format, self->_maxNum, 4);
         setSpriteVertexArray(self, (igObject *)self->_vertexArray1);
         assignReference(self->_internalVertexArray, (igObject *)self->_vertexArray1);
     }
@@ -273,10 +237,10 @@ int ParticleArray_Update(ParticleArray *self, unsigned int num, unsigned int off
     assignReference(self->_internalVertexArray, (igObject *)nextArray);
     unsigned char *constantsWritten = self->_whichVertexArray ? &self->_setConstant2 : &self->_setConstant1;
     setSpriteVertexArray(self, (igObject *)self->_internalVertexArray);
-    int sizeSpace = ((igParticleArrayDispatchView *)self)->getParticleFormat()->_spriteSpace;
+    IG_GFX_SPRITE_SIZE_SPACE sizeSpace = ((igParticleArrayDispatchView *)self)->getParticleFormat()->getSpriteSpace();
     pointSprite(self)->setSpriteSizeSpace(sizeSpace);
     for (unsigned int i = offset; i < offset + num; i++) {
-        Particle *particle = ((igParticleArrayDispatchView *)self)->getParticle(i);
+        Particle *particle = (Particle *)((igParticleArrayDispatchView *)self)->getParticle(i);
         igVec3f position;
         igVec4f color;
         igVec2f size;
@@ -285,28 +249,28 @@ int ParticleArray_Update(ParticleArray *self, unsigned int num, unsigned int off
         float age = particle->timeOffset ? (float)fmod(self->_currentTime + particle->timeOffset, self->_particleLifeEnd) : self->_currentTime;
         float age2 = age * age;
         position = particle->position + particle->velocity * age + particle->acceleration * age2;
-        pointSprite(self)->setPosition(i, &position);
+        pointSprite(self)->setPosition(i, position);
         if (*constantsWritten == 0 || isAnimated((IG_GFX_PARTICLE_COORD)particleFormat(self)->_color)) {
             color = particle->color + particle->colorVelocity * age + particle->colorAcceleration * age2;
             pointSprite(self)->setColor(i, igVec4f_PackColor((const float *)&color, 1));
         }
         if (*constantsWritten == 0 || isAnimated((IG_GFX_PARTICLE_COORD)particleFormat(self)->_width) || isAnimated((IG_GFX_PARTICLE_COORD)particleFormat(self)->_height)) {
             size = particle->size + particle->sizeVelocity * age + particle->sizeAcceleration * age2;
-            igPointSpriteExt_SetSize((igPointSpriteExt *)self->_pointSpriteInterface, i, size);
+            pointSprite(self)->setPointSpriteSize(i, size);
         }
         if (*constantsWritten == 0 || isAnimated((IG_GFX_PARTICLE_COORD)particleFormat(self)->_textureCoord)) {
-            texCoord0 = particle->texCoord0 + particle->texCoord0Velocity * age + particle->texCoord0Acceleration * age2;
+            texCoord0 = particle->textureCoord0 + particle->textureCoord0Velocity * age + particle->textureCoord0Acceleration * age2;
             float count = self->_xImageCount;
             if (!(count <= 1.0f)) texCoord0[0] -= fmod(texCoord0[0], 1.0f / count);
             count = self->_yImageCount;
             if (!(count <= 1.0f)) texCoord0[1] -= fmod(texCoord0[1], 1.0f / count);
-            pointSprite(self)->setTexCoord(0, i, &texCoord0);
-            texCoord1 = particle->texCoord1 + particle->texCoord1Velocity * age + particle->texCoord1Acceleration * age2;
+            pointSprite(self)->setTextureCoord(0, i, texCoord0);
+            texCoord1 = particle->textureCoord1 + particle->textureCoord1Velocity * age + particle->textureCoord1Acceleration * age2;
             count = self->_xImageCount;
             if (!(count <= 1.0f)) texCoord1[0] -= fmod(texCoord1[0], 1.0f / count);
             count = self->_yImageCount;
             if (!(count <= 1.0f)) texCoord1[1] -= fmod(texCoord1[1], 1.0f / count);
-            pointSprite(self)->setTexCoord(1, i, &texCoord1);
+            pointSprite(self)->setTextureCoord(1, i, texCoord1);
         }
     }
     setSpriteVertexArray(self, 0);

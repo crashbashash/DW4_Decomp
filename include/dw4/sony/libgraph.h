@@ -25,9 +25,17 @@ typedef struct {
 #define SCE_GS_FIELD 0
 #define SCE_GS_FRAME 1
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void sceGsResetGraph(short mode, short inter, short omode, short ffmode);
 GsGParam *sceGsGetGParam(void);
 void sceGsResetPath(void);
 int sceGsSyncV(int mode);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

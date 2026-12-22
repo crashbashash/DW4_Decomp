@@ -157,7 +157,10 @@ It reproduces the `sd` callee-saved prologue, so the functions above are matchab
 ### Recurring source shapes
 
 * m2c drops pass-through arguments, so prototypes are read from the retail code.
-* A final `jal` that is not a sibling call means an implicit-int function with no return statement.
+* A final `jal` that is not a sibling call has a test of its result after it
+  (`r = f(h); if (r != 0) return r; return 0;`, the test itself being dropped), or ends an `if` block of a
+  `void` function that returned early above it. It does not mean a function with no return statement.
+* A call whose result stays in `v0` while later statements use `v1` returns that result.
 * `lui`+`addiu`+access at `0(reg)` on a once-used global means it is volatile.
 * The scheduler moves the last independent store of a run early, so source stores are in field order.
 * Field types decide which loads may move above which stores, through type-based aliasing: a

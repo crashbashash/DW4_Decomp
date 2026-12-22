@@ -55,6 +55,7 @@ struct p2Material;
 struct StatisticsCapture;
 struct igSimpleShaderDispatchView;
 struct igWindow;
+struct ConfigNode;
 #endif
 
 /* handle 0x587198, 2 field(s), sizeof 8 (registered instance size) */
@@ -16577,6 +16578,12 @@ typedef struct igParticleFormat {
     inline IG_GFX_PARTICLE_COORD getPosition() const { return (IG_GFX_PARTICLE_COORD)_position; }
     inline IG_GFX_PARTICLE_COORD getColor() const { return (IG_GFX_PARTICLE_COORD)_color; }
     inline IG_GFX_PARTICLE_COORD getWidth() const { return (IG_GFX_PARTICLE_COORD)_width; }
+    inline IG_GFX_PARTICLE_COORD getHeight() const { return (IG_GFX_PARTICLE_COORD)_height; }
+    inline IG_GFX_PARTICLE_COORD getTextureCoord() const { return (IG_GFX_PARTICLE_COORD)_textureCoord; }
+    inline IG_GFX_DRAW getPrimType() const { return (IG_GFX_DRAW)_primType; }
+    inline IG_GFX_SPRITE_TYPE getSpriteType() const { return (IG_GFX_SPRITE_TYPE)_spriteType; }
+    inline IG_GFX_SPRITE_SIZE_SPACE getSpriteSpace() const { return (IG_GFX_SPRITE_SIZE_SPACE)_spriteSpace; }
+    inline IG_GFX_PARTICLE_COORD getRotation() const { return (IG_GFX_PARTICLE_COORD)_rotation; }
     inline IG_GFX_PARTICLE_COORD getLifetime() const { return (IG_GFX_PARTICLE_COORD)_lifetime; }
 #endif
 } igParticleFormat;
@@ -21992,6 +21999,7 @@ private:
 public:
     inline virtual void userPreWrite() { trimCapacity(); }
     inline virtual igMetaObject *getElementMeta() const { return igObject::getClassMeta(); }
+    inline int sortedFind(const igObject *obj) const { return Parent::sortedFind((igObject *const &)obj); }
 };
 }
 }
@@ -24845,7 +24853,7 @@ public:
     virtual void scale(int x, int y, igImage *src = 0);
     void setClut(igClut *clut);
     bool canConvert(IG_GFX_TEXTURE_FORMAT tfmt, igSmartPointer<igImageConvert> convert) const;
-    unsigned char convert(IG_GFX_TEXTURE_FORMAT format, const igImage *src);
+    bool convert(IG_GFX_TEXTURE_FORMAT format, const igImage *src);
     virtual void reduce(igImage *img);
     inline int getSize() const { return _imageSize; }
     inline void *getData() { return _pImage; }
@@ -24864,7 +24872,7 @@ public:
     inline int getTotalBitsPerPixel() const { return (int)(_bitsRed + _bitsGrn + _bitsBlu + _bitsAlpha + _bitsIdx + _bitsInt + _bitsDepth); }
     inline virtual void setComponentOrder(IG_GFX_IMAGE_ORDER order) { _order = order; }
     inline IG_GFX_IMAGE_ORDER getComponentOrder() const { return (IG_GFX_IMAGE_ORDER)_order; }
-    virtual unsigned char load(const char *fileName);
+    virtual bool load(const char *fileName);
     inline igClut *getClut() { return _pClut; }
     inline const igClut *getClut() const { return _pClut; }
     inline bool isCompressed() const { return _compressed; }
@@ -24875,15 +24883,15 @@ public:
     virtual void load(void *data, IG_GFX_TEXTURE_FORMAT pixelFormat, IG_GFX_IMAGE_ORDER order, int width, int height);
     void load(void *data, IG_GFX_TEXTURE_FORMAT pixelFormat, int width, int height);
     virtual void reduceAux(igImage *img, int reduceType);
-    virtual unsigned char platformLoad(const char *fileName);
-    virtual unsigned char platformLoad(igFile *file);
-    virtual unsigned char platformSave(igFile *file);
-    virtual unsigned char platformConvert(IG_GFX_TEXTURE_FORMAT format, const igImage *img);
+    virtual bool platformLoad(const char *fileName);
+    virtual bool platformLoad(igFile *file);
+    virtual bool platformSave(igFile *file);
+    virtual bool platformConvert(IG_GFX_TEXTURE_FORMAT format, const igImage *img);
     inline virtual void correctBytesPerRow(int &bytesPerRow) {}
-    virtual unsigned char oldLoad(igFile *file);
+    virtual bool oldLoad(igFile *file);
     virtual bool toggleComponentOrder() = 0;
 protected:
-    unsigned char newLoad(igFile *file);
+    bool newLoad(igFile *file);
 public:
     virtual void releaseDefaults();
     virtual void userPostRead();
@@ -24904,7 +24912,8 @@ public:
     static bool isUninterpreted(IG_GFX_TEXTURE_FORMAT fmt);
     static bool isIndexed(IG_GFX_TEXTURE_FORMAT fmt);
     static bool isPackedSubByte(IG_GFX_TEXTURE_FORMAT fmt);
-    static unsigned char hasAlpha(IG_GFX_TEXTURE_FORMAT fmt);
+    static bool hasAlpha(IG_GFX_TEXTURE_FORMAT fmt);
+    static void makeTiledFormat(const igImage *image, void *newdata);
     void setPlatformSpecificOrder();
     void autoSetUnfilledParameters();
 };
@@ -27098,6 +27107,11 @@ public:
     inline int getAttrHandle(const igAttr *attr, int unitID) const { return _attrStackIndexTable[attr->getAttrIndex()] + unitID; }
     inline int getAttrHandle(const igAttr *attr) const { return getAttrHandle(attr, attr->getUnitID()); }
     inline igAttrStack *getStack(int attrHandle) const { return _attrStacks->get(attrHandle); }
+    inline igAttrStack *getStack(const igMetaObject *meta) const { return getStack(getAttrHandle(meta)); }
+    inline igAttrStack *getStack(const igMetaObject *meta, int unitID) const { return getStack(getAttrHandle(meta, unitID)); }
+    inline igAttrStack **getStacksArray() const { return const_cast<igAttrStack **>(_attrStacks->getArray()); }
+    inline igAttr *getDefaultAttr(const igMetaObject *meta) const { return getDefaultAttr(meta, 0); }
+    inline igAttr *getDefaultAttr(const igMetaObject *meta, int unitID) const { igAttrStack *stack = getStack(meta, unitID); return stack->_default; }
     inline void fastPushAttr(const igAttr *attribute) { const int attrHandle = getAttrHandle(attribute); fastPushAttr(attribute, attrHandle); }
     inline void fastPushAttr(const igAttr *attribute, int attrHandle) { igAttrStack *attrStack = getStack(attrHandle); attrStack->push(attribute); updateAttrUpdateList(attrStack, attrHandle); }
     inline void fastPopAttr(const igAttr *attribute) { int attrHandle = getAttrHandle(attribute); fastPopAttr(attribute, attrHandle); }
@@ -27611,6 +27625,12 @@ protected:
     static igMetaField *k_contents;
 public:
     inline igNonRefCountedAttrList *getAttrs() { return _contents; }
+    inline int append(igAttr *attr) { const int ret = _contents->getCount(); _contents->append(attr); return ret; }
+    inline void append(igAttr *const *al, int nA) { _contents->append(nA, al); }
+    inline void set(int idx, igAttr *attr) { _contents->set(idx, attr); }
+    inline igAttr *get(int idx) { return _contents->get(idx); }
+    inline int getCount() const { return _contents->getCount(); }
+    inline void setCount(int n) { _contents->setCount(n); }
     virtual void apply(igVisualContext *rc);
     virtual void synchronizeDefault(igVisualContext *vc);
     virtual void reset();
@@ -28208,6 +28228,8 @@ namespace Sg {
 /* handle 0x561318, 38 field(s), sizeof 132 (registered instance size) */
 class igSorter : public Gap::Core::igObject {
 public:
+    enum SORTER_MODE { PACKAGE_TRANSPARENT = 1, PACKAGE_OPAQUE = 2, SORT_TRANSPARENT = PACKAGE_TRANSPARENT, SORT_TRANSPARENT_DISTANCE = 4, SORT_TRANSPARENT_TEXTURE = 8, SORT_OPAQUE_DISTANCE_FTB = 16, SORT_OPAQUE_TEXTURE = 32, SORT_OPAQUE_TEXTURE_DISTANCE_FTB = 64, SORT_OPAQUE = SORT_OPAQUE_TEXTURE | SORT_OPAQUE_TEXTURE_DISTANCE_FTB | SORT_OPAQUE_DISTANCE_FTB };
+    enum TRANSPARENCY_DRAW_MODE { TRANSPARENCY_DRAW_DEFAULT = 0, TRANSPARENCY_DRAW_NO_DEPTH_WRITE = 1, TRANSPARENCY_DRAW_SEPARATE_FRONT_AND_BACK = 2, TRANSPARENCY_DRAW_SEPARATE_FRONT_AND_BACK_NO_DEPTH_WRITE = 3 };
     igSmartPointer<igDisplayListAttr> _dlist;      /* +8    igObjectRefMetaField */
     int _mode;                                     /* +12   igIntMetaField */
     igSmartPointer<igRenderPackagePool> _renderPackagePool; /* +16   igObjectRefMetaField */
@@ -28285,6 +28307,8 @@ public:
     virtual void userConstruct(int flag);
     virtual igDisplayListAttr *getOutput(igAttrStackManager *amgr);
     virtual void reset();
+    void sequentialStateReduce(igRenderPackageList *plist, igIntList *plistIndices, igDisplayListAttr *result, igAttrStackManager *amgr);
+    void endCompoundRenderPackage();
 };
 }
 }
@@ -28866,12 +28890,20 @@ private:
 public:
     virtual void releaseDefaults();
     virtual void apply(igVisualContext *vc);
+    inline void setState(bool bEnable) { _bEnabled = bEnable; }
+    inline void setType(IG_GFX_RENDERDESTINATION_TYPE iType) { _iType = iType; }
     inline IG_GFX_RENDERDESTINATION_TYPE getType(void) const { return (IG_GFX_RENDERDESTINATION_TYPE)_iType; }
+    inline void setCreateMode(RENDERDESTINATION_CREATE_MODE iMode) { _iCreateMode = iMode; }
     inline RENDERDESTINATION_CREATE_MODE getCreateMode(void) { return (RENDERDESTINATION_CREATE_MODE)_iCreateMode; }
+    inline void setHandle(int iRDHandle) { _iRDHandle = iRDHandle; }
     inline int getHandle(void) { return _iRDHandle; }
     inline void setSize(int w, int h) { _iSizeX = w; _iSizeY = h; }
+    inline void setTexture(igTextureAttr *pTexture) { _pTex = pTexture; }
     inline igTextureAttr *getTexture(void) { return _pTex; }
+    inline void setTextureCreateMode(RENDERDESTINATION_TEXTURE_CREATE_MODE iMode) { _iTexCreateMode = iMode; }
     inline RENDERDESTINATION_TEXTURE_CREATE_MODE getTextureCreateMode(void) { return (RENDERDESTINATION_TEXTURE_CREATE_MODE)_iTexCreateMode; }
+    inline void setDepthBitsPerPixel(int iBits) { _iDepthBitCount = iBits; }
+    inline void setStencilBitsPerPixel(int iBits) { _iStencilBitCount = iBits; }
     virtual void synchronizeDefault(igVisualContext *pVC);
     virtual void reset();
 };
@@ -29839,10 +29871,10 @@ protected:
 public:
     virtual void releaseDefaults();
     virtual void copy(const igImage *src, bool copyImage = true);
-    virtual unsigned char load(const char *fileName);
+    virtual bool load(const char *fileName);
     virtual bool toggleComponentOrder();
 protected:
-    int cleanup(png_structp png, png_infop info, png_infop endInfo, void *rowPointers, void *pixels, int result, int reading);
+    bool cleanup(png_structp png, png_infop info, png_infop endInfo, unsigned char **rowPointers, unsigned char *pixels, bool result, bool reading);
 public:
     IG_GFX_TEXTURE_FORMAT estimatePixelFormat(int bitDepth, int colorType, png_color_8p significantBits, IG_GFX_TEXTURE_FORMAT *format);
     bool setReadTransforms(png_structp png, png_infop info);
@@ -30799,6 +30831,9 @@ class igImageLoader : public Gap::Gfx::igImageUtils {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igImageLoader)
     virtual bool load(igStringObj *fileName, igImage *image) = 0;
+protected:
+    void setImageData(igImage *image, void *data);
+    void estimateImageSize(igImage *image, IG_GFX_TEXTURE_FORMAT format, unsigned int width, unsigned int height, int &imageSize, unsigned int &components, int &bytesPerRow);
 };
 }
 }
@@ -31049,6 +31084,23 @@ public:
     virtual void preloadFileCache();
     virtual void userPostLoad();
     virtual void trimCapacity();
+    igObjectStringMap *getCachedObjects(const char *implementationName);
+protected:
+    bool loadImplementationFile(unsigned char forceReload);
+    bool loadInterfaceFile(unsigned char forceReload);
+    igStringRef getConfigurationFileName();
+    void cacheConfigFiles(igTDataList<ConfigNode *> *tokenStream);
+    igSmartPointer<igRegistry> loadRegistryFile(const char *fileName);
+    igSmartPointer<igDriverDatabase> loadDriverFile(const char *fileName);
+    igSmartPointer<igStringObj> loadTextFile(const char *fileName);
+    bool readFieldValue(int objectSection, const char *fieldName, igObject *instance, igMetaField *field, unsigned char &disableCaching);
+    igSmartPointer< ::igObject> readObjectValue(int objectSection, const char *objectName, igMetaObject *objectType, igStringRefList *valueNames);
+    igSmartPointer< ::igObject> generateObject(const char *objectName, unsigned char disableCaching);
+    void mapProcessorFields(igShaderProcessor *processor, igObjectList *objects, igStringRefList *objectNames, igStringRefList *processorFieldMap, igStringRefList *processorFieldReversedMap);
+    void addChildMappings(igObjectStringMap *userParameters, const char *parameterName, igGroup *group);
+    void addUserParameters(igDriverDatabase *driverDB, igObjectStringMap *userParameters);
+    void applyConfigurationSettings(const char *configurationFileName, igRegistry *target, int section, igCapabilityManager *platformCapabilities, igObjectStringMap *userParameters);
+    bool doConfigure(igSimpleShaderDispatchView *toConfigure, igCapabilityManager *platformCapabilities);
 };
 }
 }
@@ -32372,6 +32424,7 @@ public:
     virtual void releaseDefaults();
     virtual void reset();
     virtual void apply(igVisualContext *pVC);
+    inline void setRenderDestinationAttr(igRenderDestinationAttr *pRDAttr) { _pRDAttr = pRDAttr; }
     inline igRenderDestinationAttr *getRenderDestinationAttr(void) { return _pRDAttr; }
     virtual void synchronizeDefault(igVisualContext *vc);
 };
@@ -32669,11 +32722,11 @@ public:
     virtual void userMakeConcrete(igMetaObject *meta);
     virtual void copy(const igImage *src, bool copyImage = true);
     virtual void load(void *data, IG_GFX_TEXTURE_FORMAT pixelFormat, IG_GFX_IMAGE_ORDER order, int width, int height);
-    virtual unsigned char platformLoad(const char *fileName);
-    virtual unsigned char platformLoad(igFile *file);
-    virtual unsigned char platformSave(igFile *file);
-    virtual unsigned char platformConvert(IG_GFX_TEXTURE_FORMAT format, const igImage *img);
-    virtual unsigned char oldLoad(igFile *file);
+    virtual bool platformLoad(const char *fileName);
+    virtual bool platformLoad(igFile *file);
+    virtual bool platformSave(igFile *file);
+    virtual bool platformConvert(IG_GFX_TEXTURE_FORMAT format, const igImage *img);
+    virtual bool oldLoad(igFile *file);
     virtual bool toggleComponentOrder();
 };
 }
@@ -32842,6 +32895,8 @@ public:
 protected:
     void allocateBlendedVertexLists();
     void freeBlendedVertexLists();
+public:
+    void blendVertices(unsigned int blendIndex, const igMatrix44f *blendMatrices, const igMatrix44f *inverseTranspose, void **blendedPositions, void **blendedNormals, unsigned int matrixCount);
 };
 }
 }
@@ -33480,6 +33535,7 @@ public:
     void setTextureFuncAndColorComponent(int function, unsigned char colorComponent);
     void setTextureStageFuncAndColorComponent(int stage, int function, unsigned char colorComponent);
     int getSharedClut(int format, int *p2Format);
+    int createSharedClut(int alphaBits, const int intensityBits, int *palette);
     bool readRenderDestination(int handle, igImage *image, int x, int y, int width, int height, int flags);
     void initializeCluts();
     void uninitializeCluts(int keepPool);

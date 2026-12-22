@@ -1,0 +1,4 @@
+# The p2 renderer's vertex submits (src/engine/p2draw.cpp).
+# Columns: <va>	<name>	<module>	<confidence>	<evidence>. tools/split.py reads the first three.
+0x001f6460	p2VifCode_Assign	engine	high	compiler-emitted copy assignment __as__9p2VifCodeFRC9p2VifCode (unit-objects emitted, p2draw.cpp): copies the one word and returns the destination; only p2SubmitVertices, right before it, calls it
+0x001f6470	p2DmaTag_Assign	engine	high	compiler-emitted copy assignment __as__8p2DmaTagFRC8p2DmaTag (unit-objects emitted, p2draw.cpp): copies the four words and returns the destination; only p2SubmitVertices calls it

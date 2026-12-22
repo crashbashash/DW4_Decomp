@@ -396,9 +396,9 @@ int igObjectSystem_AppendMetaEnum(int *p, int metaEnum)
     return ((Gap::Core::__internalObjectList *)(((ObjectSystemView *)p)->metaEnumList))->append((Gap::Core::igObject *)metaEnum);
 }
 
-int igObjectSystem_AddExitCallback(int *p, int callback)
+void igObjectSystem_AddExitCallback(int *p, int callback)
 {
-    return igArray_Append((CallbackArray *)((ObjectSystemView *)p)->exitCallbacks, callback);
+    igArray_Append((CallbackArray *)((ObjectSystemView *)p)->exitCallbacks, callback);
 }
 
 void igObjectSystem_AddRegistrationCallback(ObjectSystemView *self, int (*callback)(int)) {
@@ -497,7 +497,7 @@ CallbackArray *igArray_Destruct(CallbackArray *array,short deleteFlag){
 }
 
 /* Grow only when count equals capacity, then store `item` at the end. */
-int igArray_Append(CallbackArray *array,int item){
+void igArray_Append(CallbackArray *array,int item){
     int capacity=array->capacity;
     if(array->count==capacity){
         if(capacity==0)array->capacity=4;

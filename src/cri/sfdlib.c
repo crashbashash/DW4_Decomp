@@ -12,7 +12,7 @@ extern int SFPLY_cond_dfl[100];
 extern SfdPly *sfd_cur_hn;
 
 
-long sfd_InitLib(SfdInitPrm *prm);
+int sfd_InitLib(SfdInitPrm *prm);
 void sfd_ClearSvrCnt(SfdLibInf *lib);
 void sfd_InitErr(SfdErrInf *err);
 void sfd_RecordError(SfdErrInf *err, int code);
@@ -36,8 +36,8 @@ int SFD_IsHnSize(void *work, int size) {
 extern char *volatile sfd_build_str;
 extern int sfd_hn_size;
 
-long SFD_Init(SfdInitPrm *prm) {
-    long ret;
+int SFD_Init(SfdInitPrm *prm) {
+    int ret;
 
     sfd_build_str = cri_sfd_version;
     sfd_hn_size = SFD_HN_SIZE;
@@ -53,9 +53,9 @@ long SFD_Init(SfdInitPrm *prm) {
     return 0;
 }
 
-/* matching construct: manual — a long result returned from the int-valued SFTRN_Init keeps the final call a jal, not a sibling call */
-long sfd_InitLib(SfdInitPrm *prm) {
+int sfd_InitLib(SfdInitPrm *prm) {
     SfdLibInf *lib = &sfd_lib;
+    int result;
     int i;
 
     UTY_MemsetDword(lib, 0, sizeof(SfdLibInf) / 4);
@@ -69,7 +69,11 @@ long sfd_InitLib(SfdInitPrm *prm) {
     for (i = 7; i >= 0; i--) {
         lib->hn[i] = 0;
     }
-    return SFTRN_Init(&sfd_lib.trn, prm->modules);
+    result = SFTRN_Init(&sfd_lib.trn, prm->modules);
+    if (result != 0) {
+        return result;
+    }
+    return 0;
 }
 
 void sfd_ClearSvrCnt(SfdLibInf *lib) {

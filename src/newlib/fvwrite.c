@@ -8,7 +8,7 @@ void *memmove();
 int __sfvwrite(register FILE *fp, register struct __suio *uio)
 {
   register size_t len;
-  register char *p;
+  register const char *p;
   register struct __siov *iov;
   register int w, s;
   char *nl;

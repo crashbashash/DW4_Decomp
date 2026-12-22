@@ -85,7 +85,7 @@ int MWSFD_GetFrmSync(MwsfdPly *ply)
 void mwPlyGetCurFrm(MwsfdPly *ply, MwsfdFrm *out)
 {
     void *sfd;
-    void *frm;
+    SfdFrameInfo *frm;
     int i;
     int skip;
 
@@ -357,11 +357,11 @@ int MWSFD_IsEnablePicUsr(MwsfdPly *ply)
     return ply->ud != 0;
 }
 
-void mwPlyCalcYccPlane(int a, int b, int c, MwsfdPlanes *out)
+void mwPlyCalcYccPlane(char *bufadr, int width, int height, MwsfdPlanes *out)
 {
     SfdPlanes planes;
 
-    SFD_CalcYccPlane(a, b, c, &planes);
+    SFD_CalcYccPlane(bufadr, width, height, &planes);
     mwl_convYccPlaneFromSFD(&planes, out);
 }
 
@@ -459,7 +459,7 @@ void mwPlyRelCurFrm(MwsfdPly *ply)
 {
     int limit;
     int count;
-    void *frm;
+    SfdFrameInfo *frm;
     void *sfd;
 
     if (MWSFD_IsEnableHndl(ply) == 0) {
@@ -649,8 +649,8 @@ void mwply_SetPicUsrCb(MwsfdPly *ply)
 {
     void *sfd = ply->sfd;
 
-    SFD_SetCond(sfd, SFD_CB_PICUSR, mwply_LogPic);
-    SFD_SetCond(sfd, SFD_CB_PICUSR_OBJ, ply);
+    SFD_SetCond(sfd, SFD_CB_PICUSR, (int)mwply_LogPic);
+    SFD_SetCond(sfd, SFD_CB_PICUSR_OBJ, (int)ply);
 }
 
 /* the SFD's picture user data callback: counts the picture and, when its user data parses as a

@@ -5,8 +5,6 @@ namespace Sg {
    the field addresses and numbers the loads differently. */
 void igAnimationCombiner::userPostLoad() {
     CombinerView *c = (CombinerView *)this;
-    int result1;
-    int result2;
     int bones;
     int i;
     igObject_UserPostLoad();
@@ -37,7 +35,7 @@ void igAnimationCombiner::userPostLoad() {
             if (c->_boneMatrixArray == 0) {
                 float *m;
                 int k;
-                igMetaField_AllocateArray(&result1, (::igMemoryRefMetaField *)Gap::Sg::igAnimationCombiner::k_boneMatrixArray, c, boneCount, ((Gap::Core::igObject *)c)->getMemoryPool());
+                igMetaField_AllocateArray((::igMemoryRefMetaField *)Gap::Sg::igAnimationCombiner::k_boneMatrixArray, c, boneCount, ((Gap::Core::igObject *)c)->getMemoryPool());
                 m = c->_boneMatrixArray;
                 for (k = 0; k < boneCount; k++) {
                     igMatrix44f_SetIdentity(m);
@@ -47,7 +45,7 @@ void igAnimationCombiner::userPostLoad() {
             if (blendCount != 0 && c->_blendMatrixArray == 0) {
                 float *m;
                 int k;
-                igMetaField_AllocateArray(&result2, (::igMemoryRefMetaField *)Gap::Sg::igAnimationCombiner::k_blendMatrixArray, c, blendCount, ((Gap::Core::igObject *)c)->getMemoryPool());
+                igMetaField_AllocateArray((::igMemoryRefMetaField *)Gap::Sg::igAnimationCombiner::k_blendMatrixArray, c, blendCount, ((Gap::Core::igObject *)c)->getMemoryPool());
                 m = c->_blendMatrixArray;
                 for (k = 0; k < blendCount; k++) {
                     igMatrix44f_SetIdentity(m);

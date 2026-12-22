@@ -2,14 +2,14 @@
 #include "dw4/cri/mps.h"
 #include "dw4/cri/mpsbits.h"
 
-/* matching construct: hand search — int return type with no return value (implicit-int style); with void
-   the epilogue restores are scheduled differently */
 int MPS_SetPesSw(MpsHn *mps, int sw) {
-    if (MPSLIB_CheckHn(mps) != 0) {
-        MPSLIB_SetErr(0, 0xFF020302);
-        return;
+    int result = MPSLIB_CheckHn(mps);
+
+    if (result != 0) {
+        return MPSLIB_SetErr(0, 0xFF020302);
     }
     mps->pesSw = sw;
+    return result;
 }
 
 void MPS_SetSysHdFn(MpsHn *mps, MpsSysHdFn fn, void *obj) {

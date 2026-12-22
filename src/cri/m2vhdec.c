@@ -453,7 +453,7 @@ char *parseUdsc(M2vObj *ctx, char *buf)
     return buf + ((cnt + (p - buf) * 8 - 57) / 8);
 }
 
-void m2vhdec_AppendPicUsr(M2vObj *ctx, void *src, int len);
+void m2vhdec_AppendPicUsr(M2vObj *ctx, const void *src, int len);
 
 /* Hands n bytes of header data to the user stream the current header level selects, in up to two
  * chunks, and runs its callback; with level 3 and a picture user buffer set, the bytes (behind an 8 byte
@@ -487,7 +487,7 @@ void m2vhdec_PutUsrDat(M2vObj *ctx, char *src, int n)
 }
 
 /* Appends len bytes to the picture user buffer, as many as still fit. */
-void m2vhdec_AppendPicUsr(M2vObj *ctx, void *src, int len)
+void m2vhdec_AppendPicUsr(M2vObj *ctx, const void *src, int len)
 {
     M2vPicUsr *b = &ctx->picusr;
     int n = b->size - b->len;

@@ -8,6 +8,7 @@ struct stat;
 
 long _read_r(struct _reent *, int, void *, int);
 long _write_r(struct _reent *, int, const void *, int);
+long _lseek_r(struct _reent *, int, long, int);
 int _close_r(struct _reent *, int);
 int _fstat_r(struct _reent *, int, struct stat *);
 int _kill_r(struct _reent *, int, int);

@@ -101,7 +101,8 @@ void _doCSC(_sceMpegDecoder *dec, unsigned int addr, int count) {
     while (*(volatile int *)0x10002010 < 0);
 }
 
-int _ch3dmaCSC(int channel, CscDmaState *state) {
+int _ch3dmaCSC(int channel, void *arg) {
+    CscDmaState *state = arg;
     D_STAT = 8;
     state->count++;
     if (D3_QWC != 0 || (D3_CHCR & 0x100)) {
@@ -165,7 +166,8 @@ void _doCSC2(_sceMpegDecoder *dec, unsigned int addr, int count)
     RemoveDmacHandler(3, handler);
 }
 
-int _ch4dma(int channel, DmaChunk *chunk) {
+int _ch4dma(int channel, void *arg) {
+    DmaChunk *chunk = arg;
     D_STAT = 0x10;
     if (chunk->qwc == 0) {
         __asm__("sync");

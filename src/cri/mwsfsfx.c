@@ -101,7 +101,7 @@ int mwsfsfx_CnvFrmFmtTypeToSfx(unsigned int format)
 
 void mwsfsfx_SetYcc420plnInfToSfx(MwsfdFrm *frm, SfxFrame *prm)
 {
-    int out[6];
+    MwsfdPlanes planes;
     int width = frm->width;
     int height = frm->height;
     int mode = frm->buffmt;
@@ -112,10 +112,10 @@ void mwsfsfx_SetYcc420plnInfToSfx(MwsfdFrm *frm, SfxFrame *prm)
         mwsfsfx_SetSfxBufInf(&prm->plane[0], (int)frm->bufadr, width, height);
         return;
     }
-    mwPlyCalcYccPlane((int)frm->bufadr, width, height, out);
-    mwsfsfx_SetSfxBufInf(&prm->plane[0], out[0], out[3], height);
-    mwsfsfx_SetSfxBufInf(&prm->plane[1], out[1], out[4], height);
-    mwsfsfx_SetSfxBufInf(&prm->plane[2], out[2], out[5], height);
+    mwPlyCalcYccPlane((char *)frm->bufadr, width, height, &planes);
+    mwsfsfx_SetSfxBufInf(&prm->plane[0], (int)planes.addr0, planes.stride0, height);
+    mwsfsfx_SetSfxBufInf(&prm->plane[1], (int)planes.addr1, planes.stride1, height);
+    mwsfsfx_SetSfxBufInf(&prm->plane[2], (int)planes.addr2, planes.stride2, height);
 }
 
 int mwsfsfx_SetNfrm(MwsfdFrm *frm, SfxFrame *prm)

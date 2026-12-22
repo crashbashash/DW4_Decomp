@@ -38,7 +38,7 @@ void igPsx2Image::copy(const igImage *src, bool copyImage)
     }
 }
 
-unsigned char igPsx2Image::platformConvert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
+bool igPsx2Image::platformConvert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
 {
     bool supported = false;
     switch (source->_pfmt) {
@@ -136,9 +136,9 @@ unsigned char igPsx2Image::platformConvert(IG_GFX_TEXTURE_FORMAT format, const i
     return supported;
 }
 
-unsigned char igPsx2Image::platformLoad(const char *fileName)
+bool igPsx2Image::platformLoad(const char *fileName)
 {
-    unsigned char result = 0;
+    bool result = false;
     const char *extension = Gap::Gfx::igImageUtils::getExt(fileName);
 
     if (extension != 0 && (strcmp(extension, ".tga") == 0 || strcmp(extension, ".TGA") == 0)) {
@@ -151,15 +151,15 @@ unsigned char igPsx2Image::platformLoad(const char *fileName)
     }
     if (extension != 0 && (strcmp(extension, ".png") == 0 || strcmp(extension, ".PNG") == 0)) {
         igSmartPointer<igFileImagePng> reader(igFileImagePng::_instantiateFromPool(getMemoryPool()));
-        result = reader->load(fileName) & 0xFF;
-        if (result != 0) {
+        result = reader->load(fileName);
+        if (result) {
             copy(reader, true);
         }
     }
     return result;
 }
 
-unsigned char igPsx2Image::platformLoad(igFile *file)
+bool igPsx2Image::platformLoad(igFile *file)
 {
     unsigned int b;
     unsigned int a;
@@ -188,7 +188,7 @@ unsigned char igPsx2Image::platformLoad(igFile *file)
     return true;
 }
 
-unsigned char igPsx2Image::platformSave(igFile *file)
+bool igPsx2Image::platformSave(igFile *file)
 {
     igSmartPointer<igImage> converted(igImage::_instantiateFromPool(getMemoryPool()));
     int word;
@@ -213,7 +213,7 @@ unsigned char igPsx2Image::platformSave(igFile *file)
     return true;
 }
 
-unsigned char igPsx2Image::oldLoad(igFile *file)
+bool igPsx2Image::oldLoad(igFile *file)
 {
     int imageSize;
     unsigned int components;

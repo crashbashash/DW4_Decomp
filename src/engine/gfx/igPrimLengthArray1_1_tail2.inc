@@ -47,26 +47,23 @@ void igPrimLengthArray1_1::commitPrimLengthEdits(unsigned int *lengths, unsigned
 }
 }
 
-void *FUN_00167310(png_structp png, int size) {
-    return ((Gap::Core::igObject *)DAT_00560840)->malloc(size);
+void *pngAllocate(png_structp png, png_size_t size) {
+    return g_pngMemoryOwner->malloc(size);
 }
 
-void FUN_00167320(png_structp png, void *storage) {
-    ((Gap::Core::igObject *)DAT_00560840)->free(storage);
+void pngFree(png_structp png, void *storage) {
+    g_pngMemoryOwner->free(storage);
 }
 
-void FUN_00167330(png_structp png, int arg1, int arg2) {
-    void **temp_v0;
-
-    temp_v0 = (void **)(png_get_io_ptr(png));
-    ((DW4VC_108_3 *)(temp_v0))->vX((int)(arg1), (int)(1), (int)(arg2));
+void pngRead(png_structp png, png_bytep data, png_size_t length) {
+    ((Gap::Core::igFile *)png_get_io_ptr(png))->fread(data, 1, length);
 }
 
-void FUN_00167380(void) {
+void pngError(png_structp png, png_const_charp message) {
 
 }
 
-void FUN_00167390(void) {
+void pngWarning(png_structp png, png_const_charp message) {
 
 }
 

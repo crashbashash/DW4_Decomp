@@ -8,6 +8,7 @@ extern "C" {
 #endif
 
 extern struct p2Vu0Lock p2Vu0LockState;
+extern int p2Vu0Program;
 void p2InitVu0(void);
 void p2LockVu0(const char *owner);
 void p2UnlockVu0(void);

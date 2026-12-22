@@ -6,6 +6,8 @@
 #include "dw4/p2/dmaChannel.h"
 #include "dw4/p2/p2draw.h"
 #include "dw4/p2/p2multipass.h"
+#include "dw4/p2/p2packet.h"
+#include "dw4/p2/psx2ParticleFormat.h"
 #include "dw4/p2/renderState.h"
 
 /* GS TEX0.TFX, p2TextureFunction */
@@ -32,40 +34,29 @@ enum {
 
 #define P2_STAGE_FLAG(stage, cap) ((p2ProgramFlags[stage] >> (cap)) & 1)
 
-extern int p2PassFrameMask;
-extern int p2PassZbufMask;
-
-/* A VIF code, written to the packet as one word. */
-typedef union p2VifCode {
-    unsigned int word;
-    struct {
-        unsigned short immediate;
-        unsigned char num;
-        unsigned char command;
-    } field;
-} p2VifCode;
-
 /* The packets and VIF codes the file writes, from templates that keep their constant words. */
-unsigned int p2PassDmaTag[4] = { 0x10000005, 0, 0, 0 };
+p2DmaTag p2PassDmaTag = { 5, 0, 0, P2_DMA_TAG_CNT };
 unsigned int p2PassGifTag[4] = { 0x00008001, 0x40000000, 0xEEEEEEEE, 0xEEEEEEEE };
-unsigned int p2PassUnpack[2] = { 0x68068002, 0 };
-unsigned int p2PassMscnt[2] = { 0x17000000, 0 };
-unsigned int p2Tex0UploadTag[4] = { 0x10000002, 0, 0, 0 };
-unsigned int p2Tex0UploadFlush = 0x10000000;
-unsigned int p2Tex0UploadStmask = 0x20000000;
-unsigned int p2Tex0UploadUnpack = 0x7C010049;
-p2VifCode p2ParticleUnpackV4 = { 0x6C000000 };
-p2VifCode p2ParticleUnpackV3 = { 0x68000000 };
-p2VifCode p2ParticleUnpackV2 = { 0x64000000 };
-p2VifCode p2ParticleUnpackS = { 0x60000000 };
-unsigned int p2ParticleBlockHeader[2] = { 0x0700001B, 0x20000000 };
-unsigned int p2ParticleRowCodes[2] = { 0x7E01C000, 0x6E018002 };
-p2VifCode p2ParticleMscal = { 0x14000000 };
+p2VifCode p2PassUnpack = { 2 | P2_VIF_UNPACK_RELATIVE, 6, P2_VIF_UNPACK_V3 };
+p2VifCode p2PassMscnt = { 0, 0, P2_VIF_MSCNT };
+p2DmaTag p2Tex0UploadTag = { 2, 0, 0, P2_DMA_TAG_CNT };
+p2VifCode p2Tex0UploadFlushe = { 0, 0, P2_VIF_FLUSHE };
+p2VifCode p2Tex0UploadStmask = { 0, 0, P2_VIF_STMASK };
+p2VifCode p2Tex0UploadUnpack = { 0x49, 1, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_MASKED };
+p2VifCode p2ParticleUnpackV4 = { 0, 0, P2_VIF_UNPACK_V4 };
+p2VifCode p2ParticleUnpackV3 = { 0, 0, P2_VIF_UNPACK_V3 };
+p2VifCode p2ParticleUnpackV2 = { 0, 0, P2_VIF_UNPACK_V2 };
+p2VifCode p2ParticleUnpackS = { 0, 0, P2_VIF_UNPACK_S };
+p2VifCode p2ParticleBlockHeader[2] = { { 0x1B, 0, P2_VIF_MARK }, { 0, 0, P2_VIF_STMASK } };
+p2VifCode p2ParticleRowCodes[2] = {
+    { P2_VIF_UNPACK_RELATIVE | P2_VIF_UNPACK_UNSIGNED, 1, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_BYTES | P2_VIF_UNPACK_MASKED },
+    { 2 | P2_VIF_UNPACK_RELATIVE, 1, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_BYTES }
+};
+p2VifCode p2ParticleMscal = { 0, 0, P2_VIF_MSCAL };
 
-/* Uninitialised data is emitted last definition first. */
-int p2TextureFunction[P2_PROGRAM_COUNT];
+p2VifCode p2ParticleBlockNop;
 int p2TextureCombineMode[P2_PROGRAM_COUNT];
-unsigned int p2ParticleBlockNop;
+int p2TextureFunction[P2_PROGRAM_COUNT];
 
 /* The low (0) or high (1) word of a 64-bit GS register image. */
 #define P2_GS_WORD(reg, half) (((unsigned int *)&(reg))[half])
@@ -104,8 +95,6 @@ void p2CopyContext1ToContext2(void) {
 int p2StagesTextured(int all, unsigned int textured, int uncombined) {
     int stage;
     int last;
-    int combined;
-    int plain;
     unsigned int flags;
     unsigned int texture;
 
@@ -116,23 +105,12 @@ int p2StagesTextured(int all, unsigned int textured, int uncombined) {
     for (stage = 0; stage <= last; stage++) {
         flags = p2ProgramFlags[stage];
         texture = (flags >> P2_CAP_TEXTURE) & 1;
-        if (textured == texture) {
-            combined = uncombined != 0 ? ((flags >> P2_CAP_TEXTURE_COMBINE) & 1) : 0;
-            if (combined == 0) {
-                goto matched;
-            }
-        }
-        if (all != 0) {
+        if ((textured != texture || (uncombined ? ((flags >> P2_CAP_TEXTURE_COMBINE) & 1) : 0)) && all) {
             all = 0;
             break;
-        }
-matched:
-        if (textured == texture) {
-            plain = uncombined != 0 ? (unsigned char)!((flags >> P2_CAP_TEXTURE_COMBINE) & 1) : 1;
-            if (plain != 0 && all == 0) {
-                all = 1;
-                break;
-            }
+        } else if (textured == texture && (uncombined ? !((flags >> P2_CAP_TEXTURE_COMBINE) & 1) : 1) && !all) {
+            all = 1;
+            break;
         }
     }
     return all;
@@ -148,14 +126,12 @@ int p2StagesUseVertexColour(int all) {
     if (P2_STAGE_FLAG(p2CurrentProgram, P2_CAP_MULTIPASS)) {
         last = p2ExtraPassCount;
     }
-    for (stage = 0; last >= stage; stage++) {
-        int offset = stage * sizeof(int);
-        int textured = (*(unsigned int *)((char *)p2ProgramFlags + offset) >> P2_CAP_TEXTURE) & 1;
+    for (stage = 0; stage <= last; stage++) {
 
-        if ((textured == 0 || *(int *)((char *)p2TextureFunction + offset) != P2_TFX_DECAL) && all != 0) {
+        if ((!P2_STAGE_FLAG(stage, P2_CAP_TEXTURE) || p2TextureFunction[stage] != P2_TFX_DECAL) && all) {
             all = 0;
             break;
-        } else if (textured != 0 && *(int *)((char *)p2TextureFunction + offset) != P2_TFX_DECAL && all == 0) {
+        } else if (P2_STAGE_FLAG(stage, P2_CAP_TEXTURE) && p2TextureFunction[stage] != P2_TFX_DECAL && !all) {
             all = 1;
             break;
         }
@@ -208,16 +184,15 @@ int p2GetPassCombineMode(void) {
         unsigned int combined = (flags >> P2_CAP_TEXTURE_COMBINE) & 1;
 
         if (textured && combined) {
-            int *stageMode = &p2TextureCombineMode[stage];
-            const int *value = stageMode;
+            const int &value = p2TextureCombineMode[stage];
 
-            switch (*value) {
+            switch (value) {
             case 0:
             case 1:
             case 2:
             case 3:
                 if (mode != 4) {
-                    mode = *stageMode;
+                    mode = p2TextureCombineMode[stage];
                 }
                 break;
             case 4:
@@ -229,93 +204,79 @@ int p2GetPassCombineMode(void) {
     return mode;
 }
 
-/* Appends the GS setup of `pass` to the packet at *packet: its pass number for the VU1 program, then
+/* Appends the GS setup of `pass` to the packet at the cursor: its pass number for the VU1 program, then
  * an A+D GIF tag loading the pass's ALPHA, TEX0 and TEX1 (context 2 for passes beyond the first,
  * from the register set of stage pass-1) and flushing the texture cache, then MSCNT. With `tagged`
  * set, the DMA tag that heads the packet comes first. */
-void p2WritePassPacket(unsigned int **packet, int pass, int tagged) {
-    unsigned int *word;
+void p2WritePassPacket(p2PacketCursor *p, int pass, int tagged) {
     int stage;
     p2GsRegisterSet *gs;
 
     if (tagged != 0) {
-        word = *packet;
-        *packet = word + 4;
-        word[0] = p2PassDmaTag[0];
-        word[1] = p2PassDmaTag[1];
-        word[2] = p2PassDmaTag[2];
-        word[3] = p2PassDmaTag[3];
+        *p->tag++ = p2PassDmaTag;
     }
-    word = *packet; *packet = word + 1; *word = p2PassUnpack[0];
-    word = *packet; *packet = word + 1; *word = pass;
+    *p->code++ = p2PassUnpack;
+    *p->word++ = pass;
     if (pass > 0) {
-        *(*packet)++ = pass;
+        *p->word++ = pass;
     } else {
-        *(*packet)++ = P2_PASS_COUNT_UNSET;
+        *p->word++ = P2_PASS_COUNT_UNSET;
     }
-    word = *packet; *packet = word + 1; *word = pass;
+    *p->word++ = pass;
     if (pass > 1) {
         stage = pass - 1;
     } else {
         stage = 0;
     }
     gs = &p2GsRegisterSets[stage];
-    *(*packet)++ = p2PassGifTag[0];
-    *(*packet)++ = p2PassGifTag[1];
-    *(*packet)++ = p2PassGifTag[2];
+    *p->word++ = p2PassGifTag[0];
+    *p->word++ = p2PassGifTag[1];
+    *p->word++ = p2PassGifTag[2];
     if (pass > 0) {
-        *(*packet)++ = P2_GS_WORD(gs->alpha[1], 0);
-        *(*packet)++ = P2_GS_WORD(gs->alpha[1], 1);
-        *(*packet)++ = P2_GS_REG_ALPHA_2;
-        *(*packet)++ = gs->tex0[1].half[0];
-        *(*packet)++ = gs->tex0[1].half[1];
-        *(*packet)++ = P2_GS_REG_TEX0_2;
-        *(*packet)++ = P2_GS_WORD(gs->tex1[1], 0);
-        *(*packet)++ = P2_GS_WORD(gs->tex1[1], 1);
-        *(*packet)++ = P2_GS_REG_TEX1_2;
+        *p->word++ = P2_GS_WORD(gs->alpha[1], 0);
+        *p->word++ = P2_GS_WORD(gs->alpha[1], 1);
+        *p->word++ = P2_GS_REG_ALPHA_2;
+        *p->word++ = gs->tex0[1].half[0];
+        *p->word++ = gs->tex0[1].half[1];
+        *p->word++ = P2_GS_REG_TEX0_2;
+        *p->word++ = P2_GS_WORD(gs->tex1[1], 0);
+        *p->word++ = P2_GS_WORD(gs->tex1[1], 1);
+        *p->word++ = P2_GS_REG_TEX1_2;
     } else {
-        *(*packet)++ = P2_GS_WORD(gs->alpha[0], 0);
-        *(*packet)++ = P2_GS_WORD(gs->alpha[0], 1);
-        *(*packet)++ = P2_GS_REG_ALPHA_1;
-        *(*packet)++ = gs->tex0[0].half[0];
-        *(*packet)++ = gs->tex0[0].half[1];
-        *(*packet)++ = P2_GS_REG_TEX0_1;
-        *(*packet)++ = P2_GS_WORD(gs->tex1[0], 0);
-        *(*packet)++ = P2_GS_WORD(gs->tex1[0], 1);
-        *(*packet)++ = P2_GS_REG_TEX1_1;
+        *p->word++ = P2_GS_WORD(gs->alpha[0], 0);
+        *p->word++ = P2_GS_WORD(gs->alpha[0], 1);
+        *p->word++ = P2_GS_REG_ALPHA_1;
+        *p->word++ = gs->tex0[0].half[0];
+        *p->word++ = gs->tex0[0].half[1];
+        *p->word++ = P2_GS_REG_TEX0_1;
+        *p->word++ = P2_GS_WORD(gs->tex1[0], 0);
+        *p->word++ = P2_GS_WORD(gs->tex1[0], 1);
+        *p->word++ = P2_GS_REG_TEX1_1;
     }
-    word = *packet; *packet = word + 1; *word = 0;
-    word = *packet; *packet = word + 1; *word = 0;
-    *(*packet)++ = P2_GS_REG_TEXFLUSH;
-    word = *packet; *packet = word + 1; *word = p2PassMscnt[0];
+    *p->word++ = 0;
+    *p->word++ = 0;
+    *p->word++ = P2_GS_REG_TEXFLUSH;
+    *p->code++ = p2PassMscnt;
 }
 
-/* The FRAME and ZBUF masks `pass` draws with: a later pass over a textured stage keeps the
- * colour and depth as they are, an untextured one keeps only the depth. */
-void p2GetPassMasks(int pass, unsigned int *frameMask, unsigned int *zbufMask) {
+/* PRIM bits in word 2 of p2SentGifTags: texture mapping, and drawing in GS context 2. */
+#define P2_GIF_PRIM_TME (0x10 << 15)
+#define P2_GIF_PRIM_CTXT (0x200 << 15)
+
+/* The PRIM words of the two GIF tags `pass` draws with: a pass beyond the first draws in context 2, textured when its
+ * stage is. */
+void p2GetPassPrims(int pass, unsigned int *tag, unsigned int *clippedTag) {
     if (pass > 0) {
         if (P2_STAGE_FLAG(pass, P2_CAP_TEXTURE)) {
-            *frameMask = p2PassFrameMask | 0x01080000;
-            *zbufMask = p2PassZbufMask | 0x01080000;
+            *tag = p2SentGifTags[0].word[2] | (P2_GIF_PRIM_CTXT | P2_GIF_PRIM_TME);
+            *clippedTag = p2SentGifTags[1].word[2] | (P2_GIF_PRIM_CTXT | P2_GIF_PRIM_TME);
         } else {
-            *frameMask = (p2PassFrameMask | 0x01000000) & ~0x80000;
-            *zbufMask = (p2PassZbufMask | 0x01000000) & ~0x80000;
+            *tag = (p2SentGifTags[0].word[2] | P2_GIF_PRIM_CTXT) & ~P2_GIF_PRIM_TME;
+            *clippedTag = (p2SentGifTags[1].word[2] | P2_GIF_PRIM_CTXT) & ~P2_GIF_PRIM_TME;
         }
     } else {
-        *frameMask = p2PassFrameMask;
-        *zbufMask = p2PassZbufMask;
-    }
-}
-
-/* Writing past the limit of the current VIF1 packet hands it over: while a display list is
- * recorded the list grows a block instead. */
-static inline void p2EndVif1Write(void) {
-    if (p2DmaCurrentPacket[P2_DMA_VIF1]->cursor >= p2DmaCurrentPacket[P2_DMA_VIF1]->limit) {
-        if (p2DisplayListMode != 0) {
-            p2GrowDisplayList();
-        } else {
-            p2SubmitDmaPacket(P2_DMA_VIF1);
-        }
+        *tag = p2SentGifTags[0].word[2];
+        *clippedTag = p2SentGifTags[1].word[2];
     }
 }
 
@@ -323,123 +284,82 @@ static inline void p2EndVif1Write(void) {
  * the last two words of one vector, the mask leaving the other two as they are. */
 void p2UploadTex0Context2(void) {
     unsigned int *p;
-    unsigned int *word;
 
     p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-    p[0] = p2Tex0UploadTag[0];
-    p[1] = p2Tex0UploadTag[1];
-    p[2] = p2Tex0UploadTag[2];
-    p[3] = p2Tex0UploadTag[3];
+    *(p2DmaTag *)p = p2Tex0UploadTag;
     p += 4;
-    word = p; p = word + 1; *word = p2Tex0UploadFlush;
-    *p++ = p2Tex0UploadStmask;
+    *(p2VifCode *)p++ = p2Tex0UploadFlushe;
+    *(p2VifCode *)p++ = p2Tex0UploadStmask;
     *p++ = 0x0F0F0F0F;
-    *p++ = p2Tex0UploadUnpack;
+    *(p2VifCode *)p++ = p2Tex0UploadUnpack;
     *p++ = 0;
     *p++ = 0;
     *p++ = p2GsRegisterSets[0].tex0[1].half[0];
     *p++ = p2GsRegisterSets[0].tex0[1].half[1];
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)p;
-    p2EndVif1Write();
+    p2EndVif1Write(p);
 }
-
-/* The layout of a particle block: per-row arrays of the components the particle format has. */
-typedef struct p2ParticleFormat {
-    int count;
-    int primitive;
-    unsigned char positionCount;
-    unsigned char colourCount;
-    unsigned char sizeCount0;
-    unsigned char sizeCount1;
-    unsigned char texCoordCount;
-    unsigned char byteCount;
-    unsigned char wordCount;
-    char pad15;
-    char *data;
-    int size;
-    char pad24[12];
-    unsigned char attributeKind;
-    unsigned char verticesPerPrimitive;
-    unsigned char headerBytes;
-    unsigned char tagBytes;
-    unsigned char trailerBytes;
-    char pad41[3];
-    short rowStride;
-    short rowCount;
-    short keysPerRow;
-    short positionOffset;
-    short colourOffset;
-    short attributeOffset;
-    short texCoordOffset;
-    short endOffset;
-    short vuAddress0;
-    short vuAddress2;
-    short vuAddress1;
-    short vuAddress3;
-    int vertexFormat;
-} p2ParticleFormat;
 
 /* Lays out a particle block for `format`: the vertex format and attribute kind its components
  * need, how many particles a row holds (what one VU batch takes, whole primitives), where each
  * component's array sits in a row, and the block's size, which it returns. */
-int p2LayoutParticleFormat(p2ParticleFormat *format) {
-    int primitive;
+int p2LayoutParticleFormat(Psx2ParticleFormat *format) {
+    enum p2Primitive primitive;
     int vertexFormat;
     int width;
 
     primitive = p2CurrentPrimitive;
     vertexFormat = p2VertexFormat;
     p2VertexFormat = P2_FORMAT_RECORDING;
-    p2VertexFormat |= format->colourCount ? (int)P2_FORMAT_COLOURS : 0;
-    p2VertexFormat |= format->texCoordCount ? (int)P2_FORMAT_TEXCOORDS : 0;
+    p2VertexFormat |= format->colourCount ? P2_FORMAT_COLOURS : 0;
+    p2VertexFormat |= format->texCoordCount ? P2_FORMAT_TEXCOORDS : 0;
     p2CurrentPrimitive = format->primitive;
-    format->attributeKind = 0;
-    if (format->sizeCount1 || format->sizeCount0) {
-        if (format->sizeCount1) {
+    format->sizeWords = 0;
+    if (format->heightCount || format->widthCount) {
+        if (format->heightCount) {
             p2VertexFormat |= P2_FORMAT_SPRITE_SIZE_MODE1;
-            format->attributeKind = 2;
+            format->sizeWords = 2;
         } else {
             p2VertexFormat |= P2_FORMAT_SPRITE_SIZE_MODE0;
-            format->attributeKind = 1;
+            format->sizeWords = 1;
         }
     }
-    if (format->byteCount) {
+    if (format->rotationCount) {
         p2VertexFormat |= P2_FORMAT_SPRITE_BYTES;
-        format->attributeKind = 3;
+        format->sizeWords = 3;
     }
-    if (format->wordCount) {
+    if (format->lifetimeCount) {
         p2VertexFormat |= P2_FORMAT_SPRITE_WORDS;
-        format->attributeKind = 4;
+        format->sizeWords = 4;
     }
     p2DisplayListMode = 1;
     p2LayoutVuBuffers();
     p2DisplayListMode = 0;
     format->verticesPerPrimitive = 2;
-    if (format->positionCount == 3 || format->colourCount == 3 || format->byteCount == 3 ||
-        format->sizeCount0 == 3 || format->sizeCount1 == 3) {
+    if (format->positionCount == 3 || format->colourCount == 3 || format->rotationCount == 3 ||
+        format->widthCount == 3 || format->heightCount == 3) {
         format->verticesPerPrimitive = 3;
     }
     format->vertexFormat = P2_FORMAT_RECORDING;
     format->keysPerRow = p2VuBuffers.batchVertexLimit / format->verticesPerPrimitive;
-    if (format->byteCount) {
+    if (format->rotationCount) {
         format->keysPerRow = p2VuBuffers.batchVertexLimit;
     }
     switch (format->primitive) {
-    case 1:
+    case P2_PRIM_LINE:
         if (format->keysPerRow % 2) {
             format->keysPerRow -= (short)(format->keysPerRow % 2);
         }
         break;
-    case 3:
+    case P2_PRIM_TRIANGLE:
         if (format->keysPerRow % 3) {
             format->keysPerRow -= (short)(format->keysPerRow % 3);
         }
         break;
-    case 0:
-    case 2:
-    case 4:
-    case 5:
-    case 6:
+    case P2_PRIM_POINT:
+    case P2_PRIM_LINE_STRIP:
+    case P2_PRIM_TRIANGLE_STRIP:
+    case P2_PRIM_TRIANGLE_FAN:
+    case P2_PRIM_SPRITE:
         break;
     }
     format->headerBytes = 12;
@@ -457,24 +377,24 @@ int p2LayoutParticleFormat(p2ParticleFormat *format) {
         format->rowStride += (short)(format->keysPerRow * (format->colourCount * 16));
         format->vertexFormat |= P2_FORMAT_COLOURS;
     }
-    if (format->attributeKind) {
-        width = format->sizeCount0 > format->sizeCount1 ? format->sizeCount0 : format->sizeCount1;
-        width = (unsigned char)width > format->byteCount ? width : format->byteCount;
-        width = width > format->wordCount ? width : format->wordCount;
+    if (format->sizeWords) {
+        width = format->widthCount > format->heightCount ? format->widthCount : format->heightCount;
+        width = width > format->rotationCount ? width : format->rotationCount;
+        width = width > format->lifetimeCount ? width : format->lifetimeCount;
         format->rowStride += format->tagBytes;
-        format->attributeOffset = format->rowStride;
+        format->sizeOffset = format->rowStride;
         if (p2VertexFormat & P2_FORMAT_SPRITE_SIZE_MODE0) {
             format->vertexFormat |= P2_FORMAT_SPRITE_SIZE_MODE0;
         } else if (p2VertexFormat & P2_FORMAT_SPRITE_SIZE_MODE1) {
             format->vertexFormat |= P2_FORMAT_SPRITE_SIZE_MODE1;
         }
-        if (format->byteCount) {
+        if (format->rotationCount) {
             format->vertexFormat |= P2_FORMAT_SPRITE_BYTES;
         }
-        if (format->wordCount) {
+        if (format->lifetimeCount) {
             format->vertexFormat |= P2_FORMAT_SPRITE_WORDS;
         }
-        format->rowStride += (short)(format->keysPerRow * (format->attributeKind * (width * 4)));
+        format->rowStride += (short)(format->keysPerRow * (format->sizeWords * (width * 4)));
     }
     if (format->texCoordCount) {
         format->rowStride += format->tagBytes;
@@ -485,10 +405,10 @@ int p2LayoutParticleFormat(p2ParticleFormat *format) {
     format->endOffset = format->rowStride;
     format->rowStride += format->trailerBytes;
     format->rowCount = (format->count + (format->keysPerRow - 1)) / format->keysPerRow;
-    format->vuAddress0 = p2VuBuffers.address0;
-    format->vuAddress2 = p2VuBuffers.address2;
-    format->vuAddress1 = p2VuBuffers.address1;
-    format->vuAddress3 = p2VuBuffers.address3;
+    format->positionAddress = p2VuBuffers.positions;
+    format->colourAddress = p2VuBuffers.colours;
+    format->sizeAddress = p2VuBuffers.normals;
+    format->texCoordAddress = p2VuBuffers.texCoords;
     format->size = format->headerBytes + format->rowCount * format->rowStride;
     format->size = (format->size + 15) & ~15;
     p2VertexFormat = vertexFormat;
@@ -497,7 +417,7 @@ int p2LayoutParticleFormat(p2ParticleFormat *format) {
     return format->size;
 }
 
-void p2WriteParticleBlockCodes(p2ParticleFormat *format) {
+void p2WriteParticleBlockCodes(Psx2ParticleFormat *format) {
     unsigned char *rows;
     int row;
     int remaining;
@@ -507,78 +427,77 @@ void p2WriteParticleBlockCodes(p2ParticleFormat *format) {
     unsigned int *word;
     unsigned int *slot;
 
-    width = format->sizeCount0 > format->sizeCount1 ? format->sizeCount0 : format->sizeCount1;
-    width = (unsigned char)width > format->byteCount ? width : format->byteCount;
-    width = width > format->wordCount ? width : format->wordCount;
+    width = format->widthCount > format->heightCount ? format->widthCount : format->heightCount;
+    width = width > format->rotationCount ? width : format->rotationCount;
+    width = width > format->lifetimeCount ? width : format->lifetimeCount;
     word = (unsigned int *)format->data;
-    *word++ = p2ParticleBlockHeader[0];
-    slot = word++;
-    *slot = p2ParticleBlockHeader[1];
+    *(p2VifCode *)word++ = p2ParticleBlockHeader[0];
+    *(p2VifCode *)word++ = p2ParticleBlockHeader[1];
     *word++ = 0x0C0C0C0C;
     remaining = format->count;
     rows = (unsigned char *)word;
-    p2ParticleMscal.field.immediate = p2GetVuProgramAddress(p2VariantsBit30[6]);
+    p2ParticleMscal.immediate = p2GetVuProgramAddress(p2VariantsBit30[6]);
     widthField = (unsigned char)(width - 2) << 16;
     for (row = 0; row < format->rowCount; ) {
         if (format->positionCount) {
             slot = (unsigned int *)(rows + format->rowStride * row + format->positionOffset);
-            p2ParticleUnpackV3.field.num = format->keysPerRow * format->positionCount;
-            p2ParticleUnpackV3.field.immediate = format->vuAddress0 | 0x8000;
-            slot[-1] = p2ParticleUnpackV3.word;
+            p2ParticleUnpackV3.num = format->keysPerRow * format->positionCount;
+            p2ParticleUnpackV3.immediate = format->positionAddress | P2_VIF_UNPACK_RELATIVE;
+            *(p2VifCode *)&slot[-1] = p2ParticleUnpackV3;
         }
         if (format->colourCount) {
             slot = (unsigned int *)(rows + format->rowStride * row + format->colourOffset);
-            p2ParticleUnpackV4.field.num = format->keysPerRow * format->colourCount;
-            p2ParticleUnpackV4.field.immediate = format->vuAddress2 | 0x8000;
-            slot[-1] = p2ParticleUnpackV4.word;
+            p2ParticleUnpackV4.num = format->keysPerRow * format->colourCount;
+            p2ParticleUnpackV4.immediate = format->colourAddress | P2_VIF_UNPACK_RELATIVE;
+            *(p2VifCode *)&slot[-1] = p2ParticleUnpackV4;
         }
-        if (format->attributeKind) {
-            slot = (unsigned int *)(rows + format->rowStride * row + format->attributeOffset);
-            if (format->attributeKind == 1) {
-                p2ParticleUnpackS.field.num = format->keysPerRow * width;
-                p2ParticleUnpackS.field.immediate = format->vuAddress1 | 0x8000;
-                slot[-1] = p2ParticleUnpackS.word;
-            } else if (format->attributeKind == 2) {
-                p2ParticleUnpackV2.field.num = format->keysPerRow * width;
-                p2ParticleUnpackV2.field.immediate = format->vuAddress1 | 0x8000;
-                slot[-1] = p2ParticleUnpackV2.word;
-            } else if (format->attributeKind == 3) {
-                p2ParticleUnpackV3.field.num = format->keysPerRow * width;
-                p2ParticleUnpackV3.field.immediate = format->vuAddress1 | 0x8000;
-                slot[-1] = p2ParticleUnpackV3.word;
-            } else if (format->attributeKind == 4) {
-                p2ParticleUnpackV4.field.num = format->keysPerRow * width;
-                p2ParticleUnpackV4.field.immediate = format->vuAddress1 | 0x8000;
-                slot[-1] = p2ParticleUnpackV4.word;
+        if (format->sizeWords) {
+            slot = (unsigned int *)(rows + format->rowStride * row + format->sizeOffset);
+            if (format->sizeWords == 1) {
+                p2ParticleUnpackS.num = format->keysPerRow * width;
+                p2ParticleUnpackS.immediate = format->sizeAddress | P2_VIF_UNPACK_RELATIVE;
+                *(p2VifCode *)&slot[-1] = p2ParticleUnpackS;
+            } else if (format->sizeWords == 2) {
+                p2ParticleUnpackV2.num = format->keysPerRow * width;
+                p2ParticleUnpackV2.immediate = format->sizeAddress | P2_VIF_UNPACK_RELATIVE;
+                *(p2VifCode *)&slot[-1] = p2ParticleUnpackV2;
+            } else if (format->sizeWords == 3) {
+                p2ParticleUnpackV3.num = format->keysPerRow * width;
+                p2ParticleUnpackV3.immediate = format->sizeAddress | P2_VIF_UNPACK_RELATIVE;
+                *(p2VifCode *)&slot[-1] = p2ParticleUnpackV3;
+            } else if (format->sizeWords == 4) {
+                p2ParticleUnpackV4.num = format->keysPerRow * width;
+                p2ParticleUnpackV4.immediate = format->sizeAddress | P2_VIF_UNPACK_RELATIVE;
+                *(p2VifCode *)&slot[-1] = p2ParticleUnpackV4;
             }
         }
         if (format->texCoordCount) {
             slot = (unsigned int *)(rows + format->rowStride * row + format->texCoordOffset);
-            p2ParticleUnpackV2.field.num = format->keysPerRow;
-            p2ParticleUnpackV2.field.immediate = format->vuAddress3 | 0x8000;
-            slot[-1] = p2ParticleUnpackV2.word;
+            p2ParticleUnpackV2.num = format->keysPerRow;
+            p2ParticleUnpackV2.immediate = format->texCoordAddress | P2_VIF_UNPACK_RELATIVE;
+            *(p2VifCode *)&slot[-1] = p2ParticleUnpackV2;
         }
         remaining -= format->keysPerRow;
         word = (unsigned int *)(rows + format->rowStride * row + format->endOffset);
-        *word = p2ParticleRowCodes[0];
+        *(p2VifCode *)word = p2ParticleRowCodes[0];
         if (remaining < 0) {
             count = format->keysPerRow + remaining;
             switch (format->primitive) {
-            case 1:
+            case P2_PRIM_LINE:
                 if (count % 2) {
                     count -= count % 2;
                 }
                 break;
-            case 3:
+            case P2_PRIM_TRIANGLE:
                 if (count % 3) {
                     count -= count % 3;
                 }
                 break;
-            case 0:
-            case 2:
-            case 4:
-            case 5:
-            case 6:
+            case P2_PRIM_POINT:
+            case P2_PRIM_LINE_STRIP:
+            case P2_PRIM_TRIANGLE_STRIP:
+            case P2_PRIM_TRIANGLE_FAN:
+            case P2_PRIM_SPRITE:
                 break;
             }
             word[1] = count | (row == 0) << 16;
@@ -588,15 +507,14 @@ void p2WriteParticleBlockCodes(p2ParticleFormat *format) {
             word += 2;
         }
         row++;
-        *word++ = p2ParticleRowCodes[1];
+        *(p2VifCode *)word++ = p2ParticleRowCodes[1];
         *word = (unsigned char)(format->positionCount - 2);
         *word |= (unsigned char)(format->colourCount - 2) << 8;
         *word |= widthField;
         word++;
-        slot = word++;
-        *slot = p2ParticleMscal.word;
+        *(p2VifCode *)word++ = p2ParticleMscal;
     }
-    while ((int)word < (int)format->data + format->size) {
-        *word++ = p2ParticleBlockNop;
+    for (; (int)word < (int)format->data + format->size; word++) {
+        *(p2VifCode *)word = p2ParticleBlockNop;
     }
 }

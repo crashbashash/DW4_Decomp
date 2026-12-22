@@ -1,28 +1,18 @@
 #include "dw4/p2/p2core.h"
 #include "dw4/p2/p2dma.h"
 #include "dw4/p2/dmaChannel.h"
+#include "dw4/p2/p2packet.h"
+#include "dw4/p2/p2texture.h"
 #include "dw4/p2/p2viewport.h"
 
 /* The viewport: the rectangle and depth range the VU1 programs map clip space to. p2SetViewport
  * keeps it and derives the VU1 scale and offset constants that p2UploadViewport sends. */
 
-typedef union p2DmaTag {
-    unsigned short qwc;
-    unsigned int word[4];
-} p2DmaTag;
-
-typedef union p2VifCode {
-    unsigned short immediate;
-    unsigned int word;
-} p2VifCode;
-
-#include "dw4/p2/p2texture.h"
-
 extern int p2DepthBias;
 extern float p2ViewportVuScale[4];
 extern float p2ViewportVuOffset[4];
 extern float p2ViewportOffsetBias[2];
-extern unsigned int p2ViewportPadWord;
+extern p2VifCode p2ViewportNop;
 extern p2DmaTag p2ViewportUploadTag;
 extern p2VifCode p2ViewportFlush;
 extern p2VifCode p2ViewportUnpack;
@@ -48,12 +38,9 @@ void p2UploadViewport(void) {
 
     p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
     p2ViewportUnpack.immediate = 44;
-    p[0] = p2ViewportUploadTag.word[0];
-    p[1] = p2ViewportUploadTag.word[1];
-    p[2] = p2ViewportUploadTag.word[2];
-    p[3] = p2ViewportUploadTag.word[3];
-    p[4] = p2ViewportFlush.word;
-    p[5] = p2ViewportUnpack.word;
+    *(p2DmaTag *)p = p2ViewportUploadTag;
+    *(p2VifCode *)&p[4] = p2ViewportFlush;
+    *(p2VifCode *)&p[5] = p2ViewportUnpack;
     ((float *)p)[6] = p2ViewportVuScale[0];
     ((float *)p)[7] = p2ViewportVuScale[1];
     ((float *)p)[8] = p2ViewportVuScale[2];
@@ -65,17 +52,10 @@ void p2UploadViewport(void) {
         ((float *)p)[11] = p2ViewportVuOffset[1] + p2ViewportOffsetBias[1];
     }
     ((float *)p)[12] = p2ViewportVuOffset[2];
-    p[13] = p2ViewportPadWord;
-    p[14] = p2ViewportPadWord;
-    p[15] = p2ViewportPadWord;
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)(p + 16);
-    if (p2DmaCurrentPacket[P2_DMA_VIF1]->cursor >= p2DmaCurrentPacket[P2_DMA_VIF1]->limit) {
-        if (p2DisplayListMode != 0) {
-            p2GrowDisplayList();
-        } else {
-            p2SubmitDmaPacket(P2_DMA_VIF1);
-        }
-    }
+    *(p2VifCode *)&p[13] = p2ViewportNop;
+    *(p2VifCode *)&p[14] = p2ViewportNop;
+    *(p2VifCode *)&p[15] = p2ViewportNop;
+    p2EndVif1Write(p + 16);
 }
 
 void p2SetViewport(int x, int y, int width, int height, float nearZ, float farZ) {

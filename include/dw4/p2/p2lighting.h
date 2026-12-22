@@ -120,6 +120,10 @@ void p2SetMatrix(int slot, const float *matrix);
 float p2AdjointMatrix(const float *m, float *adjoint);
 void p2InvertMatrix(const float *m, float *inverse);
 extern int p2NormalArrayMask;
+extern int p2NormalArraySource;
+extern int p2LightingMode;
+/* Which VU1 matrix slots were uploaded since the lights last used them. */
+extern int p2MatricesChanged;
 
 #ifdef __cplusplus
 }

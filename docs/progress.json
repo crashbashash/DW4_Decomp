@@ -27,8 +27,8 @@
   {
    "hi": 256,
    "lo": 129,
-   "matched": 2927,
-   "matched_bytes": 530088,
+   "matched": 2928,
+   "matched_bytes": 530340,
    "total": 2928,
    "total_bytes": 530340
   },
@@ -43,24 +43,24 @@
   {
    "hi": 1024,
    "lo": 513,
-   "matched": 667,
-   "matched_bytes": 476260,
+   "matched": 676,
+   "matched_bytes": 482360,
    "total": 676,
    "total_bytes": 482360
   },
   {
    "hi": 4096,
    "lo": 1025,
-   "matched": 383,
-   "matched_bytes": 682020,
+   "matched": 404,
+   "matched_bytes": 722644,
    "total": 407,
    "total_bytes": 731244
   },
   {
    "hi": 1000000000,
    "lo": 4097,
-   "matched": 54,
-   "matched_bytes": 398896,
+   "matched": 59,
+   "matched_bytes": 426580,
    "total": 59,
    "total_bytes": 426580
   }
@@ -92,8 +92,8 @@
     "functions": 0
    },
    "match": {
-    "bytes": 3380820,
-    "functions": 20371
+    "bytes": 3455480,
+    "functions": 20407
    },
    "mismatch": {
     "bytes": 0,
@@ -128,12 +128,12 @@
   },
   "foreign_orphan_bytes": 0,
   "fully_matched": {
-   "bytes": 3389108,
-   "functions": 20536
+   "bytes": 3463768,
+   "functions": 20572
   },
   "fully_verified": {
-   "bytes": 3380820,
-   "functions": 20371
+   "bytes": 3455480,
+   "functions": 20407
   },
   "recorded": true,
   "source": "data/check-categories.tsv",
@@ -142,11 +142,11 @@
  "code_bytes": {
   "asm_body": 0,
   "assembly": 8288,
-  "fully_matched": 3389108,
-  "fully_verified": 3380820,
+  "fully_matched": 3463768,
+  "fully_verified": 3455480,
   "functions_asm_body": 0,
   "functions_assembly": 165,
-  "matched": 3380820,
+  "matched": 3455480,
   "total": 3472700
  },
  "data_bytes": {
@@ -157,23 +157,23 @@
    "code": 3472700,
    "exc": 73132,
    "handle": 0,
-   "jtbl": 140,
+   "jtbl": 0,
    "literal": 244,
-   "named": 112793,
-   "pad": 210788,
+   "named": 112955,
+   "pad": 210901,
    "ptr": 3032,
-   "ref": 68718,
+   "ref": 68116,
    "region": 109384,
-   "source": 568657,
-   "str": 68121,
+   "source": 569175,
+   "str": 68070,
    "table": 15948,
    "vtable": 63912
   },
-  "matched": 568657,
-  "matched_pct": 43.75,
+  "matched": 569175,
+  "matched_pct": 43.79,
   "pct": 99.62,
-  "start_only": 184543,
-  "start_only_pct": 14.2,
+  "start_only": 184103,
+  "start_only_pct": 14.16,
   "total": 1299780
  },
  "debt": {
@@ -272,11 +272,11 @@
    },
    "free_methods.bytes": {
     "reason": null,
-    "value": 1327816
+    "value": 1335624
    },
    "free_methods.functions": {
     "reason": null,
-    "value": 6576
+    "value": 6606
    },
    "fun_dat_refs": {
     "reason": null,
@@ -308,11 +308,11 @@
    },
    "matching_constructs": {
     "reason": null,
-    "value": 584
+    "value": 556
    },
    "members.offset_named": {
     "reason": null,
-    "value": 1427
+    "value": 1222
    },
    "mismatch.bytes": {
     "reason": null,
@@ -348,7 +348,7 @@
    },
    "raw_casts.reflected": {
     "reason": null,
-    "value": 1
+    "value": 2
    },
    "reflected.untyped_refs": {
     "reason": null,
@@ -380,27 +380,27 @@
    },
    "unmatched.bytes": {
     "reason": null,
-    "value": 83592
+    "value": 8932
    },
    "unmatched.functions": {
     "reason": null,
-    "value": 40
+    "value": 4
    },
    "vfunc_slots.functions": {
     "reason": null,
-    "value": 403
+    "value": 386
    },
    "views.local": {
     "reason": null,
-    "value": 226
+    "value": 212
    },
    "virtual_views.slots": {
     "reason": null,
-    "value": 14950
+    "value": 13294
    },
    "virtual_views.types": {
     "reason": null,
-    "value": 172
+    "value": 166
    }
   },
   "counters": {
@@ -427,8 +427,8 @@
    "decl.varargs": 0,
    "foreign_profile.bytes": 0,
    "foreign_profile.functions": 0,
-   "free_methods.bytes": 1327816,
-   "free_methods.functions": 6576,
+   "free_methods.bytes": 1335624,
+   "free_methods.functions": 6606,
    "fun_dat_refs": 4,
    "inline_asm.other": 0,
    "inventory.unsymbolised_bytes": 0,
@@ -436,8 +436,8 @@
    "inventory_gap.functions": 0,
    "layout.tail_fragments": 393,
    "m2c_idiom.units": 0,
-   "matching_constructs": 584,
-   "members.offset_named": 1427,
+   "matching_constructs": 556,
+   "members.offset_named": 1222,
    "mismatch.bytes": 0,
    "mismatch.functions": 0,
    "name_defect.bytes": 0,
@@ -446,7 +446,7 @@
    "orphan.bytes": 0,
    "profile_split.bytes": 0,
    "profile_split.units": 0,
-   "raw_casts.reflected": 1,
+   "raw_casts.reflected": 2,
    "reflected.untyped_refs": 3456,
    "strings.externs": 48,
    "struct.a": 0,
@@ -454,21 +454,21 @@
    "struct.c": 0,
    "unapproved.bytes": 0,
    "unapproved.functions": 0,
-   "unmatched.bytes": 83592,
-   "unmatched.functions": 40,
-   "vfunc_slots.functions": 403,
-   "views.local": 226,
-   "virtual_views.slots": 14950,
-   "virtual_views.types": 172
+   "unmatched.bytes": 8932,
+   "unmatched.functions": 4,
+   "vfunc_slots.functions": 386,
+   "views.local": 212,
+   "virtual_views.slots": 13294,
+   "virtual_views.types": 166
   }
  },
  "functions": {
-  "fully_matched": 20536,
-  "fully_verified": 20371,
-  "matched": 20371,
-  "named": 19417,
-  "named_semantic": 15188,
-  "named_semantic_matched": 15012,
+  "fully_matched": 20572,
+  "fully_verified": 20407,
+  "matched": 20407,
+  "named": 19475,
+  "named_semantic": 15272,
+  "named_semantic_matched": 15106,
   "total": 20576
  },
  "kernel_patches": {
@@ -529,24 +529,24 @@
   }
  ],
  "link": {
-  "asm_bytes": 83592,
-  "data_bytes": 465384,
+  "asm_bytes": 8932,
+  "data_bytes": 465894,
   "from_asm_body_bytes": 0,
   "from_asm_body_pct": 0.0,
   "from_asm_body_units": 0,
   "from_assembly_bytes": 8288,
   "from_assembly_units": 165,
-  "from_c_bytes": 3846204,
-  "from_c_pct": 84.7,
-  "from_c_units": 20371,
+  "from_c_bytes": 3921374,
+  "from_c_pct": 86.35,
+  "from_c_units": 20407,
   "image_bytes": 4772480,
   "jtbl_asm_body_bytes": 0,
-  "jtbl_bytes": 16684,
+  "jtbl_bytes": 16824,
   "section_bytes": 4541184
  },
  "median_size": {
   "matched": 72,
-  "unmatched": 1572
+  "unmatched": 2644
  },
  "metadata": {
   "asm_units": 20576,
@@ -562,78 +562,78 @@
   "vtables": 478
  },
  "readable": {
-  "bytes": 2879672,
+  "bytes": 2941472,
   "failing": {
    "addresses": {
-    "bytes": 403124,
-    "functions": 1697
+    "bytes": 406076,
+    "functions": 1670
    },
    "declarations": {
     "bytes": 0,
     "functions": 0
    },
    "fields": {
-    "bytes": 141620,
-    "functions": 587
+    "bytes": 138288,
+    "functions": 575
    },
    "idioms": {
-    "bytes": 158452,
-    "functions": 830
+    "bytes": 160300,
+    "functions": 805
    },
    "name": {
-    "bytes": 311384,
-    "functions": 1542
+    "bytes": 304600,
+    "functions": 1484
    },
    "placed": {
     "bytes": 0,
     "functions": 0
    },
    "references": {
-    "bytes": 238900,
-    "functions": 710
+    "bytes": 261084,
+    "functions": 733
    },
    "types": {
-    "bytes": 189812,
-    "functions": 780
+    "bytes": 191544,
+    "functions": 775
    },
    "virtuals": {
-    "bytes": 91184,
-    "functions": 349
+    "bytes": 93864,
+    "functions": 347
    }
   },
-  "functions": 17967,
-  "matched_functions": 20536
+  "functions": 18064,
+  "matched_functions": 20572
  },
  "regions": [
   {
    "hi": 1332400,
    "lo": 1048576,
-   "matched": 1780,
-   "matched_bytes": 267024,
+   "matched": 1781,
+   "matched_bytes": 267804,
    "total": 1943,
    "total_bytes": 275776
   },
   {
    "hi": 1616224,
    "lo": 1332400,
-   "matched": 1717,
-   "matched_bytes": 248532,
+   "matched": 1735,
+   "matched_bytes": 272272,
    "total": 1736,
    "total_bytes": 272604
   },
   {
    "hi": 1900048,
    "lo": 1616224,
-   "matched": 1623,
-   "matched_bytes": 257236,
+   "matched": 1627,
+   "matched_bytes": 274608,
    "total": 1627,
    "total_bytes": 274608
   },
   {
    "hi": 2183872,
    "lo": 1900048,
-   "matched": 954,
-   "matched_bytes": 238484,
+   "matched": 967,
+   "matched_bytes": 271252,
    "total": 972,
    "total_bytes": 280040
   },
@@ -736,12 +736,12 @@
  ],
  "typed": {
   "error": null,
-  "offset_casts": 2383,
-  "pct": 48.74,
-  "recovered": 35302,
-  "synthetic": 3762,
-  "total": 72436,
-  "typeable": 1,
+  "offset_casts": 2254,
+  "pct": 49.33,
+  "recovered": 36119,
+  "synthetic": 3544,
+  "total": 73219,
+  "typeable": 2,
   "typeable_pct": 0.0
  }
 }

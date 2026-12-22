@@ -157,7 +157,6 @@ int beShadow01_AddInfo(beShadow01 *self, beShadow01Info *info) {
 }
 
 extern "C" void beShadow01_UpdateRam(beShadow01 *self, beBaseInfoRam *ram);
-extern "C" void igProjectiveShadowShader_Initialize(igProjectiveShadowShader *shader);
 /* The projective shadow pass's shared texture-function attribute for texture unit 0. */
 extern "C" igTextureFunctionAttr *g_shadowTextureFunctionAttr0[4];
 /* The igLightAttr meta-field of the light's direction; its _offset locates the field. */

@@ -71,6 +71,7 @@ struct igStringRef {
         p = interned;
         return *this;
     }
+    operator const char *() const { return p; }
     /* The holder as the list services take it: a pointer to the string word. */
     char *const *ref() const { return &p; }
 };

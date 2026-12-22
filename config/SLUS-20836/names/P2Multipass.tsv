@@ -1,4 +1,5 @@
-# p2 multipass upload helpers (src/engine/p2multipass.c).
+# p2 multipass upload helpers (src/engine/p2multipass.cpp).
 # Columns: <va>  <name>  <module>  <confidence>  <evidence>.
+0x001fca50	p2GetPassPrims	engine	high	was p2GetPassMasks: returns word 2 of the two GIF tags in p2SentGifTags (0x56b760), whose bits 15 to 25 are PRIM, with CTXT (0x01000000) set and TME (0x80000) set or cleared for a pass beyond the first
 0x001fcb00	p2UploadTex0Context2	engine	medium	called after every write of tex0[1] (p2SetClut, the texture-function setters) when p2CurrentProgram == 1; sends p2GsRegisterSets[0].tex0[1]'s halves to VU1
 0x001fd160	p2WriteParticleBlockCodes	engine	medium	called with p2LayoutParticleFormat; fills format->data with the MARK/STMASK header, per-row UNPACK codes of each component array, row end tags, MSCAL and padding to format->size

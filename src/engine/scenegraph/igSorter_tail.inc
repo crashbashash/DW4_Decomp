@@ -1,32 +1,171 @@
-void FUN_001da6e0(igSorter *arg0) {
-    igDataList *h;
-    int n;
-    struct Obj_1da6e0 **arr;
-    struct Pair *p;
-    int b;
-    h = (igDataList *)arg0->_opaquePackageIndices;
-    n = h->_count;
-    if (n > 2) {
-        FUN_001da220(arg0, 0, n - 1);
+namespace Gap {
+namespace Sg {
+
+/* Writes a list of packages, in the order of its indices, to a display list with the redundant state left out: an
+ * attribute goes out only when it differs from the last one written for its stack, and a stack the previous package set
+ * and this one does not goes back to its default. A compound package stands for its members, taken one a pass while the
+ * index stays on it. The geometry attributes follow the state. */
+void igSorter::sequentialStateReduce(igRenderPackageList *plist, igIntList *plistIndices, igDisplayListAttr *result, igAttrStackManager *amgr) {
+    int memberIndex = 0;
+    const int packageCount = plist->getCount();
+    igNonRefCountedAttrList *lastStateAttrs = 0;
+    igAttrStack **stacks = amgr->getStacksArray();
+    int inCompound = 0;
+    for (int i = 0; i < packageCount; i++) {
+        igRenderPackage *package = plist->get(plistIndices->get(i));
+        igRenderPackageList *members = package->_theMass;
+        const int memberCount = members->getCount();
+        if (!inCompound && memberCount != 0) {
+            memberIndex = 0;
+            inCompound = 1;
+        }
+        if (inCompound) {
+            package = members->get(memberIndex++);
+            if (memberIndex >= memberCount) {
+                inCompound = 0;
+            } else {
+                i--;
+            }
+        }
+        igNonRefCountedAttrList *stateAttrs = (igNonRefCountedAttrList *)package->_cachedStateAttrs;
+        if (stateAttrs != lastStateAttrs) {
+            lastStateAttrs = stateAttrs;
+            int attrCount = stateAttrs->getCount();
+            int resultCount = result->getCount();
+            const int previousCount = _prevList->getCount();
+            result->setCount(resultCount + attrCount + previousCount);
+            igAttr **resultData = (igAttr **)result->_contents->getArray();
+            _curList->setCount(attrCount);
+            /* matching construct: v.py — the handles set before the const attribute array give the two their spill slots */
+            int *handles = (int *)_curList->getArray();
+            igAttr *const *const attrs = stateAttrs->getArray();
+            for (int j = 0; j < attrCount; j++) {
+                igAttr *attr = attrs[j];
+                int handle;
+                if (Gap::Attrs::igLightStateAttr::getClassMeta() == attr->getMeta()) {
+                    igLightStateAttr *lightState = (igLightStateAttr *)attr;
+                    igLightAttr *light = lightState->getLight();
+                    const int place = amgr->_lightAttrAddrs->sortedFind(light);
+                    const int offset = amgr->_lightAttrStackAddrs->get(place);
+                    handle = amgr->getAttrHandle(lightState, offset);
+                } else {
+                    handle = amgr->getAttrHandle(attr);
+                }
+                handles[j] = handle;
+                igAttrStack *stack = stacks[handle];
+                stack->_cachedRenderPackage = (int)package;
+                if (attr != (igAttr *)stack->_lastIncrementalFlushedAttr) {
+                    stack->_lastIncrementalFlushedAttr = (int)attr;
+                    resultData[resultCount++] = attr;
+                }
+            }
+            const int *previous = _prevList->getArray();
+            for (int k = 0; k < previousCount; k++) {
+                igAttrStack *stack = stacks[previous[k]];
+                if ((igRenderPackage *)stack->_cachedRenderPackage != package) {
+                    igAttr *defaultAttr = stack->_default;
+                    if (defaultAttr != (igAttr *)stack->_lastIncrementalFlushedAttr) {
+                        stack->_lastIncrementalFlushedAttr = (int)defaultAttr;
+                        resultData[resultCount++] = defaultAttr;
+                    }
+                }
+            }
+            result->setCount(resultCount);
+            igSmartPointer<igIntList> previousList(_prevList);
+            _prevList = _curList;
+            _curList = previousList;
+            _curList->removeAll();
+        }
+        igNonRefCountedAttrList *geomAttrs = package->_geomAttrs;
+        switch (geomAttrs->getCount()) {
+        case 1:
+            result->append(geomAttrs->get(0));
+            break;
+        case 2:
+            result->append(geomAttrs->get(0));
+            result->append(geomAttrs->get(1));
+            break;
+        default:
+            result->append(geomAttrs->getArray(), geomAttrs->getCount());
+            break;
+        }
+    }
+}
+}
+}
+
+/* The key the opaque packages are ordered by: the cached top texture-bind attribute of the package at `index`. */
+static inline const unsigned int &packageSortKey(const int &index) {
+    return *(const unsigned int *)&((Gap::Sg::igRenderPackageList *)DAT_005629f8[0])->get(index)->_sortingCache;
+}
+
+static inline const unsigned int &opaqueSortKey(Gap::Sg::igSorter *sorter, int position) {
+    return packageSortKey(sorter->_opaquePackageIndices->get(position));
+}
+
+/* Median-of-three quicksort of the opaque package indices between two positions, the kit's igTDataList quicksort with
+ * the packages' sort keys as the values. */
+void igSorter_InternalQuickSortCompareCachedValue(Gap::Sg::igSorter *sorter, int left, int right) {
+    for (;;) {
+        int j = right;
+        int i = left;
+        int middle = (left + right) / 2;
+        /* matching construct: variant sweep — the first test held as a bool; retail computes the value of this compare
+         * only (sltu, xori) and branches directly on the others */
+        bool inOrder = !(opaqueSortKey(sorter, left) > opaqueSortKey(sorter, middle));
+        if (!inOrder) {
+            sorter->_opaquePackageIndices->swap(left, middle);
+        }
+        if (opaqueSortKey(sorter, right) < opaqueSortKey(sorter, middle)) {
+            sorter->_opaquePackageIndices->swap(right, middle);
+        }
+        if (opaqueSortKey(sorter, left) > opaqueSortKey(sorter, middle)) {
+            sorter->_opaquePackageIndices->swap(left, middle);
+        }
+
+        unsigned int pivot = opaqueSortKey(sorter, middle);
+        while (pivot < opaqueSortKey(sorter, --j)) {
+        }
+        while (pivot > opaqueSortKey(sorter, ++i)) {
+        }
+        while (i < j) {
+            sorter->_opaquePackageIndices->swap(i, j);
+            while (pivot < opaqueSortKey(sorter, --j)) {
+            }
+            while (pivot > opaqueSortKey(sorter, ++i)) {
+            }
+        }
+
+        if (left < j - 1) {
+            igSorter_InternalQuickSortCompareCachedValue(sorter, left, j);
+        } else if (left == j - 1 && opaqueSortKey(sorter, j) < opaqueSortKey(sorter, left)) {
+            sorter->_opaquePackageIndices->swap(left, j);
+        }
+        if (j < right - 2) {
+            left = j + 1;
+            continue;
+        }
+        if (j == right - 2 && opaqueSortKey(sorter, right) < opaqueSortKey(sorter, j + 1)) {
+            sorter->_opaquePackageIndices->swap(j + 1, right);
+        }
         return;
     }
-    if (n == 2) {
-        int m, t;
-        p = (struct Pair *)h->_data;
-        b = p->b;
-        arr = ((struct Tbl * *)DAT_005629f8)[0]->arr;
-        if (arr[b]->key < arr[p->a]->key) {
-            m = count_of_1da6e0(h);
-            if (m != 0 && 0 < m && m > 1) {
-                t = a_of(p);
-                p->a = b;
-                p->b = t;
-            }
+}
+
+/* Orders the opaque package indices by their packages' sort keys. */
+void igSorter_QuickSortCompareCachedValue(igSorter *arg0) {
+    Gap::Sg::igSorter *sorter = (Gap::Sg::igSorter *)arg0;
+    int count = sorter->_opaquePackageIndices->getCount();
+    if (count > 2) {
+        igSorter_InternalQuickSortCompareCachedValue(sorter, 0, count - 1);
+    } else if (count == 2) {
+        if (opaqueSortKey(sorter, 1) < opaqueSortKey(sorter, 0)) {
+            sorter->_opaquePackageIndices->swap(0, 1);
         }
     }
 }
 
-void FUN_001da790(SorterOpaqueView *o) {
+void igSorter_BubbleSortCompareCachedValue(SorterOpaqueView *o) {
     int c;
     unsigned int prev;
     int start;
@@ -73,9 +212,6 @@ namespace Gap {
 namespace Sg {
 
 void igSorter::userConstruct(int flag) {
-    int count;
-    igRenderPackageList *packages;
-    igRenderPackage *package;
     if (flag == 0) {
         FUN_001db500((A_1db500 *)this);
         _depthWriteDisable->setState(false);
@@ -84,20 +220,122 @@ void igSorter::userConstruct(int flag) {
         _cullFaceBack->setMode(IG_GFX_CULL_FACE_MODE_BACK);
         _cullFaceBack->setState(true);
         _emptyRenderPackage->_cachedStateAttrs = (int)_emptyRenderPackage->_stateAttrs.get();
-        /* The list's append, written out: the kit's inline append allocates the receiver and the list the
-         * other way round (byte-only spelling). */
-        packages = _emptyRenderPackageList;
-        count = packages->_count;
-        package = _emptyRenderPackage;
-        if (count < packages->_capacity) {
-            packages->_count = packages->getCount() + 1;
-        } else {
-            packages->resizeAndSetCount(count + 1, 4);
-        }
-        ((igRenderPackage **)packages->_data)[count] = package;
+        _emptyRenderPackageList->append(_emptyRenderPackage);
         _emptyRenderPackageIndices->setCount(1);
         _emptyRenderPackageIndices->set(0, DAT_0048dae8[0]);
     }
+}
+
+/* Closes the frame's sorting: each package list is sorted as the mode asks and reduced into its own display list, and
+ * the frame's display list takes the opaque, transparent, last state, clear and first lists. Transparent geometry drawn
+ * front and back is given twice, once with each face culled. */
+igDisplayListAttr *igSorter::getOutput(igAttrStackManager *amgr) {
+    if (_outputCreated) {
+        return _dlist;
+    }
+    _outputCreated = true;
+    igSorter_CloseDisplayList(this, (int)amgr);
+    const int opaqueCount = _opaquePackages->getCount();
+    if ((_mode & SORT_OPAQUE) != 0 || opaqueCount != 0) {
+        bool sameCount = true;
+        if (opaqueCount != _opaquePackageIndices->getCount()) {
+            sameCount = false;
+            _opaquePackageIndices->setCount(opaqueCount);
+            for (int i = 0; i < opaqueCount; i++) {
+                _opaquePackageIndices->set(i, i);
+            }
+        }
+        DAT_005629f8[0] = _opaquePackages;
+        if (_mode & SORT_OPAQUE_TEXTURE) {
+            if (!sameCount) {
+                igSorter_QuickSortCompareCachedValue((::igSorter *)this);
+            } else {
+                igSorter_BubbleSortCompareCachedValue((SorterOpaqueView *)this);
+            }
+        } else if (_mode & SORT_OPAQUE_DISTANCE_FTB) {
+            qsort(_opaquePackageIndices->_data, _opaquePackageIndices->getCount(), sizeof(int), igSorter_ComparePackageDistance);
+        } else if (_mode & SORT_OPAQUE_TEXTURE_DISTANCE_FTB) {
+            qsort(_opaquePackageIndices->_data, _opaquePackageIndices->getCount(), sizeof(int), igSorter_ComparePackageTextureDistance);
+        }
+        sequentialStateReduce(_opaquePackages, _opaquePackageIndices, _opaqueAttrs, amgr);
+        _dlist->append(_opaqueAttrs);
+    }
+    int count = _transpPackages->getCount();
+    if ((_mode & (SORT_TRANSPARENT | SORT_TRANSPARENT_DISTANCE)) != 0 || count != 0) {
+        _transpPackageIndices->setCount(count);
+        for (int i = 0; i < count; i++) {
+            _transpPackageIndices->set(i, i);
+        }
+        DAT_005629f8[0] = _transpPackages;
+        if (_mode & SORT_TRANSPARENT_DISTANCE) {
+            qsort(_transpPackageIndices->_data, _transpPackageIndices->getCount(), sizeof(int), igSorter_ComparePackageDistance);
+        } else if (_mode & SORT_TRANSPARENT_TEXTURE) {
+            qsort(_transpPackageIndices->_data, _transpPackageIndices->getCount(), sizeof(int), igSorter_ComparePackageTexture);
+        }
+        bool noDepthWrite = false;
+        switch (_transparencyDrawMode) {
+        case TRANSPARENCY_DRAW_DEFAULT:
+            sequentialStateReduce(_transpPackages, _transpPackageIndices, _transpAttrs, amgr);
+            break;
+        case TRANSPARENCY_DRAW_NO_DEPTH_WRITE:
+            _transpAttrs->append(_depthWriteDisable);
+            sequentialStateReduce(_transpPackages, _transpPackageIndices, _transpAttrs, amgr);
+            _transpAttrs->append(amgr->getDefaultAttr(Gap::Attrs::igDepthWriteStateAttr::getClassMeta()));
+            break;
+        case TRANSPARENCY_DRAW_SEPARATE_FRONT_AND_BACK_NO_DEPTH_WRITE:
+            noDepthWrite = true;
+            /* fall through */
+        case TRANSPARENCY_DRAW_SEPARATE_FRONT_AND_BACK: {
+            if (noDepthWrite) {
+                _transpAttrs->append(_depthWriteDisable);
+            }
+            sequentialStateReduce(_transpPackages, _transpPackageIndices, _transpAttrs, amgr);
+            if (noDepthWrite) {
+                _transpAttrs->append(amgr->getDefaultAttr(Gap::Attrs::igDepthWriteStateAttr::getClassMeta()));
+            }
+            igMetaObject *cullFaceMeta = Gap::Attrs::igCullFaceAttr::getClassTypeSafe();
+            igAttr *lastCullFace = 0;
+            _tmpAttrs->removeAll();
+            for (int i = 0; i < _transpAttrs->getCount(); i++) {
+                igAttr *attr = _transpAttrs->get(i);
+                if (attr->getMeta() == cullFaceMeta) {
+                    lastCullFace = attr;
+                    _tmpAttrs->append(attr);
+                } else if (attr->isOfType(Gap::Attrs::igGeometrySetAttr::getClassTypeSafe()) || attr->isOfType(Gap::Attrs::igGeometryAttr::getClassTypeSafe())) {
+                    _tmpAttrs->append(_cullFaceFront);
+                    _tmpAttrs->append(attr);
+                    _tmpAttrs->append(_cullFaceBack);
+                    _tmpAttrs->append(attr);
+                    if (lastCullFace != 0) {
+                        _tmpAttrs->append(lastCullFace);
+                    } else {
+                        _tmpAttrs->append(amgr->getDefaultAttr(cullFaceMeta));
+                    }
+                } else {
+                    _tmpAttrs->append(attr);
+                }
+            }
+            _transpAttrs->setCount(_tmpAttrs->getCount());
+            for (int i = 0; i < _tmpAttrs->getCount(); i++) {
+                _transpAttrs->set(i, _tmpAttrs->get(i));
+            }
+            break;
+        }
+        }
+        _dlist->append(_transpAttrs);
+    }
+    sequentialStateReduce(_emptyRenderPackageList, _emptyRenderPackageIndices, _lastEmptyRenderPackageAttrs, amgr);
+    _dlist->append(_lastEmptyRenderPackageAttrs);
+    _dlist->append(amgr->getDefaultAttr(Gap::Attrs::igClearAttr::getClassMeta()));
+    const int firstCount = _firstPackages->getCount();
+    _firstPackageIndices->setCount(firstCount);
+    for (int i = 0; i < firstCount; i++) {
+        _firstPackageIndices->set(i, i);
+    }
+    sequentialStateReduce(_firstPackages, _firstPackageIndices, _firstAttrs, amgr);
+    sequentialStateReduce(_emptyRenderPackageList, _emptyRenderPackageIndices, _firstEmptyRenderPackageAttrs, amgr);
+    _firstAttrs->append(_firstEmptyRenderPackageAttrs);
+    return _dlist;
 }
 }
 }
@@ -164,7 +402,6 @@ void igSorter::reset() {
 extern "C" void FUN_00190200(void *bound, float *center);
 extern "C" void igSorter_FillRenderPackage(igRenderPackage *package, igGeometry *geometry, igAttrStackManager *manager);
 typedef igTDataList<igAttr *> AttrPointerList;
-typedef igTDataList<igRenderPackage *> RenderPackagePointerList;
 static inline igAttrStack *attrStackOf(igAttrStackManager *manager, igMetaObject *meta) {
     return ((igAttrStack **)((igAttrStackList *)manager->_attrStacks)->_data)[((int *)manager->_attrStackIndexTable)[meta->_id]];
 }
@@ -196,7 +433,7 @@ static inline igRenderPackage *nextPackage(igRenderPackagePool *pool) {
  * A geometry flagged 0xC appends its set attribute (which takes the geometry's attribute list on first use), any
  * other its attributes: one or two singly, more through append4.
  * matching construct: saved-register colours of the appends (simplify order follows the allocator ids, K = 25).
- * Each append is the kit's igTDataList<T>::append(const T &) written out, as in FUN_001dc610. In the three
+ * Each append is the kit's igTDataList<T>::append(const T &) written out. In the three
  * geometry appends `attributes`, `firstCount` (the count of the first of the two-attribute appends, the one count
  * that is live beside `attributes`) and `retained` are declared ahead of `list`, which is declared at its
  * assignment: their ids fall below the list's, they are pushed before it and it before the appended values, so
@@ -207,7 +444,7 @@ void FUN_001db720(igSorter *sorter, igGeometry *geometry, igAttrStackManager *ma
     bool sortByDistance;
     igRenderPackage *package;
     if (geometry == 0) {
-        FUN_001d9bb0(sorter, (int)manager);
+        igSorter_CloseDisplayList(sorter, (int)manager);
         return;
     }
     if (manager == 0) {
@@ -653,66 +890,35 @@ void FUN_001dc500(A_1dc500 *arg0, unsigned char arg1, int arg2) {
     }
 }
 
-/* igSorter::endCompoundRenderPackage (alchemy-kit_202309 igSg/igSorter.h): closes the open compound render package
- * once its nesting count falls to zero. The package takes the sorting key and distance of its first member, drops
- * its geometry and state attributes, and joins the transparent, first or opaque package list.
- * matching construct: regalloc.py — each append is the kit's igTDataList<T>::append(const T &) written out with
- * the count declared ahead of the list: as the inline's parameter the list takes an allocator id below the count's,
- * is pushed after the sorter and colours s1, the sorter s2 (retail: sorter s1, lists s2). */
-void FUN_001dc610(igSorter *sorter) {
-    if (sorter->_compoundPackageNestCount != 0) {
-        if (--sorter->_compoundPackageNestCount <= 0) {
-            sorter->_isCompoundPackageOpen = 0;
-            igRenderPackage *package = (igRenderPackage *)sorter->_compoundPackage;
-            if (((igTDataList<igRenderPackage *> *)package->_theMass)->getCount() != 0) {
-                igRenderPackage *first = ((igTDataList<igRenderPackage *> *)package->_theMass)->get(0);
-                ((igTDataList<igAttr *> *)package->_geomAttrs)->setCount(0);
-                ((igTDataList<igAttr *> *)((igRenderPackage *)sorter->_compoundPackage)->_stateAttrs)->setCount(0);
-                ((igRenderPackage *)sorter->_compoundPackage)->_sortingCache = first->_sortingCache;
-                ((igRenderPackage *)sorter->_compoundPackage)->_distance = first->_distance;
-                if (sorter->_isCompoundPackageTransparent) {
-                    int count;
-                    igTDataList<igRenderPackage *> *packages = (igTDataList<igRenderPackage *> *)sorter->_transpPackages;
-                    count = packages->getCount();
-                    igRenderPackage *item = (igRenderPackage *)sorter->_compoundPackage;
-                    if (count < packages->_capacity) {
-                        packages->_count++;
-                    } else {
-                        ((Gap::Core::igDataList *)packages)->resizeAndSetCount(count + 1, sizeof(igRenderPackage *));
-                    }
-                    packages->_data[count] = item;
-                } else if (sorter->_isCompoundPackageFirst) {
-                    int count;
-                    igTDataList<igRenderPackage *> *packages = (igTDataList<igRenderPackage *> *)sorter->_firstPackages;
-                    count = packages->getCount();
-                    igRenderPackage *item = (igRenderPackage *)sorter->_compoundPackage;
-                    if (count < packages->_capacity) {
-                        packages->_count++;
-                    } else {
-                        ((Gap::Core::igDataList *)packages)->resizeAndSetCount(count + 1, sizeof(igRenderPackage *));
-                    }
-                    packages->_data[count] = item;
+namespace Gap {
+namespace Sg {
+
+/* Closes the open compound render package once its nesting count falls to zero. The package takes the sorting key and
+ * distance of its first member, drops its geometry and state attributes, and joins the transparent, first or opaque
+ * package list. */
+void igSorter::endCompoundRenderPackage() {
+    if (_compoundPackageNestCount != 0) {
+        if (--_compoundPackageNestCount <= 0) {
+            _isCompoundPackageOpen = false;
+            igRenderPackage *package = _compoundPackage;
+            if (package->_theMass->getCount() != 0) {
+                igRenderPackage *first = package->_theMass->get(0);
+                package->_geomAttrs->setCount(0);
+                _compoundPackage->_stateAttrs->setCount(0);
+                _compoundPackage->_sortingCache = first->_sortingCache;
+                _compoundPackage->_distance = first->_distance;
+                if (_isCompoundPackageTransparent) {
+                    _transpPackages->append(_compoundPackage);
+                } else if (_isCompoundPackageFirst) {
+                    _firstPackages->append(_compoundPackage);
                 } else {
-                    int count;
-                    igTDataList<igRenderPackage *> *packages = (igTDataList<igRenderPackage *> *)sorter->_opaquePackages;
-                    count = packages->getCount();
-                    igRenderPackage *item = (igRenderPackage *)sorter->_compoundPackage;
-                    if (count < packages->_capacity) {
-                        packages->_count++;
-                    } else {
-                        ((Gap::Core::igDataList *)packages)->resizeAndSetCount(count + 1, sizeof(igRenderPackage *));
-                    }
-                    packages->_data[count] = item;
+                    _opaquePackages->append(_compoundPackage);
                 }
-                igObject::release((igObject *)sorter->_compoundPackage);
-                sorter->_compoundPackage = 0;
+                _compoundPackage.clear();
             }
         }
     }
 }
-
-namespace Gap {
-namespace Sg {
 
 void igSwitch::activateChild(unsigned int index)
 {

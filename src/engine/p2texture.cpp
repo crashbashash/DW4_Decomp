@@ -8,28 +8,36 @@
 #include "dw4/p2/p2multipass.h"
 #include "dw4/p2/dmaChannel.h"
 #include "dw4/p2/p2gs.h"
+#include "dw4/p2/p2packet.h"
 #include "dw4/p2/p2swap.h"
 #include "dw4/p2/renderState.h"
 #include "dw4/p2/p2textureCalls.h"
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) < (b) ? (b) : (a))
 
+extern "C" {
 P2Texture *p2AllocTextureRecord(void);
+static void p2FreeTextureRecord(P2Texture *texture);
+void p2TextureUploadDone(void *arg);
+void p2TextureLoadDone(void *arg);
 void p2SetProgramTextureFunction(int function);
 void p2SetTextureAlpha(char alpha0, unsigned char alpha1, int expandAlpha);
-int p2AllocTextureMemory(P2Texture *texture);
 /* Selects the mipmap levels (the textures after the first of a binding) for the draws. */
 void p2SetTextureMipmapLevels(P2Texture **levels, int palettedStages);
+void p2UploadTextures(P2Texture **list, int count);
+int p2Log2(int value);
+void p2PlaceTextureBlock(P2Texture *texture, P2Texture *block, int address);
+P2Texture *p2FindTextureSpace(P2Texture *texture, int *address, int fenced, long long *drawSequence);
+int p2AllocTextureMemory(P2Texture *texture);
+void p2FenceTexture(P2Texture *texture);
+}
 
 /* The VRAM block list, in address order, and where the next search for space starts. */
 extern P2Texture *p2TextureBlocks;
 extern P2Texture *p2TextureSearchStart;
-/* The texture bound to each stage this frame, and the stages p2MarkTextureStage has marked. */
-extern P2Texture *p2TextureStages[17];
+/* The stages p2MarkTextureStage has marked this frame. */
 extern unsigned int p2TextureStageMask;
 
-/* Each program's combine mode and palette flag, four bits per program. */
-extern long long p2TextureCombineBits[4];
 extern const char text_textureLoadedPredicate[];
 extern const char text_textureDeferredPredicate[];
 /* The VRAM block range textures are placed in. */
@@ -60,12 +68,12 @@ void p2SetTextureCombineMode(int mode) {
 
     idx = p2CurrentProgram * 4;
     *(int *)((char *)p2TextureCombineMode + idx) = mode;
-    bitsCleared = p2TextureCombineBits[0] & ~((long long)0xF << idx);
-    p2TextureCombineBits[0] = bitsCleared;
+    bitsCleared = p2CurrentPassState.combineBits & ~((long long)0xF << idx);
+    p2CurrentPassState.combineBits = bitsCleared;
     bits = ((mode * 2) | ((*(unsigned int *)((char *)p2ProgramFlags + idx) >> 0xA) & 1)) & 0xF;
     p2DirtyFlags |= 0x111;
     bitsWide = bits;
-    p2TextureCombineBits[0] = bitsCleared | (bitsWide << idx);
+    p2CurrentPassState.combineBits = bitsCleared | (bitsWide << idx);
 }
 
 int p2GetTextureHeight(P2Texture *texture)
@@ -78,8 +86,8 @@ P2Texture *p2AllocTextureRecord(void) {
     if (p2FreeTextures == 0) {
         p2GrowPool(0xA, &p2FreeTextures);
     }
-    texture = (P2Texture *)p2FreeTextures;
-    p2FreeTextures = (struct p2TextureRecord *)texture->next;
+    texture = p2FreeTextures;
+    p2FreeTextures = texture->next;
     texture->state = P2_TEXTURE_FREE;
     texture->drawSequence = 0;
     texture->uploadSequence = 0;
@@ -96,9 +104,9 @@ static void p2FreeTextureRecord(P2Texture *texture) {
     texture->state = P2_TEXTURE_FREE;
     texture->drawSequence = 0;
     texture->uploadSequence = 0;
-    texture->next = (P2Texture *)p2FreeTextures;
+    texture->next = p2FreeTextures;
     texture->prev = 0;
-    p2FreeTextures = (struct p2TextureRecord *)texture;
+    p2FreeTextures = texture;
 }
 
 void p2InitTextures(void) {
@@ -136,7 +144,7 @@ void p2InitTextures(void) {
 }
 
 void p2TextureUploadDone(void *arg) {
-    P2Texture *texture = arg;
+    P2Texture *texture = (P2Texture *)arg;
     if (texture->state == P2_TEXTURE_FENCED && p2DmaSequenceLastCompleted(1, texture->drawSequence) != 0) {
         texture->state = P2_TEXTURE_DRAWN;
     }
@@ -144,7 +152,7 @@ void p2TextureUploadDone(void *arg) {
 
 void p2TextureLoadDone(void *arg)
 {
-    P2Texture *texture = arg;
+    P2Texture *texture = (P2Texture *)arg;
     const P2Texture *view = texture;
 
     if (view->state == P2_TEXTURE_LOADING)
@@ -297,9 +305,9 @@ void p2SetTextureMipmapLevels(P2Texture **levels, int palettedStages) {
 void p2SetProgramTextureFunction(int function) {
     int shift;
 
-    shift = *(int *)0x569330 * 2;
-    *(int *)0x56B028 = (int) (*(int *)0x56B028 & ~(3 << shift));
-    *(int *)0x56B028 = (int) (*(int *)0x56B028 | ((function & 3) << shift));
+    shift = p2CurrentProgram * 2;
+    p2CurrentPassState.texture.functions &= ~(3 << shift);
+    p2CurrentPassState.texture.functions |= (function & 3) << shift;
 }
 
 /* TEX0.TFX of both contexts, reached a byte at a time. */
@@ -510,23 +518,16 @@ struct p2TransferRegisters {
     unsigned short rrw:12; char trxregHigh[2];
     unsigned short rrh:12; char trxdirLow[2]; unsigned char xdir:2;
 };
-/* A quadword as words or doublewords. */
-typedef union p2Quadword { int w[4]; long long d[2]; } p2Quadword;
-/* The GIF tag of an IMAGE transfer: NLOOP is the quadword count. */
-typedef union p2ImageGifTag { struct { unsigned short nloop : 15; unsigned short eop : 1; } bits; long long d[2]; } p2ImageGifTag;
-/* A DMA ref tag over the image data. */
-typedef union p2ImageRefTag { struct { unsigned short qwc; short id; unsigned int addr : 31; unsigned int spr : 1; } bits; int w[4]; } p2ImageRefTag;
 void p2UploadTextures(P2Texture **list, int count) {
-    int p2DmaPacketQueued();
     extern unsigned int p2TextureFormatBits[];
     extern unsigned int p2TextureFormatHalfBytes[];
     extern int p2UploadRegisters[];
-    extern p2Quadword p2UploadDmaTag;
-    extern p2ImageRefTag p2UploadImageRef;
-    extern p2ImageGifTag p2UploadGifTag;
+    extern p2DmaTag p2UploadDmaTag;
+    extern p2DmaTag p2UploadImageRef;
+    extern p2GifTag p2UploadGifTag;
     P2Texture *t;
     p2DmaPredicate *n;
-    p2Quadword *q;
+    p2PacketQuad *q;
     int fmt;
     int w;
     long long seq;
@@ -573,7 +574,6 @@ void p2UploadTextures(P2Texture **list, int count) {
         y = 0;
         while (rows > 0) {
             h = rows < max ? rows : max;
-            /* matching construct: permuter — qwc computed before the transfer-register stores */
             qwc = (p2TextureFormatBits[fmt] * (w * h) + 31) >> 5;
             ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dbp = t->address;
             ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dsax = 0;
@@ -582,23 +582,16 @@ void p2UploadTextures(P2Texture **list, int count) {
             p2UploadGsRegistersGif(4, p2UploadRegisters, 0);
             /* matching construct: statement-order search — y += h placed before the GIF tag NLOOP store */
             y += h;
-            p2UploadGifTag.bits.nloop = qwc;
+            p2UploadGifTag.nloop = qwc;
             rows -= h;
-            p2UploadImageRef.bits.qwc = p2UploadGifTag.bits.nloop;
-            q = (p2Quadword *)p2DmaCurrentPacket[P2_DMA_GIF]->cursor;
-            p2UploadImageRef.bits.addr = addr;
-            q->w[0] = p2UploadDmaTag.w[0];
-            q->w[1] = p2UploadDmaTag.w[1];
-            q->w[2] = p2UploadDmaTag.w[2];
-            q->w[3] = p2UploadDmaTag.w[3];
+            p2UploadImageRef.qwc = p2UploadGifTag.nloop;
+            q = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_GIF]->cursor;
+            p2UploadImageRef.addr = addr;
+            q->tag = p2UploadDmaTag;
             q++;
-            q->d[0] = p2UploadGifTag.d[0];
-            q->d[1] = p2UploadGifTag.d[1];
+            q->gif = p2UploadGifTag;
             q++;
-            q->w[0] = p2UploadImageRef.w[0];
-            q->w[1] = p2UploadImageRef.w[1];
-            q->w[2] = p2UploadImageRef.w[2];
-            q->w[3] = p2UploadImageRef.w[3];
+            q->tag = p2UploadImageRef;
             q++;
             p2DmaCurrentPacket[P2_DMA_GIF]->cursor = (unsigned int)q;
             t = *list;
@@ -827,8 +820,8 @@ void p2CopyTexture(void *source, int sourceX, int sourceY, void *destination, in
     P2Texture *src;
     xdir = sourceX < destinationX;
     ydir = sourceY < destinationY;
-    dst = destination;
-    src = source;
+    dst = (P2Texture *)destination;
+    src = (P2Texture *)source;
     dst->used = 1;
     switch (dst->state) {
     case P2_TEXTURE_UNPLACED:
@@ -1052,7 +1045,7 @@ void p2PlaceTextureBlock(P2Texture *texture, P2Texture *block, int address) {
     }
     span = block->blocks;
     goto reload;
-    while (((above != 0) ^ 1) == 0 && (address + texture->blocks) > (block->address + span)) {
+    while (!!above && (address + texture->blocks) > (block->address + span)) {
         unsigned short aboveBlocks;
         state = above->state;
         aboveBlocks = above->blocks;
@@ -1115,49 +1108,36 @@ void p2PlaceTextureBlock(P2Texture *texture, P2Texture *block, int address) {
     block->detached = 1;
 }
 
-/* A block list record as the search for space reads it: its state may change under the DMA
- * completion handlers. */
-typedef struct P2TextureBlockState {
-    long long uploadSequence;
-    long long drawSequence;
-    char tex0[8];
-    struct P2TextureBlockState *next;
-    char links[28];
-    int address;
-    char size[4];
-    unsigned short blocks;
-    char format[4];
-    volatile char state : 7;
-    char detached : 1;
-    char chainCount;
-    char used;
-} P2TextureBlockState;
+/* A record's state, read again each time: the DMA completion handlers change it. */
+static inline int p2ReadTextureState(P2Texture *texture) {
+    return ((volatile P2TextureFlags *)&texture->flags)->state;
+}
 
-P2TextureBlockState *p2FindTextureSpace(P2Texture *texture, int *address, int fenced, long long *drawSequence) {
-    P2TextureBlockState *stop;
-    P2TextureBlockState *block;
+P2Texture *p2FindTextureSpace(P2Texture *texture, int *address, int fenced, long long *drawSequence) {
+    P2Texture *stop;
+    P2Texture *block;
     int pass;
     long long latest;
-    P2TextureBlockState *next;
+    P2Texture *next;
     int end;
     int spanEnd;
     int alignMask;
     int start;
 
     stop = 0;
-    block = (P2TextureBlockState *)p2TextureSearchStart;
+    block = p2TextureSearchStart;
     latest = 0;
     pass = 0;
     while (pass < 2) {
         while (block != stop) {
-            if (block->used == 0 && (block->state == P2_TEXTURE_DRAWN || block->state == P2_TEXTURE_FREE || (fenced == 0 && block->state == P2_TEXTURE_FENCED))) {
+            if (block->used == 0 && (p2ReadTextureState(block) == P2_TEXTURE_DRAWN || p2ReadTextureState(block) == P2_TEXTURE_FREE || (fenced == 0 && p2ReadTextureState(block) == P2_TEXTURE_FENCED))) {
                 start = block->address;
                 spanEnd = start + block->blocks;
                 alignMask = texture->alignMask;
                 end = (start + alignMask) & ~alignMask;
                 next = block->next;
                 latest = block->drawSequence;
-                while (((next != 0) ^ 1) == 0 && next->used == 0 && (next->state == P2_TEXTURE_DRAWN || next->state == P2_TEXTURE_FREE || (fenced == 0 && next->state == P2_TEXTURE_FENCED)) && spanEnd < end + texture->blocks) {
+                while (!!next && next->used == 0 && (p2ReadTextureState(next) == P2_TEXTURE_DRAWN || p2ReadTextureState(next) == P2_TEXTURE_FREE || (fenced == 0 && p2ReadTextureState(next) == P2_TEXTURE_FENCED)) && spanEnd < end + texture->blocks) {
                     if (latest < next->drawSequence) {
                         latest = next->drawSequence;
                     }
@@ -1175,8 +1155,8 @@ P2TextureBlockState *p2FindTextureSpace(P2Texture *texture, int *address, int fe
             break;
         }
         pass++;
-        block = (P2TextureBlockState *)p2TextureBlocks;
-        stop = (P2TextureBlockState *)p2TextureSearchStart;
+        block = p2TextureBlocks;
+        stop = p2TextureSearchStart;
     }
     if (drawSequence != 0) {
         *drawSequence = latest;
@@ -1227,7 +1207,7 @@ int p2AllocTextureMemory(P2Texture *texture) {
             p2TextureSearchStart = p2TextureBlocks;
         }
     }
-    return (unsigned char)((~address == 0) ^ 1);
+    return !(address == -1);
 }
 
 static inline int p2TextureState(const P2Texture *texture) {
@@ -1278,12 +1258,12 @@ static inline int p2ReadStages(const int *stages) {
     return *stages;
 }
 
-/* A program without a palette clears its bit of p2PalettedStages. */
+/* A program without a palette clears its bit of p2CurrentPassState.paletted.stages. */
 static inline void p2ClearPalettedStage(int program) {
     if (program == 0) {
-        p2PalettedStages.stages &= ~1;
+        p2CurrentPassState.paletted.stages &= ~1;
     } else if (program == 1) {
-        p2PalettedStages.stages &= ~2;
+        p2CurrentPassState.paletted.stages &= ~2;
     }
 }
 
@@ -1427,23 +1407,23 @@ int FUN_0020bb20(void *list, int program, int deferred) {
     p2SetTexture(textures[0]);
     if (count > 1) {
         palette = textures[0]->palette;
-        previous = p2ReadStages(&p2PalettedStages.stages);
+        previous = p2ReadStages(&p2CurrentPassState.paletted.stages);
         if (palette != 0) {
-            p2SetClut((struct p2Clut *)palette->clut);
+            p2SetClut(palette->clut);
             if (program == 0) {
-                p2PalettedStages.stages |= 1;
+                p2CurrentPassState.paletted.stages |= 1;
             } else if (program == 1 && p2TextureStages[0]->palette != p2TextureStages[1]->palette) {
-                p2PalettedStages.stages |= 2;
+                p2CurrentPassState.paletted.stages |= 2;
             }
         } else {
             p2ClearPalettedStage(program);
         }
-        if ((previous & 2) != (p2PalettedStages.stages & 2) ||
-            ((previous & 1) != (p2PalettedStages.stages & 1) && (p2PalettedStages.stages & 2))) {
+        if ((previous & 2) != (p2CurrentPassState.paletted.stages & 2) ||
+            ((previous & 1) != (p2CurrentPassState.paletted.stages & 1) && (p2CurrentPassState.paletted.stages & 2))) {
             p2DirtyFlags |= 0x11;
         }
         if (textures[0]->chainCount != 0) {
-            p2SetTextureMipmapLevels(textures + 1, p2PalettedStages.stages);
+            p2SetTextureMipmapLevels(textures + 1, p2CurrentPassState.paletted.stages);
         }
     } else if (textures[0]->clut == 0) {
         p2ClearPalettedStage(program);
@@ -1597,25 +1577,17 @@ void p2MarkTextureStage(int stage) {
     }
 }
 
-/* A record's state as p2FenceUsedTexture reads it: the DMA completion handlers change it. */
-typedef struct P2TextureVolatileState {
-    char recordBelow[70];
-    volatile signed char state : 7;
-    unsigned char detached : 1;
-    char chainCount;
-    char used;
-} P2TextureVolatileState;
-/* The state byte of a staged record, read the same way. */
+/* The state byte of a staged record, read the same way: retail addresses it apart from the record for the second read. */
 typedef struct P2TextureStageState { char recordBelow[70]; volatile signed char state : 7; unsigned char detached : 1; } P2TextureStageState;
 void p2FenceUsedTexture(P2Texture *texture) {
     int stage;
     unsigned int stages;
     P2Texture *staged;
-    P2TextureVolatileState *record = (P2TextureVolatileState *)texture;
-    if (record->state == P2_TEXTURE_FENCED || record->state == P2_TEXTURE_DRAWN || record->state == P2_TEXTURE_UNPLACED) return;
-    if (record->used != 0) {
-        record->used = 0;
-        p2FenceTexture((P2Texture *)record);
+
+    if (p2ReadTextureState(texture) == P2_TEXTURE_FENCED || p2ReadTextureState(texture) == P2_TEXTURE_DRAWN || p2ReadTextureState(texture) == P2_TEXTURE_UNPLACED) return;
+    if (texture->used != 0) {
+        texture->used = 0;
+        p2FenceTexture(texture);
         p2TextureStageMask &= ~1;
         stages = p2TextureStageMask;
         stage = 0;
@@ -1634,7 +1606,7 @@ void p2FenceUsedTexture(P2Texture *texture) {
 }
 
 void p2SetTextureWaitMode(int mode) {
-    *(int *)0x56C130 = mode;
+    p2TextureWaitMode[0] = mode;
 }
 
 void p2FreeTexture(P2Texture *texture) {

@@ -67,40 +67,39 @@ struct VoiceSlotTable { char pad[8]; int cnt; int pad2; struct VoiceSlot *items;
 
 typedef struct { char p[8]; unsigned char b0 : 1; } VoiceUsedFlag;
 
+extern igSmartPointer<igPsx2AudioSourceList> g_audioTableOwner;
+
+/* One entry of igPsx2AudioSourceList. */
 struct Voice {
-    unsigned int position;
-    int f4;
+    unsigned int position;    /* where a streamed sound starts */
+    int streamBufferSize;     /* a multiple of 64 */
     unsigned char used : 1;
     unsigned char stereo : 1;
-    unsigned char seek : 1;
-    unsigned char loop : 1;
+    unsigned char streamed : 1;
+    unsigned char resident : 1;
     unsigned char reserved4 : 1;
     unsigned char reserved5 : 1;
     unsigned char playing : 1;
     unsigned char paused : 1;
-    unsigned char reserved8 : 4;
+    unsigned char takesNoData : 1;
+    unsigned char reserved9 : 3;
     unsigned char dirty : 1;
     char pad[26];
 };
-struct VoiceTable { char pad[16]; struct Voice *items; };
 struct PlayRequest { char pad[8]; float start; int channels; int pad16; int mode; };
 
-typedef struct UploadEntry {
-    int f0;
-    int f4;
-    unsigned char a0 : 2;
-    unsigned char b2 : 1;
-    unsigned char b3 : 1;
-    unsigned char a4 : 2;
-    unsigned char b6 : 1;
-    unsigned char b7 : 1;
-    unsigned char c0 : 1;
-    unsigned char c1 : 3;
-    unsigned char c4 : 1;
-    unsigned char c5 : 3;
-    char pad[22];
-} UploadEntry;
-typedef struct UploadTable { char pad[16]; UploadEntry *tab; } UploadTable;
+/* The first byte of a load command: where the IOP module keeps the sound. */
+enum SoundLoadFlags {
+    kSoundLoadResident = 2,
+    kSoundLoadStreamed = 4,
+    kSoundLoadAuto = 8,       /* the module chooses and says which in its reply */
+    kSoundLoadPaused = 16
+};
+/* What a load command answers. */
+enum SoundLoadReply { kSoundReplyFailed = -1, kSoundReplyResident = 1, kSoundReplyStreamed = 2 };
+
+static inline Voice *voiceAt(int index) { return &((Voice *)g_audioTableOwner->_data)[index]; }
+
 typedef struct UploadContext { char pad[12]; int h; } UploadContext;
 
 typedef struct { char p[11]; unsigned char f:1; } B11;
@@ -233,7 +232,6 @@ typedef struct VoiceStateBits {
 typedef union VoiceStateWord { VoiceStateBits r; int i; } VoiceStateWord;
 
 
-extern igSmartPointer<igPsx2AudioSourceList> g_audioTableOwner;
 
 #include "dw4/core/igObject.h"
 #include "dw4/core/igDataLists.h"
@@ -243,6 +241,7 @@ extern igSmartPointer<igPsx2AudioSourceList> g_audioTableOwner;
 #include "dw4/core/igThread.h"
 #include "dw4/sony/libkernl.h"
 #include <string.h>
+#include <stdio.h>
 extern "C" {
 #include "dw4/sony/sif.h"
 }

@@ -21,16 +21,16 @@ extern int sfbuf_sjmem_uuid;
 void sfbuf_InitSjUuid(void);
 void sfbuf_MakeBufPtr(char **areas, int *sizes, char *base);
 int sfbuf_InitRingSj(SfdBufEnt *ents, char **areas, int *sizes, int index, int extra);
-int sfbuf_CreateSj(SfdBufInf *inf, char *data, int size, int extra);
+int sfbuf_CreateSj(SfdSupplyPrm *prm, char *data, int size, int extra);
 void sfbuf_DestroySjSub(SfdPly *h, int index);
 void sfbuf_InitVfrmBuf(SfdPly *h, SfdBufEnt *ents, char **areas, int *sizes, int index);
 void sfbuf_InitAringBuf(SfdBufEnt *ents, char **areas, int *sizes, int index);
 void sfbuf_InitUoSjBuf(SfdBufEnt *ents, char **areas, int *sizes, int index);
 void sfbuf_InitBufData(SfdBufEnt *ent, int state, int flag);
 void sfbuf_InitUoSj(void *body);
-int sfbuf_ChkSupSj(SfdBufInf *inf);
-int sfbuf_SetSupplySjSub(SfdPly *h, SfdBufInf *inf, int index);
-void sfbuf_SetSupSj(SfdBufRing *body, void *src, SfdBufEnt *ent, int flag);
+int sfbuf_ChkSupSj(SfdSupplyPrm *prm);
+int sfbuf_SetSupplySjSub(SfdPly *h, SfdSupplyPrm *prm, int index);
+void sfbuf_SetSupSj(SfdBufRing *body, SfdSupplyPrm *prm, SfdBufEnt *ent, int flag);
 void sfbuf_InitConti(SfdBufDlm *cur);
 int sfbuf_GetStat(SfdPly *h, int index, SfdBufStat *stat, int id);
 int sfbuf_RingAddSub(SfdPly *h, int index, int len, int id);
@@ -79,7 +79,7 @@ void sfbuf_MakeBufPtr(char **areas, int *sizes, char *base) {
 }
 
 int sfbuf_InitRingSj(SfdBufEnt *ents, char **areas, int *sizes, int index, int extra) {
-    SfdBufInf inf;
+    SfdSupplyPrm prm;
     SfdBufEnt *ent = &ents[index];
     SfdBufRing *body = &ent->u.ring;
     int size;
@@ -96,30 +96,30 @@ int sfbuf_InitRingSj(SfdBufEnt *ents, char **areas, int *sizes, int index, int e
     } else {
         flag = 1;
         state = 5;
-        status = sfbuf_CreateSj(&inf, *areas, size, extra);
+        status = sfbuf_CreateSj(&prm, *areas, size, extra);
         if (status != 0) {
             return status;
         }
-        sfbuf_SetSupSj(body, &inf, ent, 1);
+        sfbuf_SetSupSj(body, &prm, ent, 1);
     }
     sfbuf_InitBufData(ent, state, flag);
     return 0;
 }
 
-int sfbuf_CreateSj(SfdBufInf *inf, char *data, int size, int extra) {
+int sfbuf_CreateSj(SfdSupplyPrm *prm, char *data, int size, int extra) {
     int len;
     SfdSj *sj;
     len = size - extra;
-    inf->data = 0;
-    inf->buf = data;
-    inf->size = len;
+    prm->kind = SFD_SUPPLY_INPUT_RING;
+    prm->buf = data;
+    prm->size = len;
     if (len <= 0) {
         return sfd_ReportError(0, 0xFF00040C);
     }
-    inf->xsize = extra;
-    inf->p0 = 0;
+    prm->xsize = extra;
+    prm->rsv = 0;
     sj = SJRBF_Create(data, len, extra);
-    inf->sj = sj;
+    prm->sj = sj;
     if (sj == 0) {
         return sfd_ReportError(0, 0xFF00040A);
     }
@@ -136,13 +136,13 @@ void SFBUF_DestroySj(void *sfd) {
 void sfbuf_DestroySjSub(SfdPly *h, int index) {
     SfdBufEnt *ents = h->buf;
     SfdBufEnt *ent = &ents[index];
-    SfdBufInf *inf = &ent->u.ring.sup;
+    SfdSupplyPrm *prm = &ent->u.ring.sup;
     SfdSj *sj;
     if (ent->mode == 5) {
-        sj = inf->sj;
+        sj = prm->sj;
         if (sj != 0) {
             sj->vtbl->destroy(sj);
-            inf->sj = 0;
+            prm->sj = 0;
         }
     }
 }
@@ -234,10 +234,10 @@ void sfbuf_InitUoSj(void *body) {
     } while (i >= 0);
 }
 
-int SFBUF_SetSupplySj(void *sfd, SfdBufInf *inf) {
+int SFBUF_SetSupplySj(void *sfd, SfdSupplyPrm *prm) {
     SfdPly *h = sfd;
     int index;
-    if (sfbuf_ChkSupSj(inf) != 0) {
+    if (sfbuf_ChkSupSj(prm) != 0) {
         return sfd_ReportError(h, 0xFF000408);
     }
     if (SFTRN_IsSetup(h, 1) != 0) {
@@ -249,43 +249,43 @@ int SFBUF_SetSupplySj(void *sfd, SfdBufInf *inf) {
     } else {
         index = 0;
     }
-    return sfbuf_SetSupplySjSub(h, inf, index);
+    return sfbuf_SetSupplySjSub(h, prm, index);
 }
 
-int sfbuf_ChkSupSj(SfdBufInf *inf) {
-    if (inf->sj == 0) {
+int sfbuf_ChkSupSj(SfdSupplyPrm *prm) {
+    if (prm->sj == 0) {
         return -1;
     }
-    if (inf->data == 0) {
-        if (inf->buf == 0) {
+    if (prm->kind == SFD_SUPPLY_INPUT_RING) {
+        if (prm->buf == 0) {
             return -1;
         }
-        if (inf->size <= 0) {
+        if (prm->size <= 0) {
             return -1;
         }
-        if ((int)inf->p0 > 0) {
+        if (prm->rsv > 0) {
             return -1;
         }
     }
     return 0;
 }
 
-int sfbuf_SetSupplySjSub(SfdPly *h, SfdBufInf *inf, int index) {
+int sfbuf_SetSupplySjSub(SfdPly *h, SfdSupplyPrm *prm, int index) {
     SfdBufEnt *ents = h->buf;
     SfdBufEnt *ent = &ents[index];
     SfdBufRing *body = &ent->u.ring;
     if (ent->mode != 4) {
         return sfd_ReportError(h, 0xFF000409);
     }
-    sfbuf_SetSupSj(body, inf, ent, inf->sj != 0);
+    sfbuf_SetSupSj(body, prm, ent, prm->sj != 0);
     return 0;
 }
 
-void sfbuf_SetSupSj(SfdBufRing *body, void *src, SfdBufEnt *ent, int flag) {
+void sfbuf_SetSupSj(SfdBufRing *body, SfdSupplyPrm *prm, SfdBufEnt *ent, int flag) {
     int lock;
     sfd_Lock(&lock);
     ent->used = flag;
-    memcpy(&body->sup, src, sizeof(SfdBufInf));
+    memcpy(&body->sup, prm, sizeof(SfdSupplyPrm));
     sfbuf_InitConti(&body->dlm);
     body->wtot = 0;
     body->rtot = 0;
@@ -299,7 +299,7 @@ void sfbuf_InitConti(SfdBufDlm *cur) {
     cur->end = 0;
 }
 
-void SFBUF_SetUoch(void *sfd, int index, int slot, void *uoch) {
+void SFBUF_SetUoch(void *sfd, int index, int slot, SfdUoch *uoch) {
     SfdPly *h = sfd;
     SfdBufEnt *ents = h->buf;
     SfdBufEnt *ent = &ents[index];
@@ -308,7 +308,7 @@ void SFBUF_SetUoch(void *sfd, int index, int slot, void *uoch) {
     memcpy(slots, uoch, 16);
 }
 
-void SFBUF_GetUoch(void *sfd, int index, int slot, void *uoch) {
+void SFBUF_GetUoch(void *sfd, int index, int slot, SfdUoch *uoch) {
     SfdPly *h = sfd;
     SfdBufEnt *ents = h->buf;
     SfdBufEnt *ent = &ents[index];
@@ -721,7 +721,7 @@ int SFBUF_VfrmAddRead(void *sfd, int index, SfdFrameInfo *frm) {
     return result;
 }
 
-int SFBUF_SetPrepFlg(void *sfd, int index, int value) {
+void SFBUF_SetPrepFlg(void *sfd, int index, int value) {
     SfdPly *h = sfd;
     SfdBufEnt *ents = h->buf;
     SfdBufEnt *ent = &ents[index];

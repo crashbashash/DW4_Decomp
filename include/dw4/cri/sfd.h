@@ -369,7 +369,24 @@ typedef struct SfdRing {
     int rd;                   /* 16 */
 } SfdRing;
 
-/* A buffer's supply: the memory area or the stream joint it is fed from (SFD_SetSupplySj). */
+/* What a ring's stream joint is laid over. */
+typedef enum SfdSupplyKind {
+    SFD_SUPPLY_INPUT_RING = 0,    /* the player's input ring */
+    SFD_SUPPLY_MEM = 1,           /* a memory buffer */
+    SFD_SUPPLY_USR = 2            /* a caller's SJ */
+} SfdSupplyKind;
+
+/* A ring buffer's supply: the stream joint it is fed from and the memory under it (SFD_SetSupplySj). */
+typedef struct SfdSupplyPrm {
+    SfdSupplyKind kind;       /* 0 */
+    struct SfdSj *sj;         /* 4 */
+    char *buf;                /* 8 */
+    int size;                 /* 12 */
+    int xsize;                /* 16 */
+    int rsv;                  /* 20: 0; SFD refuses an input ring where it is positive */
+} SfdSupplyPrm;
+
+/* The area of an audio ring or of the frame buffers. */
 typedef struct SfdBufInf {
     char *data;               /* 0 */
     struct SfdSj *sj;         /* 4 */
@@ -393,7 +410,7 @@ typedef struct SfdBufDlm {
 
 /* A ring buffer: its supply, the delimiter, the totals written and read and the time-stamp queue. */
 typedef struct SfdBufRing {
-    SfdBufInf sup;            /* 0 */
+    SfdSupplyPrm sup;           /* 0 */
     SfdBufDlm dlm;            /* 24 */
     int wtot;                 /* 32 */
     int rtot;                 /* 36 */
@@ -411,11 +428,13 @@ typedef struct SfdBufAring {
     int rtot;                 /* 44 */
 } SfdBufAring;
 
+typedef void (*SfdUochFn)(void *obj, int id);
+
 /* A user-data output of a buffer: the joint it goes into and the callbacks run around each put. */
 typedef struct SfdUoch {
     struct SfdSj *sj;
-    void (*begin)(void *hn, int id);
-    void (*end)(void *arg, int id);
+    SfdUochFn begin;
+    SfdUochFn end;
     void *arg;
 } SfdUoch;
 
@@ -527,18 +546,10 @@ typedef struct SfdAoap {
     void (*setSpeed)(struct SfdPly *h, int speed);             /* 20 */
 } SfdAoap;
 
-/* A user output of the additional-information channel (slot 8): a memory block or a stream joint. */
-typedef struct SfainfOut {
-    int kind;
-    void *sj;
-    void *buf;
-    int size;
-} SfainfOut;
-
-/* The user outputs of the additional-information channel. */
+/* The user outputs of the additional-information channel (slot 8). */
 typedef struct SfainfList {
     int nout;
-    SfainfOut out[3];
+    SfdUoch out[3];
 } SfainfList;
 
 /* A stream module's place in the handle's stream graph: its flags, its work (a union of the modules'
@@ -610,7 +621,7 @@ void SFD_SetAdxtPara(struct SfdAdxCfg *cfg);
 
 
 /* the user streams of the audio information */
-int SFD_SetUsrSj(void *sfd, int index, int kind, void *sj);
+int SFD_SetUsrSj(void *sfd, int index, struct SfdSj *sj, SfdUochFn begin);
 
 /* analysis of a stream head for the creation parameters */
 void SFD_AnalyCreInf(unsigned char *buf, int size, SfdAnaInf *inf);
@@ -620,9 +631,9 @@ void sfbuf_Init(void *work);
 void SFBUF_Finish(void *work);
 int SFBUF_InitHn(void *sfd, SfdBufEnt *ents, SfdCrePrm *prm);
 void SFBUF_DestroySj(void *sfd);
-int SFBUF_SetSupplySj(void *sfd, struct SfdBufInf *inf);
-void SFBUF_SetUoch(void *sfd, int index, int slot, void *uoch);
-void SFBUF_GetUoch(void *sfd, int index, int slot, void *uoch);
+int SFBUF_SetSupplySj(void *sfd, struct SfdSupplyPrm *prm);
+void SFBUF_SetUoch(void *sfd, int index, int slot, struct SfdUoch *uoch);
+void SFBUF_GetUoch(void *sfd, int index, int slot, struct SfdUoch *uoch);
 int SFBUF_RingGetWrite(void *sfd, int index, struct SfdBufStat *stat);
 int SFBUF_RingGetRead(void *sfd, int index, struct SfdBufStat *stat);
 int SFBUF_RingAddWrite(void *sfd, int index, int len, int tail);
@@ -636,7 +647,7 @@ int SFBUF_RingGetSj(void *sfd, int index, struct SfdSj **out);
 void SFBUF_AddRtotSj(void *sfd, int index, int len);
 int SFBUF_VfrmGetRead(void *sfd, int index, struct SfdFrameInfo **frm);
 int SFBUF_VfrmAddRead(void *sfd, int index, struct SfdFrameInfo *frm);
-int SFBUF_SetPrepFlg(void *sfd, int index, int value);
+void SFBUF_SetPrepFlg(void *sfd, int index, int value);
 int SFBUF_GetPrepFlg(void *sfd, int index);
 void SFBUF_SetTermFlg(void *sfd, int index, int value);
 int SFBUF_GetTermFlg(void *sfd, int index);
@@ -669,7 +680,7 @@ void SFHDS_ProcessHdr(SfdHdrInf *hdr);
 
 /* the library, errors and locks */
 int SFD_IsHnSize(void *work, int size);
-long SFD_Init(struct SfdInitPrm *prm);
+int SFD_Init(struct SfdInitPrm *prm);
 int SFD_Finish(void);
 void sfd_ClearErr(SfdErrInf *err);
 int SFD_SetErrFn(void *sfd, SfdErrFn func, void *obj);
@@ -701,9 +712,9 @@ int SFPLY_GetResetFlg(void);
 int SFD_GetWritePtr(void *sfd, struct SfdBufStat *inf);
 int SFD_AddWritePtr(void *sfd, int a, int b);
 int SFD_TermSupply(void *sfd);
-int SFD_GetFrm(void *sfd, int *out);
-int SFD_RelFrm(void *sfd, int value);
-int SFD_SetSupplySj(void *sfd, struct SfdBufInf *inf);
+int SFD_GetFrm(void *sfd, struct SfdFrameInfo **out);
+int SFD_RelFrm(void *sfd, struct SfdFrameInfo *frm);
+int SFD_SetSupplySj(void *sfd, struct SfdSupplyPrm *prm);
 
 /* SFSEE: seeking and the stream record */
 void SFSEE_InitHn(struct SfdRecSlot *slot);
@@ -725,7 +736,7 @@ int SFD_SetConcatPlay(void *sfd);
 int SFCON_IsEndcodeSkip(void *sfd);
 int SFCON_IsSystemEndcodeSkip(void *sfd);
 int SFCON_IsVideoEndcodeSkip(void *sfd);
-int SFCON_UpdateConcatTime(void *sfd, int amount);
+void SFCON_UpdateConcatTime(void *sfd, int amount);
 int SFCON_WriteTotSmplQue(void *sfd, int pts, int last);
 int SFCON_ReadTotSmplQue(struct SfdPly *hn, int *pts, int *last);
 

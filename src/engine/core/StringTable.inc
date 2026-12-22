@@ -207,9 +207,9 @@ void *StringTable_AllocateObject(unsigned int size, igMemoryPoolView *pool)
     return pool->Allocate(size);
 }
 
-int StringTable_DeleteObject(int object)
+void StringTable_DeleteObject(int object)
 {
-    return Memory_FreeBufferAliasA((void *)object);
+    Memory_FreeBufferAliasA((void *)object);
 }
 
 /* Chunk constructor. The cache starts unknown (-1) and the chunk empty; storage is then allocated
@@ -301,9 +301,9 @@ void StringChunk_InitializeStorage(StringChunk *chunk) {
     }
 }
 
-int StringChunk_FreeStorage(StringChunk *chunk)
+void StringChunk_FreeStorage(StringChunk *chunk)
 {
-    return Memory_FreeBuffer(chunk->storage);
+    Memory_FreeBuffer(chunk->storage);
 }
 
 char *StringChunk_TakeBlock(StringChunk *self, unsigned int bytes) {
@@ -410,8 +410,8 @@ void *StringChunk_AllocateObject(unsigned int size, igMemoryPoolView *pool)
 }
 
 /* Delete wrapper, same target as StringTable_DeleteObject. */
-int StringChunk_DeleteObject(int object)
+void StringChunk_DeleteObject(int object)
 {
-    return Memory_FreeBufferAliasA((void *)object);
+    Memory_FreeBufferAliasA((void *)object);
 }
 

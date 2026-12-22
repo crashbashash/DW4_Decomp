@@ -337,9 +337,9 @@ void *igObject::operator new(unsigned int cSize, unsigned int allocSize) {
 }
 }
 
-int Memory_FreeBufferAliasC(void *block)
+void Memory_FreeBufferAliasC(void *block)
 {
-    return Memory_FreeBuffer(block);
+    Memory_FreeBuffer(block);
 }
 
 namespace Gap {

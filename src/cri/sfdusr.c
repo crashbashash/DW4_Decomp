@@ -115,28 +115,35 @@ int SFAOAP_Destroy(void) {
 }
 
 int SFAOAP_Standby(SfdPly *h) {
-    if (SFSET_GetCond(h, 6) != 0) {
-        SFTRN_CallTrtTrif(h, 3, 5, 0, 0);
+    int result = SFSET_GetCond(h, 6);
+    if (result != 0) {
+        result = SFTRN_CallTrtTrif(h, 3, 5, 0, 0);
     }
+    return result;
 }
 
 int SFAOAP_Start(SfdPly *h) {
-    if (SFSET_GetCond(h, 6) != 0) {
-        SFTRN_CallTrtTrif(h, 3, 6, 0, 0);
+    int result = SFSET_GetCond(h, 6);
+    if (result != 0) {
+        result = SFTRN_CallTrtTrif(h, 3, 6, 0, 0);
     }
+    return result;
 }
 
 int SFAOAP_Stop(SfdPly *h) {
-    if (SFSET_GetCond(h, 6) != 0) {
-        SFTRN_CallTrtTrif(h, 3, 7, 0, 0);
+    int result = SFSET_GetCond(h, 6);
+    if (result != 0) {
+        result = SFTRN_CallTrtTrif(h, 3, 7, 0, 0);
     }
+    return result;
 }
 
-/* matching construct: manual — declared int with no return statement (implicit-int style), which keeps the final call a jal */
 int SFAOAP_Pause(SfdPly *h, int value) {
-    if (SFSET_GetCond(h, 6) != 0) {
-        SFTRN_CallTrtTrif(h, 3, 8, value, 0);
+    int result = SFSET_GetCond(h, 6);
+    if (result != 0) {
+        result = SFTRN_CallTrtTrif(h, 3, 8, value, 0);
     }
+    return result;
 }
 
 void SFAOAP_GetWrite(SfdPly *h) {

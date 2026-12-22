@@ -81,7 +81,7 @@ int SFPTS_ReadPtsQue(SfdPly *h, int index, unsigned int pos, SfdItem *out) {
     SfdBufEnt *entries = h->buf;
     SfdBufEnt *entry;
     SfdRing *ring;
-    SfdBufInf *info;
+    SfdSupplyPrm *info;
     unsigned int span;
     unsigned int base;
     out->pos = -1;

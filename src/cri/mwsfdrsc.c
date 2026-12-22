@@ -96,14 +96,15 @@ void mwrsc_WaitSprDmaEnd(void) {
 int MWSPR_SaveSprByCpu(int sprOfs, int size, void *dst);
 int MWSPR_SaveSprByDma(int sprOfs, int size, void *dst);
 
-/* matching construct: the copy's result is dropped and the function falls off its end; returning
- * it turns the calls into tail jumps, retail keeps jal + return. */
 int MWSPR_SaveSprMem(int sprOfs, int size, void *dst) {
+    int result;
+
     if (mwsfd_spr_cpu_copy == 0) {
-        MWSPR_SaveSprByDma(sprOfs, size, dst);
+        result = MWSPR_SaveSprByDma(sprOfs, size, dst);
     } else {
-        MWSPR_SaveSprByCpu(sprOfs, size, dst);
+        result = MWSPR_SaveSprByCpu(sprOfs, size, dst);
     }
+    return result;
 }
 
 int MWSPR_SaveSprByCpu(int sprOfs, int size, void *dst) {
@@ -121,13 +122,15 @@ int MWSPR_SaveSprByDma(int sprOfs, int size, void *dst) {
 int MWSPR_RestoreSprByCpu(void *src, int size, int sprOfs);
 int MWSPR_RestoreSprByDma(void *src, int size, int sprOfs);
 
-/* matching construct: as MWSPR_SaveSprMem. */
 int MWSPR_RestoreSprMem(void *src, int size, int sprOfs) {
+    int result;
+
     if (mwsfd_spr_cpu_copy == 0) {
-        MWSPR_RestoreSprByDma(src, size, sprOfs);
+        result = MWSPR_RestoreSprByDma(src, size, sprOfs);
     } else {
-        MWSPR_RestoreSprByCpu(src, size, sprOfs);
+        result = MWSPR_RestoreSprByCpu(src, size, sprOfs);
     }
+    return result;
 }
 
 int MWSPR_RestoreSprByCpu(void *src, int size, int sprOfs) {

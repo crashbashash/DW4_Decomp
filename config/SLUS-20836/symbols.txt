@@ -1628,7 +1628,7 @@
 0013f8a0 0000f8 igParticleAttr_apply
 0013f9a0 000094 igParticleAttr_SetParticleArray
 0013fa40 000048 Gap__Attrs__igParticleAttr__vfunc_33 Gap::Attrs::igParticleAttr::vfunc_33
-0013fa90 000008 Gap__Bec__ParticleArray__vfunc_35 Gap::Bec::ParticleArray::vfunc_35
+0013fa90 000008 igParticleArray_GetLifeEnd
 0013faa0 000008 igParticleAttr_SynchronizeDefault
 0013fab0 000010 igPixelPipelineModeAttr_apply Gap::Attrs::igPixelPipelineModeAttr::apply
 0013fac0 000034 igPixelPipelineModeAttr_SynchronizeDefault Gap::Attrs::igPixelPipelineModeAttr::synchronizeDefault
@@ -1922,7 +1922,7 @@
 00143fd0 000024 Gap__igPsx2AudioContext__vfunc_47 Gap::igPsx2AudioContext::vfunc_47
 00144000 000028 Gap__igPsx2AudioContext__vfunc_31 Gap::igPsx2AudioContext::vfunc_31
 00144030 0002c8 FUN_00144030
-00144300 00030c Gap__igPsx2AudioContext__vfunc_32 Gap::igPsx2AudioContext::vfunc_32
+00144300 00030c igPsx2AudioContext_LoadSoundFile
 00144610 000064 Gap__igPsx2AudioContext__vfunc_48 Gap::igPsx2AudioContext::vfunc_48
 00144680 000070 Gap__igPsx2AudioContext__vfunc_51 Gap::igPsx2AudioContext::vfunc_51
 001446f0 0000a8 Gap__igPsx2AudioContext__vfunc_52 Gap::igPsx2AudioContext::vfunc_52
@@ -2662,15 +2662,15 @@
 0015a520 00000c FUN_0015a520 Gap::Gfx::igImage::setWidth
 0015a530 0000c4 igImage_SetPixels Gap::Gfx::igImage::load
 0015a600 000098 FUN_0015a600 Gap::Gfx::igImage::scaleAlpha
-0015a6a0 0000a8 FUN_0015a6a0
-0015a750 000394 FUN_0015a750
+0015a6a0 0000a8 igImage_MakeTiledCompressedFormat
+0015a750 000394 FUN_0015a750 Gap::Gfx::igImage::makeTiledFormat
 0015aaf0 00005c FUN_0015aaf0 Gap::Gfx::igImageConvert::pal_8_To_pal_4
 0015ab50 000020 FUN_0015ab50 Gap::Gfx::igImageConvert::alpha_8_To_luminance_8
 0015ab70 000020 FUN_0015ab70 Gap::Gfx::igImageConvert::luminance_8_To_alpha_8
 0015ab90 00007c FUN_0015ab90 Gap::Gfx::igImageConvert::pal_4_To_pal_8
 0015ac10 000104 FUN_0015ac10 Gap::Gfx::igImage::estimateUnpackedFmt2
-0015ad20 000008 FUN_0015ad20
-0015ad30 000020 FUN_0015ad30
+0015ad20 000008 FUN_0015ad20 Gap::Gfx::igImageLoader::setImageData
+0015ad30 000020 FUN_0015ad30 Gap::Gfx::igImageLoader::estimateImageSize
 0015ad50 000054 FUN_0015ad50 Gap::Gfx::igImageUtils::getExt
 0015adb0 0000e4 FUN_0015adb0 Gap::Gfx::igIndexArray::configure
 0015aea0 0001b0 FUN_0015aea0 Gap::Gfx::igIndexArray::reconfigure
@@ -2685,28 +2685,28 @@
 0015b1b0 000010 FUN_0015b1b0 Gap::Gfx::igIndexArray::getEditableIndices32
 0015b1c0 000008 FUN_0015b1c0 Gap::Gfx::igIndexArray::commitIndexEdits
 0015b1d0 000008 FUN_0015b1d0 Gap::Gfx::igIndexArray::commitIndexEdits
-0015b1e0 000098 FUN_0015b1e0
-0015b280 00040c Gap__Bec__ParticleArray__vfunc_21 Gap::Bec::ParticleArray::vfunc_21
-0015b690 000038 Gap__Bec__ParticleArray__vfunc_22 Gap::Bec::ParticleArray::vfunc_22
-0015b6d0 000100 Gap__Bec__ParticleArray__vfunc_23 Gap::Bec::ParticleArray::vfunc_23
+0015b1e0 000098 igParticleRecord_Reset
+0015b280 00040c igParticleArray_Configure
+0015b690 000038 igParticleArray_AppendParticle
+0015b6d0 000100 igParticleArray_SetParticle
 0015b7d0 000018 FUN_0015b7d0
 0015b7f0 000028 FUN_0015b7f0
 0015b820 000020 FUN_0015b820
-0015b840 000030 Gap__Bec__ParticleArray__vfunc_24 Gap::Bec::ParticleArray::vfunc_24
-0015b870 000008 Gap__Bec__ParticleArray__vfunc_25 Gap::Bec::ParticleArray::vfunc_25
-0015b880 0002cc FUN_0015b880
-0015bb50 0000c4 FUN_0015bb50
-0015bc20 000608 FUN_0015bc20
+0015b840 000030 igParticleArray_GetParticle
+0015b870 000008 igParticleArray_CommitParticle
+0015b880 0002cc igParticleArray_WriteConstantAttributes
+0015bb50 0000c4 igParticleArray_ComputeParticleTime
+0015bc20 000608 igParticleArray_WriteParticles
 0015c230 0002f4 igParticleArray_Update
-0015c530 000260 Gap__Bec__ParticleArray__vfunc_27 Gap::Bec::ParticleArray::vfunc_27
-0015c790 000094 Gap__Bec__ParticleArray__vfunc_28 Gap::Bec::ParticleArray::vfunc_28
-0015c830 000008 Gap__Bec__ParticleArray__vfunc_30 Gap::Bec::ParticleArray::vfunc_30
-0015c840 000008 Gap__Bec__ParticleArray__vfunc_29 Gap::Bec::ParticleArray::vfunc_29
+0015c530 000260 igParticleArray_Draw
+0015c790 000094 igParticleArray_SetPrimLengthArray
+0015c830 000008 igParticleArray_GetParticleFormat
+0015c840 000008 igParticleArray_GetMaxNum
 0015c850 000094 igParticleArray_ReleaseDefaults
 0015c8f0 000008 Gap__Gfx__igParticleArray__resetFields Gap::Gfx::igParticleArray::resetFields
 0015c900 000050 igParticleArray_UserPostLoad
 0015c950 0000e8 igParticleArray_SelectUpdateFunction
-0015ca40 000108 Gap__Bec__ParticleArray__vfunc_36 Gap::Bec::ParticleArray::vfunc_36
+0015ca40 000108 igParticleArray_ReleaseContext
 0015cb50 000008 igPointSpriteExt_SetContext
 0015cb60 000328 igPointSpriteExt_ConfigureVertexArray
 0015ce90 000120 igPointSpriteExt_BeginSprites
@@ -2725,8 +2725,8 @@
 0015d880 000180 igPointSpriteExt_SetTextureCoord
 0015da00 000064 igPointSpriteExt_GetTextureCoord
 0015da70 000064 igPointSpriteExt_GetTextureCoordPointer
-0015dae0 000014 igPointSpriteExt_SetUniformSize
-0015db00 000038 igPointSpriteExt_SetSize
+0015dae0 000014 igPointSpriteExt_SetUniformSize igPointSpriteExtDispatchView::setPointSpriteSize
+0015db00 000038 igPointSpriteExt_SetSize igPointSpriteExtDispatchView::setPointSpriteSize
 0015db40 000014 igPointSpriteExt_SetRadian
 0015db60 000014 igPointSpriteExt_GetRadian
 0015db80 000008 igPrimLengthArray1_1_UserMakeConcrete Gap::Gfx::igPrimLengthArray1_1::userMakeConcrete
@@ -2870,12 +2870,12 @@
 001672d0 000014 Gap__Gfx__igPrimLengthArray1_1__vfunc_27 Gap::Gfx::igPrimLengthArray1_1::getPrimLength
 001672f0 000010 Gap__Gfx__igPrimLengthArray1_1__vfunc_24 Gap::Gfx::igPrimLengthArray1_1::getEditablePrimLength
 00167300 000008 Gap__Gfx__igPrimLengthArray1_1__vfunc_25 Gap::Gfx::igPrimLengthArray1_1::commitPrimLengthEdits
-00167310 00000c FUN_00167310
-00167320 00000c FUN_00167320
-00167330 00004c FUN_00167330
-00167380 000008 FUN_00167380
-00167390 000008 FUN_00167390
-001673a0 000010 FUN_001673a0
+00167310 00000c pngAllocate
+00167320 00000c pngFree
+00167330 00004c pngRead
+00167380 000008 pngError
+00167390 000008 pngWarning
+001673a0 000010 pngRowTransform
 001673b0 000008 thunk_FUN_001592c0 Gap::Gfx::igFileImagePng::releaseDefaults
 001673c0 000034 Gap__Gfx__igFileImagePng__vfunc_23 Gap::Gfx::igFileImagePng::copy
 00167400 00000c FUN_00167400 Gap::Gfx::igImage::getMeta
@@ -3176,20 +3176,20 @@
 00175730 000054 igPsx2VisualContext_SetDitherState Gap::Gfx::igPsx2VisualContext::setDitherState
 00175790 000028 igPsx2VisualContext_SetDitherMatrix Gap::Gfx::igPsx2VisualContext::setDitherMatrix
 001757c0 0000a0 FUN_001757c0
-00175860 000204 Gap__Gfx__igPsx2ParticleArray__vfunc_23 Gap::Gfx::igPsx2ParticleArray::vfunc_23
+00175860 000204 igPsx2ParticleArray_Configure
 00175a70 000124 igPsx2ParticleArray_Update
-00175ba0 0000c8 Gap__Gfx__igPsx2ParticleArray__vfunc_29 Gap::Gfx::igPsx2ParticleArray::vfunc_29
-00175c70 000038 Gap__Gfx__igPsx2ParticleArray__vfunc_24 Gap::Gfx::igPsx2ParticleArray::vfunc_24
-00175cb0 000134 Gap__Gfx__igPsx2ParticleArray__vfunc_26 Gap::Gfx::igPsx2ParticleArray::vfunc_26
-00175df0 0000dc Gap__Gfx__igPsx2ParticleArray__vfunc_27 Gap::Gfx::igPsx2ParticleArray::vfunc_27
+00175ba0 0000c8 igPsx2ParticleArray_Draw
+00175c70 000038 igPsx2ParticleArray_AppendParticle
+00175cb0 000134 igPsx2ParticleArray_GetParticle
+00175df0 0000dc igPsx2ParticleArray_CommitParticle
 00175ed0 000018 FUN_00175ed0
 00175ef0 000028 FUN_00175ef0
 00175f20 000020 FUN_00175f20
-00175f40 0002c0 Gap__Gfx__igPsx2ParticleArray__vfunc_25 Gap::Gfx::igPsx2ParticleArray::vfunc_25
-00176200 000034 Gap__Gfx__igPsx2ParticleArray__vfunc_34 Gap::Gfx::igPsx2ParticleArray::vfunc_34
-00176240 000034 Gap__Gfx__igPsx2ParticleArray__vfunc_35 Gap::Gfx::igPsx2ParticleArray::vfunc_35
-00176280 000048 Gap__Gfx__igPsx2ParticleArray__vfunc_39 Gap::Gfx::igPsx2ParticleArray::vfunc_39
-001762d0 000318 FUN_001762d0
+00175f40 0002c0 igPsx2ParticleArray_SetParticle
+00176200 000034 igPsx2ParticleArray_SetLifeStart
+00176240 000034 igPsx2ParticleArray_SetLifeEnd
+00176280 000048 igPsx2ParticleArray_SetTimeControlState
+001762d0 000318 igPsx2ParticleArray_CreateParticleBlock
 001765f0 000164 igPsx2ParticleArray_UserApplyWriteProxy
 00176760 000058 igPsx2ParticleArray_ReleaseDefaults
 001767c0 000034 igPsx2PointSpriteExt_SetContext
@@ -3266,7 +3266,7 @@
 0017c9b0 00018c igPsx2VisualContext_SetTextureStageCoordSource Gap::Gfx::igPsx2VisualContext::setTextureStageCoordSource
 0017cb40 000034 igPsx2VisualContext_GetTextureStageCoordSource Gap::Gfx::igPsx2VisualContext::getTextureStageCoordSource
 0017cb80 000130 igPsx2VisualContext_GetSharedClut Gap::Gfx::igPsx2VisualContext::getSharedClut
-0017ccb0 00022c igPsx2VisualContext_CreateSharedClut
+0017ccb0 00022c igPsx2VisualContext_CreateSharedClut Gap::Gfx::igPsx2VisualContext::createSharedClut
 0017cee0 000008 igPsx2VisualContext_SetTextureRegion Gap::Gfx::igPsx2VisualContext::setTextureRegion
 0017cef0 000114 Gap__Gfx__igPsx2UserUCodeExt__vfunc_29 Gap::Gfx::igPsx2UserUCodeExt::vfunc_29
 0017d010 00000c igPsx2VisualContext_GetMeta Gap::Gfx::igPsx2VisualContext::getMeta
@@ -3315,10 +3315,10 @@
 00180010 000008 Gap__Gfx__igVertexStream__vfunc_23 Gap::Gfx::igVertexStream::getRawVertexStream
 00180020 00000c FUN_00180020 Gap::Gfx::igPsx2VertexStream::waitForSync
 00180030 000028 igPsx2VisualContext_SetBlendingMatrices Gap::Gfx::igPsx2VisualContext::setBlendingMatrices
-00180060 00010c FUN_00180060
-00180170 000424 FUN_00180170
-001805a0 000510 FUN_001805a0
-00180ab0 0000fc FUN_00180ab0
+00180060 00010c igPsx2VisualContext_ComputeBlendingInverseTranspose
+00180170 000424 FUN_00180170 Gap::Gfx::igPsx2VertexArray1_1::blendVertices
+001805a0 000510 igPsx2VisualContext_BlendVertexStream
+00180ab0 0000fc igPsx2VisualContext_BlendVertexData
 00180bb0 00000c igPsx2VertexStream_GetMeta Gap::Gfx::igPsx2VertexStream::getMeta
 00180bc0 000008 Gap__Gfx__igVertexStream__vfunc_25 Gap::Gfx::igVertexStream::commitComponentEdits
 00180bd0 00000c igPsx2VertexArray2_GetMeta Gap::Gfx::igPsx2VertexArray2::getMeta
@@ -3328,8 +3328,8 @@
 00180c10 000008 igContext_DetectDriverDatabaseProperties Gap::Core::igContext::detectDriverDatabaseProperties
 00180c20 00000c igPsx2PointSpriteExt_GetMeta
 00180c30 00000c igPsx2ParticleArray_GetMeta
-00180c40 000008 Gap__Bec__ParticleArray__vfunc_31 Gap::Bec::ParticleArray::vfunc_31
-00180c50 000008 Gap__Bec__ParticleArray__vfunc_34 Gap::Bec::ParticleArray::vfunc_34
+00180c40 000008 igParticleArray_GetCurrentTime
+00180c50 000008 igParticleArray_GetLifeStart
 00180c60 00000c igPsx2ScissorExt_GetMeta
 00180c70 00000c igPsx2MultiTextureExt_GetMeta
 00180c80 00000c igPsx2ImageConvert_GetMeta Gap::Gfx::igPsx2ImageConvert::getMeta
@@ -3370,9 +3370,9 @@
 00180f00 00000c igPointSpriteExt_GetMeta
 00180f10 000008 FUN_00180f10
 00180f20 00000c igParticleArray_GetMeta
-00180f30 000008 Gap__Bec__ParticleArray__vfunc_32 Gap::Bec::ParticleArray::vfunc_32
-00180f40 000008 Gap__Bec__ParticleArray__vfunc_33 Gap::Bec::ParticleArray::vfunc_33
-00180f50 000008 Gap__Bec__ParticleArray__vfunc_37 Gap::Bec::ParticleArray::vfunc_37
+00180f30 000008 igParticleArray_SetLifeStart
+00180f40 000008 igParticleArray_SetLifeEnd
+00180f50 000008 igParticleArray_SetTimeControlState
 00180f60 00000c FUN_00180f60 Gap::Gfx::igIndexArray::getMeta
 00180f70 00000c igGenericCapabilityManager_GetMeta
 00180f80 00000c igExternalImageEntry_GetMeta Gap::Gfx::igExternalImageEntry::getMeta
@@ -3405,24 +3405,24 @@
 00181350 000258 FUN_00181350
 001815b0 000254 FUN_001815b0
 00181810 00002c ParticleArray_EvaluateLinearVec2
-00181840 000008 ParticleArray_GetSizeVelocity
-00181850 000008 ParticleArray_GetSize
+00181840 000008 ParticleArray_GetSizeVelocity igParticleRecord::getSizeVelocity
+00181850 000008 ParticleArray_GetSize igParticleRecord::getSize
 00181860 000040 ParticleArray_EvaluateLinearVec3
-001818a0 000008 ParticleArray_GetVelocity
-001818b0 000008 ParticleArray_GetPosition
+001818a0 000008 ParticleArray_GetVelocity igParticleRecord::getVelocity
+001818b0 000008 ParticleArray_GetPosition igParticleRecord::getPosition
 001818c0 000268 FUN_001818c0
 00181b30 000020 ParticleArray_EvaluateQuadraticFloat
-00181b50 000008 ParticleArray_GetSizeAcceleration
+00181b50 000008 ParticleArray_GetSizeAcceleration igParticleRecord::getSizeAcceleration
 00181b60 000288 FUN_00181b60
 00181df0 00003c ParticleArray_EvaluateQuadraticVec2
 00181e30 000254 FUN_00181e30
 00182090 000054 ParticleArray_EvaluateLinearVec4
-001820f0 000008 ParticleArray_GetColorVelocity
-00182100 000008 ParticleArray_GetColor
+001820f0 000008 ParticleArray_GetColorVelocity igParticleRecord::getColorVelocity
+00182100 000008 ParticleArray_GetColor igParticleRecord::getColor
 00182110 000308 FUN_00182110
 00182420 000018 ParticleArray_EvaluateLinearFloat
 00182440 000080 ParticleArray_EvaluateQuadraticVec4
-001824c0 000008 ParticleArray_GetColorAcceleration
+001824c0 000008 ParticleArray_GetColorAcceleration igParticleRecord::getColorAcceleration
 001824d0 000328 FUN_001824d0
 00182800 000300 FUN_00182800
 00182b00 000320 FUN_00182b00
@@ -3433,7 +3433,7 @@
 00183a20 000350 FUN_00183a20
 00183d70 0001f0 FUN_00183d70
 00183f60 000060 ParticleArray_EvaluateQuadraticVec3
-00183fc0 000008 ParticleArray_GetAcceleration
+00183fc0 000008 ParticleArray_GetAcceleration igParticleRecord::getAcceleration
 00183fd0 000270 FUN_00183fd0
 00184240 000290 FUN_00184240
 001844d0 000298 FUN_001844d0
@@ -5024,10 +5024,10 @@
 001b4130 0000ec FUN_001b4130
 001b4220 0000a0 FUN_001b4220
 001b42c0 000238 FUN_001b42c0
-001b4500 000064 FUN_001b4500
-001b4570 000640 FUN_001b4570
+001b4500 000064 igCartoonShader_UpdateLightPosition
+001b4570 000640 igCartoonShader_GenerateTexCoords
 001b4bb0 000088 FUN_001b4bb0
-001b4c40 001c6c igCommonTraversal_DrawCartoonShader
+001b4c40 001c6c igCartoonShader_Draw
 001b68b0 000010 igCommonTraversal_RegisterClass Gap::Sg::igCommonTraversal::registerClass
 001b68c0 000270 igCommonTraversal_RegisterClassFunction Gap::Sg::igCommonTraversal::_registerClass
 001b6b30 0000a8 igCommonTraversal_userConstruct Gap::Sg::igCommonTraversal::userConstruct
@@ -5129,7 +5129,7 @@
 001bd6b0 0001dc igCompiledGraph_RecordMatrixSlots
 001bd890 0003e8 igCompiledGraph_BuildBlendPalettes
 001bdc80 000508 igCompiledGraph_Compile
-001be190 000e84 FUN_001be190
+001be190 000e84 igCompiledGraph_Update
 001bf020 000008 FUN_001bf020 Gap::Sg::igEnvironmentMapShader2::vfunc_45
 001bf030 000394 Gap__Sg__igCompressedAnimationSequenceQS__vfunc_44 Gap::Sg::igCompressedAnimationSequenceQS::configure
 001bf3d0 000008 FUN_001bf3d0 Gap::Sg::igTransformSequence::getQuaternionList
@@ -5258,38 +5258,38 @@
 001c63e0 00007c FUN_001c63e0
 001c6460 000080 igSmartPointer_igStringRefList_Destruct NameListRef::~NameListRef
 001c64e0 000034 StringList_CopyRetained
-001c6520 000198 FUN_001c6520
-001c66c0 0008dc FUN_001c66c0
-001c6fa0 000128 FUN_001c6fa0
+001c6520 000198 Gap__Sg__igIniShaderFactory__loadImplementationFile Gap::Sg::igIniShaderFactory::loadImplementationFile
+001c66c0 0008dc Gap__Sg__igIniShaderFactory__loadInterfaceFile Gap::Sg::igIniShaderFactory::loadInterfaceFile
+001c6fa0 000128 Gap__Sg__igIniShaderFactory__getConfigurationFileName Gap::Sg::igIniShaderFactory::getConfigurationFileName
 001c70d0 00019c igIniShaderFactory_GetInterfaceParameterString Gap::Sg::igIniShaderFactory::getInterfaceParameterString
 001c7270 000388 igIniShaderFactory_SetFieldValue
 001c7600 000080 igSmartPointer_igDataPumpInterface_Destruct
-001c7680 00157c FUN_001c7680
+001c7680 00157c Gap__Sg__igIniShaderFactory__readFieldValue Gap::Sg::igIniShaderFactory::readFieldValue
 001c8c00 000074 igStringMetaField_AssignRetainedToken Gap::Core::igStringMetaField::set
-001c8c80 00199c FUN_001c8c80
+001c8c80 00199c Gap__Sg__igIniShaderFactory__readObjectValue Gap::Sg::igIniShaderFactory::readObjectValue
 001ca620 000090 StringList_AppendRetained
-001ca6b0 000008 FUN_001ca6b0
-001ca6c0 000714 FUN_001ca6c0
-001cade0 0001d0 FUN_001cade0
+001ca6b0 000008 Gap__Sg__igIniShaderFactory__getCachedObjects Gap::Sg::igIniShaderFactory::getCachedObjects
+001ca6c0 000714 Gap__Sg__igIniShaderFactory__generateObject Gap::Sg::igIniShaderFactory::generateObject
+001cade0 0001d0 Gap__Sg__igIniShaderFactory__mapProcessorFields Gap::Sg::igIniShaderFactory::mapProcessorFields
 001cafb0 00000c igShaderProcessor_GetMeta Gap::Sg::igShaderProcessor::getMeta
 001cafc0 00004c igStringRefList_IndexOf
-001cb010 0001e0 FUN_001cb010
-001cb1f0 0000d4 FUN_001cb1f0
-001cb2d0 000068 FUN_001cb2d0
-001cb340 0017d8 FUN_001cb340
-001ccb20 00002c FUN_001ccb20
+001cb010 0001e0 Gap__Sg__igIniShaderFactory__addUserParameters Gap::Sg::igIniShaderFactory::addUserParameters
+001cb1f0 0000d4 Gap__Sg__igIniShaderFactory__applyConfigurationSettings Gap::Sg::igIniShaderFactory::applyConfigurationSettings
+001cb2d0 000068 Gap__Sg__igIniShaderFactory__addChildMappings Gap::Sg::igIniShaderFactory::addChildMappings
+001cb340 0017d8 Gap__Sg__igIniShaderFactory__doConfigure Gap::Sg::igIniShaderFactory::doConfigure
+001ccb20 00002c StringList_GetFirst
 001ccb50 0001b0 igIniShaderFactory_ConfigureShader Gap::Sg::igIniShaderFactory::configureShader
 001ccd00 000008 igIniShaderFactory_ResetFileCache Gap::Sg::igIniShaderFactory::resetFileCache
-001ccd10 000150 FUN_001ccd10
+001ccd10 000150 Gap__Sg__igIniShaderFactory__cacheConfigFiles Gap::Sg::igIniShaderFactory::cacheConfigFiles
 001cce60 000260 igIniShaderFactory_PreloadFileCache Gap::Sg::igIniShaderFactory::preloadFileCache
 001cd0c0 000044 igIniShaderFactory_UserPostLoad Gap::Sg::igIniShaderFactory::userPostLoad
 001cd110 000034 igIniShaderFactory_TrimCapacity Gap::Sg::igIniShaderFactory::trimCapacity
-001cd150 000898 FUN_001cd150
-001cd9f0 0001b4 FUN_001cd9f0
-001cdbb0 0007a0 FUN_001cdbb0
+001cd150 000898 Gap__Sg__igIniShaderFactory__loadRegistryFile Gap::Sg::igIniShaderFactory::loadRegistryFile
+001cd9f0 0001b4 Gap__Sg__igIniShaderFactory__loadDriverFile Gap::Sg::igIniShaderFactory::loadDriverFile
+001cdbb0 0007a0 Gap__Sg__igIniShaderFactory__loadTextFile Gap::Sg::igIniShaderFactory::loadTextFile
 001ce350 000080 igSmartPointer_igFolder_Destruct igSmartPointer<igFolder>::~igSmartPointer
 001ce3d0 000024 igFolder_ListDirectories Gap::Core::igFolder::getSubFolders
-001ce400 000238 FUN_001ce400
+001ce400 000238 Gap__Sg__igIniShaderManager__getShaderFilePath Gap::Sg::igIniShaderManager::getShaderFilePath
 001ce640 000018 FUN_001ce640
 001ce660 000010 FUN_001ce660 Gap::Sg::igIntersectTraversal::registerClass
 001ce670 000088 igIntersectTraversal_userConstruct Gap::Sg::igIntersectTraversal::userConstruct
@@ -5360,7 +5360,7 @@
 001d4420 000050 igProjectiveShadowShader_userConstruct Gap::Sg::igProjectiveShadowShader::userConstruct
 001d4470 00000c igProjectiveShadowShader_GetMeta Gap::Sg::igProjectiveShadowShader::getMeta
 001d4480 000528 igProjectiveShadowShader_ConfigureSharedAttrs
-001d49b0 0004ac FUN_001d49b0
+001d49b0 0004ac igProjectiveShadowShader_BuildBlurQuads
 001d4e60 0005d0 igProjectiveShadowShader_Initialize
 001d5430 0005d4 FUN_001d5430
 001d5a10 000054 igProjectiveShadowShader_userDestruct Gap::Sg::igProjectiveShadowShader::userDestruct
@@ -5426,15 +5426,15 @@
 001d97f0 000080 igSmartPointer_igAttrSet_Destruct igSmartPointer<igAttrSet>::~igSmartPointer
 001d9870 000080 FUN_001d9870
 001d98f0 000074 Gap__Bec__ParticleTimer__vfunc_35 Gap::Sg::igAttrSet::setAttrs
-001d9970 000054 FUN_001d9970
-001d99d0 000054 FUN_001d99d0
-001d9a30 00008c FUN_001d9a30
+001d9970 000054 igSorter_ComparePackageDistance
+001d99d0 000054 igSorter_ComparePackageTexture
+001d9a30 00008c igSorter_ComparePackageTextureDistance
 001d9ac0 0000e4 FUN_001d9ac0
-001d9bb0 000010 FUN_001d9bb0
-001d9bc0 000658 FUN_001d9bc0
-001da220 0004b8 FUN_001da220
-001da6e0 0000b0 FUN_001da6e0
-001da790 000114 FUN_001da790
+001d9bb0 000010 igSorter_CloseDisplayList
+001d9bc0 000658 igSorter_SequentialStateReduce Gap::Sg::igSorter::sequentialStateReduce
+001da220 0004b8 igSorter_InternalQuickSortCompareCachedValue
+001da6e0 0000b0 igSorter_QuickSortCompareCachedValue
+001da790 000114 igSorter_BubbleSortCompareCachedValue
 001da8b0 000148 igSorter_userConstruct Gap::Sg::igSorter::userConstruct
 001daa00 000af4 Gap__Sg__igSorter__vfunc_23 Gap::Sg::igSorter::getOutput
 001db500 0000d0 FUN_001db500
@@ -5443,7 +5443,7 @@
 001dc160 00029c igSorter_FillRenderPackage
 001dc400 0000f8 FUN_001dc400
 001dc500 000108 FUN_001dc500
-001dc610 000204 FUN_001dc610
+001dc610 000204 igSorter_EndCompoundRenderPackage Gap::Sg::igSorter::endCompoundRenderPackage
 001dc820 00004c igSwitch_EnableChild Gap::Sg::igSwitch::activateChild
 001dc870 000008 igSwitch_EnableAllChildren Gap::Sg::igSwitch::activateAllChildren
 001dc880 000050 igSwitch_DisableChild Gap::Sg::igSwitch::deactivateChild
@@ -6035,8 +6035,8 @@
 001f4300 0000d4 p2WriteVifRow
 001f43e0 0003d4 p2BeginComponentUnpack
 001f47c0 001c98 p2SubmitVertices
-001f6460 000010 p2CopyWord
-001f6470 000028 p2CopyQuadword
+001f6460 000010 p2VifCode_Assign p2VifCode::operator=
+001f6470 000028 p2DmaTag_Assign p2DmaTag::operator=
 001f64a0 000ab0 p2SubmitIndexedVertices
 001f6f50 000300 p2GetStatistics
 001f7250 0000d4 p2SetColour
@@ -6091,22 +6091,22 @@
 001fc5d0 0000b0 p2StagesUseOddCombineMode
 001fc680 0000ec p2GetPassCombineMode
 001fc770 0002dc p2WritePassPacket
-001fca50 0000a4 p2GetPassMasks
+001fca50 0000a4 p2GetPassPrims
 001fcb00 000104 p2UploadTex0Context2
 001fcc10 000548 p2LayoutParticleFormat
 001fd160 000438 p2WriteParticleBlockCodes
-001fd5a0 0000c0 FUN_001fd5a0
-001fd660 00013c FUN_001fd660
-001fd7a0 000244 FUN_001fd7a0
-001fd9f0 000164 FUN_001fd9f0
-001fdb60 0000cc FUN_001fdb60
-001fdc30 00006c FUN_001fdc30
-001fdca0 0000c0 FUN_001fdca0
-001fdd60 000148 FUN_001fdd60
-001fdeb0 000248 FUN_001fdeb0
-001fe100 000158 FUN_001fe100
-001fe260 0000c0 FUN_001fe260
-001fe320 00006c FUN_001fe320
+001fd5a0 0000c0 p2SetParticlePosition
+001fd660 00013c p2SetParticleColour
+001fd7a0 000244 p2SetParticleSize
+001fd9f0 000164 p2SetParticleRotation
+001fdb60 0000cc p2SetParticleLifetime
+001fdc30 00006c p2SetParticleTexCoord
+001fdca0 0000c0 p2GetParticlePosition
+001fdd60 000148 p2GetParticleColour
+001fdeb0 000248 p2GetParticleSize
+001fe100 000158 p2GetParticleRotation
+001fe260 0000c0 p2GetParticleLifetime
+001fe320 00006c p2GetParticleTexCoord
 001fe390 001014 p2DrawParticles
 001ff3b0 000370 p2PrepareRenderState
 001ff720 0005c8 p2SendRenderState
@@ -11631,7 +11631,7 @@
 002c9cf0 00000c igShortListList_EnsureRegistered
 002c9d00 00006c igShortListList_Register
 002c9d70 000008 igShortListList_GetMetaObjectFunction
-002c9d80 000034 igShortList_Create
+002c9d80 000034 igShortList_Create Gap::Core::igShortList::_instantiateFromPool
 002c9dc0 000048 igShortList_GetOrCreateMetaObject Gap::Core::igShortList::getClassTypeLazy
 002c9e10 000048 igShortList_GetMetaObject Gap::Core::igShortList::getClassTypeSafe
 002c9e60 00003c igShortList_GetVTable Gap::Core::igShortList::retrieveVTablePointer
@@ -11639,7 +11639,7 @@
 002c9eb0 00006c igShortList_Register Gap::Core::igShortList::arkRegisterInternal
 002c9f20 000008 igShortList_GetMetaObjectFunction Gap::Core::igShortList::getClassMetaSafe
 002c9f30 0000c0 igShortList_InitFields Gap::Core::igShortList::arkRegisterInitialize
-002c9ff0 000034 igUnsignedShortList_Create
+002c9ff0 000034 igUnsignedShortList_Create Gap::Core::igUnsignedShortList::_instantiateFromPool
 002ca030 000048 igUnsignedShortList_GetOrCreateMetaObject Gap::Core::igUnsignedShortList::getClassTypeLazy
 002ca080 000048 igUnsignedShortList_GetMetaObject Gap::Core::igUnsignedShortList::getClassTypeSafe
 002ca0d0 00003c igUnsignedShortList_GetVTable Gap::Core::igUnsignedShortList::retrieveVTablePointer
@@ -11654,7 +11654,7 @@
 002ca380 00000c igUnsignedIntListNoClean_EnsureRegistered Gap::Core::igUnsignedIntListNoClean::arkRegister
 002ca390 000064 igUnsignedIntListNoClean_Register Gap::Core::igUnsignedIntListNoClean::arkRegisterInternal
 002ca400 000008 igUnsignedIntListNoClean_GetMetaObjectFunction Gap::Core::igUnsignedIntListNoClean::getClassMetaSafe
-002ca410 000034 igUnsignedIntList_Create
+002ca410 000034 igUnsignedIntList_Create Gap::Core::igUnsignedIntList::_instantiateFromPool
 002ca450 000048 igUnsignedIntList_GetOrCreateMetaObject Gap::Core::igUnsignedIntList::getClassTypeLazy
 002ca4a0 000048 igUnsignedIntList_GetMetaObject Gap::Core::igUnsignedIntList::getClassTypeSafe
 002ca4f0 00003c igUnsignedIntList_GetVTable Gap::Core::igUnsignedIntList::retrieveVTablePointer
@@ -11692,7 +11692,7 @@
 002cadd0 000064 igCharListNoClean_Register Gap::Core::igCharListNoClean::arkRegisterInternal
 002cae40 000008 igCharListNoClean_GetMetaObjectFunction Gap::Core::igCharListNoClean::getClassMetaSafe
 002cae50 00000c igCharList_GetPublishedMetaObject Gap::Core::igCharList::getClassMeta
-002cae60 000034 igCharList_Create
+002cae60 000034 igCharList_Create Gap::Core::igCharList::_instantiateFromPool
 002caea0 000048 igCharList_GetOrCreateMetaObject Gap::Core::igCharList::getClassTypeLazy
 002caef0 000048 igCharList_GetMetaObject Gap::Core::igCharList::getClassTypeSafe
 002caf40 00003c igCharList_GetVTable Gap::Core::igCharList::retrieveVTablePointer

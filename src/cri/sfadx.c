@@ -498,11 +498,11 @@ void sfadxt_UpdateFlowCnt(SfdPly *h) {
 }
 
 int sfadxt_GetTermSrc(SfdPly *h) {
-    SFBUF_GetTermFlg(h, h->trn[3].bufIn);
+    return SFBUF_GetTermFlg(h, h->trn[3].bufIn);
 }
 
 int sfadxt_GetTermDst(SfdPly *h) {
-    SFBUF_GetTermFlg(h, h->trn[3].bufOut[0]);
+    return SFBUF_GetTermFlg(h, h->trn[3].bufOut[0]);
 }
 
 void sfadxt_SetTermDst(SfdPly *h, int value) {

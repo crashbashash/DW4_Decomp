@@ -132,21 +132,6 @@ extern "C" igMetaObject *g_igScissorExt_metaObject;
 extern "C" igMetaObject *g_igDisableExt_metaObject;
 extern "C" igMetaObject *g_igPsx2LongList_metaObject;
 
-struct StringRef {
-    char *p;
-    StringRef();
-    StringRef(char *s) : p(s) {}
-    ~StringRef() {
-        if (p != 0) {
-            int *header = (int *)p - 2;
-            int count = header[1] - 1;
-            header[1] = count;
-            if (count == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)header[0], (StringTokenHeader *)header);
-            }
-        }
-    }
-};
 extern "C" int IG_GFX_INDEX_DATA_SIZE_GetMetaEnum(void);
 extern "C" int IG_GFX_SCISSOR_TYPE_GetMetaEnum(void);
 extern "C" int IG_GFX_STENCIL_OPERATION_GetMetaEnum(void);
@@ -555,9 +540,9 @@ struct FieldTypeList {
 };
 
 extern "C" int FUN_00155490(void);
-struct Ref_1554a0 : public igObject { char *str; int len; };
 
-extern "C" StringRef FUN_001554a0(int arg1);
+/* `name` in lower case without its underscores, as the custom states are looked up. */
+extern "C" igStringRef FUN_001554a0(const char *name);
 extern "C" void *igObject_GetMetaObject_Virtual(void);
 /* An object whose vtable slot 20 answers its igMetaObject (igMetaField and every igObject). */
 class igMetaObjectSource : public igVirtualObject {
@@ -571,17 +556,14 @@ struct igMetaFieldView : public igMetaObjectSource {
     int _offset;
     int _fieldName;
 };
-struct igCustomStateCollectionView : public igObject {
-    int _count;
-    int _capacity;
-    igObject **_data;
-    char *_name;
+struct igCustomStateCollectionView : public Gap::Core::igObjectList {
+    igStringRef _name;
     unsigned int _flags;
+    void setName(const char *name) { _name = name; }
 };
-struct igCustomStateFieldView : public igObject {
-    char *_name;
-    int _stateCollectionHandle;
-    igSmartPointer<igMetaFieldView> _stateField;
+struct igCustomStateFieldView : public Gap::Core::igNamedObject {
+    unsigned int _stateCollectionHandle;
+    igSmartPointer<Gap::Core::igMetaField> _stateField;
 };
 typedef struct Obj_155c00 { int vt; int refs; int pad; int id; } Obj_155c00;
 typedef struct List { int vt; int r; int count; int cap; Obj_155c00 **data; } List;
@@ -609,192 +591,30 @@ static inline igMemoryPoolView *poolOf(const Gap::Core::igObject *object, const 
 
 struct ImageBlock16 { long long a; long long b; };
 /* Copies a compressed image's 16-byte blocks into tile order (2x2 groups of blocks, the lower row's halves
- * swapped); FUN_0015a750 calls it. */
-extern "C" void FUN_0015a6a0(Gap::Gfx::igImage *self, ImageBlock16 *out);
-/* Copies an uncompressed image into tiles (4x4 or 8x4/8x8 pixels by depth); 32-bit pixels split into high and low
- * halves 32 bytes apart. Compressed images go through FUN_0015a6a0. */
-extern "C" void FUN_0015a750(igImage *self, unsigned char *out);
+ * swapped), for igImage::makeTiledFormat. */
+extern "C" void igImage_MakeTiledCompressedFormat(const Gap::Gfx::igImage *self, ImageBlock16 *out);
 
-/* An image loader's pixel hand-over: the image takes `pixels` as its buffer (the loader is unused). */
-extern "C" void FUN_0015ad20(void *loader, igImage *image, void *pixels);
-/* An image loader's size query: Gap::Gfx::igImage::estimateImageSize for `image` (the loader is unused). */
-extern "C" void FUN_0015ad30(void *loader, igImage *image, int format, int width, int height, int *size,
-                             int *components, int *rowBytes);
-extern "C" void FUN_0015b1e0(void *arg0);
-class DW4VC_100_1 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual int vX(int, int); };
-extern "C" int Gap__Bec__ParticleArray__vfunc_22(ParticleArray *arg0, int arg1);
-extern "C" void Gap__Bec__ParticleArray__vfunc_23(ParticleArray *arg0, char *arg1, unsigned int arg2);
-extern "C" void *FUN_0015b7d0(void *arg0, void *arg1);
-extern "C" void *FUN_0015b7f0(void *arg0, void *arg1);
-extern "C" void *FUN_0015b820(void *arg0, void *arg1);
-extern "C" int Gap__Bec__ParticleArray__vfunc_24(ParticleArray *arg0, unsigned int arg1);
-extern "C" void Gap__Bec__ParticleArray__vfunc_25(ParticleArray *arg0);
-struct B_15bb50 { char pad[44]; int f44; };
-struct A_15bb50 { char p0[8]; B_15bb50 *b; char p1[8]; float f20; float f24; float f28; char p2[48]; unsigned f80; };
-struct V_15bb50 { float x; float y; };
-extern "C" bool FUN_0015bb50(A_15bb50 *arg0, V_15bb50 *arg1, float *arg2);
-struct HI { char pad[32]; int f32; int f36; char pad2[4]; int f44; };
-class O48 {
-public:
-    virtual void d0();
-    virtual void d1();
-    virtual void d2();
-    virtual void d3();
-    virtual void d4();
-    virtual void d5();
-    virtual void d6();
-    virtual void d7();
-    virtual void d8();
-    virtual void d9();
-    virtual void d10();
-    virtual void d11();
-    virtual void d12();
-    virtual void d13();
-    virtual void d14();
-    virtual void d15();
-    virtual void d16();
-    virtual void d17();
-    virtual void d18();
-    virtual void d19();
-    virtual void d20();
-    virtual void d21();
-    virtual void d22();
-    virtual void d23();
-    virtual void d24();
-    virtual void d25();
-    virtual void d26();
-    virtual void d27();
-    virtual void d28();
-    virtual void d29();
-    virtual void d30();
-    virtual void d31();
-    virtual int v136(int);
-    int refs;
-};
-class O44 {
-public:
-    virtual void d0();
-    virtual void d1();
-    virtual void d2();
-    virtual void d3();
-    virtual void d4();
-    virtual void d5();
-    virtual void d6();
-    virtual void d7();
-    virtual void d8();
-    virtual void d9();
-    virtual void d10();
-    virtual void d11();
-    virtual void d12();
-    virtual void d13();
-    virtual void d14();
-    virtual void d15();
-    virtual void d16();
-    virtual void d17();
-    virtual void d18();
-    virtual void d19();
-    virtual void d20();
-    virtual void d21();
-    virtual void d22();
-    virtual void d23();
-    virtual O48 *v104(const char *);
-    int refs;
-};
-class O40 {
-public:
-    virtual void d0();
-    virtual void d1();
-    virtual void d2();
-    virtual void d3();
-    virtual void d4();
-    virtual void d5();
-    virtual void d6();
-    virtual void d7();
-    virtual void d8();
-    virtual void d9();
-    virtual void d10();
-    virtual void d11();
-    virtual void d12();
-    virtual void d13();
-    virtual void d14();
-    virtual void d15();
-    virtual void d16();
-    virtual void d17();
-    virtual void d18();
-    virtual void d19();
-    virtual void d20();
-    virtual void d21();
-    virtual void d22();
-    virtual void d23();
-    virtual void d24();
-    virtual int v108(igVertexArrayLock *, int);
-    virtual int v112(igVertexArrayLock *, int);
-};
-class PA {
-public:
-    virtual void d0();
-    virtual void d1();
-    virtual void d2();
-    virtual void d3();
-    virtual void d4();
-    virtual void d5();
-    virtual void d6();
-    virtual void d7();
-    virtual void d8();
-    virtual void d9();
-    virtual void d10();
-    virtual void d11();
-    virtual void d12();
-    virtual void d13();
-    virtual void d14();
-    virtual void d15();
-    virtual void d16();
-    virtual void d17();
-    virtual void d18();
-    virtual void d19();
-    virtual void d20();
-    virtual int v92(int, int, O44 *, float, float);
-    int pad4;
-    HI *f8;
-    int f12;
-    char pad16[4];
-    float f20;
-    float f24;
-    float f28;
-    int f32;
-    int f36;
-    O40 *f40;
-    O44 *f44;
-    O48 *f48;
-    int f52;
-    int f56;
-    char pad60[12];
-    unsigned char f72;
-    unsigned char f73;
-    char pad74[2];
-    int (*f76)(float, int, int, int, int, O40 *, O48 *);
-    char pad80[4];
-    float f84;
-    int f88;
-};
+/* Clears `record`; the second corner's texture coordinates become (1, 1). */
+extern "C" void igParticleRecord_Reset(igParticleRecord *record);
+extern "C" int igParticleArray_AppendParticle(igParticleArrayDispatchView *self, const igParticleRecord *particle);
+extern "C" void igParticleArray_SetParticle(igParticleArrayDispatchView *self, const igParticleRecord *particle, unsigned int index);
+/* The vector assignments a particle copy calls. */
+extern "C" igVec2f *FUN_0015b7d0(igVec2f *self, const igVec2f *vector);
+extern "C" igVec4f *FUN_0015b7f0(igVec4f *self, const igVec4f *vector);
+extern "C" igVec3f *FUN_0015b820(igVec3f *self, const igVec3f *vector);
+extern "C" igParticleRecord *igParticleArray_GetParticle(igParticleArrayDispatchView *self, unsigned int index);
+extern "C" void igParticleArray_CommitParticle(igParticleArrayDispatchView *self);
+extern "C" bool igParticleArray_ComputeParticleTime(igParticleArrayDispatchView *self, const igVec2f &lifetime, float *time);
 extern "C" long long DAT_00560668[4];
 
-typedef struct RefCountedHeader { char pad4[4]; int f4; } RefCountedHeader;
-extern "C" void Gap__Bec__ParticleArray__vfunc_28(ParticleArray *arg0, RefCountedHeader *arg1, int arg2, int arg3);
+extern "C" void igParticleArray_SetPrimLengthArray(igParticleArrayDispatchView *self, Gap::Gfx::igPrimLengthArray *lengthArray, int num, int offset);
 
-extern "C" int Gap__Bec__ParticleArray__vfunc_30(ParticleArray *p);
-extern "C" int Gap__Bec__ParticleArray__vfunc_29(ParticleArray *p);
-extern "C" void Gap__Bec__ParticleArray__vfunc_37(ParticleArray *a0, int a1);
-/* matching construct: f24_of reads at const so the compare and the release each reload it, as retail does */
-typedef struct PointSpriteInterfaceView { char pad[24]; igObject * f24; } PointSpriteInterfaceView;
-extern "C" void igParticleArray_ReleaseDefaults(ParticleArray *arg0);
-/* matching construct: dummy-virtual receiver; vX is the retail vtable call at slot 21 */
-class DW4VC_92_5 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual int vX(int, int, int, float, float); };
-extern "C" void igParticleArray_UserPostLoad(igParticleArray *self);
-/* matching construct: dummy-virtual class so vX() dispatches through vtable slot 57 of the vertex-array object */
-class DW4VC_236 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual void d51(); virtual void d52(); virtual void d53(); virtual void d54(); virtual void d55(); virtual void d56(); virtual void vX(); };
-struct PointSpriteView { char pad[24]; igObject *f24; igObject *getF24() const { return f24; } };
-extern "C" void Gap__Bec__ParticleArray__vfunc_36(ParticleArray *arg0);
+extern "C" igParticleFormat *igParticleArray_GetParticleFormat(igParticleArrayDispatchView *self);
+extern "C" unsigned int igParticleArray_GetMaxNum(igParticleArrayDispatchView *self);
+extern "C" void igParticleArray_SetTimeControlState(igParticleArrayDispatchView *self, int state);
+extern "C" void igParticleArray_ReleaseDefaults(igParticleArrayDispatchView *self);
+extern "C" void igParticleArray_UserPostLoad(igParticleArrayDispatchView *self);
+extern "C" void igParticleArray_ReleaseContext(igParticleArrayDispatchView *self);
 struct OO;
 struct S4d0;
 extern "C" int FUN_00190d80(void*,float*,int);
@@ -884,98 +704,18 @@ extern "C" void igPointSpriteExt_GetColor(igPointSpriteExtView *self, unsigned i
 extern "C" void igPointSpriteExt_SetTextureCoord(O880 *arg0, int arg1, int arg2, float *arg3);
 extern "C" void igPointSpriteExt_GetTextureCoord(igPointSpriteExt *self, int arg1, int arg2);
 extern "C" void igPointSpriteExt_GetTextureCoordPointer(igPointSpriteExt *self, int arg1, int arg2);
-extern "C" void igPointSpriteExt_SetUniformSize(igPointSpriteExtView *self, unsigned int index, float value);
 extern "C" void igPointSpriteExt_SetRadian(igPointSpriteExtView *self);
 extern "C" void igPointSpriteExt_GetRadian(igPointSpriteExtView *self);
 extern "C" int FUN_0015e130(unsigned int v);
 extern "C" igVertexFormat FUN_0015e160(unsigned int vtype);
 /* Copies vertex `srcIndex` of `src` to vertex `dstIndex` of `dst`, for the arrays `format` names. */
 extern "C" void igVertexArray1_1_CopyVertex(Gap::Gfx::igVertexArray *dst, unsigned int dstIndex, const Gap::Gfx::igVertexArray *src, unsigned int srcIndex, const igVertexFormat &format);
-/* What igParticleArray stores in _updateFunction and igParticleArray_Update calls: two counters, the particle
- * array and its record size, the internal vertex array, the point-sprite interface, and the time. */
-typedef void (*igParticleUpdateFunction)(int n, unsigned int i, int particles, int particleSize, void *vertexArray, void *pointSprite, float time);
-extern "C" void FUN_00181140(int n, unsigned int i, int particles, int particleSize, void *vertexArray, void *pointSprite, float time);
-extern "C" void FUN_00181350(int n, unsigned int i, int particles, int particleSize, void *vertexArray, void *pointSprite, float time);
-/* igParticleArray's context (slot 26 looks an extension up by name), point-sprite interface (slots 34, 35) and
- * internal vertex array (slot 24). */
-class ParticleContextView : public igVirtualObject {
-public:
-    virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8();
-    virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14();
-    virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20();
-    virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25();
-    virtual igObject *v26(const char *name);
-    virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32();
-    virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38();
-    virtual void d39(); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44();
-    virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50();
-    virtual void d51(); virtual void d52(); virtual void d53(); virtual void d54(); virtual void d55(); virtual void d56();
-    virtual void d57(); virtual void d58();
-    virtual void v59(igObject *vertexArray);
-    virtual void d60(); virtual void d61(); virtual void d62();
-    virtual void v63(igObject *primLengthArray);
-    virtual void d64(); virtual void d65(); virtual void d66(); virtual void d67(); virtual void d68(); virtual void d69();
-    virtual void d70();
-    virtual void v71(int primType, int count, int offset);
-    virtual void d72(); virtual void d73();
-    virtual void v74(int primType, int primLengthCount, int offset, int primLengthOffset);
-};
-class PointSpriteExtView : public igVirtualObject {
-public:
-    virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8();
-    virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14();
-    virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20();
-    virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26();
-    virtual void d27(); virtual void d28(); virtual void d29();
-    virtual void v30();
-    virtual void v31();
-    virtual void v32(unsigned int count, unsigned int offset);
-    virtual void d33();
-    virtual void v34(int spriteSpace);
-    virtual int v35(igObject *vertexArray, igVertexFormat *format, int count, int usage);
-    virtual void d36(); virtual void d37();
-    virtual void v38(unsigned int index, int color);
-    virtual void d39(); virtual void d40(); virtual void d41();
-    virtual void v42(int set, unsigned int index, void *textureCoord);
-    virtual void d43(); virtual void d44();
-    virtual void v45(unsigned int index, float rotation);
-    char _pad8[16];
-    igSmartPointer<igObject> _vertexArray;
-};
-/* Home at landing: include/dw4/core/igObject.h (core declaration slice). */
-/* igParticleArray's fields with the types their meta fields give them (reflected.h holds the references as words). */
-struct igParticleArrayRefs : public igObject {
-    igSmartPointer<igParticleFormat> _particleFormat;
-    unsigned int _maxNum;
-    unsigned int _arrayIndex;
-    float _particleLifeStart;
-    float _particleLifeEnd;
-    float _currentTime;
-    unsigned int _particleDataSize;
-    void *_particleArray;
-    igSmartPointer<igObject> _internalVertexArray;
-    igSmartPointer<igObject> _context;
-    igSmartPointer<igObject> _pointSpriteInterface;
-    unsigned int _particleOffset;
-    unsigned int _particleNum;
-    int _primLengthArrayNum;
-    int _primLengthArrayOffset;
-    igSmartPointer<igObject> _primLengthArray;
-    unsigned char _setConstant;
-    unsigned char _configured;
-    igParticleUpdateFunction _updateFunction;
-    int _timeControlState;
-    float _particleLifetimeEndOffset;
-    unsigned int _aliveParticleNum;
-};
-extern "C" int Gap__Bec__ParticleArray__vfunc_21(igParticleArrayRefs *self, igObject *format, int maxNum, igObject *context, float lifeStart, float lifeEnd);
-/* Writes the live particles' colour, texture coordinates, size and rotation into the internal vertex array or,
- * for sprites, the point-sprite interface. */
-extern "C" void FUN_0015b880(igParticleArrayRefs *self);
-extern "C" void FUN_0015bc20(igParticleArrayRefs *self, int checkLife, int level);
+extern "C" int igParticleArray_Configure(igParticleArrayDispatchView *self, igParticleFormat *format, unsigned int maxNum, Gap::Gfx::igVisualContext *context, float lifeStart, float lifeEnd);
+extern "C" void igParticleArray_WriteConstantAttributes(igParticleArrayDispatchView *self);
+extern "C" void igParticleArray_WriteParticles(igParticleArrayDispatchView *self, int checkLife, int written);
 /* Picks the routine that writes the array's particles into its vertex array, from how the particle format moves
  * each attribute and from the vertex format. */
-extern "C" void igParticleArray_SelectUpdateFunction(igParticleArrayRefs *self, const igVertexFormat &format);
+extern "C" void igParticleArray_SelectUpdateFunction(igParticleArrayDispatchView *self, const igVertexFormat &format);
 typedef struct L { int p0,p4; int n; int p12; int *data; } L;
 /* Vertex-data lookups: by component type and index, and with a user ID. */
 extern "C" igVertexData *FUN_0015f4a0(igVertexDataList *list, int type, unsigned int index);
@@ -1122,21 +862,24 @@ public:
     virtual int Query();
 };
 extern "C" int Gap__Gfx__igVisualContextCapabilityManager__vfunc_23(igVisualContextCapabilityManager *self);
-extern "C" int DAT_00560840;
-extern "C" void *FUN_00167310(png_structp png, int size);
-extern "C" void FUN_00167320(png_structp png, void *storage);
-class DW4VC_108_3 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual int vX(int, int, int); };
-extern "C" void FUN_00167330(png_structp png, int arg1, int arg2);
-extern "C" void FUN_00167380(void);
-extern "C" void FUN_00167390(void);
-extern "C" void FUN_001673a0(png_structp png_ptr, png_row_infop row_info, png_bytep data);
-
-extern "C" void p2CallDisplayList(p2DisplayList *list);
+/* The object whose memory pool libpng's callbacks allocate from. */
+extern "C" Gap::Core::igObject *g_pngMemoryOwner;
+extern "C" void *pngAllocate(png_structp png, png_size_t size);
+extern "C" void pngFree(png_structp png, void *storage);
+extern "C" void pngRead(png_structp png, png_bytep data, png_size_t length);
+extern "C" void pngError(png_structp png, png_const_charp message);
+extern "C" void pngWarning(png_structp png, png_const_charp message);
+extern "C" void pngRowTransform(png_structp png_ptr, png_row_infop row_info, png_bytep data);
 
 
-/* Makes a texture's GS buffers current for `stage`; nonzero on success. */
-extern "C" int FUN_0020bb20(void *list, int stage, int flag);
 
+
+/* igTgaLoader's classification of a file: its kind (0 unsupported) by the header's image type and the bytes per
+ * pixel, and by kind the flags 1 (colour-mapped), 2 (run-length encoded) and 4 (grey). */
+extern "C" unsigned char g_tgaImageKinds[12][4];
+extern "C" unsigned char g_tgaKindFlags[13];
+/* A five-bit colour component scaled to eight bits. */
+extern "C" unsigned char g_tgaExpand5To8[32];
 extern "C" int DAT_0048a4e0[4];
 extern "C" int DAT_0048a4ec[4];
 extern "C" int DAT_0048a4f0[4];
@@ -1379,74 +1122,27 @@ extern "C" int DAT_00560a00[4];
 
 extern "C" int DAT_00560a04[4];
 extern "C" void FUN_001757c0(igPsx2VisualContext *vc, int passCount);
-class ParticleArrayCalls {
-public:
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20();
-    virtual void configure(float lifeStart, int format, float lifeEnd, unsigned int maxNum, void *context);
-};
-extern "C" int igPsx2ParticleArray_Update(igPsx2ParticleArray *self, float time, unsigned int num, unsigned int offset, int *status);
-struct PA_175ba0 {
-    char p0[20];
-    float f20;
-    float f24;
-    float f28;
-    char p32[20];
-    int f52;
-    unsigned int f56;
-    char p60[24];
-    float f84;
-    char p88[4];
-    unsigned char f92;
-    char p93[7];
-    int f100;
-    unsigned char f104;
-    char p105[7];
-    long long f112;
-};
-extern "C" int p2DrawParticles(int, unsigned, int, float);
-extern "C" void Gap__Bec__ParticleArray__vfunc_27(igParticleArrayRefs *self);
+extern "C" int igPsx2ParticleArray_Configure(igPsx2ParticleArrayDispatchView *self, igParticleFormat *format, unsigned int maxNum, Gap::Gfx::igVisualContext *context, float lifeStart, float lifeEnd);
+extern "C" void igPsx2ParticleArray_SetParticle(igPsx2ParticleArrayDispatchView *self, const igParticleRecord *particle, unsigned int index);
+extern "C" int igPsx2ParticleArray_CreateParticleBlock(igPsx2ParticleArrayDispatchView *self);
+extern "C" int igPsx2ParticleArray_Update(igPsx2ParticleArrayDispatchView *self, float time, unsigned int num, unsigned int offset, int *status);
+extern "C" void igParticleArray_Draw(igParticleArrayDispatchView *self);
 extern "C" long long DAT_00560660[4];
-extern "C" void Gap__Gfx__igPsx2ParticleArray__vfunc_29(PA_175ba0 *arg0);
-struct PA_175c70;
-struct PA_175c70 { int vt; int pad[3]; int n; };
-extern "C" int Gap__Gfx__igPsx2ParticleArray__vfunc_24(PA_175c70 *arg0, int arg1);
+extern "C" void igPsx2ParticleArray_Draw(igPsx2ParticleArrayDispatchView *self);
+extern "C" int igPsx2ParticleArray_AppendParticle(igPsx2ParticleArrayDispatchView *self, const igParticleRecord *particle);
 #include "dw4/p2/psx2ParticleFormat.h"
-extern "C" int g_decodedParticle_00560ac0[4];
-extern "C" int g_decodedParticle_00560acc[4];
-extern "C" int g_decodedParticle_00560ad8[4];
-extern "C" int g_decodedParticle_00560ae4[4];
-extern "C" int g_decodedParticle_00560af4[4];
-extern "C" int g_decodedParticle_00560b04[4];
-extern "C" int g_decodedParticle_00560b14[4];
-extern "C" int g_decodedParticle_00560b1c[4];
-extern "C" int g_decodedParticle_00560b24[4];
-extern "C" int g_decodedParticle_00560b2c[4];
-extern "C" int g_decodedParticle_00560b3c[4];
-extern "C" int g_decodedParticle_00560b40[4];
-extern "C" int g_decodedParticle_00560b44[4];
-extern "C" int g_decodedParticle_00560b48[4];
-extern "C" int g_decodedParticle_00560b4c[4];
-extern "C" int *Gap__Gfx__igPsx2ParticleArray__vfunc_26(igPsx2ParticleArray *self, unsigned int index);
-class DW4VC_100_2_175df0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual int vX(char *, int); };
-extern "C" void Gap__Gfx__igPsx2ParticleArray__vfunc_27(igPsx2ParticleArray *arg0, char *arg1);
-extern "C" void *FUN_00175ed0(void *arg0, void *arg1);
-extern "C" void *FUN_00175ef0(void *arg0, void *arg1);
-extern "C" void *FUN_00175f20(void *arg0, void *arg1);
-extern "C" void Gap__Gfx__igPsx2ParticleArray__vfunc_34(igPsx2ParticleArray *arg0, float fp);
-extern "C" void Gap__Gfx__igPsx2ParticleArray__vfunc_35(igPsx2ParticleArray *self, float fparg0);
-class DW4VC_136_1 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual int vX(float); };
-class DW4VC_140_1 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual int vX(float); };
-extern "C" void Gap__Gfx__igPsx2ParticleArray__vfunc_39(igPsx2ParticleArray *arg0, int arg1);
-struct AL;
-class AL { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual void d51(); virtual char *vX(int); };
-class PV { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual char *vX(unsigned); };
-struct PA_1765f0 { int vt; int pad1[2]; unsigned n; char pad2[16]; int stride; char *data; char pad3[52]; unsigned char flag; };
-extern "C" void igPsx2ParticleArray_UserApplyWriteProxy(PA_1765f0 *arg0);
-extern "C" void igPsx2ParticleArray_ReleaseDefaults(igPsx2ParticleArray *self);
+/* The particle igPsx2ParticleArray's getParticle hands out, decoded from the PS2 block. */
+extern "C" igParticleRecord g_decodedParticle;
+extern "C" igParticleRecord *igPsx2ParticleArray_GetParticle(igPsx2ParticleArrayDispatchView *self, unsigned int index);
+extern "C" void igPsx2ParticleArray_CommitParticle(igPsx2ParticleArrayDispatchView *self, const igParticleRecord *particle);
+extern "C" igVec2f *FUN_00175ed0(igVec2f *self, const igVec2f *vector);
+extern "C" igVec4f *FUN_00175ef0(igVec4f *self, const igVec4f *vector);
+extern "C" igVec3f *FUN_00175f20(igVec3f *self, const igVec3f *vector);
+extern "C" void igPsx2ParticleArray_SetLifeStart(igPsx2ParticleArrayDispatchView *self, float time);
+extern "C" void igPsx2ParticleArray_SetLifeEnd(igPsx2ParticleArrayDispatchView *self, float time);
+extern "C" void igPsx2ParticleArray_SetTimeControlState(igPsx2ParticleArrayDispatchView *self, int state);
+extern "C" void igPsx2ParticleArray_UserApplyWriteProxy(igPsx2ParticleArrayDispatchView *self);
+extern "C" void igPsx2ParticleArray_ReleaseDefaults(igPsx2ParticleArrayDispatchView *self);
 struct UCodeState;
 struct O176a50;
 class V96;
@@ -1479,7 +1175,7 @@ public:
     virtual void d44(); virtual void d45();
     virtual float getRotation(unsigned int index);
     char pad8[12];
-    ParticleContextView *_context;
+    Gap::Gfx::igVisualContext *_context;
     PointSpriteVertexArray *_vertexArray;
     char pad28[8];
     int _space;
@@ -1489,7 +1185,6 @@ public:
 extern "C" void igPointSpriteExt_Draw(PointSpriteDraw *self, int count, int first);
 extern "C" int DAT_004df6b0[4];
 
-extern "C" void FUN_00180170(int, unsigned int, int, int, int *, int *, unsigned int);
 class VA_1767c0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual int * vX(); };
 class VB { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual void d51(); virtual void d52(); virtual void d53(); virtual void d54(); virtual void d55(); virtual void d56(); virtual void d57(); virtual void d58(); virtual void d59(); virtual void d60(); virtual void d61(); virtual void d62(); virtual void d63(); virtual void d64(); virtual void d65(); virtual void d66(); virtual void d67(); virtual void d68(); virtual void vX(int,int,int); };
 struct UCodeAttr : igObject {
@@ -1713,7 +1408,6 @@ extern "C" int DAT_00560a38[4];
 extern "C" int DAT_00560a3c[4];
 extern "C" int DAT_00560a7c[8];
 extern "C" int DAT_00560a9c[8];
-extern "C" int igPsx2VisualContext_CreateSharedClut(Gap::Gfx::igPsx2VisualContext *vc, int alphaBits, int intensityBits, int *palette);
 struct R_17cef0 { int w0; int refs; };
 class M_17cef0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void *meta(); };
 struct O_17cef0 { char pad[20]; M_17cef0 *m; R_17cef0 *b; R_17cef0 *a; };
@@ -1724,16 +1418,16 @@ extern "C" void FUN_0017e980(igPsx2VisualContext *h, igVertexDataList *vertexDat
 extern "C" bool FUN_0017df40(igPsx2VisualContext *vc, igVertexDataList *vertexData, int firstVertex, int *positions, int *normals, int *colors, int *texCoords);
 extern "C" void FUN_0017eb90(igPsx2VisualContext *vc, igVertexDataList *vertexData, int primitive, int count, int firstVertex, int stripOffset, bool useTexture);
 struct Rc_17f2b0 : public igObject { };
-extern "C" void FUN_0017fd80(Gap::Core::igUnsignedIntList **colors, Gap::Core::igUnsignedIntList **converted, int alphaRange);
-extern "C" void FUN_00180060(igPsx2VisualContext *vc);
-extern "C" void FUN_00180ab0(igPsx2VisualContext *vc, igVertexData *srcPositions, igVertexData *outPositions, igVertexData *srcNormals, igVertexData *outNormals, igVertexData *weights, igVertexData *indices, int weightCount);
-extern "C" void FUN_001805a0(igPsx2VisualContext *vc, Gap::Gfx::igPsx2VertexStream *stream, int count);
+extern "C" void FUN_0017fd80(igSmartPointer<Gap::Core::igUnsignedIntList> colors, igSmartPointer<Gap::Core::igUnsignedIntList> converted, int alphaRange);
+extern "C" void igPsx2VisualContext_ComputeBlendingInverseTranspose(igPsx2VisualContext *vc);
+extern "C" void igPsx2VisualContext_BlendVertexData(igPsx2VisualContext *vc, igVertexData *srcPositions, igVertexData *outPositions, igVertexData *srcNormals, igVertexData *outNormals, igVertexData *weights, igVertexData *indices, unsigned int weightCount);
+extern "C" void igPsx2VisualContext_BlendVertexStream(igPsx2VisualContext *vc, Gap::Gfx::igPsx2VertexStream *stream, int count);
 extern "C" int igPsx2UserUCodeExt_GetMeta(void);
 extern "C" int igContextExt_UpdateFrameRateDisplay(void);
 extern "C" int igPsx2PointSpriteExt_GetMeta(void);
 extern "C" int igPsx2ParticleArray_GetMeta(void);
-extern "C" float Gap__Bec__ParticleArray__vfunc_31(ParticleArray *arg0);
-extern "C" float Gap__Bec__ParticleArray__vfunc_34(ParticleArray *arg0);
+extern "C" float igParticleArray_GetCurrentTime(igParticleArrayDispatchView *self);
+extern "C" float igParticleArray_GetLifeStart(igParticleArrayDispatchView *self);
 extern "C" int igPsx2ScissorExt_GetMeta(void);
 extern "C" igMetaObject *igPsx2MultiTextureExt_GetMeta(void);
 extern "C" int igPsx2DecalExt_GetMeta(void);
@@ -1743,8 +1437,8 @@ extern "C" int igVisualContextCapabilityManager_GetMeta(void);
 extern "C" int igPointSpriteExt_GetMeta(void);
 extern "C" int FUN_00180f10(void);
 extern "C" int igParticleArray_GetMeta(void);
-extern "C" void Gap__Bec__ParticleArray__vfunc_32(ParticleArray *arg0, float arg1);
-extern "C" void Gap__Bec__ParticleArray__vfunc_33(ParticleArray *arg0, float arg1);
+extern "C" void igParticleArray_SetLifeStart(igParticleArrayDispatchView *self, float time);
+extern "C" void igParticleArray_SetLifeEnd(igParticleArrayDispatchView *self, float time);
 extern "C" int igGenericCapabilityManager_GetMeta(void);
 extern "C" void FUN_00180fa0(igParticleFormat *self);
 extern "C" igMetaObject *FUN_00180fd0(void);
@@ -1767,368 +1461,6 @@ extern "C" igMetaObject *igCustomStateCollectionList_GetElementMeta(void);
 extern "C" int igCustomStateCollection_GetElementMeta(void);
 extern "C" igMetaObject *igVertexDataList_GetElementMeta(void);
 extern "C" void igDataList_TrimCapacity(igDataList *arg0);
-class CountedVertexWriter {
-public:
-    virtual void d0();
-    virtual void d1();
-    virtual void d2();
-    virtual void d3();
-    virtual void d4();
-    virtual void d5();
-    virtual void d6();
-    virtual void d7();
-    virtual void d8();
-    virtual void d9();
-    virtual void d10();
-    virtual void d11();
-    virtual void d12();
-    virtual void d13();
-    virtual void d14();
-    virtual void d15();
-    virtual void d16();
-    virtual void d17();
-    virtual void d18();
-    virtual void d19();
-    virtual void d20();
-    virtual void d21();
-    virtual void d22();
-    virtual void d23();
-    virtual void d24();
-    virtual void d25();
-    virtual void d26();
-    virtual void v116(unsigned, float *);
-    virtual void e0();
-    virtual void e1();
-    virtual void e2();
-    virtual void e3();
-    virtual void e4();
-    virtual void e5();
-    virtual void v144(unsigned, float *);
-    virtual void f0();
-    virtual void f1();
-    virtual void f2();
-    virtual void f3();
-    virtual void f4();
-    virtual void f5();
-    virtual void f6();
-    virtual void f7();
-    virtual void f8();
-    virtual void f9();
-    virtual void f10();
-    virtual void f11();
-    virtual void f12();
-    virtual void f13();
-    virtual void f14();
-    virtual void f15();
-    virtual void f16();
-    virtual void f17();
-    virtual void v220(unsigned, igVec2f);
-    unsigned refs;
-    char pad[16];
-    CountedVertexWriter *f24;
-};
-extern "C" void FUN_001815b0(int n, unsigned i, int base, int stride, CountedVertexWriter *a4, CountedVertexWriter *a5, float f);
-extern "C" void ParticleArray_EvaluateLinearVec2(float *a, float *b, float *c, float s);
-extern "C" int ParticleArray_GetSizeVelocity(int arg0);
-extern "C" int ParticleArray_GetSize(int arg0);
-extern "C" void ParticleArray_EvaluateLinearVec3(float *a, float *b, float *c, float s);
-extern "C" int ParticleArray_GetVelocity(int arg0);
-extern "C" int ParticleArray_GetPosition(int a0);
-class B_1818c0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual int v116(unsigned, int *); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual int v144(unsigned, int *); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual int v212(unsigned, float);
- int f4; char pad8[16]; B_1818c0 *f24; };
-extern "C" void FUN_001818c0(int arg0, unsigned arg1, int arg2, int arg3, B_1818c0 *arg4, B_1818c0 *arg5, float fparg0);
-extern "C" void ParticleArray_EvaluateQuadraticFloat(float *a, float *b, float *c, float *d, float x, float y);
-extern "C" int ParticleArray_GetSizeAcceleration(int arg0);
-extern "C" void FUN_00181b60(int n, unsigned int i, int particles, int particleSize, CountedVertexWriter *array, CountedVertexWriter *sprite, float time);
-extern "C" void ParticleArray_EvaluateQuadraticVec2(float *o, float *a, float *b, float *c, float x, float y);
-struct Obj_181e30 { int vt; int ref; };
-class A_181e30 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual int s0(unsigned, char *); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual int s1(unsigned, void *); };
-class Hold { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual int s0(unsigned, char *); virtual void d35(); virtual int s1(unsigned, void *); int pad[5]; Obj_181e30 *obj; };
-extern "C" void FUN_00181e30(int cnt, unsigned idx, int base, int stride, A_181e30 *arg4, Hold *arg5, float f);
-extern "C" void ParticleArray_EvaluateLinearVec4(float *dst, void *arg1, void *arg2, float fparg0);
-extern "C" int ParticleArray_GetColorVelocity(int arg0);
-extern "C" int ParticleArray_GetColor(int arg0);
-class B_182110 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual int v116(unsigned, int *); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual int v144(unsigned, int *); virtual void d35(); virtual int v152(unsigned, int); virtual void d37(); virtual void d38(); virtual int v164(unsigned, int); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual int v212(unsigned, float); virtual void d52(); virtual int v220(unsigned, float *);
- int f4; char pad8[16]; B_182110 *f24; };
-extern "C" void ParticleArray_EvaluateQuadraticVec4(igVec4f *out, const igVec4f *a, const igVec4f *b, const igVec4f *c, float s, float t);
-extern "C" void FUN_00182110(int arg0, unsigned arg1, int arg2, int arg3, B_182110 *arg4, B_182110 *arg5, float fparg0);
-extern "C" void ParticleArray_EvaluateLinearFloat(float *arg0, float *arg1, float *arg2, float fparg0);
-extern "C" int ParticleArray_GetColorAcceleration(int arg0);
-class B_1824d0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual int v116(unsigned, int *); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual int v144(unsigned, int *); virtual void d35(); virtual int v152(unsigned, int); virtual void d37(); virtual void d38(); virtual int v164(unsigned, int); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual void d51(); virtual void d52(); virtual int v220(unsigned, igVec2f);
- int f4; char pad8[16]; B_1824d0 *f24; };
-extern "C" void FUN_001824d0(int arg0, unsigned arg1, int arg2, int arg3, B_1824d0 *arg4, B_1824d0 *arg5, float fparg0);
-class Ref_182800 {
-public:
-    virtual void d0();
-    virtual void d1();
-    virtual void d2();
-    virtual void d3();
-    virtual void d4();
-    virtual void d5();
-    virtual void d6();
-    virtual void d7();
-    virtual void d8();
-    virtual void d9();
-    virtual void d10();
-    virtual void d11();
-    virtual void d12();
-    virtual void d13();
-    virtual void d14();
-    virtual void d15();
-    virtual void d16();
-    virtual void d17();
-    virtual void d18();
-    virtual void d19();
-    virtual void d20();
-    virtual void d21();
-    virtual void d22();
-    virtual void d23();
-    virtual void d24();
-    virtual void d25();
-    virtual void d26();
-    virtual void v116(unsigned, int *);
-    virtual void d28();
-    virtual void d29();
-    virtual void d30();
-    virtual void d31();
-    virtual void d32();
-    virtual void d33();
-    virtual void v144(unsigned, int *);
-    virtual void d35();
-    virtual void v152(unsigned, int);
-    virtual void d37();
-    virtual void d38();
-    virtual void v164(unsigned, int);
-    virtual void d40();
-    virtual void d41();
-    virtual void d42();
-    virtual void d43();
-    virtual void d44();
-    virtual void d45();
-    virtual void d46();
-    virtual void d47();
-    virtual void d48();
-    virtual void d49();
-    virtual void d50();
-    virtual void v212(unsigned, float);
-    int refs;
-    char pad[16];
-    Ref_182800 *f24;
-};
-extern "C" void FUN_00182800(int arg0, unsigned arg1, int arg2, int arg3, Ref_182800 *arg4, Ref_182800 *arg5, float fparg0);
-class VertexArrayTargetEx { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual int v116(unsigned, int *); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual int v144(unsigned, int *); virtual void d35(); virtual int v152(unsigned, int); virtual void d37(); virtual void d38(); virtual int v164(unsigned, int); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual int v212(unsigned, float); virtual void d52(); virtual int v220(unsigned, igVec2f);
- int f4; char pad8[16]; VertexArrayTargetEx *f24; };
-extern "C" void FUN_00182b00(int arg0, unsigned arg1, int arg2, int arg3, VertexArrayTargetEx *arg4, VertexArrayTargetEx *arg5, float fparg0);
-class B_182e20 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual int v116(unsigned, int *); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual int v144(unsigned, int *); virtual void d35(); virtual int v152(unsigned, int); virtual void d37(); virtual void d38(); virtual int v164(unsigned, int);
- int f4; char pad8[16]; B_182e20 *f24; };
-extern "C" void FUN_00182e20(int arg0, unsigned arg1, int arg2, int arg3, B_182e20 *arg4, B_182e20 *arg5, float fparg0);
-struct A_1830b0 { virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void v144(unsigned, void *); virtual void d35(); virtual void v152(unsigned, int); };
-struct B_1830b0 { virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9(); virtual void a10(); virtual void a11(); virtual void a12(); virtual void a13(); virtual void a14(); virtual void a15(); virtual void a16(); virtual void a17(); virtual void a18(); virtual void a19(); virtual void a20(); virtual void a21(); virtual void a22(); virtual void a23(); virtual void a24(); virtual void a25(); virtual void a26(); virtual void v116(unsigned, void *); virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3(); virtual void b4(); virtual void b5(); virtual void b6(); virtual void b7(); virtual void b8(); virtual void b9(); virtual void b10(); virtual void v164(unsigned, int); virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); virtual void c4(); virtual void c5(); virtual void c6(); virtual void c7(); virtual void c8(); virtual void c9(); virtual void c10(); virtual void v212(unsigned, float); };
-extern "C" void FUN_001830b0(int arg0, unsigned arg1, int arg2, int arg3, igObject *arg4, A_1830b0 *arg5, float fparg0);
-struct A_1836f0 { virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void v144(unsigned, void *); virtual void d35(); virtual void v152(unsigned, int); char pad[20]; igObject *f24; };
-struct B_1836f0 { virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9(); virtual void a10(); virtual void a11(); virtual void a12(); virtual void a13(); virtual void a14(); virtual void a15(); virtual void a16(); virtual void a17(); virtual void a18(); virtual void a19(); virtual void a20(); virtual void a21(); virtual void a22(); virtual void a23(); virtual void a24(); virtual void a25(); virtual void a26(); virtual void v116(unsigned, void *); virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3(); virtual void b4(); virtual void b5(); virtual void b6(); virtual void b7(); virtual void b8(); virtual void b9(); virtual void b10(); virtual void v164(unsigned, int); virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); virtual void c4(); virtual void c5(); virtual void c6(); virtual void c7(); virtual void c8(); virtual void c9(); virtual void c10(); virtual void v212(unsigned, float); };
-extern "C" void FUN_001836f0(int arg0, unsigned arg1, int arg2, int arg3, igObject *arg4, A_1836f0 *arg5, float fparg0);
-class MeshTarget { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual int v116(unsigned, igVec3f *); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual int v144(unsigned, igVec3f *); virtual void d35(); virtual int v152(unsigned, int); virtual void d37(); virtual void d38(); virtual int v164(unsigned, int); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual void d51(); virtual void d52(); virtual int v220(unsigned, igVec2f);
- int f4; char pad8[16]; MeshTarget *f24; };
-extern "C" void FUN_00183a20(int arg0, unsigned arg1, int arg2, int arg3, MeshTarget *arg4, MeshTarget *arg5, float fparg0);
-extern "C" void FUN_001833c0(int n, unsigned int i, int particles, int particleSize, MeshTarget *array, MeshTarget *sprite, float time);
-extern "C" void FUN_00184ff0(int n, unsigned int i, int particles, int particleSize, MeshTarget *array, MeshTarget *sprite, float time);
-extern "C" void ParticleArray_EvaluateQuadraticVec3(igVec3f *out, const igVec3f *a, const igVec3f *b, const igVec3f *c, float s, float t);
-class IndexedValueWriter {
-public:
-    virtual void d0();
-    virtual void d1();
-    virtual void d2();
-    virtual void d3();
-    virtual void d4();
-    virtual void d5();
-    virtual void d6();
-    virtual void d7();
-    virtual void d8();
-    virtual void d9();
-    virtual void d10();
-    virtual void d11();
-    virtual void d12();
-    virtual void d13();
-    virtual void d14();
-    virtual void d15();
-    virtual void d16();
-    virtual void d17();
-    virtual void d18();
-    virtual void d19();
-    virtual void d20();
-    virtual void d21();
-    virtual void d22();
-    virtual void d23();
-    virtual void d24();
-    virtual void d25();
-    virtual void d26();
-    virtual void v116(unsigned, int *);
-    virtual void e0();
-    virtual void e1();
-    virtual void e2();
-    virtual void e3();
-    virtual void e4();
-    virtual void e5();
-    virtual void v144(unsigned, int *);
-    unsigned refs;
-    char pad[16];
-    IndexedValueWriter *f24;
-};
-extern "C" void FUN_00183d70(int n, unsigned i, int base, int stride, IndexedValueWriter *a4, IndexedValueWriter *a5, float f);
-extern "C" int ParticleArray_GetAcceleration(int arg0);
-class Ref_183fd0 {
-public:
-    virtual void d0();
-    virtual void d1();
-    virtual void d2();
-    virtual void d3();
-    virtual void d4();
-    virtual void d5();
-    virtual void d6();
-    virtual void d7();
-    virtual void d8();
-    virtual void d9();
-    virtual void d10();
-    virtual void d11();
-    virtual void d12();
-    virtual void d13();
-    virtual void d14();
-    virtual void d15();
-    virtual void d16();
-    virtual void d17();
-    virtual void d18();
-    virtual void d19();
-    virtual void d20();
-    virtual void d21();
-    virtual void d22();
-    virtual void d23();
-    virtual void d24();
-    virtual void d25();
-    virtual void d26();
-    virtual void v116(unsigned, float *);
-    virtual void e0();
-    virtual void e1();
-    virtual void e2();
-    virtual void e3();
-    virtual void e4();
-    virtual void e5();
-    virtual void v144(unsigned, float *);
-    virtual void f0();
-    virtual void f1();
-    virtual void f2();
-    virtual void f3();
-    virtual void f4();
-    virtual void f5();
-    virtual void f6();
-    virtual void f7();
-    virtual void f8();
-    virtual void f9();
-    virtual void f10();
-    virtual void f11();
-    virtual void f12();
-    virtual void f13();
-    virtual void f14();
-    virtual void f15();
-    virtual void v212(unsigned, float);
-    unsigned refs;
-    char pad[16];
-    Ref_183fd0 *f24;
-};
-extern "C" void FUN_00183fd0(int n, unsigned i, int base, int stride, Ref_183fd0 *a4, Ref_183fd0 *a5, float f);
-extern "C" void FUN_00184240(int n, unsigned i, int base, int stride, CountedVertexWriter *a4, CountedVertexWriter *a5, float f);
-typedef struct R_1844d0 { int w0; int refs; } R_1844d0;
-class A4 {
-public:
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); 
-    virtual void v27(unsigned int, int *);
-    virtual void w28(); virtual void w29(); virtual void w30(); virtual void w31(); virtual void w32(); virtual void w33(); virtual void w34(); virtual void w35(); virtual void w36(); virtual void w37(); virtual void w38(); virtual void w39(); virtual void w40(); virtual void w41(); virtual void w42(); virtual void w43(); virtual void w44(); virtual void w45(); virtual void w46(); virtual void w47(); virtual void w48(); virtual void w49(); virtual void w50(); 
-    virtual void v51(unsigned int, float);
-    int pad[5]; R_1844d0 *obj;
-};
-class A5 {
-public:
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); 
-    virtual void v34(unsigned int, int *);
-    int pad[5]; R_1844d0 *obj;
-};
-extern "C" void FUN_001844d0(int arg0, unsigned int arg1, int arg2, int arg3, A4 *arg4, A5 *arg5, float fparg0);
-class B_184770 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual int v116(unsigned, int *); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual int v144(unsigned, int *); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual void d51(); virtual void d52(); virtual int v220(unsigned, igVec2f);
- int f4; char pad8[16]; B_184770 *f24; };
-extern "C" void FUN_00184770(int arg0, unsigned arg1, int arg2, int arg3, B_184770 *arg4, B_184770 *arg5, float fparg0);
-class B_184a30 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual int v116(unsigned, int *); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual int v144(unsigned, int *); virtual void d35(); virtual int v152(unsigned, int); virtual void d37(); virtual void d38(); virtual int v164(unsigned, int); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual int v212(unsigned, float);
- int f4; char pad8[16]; B_184a30 *f24; };
-extern "C" void FUN_00184a30(int arg0, unsigned arg1, int arg2, int arg3, B_184a30 *arg4, B_184a30 *arg5, float fparg0);
-/* matching construct: A_184cc0 and B_184cc0 are dummy-virtual classes supplying the retail vtable slot offsets; A_184cc0::f24 is a ref-counted object held at +24 (receiver class not established) */
-struct A_184cc0 { virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void v144(unsigned, void *); virtual void d35(); virtual void v152(unsigned, int); char pad[20]; igObject *f24; };
-struct B_184cc0 { virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9(); virtual void a10(); virtual void a11(); virtual void a12(); virtual void a13(); virtual void a14(); virtual void a15(); virtual void a16(); virtual void a17(); virtual void a18(); virtual void a19(); virtual void a20(); virtual void a21(); virtual void a22(); virtual void a23(); virtual void a24(); virtual void a25(); virtual void a26(); virtual void v116(unsigned, void *); virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3(); virtual void b4(); virtual void b5(); virtual void b6(); virtual void b7(); virtual void b8(); virtual void b9(); virtual void b10(); virtual void v164(unsigned, int); virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); virtual void c4(); virtual void c5(); virtual void c6(); virtual void c7(); virtual void c8(); virtual void c9(); virtual void c10(); virtual void v212(unsigned, float); };
-extern "C" void FUN_00184cc0(int arg0, unsigned arg1, int arg2, int arg3, igObject *arg4, A_184cc0 *arg5, float fparg0);
-class B_185340 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual int v116(unsigned, int *); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual int v144(unsigned, int *); virtual void d35(); virtual int v152(unsigned, int); virtual void d37(); virtual void d38(); virtual int v164(unsigned, int); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual int v212(unsigned, float);
- int f4; char pad8[16]; B_185340 *f24; };
-extern "C" void FUN_00185340(int arg0, unsigned arg1, int arg2, int arg3, B_185340 *arg4, B_185340 *arg5, float fparg0);
-class B_185670 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual int v116(unsigned, igVec3f *); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual int v144(unsigned, igVec3f *); virtual void d35(); virtual int v152(unsigned, int); virtual void d37(); virtual void d38(); virtual int v164(unsigned, int); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual void d51(); virtual void d52(); virtual int v220(unsigned, igVec2f);
- int f4; char pad8[16]; B_185670 *f24; };
-extern "C" void FUN_00185670(int arg0, unsigned arg1, int arg2, int arg3, B_185670 *arg4, B_185670 *arg5, float fparg0);
-class B_1859c0 {
-public:
-    virtual void d0();
-    virtual void d1();
-    virtual void d2();
-    virtual void d3();
-    virtual void d4();
-    virtual void d5();
-    virtual void d6();
-    virtual void d7();
-    virtual void d8();
-    virtual void d9();
-    virtual void d10();
-    virtual void d11();
-    virtual void d12();
-    virtual void d13();
-    virtual void d14();
-    virtual void d15();
-    virtual void d16();
-    virtual void d17();
-    virtual void d18();
-    virtual void d19();
-    virtual void d20();
-    virtual void d21();
-    virtual void d22();
-    virtual void d23();
-    virtual void d24();
-    virtual void d25();
-    virtual void d26();
-    virtual int v116(unsigned, float *);
-    virtual void d28();
-    virtual void d29();
-    virtual void d30();
-    virtual void d31();
-    virtual void d32();
-    virtual void d33();
-    virtual int v144(unsigned, float *);
-    virtual void d35();
-    virtual int v152(unsigned, int);
-    virtual void d37();
-    virtual void d38();
-    virtual int v164(unsigned, int);
-    int f4;
-    char pad8[16];
-    B_1859c0 *f24;
-};
-extern "C" void FUN_001859c0(int arg0, unsigned arg1, int arg2, int arg3, B_1859c0 *arg4, B_1859c0 *arg5, float fparg0);
-struct A_185c80 { virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void v144(unsigned, void *); virtual void d35(); virtual void v152(unsigned, int); char pad[20]; igObject *f24; };
-struct B_185c80 { virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9(); virtual void a10(); virtual void a11(); virtual void a12(); virtual void a13(); virtual void a14(); virtual void a15(); virtual void a16(); virtual void a17(); virtual void a18(); virtual void a19(); virtual void a20(); virtual void a21(); virtual void a22(); virtual void a23(); virtual void a24(); virtual void a25(); virtual void a26(); virtual void v116(unsigned, void *); virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3(); virtual void b4(); virtual void b5(); virtual void b6(); virtual void b7(); virtual void b8(); virtual void b9(); virtual void b10(); virtual void v164(unsigned, int); virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); virtual void c4(); virtual void c5(); virtual void c6(); virtual void c7(); virtual void c8(); virtual void c9(); virtual void c10(); virtual void v212(unsigned, float); };
-extern "C" void FUN_00185c80(int arg0, unsigned arg1, int arg2, int arg3, igObject *arg4, A_185c80 *arg5, float fparg0);
-class VertexSink { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual int v116(unsigned, float *); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual int v144(unsigned, float *); virtual void d35(); virtual int v152(unsigned, int); virtual void d37(); virtual void d38(); virtual int v164(unsigned, int); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual int v212(unsigned, float); virtual void d52(); virtual int v220(unsigned, igVec2f);
- int f4; char pad8[16]; VertexSink *f24; };
-extern "C" void FUN_00185fb0(int arg0, unsigned arg1, int arg2, int arg3, VertexSink *arg4, VertexSink *arg5, float fparg0);
-/* matching construct: dummy virtual slots so the vN() calls dispatch through the retail vtable offsets (receiver classes of A_186300 and B_186300 are not established) */
-struct A_186300 { virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void v144(unsigned, void *); virtual void d35(); virtual void v152(unsigned, int); char pad[20]; igObject *f24; };
-struct B_186300 { virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9(); virtual void a10(); virtual void a11(); virtual void a12(); virtual void a13(); virtual void a14(); virtual void a15(); virtual void a16(); virtual void a17(); virtual void a18(); virtual void a19(); virtual void a20(); virtual void a21(); virtual void a22(); virtual void a23(); virtual void a24(); virtual void a25(); virtual void a26(); virtual void v116(unsigned, void *); virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3(); virtual void b4(); virtual void b5(); virtual void b6(); virtual void b7(); virtual void b8(); virtual void b9(); virtual void b10(); virtual void v164(unsigned, int); virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); virtual void c4(); virtual void c5(); virtual void c6(); virtual void c7(); virtual void c8(); virtual void c9(); virtual void c10(); virtual void v212(unsigned, float); };
-extern "C" void FUN_00186300(int arg0, unsigned arg1, int arg2, int arg3, igObject *arg4, A_186300 *arg5, float fparg0);
-struct PackedVertexWriter { virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9(); virtual void a10(); virtual void a11(); virtual void a12(); virtual void a13(); virtual void a14(); virtual void a15(); virtual void a16(); virtual void a17(); virtual void a18(); virtual void a19(); virtual void a20(); virtual void a21(); virtual void a22(); virtual void a23(); virtual void a24(); virtual void a25(); virtual void a26();  virtual void v116(unsigned, int *); virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3(); virtual void b4(); virtual void b5(); virtual void b6(); virtual void b7(); virtual void b8(); virtual void b9(); virtual void b10();  virtual void v164(unsigned, int); virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); virtual void c4(); virtual void c5(); virtual void c6(); virtual void c7(); virtual void c8(); virtual void c9(); virtual void c10(); virtual void c11(); virtual void c12();  virtual void v220(unsigned, igVec2f); int refs; };
-struct VertexArrayWriter { virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33();  virtual void v144(unsigned, int *); virtual void d35(); virtual void v152(unsigned, int); int pad[5]; PackedVertexWriter *f24; };
-extern "C" void FUN_00186660(int arg0, unsigned int arg1, int arg2, int arg3, PackedVertexWriter *arg4, VertexArrayWriter *arg5, float fparg0);
 extern "C" LiveContextList *DAT_00560758;
 
 #endif

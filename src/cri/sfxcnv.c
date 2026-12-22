@@ -1,38 +1,21 @@
 /* CRI SFX conversion: checks a conversion format and, per composition kind, builds the lookup table the
- * conversion reads. Fields of the handles are named by offset. */
+ * conversion reads. */
 #include "dw4/cri/sfx.h"
 
-/* The format handle sfxcnv_IsCnvUpHalf checks. */
-typedef struct SfxCnvHn {
-    int pad0;
-    int format;
-} SfxCnvHn;
+void sfxcnv_MakeTable(SfxHn *hn, SfxFrame *frm, unsigned int compo);
 
-/* The conversion table handle: the composition kind it was last set to, and what the builders read. */
-struct SfxCnvTbl {
-    char pad0[40];
-    SfxZHn *zhn;
-    char pad44[8];
-    SfxaHn *ahn;
-    char pad56[4];
-    unsigned int compo;
-    void *table;
-};
-
-void sfxcnv_MakeTable(SfxCnvTbl *tbl, SfxFrame *frm, unsigned int compo);
-
-void sfxcnv_MakeZTbl(SfxCnvTbl *tbl, SfxFrame *frm);
+void sfxcnv_MakeZTbl(SfxHn *hn, SfxFrame *frm);
 void SFXCNV_MakeCcirFromY(unsigned char *t);
-void sfxcnv_MakeCcirTbl(SfxCnvTbl *tbl, SfxFrame *frm);
-void sfxcnv_MakeAlpLumiTbl(SfxCnvTbl *tbl, SfxFrame *frm);
-void sfxcnv_MakeAlp3110Tbl(SfxCnvTbl *tbl, SfxFrame *frm);
-void sfxcnv_MakeAlp3Tbl(SfxCnvTbl *tbl, SfxFrame *frm);
-void sfxcnv_MakeColAdjTbl(SfxCnvTbl *tbl, SfxFrame *frm);
-void sfxcnv_MakeYuv422ColAdjTbl(SfxCnvTbl *tbl, SfxFrame *frm);
-int sfxcnv_IsNeedUpdateTbl(SfxCnvTbl *tbl, unsigned int compo);
+void sfxcnv_MakeCcirTbl(SfxHn *hn, SfxFrame *frm);
+void sfxcnv_MakeAlpLumiTbl(SfxHn *hn, SfxFrame *frm);
+void sfxcnv_MakeAlp3110Tbl(SfxHn *hn, SfxFrame *frm);
+void sfxcnv_MakeAlp3Tbl(SfxHn *hn, SfxFrame *frm);
+void sfxcnv_MakeColAdjTbl(SfxHn *hn, SfxFrame *frm);
+void sfxcnv_MakeYuv422ColAdjTbl(SfxHn *hn, SfxFrame *frm);
+int sfxcnv_IsNeedUpdateTbl(SfxHn *hn, unsigned int compo);
 
-int sfxcnv_IsCnvUpHalf(SfxCnvHn *hn) {
-    switch (hn->format) {
+int sfxcnv_IsCnvUpHalf(SfxHn *hn) {
+    switch (hn->compo) {
     case 4097:
         return 0;
     case 33:
@@ -73,55 +56,55 @@ int SFX_DecideTableAlph3(void *hn, int compo) {
     return 5;
 }
 
-void SFX_MakeTable(SfxCnvTbl *tbl, SfxFrame *frm, unsigned int compo) {
-    sfxcnv_MakeTable(tbl, frm, compo);
+void SFX_MakeTable(SfxHn *hn, SfxFrame *frm, unsigned int compo) {
+    sfxcnv_MakeTable(hn, frm, compo);
 }
 
-void sfxcnv_MakeTable(SfxCnvTbl *tbl, SfxFrame *frm, unsigned int compo)
+void sfxcnv_MakeTable(SfxHn *hn, SfxFrame *frm, unsigned int compo)
 {
-    if (sfxcnv_IsNeedUpdateTbl(tbl, compo) != 1)
+    if (sfxcnv_IsNeedUpdateTbl(hn, compo) != 1)
         return;
-    tbl->compo = compo;
+    hn->tblPtn = compo;
     switch (compo) {
     case 11:
     case 13:
-        sfxcnv_MakeZTbl(tbl, frm);
+        sfxcnv_MakeZTbl(hn, frm);
         return;
     case 2:
-        sfxcnv_MakeAlpLumiTbl(tbl, frm);
+        sfxcnv_MakeAlpLumiTbl(hn, frm);
         return;
     case 4:
-        sfxcnv_MakeAlp3110Tbl(tbl, frm);
+        sfxcnv_MakeAlp3110Tbl(hn, frm);
         return;
     case 5:
-        sfxcnv_MakeAlp3Tbl(tbl, frm);
+        sfxcnv_MakeAlp3Tbl(hn, frm);
         return;
     case 21:
-        sfxcnv_MakeColAdjTbl(tbl, frm);
+        sfxcnv_MakeColAdjTbl(hn, frm);
         return;
     case 22:
-        sfxcnv_MakeYuv422ColAdjTbl(tbl, frm);
+        sfxcnv_MakeYuv422ColAdjTbl(hn, frm);
         return;
     case 1:
-        sfxcnv_MakeCcirTbl(tbl, frm);
+        sfxcnv_MakeCcirTbl(hn, frm);
         return;
     case 0:
     case 100:
     default:
-        SFXLIB_Error(tbl, frm, "E201311: sfxcnv_MakeTable : compo is not support.");
+        SFXLIB_Error(hn, frm, "E201311: sfxcnv_MakeTable : compo is not support.");
         return;
     }
 }
 
-int sfxcnv_IsNeedUpdateTbl(SfxCnvTbl *tbl, unsigned int compo)
+int sfxcnv_IsNeedUpdateTbl(SfxHn *hn, unsigned int compo)
 {
     int ret = 1;
-    if (tbl->compo == 100)
+    if (hn->tblPtn == 100)
         return 0;
-    if (tbl->compo == compo) {
+    if (hn->tblPtn == compo) {
         switch (compo) {
         case 2:
-            if (SFXA_IsNeedUpdateLumiTbl(tbl->ahn) == 1)
+            if (SFXA_IsNeedUpdateLumiTbl(hn->ahn) == 1)
                 break;
         case 1:
         case 4:
@@ -141,12 +124,12 @@ int sfxcnv_IsNeedUpdateTbl(SfxCnvTbl *tbl, unsigned int compo)
     return ret;
 }
 
-void sfxcnv_MakeZTbl(SfxCnvTbl *tbl, SfxFrame *frm) {
-    SFXZ_MakeCnvZTbl(tbl->zhn, frm->fno, tbl->table);
+void sfxcnv_MakeZTbl(SfxHn *hn, SfxFrame *frm) {
+    SFXZ_MakeCnvZTbl(hn->zhn, frm->fno, (unsigned int *)hn->tbl[0]);
 }
 
-void sfxcnv_MakeCcirTbl(SfxCnvTbl *tbl, SfxFrame *frm) {
-    SFXCNV_MakeCcirFromY(tbl->table);
+void sfxcnv_MakeCcirTbl(SfxHn *hn, SfxFrame *frm) {
+    SFXCNV_MakeCcirFromY((unsigned char *)hn->tbl[0]);
 }
 
 void SFXCNV_MakeCcirFromY(unsigned char *t) {
@@ -162,42 +145,42 @@ void SFXCNV_MakeCcirFromY(unsigned char *t) {
     }
 }
 
-void sfxcnv_MakeAlpLumiTbl(SfxCnvTbl *tbl, SfxFrame *frm) {
-    SFXA_MakeAlpLumiTbl(tbl->ahn, frm->fno, tbl->table);
+void sfxcnv_MakeAlpLumiTbl(SfxHn *hn, SfxFrame *frm) {
+    SFXA_MakeAlpLumiTbl(hn->ahn, frm->fno, (CftEntry *)hn->tbl[0]);
 }
 
-void sfxcnv_MakeAlp3110Tbl(SfxCnvTbl *tbl, SfxFrame *frm) {
-    SFXA_MakeAlp3110Tbl(tbl->ahn, frm->fno, tbl->table);
+void sfxcnv_MakeAlp3110Tbl(SfxHn *hn, SfxFrame *frm) {
+    SFXA_MakeAlp3110Tbl(hn->ahn, frm->fno, (CftEntry *)hn->tbl[0]);
 }
 
-void sfxcnv_MakeAlp3Tbl(SfxCnvTbl *tbl, SfxFrame *frm) {
-    SFXA_MakeAlp3Tbl(tbl->ahn, frm->fno, tbl->table);
+void sfxcnv_MakeAlp3Tbl(SfxHn *hn, SfxFrame *frm) {
+    SFXA_MakeAlp3Tbl(hn->ahn, frm->fno, (CftEntry *)hn->tbl[0]);
 }
 
-void sfxcnv_MakeColAdjTbl(SfxCnvTbl *tbl, SfxFrame *frm) {
-    CFT_MakeArgb8888ColAdjTbl(tbl->table);
+void sfxcnv_MakeColAdjTbl(SfxHn *hn, SfxFrame *frm) {
+    CFT_MakeArgb8888ColAdjTbl((void *)hn->tbl[0]);
 }
 
-void sfxcnv_MakeYuv422ColAdjTbl(SfxCnvTbl *tbl, SfxFrame *frm) {
-    CFT_MakeYcc422ColAdjTbl(tbl->table);
+void sfxcnv_MakeYuv422ColAdjTbl(SfxHn *hn, SfxFrame *frm) {
+    CFT_MakeYcc422ColAdjTbl((void *)hn->tbl[0]);
 }
 
-void SFX_MakeTblZ16(SfxCnvTbl *tbl, SfxFrame *frm) {
-    if (SFXZ_IsSetZclip(tbl->zhn) != 1) {
-        SFXLIB_Error(tbl, frm, "E202282: SFX_MakeTblZ16 : zclip is not set.");
+void SFX_MakeTblZ16(SfxHn *hn, SfxFrame *frm) {
+    if (SFXZ_IsSetZclip(hn->zhn) != 1) {
+        SFXLIB_Error(hn, frm, "E202282: SFX_MakeTblZ16 : zclip is not set.");
         return;
     }
-    SFX_SetZbit(tbl, 16);
-    sfxcnv_MakeZTbl(tbl, frm);
+    SFX_SetZbit(hn, 16);
+    sfxcnv_MakeZTbl(hn, frm);
 }
 
-void SFX_MakeTblZ32(SfxCnvTbl *tbl, SfxFrame *frm) {
-    if (SFXZ_IsSetZclip(tbl->zhn) != 1) {
-        SFXLIB_Error(tbl, frm, "E202281: SFX_MakeTblZ32 : zclip is not set.");
+void SFX_MakeTblZ32(SfxHn *hn, SfxFrame *frm) {
+    if (SFXZ_IsSetZclip(hn->zhn) != 1) {
+        SFXLIB_Error(hn, frm, "E202281: SFX_MakeTblZ32 : zclip is not set.");
         return;
     }
-    SFX_SetZbit(tbl, 32);
-    sfxcnv_MakeZTbl(tbl, frm);
+    SFX_SetZbit(hn, 32);
+    sfxcnv_MakeZTbl(hn, frm);
 }
 
 int SFXINF_GetStmInf(SfxFrame *frm, char *tag)

@@ -508,28 +508,12 @@ void igAttrStackManager::popOverride(const igAttr *override) {
 /* Records a changed stack: its handle goes on the incremental and the root update lists once each until they
  * are flushed, and the manager is marked changed. */
 void igAttrStackManager::updateAttrUpdateList(igAttrStack *attrStack, int attrHandle) {
-    /* matching construct: the lists' append written out with the count read through a reference (the kit's
-     * append numbers the list after the count and swaps their saved registers). */
     if (!attrStack->_hasChangedFromLastIncrementalFlush) {
-        igIntList *updates = _attrIncrementalUpdateList;
-        const int count = (const int &)updates->_count;
-        if (count < updates->_capacity) {
-            updates->_count++;
-        } else {
-            updates->resizeAndSetCount(count + 1, sizeof(int));
-        }
-        ((int *)updates->_data)[count] = attrHandle;
+        _attrIncrementalUpdateList->append(attrHandle);
         attrStack->_hasChangedFromLastIncrementalFlush = true;
     }
     if (!attrStack->_hasChangedFromRoot) {
-        igIntList *updates = _attrRootUpdateList;
-        const int count = (const int &)updates->_count;
-        if (count < updates->_capacity) {
-            updates->_count++;
-        } else {
-            updates->resizeAndSetCount(count + 1, sizeof(int));
-        }
-        ((int *)updates->_data)[count] = attrHandle;
+        _attrRootUpdateList->append(attrHandle);
         attrStack->_hasChangedFromRoot = true;
     }
     _stackChanged = true;

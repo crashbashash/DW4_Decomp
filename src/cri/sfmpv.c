@@ -34,7 +34,6 @@ extern int memcmp(const void *a, const void *b, unsigned int size);
 /* matching construct: MEM_Copy (mcp.h, void) is declared returning int here; with the void
  * prototype sfmpv_SetMpvHd allocates its registers differently from retail. */
 int MEM_Copy(void *dst, void *src, int n);
-int MPV_EntryErrFunc(void *handle, void (*callback)(SfdPly *, int), SfdPly *player);
 char *sfmpv_SearchDelim(SfdBufStat *ring, int mask, SfdDelim *code);
 char *sfmpv_BsearchDelim(SfdBufStat *ring, int mask, SfdDelim *code);
 void sfmpv_PeekPicUsr(SfdSj *source, int *kind, char **data, int *size);
@@ -76,6 +75,7 @@ void sfmpv_NextTc(SfdTimeCode *src, SfdTimeCode *dst);
 void sfmpv_SetMpvHd(SfdPly *player, int pts, SfdSjChunk *chunk);
 void sfmpv_SetMvInf(SfdMvInf *geom, int pts, M2vPicAtr *pic, int x);
 int sfmpv_ChkBufSiz(SfdPly *player, SfdMvInf *geom);
+int sfmpv_FirstPicAtr(SfdPly *player, MpvHn *handle, M2vPicAtr *pic, SfdSjChunk *chunk);
 int sfmpv_IsDefect(SfdPly *player, int kind);
 int sfmpv_IsPtypeSkip(SfdPly *player, unsigned int kind);
 void sfmpv_SetSkipTtu(SfdPly *player);
@@ -91,8 +91,8 @@ int sfmpv_InitInf(SfdPly *player, SfdMpv *mpv);
 int sfmpv_CheckMpvPara(void);
 void sfmpv_InitFrmObj(SfdSlot *slot, int *ids, int count);
 void sfmpv_InitPicAtr(M2vPicAtr *info);
-void sfmpv_ErrFn(SfdPly *player, int code);
-int sfmpv_DestroySub(void *handle);
+void sfmpv_ErrFn(void *obj, int code);
+int sfmpv_DestroySub(MpvHn *handle);
 int sfmpv_AddReadSub(SfdPly *player, char *body);
 SfdVfrm *sfmpv_Inf2Vfrm(SfdPly *player, char *body);
 int sfmpv_ReprocessShc(SfdPly *player, SfdMpv *mpv, int *ok);
@@ -213,7 +213,7 @@ void SFD_SetMpvCond(void *sfd, int mode, int value) {
 int SFMPV_SaveCond(void *sfd, int *values, unsigned int size) {
     SfdPly *player = sfd;
     SfdMpv *mpv = player->trn[2].hn.mpv;
-    void *handle = mpv->handle;
+    MpvHn *handle = mpv->handle;
     int count;
     int i;
     if (handle == 0) {
@@ -378,7 +378,7 @@ void sfmpv_SetCondY16(SfdPly *player) {
 
 void sfmpv_DecUsrHdr(SfdPly *player) {
     SfdMpv *mpv = player->trn[2].hn.mpv;
-    void *handle = mpv->handle;
+    MpvHn *handle = mpv->handle;
     SfdSjChunk seqhd;
     int result[4];
     seqhd.data = (char *)SFSET_GetCond(player, 93);
@@ -430,7 +430,7 @@ int sfmpv_IsPrepFrmEnough(SfdPly *player) {
 int sfmpv_IsVbvEnough(SfdPly *player)
 {
     SfdMpv *mpv = player->trn[2].hn.mpv;
-    void *handle = mpv->handle;
+    MpvHn *handle = mpv->handle;
     SfdHdrInf *hdr = &player->hdr;
     int value;
     int idx;
@@ -952,7 +952,7 @@ int sfmpv_ChkMpvErr(SfdPly *player, int status, int n, int code)
  * order of the picture, the new group of pictures and the picture's time stamp */
 int sfmpv_DecodePicAtr(SfdPly *player, SfdSjChunk *chunk, SfdSj *sj, int code, int *result) {
     SfdMpv *mpv = player->trn[2].hn.mpv;
-    void *handle = mpv->handle;
+    MpvHn *handle = mpv->handle;
     M2vPicAtr *pic = &mpv->pic;
     SfdBufPool *pool = &mpv->pool;
     long long time;
@@ -1408,7 +1408,7 @@ void sfmpv_ReadTcode(M2vPicAtr *pic, SfdTimeCode *out) {
     out->field = 0;
 }
 
-int sfmpv_FirstPicAtr(SfdPly *player, void *sj, M2vPicAtr *pic, SfdSjChunk *chunk)
+int sfmpv_FirstPicAtr(SfdPly *player, MpvHn *handle, M2vPicAtr *pic, SfdSjChunk *chunk)
 {
     SfdMvInf *geom = &player->mvInf;
     SfdMpv *mpv = player->trn[2].hn.mpv;
@@ -1417,9 +1417,9 @@ int sfmpv_FirstPicAtr(SfdPly *player, void *sj, M2vPicAtr *pic, SfdSjChunk *chun
     int n;
     if (geom->bitRate != 0)
         return 0;
-    if (MPV_GetBitRate(sj, &pts) != 0)
+    if (MPV_GetBitRate(handle, &pts) != 0)
         return sfd_ReportError(player, 0xFF000F16);
-    MPV_GetVbvBufSiz(sj, &x, &y, &z);
+    MPV_GetVbvBufSiz(handle, &x, &y, &z);
     if (SFSET_GetCond(player, 60) == 0)
         mpv->limit = 0;
     else {
@@ -1480,7 +1480,7 @@ int sfmpv_ChkBufSiz(SfdPly *player, SfdMvInf *geom) {
     int fmt = player->cre.bufFmt;
     int count = cond->count;
     unsigned int frmsize;
-    int buf;
+    char *buf;
     int i;
     int mbw, mbh;
     int bufmbw, bufmbh;
@@ -1497,7 +1497,7 @@ int sfmpv_ChkBufSiz(SfdPly *player, SfdMvInf *geom) {
     buf = cond->ta_adr;
     if (buf != 0) {
         for (i = 0; i < count; i++) {
-            mpv->bufs.w[i] = buf + i * frmsize;
+            mpv->bufs.w[i] = (int)(buf + i * frmsize);
         }
     } else {
         for (i = 0; i < count; i++) {
@@ -1556,7 +1556,7 @@ int sfmpv_IsDefect(SfdPly *player, int kind) {
 void sfmpv_UpdateDefect(SfdPly *player, M2vPicAtr *pic, int kind)
 {
     SfdMpv *mpv = player->trn[2].hn.mpv;
-    void *handle = mpv->handle;
+    MpvHn *handle = mpv->handle;
     int mode = mpv->picstat;
     int a, b;
     if (mpv->newgop != 0) {
@@ -1693,7 +1693,7 @@ void sfmpv_GetDtime(SfdPly *player, int unused, int *first, int *second) {
 int sfmpv_SkipFrm(SfdPly *player, SfdSj *sj)
 {
     SfdMpv *mpv = player->trn[2].hn.mpv;
-    void *handle = mpv->handle;
+    MpvHn *handle = mpv->handle;
     M2vPicAtr *pic;
     int before;
     int status;
@@ -1728,11 +1728,11 @@ int sfmpv_DecodeFrm(SfdPly *player, SfdSj *sj) {
     MpvHn *handle = mpv->handle;
     M2vPicAtr *pic = &mpv->pic;
     SfdErrInf *err = &player->err;
-    /* matching construct: declaration-order search — the order of frm, refRcvcnt and refErrcnt decides the
+    /* matching construct: declaration-order search — the order of refErrcnt, refRcvcnt and frm decides the
      * alias set of their address-taken slots, and so whether their loads are issued above the frame stores */
-    SfdSlot *frm;
-    int refRcvcnt;
     int refErrcnt;
+    int refRcvcnt;
+    SfdSlot *frm;
     SfdFrmPara para;
     long long start;
     int before;
@@ -2165,7 +2165,8 @@ void sfmpv_InitPicUsr(SfdBufPool *pool) {
     }
 }
 
-void sfmpv_ErrFn(SfdPly *player, int code) {
+void sfmpv_ErrFn(void *obj, int code) {
+    SfdPly *player = obj;
     if (code < -3 || (code >= -1 && code != 0)) {
         sfd_ReportError(player, code);
     }
@@ -2190,7 +2191,7 @@ int SFMPV_Destroy(SfdPly *player)
     return 0;
 }
 
-int sfmpv_DestroySub(void *handle) {
+int sfmpv_DestroySub(MpvHn *handle) {
     return MPV_Destroy(handle);
 }
 

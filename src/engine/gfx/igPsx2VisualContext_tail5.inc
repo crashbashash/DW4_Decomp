@@ -100,11 +100,11 @@ int FUN_00177010(igPsx2VisualContext *vc, int *arg1, int *arg2, int arg3, int ar
             }
             if (vc->_bLightingEnabled || vc->_texCoordSource[0] == 2) {
                 if (vc->_inverseTransposeNeedValidation) {
-                    FUN_00180060(vc);
+                    igPsx2VisualContext_ComputeBlendingInverseTranspose(vc);
                 }
-                FUN_00180170(vc->_pVertexArray, vc->_blendIndex, vc->_blendMatrices, vc->_inverseTranspose, arg1, arg2, vc->_blendMatricesCount);
+                ((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->blendVertices(vc->_blendIndex, (const igMatrix44f *)vc->_blendMatrices, (const igMatrix44f *)vc->_inverseTranspose, (void **)arg1, (void **)arg2, vc->_blendMatricesCount);
             } else {
-                FUN_00180170(vc->_pVertexArray, vc->_blendIndex, vc->_blendMatrices, 0, arg1, arg2, vc->_blendMatricesCount);
+                ((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->blendVertices(vc->_blendIndex, (const igMatrix44f *)vc->_blendMatrices, 0, (void **)arg1, (void **)arg2, vc->_blendMatricesCount);
             }
         }
     } else if (p2IsCapabilityEnabled(9)) {
@@ -1858,7 +1858,7 @@ int igPsx2VisualContext::getSharedClut(int format, int *p2Format) {
     switch (format) {
     case 0:
         if (_iCLUT_I8 == -1) {
-            _iCLUT_I8 = igPsx2VisualContext_CreateSharedClut(this, 0, 8, &palette);
+            _iCLUT_I8 = createSharedClut(0, 8, &palette);
             _pCLUT_I8 = palette;
         }
         r = _iCLUT_I8;
@@ -1866,7 +1866,7 @@ int igPsx2VisualContext::getSharedClut(int format, int *p2Format) {
         break;
     case 1:
         if (_iCLUT_A8 == -1) {
-            _iCLUT_A8 = igPsx2VisualContext_CreateSharedClut(this, 8, 0, &palette);
+            _iCLUT_A8 = createSharedClut(8, 0, &palette);
             _pCLUT_A8 = palette;
         }
         r = _iCLUT_A8;
@@ -1875,7 +1875,7 @@ int igPsx2VisualContext::getSharedClut(int format, int *p2Format) {
     case 3:
     case 2:
         if (_iCLUT_IA16 == -1) {
-            _iCLUT_IA16 = igPsx2VisualContext_CreateSharedClut(this, 4, 4, &palette);
+            _iCLUT_IA16 = createSharedClut(4, 4, &palette);
             _pCLUT_IA16 = palette;
         }
         *p2Format = 0x10000;
@@ -1889,6 +1889,69 @@ int igPsx2VisualContext::getSharedClut(int format, int *p2Format) {
         break;
     }
     return r;
+}
+
+/* A channel of `bits` bits as a byte: the low bits a shorter channel leaves are filled with ones. */
+static inline int expandTo8Bits(int value, int bits) {
+    if (bits > 8) {
+        return value >> (bits - 8);
+    }
+    int scaled = value << (8 - bits);
+    return scaled | ((1 << (8 - bits)) - 1);
+}
+
+/* The GS's alpha, 0x80 for opaque, from a byte. */
+static inline int toGsAlpha(int alpha) {
+    int halved = (alpha >> 1) & 0x7F;
+    halved += alpha & 1;
+    return halved;
+}
+
+static inline int packColor(int red, int green, int blue, int alpha) {
+    int color = red | (green << 8);
+    color |= blue << 16;
+    return (alpha << 24) | color;
+}
+
+/* Makes the colour table an intensity and alpha format of the given bit counts indexes: every intensity for each
+ * alpha in turn. Returns its handle and gives back its colours. */
+/* matching construct: parameter-type grid — const on intensityBits sets its shift count before the loop's other
+ * constants, which orders their registers */
+int igPsx2VisualContext::createSharedClut(int alphaBits, const int intensityBits, int *palette) {
+    int entryCount;
+    int layout;
+    if (alphaBits + intensityBits >= 8) {
+        entryCount = 256;
+        layout = 1;
+    } else {
+        entryCount = 16;
+        layout = 0;
+    }
+    int *colors = (int *)((igMemoryPoolView *)getDriverDataMemoryPool())->AllocateAligned(entryCount * 4, 16);
+    getColorBitsPerPixel(_currentBuf);
+    getAlphaBitsPerPixel(_currentBuf);
+    int alpha = 0;
+    int intensity = 0;
+    int maxIntensity = (1 << intensityBits) - 1;
+    for (int i = 0; i < entryCount; i++, intensity++) {
+        if (intensity > maxIntensity) {
+            intensity = 0;
+            alpha++;
+        }
+        int gray = expandTo8Bits(intensity, intensityBits);
+        colors[i] = packColor(gray, gray, gray, toGsAlpha(expandTo8Bits(alpha, alphaBits)));
+    }
+    if (alphaBits == 0) {
+        colors[0] = 0x80000000;
+    } else {
+        colors[0] = 0;
+    }
+    int handle = createClut(entryCount, layout);
+    igSmartPointer<igClut> clut(igClut::_instantiateFromPool(0), AdoptReference());
+    clut->loadBuffer(IG_GFX_TEXTURE_FORMAT_RGBA_8888_32, entryCount, (unsigned char *)colors);
+    setClut(handle, clut);
+    *palette = (int)colors;
+    return handle;
 }
 
 void igPsx2VisualContext::setTextureRegion(int handle, int iLevel, int offsetX, int offsetY, int width, int height, igImage *image) {

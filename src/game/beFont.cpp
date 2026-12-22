@@ -521,6 +521,7 @@ int beFont_OnMessage(beFont *self, beBaseInfoRam *ram, beMessengerWork *work) {
             } else if (beMessenger_GetIntCount((beMessenger *)self->_messenger) > 0) {
                 visible = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
             }
+            /* the original leaves visible unset when the message carries no switch value */
             dataList = (igObjectList *)info->_dataList;
             index = beFont_FindFirstLayoutEntry(self, ram, dataName, setName);
             if (index != -1) {
@@ -1001,7 +1002,7 @@ void beFont_LayoutLines(beFont *self, unsigned short *text, int entry, igVertexA
     lineWidths = ((FloatListView *)self->_alignList);
     lastWidth = lineWidths->count;
     if (lastWidth < lineWidths->capacity) lineWidths->count = lineWidths->getCount() + 1; else ((Gap::Core::igDataList *)lineWidths)->resizeAndSetCount(lastWidth + 1, 4);
-    lineWidths->data[lastWidth] = *vertex;
+    lineWidths->data[lastWidth] = *vertex;  /* the original leaves vertex unset for a text without glyphs */
 }
 
 /* Shifts each line's glyph quads right by the line's spare width (alignment 1) or half of it

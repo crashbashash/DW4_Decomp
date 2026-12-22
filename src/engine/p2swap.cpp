@@ -15,10 +15,12 @@
 #include "dw4/p2/p2dma.h"
 #include "dw4/p2/dmaChannel.h"
 #include "dw4/p2/p2gs.h"
+#include "dw4/p2/p2packet.h"
 
 #pragma push
 #pragma readonly_strings on
 #include "dw4/p2/p2pool.h"
+#include "dw4/p2/p2semaphore.h"
 #include "dw4/p2/p2swap.h"
 #include "dw4/p2/p2timer.h"
 #include "dw4/p2/p2viewport.h"
@@ -35,25 +37,13 @@ enum {
     P2_WATCH_FINISH_SEQUENCE = 0x8
 };
 
-/* A DMA tag: REF reads qwc quadwords from addr. */
-typedef union p2DmaTag {
-    struct {
-        unsigned int qwc : 16;
-        unsigned int pad : 10;
-        unsigned int pce : 2;
-        unsigned int id : 3;
-        unsigned int irq : 1;
-        unsigned int addr : 31;
-        unsigned int spr : 1;
-        unsigned int data[2];
-    } f;
-    unsigned int word[4];
-} p2DmaTag;
-
+extern "C" {
+void p2RecordFrameTime(p2FinishFunc *finish, int arg);
 int swapbuffersPredicate(long long frame);
+void p2QueueDisplayPacket(void);
+}
 
 extern p2DmaTag p2DisplayPacketTag;
-extern struct SemaParam p2SwapSemaParam;
 
 extern p2FinishFunc *p2FinishTail;
 extern p2FinishFunc *p2FinishHead;
@@ -74,10 +64,9 @@ extern int p2SwapInterval;
 extern int p2VsyncsSinceSwap;
 extern int p2GsSignalCount;
 
-/* The frame count and the flag words are written by interrupt handlers while thread code waits on them; the
- * semaphore ids are written only by p2InitSwap and read twice in each wait. */
-extern volatile int p2FinishSema;
-extern volatile int p2SwapSema;
+extern int p2FinishSema;
+extern int p2SwapSema;
+/* The vertical-blank handler counts these while thread code waits on the count. */
 extern volatile long long p2FramesShown;
 /* Set by the vertical-blank and FINISH handlers and cleared by thread code. */
 extern volatile int p2VsyncSwapPending;
@@ -102,9 +91,8 @@ void p2RecordFrameTime(p2FinishFunc *finish, int arg) {
 }
 
 void p2InitSwap(void) {
-    struct SemaParam param;
+    struct SemaParam param = { 0, 5, 0, 2, 0, 0 };
 
-    param = p2SwapSemaParam;
     if (p2FirstOpen != 0) {
         param.maxCount = 5;
         param.initCount = 0;
@@ -173,19 +161,14 @@ void p2SetSwapInterval(int vsyncs) {
 
 /* Sends the packet that switches the display to the new frame. */
 void p2QueueDisplayPacket(void) {
-    unsigned int *cursor;
-    int qwc;
+    unsigned int *p;
 
     p2FlushVif1Packet();
-    cursor = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-    p2DisplayPacketTag.f.addr = p2DisplayPacket & ~0xF;
-    qwc = p2DisplayPacketQwc;
-    *(unsigned short *)&p2DisplayPacketTag = qwc;
-    cursor[0] = p2DisplayPacketTag.word[0];
-    cursor[1] = p2DisplayPacketTag.word[1];
-    cursor[2] = p2DisplayPacketTag.word[2];
-    cursor[3] = p2DisplayPacketTag.word[3];
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)(cursor + 4);
+    p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    p2DisplayPacketTag.addr = p2DisplayPacket & ~0xF;
+    p2DisplayPacketTag.qwc = p2DisplayPacketQwc;
+    *(p2DmaTag *)p = p2DisplayPacketTag;
+    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)(p + 4);
     p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
     p2GsDirtyRegisters |= 0x40122140 | ((long long)0x50A1 << 32);
 }
@@ -211,11 +194,9 @@ void p2SwapBuffers(void) {
         EIntr();
         while (p2FramesSwapped > p2FramesShown + p2SwapLatency) {
             p2ReadClock(&start);
-            p2BlockedSema = p2SwapSema;
-            WaitSema(p2SwapSema);
-            p2BlockedSema = -1;
+            p2BlockOnSema(p2SwapSema);
             p2ReadClock(&end);
-            p2SwapWaitTime += (long long)((end - start) << 32) >> 32;
+            p2SwapWaitTime += (int)(end - start);
         }
         p2SwapLatency = 2;
         DIntr();
@@ -227,20 +208,14 @@ void p2SwapBuffers(void) {
         p2FrameDrawn = 0;
         if (displayFlags == 0) {
             p2Display.displayBuffer ^= 1;
-            displayBuffer = p2Display.displayBuffer;
-            p2GsDispfb2.field.fbp = (displayBuffer != 0) ? p2Display.secondBufferPage : 0;
-            if (displayBuffer != 0) {
-                page = p2Display.secondBufferPage;
-            } else {
-                page = 0;
-            }
-            p2GsDispfb1.field.fbp = page;
+            p2GsDispfb2.field.fbp = p2Display.displayBuffer ? p2Display.secondBufferPage : 0;
+            p2GsDispfb1.field.fbp = p2Display.displayBuffer ? p2Display.secondBufferPage : 0;
             p2writeGSPrivRegister(GSPRIV_DISPFB2);
             p2writeGSPrivRegister(GSPRIV_DISPFB1);
         }
     }
     if (p2Display.singleBuffered == 0) {
-        p2Display.drawBuffer = ((p2Display.drawBuffer != 0) ^ 1) & 0xFF;
+        p2Display.drawBuffer = !p2Display.drawBuffer;
         if (p2Display.interlaced != 0 && (p2Display.frameCount == 1 || p2Display.frameMode == 0)) {
             p2AddDmaPredicate(P2_DMA_VIF1, swapbuffersDrawPredicate, p2Display.drawBuffer);
         }
@@ -363,7 +338,7 @@ void p2FinishHandler(void) {
 
     if (p2FinishHead != 0) {
         sequence = p2FinishHead->sequence;
-        while (!!p2FinishHead && sequence == p2FinishHead->sequence) {
+        while (p2FinishHead && sequence == p2FinishHead->sequence) {
             p2FinishHead->func(p2FinishHead, p2FinishHead->arg);
             finish = p2FinishHead;
             if (finish == p2FinishTail) {
@@ -414,10 +389,9 @@ void p2AddFinishFunc(void (*func)(p2FinishFunc *finish, int arg), int arg) {
 int p2NewFinishSequence(int signal) {
     int sequence;
 
-    sequence = p2FinishSequence + 1;
-    p2FinishSequence = sequence;
-    ((int *)&p2CurrentGsRegisters->signal)[0] = sequence;
-    ((int *)&p2CurrentGsRegisters->signal)[1] = -1;
+    sequence = ++p2FinishSequence;
+    p2CurrentGsRegisters->signal.field.id = sequence;
+    p2CurrentGsRegisters->signal.field.mask = -1;
     p2FinishesPending += 1;
     if (signal != 0) {
         p2SendGsRegister(P2_GS_SIGNAL);
@@ -436,11 +410,9 @@ void p2WaitFinishSequence(unsigned int sequence) {
     EIntr();
     while (p2FinishSequenceDone < sequence) {
         p2ReadClock(&start);
-        p2BlockedSema = p2FinishSema;
-        WaitSema(p2FinishSema);
-        p2BlockedSema = -1;
+        p2BlockOnSema(p2FinishSema);
         p2ReadClock(&end);
-        p2FinishWaitTime += (long long)((end - start) << 32) >> 32;
+        p2FinishWaitTime += (int)(end - start);
     }
     DIntr();
     p2DmaWatchFlags.busy &= ~P2_WATCH_FINISH_SEQUENCE;

@@ -26,7 +26,7 @@ void mfCiExecServer(void);
 void mfCiEntryErrFunc(void (*func)(void *context, const char *message, void *detail), void *context);
 int mfCiGetFileSize(char *name);
 MfCiFile *mfCiOpen(const char *fname, int reserved, int rw);
-int mfCiClose(MfCiFile *fh);
+void mfCiClose(MfCiFile *fh);
 int mfCiSeek(MfCiFile *fh, int offset, int origin);
 int mfCiTell(MfCiFile *fh);
 int mfCiReqRd(MfCiFile *fh, int nsct, char *buf);
@@ -193,16 +193,15 @@ MfCiFile *mfCiOpen(const char *fname, int reserved, int rw)
     return fh;
 }
 
-/* matching construct: hand search — int return type with no return value (implicit-int style); a void
-   return type lets GCC turn the last call into a sibling call */
-int mfCiClose(MfCiFile *fh)
+void mfCiClose(MfCiFile *fh)
 {
-    if (fh != 0) {
-        mfCiStopTr(fh);
-        if (fh->used == 1) {
-            fh->used = 0;
-            mfci_free(fh);
-        }
+    if (fh == 0) {
+        return;
+    }
+    mfCiStopTr(fh);
+    if (fh->used == 1) {
+        fh->used = 0;
+        mfci_free(fh);
     }
 }
 

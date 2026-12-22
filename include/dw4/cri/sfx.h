@@ -101,7 +101,7 @@ typedef struct SfxHn {
     SfxZHn *zhn;        /* 40 */
     int zscale;         /* 44 */
     int zoffset;        /* 48 */
-    void *ahn;          /* 52 */
+    SfxaHn *ahn;        /* 52 */
     int colAdj;         /* 56 */
     int tblPtn;         /* 60: the kind of table in tbl[0] (100: given by SFX_SetCnvTable) */
     int tbl[4];         /* 64: four 1 KB buffers carved from the work */
@@ -114,9 +114,6 @@ typedef struct SfxHn {
     int pad112;
     int cnvBottomUp;    /* 116 */
 } SfxHn;
-
-/* The conversion-table builders' view of an SFX handle. */
-typedef struct SfxCnvTbl SfxCnvTbl;
 
 typedef void (*SfxErrFn)(void *obj, char *msg);
 
@@ -181,9 +178,9 @@ void SFX_CnvFrmZ32(SfxHn *hn, SfxFrame *frm, int arg);
 
 int SFX_GetFxType(SfxHn *hn);
 void *SFX_SetZbit(void *sfx, int zbit);
-void SFX_MakeTable(SfxCnvTbl *tbl, SfxFrame *frm, unsigned int compo);
-void SFX_MakeTblZ16(SfxCnvTbl *tbl, SfxFrame *frm);
-void SFX_MakeTblZ32(SfxCnvTbl *tbl, SfxFrame *frm);
+void SFX_MakeTable(SfxHn *hn, SfxFrame *frm, unsigned int compo);
+void SFX_MakeTblZ16(SfxHn *hn, SfxFrame *frm);
+void SFX_MakeTblZ32(SfxHn *hn, SfxFrame *frm);
 int SFXINF_GetStmInf(SfxFrame *frm, char *tag);
 
 void SFXA_Init(void);

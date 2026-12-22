@@ -18,6 +18,12 @@ typedef struct png_row_info_struct *png_row_infop;
 typedef struct png_color_struct *png_colorp;
 typedef struct png_color_8_struct *png_color_8p;
 typedef struct png_color_16_struct *png_color_16p;
+/* libpng's png_color (one PLTE entry). */
+struct png_color_struct {
+    unsigned char red;
+    unsigned char green;
+    unsigned char blue;
+};
 /* libpng's png_color_8 (the sBIT chunk): the significant bits of each channel, which the reader's format
  * mapping reads. */
 struct png_color_8_struct {
@@ -36,6 +42,7 @@ struct png_color_8_struct {
 #define PNG_COLOR_TYPE_PALETTE 3
 #define PNG_COLOR_TYPE_GRAY_ALPHA 4
 #define PNG_COLOR_TYPE_RGB_ALPHA 6
+#define PNG_INFO_sBIT 0x0002
 #define PNG_INFO_tRNS 0x0010
 
 typedef unsigned int png_uint_32;

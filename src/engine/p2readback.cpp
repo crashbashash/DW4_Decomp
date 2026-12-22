@@ -8,40 +8,20 @@
 #include "dw4/p2/p2core.h"
 #include "dw4/p2/p2dma.h"
 #include "dw4/p2/dmaChannel.h"
+#include "dw4/p2/p2packet.h"
 #include "dw4/p2/p2swap.h"
 #include "dw4/p2/p2texture.h"
 #include "dw4/p2/p2textureCalls.h"
 
-/* A VIF code, written to the packet as one word. */
-typedef union p2VifCode {
-    struct {
-        unsigned short immediate;
-        unsigned char num;
-        unsigned char command;
-    } field;
-    unsigned int word;
-} p2VifCode;
-
-/* A DMA tag with its quadword count in the low half, written to the packet as four words. */
-typedef union p2DmaTag {
-    unsigned short qwc;
-    unsigned int word[4];
-} p2DmaTag;
-
-/* A GIF tag whose loop count is set per packet. */
-typedef union p2GifTag {
-    struct {
-        unsigned short nloop : 15;
-        unsigned short eop : 1;
-    } field;
-    unsigned int word[4];
-} p2GifTag;
-
-/* A packet write position, stepped by quadwords. */
-typedef union p2PacketPointer {
-    unsigned int *w;
-    unsigned __int128 *q;
-} p2PacketPointer;
+/* A GIF tag as words: the loop count is set per packet, the rest is constant. */
+struct p2GifTagWords {
+    unsigned int nloop : 15;
+    unsigned int eop : 1;
+    unsigned int pad : 16;
+    unsigned int format;
+    unsigned int regsLow;
+    unsigned int regsHigh;
+};
 
 /* The GS registers of a transfer. */
 enum {
@@ -61,14 +41,14 @@ enum {
     *(write)++ = (address)
 
 extern p2DmaTag p2BufferReadTag;
-extern p2GifTag p2BufferReadGifTag;
+extern p2GifTagWords p2BufferReadGifTag;
 extern p2VifCode p2BufferReadDirect;
 extern p2VifCode p2BufferReadFlush;
 extern p2VifCode p2BufferReadMskpath3;
 extern p2VifCode p2BufferReadNop;
 
 extern p2DmaTag p2TextureReadTag;
-extern p2GifTag p2TextureReadGifTag;
+extern p2GifTagWords p2TextureReadGifTag;
 extern p2VifCode p2TextureReadDirect;
 extern p2VifCode p2TextureReadFlush;
 extern p2VifCode p2TextureReadMskpath3;
@@ -135,7 +115,7 @@ int p2ReadBuffer(int x, int y, int width, int height, int buffer, void *pixels, 
     int antialias;
     int sixteenBitFront;
     int framePsm;
-    p2PacketPointer p;
+    p2PacketCursor p;
     unsigned long long *write;
     int deferred;
 
@@ -143,8 +123,7 @@ int p2ReadBuffer(int x, int y, int width, int height, int buffer, void *pixels, 
     psm = 0;
     base = 0;
     deferred = finish != 0;
-    /* matching construct: hand search — the flag narrowed to a byte keeps it in its stack slot */
-    antialias = (unsigned char)((p2GetDisplayFlags() & P2_DISPLAY_ANTIALIAS) != 0 && buffer == P2_READ_BACK_BUFFER);
+    antialias = (p2GetDisplayFlags() & P2_DISPLAY_ANTIALIAS) && buffer == P2_READ_BACK_BUFFER;
     sixteenBitFront = (p2GetDisplayFlags() & P2_DISPLAY_32_BACK_16_FRONT) != 0;
     if (pixels != 0 && ((unsigned int)pixels & 0xF)) {
         return -1;
@@ -184,30 +163,24 @@ int p2ReadBuffer(int x, int y, int width, int height, int buffer, void *pixels, 
         p2WaitFinishSequence(p2NewFinishSequence(1));
         p2SetSingleFrameLatency();
         p2BufferReadTag.qwc = 7;
-        p2BufferReadDirect.field.immediate = 6;
-        p2BufferReadGifTag.field.nloop = 5;
+        p2BufferReadDirect.immediate = 6;
+        p2BufferReadGifTag.nloop = 5;
     } else {
         p2BufferReadTag.qwc = 6;
-        p2BufferReadDirect.field.immediate = 5;
-        p2BufferReadGifTag.field.nloop = 4;
+        p2BufferReadDirect.immediate = 5;
+        p2BufferReadGifTag.nloop = 4;
     }
-    p.w = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-    p.w[0] = p2BufferReadTag.word[0];
-    p.w[1] = p2BufferReadTag.word[1];
-    p.w[2] = p2BufferReadTag.word[2];
-    p.w[3] = p2BufferReadTag.word[3];
-    p.q++;
-    p.w[0] = p2BufferReadNop.word;
-    p2BufferReadMskpath3.field.immediate = 0x8000;
-    p.w[1] = p2BufferReadMskpath3.word;
-    p.w[2] = p2BufferReadFlush.word;
-    p.w[3] = p2BufferReadDirect.word;
-    p.q++;
-    p.w[0] = p2BufferReadGifTag.word[0];
-    p.w[1] = p2BufferReadGifTag.word[1];
-    p.w[2] = p2BufferReadGifTag.word[2];
-    p.w[3] = p2BufferReadGifTag.word[3];
-    write = (unsigned long long *)(p.q + 1);
+    p.word = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    *p.tag = p2BufferReadTag;
+    p.quad++;
+    p.code[0] = p2BufferReadNop;
+    p2BufferReadMskpath3.immediate = 0x8000;
+    p.code[1] = p2BufferReadMskpath3;
+    p.code[2] = p2BufferReadFlush;
+    p.code[3] = p2BufferReadDirect;
+    p.quad++;
+    *(p2GifTagWords *)p.word = p2BufferReadGifTag;
+    write = (unsigned long long *)(p.quad + 1);
     P2_PUT_GS_REGISTER(write,
                        base | ((psm << 24) | (((antialias ? p2Display.antialiasWidth : p2Display.width) >> 6) << 16)), 0,
                        P2_GS_BITBLTBUF);
@@ -215,7 +188,7 @@ int p2ReadBuffer(int x, int y, int width, int height, int buffer, void *pixels, 
     P2_PUT_GS_REGISTER(write, width, height, P2_GS_TRXREG);
     if (!deferred) {
         sequence = p2NewFinishSequence(0);
-        P2_PUT_GS_REGISTER(write, sequence, ((unsigned int *)&p2CurrentGsRegisters->signal)[1],
+        P2_PUT_GS_REGISTER(write, sequence, p2CurrentGsRegisters->signal.field.mask,
                            P2_GS_SIGNAL_REGISTER);
     }
     *write++ = 1;
@@ -234,20 +207,17 @@ int p2ReadBuffer(int x, int y, int width, int height, int buffer, void *pixels, 
         p2AddDmaCompletion(P2_DMA_VIF1, (void (*)(void *))p2StoreImage, p2DmaCurrentPacket[P2_DMA_VIF1]);
         p2FlushVif1Packet();
     }
-    p.w = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    p.word = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
     p2BufferReadTag.qwc = 1;
-    p.w[0] = p2BufferReadTag.word[0];
-    p.w[1] = p2BufferReadTag.word[1];
-    p.w[2] = p2BufferReadTag.word[2];
-    p.w[3] = p2BufferReadTag.word[3];
-    p.q++;
-    p2BufferReadMskpath3.field.immediate = 0;
-    p.w[0] = p2BufferReadNop.word;
-    p.w[1] = p2BufferReadNop.word;
-    p.w[2] = p2BufferReadNop.word;
-    p.w[3] = p2BufferReadMskpath3.word;
-    p.q++;
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)p.w;
+    *p.tag = p2BufferReadTag;
+    p.quad++;
+    p2BufferReadMskpath3.immediate = 0;
+    p.code[0] = p2BufferReadNop;
+    p.code[1] = p2BufferReadNop;
+    p.code[2] = p2BufferReadNop;
+    p.code[3] = p2BufferReadMskpath3;
+    p.quad++;
+    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)p.word;
     if (deferred) {
         *finish = p2NewFinishSequence(1);
     }
@@ -263,7 +233,7 @@ int p2ReadTexture(int x, int y, int width, int height, int target, void *pixels,
     short psm;
     int sequence;
     int deferred;
-    p2PacketPointer p;
+    p2PacketCursor p;
     unsigned long long *write;
 
     sequence = 0;
@@ -313,36 +283,30 @@ int p2ReadTexture(int x, int y, int width, int height, int target, void *pixels,
         p2WaitFinishSequence(p2NewFinishSequence(1));
         p2SetSingleFrameLatency();
         p2TextureReadTag.qwc = 7;
-        p2TextureReadDirect.field.immediate = 6;
-        p2TextureReadGifTag.field.nloop = 5;
+        p2TextureReadDirect.immediate = 6;
+        p2TextureReadGifTag.nloop = 5;
     } else {
         p2TextureReadTag.qwc = 6;
-        p2TextureReadDirect.field.immediate = 5;
-        p2TextureReadGifTag.field.nloop = 4;
+        p2TextureReadDirect.immediate = 5;
+        p2TextureReadGifTag.nloop = 4;
     }
-    p.w = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-    p.w[0] = p2TextureReadTag.word[0];
-    p.w[1] = p2TextureReadTag.word[1];
-    p.w[2] = p2TextureReadTag.word[2];
-    p.w[3] = p2TextureReadTag.word[3];
-    p.q++;
-    p.w[0] = p2TextureReadNop.word;
-    p2TextureReadMskpath3.field.immediate = 0x8000;
-    p.w[1] = p2TextureReadMskpath3.word;
-    p.w[2] = p2TextureReadFlush.word;
-    p.w[3] = p2TextureReadDirect.word;
-    p.q++;
-    p.w[0] = p2TextureReadGifTag.word[0];
-    p.w[1] = p2TextureReadGifTag.word[1];
-    p.w[2] = p2TextureReadGifTag.word[2];
-    p.w[3] = p2TextureReadGifTag.word[3];
-    write = (unsigned long long *)(p.q + 1);
+    p.word = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    *p.tag = p2TextureReadTag;
+    p.quad++;
+    p.code[0] = p2TextureReadNop;
+    p2TextureReadMskpath3.immediate = 0x8000;
+    p.code[1] = p2TextureReadMskpath3;
+    p.code[2] = p2TextureReadFlush;
+    p.code[3] = p2TextureReadDirect;
+    p.quad++;
+    *(p2GifTagWords *)p.word = p2TextureReadGifTag;
+    write = (unsigned long long *)(p.quad + 1);
     P2_PUT_GS_REGISTER(write, texture->address | ((psm << 24) | ((texture->width >> 6) << 16)), 0, P2_GS_BITBLTBUF);
     P2_PUT_GS_REGISTER(write, (y << 16) | x, 0, P2_GS_TRXPOS);
     P2_PUT_GS_REGISTER(write, width, height, P2_GS_TRXREG);
     if (!deferred) {
         sequence = p2NewFinishSequence(0);
-        P2_PUT_GS_REGISTER(write, sequence, ((unsigned int *)&p2CurrentGsRegisters->signal)[1],
+        P2_PUT_GS_REGISTER(write, sequence, p2CurrentGsRegisters->signal.field.mask,
                            P2_GS_SIGNAL_REGISTER);
     }
     *write++ = 1;
@@ -361,20 +325,17 @@ int p2ReadTexture(int x, int y, int width, int height, int target, void *pixels,
         p2AddDmaCompletion(P2_DMA_VIF1, (void (*)(void *))p2StoreImage, p2DmaCurrentPacket[P2_DMA_VIF1]);
         p2FlushVif1Packet();
     }
-    p.w = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    p.word = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
     p2TextureReadTag.qwc = 1;
-    p.w[0] = p2TextureReadTag.word[0];
-    p.w[1] = p2TextureReadTag.word[1];
-    p.w[2] = p2TextureReadTag.word[2];
-    p.w[3] = p2TextureReadTag.word[3];
-    p.q++;
-    p2TextureReadMskpath3.field.immediate = 0;
-    p.w[0] = p2TextureReadMskpath3.word;
-    p.w[1] = p2TextureReadNop.word;
-    p.w[2] = p2TextureReadNop.word;
-    p.w[3] = p2TextureReadNop.word;
-    p.q++;
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)p.w;
+    *p.tag = p2TextureReadTag;
+    p.quad++;
+    p2TextureReadMskpath3.immediate = 0;
+    p.code[0] = p2TextureReadMskpath3;
+    p.code[1] = p2TextureReadNop;
+    p.code[2] = p2TextureReadNop;
+    p.code[3] = p2TextureReadNop;
+    p.quad++;
+    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)p.word;
     if (deferred) {
         *finish = p2NewFinishSequence(1);
     }

@@ -1,248 +1,222 @@
-int igStringRefList_IndexOf(igStringRefList *list, char *const *key, int arg2) {
-    struct L_1cafc0 *arg0 = (struct L_1cafc0 *)list;
-    int n = arg0->n;
-    int i = arg2;
-    int r;
-    while (i < n) {
-        if ((int)*key == arg0->items[i]) { r = i; goto done; }
+int igStringRefList_IndexOf(igStringRefList *list, char *const *key, int start) {
+    int count = list->_count;
+    int i = start;
+    int index;
+    while (i < count) {
+        if (*key == ((char **)list->_data)[i]) {
+            index = i;
+            goto done;
+        }
         i++;
     }
-    r = -1;
+    index = -1;
 done:
-    return r;
+    return index;
 }
 
-void FUN_001cb010(void *self, IniValueTarget *target, IniValueList *list) {
-    int i;
-    IniValueObject *value;
-    char *s;
-    igSmartPointer<IniValueObject> text(((IniValueObject *)igStringObj_Create((int)(((void *)((Gap::Core::igObject *)self)->getMemoryPool())))));
-    for (i = 0; i < igObjectStringMap_GetCount(list); i++) {
-        value = (IniValueObject *)igObjectStringMap_GetObjectAt(list, i);
-        if (((Gap::Core::igObject *)value)->isOfType(igIntObject_GetMetaObject()) != 0) {
-            igStringObj_SetInt((int)text.p, value->value.i, "%d");
-            s = text.p->value.s;
-            s = (s == 0) ? g_stringObjEmptyText : s;
-            igDriverDatabase_SetSubProperty((igDriverDatabase *)target, DRIVER_PROPERTY_USER_INT, (const char *)igObjectStringMap_GetNameAt(list, i), s);
-        } else if (((Gap::Core::igObject *)value)->isOfType(igFloatObject_GetMetaObject()) != 0) {
-            igStringObj_SetFloat((int)text.p, "%f", value->value.f);
-            s = text.p->value.s;
-            s = (s == 0) ? g_stringObjEmptyText : s;
-            igDriverDatabase_SetSubProperty((igDriverDatabase *)target, DRIVER_PROPERTY_USER_FLOAT, (const char *)igObjectStringMap_GetNameAt(list, i), s);
-        } else if (((Gap::Core::igObject *)value)->isOfType(igBoolObject_GetMetaObject()) != 0) {
-            igStringObj_SetBool((int)text.p, value->value.b, 0);
-            s = text.p->value.s;
-            s = (s == 0) ? g_stringObjEmptyText : s;
-            igDriverDatabase_SetSubProperty((igDriverDatabase *)target, DRIVER_PROPERTY_USER_BOOL, (const char *)igObjectStringMap_GetNameAt(list, i), s);
+namespace Gap {
+namespace Sg {
+
+/* Hands the shader's integer, float and boolean user parameters to a driver database, so that its settings can depend on
+ * them. */
+void igIniShaderFactory::addUserParameters(igDriverDatabase *driverDB, igObjectStringMap *userParameters)
+{
+    igSmartPointer< ::igStringObj> text((::igStringObj *)igStringObj_Create((int)getMemoryPool()));
+    for (int i = 0; i < igObjectStringMap_GetCount(userParameters); i++) {
+        igObject *value = (igObject *)igObjectStringMap_GetObjectAt(userParameters, i);
+        if (value->isOfType(igIntObject_GetMetaObject())) {
+            igStringObj_SetInt((int)text.p, ((igIntObject *)(void *)value)->_value, "%d");
+            igDriverDatabase_SetSubProperty(driverDB, DRIVER_PROPERTY_USER_INT, (const char *)igObjectStringMap_GetNameAt(userParameters, i), stringText(text));
+        } else if (value->isOfType(igFloatObject_GetMetaObject())) {
+            igStringObj_SetFloat((int)text.p, "%f", ((igFloatObject *)(void *)value)->_value);
+            igDriverDatabase_SetSubProperty(driverDB, DRIVER_PROPERTY_USER_FLOAT, (const char *)igObjectStringMap_GetNameAt(userParameters, i), stringText(text));
+        } else if (value->isOfType(igBoolObject_GetMetaObject())) {
+            igStringObj_SetBool((int)text.p, ((igBoolObject *)(void *)value)->_value, 0);
+            igDriverDatabase_SetSubProperty(driverDB, DRIVER_PROPERTY_USER_BOOL, (const char *)igObjectStringMap_GetNameAt(userParameters, i), stringText(text));
         }
     }
 }
 
-void FUN_001cb1f0(void *self, char *name, int ini, int section, DW4VC_96_1 *target, IniValueList *values) {
-    SectionRef found = FUN_001cd9f0((IniShaderFactoryView *)self, name);
-    if (found.get() != 0) {
-        target->vX((int)(found.get()));
-        FUN_001cb010(self, (IniValueTarget *)found.get(), values);
-        igDriverDatabase_ApplyToRegistry((igDriverDatabase *)(found.get()), ini, section, 1);
+/* Applies the settings of a driver database file that hold for this platform and the shader's user parameters to a
+ * section of a registry. */
+void igIniShaderFactory::applyConfigurationSettings(const char *configurationFileName, igRegistry *target, int section, igCapabilityManager *platformCapabilities, igObjectStringMap *userParameters)
+{
+    igSmartPointer< ::igDriverDatabase> driverDB = loadDriverFile(configurationFileName);
+    if (driverDB != 0) {
+        platformCapabilities->detectDriverDatabaseProperties(driverDB);
+        addUserParameters(driverDB, userParameters);
+        igDriverDatabase_ApplyToRegistry(driverDB, (int)target, section, 1);
     }
 }
 
-void FUN_001cb2d0(void *self, void *types, const char *key, void *target) {
-    int index;
-
-    index = igObjectStringMap_GetIndexByName((igObjectStringMap *)types, (const char *)key);
+/* Maps a parameter name to a group's child list, in place of an earlier entry. */
+void igIniShaderFactory::addChildMappings(igObjectStringMap *userParameters, const char *parameterName, igGroup *group)
+{
+    int index = igObjectStringMap_GetIndexByName(userParameters, parameterName);
     if (index != -1) {
-        igObjectStringMap_RemoveAt((igObjectStringMap *)types, index);
+        igObjectStringMap_RemoveAt(userParameters, index);
     }
-    igObjectStringMap_Add((igObjectStringMap *)types, (const char *)key, (void *)(*(int *)((char *)(target) + 28)));
+    igObjectStringMap_Add(userParameters, parameterName, group->_childList.p);
+}
+}
 }
 
-static inline ShaderObject_1ca6c0 *asMaterial(ShaderObject_1ca6c0 *o) {
-    if (o != 0 && ((Gap::Core::igObject *)o)->isOfType(Gap::Attrs::igAttrList::getClassMeta()) != 0) {
-        return o;
-    }
-    return 0;
-}
-
-static inline ShaderObject_1ca6c0 *asTexture(ShaderObject_1ca6c0 *o) {
-    if (o != 0 && ((Gap::Core::igObject *)o)->isOfType(Gap::Sg::igNodeList::getClassMeta()) != 0) {
-        return o;
+static inline igObject *asAttrList(igObject *object) {
+    if (object != 0 && ((Gap::Core::igObject *)object)->isOfType(Gap::Attrs::igAttrList::getClassMeta()) != 0) {
+        return object;
     }
     return 0;
 }
 
-static inline char *textOf(ShaderStringObject *o) {
-    char *t = o->text;
-    return (t == 0) ? g_stringObjEmptyText : t;
+static inline igObject *asNodeList(igObject *object) {
+    if (object != 0 && ((Gap::Core::igObject *)object)->isOfType(Gap::Sg::igNodeList::getClassMeta()) != 0) {
+        return object;
+    }
+    return 0;
 }
 
 /* Drops the first string of the list: one release balances the copy, the other drops the list's
  * own reference before the slot is removed. */
-static inline void removeFirst(ShaderNameList *list) {
+static inline void removeFirst(igStringRefList *list) {
     {
-        igStringRef removed = StringList_CopyRetained((igStringRefList *)list, 0);
+        igStringRef removed = StringList_CopyRetained(list, 0);
         releaseString(removed.p);
     }
     List_RemoveWordAt((igDataList *)list, 0);
-    list->data[list->count] = 0;
+    ((char **)list->_data)[list->_count] = 0;
 }
 
-int FUN_001cb340(ShaderProcessorView *self, ShaderTarget *target, int arg) {
-    unsigned char flag;
-    ShaderPassList *passes;
+namespace Gap {
+namespace Sg {
+
+/* Builds the shader the implementation's `configuration` section names: its processor, and for each of its passes the
+ * attributes to push and to pop and the child nodes. A processor field whose value names an object of a pass receives
+ * that object. */
+bool igIniShaderFactory::doConfigure(igSimpleShaderDispatchView *toConfigure, igCapabilityManager *platformCapabilities)
+{
+    unsigned char useRenderPackage;
+    igShaderData *shaderData;
     int i;
-    int infoSection;
-    int count;
-    char *passName;
-    int pass;
-    ShaderObject_1ca6c0 *held;
+    int processorSection;
+    int passCount;
+    const char *passName;
+    int passSection;
+    ::igObject *found;
     int section;
-    passes = target->passes;
-    passes->prepare();
-    target->clear();
-    section = ((Gap::Core::igRegistry *)self->ini)->findSection((char *)"configuration", 0);
+    shaderData = toConfigure->_shaderData;
+    shaderData->removeAll();
+    toConfigure->reset();
+    section = _implementation->findSection("configuration", 0);
     if (section == -1) {
-        return 0;
+        return false;
     }
-    IniStrRef baseName = FUN_001c6fa0((IniSectionNode *)self);
-    if (baseName.p != 0) {
-        FUN_001cb1f0(self, baseName.p, self->ini, section, (DW4VC_96_1 *)arg, (IniValueList *)self->info->types);
+    igStringRef configurationFile = getConfigurationFileName();
+    if (configurationFile.p != 0) {
+        applyConfigurationSettings(configurationFile.p, _implementation, section, platformCapabilities, _data->_objectMappings);
     }
-    FUN_001cb2d0(self, self->info->types, "shader_childList", target);
-    IniStrRef defaultName((char *)0);
-    if ((unsigned char)((Gap::Core::igRegistry *)self->ini)->getValue(section, "implementation", *(igStringRef *)(&defaultName.p), "", 0) == 0) {
-        return 0;
+    addChildMappings(_data->_objectMappings, "shader_childList", (igGroup *)(void *)toConfigure);
+    igStringRef implementationName;
+    if ((unsigned char)_implementation->getValue(section, "implementation", implementationName, "", 0) == 0) {
+        return false;
     }
-    section = ((Gap::Core::igRegistry *)self->ini)->findSection(defaultName.p, 0);
+    section = _implementation->findSection(implementationName.p, 0);
     if (section == -1) {
-        return 0;
+        return false;
     }
-    igSmartPointer<ShaderNameList> names((ShaderNameList *)igStringRefList_Create((int)((void *)((Gap::Core::igObject *)self)->getMemoryPool())));
-    if (((Gap::Core::igRegistry *)self->ini)->getValue(section, "passes", (igStringRefList *)names.p, 0) == 0) {
-        return 0;
+    igSmartPointer<igStringRefList> passNames(igStringRefList_Create((int)getMemoryPool()));
+    if (_implementation->getValue(section, "passes", passNames.p, 0) == 0) {
+        return false;
     }
-    IniStrRef infoName((char *)0);
-    igSmartPointer<ShaderObject_1ca6c0> info;
-    igSmartPointer<ShaderNameList> keys((ShaderNameList *)igStringRefList_Create((int)((void *)((Gap::Core::igObject *)self)->getMemoryPool())));
-    igSmartPointer<ShaderNameList> values((ShaderNameList *)igStringRefList_Create((int)((void *)((Gap::Core::igObject *)self)->getMemoryPool())));
-    count = names.p->count;
-    if ((unsigned char)((Gap::Core::igRegistry *)self->ini)->getValue(section, "processor", *(igStringRef *)(&infoName.p), "", 0) != 0) {
-        infoSection = ((Gap::Core::igRegistry *)self->ini)->findSection(infoName.p, 0);
-        info = igSmartPointer<ShaderObject_1ca6c0>(FUN_001ca6c0(self, infoName.p, 1));
-        igSmartPointer<ShaderNameList> pending((ShaderNameList *)igStringRefList_Create((int)((void *)((Gap::Core::igObject *)self)->getMemoryPool())));
-        ((Gap::Core::igRegistry *)self->ini)->getValue(infoSection, "fields", (igStringRefList *)pending.p, 0);
-        igSmartPointer<ShaderStringObject> value((ShaderStringObject *)igStringObj_Create((int)((void *)((Gap::Core::igObject *)self)->getMemoryPool())));
-        igSmartPointer<ShaderStringObject> key((ShaderStringObject *)igStringObj_Create((int)((void *)((Gap::Core::igObject *)self)->getMemoryPool())));
-        while (pending.p->count != 0) {
-            int ok;
-            igStringObj_Set((igStringObj *)key.p, FUN_001ccb20((igStringRefList *)pending.p).p);
-            {
-                ShaderStringObject *k = key.p;
-                int length = k->length;
-                igStringObj_Insert((igStringObj *)k, ".value", length, strlen(".value"));
+    igStringRef processorName;
+    igSmartPointer<igShaderProcessor> processor;
+    igSmartPointer<igStringRefList> valueNames(igStringRefList_Create((int)getMemoryPool()));
+    igSmartPointer<igStringRefList> valueFields(igStringRefList_Create((int)getMemoryPool()));
+    passCount = passNames.p->_count;
+    if ((unsigned char)_implementation->getValue(section, "processor", processorName, "", 0) != 0) {
+        processorSection = _implementation->findSection(processorName.p, 0);
+        processor = igSmartPointer<igShaderProcessor>(generateObject(processorName.p, 1));
+        igSmartPointer<igStringRefList> pending(igStringRefList_Create((int)getMemoryPool()));
+        _implementation->getValue(processorSection, "fields", pending.p, 0);
+        igSmartPointer<igStringObj> value((igStringObj *)igStringObj_Create((int)getMemoryPool()));
+        igSmartPointer<igStringObj> key((igStringObj *)igStringObj_Create((int)getMemoryPool()));
+        while (pending.p->_count != 0) {
+            igStringObj_Set(key, StringList_GetFirst(pending.p).p);
+            appendText(key, ".value");
+            igStringObj_Set(value, "");
+            bool named = _implementation->getValue(processorSection, stringText(key), value, "", 0);
+            if (!named) {
+                igStringObj_Set(key, StringList_GetFirst(pending.p).p);
+                appendText(key, ".function");
+                igStringObj_Set(value, "");
+                named = _implementation->getValue(processorSection, stringText(key), value, "", 0);
             }
-            igStringObj_Set((igStringObj *)value.p, "");
-            {
-                char *t = key.p->text;
-                int ini = self->ini;
-                t = (t == 0) ? g_stringObjEmptyText : t;
-                ok = (unsigned char)((Gap::Core::igRegistry *)ini)->getValue(infoSection, t, *(igStringObjRef *)&value, "", 0);
-            }
-            if (ok == 0) {
-                igStringObj_Set((igStringObj *)key.p, FUN_001ccb20((igStringRefList *)pending.p).p);
-                {
-                    ShaderStringObject *k = key.p;
-                    int length = k->length;
-                    igStringObj_Insert((igStringObj *)k, ".function", length, strlen(".function"));
-                }
-                igStringObj_Set((igStringObj *)value.p, "");
-                {
-                    char *t = key.p->text;
-                    int ini = self->ini;
-                    t = (t == 0) ? g_stringObjEmptyText : t;
-                    ok = (unsigned char)((Gap::Core::igRegistry *)ini)->getValue(infoSection, t, *(igStringObjRef *)&value, "", 0);
-                }
-            }
-            if (ok != 0) {
-                char *text = textOf(value.p);
-                char *interned;
-                if (text == 0) {
-                    interned = 0;
-                } else {
-                    if (g_stringPool == 0) {
-                        int pool = (int)StringPool_Allocate(16);
-                        if (pool != 0) {
-                            pool = (int)StringPool_Construct((StringPool *)pool);
-                        }
-                        g_stringPool = (StringPool *)pool;
-                    }
-                    interned = (char *)StringPool_Intern(g_stringPool, text);
-                }
-                StringList_AppendRetained((igStringRefList *)keys.p, IniStrRef(interned).ref());
-                StringList_AppendRetained((igStringRefList *)values.p, FUN_001ccb20((igStringRefList *)pending.p).ref());
+            if (named) {
+                StringList_AppendRetained(valueNames.p, igStringRef(stringText(value)).ref());
+                StringList_AppendRetained(valueFields.p, StringList_GetFirst(pending.p).ref());
             }
             removeFirst(pending.p);
         }
     }
-    if (info.p == 0) {
-        int owner = self->allocatorKey;
-        info.release();
-        info.p = (ShaderObject_1ca6c0 *)Gap::Sg::igShaderProcessor::_instantiateFromPool((igMemoryPoolView *)owner);
+    if (processor.p == 0) {
+        igMemoryPool *pool = _mp.p;
+        processor.release();
+        processor.p = igShaderProcessor::_instantiateFromPool((igMemoryPoolView *)pool);
     }
-    flag = 0;
-    if (((Gap::Core::igRegistry *)self->ini)->getValue(section, "useRenderPackage", flag, 0, 0)) {
-        target->setFlag(flag);
+    useRenderPackage = 0;
+    if (_implementation->getValue(section, "useRenderPackage", useRenderPackage, 0, 0)) {
+        toConfigure->setRenderPackageState(useRenderPackage);
     }
-    target->setInfo(info.p);
-    passes->setCount(count);
-    igSmartPointer<ShaderNameList> shared((ShaderNameList *)igStringRefList_Create((int)((void *)((Gap::Core::igObject *)self)->getMemoryPool())));
-    for (i = 0; i < count; i++) {
-        FUN_001d9090((SkeletonBitOwnerView *)target, i, 1);
-        passName = StringList_CopyRetained((igStringRefList *)names.p, i).p;
-        pass = ((Gap::Core::igRegistry *)self->ini)->findSection(passName, 0);
-        if (pass == -1) {
-            return 0;
+    toConfigure->setShaderProcessor(processor.p);
+    shaderData->setPassCount(passCount);
+    igSmartPointer<igStringRefList> objectNames(igStringRefList_Create((int)getMemoryPool()));
+    for (i = 0; i < passCount; i++) {
+        FUN_001d9090((SkeletonBitOwnerView *)toConfigure, i, 1);
+        passName = StringList_CopyRetained(passNames.p, i).p;
+        passSection = _implementation->findSection(passName, 0);
+        if (passSection == -1) {
+            return false;
         }
-        igSmartPointer<ShaderObject_1ca6c0> primary((ShaderObject_1ca6c0 *)0, kRetainReference);
-        igSmartPointer<ShaderObject_1ca6c0> second((ShaderObject_1ca6c0 *)0, kRetainReference);
-        igSmartPointer<ShaderObject_1ca6c0> third((ShaderObject_1ca6c0 *)0, kRetainReference);
-        igSmartPointer<igObject> found((igObject *)0, kRetainReference);
-        found = FUN_001c8c80(self, pass, "pushAttrs", Gap::Attrs::igAttrList::getClassMeta(), shared.p);
-        held = (ShaderObject_1ca6c0 *)found.p;
-        if (held != 0) {
-            primary = asMaterial(held);
-            FUN_001cade0(self, (IniFieldTarget *)info.p, (IniItemList *)primary.p, shared.p, keys.p, values.p);
-            found = FUN_001c8c80(self, pass, "popAttrs", Gap::Attrs::igAttrList::getClassMeta(), shared.p);
-            held = (ShaderObject_1ca6c0 *)found.get();
-            if (held == 0) {
-                return 0;
+        igSmartPointer< ::igObject> pushAttrs((::igObject *)0, kRetainReference);
+        igSmartPointer< ::igObject> popAttrs((::igObject *)0, kRetainReference);
+        igSmartPointer< ::igObject> childNodes((::igObject *)0, kRetainReference);
+        igSmartPointer< ::igObject> object((::igObject *)0, kRetainReference);
+        object = readObjectValue(passSection, "pushAttrs", Gap::Attrs::igAttrList::getClassMeta(), objectNames.p);
+        found = object.p;
+        if (found != 0) {
+            pushAttrs = asAttrList(found);
+            mapProcessorFields(processor, (igObjectList *)pushAttrs.p, objectNames.p, valueNames.p, valueFields.p);
+            object = readObjectValue(passSection, "popAttrs", Gap::Attrs::igAttrList::getClassMeta(), objectNames.p);
+            found = object.get();
+            if (found == 0) {
+                return false;
             }
-            second = asMaterial(held);
-            FUN_001cade0(self, (IniFieldTarget *)info.p, (IniItemList *)second.p, shared.p, keys.p, values.p);
+            popAttrs = asAttrList(found);
+            mapProcessorFields(processor, (igObjectList *)popAttrs.p, objectNames.p, valueNames.p, valueFields.p);
         } else {
-            found = FUN_001c8c80(self, pass, "attrs", Gap::Attrs::igAttrList::getClassMeta(), shared.p);
-            held = (ShaderObject_1ca6c0 *)found.get();
-            if (held == 0) {
-                return 0;
+            object = readObjectValue(passSection, "attrs", Gap::Attrs::igAttrList::getClassMeta(), objectNames.p);
+            found = object.get();
+            if (found == 0) {
+                return false;
             }
-            primary = asMaterial(held);
-            second = primary.p;
-            FUN_001cade0(self, (IniFieldTarget *)info.p, (IniItemList *)primary.p, shared.p, keys.p, values.p);
+            pushAttrs = asAttrList(found);
+            popAttrs = pushAttrs.p;
+            mapProcessorFields(processor, (igObjectList *)pushAttrs.p, objectNames.p, valueNames.p, valueFields.p);
         }
-        found = FUN_001c8c80(self, pass, "childNodes", (void *)Gap::Sg::igNodeList::getClassMeta(), shared.p);
-        held = (ShaderObject_1ca6c0 *)found.p;
-        if (held != 0) {
-            third = asTexture(held);
-            FUN_001cade0(self, (IniFieldTarget *)info.p, (IniItemList *)third.p, shared.p, keys.p, values.p);
+        object = readObjectValue(passSection, "childNodes", igNodeList::getClassMeta(), objectNames.p);
+        found = object.p;
+        if (found != 0) {
+            childNodes = asNodeList(found);
+            mapProcessorFields(processor, (igObjectList *)childNodes.p, objectNames.p, valueNames.p, valueFields.p);
         }
-        ((Gap::Sg::igShaderData *)passes)->setPushList(i, (Gap::Attrs::igAttrList *)primary.p);
-        ((Gap::Sg::igShaderData *)passes)->setPopList(i, (Gap::Attrs::igAttrList *)second.p);
-        ((Gap::Sg::igShaderData *)passes)->setChildList(i, (Gap::Sg::igNodeList *)third.p);
+        shaderData->setPushList(i, (igAttrList *)pushAttrs.p);
+        shaderData->setPopList(i, (igAttrList *)popAttrs.p);
+        shaderData->setChildList(i, (igNodeList *)childNodes.p);
     }
-    return 1;
+    return true;
+}
+}
 }
 
-IniStrRef FUN_001ccb20(igStringRefList *list) {
-    return ((IniStrRef *)list->_data)[0];
+igStringRef StringList_GetFirst(igStringRefList *list) {
+    return ((igStringRef *)list->_data)[0];
 }
-

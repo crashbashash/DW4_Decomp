@@ -150,9 +150,9 @@ void mwPlyStartFnameRangeLp(MwsfdPly *ply, char *fname, int ofst, int nsct)
 }
 
 int MWSFLSC_GetStmId(MwsfdPly *ply, int no);
-char *MWSFLSC_GetStmFname(MwsfdPly *ply, int id);
+const char *MWSFLSC_GetStmFname(MwsfdPly *ply, int id);
 
-char *mwPlyGetSlFname(MwsfdPly *ply, int no)
+const char *mwPlyGetSlFname(MwsfdPly *ply, int no)
 {
     if (MWSFD_IsEnableHndl(ply) == 0) {
         MWSFSVM_Error("E1122637: mwPlyGetSlFname: handle is invalid.");
@@ -178,7 +178,7 @@ int MWSFLSC_GetStmId(MwsfdPly *ply, int no)
     return LSC_GetStmId(ply->lsc, no);
 }
 
-char *MWSFLSC_GetStmFname(MwsfdPly *ply, int id)
+const char *MWSFLSC_GetStmFname(MwsfdPly *ply, int id)
 {
     return LSC_GetStmFname(ply->lsc, id);
 }

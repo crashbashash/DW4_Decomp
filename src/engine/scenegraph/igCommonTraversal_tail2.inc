@@ -407,7 +407,7 @@ void FUN_001b3c90(A0 *arg0, A1 *arg1) {
     ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625d8[0]);
     ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625e8[0]);
     ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625e0[0]);
-    FUN_001dc610((igSorter *)arg1->f68);
+    ((Gap::Sg::igSorter *)arg1->f68)->endCompoundRenderPackage();
 }
 
 void FUN_001b3ff0(void *arg0, int arg1) {
@@ -519,11 +519,137 @@ void FUN_001b42c0(TravFlattenView *self, int root) {
     }
 }
 
-void FUN_001b4500(struct O4500 *o, struct S4500 *s, int b) {
-    s = o->s;
-    if (s != 0) {
-        if (s->k == 1) { o->x = s->firstX; o->y = s->firstY; o->z = s->firstZ; o->w = 0x3F800000; return; }
-        o->x = s->secondX; o->y = s->secondY; o->z = s->secondZ; o->w = 0;
+/* The light the texture coordinates are generated from: a point light's position (w = 1), or else its direction
+ * (w = 0). */
+void igCartoonShader_UpdateLightPosition(igCartoonShader *self) {
+    if (self->_light != 0) {
+        if (self->_light->getType() == IG_GFX_LIGHT_TYPE_POINT) {
+            Gap::Attrs::igLightAttr *light = self->_light;
+            self->_lightPosition[0] = light->_cachedPosition[0];
+            self->_lightPosition[1] = light->_cachedPosition[1];
+            self->_lightPosition[2] = light->_cachedPosition[2];
+            self->_lightPosition[3] = 1.0f;
+            return;
+        }
+        Gap::Attrs::igLightAttr *light = self->_light;
+        self->_lightPosition[0] = light->_cachedDirection[0];
+        self->_lightPosition[1] = light->_cachedDirection[1];
+        self->_lightPosition[2] = light->_cachedDirection[2];
+        self->_lightPosition[3] = 0.0f;
+    }
+}
+
+/* For every vertex of every collected geometry, the two texture coordinates of the cartoon shader: the cosine of
+ * the normal with the direction to the light and with the direction to the eye. */
+void igCartoonShader_GenerateTexCoords(igCartoonShader *self, igCommonTraversal *traversal) {
+    int geometryCount;
+    float *viewInverse;
+    igGeometry *geometry;
+    int attrCount;
+    int a;
+    int count;
+    int i;
+    igVertexArrayLock lightLock;
+    igVertexArrayLock eyeLock;
+    igVertexArrayLock positionLock;
+    igVertexArrayLock normalLock;
+    float model[16];
+    float normalMatrix[16];
+    igVertexArrayLock_Init(&lightLock);
+    igVertexArrayLock_Init(&eyeLock);
+    igVertexArrayLock_Init(&positionLock);
+    igVertexArrayLock_Init(&normalLock);
+    eyeLock.setType(IG_GFX_TEXTURE_COORD, self->_oTexCoordIndex);
+    eyeLock.componentIndex = 0;
+    lightLock.setType(IG_GFX_TEXTURE_COORD, self->_sTexCoordIndex);
+    lightLock.componentIndex = 0;
+    positionLock.setType(IG_GFX_POSITION);
+    positionLock.componentIndex = 0;
+    normalLock.setType(IG_GFX_NORMAL);
+    normalLock.componentIndex = 0;
+    viewInverse = traversal->_viewMatInv;
+    igVec3f eyePosition(viewInverse[12], viewInverse[13], viewInverse[14]);
+    geometryCount = self->_geoms->_count;
+    for (int g = 0; g < geometryCount; g++) {
+        geometry = self->_geoms->_data[g];
+        attrCount = ((igTDataList<igObject *> *)geometry->_attributes)->_count;
+        igMatrix44f_SetIdentity(model);
+        igMatrix44f_SetIdentity(normalMatrix);
+        igMatrix44f_Multiply(model, self->_mats->_data[g]->_m, viewInverse);
+        igMatrix44f_Invert(normalMatrix, model);
+        FUN_001903d0(normalMatrix);
+        for (a = 0; a < attrCount; a++) {
+            igGeometryAttr *attr = (igGeometryAttr *)((igTDataList<igObject *> *)geometry->_attributes)->_data[a];
+            if (((Gap::Core::igObject *)attr)->isOfType(Gap::Attrs::igGeometryAttr::getClassMeta()) == 0) {
+                continue;
+            }
+            Gap::Gfx::igVertexArray *vertices = (Gap::Gfx::igVertexArray *)attr->_vertexArray;
+            count = vertices->_numVerts;
+            lightLock.count = eyeLock.count = positionLock.count = normalLock.count = count;
+            vertices->getEditableComponent(&lightLock, 1);
+            vertices->getEditableComponent(&eyeLock, 1);
+            vertices->getEditableComponent(&positionLock, 0);
+            vertices->getEditableComponent(&normalLock, 0);
+            if (((Gap::Sg::igAttrStackManager *)traversal->_attrStack)->getLightState(self->_light)) {
+                igCartoonShader_UpdateLightPosition(self);
+            }
+            if (self->_lightPosition[3] != 0.0f) {
+                igVec3f lightPosition(self->_lightPosition[0], self->_lightPosition[1], self->_lightPosition[2]);
+                for (i = 0; i < count; i++) {
+                    float *lightUv = (float *)(lightLock.data + i * lightLock.stride);
+                    float *eyeUv = (float *)(eyeLock.data + i * eyeLock.stride);
+                    igVec3f position = *(igVec3f *)(positionLock.data + i * positionLock.stride);
+                    igVec3f normal = *(igVec3f *)(normalLock.data + i * normalLock.stride);
+                    igVec3f worldPosition;
+                    igVec3f worldNormal;
+                    Vec3f_TransformProjective(worldPosition.vec, position.vec, model);
+                    Vec3f_TransformDirection(worldNormal.vec, normal.vec, normalMatrix);
+                    worldNormal.normalize();
+                    igVec3f toLight;
+                    toLight.subtract(lightPosition, worldPosition);
+                    toLight.normalize();
+                    igVec3f toEye;
+                    toEye.subtract(eyePosition, worldPosition);
+                    toEye.normalize();
+                    float lightCosine = toLight.dot(worldNormal);
+                    float eyeCosine = toEye.dot(worldNormal);
+                    lightUv[0] = lightCosine;
+                    lightUv[1] = 0.0f;
+                    eyeUv[0] = eyeCosine;
+                    eyeUv[1] = 0.0f;
+                }
+            } else {
+                igVec3f toLight;
+                toLight[0] = -self->_lightPosition[0];
+                toLight[1] = -self->_lightPosition[1];
+                toLight[2] = -self->_lightPosition[2];
+                toLight.normalize();
+                for (i = 0; i < count; i++) {
+                    float *lightUv = (float *)(lightLock.data + i * lightLock.stride);
+                    float *eyeUv = (float *)(eyeLock.data + i * eyeLock.stride);
+                    float *position = (float *)(positionLock.data + i * positionLock.stride);
+                    float *normal = (float *)(normalLock.data + i * normalLock.stride);
+                    igVec3f worldPosition;
+                    igVec3f worldNormal;
+                    Vec3f_TransformProjective(worldPosition.vec, position, model);
+                    Vec3f_TransformDirection(worldNormal.vec, normal, normalMatrix);
+                    worldNormal.normalize();
+                    igVec3f toEye;
+                    toEye.subtract(eyePosition, worldPosition);
+                    toEye.normalize();
+                    float lightCosine = toLight.dot(worldNormal);
+                    float eyeCosine = toEye.dot(worldNormal);
+                    lightUv[0] = lightCosine;
+                    lightUv[1] = 0.0f;
+                    eyeUv[0] = eyeCosine;
+                    eyeUv[1] = 0.0f;
+                }
+            }
+            vertices->commitComponentEdits(lightLock, 0);
+            vertices->commitComponentEdits(eyeLock, 0);
+            vertices->commitComponentEdits(positionLock, 1);
+            vertices->commitComponentEdits(normalLock, 1);
+        }
     }
 }
 
@@ -543,38 +669,6 @@ int FUN_001b4bb0(igCommonTraversal *traversal, int node) {
     return 0;
 }
 
-/* The attribute objects igCommonTraversal_DrawCartoonShader drives through their virtual slots. */
-class ShaderAttrView_1b4c40 : public igVirtualObject {
-public:
-    virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5();
-    virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10();
-    virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15();
-    virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20();
-    virtual int query(int what);
-    virtual void d22();
-    virtual void setEnabled(int enabled);
-    virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28();
-    virtual void d29();
-    virtual void set30(int value);
-    virtual void set31(int value);
-    virtual void set32(int value);
-    virtual void set33(int value);
-    short _cachedAttrIndex;
-    short _cachedUnitID;
-    ShaderAttrView_1b4c40 *_texture;
-};
-struct igCartoonShader {
-    char _pad0[32];
-    ShaderAttrView_1b4c40 *_oTex;
-    ShaderAttrView_1b4c40 *_sTex;
-    int _mats;
-    int _geoms;
-    int _oTexCoordIndex;
-    int _sTexCoordIndex;
-    char _pad56[92];
-    ShaderAttrView_1b4c40 *_tcs0;
-    ShaderAttrView_1b4c40 *_tcs1;
-};
 struct ImageView_1b4c40 { char _pad0[16]; int _format; char _pad20[24]; int _levels; };
 extern "C" ShaderAttrView_1b4c40 *DAT_005625f8;
 extern "C" ShaderAttrView_1b4c40 *DAT_00562600;
@@ -622,7 +716,7 @@ static inline void popAttr_1b4c40(igAttrStackManager *manager, ShaderAttrView_1b
     igAttrStackManager_MarkStackChanged(manager, (igAttrStack *)stack, slot);
 }
 
-void igCommonTraversal_DrawCartoonShader(igCartoonShader *self, igCommonTraversal *traversal) {
+void igCartoonShader_Draw(igCartoonShader *self, igCommonTraversal *traversal) {
     int saved[32];
     /* matching construct: declaration order (count s6, procs s5, meta s4, manager s3), from a 120-order search */
     int i;
@@ -660,14 +754,14 @@ void igCommonTraversal_DrawCartoonShader(igCartoonShader *self, igCommonTraversa
         Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)procs, node, (igTraversalFunction *)FUN_001b4bb0);
     }
     DAT_00562638[0] = (VC_1b2fa0 *)self;
-    ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)self->_mats))->setCount(0);
-    ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)self->_geoms))->setCount(0);
+    ((Gap::Core::igObjectList *)(self->_mats))->setCount(0);
+    ((Gap::Core::igObjectList *)(self->_geoms))->setCount(0);
     igTraversal_TraverseChildren((igTraversal *)traversal, (igNode *)self);
     for (i = 0; i < count; i++) {
         Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)procs, (igMetaObject *)igMetaObject_GetTreeNode(meta, i), (igTraversalFunction *)saved[i]);
     }
     FUN_001dc500((A_1dc500 *)traversal->_sorter, 0, 0);
-    FUN_001b4570((LightingTexGenView *)self, traversal);
+    igCartoonShader_GenerateTexCoords(self, traversal);
     if (((ShaderAttrView_1b4c40 *)traversal->_capabilityManager)->query(8) >= 2) {
         if (DAT_00562620 == 0) {
             DAT_00562620 = (ShaderAttrView_1b4c40 *)Gap::Attrs::igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
@@ -721,7 +815,7 @@ void igCommonTraversal_DrawCartoonShader(igCartoonShader *self, igCommonTraversa
         popAttr_1b4c40(manager, DAT_00562628);
         popAttr_1b4c40(manager, DAT_00562630);
     }
-    FUN_001dc610((igSorter *)traversal->_sorter);
+    ((Gap::Sg::igSorter *)traversal->_sorter)->endCompoundRenderPackage();
 }
 
 namespace Gap {

@@ -1,5 +1,5 @@
 /* The additional-information channel: the handler of stream graph slot 8. It hands up to three
- * user outputs (a memory block or a stream join each) the data of the buffer channel the slot reads;
+ * user outputs (a stream joint and its callbacks each) the data of the buffer channel the slot reads;
  * its errors are 0xFF0006xx. */
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/sfdply.h"
@@ -8,19 +8,19 @@
 #define SFAINF_SLOT 8
 #define SFAINF_NOUT 3
 
-void sfuo_SetUoch(SfainfOut *out, int kind, void *sj, void *buf, int size);
+void sfuo_SetUoch(SfdUoch *out, SfdSj *sj, SfdUochFn begin, SfdUochFn end, void *arg);
 void sfuo_InitInf(SfdPly *hn, SfainfList *list, int from);
-void sfuo_InitUoch(SfainfOut *out);
+void sfuo_InitUoch(SfdUoch *out);
 int sfuo_IsTerm(SfdPly *hn);
 int sfuo_IsPrepEnd(SfdPly *hn);
 int sfuo_OutputServer(SfdPly *hn);
 void sfuo_ChkTermFlg(SfdPly *hn);
 void sfuo_ChkPrepFlg(SfdPly *hn);
 
-int SFD_SetSystemUsrSj(SfdPly *hn, int index, int kind, void *buf, int size) {
+int SFD_SetSystemUsrSj(SfdPly *hn, int index, SfdSj *sj, SfdUochFn end, void *arg) {
     SfdTrnSlot *trn = &hn->trn[SFAINF_SLOT];
     int from;
-    SfainfOut *out;
+    SfdUoch *out;
     SfainfList *list;
     long status;
 
@@ -36,16 +36,16 @@ int SFD_SetSystemUsrSj(SfdPly *hn, int index, int kind, void *buf, int size) {
         return sfd_ReportError(hn, 0xFF000602);
     }
     out = &list->out[index];
-    sfuo_SetUoch(out, kind, 0, buf, size);
+    sfuo_SetUoch(out, sj, 0, end, arg);
     SFBUF_SetUoch(hn, from, index, out);
     return 0;
 }
 
-int SFD_SetUsrSj(void *sfd, int index, int kind, void *sj) {
+int SFD_SetUsrSj(void *sfd, int index, SfdSj *sj, SfdUochFn begin) {
     SfdPly *hn = sfd;
     SfdTrnSlot *trn = &hn->trn[SFAINF_SLOT];
     int from;
-    SfainfOut *out;
+    SfdUoch *out;
     SfainfList *list;
 
     if (SFLIB_CheckHn(hn) != 0) {
@@ -58,7 +58,7 @@ int SFD_SetUsrSj(void *sfd, int index, int kind, void *sj) {
         return sfd_ReportError(hn, 0xFF000602);
     }
     out = &list->out[index];
-    sfuo_SetUoch(out, kind, sj, 0, 0);
+    sfuo_SetUoch(out, sj, begin, 0, 0);
     SFBUF_SetUoch(hn, from, index, out);
     return 0;
 }
@@ -127,15 +127,15 @@ void sfuo_InitInf(SfdPly *hn, SfainfList *list, int from) {
     }
 }
 
-void sfuo_InitUoch(SfainfOut *out) {
+void sfuo_InitUoch(SfdUoch *out) {
     sfuo_SetUoch(out, 0, 0, 0, 0);
 }
 
-void sfuo_SetUoch(SfainfOut *out, int kind, void *sj, void *buf, int size) {
-    out->kind = kind;
+void sfuo_SetUoch(SfdUoch *out, SfdSj *sj, SfdUochFn begin, SfdUochFn end, void *arg) {
     out->sj = sj;
-    out->buf = buf;
-    out->size = size;
+    out->begin = begin;
+    out->end = end;
+    out->arg = arg;
 }
 
 int SFUO_Destroy(void) {

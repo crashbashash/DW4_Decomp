@@ -621,6 +621,7 @@ void FUN_00190f50(float *arg0, const float *arg1, float fparg0);
 #include "dw4/maths/igMatrix44fMetaField.h"
 #include "dw4/maths/igMathOperatorTables.h"
 #include "dw4/maths/igMatrix44fList.h"
+#include "dw4/maths/igMatrix44fVu0.h"
 #include "dw4/maths/igRay.h"
 #include "dw4/maths/igRayList.h"
 #include "dw4/maths/igSphere.h"

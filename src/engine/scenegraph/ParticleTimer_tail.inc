@@ -1,24 +1,24 @@
-int FUN_001d9970(int *a, int *b) {
-    float diff = ((SortListView *)DAT_005629f8[0])->_data[*b]->key - ((SortListView *)DAT_005629f8[0])->_data[*a]->key;
+/* The qsort comparisons of the package indices: farthest first, by sorting key (the texture bind), and by sorting key
+ * with the nearest first within one key. */
+int igSorter_ComparePackageDistance(const void *a, const void *b) {
+    float diff = ((RenderPackagePointerList *)DAT_005629f8[0])->_data[*(const int *)b]->_distance - ((RenderPackagePointerList *)DAT_005629f8[0])->_data[*(const int *)a]->_distance;
     if (diff > 0.0f) { return 1; }
     return -1;
 }
 
-int FUN_001d99d0(int *arg0, int *arg1) {
-    int temp_a1;
-
-    temp_a1 = *(int *)((char *)(DAT_005629f8[0]) + 16);
-    return (int) (*(int *)((char *)((*(int *)(temp_a1 + (*arg0 * 4)))) + 20) - *(int *)((char *)((*(int *)(temp_a1 + (*arg1 * 4)))) + 20)) / 12;
+int igSorter_ComparePackageTexture(const void *a, const void *b) {
+    igRenderPackage **packages = ((RenderPackagePointerList *)DAT_005629f8[0])->_data;
+    return (packages[*(const int *)a]->_sortingCache - packages[*(const int *)b]->_sortingCache) / 12;
 }
 
-int FUN_001d9a30(int *a, int *b) {
-    int y = *b;
-    int x = *a;
-    SortItemView_1d9a30 **d = ((SortListView_1d9a30 *)DAT_005629f8[0])->_data;
-    int n = (d[y]->pos - d[x]->pos) / 12;
+int igSorter_ComparePackageTextureDistance(const void *a, const void *b) {
+    int y = *(const int *)b;
+    int x = *(const int *)a;
+    igRenderPackage **packages = ((RenderPackagePointerList *)DAT_005629f8[0])->_data;
+    int n = (packages[y]->_sortingCache - packages[x]->_sortingCache) / 12;
     float diff;
     if (n == 0) { return n; }
-    diff = d[x]->key - d[y]->key;
+    diff = packages[x]->_distance - packages[y]->_distance;
     return (diff > 0.0f) ? 1 : -1;
 }
 
@@ -50,7 +50,7 @@ void FUN_001d9ac0(struct A_1d9ac0 *arg0, int arg1, int arg2) {
     l->cnt = 0;
 }
 
-void FUN_001d9bb0(void *arg0, int arg1) {
+void igSorter_CloseDisplayList(void *arg0, int arg1) {
     ((Gap::Sg::igAttrStackManager *)arg1)->flushUpdateAttrsNoReset((Gap::Attrs::igNonRefCountedAttrList *)(*(int *)((char *)(*(int *)((char *)(arg0) + 8)) + 12)));
 }
 

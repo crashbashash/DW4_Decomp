@@ -34,9 +34,11 @@ typedef struct MpvMotionRange {
     int f;           /* 1 << rSize */
 } MpvMotionRange;
 
-/* the error object a handle reports through: code is stored, then fn(arg) is called */
+typedef void (*MpvErrFn)(void *obj, int code);
+
+/* the error object a handle reports through: code is stored, then fn(arg, code) is called */
 typedef struct MpvErrObj {
-    int (*fn)(void *arg);
+    MpvErrFn fn;
     void *arg;
     int code;
     int skipReqCnt;   /* 12: skip requests */
@@ -143,6 +145,7 @@ int mpv_StartLower(MpvHn *hn, SfdSj *sj);
 
 void mpv_InitLibErr(void);
 void mpv_ResetErr(MpvErrObj *err);
+int MPV_EntryErrFunc(MpvHn *mpv, MpvErrFn fn, void *obj);
 int mpv_ReportError(MpvHn *mpv, int code);
 void mpvapi_Init(void);
 struct SfdFrmPara;

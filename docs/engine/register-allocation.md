@@ -231,7 +231,7 @@ What it found:
   "each count's id below its list's" first (the count then drops its list to 24 before simplify reaches it, and the sorter
   is coloured before the lists); the other full edits move the parameter. Matched by writing each append out with the
   count declared ahead of the list; the list's own `append`, reached through a smart pointer, gives that order too.
-* 0x20bb20 (binds a texture chain to a program in `src/engine/p2texture.c`, NmGfxTex's best draft): `textures` (node 32,
+* 0x20bb20 (binds a texture chain to a program in `src/engine/p2texture.cpp`, NmGfxTex's best draft): `textures` (node 32,
   a parameter) colours s4 and `program` (33) s3, retail the reverse. The last group of the pass is eleven values live
   across the calls at its end; after the picks (34 49 35 70 48 66) every one of 32, 33, 36 (`uploadCount`), 37 (`count`)
   and 39 (`bound`) has degree 24 and the rescan pushes them in id order, so 33 is coloured before 32. No id order of the

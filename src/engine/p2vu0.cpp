@@ -1,8 +1,8 @@
-/* VU0 ownership: code that runs a VU0 microcode program holds the VU0 lock around it (p2LockVu0,
- * whose C++ draft stays a function of its own, waits for it and counts the wait in
- * p2Vu0LockWaitTime). */
+/* VU0 ownership: code that runs a VU0 microcode program holds the VU0 lock around it. */
 #include "dw4/support/eekernel.h"
 #include "dw4/p2/p2core.h"
+#include "dw4/p2/p2semaphore.h"
+#include "dw4/p2/p2timer.h"
 #include "dw4/p2/p2vu0.h"
 
 #define P2_VU0_REQUESTS 64
@@ -14,32 +14,29 @@ typedef struct p2Vu0Request {
     int f8;
 } p2Vu0Request;
 
-typedef struct p2Vu0Lock {
+/* The VU0 lock: its semaphore and the tag of the code holding it. */
+struct p2Vu0Lock {
     int sema;
     int f4;
-    int owner;
-} p2Vu0Lock;
+    const char *owner;
+};
 
-p2Vu0Lock p2Vu0LockState;
-int p2Vu0LoadSema;
-p2Vu0Request *p2FreeVu0Requests;
-p2Vu0Request p2Vu0Requests[P2_VU0_REQUESTS];
 int p2Vu0Program;
-struct SemaParam p2Vu0LoadSemaParam = {0, 64, 0, 2, 0, 0};
-struct SemaParam p2Vu0LockSemaParam = {0, 64, 1, 16, 0, 0};
+p2Vu0Request p2Vu0Requests[P2_VU0_REQUESTS];
+p2Vu0Request *p2FreeVu0Requests;
+int p2Vu0LoadSema;
+p2Vu0Lock p2Vu0LockState;
 
 int p2GetVu0Program(void) {
     return p2Vu0Program;
 }
 
 void p2InitVu0(void) {
-    struct SemaParam loadParam;
-    struct SemaParam lockParam;
+    struct SemaParam loadParam = { 0, P2_VU0_REQUESTS, 0, 2, 0, 0 };
+    struct SemaParam lockParam = { 0, P2_VU0_REQUESTS, 1, 16, 0, 0 };
     p2Vu0Request *request;
     p2Vu0Request **link;
 
-    loadParam = p2Vu0LoadSemaParam;
-    lockParam = p2Vu0LockSemaParam;
     if (p2FirstOpen != 0) {
         p2Vu0LoadSema = CreateSema(&loadParam);
         p2Vu0LockState.sema = CreateSema(&lockParam);
@@ -50,6 +47,19 @@ void p2InitVu0(void) {
             link = &request->next;
         }
     }
+}
+
+/* Waits for the VU0 lock, takes it for `owner` (a trace tag such as "p2lighting") and adds the time
+ * waited to p2Vu0LockWaitTime. */
+void p2LockVu0(const char *owner) {
+    long long start;
+    long long end;
+
+    p2ReadClock(&start);
+    p2BlockOnSema(p2Vu0LockState.sema);
+    p2ReadClock(&end);
+    p2Vu0LockState.owner = owner;
+    p2Vu0LockWaitTime += (int)(end - start);
 }
 
 void p2UnlockVu0(void) {

@@ -440,8 +440,9 @@ int sceMcGetDir(int port, int slot, char *name, int mode, int maxent, sceMcTblGe
     return result;
 }
 
-static void mceStorePwd(char *dir)
+static void mceStorePwd(void *arg)
 {
+    char *dir = arg;
     unsigned int length;
 
     if (dir) {

@@ -431,7 +431,7 @@ void FUN_0017f080(igPsx2VisualContext *vc, int primitive, unsigned int count, in
     if (blendState == 3 || blendState == 1
         || (useRenderList && (vertexOffset != 0 || primitiveOffset != 0 || count != stream->_vertexCountCompiled))) {
         if (blendState == 1) {
-            FUN_001805a0(vc, stream, count);
+            igPsx2VisualContext_BlendVertexStream(vc, stream, count);
             sync = true;
         }
         useRenderList = false;

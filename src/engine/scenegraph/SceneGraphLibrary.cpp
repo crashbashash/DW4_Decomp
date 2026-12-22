@@ -10,7 +10,7 @@ igSmartPointer<igAnimation> g_igAnimation_instance;
 igVec3f g_unitScale(1.0f, 1.0f, 1.0f);
 igSmartPointer<igEnbayaContextPool> g_igEnbayaContextPool_instance;
 igSmartPointer<igAlphaStateAttr> g_igAlphaStateAttr_instance(0, kRetainReference);
-igSmartPointer<igFolder> g_igFolder_instance(0, kRetainReference);
+igSmartPointer<Gap::Core::igFolder> Gap::Sg::igIniShaderManager::_shaderFolder(0, kRetainReference);
 igMatrix44fView g_projectiveShadowViewportMatrix;
 igSmartPointer<Gap::Attrs::igMatrixOptStateAttr> g_envMapMatrixOptStateAttr(0, kRetainReference);
 igSmartPointer<igTextureMatrixStateAttr> g_envMapTextureMatrixStateAttr(0, kRetainReference);
@@ -49,6 +49,7 @@ igSmartPointer<igBlendFunctionAttr> g_envMapBlendZeroSrcAlphaUnit1(0, kRetainRef
 #include "src/engine/scenegraph/igSkeletonBoneInfo.inc"
 #include "src/engine/scenegraph/igShaderProcessor.inc"
 #include "src/engine/scenegraph/igShaderInfo.inc"
+#include "src/engine/scenegraph/igShaderFunction.inc"
 #include "src/engine/scenegraph/igShaderFactoryList.inc"
 #include "src/engine/scenegraph/igShaderFactory.inc"
 #include "src/engine/scenegraph/igShaderData.inc"

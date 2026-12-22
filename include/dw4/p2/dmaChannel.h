@@ -32,17 +32,24 @@ extern long long p2StatGifDmaQuadwords;
 void p2AddDmaCompletion(int channel, void (*func)(void *), void *arg);
 void p2AddDmaPredicate(int channel, int (*predicate)(long long), long long arg);
 long long p2AddPreviousFinishFuncPredicate(void);
+/* Whether the channel has finished the transfer `sequence`. */
+int p2DmaSequenceDone(int channel, long long sequence);
+/* Whether the packet waits in the channel's ring: submitted, not started. */
+int p2DmaPacketQueued(int channel, p2DmaPacket *packet);
 int p2DmaSequenceLastCompleted(int channel, long long sequence);
 long long p2GetVif1WaitSequence(void);
 void p2InitDmaChannels(void);
 void p2RegisterPredicateName(int (*predicate)(long long), const char *name);
 void p2ReserveDmaCompletions(int count);
+void p2ReserveDmaPredicates(int count);
 void p2ShutdownDmaChannels(void);
 void p2TryStartDmaPacket(int channel);
 void p2WaitDmaSequence(int channel, long long sequence);
 int textureDeferredPredicate(long long sequence);
 int textureLoadedPredicate(long long sequence);
 
+/* Gives a packet its chain buffer: size quadwords, reserve of them kept back below the end. */
+void p2InitDmaPacket(p2DmaPacket *packet, int size, int reserve, int softLimit);
 /* Closes the current packet of `channel` and makes the next packet of its ring current. */
 void p2SubmitDmaPacket(int channel);
 /* Reads the GS transfer a VIF1 packet queued into its storeImageTarget; also a packet completion. */

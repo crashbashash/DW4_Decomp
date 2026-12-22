@@ -1,13 +1,12 @@
-void Gap__Bec__ParticleArray__vfunc_32(ParticleArray *arg0, float arg1) {
-    arg0->_particleLifeStart = arg1;
+void igParticleArray_SetLifeStart(igParticleArrayDispatchView *self, float time) {
+    self->_particleLifeStart = time;
 }
 
-void Gap__Bec__ParticleArray__vfunc_33(ParticleArray *arg0, float arg1) {
-    arg0->_particleLifeEnd = arg1;
+void igParticleArray_SetLifeEnd(igParticleArrayDispatchView *self, float time) {
+    self->_particleLifeEnd = time;
 }
 
-void Gap__Bec__ParticleArray__vfunc_37(ParticleArray *a0, int a1)
-{
-    a0->_timeControlState = a1;
+void igParticleArray_SetTimeControlState(igParticleArrayDispatchView *self, int state) {
+    self->_timeControlState = state;
 }
 

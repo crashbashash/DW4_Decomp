@@ -1,5 +1,5 @@
 /* matching construct: sweep of about 30 spellings — the combined null test */
-void FUN_001673a0(png_structp png_ptr, png_row_infop row_info, png_bytep data) {
+void pngRowTransform(png_structp png_ptr, png_row_infop row_info, png_bytep data) {
     if (png_ptr == 0 || row_info == 0) {
         return;
     }
@@ -19,7 +19,7 @@ void igFileImagePng::copy(const igImage *src, bool copyImage)
     src->getMeta();
 }
 
-int igFileImagePng::cleanup(png_structp png, png_infop info, png_infop endInfo, void *rowPointers, void *pixels, int result, int reading)
+bool igFileImagePng::cleanup(png_structp png, png_infop info, png_infop endInfo, unsigned char **rowPointers, unsigned char *pixels, bool result, bool reading)
 {
     if (rowPointers != 0) {
         free(rowPointers);
@@ -28,7 +28,7 @@ int igFileImagePng::cleanup(png_structp png, png_infop info, png_infop endInfo, 
         free(pixels);
     }
     if (png != 0) {
-        if (reading != 0) {
+        if (reading) {
             png_destroy_read_struct(&png, &info, &endInfo);
         } else {
             png_destroy_info_struct(png, &endInfo);
@@ -129,6 +129,175 @@ IG_GFX_TEXTURE_FORMAT igFileImagePng::estimatePixelFormat(int bitDepth, int colo
     return result;
 }
 
+bool igFileImagePng::load(const char *fileName)
+{
+    /* matching construct: register tracer — the row index is declared ahead of the png structures */
+    unsigned int y;
+    /* A palette image of 4 bits or fewer keeps at most 16 entries and takes the 4-bit indexed format. */
+    bool smallPalette = false;
+    if (_pImage != 0 && _localImage) {
+        Memory_FreeBuffer(_pImage);
+    }
+    _pImage = 0;
+    _file = igFile::_instantiateFromPool(getMemoryPool());
+    if (!_file->fopen(fileName, "rb")) {
+        return cleanup(0, 0, 0, 0, 0, false, true);
+    }
+    unsigned char signature[4];
+    _file->fread(signature, 1, 4);
+    bool isPng = !png_sig_cmp(signature, 0, 4);
+    if (!isPng) {
+        return cleanup(0, 0, 0, 0, 0, false, true);
+    }
+    g_pngMemoryOwner = this;
+    png_structp png = png_create_read_struct_2("1.0.8", 0, pngError, pngWarning, 0, pngAllocate, pngFree);
+    if (png == 0) {
+        return cleanup(0, 0, 0, 0, 0, false, true);
+    }
+    png_set_sig_bytes(png, 4);
+    g_pngMemoryOwner = this;
+    png_set_mem_fn(png, 0, pngAllocate, pngFree);
+    png_infop info = png_create_info_struct(png);
+    if (info == 0) {
+        return cleanup(png, 0, 0, 0, 0, false, true);
+    }
+    png_infop endInfo = png_create_info_struct(png);
+    if (endInfo == 0) {
+        return cleanup(png, info, 0, 0, 0, false, true);
+    }
+    png_set_read_fn(png, _file.p, pngRead);
+    png_read_info(png, info);
+    png_uint_32 width;
+    png_uint_32 height;
+    int bitDepth;
+    int colorType;
+    int interlaceType;
+    int compressionType;
+    int filterType;
+    png_get_IHDR(png, info, &width, &height, &bitDepth, &colorType, &interlaceType, &compressionType, &filterType);
+    if ((colorType & PNG_COLOR_MASK_PALETTE) && bitDepth < 5) {
+        smallPalette = true;
+    }
+    bool transformsSet = setReadTransforms(png, info);
+    if (!transformsSet) {
+        return cleanup(png, info, endInfo, 0, 0, transformsSet, true);
+    }
+    png_read_update_info(png, info);
+    png_uint_32 imageWidth;
+    png_uint_32 imageHeight;
+    int imageDepth;
+    int imageColorType;
+    int imageInterlaceType;
+    int imageCompressionType;
+    int imageFilterType;
+    png_get_IHDR(png, info, &imageWidth, &imageHeight, &imageDepth, &imageColorType, &imageInterlaceType, &imageCompressionType, &imageFilterType);
+    png_color_8p significantBits = 0;
+    if (png_get_valid(png, info, PNG_INFO_sBIT)) {
+        png_get_sBIT(png, info, &significantBits);
+    }
+    if (imageInterlaceType != 0) {
+        return cleanup(png, info, endInfo, 0, 0, false, true);
+    }
+    int paletteCount = 0;
+    png_colorp palette = 0;
+    png_get_PLTE(png, info, &palette, &paletteCount);
+    png_bytep alpha;
+    int alphaCount;
+    png_color_16p transparentColor;
+    png_get_tRNS(png, info, &alpha, &alphaCount, &transparentColor);
+    if (paletteCount > 0 && imageColorType == PNG_COLOR_TYPE_PALETTE) {
+        bool hasAlpha = png_get_valid(png, info, PNG_INFO_tRNS) != 0;
+        if (smallPalette && paletteCount > 16) {
+            paletteCount = 16;
+        }
+        unsigned char *entries = (unsigned char *)mallocAligned(paletteCount * 4, 0x80);
+        for (int i = 0, offset = 0; i < paletteCount; i++, offset += 4) {
+            entries[offset] = palette[i].red;
+            entries[offset + 1] = palette[i].green;
+            entries[offset + 2] = palette[i].blue;
+            entries[offset + 3] = 0xFF;
+            if (i < alphaCount && hasAlpha) {
+                entries[offset + 3] = alpha[i];
+            }
+        }
+        igMemoryPoolView *pool = getMemoryPool();
+        igObject::release(_pClut.p);
+        _pClut.p = igClut::_instantiateFromPool(pool);
+        _pClut->load(IG_GFX_TEXTURE_FORMAT_RGBA_8888_32, paletteCount, entries);
+        free(entries);
+    }
+    IG_GFX_TEXTURE_FORMAT format;
+    _pfmt = estimatePixelFormat(imageDepth, imageColorType, significantBits, &format);
+    if (_pfmt == IG_GFX_TEXTURE_FORMAT_INVALID) {
+        return cleanup(png, info, endInfo, 0, 0, false, true);
+    }
+    if (smallPalette && isIndexed((IG_GFX_TEXTURE_FORMAT)_pfmt)) {
+        _pfmt = IG_GFX_TEXTURE_FORMAT_X_4;
+    }
+    _px = imageWidth;
+    _py = imageHeight;
+    int rowBytes = png_get_rowbytes(png, info);
+    int imageSize;
+    int bytesPerRow;
+    unsigned int components;
+    estimateImageSize((IG_GFX_TEXTURE_FORMAT)_pfmt, imageWidth, imageHeight, imageSize, components, bytesPerRow);
+    _imageSize = imageSize;
+    _pz = components;
+    _bytesPerRow = bytesPerRow;
+    _pImage = (unsigned char *)mallocAligned(_imageSize, 0x80);
+    _localImage = true;
+    setPlatformSpecificOrder();
+    unsigned int bitsInt;
+    unsigned int bitsIdx;
+    unsigned int bitsRed;
+    unsigned int bitsGrn;
+    unsigned int bitsBlu;
+    unsigned int bitsAlpha;
+    unsigned int bitsDepth;
+    estimateBitDepths((IG_GFX_TEXTURE_FORMAT)_pfmt, bitsInt, bitsIdx, bitsRed, bitsGrn, bitsBlu, bitsAlpha, bitsDepth);
+    igImageConvert::conversionFn *rowConvert = 0;
+    _bitsInt = bitsInt;
+    _bitsIdx = bitsIdx;
+    _bitsRed = bitsRed;
+    _bitsGrn = bitsGrn;
+    _bitsBlu = bitsBlu;
+    _bitsAlpha = bitsAlpha;
+    _bitsDepth = bitsDepth;
+    int plainSize;
+    unsigned int plainComponents;
+    int plainRowBytes = rowBytes;
+    unsigned char *plainRow = 0;
+    if (isPacked((IG_GFX_TEXTURE_FORMAT)_pfmt) || smallPalette) {
+        igSmartPointer<igImageConvert> converter(igImageConvert::_instantiateFromPool(getMemoryPool()));
+        estimateImageSize(format, imageWidth, imageHeight, plainSize, plainComponents, plainRowBytes);
+        plainRow = (unsigned char *)mallocAligned(plainRowBytes, 0x80);
+        rowConvert = converter->getPackConversionFn((IG_GFX_IMAGE_ORDER)_order, (IG_GFX_TEXTURE_FORMAT)_pfmt, false);
+    }
+    unsigned char **rows = (unsigned char **)mallocAligned(imageHeight * 4, 0x80);
+    unsigned char *row = _pImage + _imageSize - _bytesPerRow;
+    for (unsigned int i = 0; i < imageHeight; i++) {
+        rows[i] = row;
+        row -= _bytesPerRow;
+    }
+    for (y = 0; y < _py; y++) {
+        if (isPacked((IG_GFX_TEXTURE_FORMAT)_pfmt)) {
+            png_read_row(png, plainRow, 0);
+            if (imageColorType & PNG_COLOR_MASK_ALPHA) {
+                scaleAlpha(plainRow, imageWidth, format);
+            }
+            rowConvert(rows[y], plainRow, _px, 0);
+        } else {
+            png_read_row(png, rows[y], 0);
+            if (imageColorType & PNG_COLOR_MASK_ALPHA) {
+                scaleAlpha(rows[y], imageWidth, (IG_GFX_TEXTURE_FORMAT)_pfmt);
+            }
+        }
+    }
+    png_read_end(png, endInfo);
+    setName(fileName);
+    return cleanup(png, info, endInfo, rows, plainRow, true, true);
+}
+
 bool igFileImagePng::setReadTransforms(png_structp png, png_infop info)
 {
     png_uint_32 width;
@@ -152,7 +321,7 @@ bool igFileImagePng::setReadTransforms(png_structp png, png_infop info)
     if ((png_get_valid(png, info, PNG_INFO_tRNS) != 0) && !(colorType & PNG_COLOR_MASK_ALPHA) && !(colorType & PNG_COLOR_MASK_PALETTE)) {
         png_set_tRNS_to_alpha(png);
     }
-    png_set_read_user_transform_fn(png, FUN_001673a0);
+    png_set_read_user_transform_fn(png, pngRowTransform);
     return true;
 }
 

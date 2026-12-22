@@ -35,7 +35,7 @@ int sfmps_RingAddRead(SfdPly *hn, int len);
 int sfmps_DemuxChunk(SfdPly *hn, unsigned char *addr, int len, int *used, int *skip, int total);
 int sfmps_IsZero(unsigned char *p, int n);
 int sfmps_IsEndOfRingBuf(SfdPly *hn, unsigned char *pos);
-SfdBufInf *sfmps_GetSupSj(SfdPly *hn);
+SfdSupplyPrm *sfmps_GetSupSj(SfdPly *hn);
 int sfmps_CopySj(SfdSj *sj, unsigned char *data, int len);
 int sfmps_AutoVchPlay(SfdPly *hn, int dflt);
 int sfmps_PutUoch(SfdPly *hn, int id, unsigned char *data, int len);
@@ -201,12 +201,13 @@ int sfmps_RingGetRead(SfdPly *hn, unsigned char **addr, int *len, int limit, int
     return ret;
 }
 
-/* matching construct: hand search — declared int with no return statement, and the call wrapped in a
- * do-while(0) block, which keeps it from being a tail call */
 int sfmps_RingAddRead(SfdPly *hn, int len) {
-    do {
-        SFBUF_RingAddRead(hn, hn->trn[1].bufIn, len);
-    } while (0);
+    int ret = SFBUF_RingAddRead(hn, hn->trn[1].bufIn, len);
+
+    if (ret != 0) {
+        return ret;
+    }
+    return 0;
 }
 
 /* Demultiplexes the pack, system header or packet at addr: *used bytes are consumed, *skip of them
@@ -324,15 +325,15 @@ int sfmps_IsZero(unsigned char *p, int n) {
 
 /* Whether pos is the end of the input channel's buffer, once the channel has stopped filling. */
 int sfmps_IsEndOfRingBuf(SfdPly *hn, unsigned char *pos) {
-    SfdBufInf *in = sfmps_GetSupSj(hn);
+    SfdSupplyPrm *in = sfmps_GetSupSj(hn);
 
-    if (in->data == 0 && (in->xsize != 0 || in->p0 != 0)) {
+    if (in->kind == SFD_SUPPLY_INPUT_RING && (in->xsize != 0 || in->rsv != 0)) {
         return 0;
     }
     return pos == (unsigned char *)in->buf + in->size;
 }
 
-SfdBufInf *sfmps_GetSupSj(SfdPly *hn) {
+SfdSupplyPrm *sfmps_GetSupSj(SfdPly *hn) {
     return &hn->buf[hn->trn[1].bufIn].u.ring.sup;
 }
 
@@ -514,8 +515,8 @@ int sfmps_CopyPrvate(SfdPly *hn, int id, unsigned char *data, int len) {
 int sfmps_PutUoch(SfdPly *hn, int id, unsigned char *data, int len) {
     SfdUoch uoch;
     int ret;
-    void (*begin)(void *hn, int id);
-    void (*end)(void *arg, int id);
+    SfdUochFn begin;
+    SfdUochFn end;
     void *arg;
 
     if (hn->trn[1].bufOut[SFMPS_OUT_USER] == SFMPS_NO_CH) {
@@ -1052,7 +1053,7 @@ int SFMPS_GetConcatCnt(void *sfd) {
 }
 int sfmps_IsPrepEnd(SfdPly *hn, int ch) {
     int *cond = hn->cond;
-    SfdBufInf *in = sfmps_GetSupSj(hn);
+    SfdSupplyPrm *in = sfmps_GetSupSj(hn);
     int size = hn->cre.bufSize[0];
     int need = cond[22];
     int prep;

@@ -142,8 +142,6 @@ void igSearchSceneGraph_InitFields(void) {
 /* Sets the actor's animation combiner (reference-counted) and reallocates both identity-filled matrix
    caches to the bone and blend-matrix counts of the combiner's hierarchy. */
 void igActor_SetAnimationSystem(igActor *self, igAnimationCombiner *combiner) {
-    int boneStatus;
-    int blendStatus;
     int boneCount;
     int blendCount;
     int blendMatrix;
@@ -166,8 +164,8 @@ void igActor_SetAnimationSystem(igActor *self, igAnimationCombiner *combiner) {
         Memory_FreeBuffer((void *)self->_blendMatrixCacheArray);
         self->_blendMatrixCacheArray = 0;
     }
-    igMetaField_AllocateArray(&boneStatus, (igMemoryRefMetaField *)Gap::Sg::igActor::k_boneMatrixCacheArray, self, boneCount, ((Gap::Core::igObject *)self)->getMemoryPool());
-    igMetaField_AllocateArray(&blendStatus, (igMemoryRefMetaField *)Gap::Sg::igActor::k_blendMatrixCacheArray, self, blendCount, ((Gap::Core::igObject *)self)->getMemoryPool());
+    igMetaField_AllocateArray((igMemoryRefMetaField *)Gap::Sg::igActor::k_boneMatrixCacheArray, self, boneCount, ((Gap::Core::igObject *)self)->getMemoryPool());
+    igMetaField_AllocateArray((igMemoryRefMetaField *)Gap::Sg::igActor::k_blendMatrixCacheArray, self, blendCount, ((Gap::Core::igObject *)self)->getMemoryPool());
     boneMatrix = self->_boneMatrixCacheArray;
     i = 0;
     while (i < boneCount) {

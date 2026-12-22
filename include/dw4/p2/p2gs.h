@@ -174,6 +174,10 @@ extern int p2GsRegisterProgram;
 /* How polygons are drawn: 0 as points, 1 as line strips, otherwise filled. */
 extern int p2PolygonMode;
 
+/* The lights that are switched on, and how many of them are point or spot lights. */
+int p2GetActiveLightCount(void);
+int p2GetActivePointLightCount(void);
+
 extern p2GsBgcolorImage p2GsBgcolor;
 extern long long p2GsBusdir;            /* 0: host to GS, 1: GS to host */
 extern p2GsCsrImage p2GsCsr;

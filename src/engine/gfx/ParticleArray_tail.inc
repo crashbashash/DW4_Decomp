@@ -1,47 +1,24 @@
-void Gap__Bec__ParticleArray__vfunc_28(ParticleArray *arg0, RefCountedHeader *arg1, int arg2, int arg3) {
-    RefCountedHeader *temp_a0;
-    if (arg1 != 0) {
-        arg1->f4 = (int)((int) (arg1->f4 + 1));
-    }
-    temp_a0 = (RefCountedHeader *)((void *)(arg0->_primLengthArray));
-    if (temp_a0 != 0) {
-        temp_a0->f4 = (int)((int) (temp_a0->f4 - 1));
-        if (((unsigned long long) ((long long) temp_a0->f4 << 0x29) >> 0x29) == 0) {
-            igObject_Destroy((igObject *)temp_a0);
-        }
-    }
-    arg0->_primLengthArray = (int)(arg1);
-    arg0->_primLengthArrayNum = arg2;
-    arg0->_primLengthArrayOffset = arg3;
+void igParticleArray_SetPrimLengthArray(igParticleArrayDispatchView *self, Gap::Gfx::igPrimLengthArray *lengthArray, int num, int offset) {
+    self->_primLengthArray = lengthArray;
+    self->_primLengthArrayNum = num;
+    self->_primLengthArrayOffset = offset;
 }
 
-int Gap__Bec__ParticleArray__vfunc_30(ParticleArray *p)
-{
-    return p->_particleFormat;
+igParticleFormat *igParticleArray_GetParticleFormat(igParticleArrayDispatchView *self) {
+    return self->_particleFormat;
 }
 
-int Gap__Bec__ParticleArray__vfunc_29(ParticleArray *p)
-{
-    return p->_maxNum;
+unsigned int igParticleArray_GetMaxNum(igParticleArrayDispatchView *self) {
+    return self->_maxNum;
 }
 
-static inline igObject *f24_of(const PointSpriteInterfaceView *view) { return view->f24; }
-
-void igParticleArray_ReleaseDefaults(ParticleArray *arg0) {
-    void *temp_a0;
-    igObject *temp_a0_2;
-    PointSpriteInterfaceView *temp_s0;
-
-    temp_a0 = (void *)arg0->_particleArray;
-    if (temp_a0 != 0) {
-        Memory_FreeBuffer(temp_a0);
+void igParticleArray_ReleaseDefaults(igParticleArrayDispatchView *self) {
+    if (self->_particleArray != 0) {
+        Memory_FreeBuffer(self->_particleArray);
     }
-    arg0->_particleArray = 0;
-    temp_s0 = (PointSpriteInterfaceView *)arg0->_pointSpriteInterface;
-    if ((temp_s0 != 0) && (f24_of(temp_s0) == (igObject *)arg0->_internalVertexArray)) {
-        temp_a0_2 = temp_s0->f24;
-        igObject::release(temp_a0_2);
-        temp_s0->f24 = 0;
+    self->_particleArray = 0;
+    if (self->_pointSpriteInterface != 0 && self->_pointSpriteInterface->_vertexArray == self->_internalVertexArray) {
+        self->_pointSpriteInterface->setVertexArray(0);
     }
 }
 

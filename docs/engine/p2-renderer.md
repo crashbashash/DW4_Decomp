@@ -24,12 +24,12 @@ at `0x10005000` is the VIF1 FIFO, and `dma_spr` at `0x10003020` is `GIF_STAT`.
 
 ## The DMA channels
 
-`src/engine/dmaChannel.c` holds the channel code; the types are in `include/dw4/p2/p2dma.h`. The layer
+`src/engine/dmaChannel.cpp` holds the channel code; the types are in `include/dw4/p2/p2dma.h`. The layer
 drives three DMA channels, 0 (VIF0), 1 (VIF1) and 2 (GIF): the shutdown path prints "VIF0/VIF1/GIF already
 disabled" and "Error removing VIF0/VIF1/GIF dmac handler" for channels 0, 1 and 2, and one DMAC handler is
 registered per channel (`p2Vif0DmaHandler`, `p2Vif1DmaHandler`, `p2GifDmaHandler`, ids in `p2DmaHandlerIds`).
 
-* **Setup.** `p2InitDmaChannels` creates the wait semaphore from `p2DmaWaitSemaParam`, sets the pool sizes,
+* **Setup.** `p2InitDmaChannels` creates the wait semaphore, sets the pool sizes,
   initialises the predicate pool (`p2InitDmaPredicatePool`) and the completion pool, then brings up VIF1,
   GIF and, when it has packets, VIF0 with `p2InitDmaChannel`, and enables the DMAC (`D_CTRL = 1`).
   `p2InitDmaChannel` grows the channel's packet ring (each packet set up by `p2InitDmaPacket`), resets its
@@ -166,7 +166,7 @@ above; [`vertex-shading.md`](vertex-shading.md) has the rig read from a live fra
 
 ## Vertex-array draws
 
-`src/engine/p2draw.c` (`0x1f0d10`-`0x1f6f50`) is the layer's vertex-array draw file. The visual
+`src/engine/p2draw.cpp` (`0x1f0d10`-`0x1f6f50`) is the layer's vertex-array draw file. The visual
 context binds its arrays with `p2SetVertexArrays` (positions, normals, colours, texture coordinates
 set 0), `p2SetTexCoordArray` (any of the 16 texture-coordinate sets) and `p2SetSpriteByteArray`, then
 calls one draw per primitive. The primitive numbers are the GS `PRIM` types: points 0, lines 1, line
@@ -197,9 +197,19 @@ selects. The capture report labels those five, with `p2StatFourWeightBlendVertic
 `p2StatVertexCount1` fast path, `2` lit path, `4` fast lit path, `8` VU1 vertex blending, `16` VU1
 multipass, the four-weight count VU0 vertex blending.
 
-`p2SubmitVertices` and `p2SubmitIndexedVertices` build the VIF packets. They write byte-vector
-components with `p2UnpackByteTriples`, `p2UnpackBytePairs` and `p2UnpackBytes`. Each of these copies
-an `UNPACK` code and a DMA-tag template from the file's own data, writes the elements, pads with
+`p2SubmitVertices` and `p2SubmitIndexedVertices` build the VIF packets of one batch: the arrays the vertex
+format names, each unpacked into its place in the VU1 batch buffer, then the batch's counts and the call that
+starts the vertex program. With multipass each further pass adds its state, its texture coordinates and another
+start of the program.
+
+`p2SubmitVertices` leaves an array where it is when the VIF can read it as it stands: a `REF` tag sends the
+whole quadwords the array lies in. The words ahead of the first element are unpacked too, so the target address
+steps back by the vectors they take and `STMASK` keeps those from being written; three-word elements get padding
+words after the `UNPACK` that fill the skipped words up to a whole vector. Fixed-point components, and every
+array of `p2SubmitIndexedVertices`, are copied into the packet by `p2UnpackElements` instead.
+
+Byte-vector components are written with `p2UnpackByteTriples`, `p2UnpackBytePairs` and `p2UnpackBytes`. Each of
+these copies an `UNPACK` code and a DMA-tag template from the file's own data, writes the elements, pads with
 zeros and VIF no-ops to a quadword, and writes the tag's quadword count last. The packet cursor they
 advance is also read as an address to test its alignment. Retail reads it again after every store
 through it, so the cursor is a pointer/address union rather than a plain pointer.
@@ -264,7 +274,7 @@ Open questions:
 
 ## State, VU programs, display and display lists
 
-`src/engine/p2core.c` (`0x1e74b0`-`0x1eef70`, types in `include/dw4/p2/p2core.h`) is the layer's front:
+`src/engine/p2core.cpp` (`0x1e74b0`-`0x1eef70`, types in `include/dw4/p2/p2core.h`) is the layer's front:
 
 * **Capabilities.** `p2EnableCapability`/`p2DisableCapability` set bit `1 << capability` of the current
   program's `p2ProgramFlags` entry and, on a change, run the switch `p2SetCapability`. Capability 9 is
@@ -305,23 +315,23 @@ by its own functions and by nothing else, which is where the cuts come from:
 
 | range | file | what it holds |
 | --- | --- | --- |
-| `0x1fc310`-`0x1fd5a0` | `p2multipass.c` | multipass stage queries and the pass packet |
-| `0x204100`-`0x204e30` | `p2pool.c` | the typed record pools (`include/dw4/p2/p2pool.h`) |
-| `0x204e30`-`0x206570` | `p2stateCache.c` | the render-state cache (`include/dw4/p2/p2stateCache.h`) |
-| `0x206570`-`0x208170` | `p2swap.c` | frame swap, the FINISH queue and finish sequences (`include/dw4/p2/p2swap.h`) |
-| `0x208170`-`0x20cc10` | `p2texture.c` | texture binding and upload |
-| `0x20cc10`-`0x20d790` | `p2timer.c` | the clock, sleeping and alarms (`include/dw4/p2/p2timer.h`) |
-| `0x20d790`-`0x20d900` | `p2vu1Symbols.c` | lookups in the VU1 symbol table |
-| `0x20d900`-`0x20df00` | `p2viewport.c` | the viewport, its scale and the depth bias |
-| `0x20df00`-`0x20e080` | `p2vu0.c` | the VU0 lock and request records |
-| `0x20e080`-`0x20e400` | `p2vif.c` | VIF row and mask registers |
-| `0x20e400`-`0x20e750` | `p2watchdog.c` | the watchdog thread |
+| `0x1fc310`-`0x1fd5a0` | `p2multipass.cpp` | multipass stage queries and the pass packet |
+| `0x204100`-`0x204e30` | `p2pool.cpp` | the typed record pools (`include/dw4/p2/p2pool.h`) |
+| `0x204e30`-`0x206570` | `p2stateCache.cpp` | the render-state cache (`include/dw4/p2/p2stateCache.h`) |
+| `0x206570`-`0x208170` | `p2swap.cpp` | frame swap, the FINISH queue and finish sequences (`include/dw4/p2/p2swap.h`) |
+| `0x208170`-`0x20cc10` | `p2texture.cpp` | texture binding and upload |
+| `0x20cc10`-`0x20d790` | `p2timer.cpp` | the clock, sleeping and alarms (`include/dw4/p2/p2timer.h`) |
+| `0x20d790`-`0x20d900` | `p2vu1Symbols.cpp` | lookups in the VU1 symbol table |
+| `0x20d900`-`0x20df00` | `p2viewport.cpp` | the viewport, its scale and the depth bias |
+| `0x20df00`-`0x20e080` | `p2vu0.cpp` | the VU0 lock and request records |
+| `0x20e080`-`0x20e400` | `p2vif.cpp` | VIF row and mask registers |
+| `0x20e400`-`0x20e750` | `p2watchdog.cpp` | the watchdog thread |
 
 * **Swap file before texture.** Every function from `0x206570` to `0x208120` uses only `.bss`
   `0x56bf38`-`0x56c010`, and every function from `0x208170` on uses only `0x56c020`-`0x56c138`.
   `p2InitSwap` creates the finish queue, the finish semaphore and the sequence words that the FINISH
   handler, `p2AddFinishFunc`, `p2NewFinishSequence`, `p2WaitFinishSequence` and `p2GsSignalHandler`
-  use, so those five belong to the swap file and not to `p2texture.c`.
+  use, so those five belong to the swap file and not to `p2texture.cpp`.
 * **Timer.** Its `.bss` (`0x56c150`-`0x56c2a0`) runs downward in the order the code first uses it,
   which is how MWCC places one file's file-scope `.bss`. Its `.data` alarm free-list pointer
   (`0x4918c0`) comes before `p2StartTimers`'s template. Both point to one file. The blocks after it
@@ -354,8 +364,7 @@ their delays run out. Waiting code adds the clock time it spends blocked to `p2D
 `p2SwapWaitTime`, `p2FinishWaitTime`, `p2SleepTime` and `p2Vu0LockWaitTime`.
 
 **VU0.** `p2LockVu0` (`0x20dfd0`) waits for the VU0 lock and records an owner tag. The
-`"p2lighting"` string that `p2lighting` passes it is that tag. `p2LockVu0` reproduces only as C++, so
-it stays a function of its own (`src/engine/p2LockVu0.cpp`) outside `p2vu0.c`.
+`"p2lighting"` string that `p2lighting` passes it is that tag.
 
 **Lighting is C++.** `src/engine/psx2Lighting.cpp` holds C-linkage functions, but the file was compiled as C++. A
 comparison such as `p2LightingMode == 1 || p2LightingMode == 5` gives retail's `daddiu 1` with the flag's narrow type
@@ -364,9 +373,11 @@ only where it has type `bool`: b52 builds an `int` constant with `addiu`, and a 
 opposite condition; in C++ the tests are plain expressions, in the selector, the packet writer and `p2UpdateLights`
 alike, and every function of the file matches with them.
 
-`p2core.c` shows the same sign: every function of the file matches in both languages, but the plain conditional on
-`p2RequestedFrameMode` that `p2OpenDisplay` passes to `sceGsResetGraph` matches only as C++, and C needs a helper that
-returns the condition as a byte.
+The rest of the renderer was compiled as C++ too, its functions and data with C linkage. `p2core.cpp` shows it in
+`p2OpenDisplay`: the plain conditional on `p2RequestedFrameMode` passed to `sceGsResetGraph` matches only as C++. So does
+`renderState.cpp` in `p2BuildFunctionTables`, whose `||` expressions are plain `bool` tests there. Every file writes its
+packets by assigning tags and codes (`p2DmaTag`, `p2VifCode`, `include/dw4/p2/p2dma.h`), which C++ copies member by member as
+retail does.
 
 **Watchdog.** Code that waits on the hardware or another thread sets its bit in
 `p2DmaWatchFlags.busy`. The bits are PacketBuffer 0, DMAFinishSequence 1, Swapbuffers 2,
@@ -381,14 +392,15 @@ ADXPS2 (`src/cri/adxps2.c`) takes the same declaration from `include/dw4/support
 
 **Multipass.** With capability 23 on, each texture stage beyond the first draws as a pass of its
 own in GS context 2. `p2WritePassPacket` writes a pass's ALPHA/TEX0/TEX1 (from stage pass-1's
-register set) and a TEXFLUSH, and `p2GetPassMasks` gives the FRAME/ZBUF masks a pass draws with.
+register set) and a TEXFLUSH, and `p2GetPassMasks` gives the PRIM
+words of the two GIF tags a pass draws with.
 
 Open questions:
 
-* `p2LayoutParticleFormat` and `p2WriteParticleBlockCodes` are called by `FUN_001762d0` together with
+* `p2LayoutParticleFormat` and `p2WriteParticleBlockCodes` are called by `igPsx2ParticleArray_CreateParticleBlock` together with
   psx2ParticleFormat's first six functions, in address order, so they might be the head of that
   file. The `.bss` at `0x56b068`, used only by `0x1fd160`, lies below particleFormat's `0x56b070`,
-  which argues for keeping them in `p2multipass.c`.
+  which argues for keeping them in `p2multipass.cpp`.
 * Nothing writes `p2Vu0Program` (`0x56c320`); it is a 4-bit field of the state-cache key.
 * The names `p2SetDepthBias`, `p2SetVifMask`, `p2VsyncSwapPending` and `p2VsyncsWaited` are read from
   behaviour, not from strings.
