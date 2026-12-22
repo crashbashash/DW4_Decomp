@@ -312,17 +312,20 @@ void SFBUF_SetUoch(void *sfd, int index, int slot, SfdUoch *uoch) {
     SfdBufEnt *ent = &ents[index];
     SfdUoch *uochs = ent->u.uoch;
 
+    /* matching construct: the pointer moved on (natural: uochs[slot], 5 words differ; ent->u.uoch[slot], 4 bytes longer) */
     uochs += slot;
     *uochs = *uoch;
 }
 
-/* Copies that out again. */
+/* Copies user output `slot` of buffer `index` to *uoch: the stream joint and callbacks SFBUF_SetUoch stored there. The
+ * demultiplexer asks for them for each packet of a private stream, to know where its data goes. */
 void SFBUF_GetUoch(void *sfd, int index, int slot, SfdUoch *uoch) {
     SfdPly *hn = sfd;
     SfdBufEnt *ents = hn->buf;
     SfdBufEnt *ent = &ents[index];
     SfdUoch *uochs = ent->u.uoch;
 
+    /* matching construct: the pointer moved on (natural: uochs[slot], 5 words differ; ent->u.uoch[slot], 4 bytes longer) */
     uochs += slot;
     *uoch = *uochs;
 }
@@ -717,8 +720,8 @@ int SFBUF_VfrmAddWrite(SfdPly *hn, int index, int len) {
     return 0;
 }
 
-/* The next decoded frame. A frame buffer in use as such would hand it out itself; here it is asked for from the module that
- * writes the buffer, the video decoder. */
+/* Sets *frm to the next decoded frame of buffer `index`. While the buffer itself is not in use (`used` is 0), the module that
+ * writes it, the video decoder, is asked for the frame; otherwise nothing happens. */
 int SFBUF_VfrmGetRead(void *sfd, int index, SfdFrameInfo **frm) {
     SfdPly *hn = sfd;
     SfdBufEnt *ents = hn->buf;
@@ -729,7 +732,8 @@ int SFBUF_VfrmGetRead(void *sfd, int index, SfdFrameInfo **frm) {
     return 0;
 }
 
-/* The reader has finished with the frame: told to the decoder in the same way. */
+/* Gives back frame `frm`, which SFBUF_VfrmGetRead handed out and the reader is done with. As there, it goes to the module that
+ * writes the buffer, the video decoder, which may decode into it again. `pending` makes the next server step run. */
 int SFBUF_VfrmAddRead(void *sfd, int index, SfdFrameInfo *frm) {
     SfdPly *hn = sfd;
     SfdBufEnt *ents = hn->buf;

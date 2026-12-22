@@ -47,6 +47,10 @@ class Order(unittest.TestCase):
     def test_the_last_one_can_move_and_be_moved_behind(self):
         self.assertEqual(gamelink.moved(list("abc"), [("c", None), ("a", "b")]), list("cba"))
 
+    def test_what_stands_elsewhere_has_the_originals_neighbours(self):
+        at = {"a": 8, "b": 16, "c": 24, "d": 32, "e": 0}
+        self.assertEqual(list(gamelink.misplaced(list("cabxde"), at)), [("e", None, "a"), ("c", "b", "d")])
+
 
 if __name__ == "__main__":
     unittest.main()

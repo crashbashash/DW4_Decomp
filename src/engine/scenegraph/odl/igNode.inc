@@ -1,7 +1,6 @@
 namespace Gap {
 namespace Sg {
 
-unsigned int igNode::flagMask = 3;
 igMetaObject *igNode::_Meta;
 igMetaField *igNode::k_bound;
 igMetaField *igNode::k_parentList;

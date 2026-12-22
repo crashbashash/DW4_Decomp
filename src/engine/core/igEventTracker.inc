@@ -1086,6 +1086,9 @@ void igEventTracker::rehash(int size)
     }
 }
 
+/* A marker of igRuntimeProfiler is known by the number of its arguments, those of igRuntimeProfilerData. */
+enum { kProfilerArguments = sizeof(igRuntimeProfilerData) / sizeof(unsigned int) };
+
 /* Formats one event as a line of text. Each format character is a field, optionally followed by a
  * data slot number, a quoted printf specification ('...') and a call-stack frame format (^...^):
  * a address, c call stack one frame a line, d arguments, e alignment, f source file name, g group,
@@ -1112,6 +1115,7 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
     if (eventData == 0) {
         return buffer;
     }
+    /* The format: the event type's own, else the default for its kind of event. */
     const char *format = getEventFormat(eventData->getEventType());
     if (format == 0 || *format == 0) {
         switch (eventData->getEventType()) {
@@ -1147,6 +1151,7 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
             break;
         }
     }
+    /* An object deallocation without a source file gets one from its call stack. */
     switch (event.getEventType()) {
     case kObjectDeallocation:
         if (event.getSourceFile() == 0 || *event.getSourceFile() == 0) {
@@ -1167,12 +1172,14 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
         }
         break;
     }
+    /* Each round takes one format character with its options, writes the field to `text` and adds that to the buffer. */
     while (*format != 0) {
         char field = *format;
         int length;
         spec[0] = 0;
         format++;
         frameFormat[0] = 0;
+        /* The options: a slot number, then '...' into `spec` and ^...^ into `frameFormat`, in any order. */
         int slot = -1;
         if (*format >= '0' && *format <= '9') {
             slot = 0;
@@ -1186,7 +1193,7 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
                 if (*format == '\'') {
                     length = 0;
                     format++;
-                    while (*format && *format != '\'' && length < 127) {
+                    while (*format && *format != '\'' && length < (int)sizeof(spec) - 1) {
                         if (*format == '\\') {
                             format++;
                             switch (*format) {
@@ -1207,7 +1214,7 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
                 if (*format == '^') {
                     length = 0;
                     format++;
-                    while (*format && *format != '^' && length < 127) {
+                    while (*format && *format != '^' && length < (int)sizeof(frameFormat) - 1) {
                         if (*format == '\\') {
                             format++;
                             switch (*format) {
@@ -1243,6 +1250,7 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
                         buffer[maxLen - 1] = 0;
                     }
                     text[0] = 0;
+                    /* The trace ends at main. */
                     if (strncmp(function, "main", 4) == 0 || strstr(function, " main") != 0) {
                         break;
                     }
@@ -1317,7 +1325,7 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
         case 'j':
             if (event.getTag() != 0 && *event.getTag() != 0) {
                 sprintf(text, formatOr(spec, "%s"), event.getTag());
-            } else if (event.getCount() == 3) {
+            } else if (event.getCount() == kProfilerArguments) {
                 igRuntimeProfilerData data;
                 event.getRuntimeProfilerData(0, &data);
                 if (data._uiUserData != 0) {
@@ -1393,6 +1401,7 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
                         buffer[maxLen - 1] = 0;
                     }
                     text[0] = 0;
+                    /* The trace ends at main. */
                     if (strncmp(function, "main", 4) == 0 || strstr(function, " main") != 0) {
                         break;
                     }
@@ -1423,7 +1432,7 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
         case 'v':
             if (event.getMarkerIndex() != 0) {
                 sprintf(text, formatOr(spec, "%d"), event.getMarkerIndex());
-            } else if (event.getCount() == 3) {
+            } else if (event.getCount() == kProfilerArguments) {
                 igRuntimeProfilerData data;
                 event.getRuntimeProfilerData(0, &data);
                 sprintf(text, formatOr(spec, "%d"), data._uiID);
@@ -1432,7 +1441,7 @@ char *igEventTracker::formatEvent(igEventData *eventData, char *buffer, int maxL
         case 'w':
             if (event.getMarkerLabel() != 0) {
                 sprintf(text, formatOr(spec, "%s"), event.getMarkerLabel());
-            } else if (event.getCount() == 3) {
+            } else if (event.getCount() == kProfilerArguments) {
                 igRuntimeProfilerData data;
                 event.getRuntimeProfilerData(0, &data);
                 sprintf(text, formatOr(spec, "%u"), data._uiTimeStamp);

@@ -169,7 +169,8 @@ void igPsx2VisualContext::setBlendingStageFunc(IG_GFX_BLENDING_FUNCTION source, 
     p2SelectProgram(0);
 }
 
-/* Sets the GS blend equation of a stage from the stage's blend functions and constant. */
+/* Sets the GS blend equation of a stage from the stage's blend functions and constant. The GS blends as (a - b) * c + d, the
+ * letters its manual has; `fix` is the constant that c can be. */
 void igPsx2VisualContext::applyBlendEquation(int stage) {
     int a = BLEND_ZERO, b = BLEND_ZERO, c = BLEND_FIX, d = BLEND_CS, fix = NO_EQUATION;
 

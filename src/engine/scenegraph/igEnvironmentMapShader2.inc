@@ -8,6 +8,7 @@ void igEnvironmentMapShader2::userInstantiate(bool fromPersistentObject) {
 igTextureStateAttr *igEnvironmentMapShader2::_texEnableStage0;
 igBlendStateAttr *igEnvironmentMapShader2::_blendingEnable;
 igBlendStateAttr *igEnvironmentMapShader2::_blendingDisable;
+igSmartPointer<igAlphaStateAttr> igEnvironmentMapShader2::_alphaTestDisable(0);
 
 void igEnvironmentMapShader2::userRelease()
 {

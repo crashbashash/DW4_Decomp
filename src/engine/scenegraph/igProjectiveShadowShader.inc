@@ -22,6 +22,13 @@ igTextureFunctionAttr *igProjectiveShadowShader::_textureFunctionModulate0;
 igTextureFunctionAttr *igProjectiveShadowShader::_textureFunctionModulate1;
 igTextureMatrixStateAttr *igProjectiveShadowShader::_textureMatrixEnable0;
 igTextureMatrixStateAttr *igProjectiveShadowShader::_textureMatrixEnable1;
+}
+}
+
+igMatrix44f g_projectiveShadowViewportMatrix;
+
+namespace Gap {
+namespace Sg {
 igAlphaStateAttr *igProjectiveShadowShader::_pAlphaOff;
 igTextureBindAttr *igProjectiveShadowShader::_whiteTexBind;
 

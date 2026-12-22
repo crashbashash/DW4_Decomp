@@ -1,15 +1,15 @@
-igAttr *g_bumpMapBumpTextureAttr;
-igAttr *g_bumpMapPass1Attr;
 igAttr *g_bumpMapPass2Attr;
-igAttr *g_bumpMapPass3Attr;
-igAttr *g_bumpMapPass4Attr;
 igAttr *g_bumpMapPass5Attr;
-Gap::Sg::igBumpMapShader *g_bumpMapShader;
-igAttr *g_bumpMapAttr0;
-igAttr *g_bumpMapAttr1;
+igAttr *g_bumpMapPass4Attr;
+igAttr *g_bumpMapPass3Attr;
+igAttr *g_bumpMapPass1Attr;
+igAttr *g_bumpMapBumpTextureAttr;
 igAttr *g_bumpMapEveryPassAttr;
 igAttr *g_bumpMapLightPassAttr;
 igAttr *g_bumpMapLastPassAttr;
+igAttr *g_bumpMapAttr0;
+igAttr *g_bumpMapAttr1;
+Gap::Sg::igBumpMapShader *g_bumpMapShader;
 
 namespace Gap {
 namespace Sg {

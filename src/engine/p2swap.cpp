@@ -131,10 +131,18 @@ static inline void p2SetXyz(p2GsXyz &xyz, short x, short y) {
 #define P2_SWAP_SIGNALS 5
 #define P2_NORMAL_SWAP_LATENCY 2
 
-/* The registers p2BuildDisplayPacket sets once, and those it sets for a sprite: texture and position of two corners. */
-#define P2_DISPLAY_SETUP_REGISTERS 11
-/* The doublewords ahead of the sprites: the VIF codes, the GIF tag, and a value and an address for each register. */
-#define P2_DISPLAY_SETUP_ENTRIES (2 + 2 + P2_DISPLAY_SETUP_REGISTERS * 2)
+/* The registers p2BuildDisplayPacket sets once, in the packet's order, and how many it sets for a sprite: texture and position
+ * of two corners. */
+enum {
+    P2_SETUP_DTHE, P2_SETUP_TEX0, P2_SETUP_TEST, P2_SETUP_ZBUF, P2_SETUP_PRMODE, P2_SETUP_FRAME, P2_SETUP_SCISSOR,
+    P2_SETUP_XYOFFSET, P2_SETUP_TEX1, P2_SETUP_CLAMP, P2_SETUP_TEXFLUSH, P2_DISPLAY_SETUP_REGISTERS
+};
+/* The packet in doublewords: the VIF codes, the GIF tag, and then a value and its register's address for each register. */
+#define P2_DISPLAY_GIF_TAG 2
+#define P2_SETUP_VALUE(setup) (P2_DISPLAY_GIF_TAG + 2 + (setup) * 2)
+#define P2_SETUP_ADDRESS(setup) (P2_SETUP_VALUE(setup) + 1)
+/* The doublewords ahead of the sprites. */
+#define P2_DISPLAY_SETUP_ENTRIES P2_SETUP_VALUE(P2_DISPLAY_SETUP_REGISTERS)
 #define P2_SPRITE_REGISTERS 4
 
 /* Builds the packet that shows a drawn frame: the frame buffer just drawn becomes the texture of sprites that cover the
@@ -192,12 +200,12 @@ void p2BuildDisplayPacket(void) {
     p2DisplayPacketCodes(0)[3] = unpack;
     tag.nreg = 1;
     tag.nloop = strips * P2_SPRITE_REGISTERS + P2_DISPLAY_SETUP_REGISTERS;
-    *(p2GifTag *)&p2DisplayPacket[2] = tag;
+    *(p2GifTag *)&p2DisplayPacket[P2_DISPLAY_GIF_TAG] = tag;
 
     /* dithering on, as the display buffer may have fewer bits */
     dthe.on = 1;
-    p2DisplayPacket[4].dthe = dthe;
-    p2DisplayPacket[5].word = registers[0];
+    p2DisplayPacket[P2_SETUP_VALUE(P2_SETUP_DTHE)].dthe = dthe;
+    p2DisplayPacket[P2_SETUP_ADDRESS(P2_SETUP_DTHE)].word = registers[P2_SETUP_DTHE];
 
     /* the texture is the drawn buffer */
     tex0.field.tbp0 = 0;
@@ -206,26 +214,26 @@ void p2BuildDisplayPacket(void) {
     tex0.field.tw = p2Log2(width);
     tex0.field.th = p2Log2(height);
     tex0.field.tfx = P2_TFX_DECAL;
-    p2DisplayPacket[6].word = tex0.word;
-    p2DisplayPacket[7].word = registers[1];
+    p2DisplayPacket[P2_SETUP_VALUE(P2_SETUP_TEX0)].word = tex0.word;
+    p2DisplayPacket[P2_SETUP_ADDRESS(P2_SETUP_TEX0)].word = registers[P2_SETUP_TEX0];
 
     /* depth is neither tested nor written */
     test.zte = 1;
     test.ztst = P2_ZTST_ALWAYS;
-    p2DisplayPacket[8].test = test;
-    p2DisplayPacket[9].word = registers[2];
+    p2DisplayPacket[P2_SETUP_VALUE(P2_SETUP_TEST)].test = test;
+    p2DisplayPacket[P2_SETUP_ADDRESS(P2_SETUP_TEST)].word = registers[P2_SETUP_TEST];
 
     zbuf.zmsk = 1;
-    p2DisplayPacket[10].zbuf = zbuf;
-    p2DisplayPacket[11].word = registers[3];
+    p2DisplayPacket[P2_SETUP_VALUE(P2_SETUP_ZBUF)].zbuf = zbuf;
+    p2DisplayPacket[P2_SETUP_ADDRESS(P2_SETUP_ZBUF)].word = registers[P2_SETUP_ZBUF];
 
     /* textured by pixels, without fog */
     prmode.iip = 1;
     prmode.tme = 1;
     prmode.fge = 0;
     prmode.fst = 1;
-    p2DisplayPacket[12].prmode = prmode;
-    p2DisplayPacket[13].word = registers[4];
+    p2DisplayPacket[P2_SETUP_VALUE(P2_SETUP_PRMODE)].prmode = prmode;
+    p2DisplayPacket[P2_SETUP_ADDRESS(P2_SETUP_PRMODE)].word = registers[P2_SETUP_PRMODE];
 
     /* into all of the display buffer */
     frame.fbp = p2Display.secondBufferPage;
@@ -233,33 +241,35 @@ void p2BuildDisplayPacket(void) {
     if (p2GetDisplayFlags() & P2_DISPLAY_32_BACK_16_FRONT) {
         frame.psm = P2_PSM_CT16S;
     }
-    p2DisplayPacket[14].frame = frame;
-    p2DisplayPacket[15].word = registers[5];
+    p2DisplayPacket[P2_SETUP_VALUE(P2_SETUP_FRAME)].frame = frame;
+    p2DisplayPacket[P2_SETUP_ADDRESS(P2_SETUP_FRAME)].word = registers[P2_SETUP_FRAME];
 
     scissor.scax0 = 0;
     scissor.scay0 = 0;
     scissor.scax1 = p2Display.width - 1;
     scissor.scay1 = p2Display.height - 1;
-    p2DisplayPacket[16].scissor = scissor;
-    p2DisplayPacket[17].word = registers[6];
+    p2DisplayPacket[P2_SETUP_VALUE(P2_SETUP_SCISSOR)].scissor = scissor;
+    p2DisplayPacket[P2_SETUP_ADDRESS(P2_SETUP_SCISSOR)].word = registers[P2_SETUP_SCISSOR];
 
     xyoffset.ofx = origin[0];
     xyoffset.ofy = origin[1];
-    p2DisplayPacket[18].xyoffset = xyoffset;
-    p2DisplayPacket[19].word = registers[7];
+    p2DisplayPacket[P2_SETUP_VALUE(P2_SETUP_XYOFFSET)].xyoffset = xyoffset;
+    p2DisplayPacket[P2_SETUP_ADDRESS(P2_SETUP_XYOFFSET)].word = registers[P2_SETUP_XYOFFSET];
 
     /* filtered, and not across the edges */
     tex1.mmag = P2_FILTER_LINEAR;
     tex1.mmin = P2_FILTER_LINEAR;
-    p2DisplayPacket[20].tex1 = tex1;
-    p2DisplayPacket[21].word = registers[8];
+    p2DisplayPacket[P2_SETUP_VALUE(P2_SETUP_TEX1)].tex1 = tex1;
+    p2DisplayPacket[P2_SETUP_ADDRESS(P2_SETUP_TEX1)].word = registers[P2_SETUP_TEX1];
 
     clamp.field.wms = P2_WRAP_CLAMP;
     clamp.field.wmt = P2_WRAP_CLAMP;
-    p2DisplayPacket[22].word = clamp.word;
-    p2DisplayPacket[23].word = registers[9];
-    p2DisplayPacket[24].word = 0;
-    p2DisplayPacket[25].word = registers[10];
+    p2DisplayPacket[P2_SETUP_VALUE(P2_SETUP_CLAMP)].word = clamp.word;
+    p2DisplayPacket[P2_SETUP_ADDRESS(P2_SETUP_CLAMP)].word = registers[P2_SETUP_CLAMP];
+
+    /* any value written there empties the texture buffer */
+    p2DisplayPacket[P2_SETUP_VALUE(P2_SETUP_TEXFLUSH)].word = 0;
+    p2DisplayPacket[P2_SETUP_ADDRESS(P2_SETUP_TEXFLUSH)].word = registers[P2_SETUP_TEXFLUSH];
     next += P2_DISPLAY_SETUP_ENTRIES;
 
     /* a sprite for each strip: texture and screen position of its lower left and its upper right corner */
@@ -309,7 +319,7 @@ void p2BuildDisplayPacket(void) {
     p2DisplayPacketCodes(next)[1] = flusha;
     p2DisplayPacketCodes(next)[2] = programCall;
     p2DisplayPacketCodes(next)[3] = flusha;
-    p2DisplayPacketQwc = (unsigned int)(next + 2) >> 1;
+    p2DisplayPacketQwc = (unsigned int)(next + 2) >> 1;     /* the codes are the last two doublewords */
 }
 
 /* Starts frame counting and swapping. The semaphores, the predicates' names and the display packet are made only the

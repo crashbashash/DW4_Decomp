@@ -1,6 +1,9 @@
 namespace Gap {
 namespace Sg {
 
+igMetaEnum *igAnimationState::Status_Meta;
+igMetaEnum *igAnimationState::TransitionMode_Meta;
+igMetaEnum *igAnimationState::CombineMode_Meta;
 igMetaObject *igAnimationState::_Meta;
 igMetaField *igAnimationState::k_animation;
 igMetaField *igAnimationState::k_combineMode;
@@ -42,8 +45,6 @@ static int g_igAnimationState_statusValues[] = {
 namespace Gap {
 namespace Sg {
 
-igMetaEnum *igAnimationState::Status_Meta;
-
 igMetaEnum *igAnimationState::getStatusMetaEnum() {
     if (Status_Meta == 0) {
         Status_Meta = igMetaEnum::createMetaEnum("Status", g_igAnimationState_statusNames, g_igAnimationState_statusValues, 4);
@@ -65,8 +66,6 @@ static int g_igAnimationState_transitionModeValues[] = {
 namespace Gap {
 namespace Sg {
 
-igMetaEnum *igAnimationState::TransitionMode_Meta;
-
 igMetaEnum *igAnimationState::getTransitionModeMetaEnum() {
     if (TransitionMode_Meta == 0) {
         TransitionMode_Meta = igMetaEnum::createMetaEnum("TransitionMode", g_igAnimationState_transitionModeNames, g_igAnimationState_transitionModeValues, 6);
@@ -86,8 +85,6 @@ static int g_igAnimationState_combineModeValues[] = {
 
 namespace Gap {
 namespace Sg {
-
-igMetaEnum *igAnimationState::CombineMode_Meta;
 
 igMetaEnum *igAnimationState::getCombineModeMetaEnum() {
     if (CombineMode_Meta == 0) {

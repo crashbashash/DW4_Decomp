@@ -104,7 +104,9 @@ char g_igRefMetaField_defaultArrayPrefix;
 namespace Gap {
 namespace Core {
 
-/* Two bugs of the original: `mem` is never moved on, so every element looks up the first reference; and `cursor` is not
+/* The text of `num` references: for each the header `hdr`, filled up with blanks to `fieldIndent` characters, and the
+ * index of the entry that `dir` has for the object, -1 without one.
+ * Two bugs of the original: `mem` is never moved on, so every element looks up the first reference; and `cursor` is not
  * moved behind a "Reference[ ]", so the next element writes over it. Of several, the text has all headers one behind the
  * other and the first reference once, at the end. */
 igStringRef igRefMetaField::convertMemoryToString(const void *mem, int num, igDirectory *dir, const char *hdr, int fieldIndent)

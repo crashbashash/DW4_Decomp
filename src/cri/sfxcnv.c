@@ -97,9 +97,9 @@ void sfxcnv_MakeTable(SfxHn *hn, SfxFrame *frm, unsigned int ptn)
     }
 }
 
-/* Whether table ptn has to be made before a conversion: not when it is the one the handle holds, except the luminance key's
- * after a change of its limits, and the depth tables, which are another for each frame. The application's own table is never
- * made. */
+/* Whether table ptn (SFX_TBL_*) has to be made before a conversion: not when it is the one the handle holds, except the
+ * luminance key's after a change of its limits, and the depth tables, which are another for each frame. The application's own
+ * table is never made. */
 int sfxcnv_IsNeedUpdateTbl(SfxHn *hn, unsigned int ptn)
 {
     int ret = 1;

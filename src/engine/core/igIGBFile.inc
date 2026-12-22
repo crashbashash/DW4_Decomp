@@ -55,7 +55,8 @@ int igIGBFile::getReadSizeFromMemory(void *src) {
     return size;
 }
 
-/* Opens the named file in place of the one the object has; without a name, opens that one again. */
+/* Opens the named file in place of the one the object has; without a name, opens that one again. `e` is what it is opened
+ * for, as in igFile::open. */
 igResult igIGBFile::open(const char *fileName, igFile::OpenMode e) {
     if (fileName == 0 && _file == 0) {
         return g_resultFailure;
@@ -366,19 +367,20 @@ igResult igIGBFile::writeCreateAndFillSharedEntryBuffer() {
     return g_resultSuccess;
 }
 
-/* For each entry, the index of its shared entry among the unique ones. */
+/* Builds the entry index table that readReadSharedIndexes reads: a NameHeader with the table's bytes and the number of
+ * entries, then for each entry, in two bytes, the index of its shared entry among the unique ones. */
 igResult igIGBFile::writeCreateAndFillEntryIndexBuffer() {
     int count = _count;
-    _indexBufferSize = count * 2 + 8;
+    _indexBufferSize = count * (int)sizeof(short) + (int)sizeof(NameHeader);
     _indexBuffer = (char *)_temporaryMemoryPool->mallocAligned(_indexBufferSize, kBufferAlignment);
-    ((int *)_indexBuffer)[0] = _indexBufferSize;
-    ((int *)_indexBuffer)[1] = count;
+    ((NameHeader *)_indexBuffer)->size = _indexBufferSize;
+    ((NameHeader *)_indexBuffer)->count = count;
     for (int i = 0; i < count; i++) {
-        ((short *)(_indexBuffer + 8))[i] = _uniqueEntryList->sortedFind(getNonShared(i));
+        ((short *)(_indexBuffer + sizeof(NameHeader)))[i] = _uniqueEntryList->sortedFind(getNonShared(i));
     }
     if (_endianSwap) {
-        imf->endianSwapMemory(_indexBuffer, 2);
-        smf->endianSwapMemory(_indexBuffer + 8, count);
+        imf->endianSwapMemory(_indexBuffer, sizeof(NameHeader) / sizeof(int));
+        smf->endianSwapMemory(_indexBuffer + sizeof(NameHeader), count);
     }
     return g_resultSuccess;
 }

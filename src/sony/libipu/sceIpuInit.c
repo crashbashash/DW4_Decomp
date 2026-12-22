@@ -41,8 +41,9 @@ static void setD4_CHCR(unsigned int chcr)
 void sceIpuInit(void)
 {
     /* matching construct: set at once to iqval the function is a word shorter */
-    quadword *p = 0;
+    quadword *rows = 0;
 
+    /* the DMA channel into the unit is stopped, its direction set to from memory */
     setD4_CHCR(D_CHCR_DIR);
     IPU_CTRL = IPU_CTRL_RST;
     IPU_WAIT_IDLE();
@@ -50,15 +51,15 @@ void sceIpuInit(void)
     IPU_WAIT_IDLE();
 
     /* eight rows of 8 numbers for each matrix, two rows to a quadword; the last quadword of iqval serves four times */
-    p = (quadword *)iqval;
-    IPU_IN_FIFO = p[0];
-    IPU_IN_FIFO = p[1];
-    IPU_IN_FIFO = p[2];
-    IPU_IN_FIFO = p[3];
-    IPU_IN_FIFO = p[4];
-    IPU_IN_FIFO = p[4];
-    IPU_IN_FIFO = p[4];
-    IPU_IN_FIFO = p[4];
+    rows = (quadword *)iqval;
+    IPU_IN_FIFO = rows[0];
+    IPU_IN_FIFO = rows[1];
+    IPU_IN_FIFO = rows[2];
+    IPU_IN_FIFO = rows[3];
+    IPU_IN_FIFO = rows[4];
+    IPU_IN_FIFO = rows[4];
+    IPU_IN_FIFO = rows[4];
+    IPU_IN_FIFO = rows[4];
     IPU_CMD = IPU_SETIQ_INTRA;
     IPU_WAIT_IDLE();
     IPU_CMD = IPU_SETIQ_NON_INTRA;

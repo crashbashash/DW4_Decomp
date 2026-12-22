@@ -557,7 +557,8 @@ int sndf_CallRpc(int cmd, int *args, int narg, int rsize)
     return SNDF_ERR_RPC_BUSY;
 }
 
-/* Puts a command into the queue, whose entries are free once SNDF_ExecServer has taken them. */
+/* Puts a command into the queue that SNDF_ExecServer sends to the IOP. It is refused when the queue is full: then the count is
+ * SNDF_QUEUE_LEN, 128, which as a signed char is below 0, or the entry to write is not free yet. A message (SNDF_QUEUE_MSG) is in value1. */
 int sndf_PushCommand(unsigned short kind, unsigned short port, int command, int id, int value1, int value2)
 {
     SndfContext *ctx = sndf_ctx;
@@ -717,6 +718,8 @@ void SNDF_ExecServer(void)
             sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].id = ctx->ring[ctx->readIndex].id;
             sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].value1 = ctx->ring[ctx->readIndex].value1;
             sndf_svr_sendbuf.ring[sndf_svr_sendbuf.count].value2 = ctx->ring[ctx->readIndex].value2;
+            /* A bug of the original: with all 128 taken at once it stops before the last one is off the queue, so that one is sent
+             * again with the next call. The game would have to start some thirty different sounds between two sends. */
             if (++sndf_svr_sendbuf.count >= SNDF_QUEUE_LEN) {
                 break;
             }

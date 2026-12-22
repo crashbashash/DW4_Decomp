@@ -26,6 +26,47 @@ namespace Sg {
 class igSelfShadowShader : public igGroup {
 public:
     IG_OBJECT_DEFINE(igSelfShadowShader)
+    static igMetaField *k_inited;
+    static igMetaField *k_lightPosition;
+    static igMetaField *k_lightDirection;
+    static igMetaField *k_cutoffAngle;
+    static igMetaField *k_zNear;
+    static igMetaField *k_zFar;
+    static igMetaField *k_upVector;
+    static igMetaField *k_shadowCasters;
+    static igMetaField *k_shadowReceivers;
+    static igMetaField *k_lightMVMAttr;
+    static igMetaField *k_lightProjAttr;
+    static igMetaField *k_viewToProjectedLightTextureMatrix;
+    static igMetaField *k_depthTextureMatrix;
+    static igMetaField *k_zBias;
+    static igMetaField *k_shadowColor;
+    static igMetaField *k_shadowTexW;
+    static igMetaField *k_shadowTexH;
+    static igMetaField *k_depthIndex;
+    static igMetaField *k_updateDepthMap;
+    static igMetaField *k_pShadowTexRD;
+    static igMetaField *k_pSetShadowTexRD;
+    static igMetaField *k_pShadowTex;
+    static igMetaField *k_pShadowTexBind0;
+    static igMetaField *k_pShadowTexBind1;
+    static igMetaField *k_pShadowTexBind2;
+    static igMetaField *k_shadowCopyBack;
+    static igMetaField *k_shadowCopyBackImage;
+    static igMetaField *k_shadowViewport;
+    static igMetaField *k_shadowColorPixelConstant;
+    static igMetaField *k_rampTexBind1;
+    static igMetaField *k_shadowEnvironmentColor;
+    static igMetaField *k_light;
+    static igMetaField *k_depthToAlphaMatrix;
+    static igMetaField *k_depthToAlphaMatrixBiased;
+    static igMetaField *k_shadowColorAttr;
+    static igMetaField *k_useOrthographic;
+    static igMetaField *k_top;
+    static igMetaField *k_bottom;
+    static igMetaField *k_right;
+    static igMetaField *k_left;
+    static igMetaField *k_shadowInnerViewport;
     bool _inited;                                                                          /* +32 */
     igVec3f _lightPosition;                                                                /* +36 */
     igVec3f _lightDirection;                                                               /* +48 */

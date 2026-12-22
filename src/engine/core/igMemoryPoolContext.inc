@@ -643,7 +643,7 @@ igResult igMemoryPoolContext::globalMemoryPoolInitialize()
     if (initializeCustomPools() == g_resultFailure) {
         result = g_resultFailure;
     }
-    /* Every place still borrows the bootstrap pool: they let go of it and get their own. */
+    /* The places that still borrow the bootstrap pool let go of it and get pools of their own. */
     if (!g_useOwnerAllocator) {
         for (i = 0; i < kIGMemoryPoolHandleMaxID; i++) {
             if (i != kIGMemoryPoolHandleBootstrapID) {

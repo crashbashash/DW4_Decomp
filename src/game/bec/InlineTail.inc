@@ -46,10 +46,12 @@ void beNumVerData::userInstantiate(bool fromPersistentObject) {
     }
 }
 
+/* A digit goes: it lets go of its corners, then the base class takes it apart. The number of instances is asked for and not
+ * used, as in most functions here. */
 void beNumVerData::userRelease() {
-    beNumVerInsideDataList *list = _verDataList;
-    if (list->getCount() > 0) {
-        list->removeAll();
+    beNumVerInsideDataList *corners = _verDataList;
+    if (corners->getCount() > 0) {
+        corners->removeAll();
     }
     getMeta()->getInstanceCount(true);
     igObject::userRelease();

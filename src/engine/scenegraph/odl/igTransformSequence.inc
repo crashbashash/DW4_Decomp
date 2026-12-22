@@ -1,6 +1,18 @@
 namespace Gap {
 namespace Sg {
 
+/* The original's linker left this one out, for nothing calls it. Its texts are in the game in this place, because
+ * igEnbayaAnimationSource's shares them. */
+igMetaEnum *igTransformSequence::getPLAY_MODEMetaEnum()
+{
+    static const char *names[] = { "REPEAT", "CLAMP", "BOUNCE", "LOOP" };
+    static int values[] = { REPEAT, CLAMP, BOUNCE, LOOP };
+    if (PLAY_MODE_Meta == 0) {
+        PLAY_MODE_Meta = igMetaEnum::createMetaEnum("PLAY_MODE", names, values, 4);
+    }
+    return PLAY_MODE_Meta;
+}
+
 igMetaObject *igTransformSequence::_Meta;
 igMetaField *igTransformSequence::k_xlateList;
 igMetaField *igTransformSequence::k_quatList;

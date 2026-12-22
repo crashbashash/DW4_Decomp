@@ -219,6 +219,8 @@ igResult igMallocMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
     if (isUseSentinels()) {
         guard = GANG_SENTINEL_BYTES;
     }
+    /* The block starts with two words. One is counted here, the other fits into the spare word of the first member, whose
+     * record needs no filling up. */
     unsigned total = guard + 4;
     if (_alignment > MALLOC_ALIGNMENT) {
         unsigned short *alignments = (unsigned short *)malloc((unsigned short)n * 2);
@@ -232,6 +234,7 @@ igResult igMallocMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
     for (i = 0; i < (unsigned short)n; i++) {
         unsigned blockSize = guard + size[i];
         unsigned overhead = headerBytesFor(blockSize, (unsigned)_poolIndex >> 1);
+        /* rounded up to a word */
         unsigned chunk = (blockSize + overhead + 3) & ~3;
         if (chunk < 4) {
             chunk = 4;
@@ -319,15 +322,18 @@ igResult igMallocMemoryPool::gangAllocAligned(int n, unsigned int *size, void **
     return g_resultFailure;
 }
 
-/* Frees all members of a gang at once: `array` begins with its first member. */
+/* Frees a whole gang at once, the counterpart of gangAlloc: `array` has the addresses of its `n` members, and only the
+ * first is needed, since all members lie in one block. The way to the block's start goes backwards: from the first
+ * member's memory to its header, to its gang record, over the word with the gang's byte count and over the unused word
+ * before that. The record has the number of members that were not freed one by one before. */
 void igMallocMemoryPool::gangFree(unsigned int n, void **array)
 {
     GangRecord *record = gangRecord(mem2chunk(*array));
     _localFreeCount += record->count;
     _localNetAllocationCount -= n;
-    unsigned int *total = (unsigned int *)record - 1; /* the gang's byte count, the second word of its block */
+    unsigned int *total = (unsigned int *)record - 1; /* the word with the gang's byte count */
     /* matching construct: subtracted from the address; from the pointer it is one instruction less */
-    free((void *)((int)total - 4)); /* the block begins with the unused word before that */
+    free((void *)((int)total - 4)); /* the unused word, with which the block begins */
 }
 
 void igMallocMemoryPool::userResetFields(bool resetPersistent)

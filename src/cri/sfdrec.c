@@ -277,18 +277,18 @@ void sfsee_IsSeekAble(SfdRec *rec, int *ready)
 /* The position in the file where a playback from the given time has to start; 0 when the seek record does not know enough yet. */
 int SFD_CnvTimeToPos(SfdPly *hn, int time, int unit, int *pos)
 {
-    SfdRecSlot *see;
+    SfdRecSlot *seek;
     int ready;
     *pos = 0;
     if (SFLIB_CheckHn(hn) != 0) {
         return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_CNV_TIME_TO_POS));
     }
-    see = &hn->see;
-    sfsee_IsSeekAble(see->rec, &ready);
+    seek = &hn->see;
+    sfsee_IsSeekAble(seek->rec, &ready);
     if (ready == 0) {
         return 0;
     }
-    sfsee_CnvTimeToPos(see->rec, time, unit, pos);
+    sfsee_CnvTimeToPos(seek->rec, time, unit, pos);
     return 0;
 }
 
@@ -307,21 +307,22 @@ void sfsee_SearchTimeToPos(int posTbl, int time, int unit, int *pos)
     *pos = 0;
 }
 
+/* The other way: the time that belongs to position `pos` in the file; 0 when the seek record does not know enough yet. */
 int SFD_CnvPosToTime(SfdPly *hn, int pos, int *time, int *unit)
 {
-    SfdRecSlot *see;
+    SfdRecSlot *seek;
     int ready;
     *time = 0;
     *unit = 1;
     if (SFLIB_CheckHn(hn) != 0) {
         return SFLIB_SetErr(0, SFD_ERR_HN(SFD_FN_CNV_POS_TO_TIME));
     }
-    see = &hn->see;
-    sfsee_IsSeekAble(see->rec, &ready);
+    seek = &hn->see;
+    sfsee_IsSeekAble(seek->rec, &ready);
     if (ready == 0) {
         return 0;
     }
-    sfsee_CnvPosToTime(see->rec, pos, time, unit);
+    sfsee_CnvPosToTime(seek->rec, pos, time, unit);
     return 0;
 }
 
@@ -373,6 +374,7 @@ void SFD_Seek(SfdPly *hn, SfdRecSub *seek)
     SFTRN_CallTrSetup(hn, SFD_TRF_SEEK);
 }
 
+/* Tells the seek record, when there is one, the size of the file: its byte rate is worked out anew with it. */
 int SFD_SetFileSize(void *sfd, int fsize)
 {
     SfdPly *hn = sfd;

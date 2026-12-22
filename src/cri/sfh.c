@@ -953,10 +953,10 @@ int getPicRate(int code) {
     return 0;
 }
 
-/* Whether the details of an audio stream's entry were filled in: its avail is 1. 2 and up, which this version does not know,
- * count as no. */
+/* Whether `stm`, the header's entry of stream `id`, is that of an audio stream and has its details filled in: its avail is 1.
+ * 2 and up, which this version does not know, count as no. */
 int isEnableAudFtr(int id, SfhAudioStm *stm) {
-    int ret = 0;
+    int isGiven = 0;
     unsigned char avail;
 
     if (chkStmId(id) != SFH_STM_AUDIO) {
@@ -964,14 +964,15 @@ int isEnableAudFtr(int id, SfhAudioStm *stm) {
     }
     avail = stm->avail;
     if (avail < 2) {
-        ret = avail != 0;
+        isGiven = avail != 0;
     }
-    return ret;
+    return isGiven;
 }
 
-/* The same for a video stream's entry. */
+/* Whether `stm`, the header's entry of stream `id`, is that of a video stream and has its details (picture size and rate, for
+ * example) filled in: its avail is 1. 2 and up, which this version does not know, count as no. */
 int isEnableVidFtr(int id, SfhVideoStm *stm) {
-    int ret = 0;
+    int isGiven = 0;
     unsigned char avail;
 
     if (chkStmId(id) != SFH_STM_VIDEO) {
@@ -979,9 +980,9 @@ int isEnableVidFtr(int id, SfhVideoStm *stm) {
     }
     avail = stm->avail;
     if (avail < 2) {
-        ret = avail != 0;
+        isGiven = avail != 0;
     }
-    return ret;
+    return isGiven;
 }
 
 /* Audio streams 0xC0-0xDF, video streams 0xE0-0xEF, private streams 0xBD and 0xBF. */

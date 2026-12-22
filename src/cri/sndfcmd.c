@@ -47,7 +47,8 @@ int SNDF_SendChMessage(unsigned int channel, unsigned int message)
     return result;
 }
 
-/* Queues a message made of its parts for one channel. */
+/* Queues a message for one channel, made of its parts: a kind from 8 to 13, as the upper half of a MIDI status byte, and MIDI's two data
+ * bytes, 0 to 127. The status becomes 0xA8 to 0xAD. */
 int SNDF_SendVoiceMessage(unsigned int channel, unsigned int kind, unsigned int data1, unsigned int data2)
 {
     SndfContext *ctx = sndf_ctx;
@@ -59,7 +60,7 @@ int SNDF_SendVoiceMessage(unsigned int channel, unsigned int kind, unsigned int 
     if (channel >= SNDF_MAX_PORT) {
         return SNDF_ERR_PRM;
     }
-    if (kind - 8 >= 6) {  /* 8 to 13: the upper four bits of a MIDI status, without the channel */
+    if (kind - 8 >= 6) {  /* below 8 it wraps round: 8 to 13 are allowed */
         return SNDF_ERR_MSG;
     }
     if (data1 >= 128) {

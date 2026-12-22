@@ -1,12 +1,12 @@
-Gap::Sg::igCartoonShader *g_cartoonShader;
-igAttr *g_cartoonPassAttr0;
-igAttr *g_cartoonPassAttr1;
+igAttr *g_cartoonOutlinePassAttr1;
 igAttr *g_cartoonPassAttr2;
+igAttr *g_cartoonOutlinePassAttr0;
 igAttr *g_cartoonShadeStageAttr;
 igAttr *g_cartoonOutlineStageAttr;
 igTextureStateAttr *g_cartoonOutlineTextureStateAttr;
-igAttr *g_cartoonOutlinePassAttr0;
-igAttr *g_cartoonOutlinePassAttr1;
+igAttr *g_cartoonPassAttr1;
+igAttr *g_cartoonPassAttr0;
+Gap::Sg::igCartoonShader *g_cartoonShader;
 
 namespace Gap {
 namespace Sg {

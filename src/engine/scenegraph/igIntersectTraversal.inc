@@ -1,6 +1,8 @@
 namespace Gap {
 namespace Sg {
 
+igTraversalFunctionList *igIntersectTraversal::travProcs;
+
 void igIntersectTraversal::registerClass(igMetaObject *meta) {
     _registerClass(travProcs, meta);
 }

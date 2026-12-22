@@ -293,6 +293,18 @@ enum LoadScreen {
 /* The step of the save-data screen that leaves it after the memory card was pulled out (_isCutConnect):
  * the player's Digimon record is replaced by a fresh one and the slot screen reopens. */
 enum { SAVE_DATA_STEP_CARD_PULLED = 100 };
+/* The steps (_st1) of LOAD_SCREEN_NEW_OR_LOAD. */
+enum NewOrLoadStep { NEW_OR_LOAD_OPEN, NEW_OR_LOAD_WAIT_OPEN, NEW_OR_LOAD_CHOOSE, NEW_OR_LOAD_GO_ON, NEW_OR_LOAD_CANCEL };
+/* The steps of LOAD_SCREEN_START: the player's record, waiting for the others, going back a screen, and the START button. */
+enum StartStep { START_MAKE_RECORD, START_WAIT_OTHERS, START_GO_BACK, START_PRESS_START };
+/* _sysStat1 in STAGE_CLOSE. */
+enum CloseStep { CLOSE_WINDOWS, CLOSE_WAIT_WINDOWS, CLOSE_WAIT_STATUS, CLOSE_DONE };
+/* The difficulties there are to choose from, as hostLoad.lua gives them in _difficultMax. */
+enum DifficultyMenu { DIFFICULTY_NORMAL_ONLY, DIFFICULTY_TO_HARD, DIFFICULTY_TO_VERY_HARD };
+/* The starters of g_starterSelectModelNames; the screen begins with the last one, Dorumon. */
+enum { STARTER_COUNT = 4 };
+/* The step functions of beNDMWLoadCtrl2CommonIntf count their own steps in the _sysStat they are told: here _sysStat3. */
+enum { COUNT_IN_SYS_STAT3 = 3 };
 static inline void NextTick(beNDMWLoadIntf2CtrlData *c) { c->_st3++; }
 /* A message of this player. */
 static inline int TextId(beBaseInfoRam *host, int message) { return playerMessage(host->_ramNo, message); }
@@ -386,7 +398,8 @@ static inline void PlayStarterChange(beNDMWLoadIntf2ComMdlCtrl *models, beBaseIn
   models->play(host->_ramNo, "j_namewin02", "SQ_LINECG00", 0);
   models->play(host->_ramNo, "j_digifacewin", g_playerModelRow[creation->_chaSelDegi].faceSequence, 0);
 }
-/* The texts of a question about the memory card and of its answers, for this console. */
+/* The texts of a question about the memory card and of its answers, for this console. A text's id has the player in its bits 16
+ * to 19 and the console's set of card messages below (loadMessages.h). */
 static inline void QuestionTexts(beBaseInfoRam *host, int hardware, int notice, int question, int &noticeText, int &questionText) {
   switch (hardware) {
   case HARDWARE_PS2:
@@ -403,7 +416,8 @@ static inline void QuestionTexts(beBaseInfoRam *host, int hardware, int notice, 
     break;
   }
 }
-/* Tells the player what is waited for: `message`, or `messageNoCancel` when he cannot go back. */
+/* Tells the player what is waited for: `message`, or `messageNoCancel` when he cannot go back. A text's id has the player in its
+ * bits 16 to 19. */
 static inline void ShowReadyMessage(beNDMWLoadIntf2MesWin *messages, beBaseInfoRam *host, beNDMWLoadIntf2CtrlData *control, int message, int messageNoCancel) {
   if (control->_isRdyCancel == 1) {
     messages->requestMessage((host->_ramNo << 16) | message);
@@ -443,7 +457,7 @@ static inline void CreateOrReadFailed(beNDMWLoadSavePlWork *cardWork, int cardRe
   case APIRES_NOT_USE:
   case APIRES_NOT_RDY:
   case APIRES_BREAK_SDT:
-  case 11:
+  case APIRES_ANOTHER:
   case APIRES_CONNECT_NOT:
     cardWork->_sysStat0 = STAGE_CARD_ERROR;
     cardWork->_sysStat1 = cardWork->_sysStat2 = cardWork->_sysStat3 = 0;
@@ -593,7 +607,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         setState(control, LOAD_SCREEN_JOIN);
       }
       break;
-    /* Screen 2: join window (linewin01, text 0x400) for players 2-4.
+    /* Screen 2: join window (linewin01, LOAD_MSG_JOIN) for players 2-4.
      * Cross enters ("SQ_LINEON00") and continues at screen 3; a missing pad
      * closes it ("SQ_CLOSE") and returns to screen 1. */
     case LOAD_SCREEN_JOIN:
@@ -646,12 +660,11 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         break;
       }
       break;
-    /* Screen 3: new-or-load question (linewin02, texts 0x401, 0x523,
-     * 0x524). Up/down move _newLoadSel and Cross picks it: 0 creates a
+    /* Screen 3: new-or-load question (linewin02, LOAD_MSG_NEW_OR_CALL). Up/down move _newLoadSel and Cross picks it: 0 creates a
      * character (screen 4), 1 loads a slot (screen 6). */
     case LOAD_SCREEN_NEW_OR_LOAD:
       switch (control->_st1) {
-      case 0: {
+      case NEW_OR_LOAD_OPEN: {
         if (!control->_isMesWin) {
           models->startAt(host->getRamNo(), "j_chrselmesswin", "SQ_OPEN", models->_pos, 1);
           messages->requestOpen();
@@ -663,7 +676,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         nextStep(control);
         break;
       }
-      case 1:
+      case NEW_OR_LOAD_WAIT_OPEN:
         if (control->_st2 == 0 &&
             models->isSequence(host->getRamNo(), "j_linewin02", "SQ_OPEN") == 0) {
           textOrder->publishIdLines(TextId(host, LOAD_MSG_NEW_OR_CALL), 0);
@@ -679,7 +692,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           nextStep(control);
         }
         break;
-      case 2:
+      case NEW_OR_LOAD_CHOOSE:
         switch (control->_st2) {
         case 0:
           if (moveUp) {
@@ -715,7 +728,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
               CloseWindow(models, host, "j_chrselmesswin", "SQ_CLOSE");
               textOrder->clearIdLines(TextId(host, LOAD_MSG_NEW_OR_CALL));
               messages->requestClose();
-              setStep(control, control->_st1 + 2);
+              setStep(control, control->_st1 + 2); /* NEW_OR_LOAD_CANCEL */
             }
           }
           break;
@@ -726,7 +739,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           break;
         }
         break;
-      case 3:
+      case NEW_OR_LOAD_GO_ON:
         if (models->isOpenQueueEmpty() == 1) {
           textOrder->clearIdLines(TextId(host, LOAD_MSG_NEW_OR_CALL));
           if (control->_newLoadSel == 0) {
@@ -736,7 +749,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           }
         }
         break;
-      case 4:
+      case NEW_OR_LOAD_CANCEL:
         if (models->isCloseQueueEmpty() == 1) {
           common->getFlagWork()->get(host->getRamNo())->setIsEntry(false);
           control->_isEntry = 0;
@@ -757,7 +770,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         models->startAt(host->getRamNo(), "j_digiselcursorleft", "SQ_OPEN", models->_pos, 1);
         models->startAt(host->getRamNo(), "j_digiselcursorright", "SQ_OPEN", models->_pos, 1);
         models->startAt(host->getRamNo(), "j_namewin02", "SQ_OPEN", models->_pos, 1);
-        creation->_chaSelDegi = 3;
+        creation->_chaSelDegi = STARTER_COUNT - 1;
         messages->requestMessage(TextId(host, LOAD_MSG_SELECT_DIGIMON));
         ShowStarterName(this, textOrder, host, creation);
         models->startAt(host->getRamNo(), "j_digifacewin", g_playerModelRow[creation->_chaSelDegi].openSequence, models->_pos, 1);
@@ -794,7 +807,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           if (moveRight) {
             ExitStarterModel(this, host, control, creation);
             int starter = creation->_chaSelDegi + 1;
-            if (starter >= 4) {
+            if (starter >= STARTER_COUNT) {
               starter = 0;
             }
             creation->_chaSelDegi = starter;
@@ -805,7 +818,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             ExitStarterModel(this, host, control, creation);
             int starter = creation->_chaSelDegi - 1;
             if (starter < 0) {
-              starter = 3;
+              starter = STARTER_COUNT - 1;
             }
             creation->_chaSelDegi = starter;
             ShowStarterName(this, textOrder, host, creation);
@@ -1107,10 +1120,10 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
      * "GAMESTART"/"UNIQUE", or the saved one through
      * "GAMEDATAINIT"/"BASE2CURRENT"/ "RECALCPLAYER"), then the difficulty
      * choice and status display; START with every entered player ready
-     * ends the interface (common->_intfStat = 3). */
+     * ends the interface (INTF_ENDED). */
     case LOAD_SCREEN_START:
       switch (control->_st1) {
-      case 0:
+      case START_MAKE_RECORD:
         switch (control->_st2) {
         case 0:
           switch (control->_st3) {
@@ -1120,7 +1133,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
                 RequestGameRam(this, host, "GAMEDATAINIT");
                 {
                   igSmartPointer<beUnicodeObj> nameRef(beUnicodeObj::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
-                  nameRef->allocateBuffer(8);
+                  nameRef->allocateBuffer(NAME_LENGTH);
                   CopyTypedName(nameRef->_buffer, nameEntry);
                   _messenger->selectGroup("GAMERAM");
                   _messenger->appendInt(host->getRamNo());
@@ -1156,21 +1169,21 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
               }
             }
             bool needsDifficulty = false;
-            int difficultyMenu = 0;
+            int difficultyMenu = DIFFICULTY_NORMAL_ONLY;
             if (host->getRamNo() == 0 && control->_isRdyCancel == 1) {
               common->_difficultMode = 0;
               _difficultMax = 0;
               g_mdlEntity = 0;
               ((beLua *)_insight->getManagerByType(beLua::getClassMeta()))->runNamedChunk("hostLoad.lua", 0);
               switch (_difficultMax) {
-              case 0:
+              case DIFFICULTY_NORMAL_ONLY:
                 break;
-              case 1:
+              case DIFFICULTY_TO_HARD:
                 needsDifficulty = true;
-                difficultyMenu = 1;
+                difficultyMenu = DIFFICULTY_TO_HARD;
                 break;
-              case 2:
-                difficultyMenu = 2;
+              case DIFFICULTY_TO_VERY_HARD:
+                difficultyMenu = DIFFICULTY_TO_VERY_HARD;
                 needsDifficulty = true;
                 break;
               }
@@ -1180,10 +1193,10 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
               nextSubStep(control);
             } else {
               switch (difficultyMenu) {
-              case 1:
+              case DIFFICULTY_TO_HARD:
                 difficulty->init(0, host->getRamNo());
                 break;
-              case 2:
+              case DIFFICULTY_TO_VERY_HARD:
                 difficulty->init(1, host->getRamNo());
                 break;
               }
@@ -1215,18 +1228,18 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             common->getFlagWork()->get(host->getRamNo())->setIsRdy(true);
             if (host->getRamNo() == 0) {
               if (AllEntriesReady(common->getFlagWork()) == 1) {
-                setStep(control, 3);
+                setStep(control, START_PRESS_START);
               } else {
-                setStep(control, 1);
+                setStep(control, START_WAIT_OTHERS);
               }
             } else {
-              setStep(control, 1);
+              setStep(control, START_WAIT_OTHERS);
             }
           }
           break;
         }
         break;
-      case 1:
+      case START_WAIT_OTHERS:
         switch (control->_st2) {
         case 0:
           ShowReadyMessage(messages, host, control, LOAD_MSG_WAIT_FOR_PLAYERS, LOAD_MSG_WAIT_FOR_PLAYERS_NO_CANCEL);
@@ -1237,7 +1250,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           case 0:
             if (host->getRamNo() == 0) {
               if (AllEntriesReady(common->getFlagWork()) == 1) {
-                setStep(control, 3);
+                setStep(control, START_PRESS_START);
               } else if ((padTrigger & PAD_CIRCLE) && control->_isRdyCancel == 1) {
                 common->getFlagWork()->get(host->getRamNo())->setIsRdy(false);
                 nextStep(control);
@@ -1265,7 +1278,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           break;
         }
         break;
-      case 2:
+      case START_GO_BACK:
         switch (control->_st2) {
         case 0:
           PlayWindow(models, host, "j_mainstatuswin", "SQ_CANCEL");
@@ -1297,7 +1310,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           break;
         }
         break;
-      case 3:
+      case START_PRESS_START:
         switch (control->_st2) {
         case 0:
           ShowReadyMessage(messages, host, control, LOAD_MSG_PRESS_START, LOAD_MSG_PRESS_START_NO_CANCEL);
@@ -1306,17 +1319,17 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         case 1:
           if ((padTrigger & PAD_CIRCLE) && control->_isRdyCancel == 1) {
             common->getFlagWork()->get(host->getRamNo())->setIsRdy(false);
-            setStep(control, 2);
+            setStep(control, START_GO_BACK);
           } else {
             if (AllEntriesReady(common->getFlagWork()) == 1) {
               if (padTrigger & PAD_START) {
-                common->_intfStat = 3;
+                common->_intfStat = INTF_ENDED;
                 BlockPads(common->_flagWork);
                 common->_system->_isSResetEnable = 0;
                 nextSubStep(control);
               }
             } else {
-              setStep(control, 1);
+              setStep(control, START_WAIT_OTHERS);
             }
           }
           break;
@@ -1334,50 +1347,50 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
    * on to step 3. */
   case STAGE_CLOSE:
     switch (common->getFlagWork()->get(host->getRamNo())->getSysStat1()) {
-    case 0:
+    case CLOSE_WINDOWS:
       switch (control->_st0) {
       default:
-        setStageStep(common->getFlagWork()->get(host->getRamNo()), 1);
+        setStageStep(common->getFlagWork()->get(host->getRamNo()), CLOSE_WAIT_WINDOWS);
         break;
       case LOAD_SCREEN_JOIN:
-        setStageStep(common->getFlagWork()->get(host->getRamNo()), 1);
+        setStageStep(common->getFlagWork()->get(host->getRamNo()), CLOSE_WAIT_WINDOWS);
         break;
       case LOAD_SCREEN_START:
         CloseWindow(models, host, "j_chrselmesswin", "SQ_CLOSE");
         messages->requestClose();
         status->_statDataList->get(0)->requestConfirmClose();
-        setStageStep(common->getFlagWork()->get(host->getRamNo()), 2);
+        setStageStep(common->getFlagWork()->get(host->getRamNo()), CLOSE_WAIT_STATUS);
         break;
       }
       CloseWindow(models, host, "j_chrselbase", "SQ_CLOSE");
       break;
-    case 1:
+    case CLOSE_WAIT_WINDOWS:
       if (models->isCloseQueueEmpty() == 1) {
         common->getFlagWork()->get(host->getRamNo())->setIsClose(true);
-        setStageStep(common->getFlagWork()->get(host->getRamNo()), 3);
+        setStageStep(common->getFlagWork()->get(host->getRamNo()), CLOSE_DONE);
       }
       break;
-    case 2:
+    case CLOSE_WAIT_STATUS:
       if (status->_statDataList->get(0)->update() == 1 &&
           models->isCloseQueueEmpty() == 1) {
         common->getFlagWork()->get(host->getRamNo())->setIsClose(true);
-        setStageStep(common->getFlagWork()->get(host->getRamNo()), 3);
+        setStageStep(common->getFlagWork()->get(host->getRamNo()), CLOSE_DONE);
       }
       break;
 
-    case 3:
+    case CLOSE_DONE:
       break;
     }
     break;
   /* Stage 5: memory-card utility steps (common->getMcUtilCtrl()). Each step
-   * calls one shared card helper per frame until it reports 1 (done) or 2
-   * (failed). */
+   * calls one shared card helper per frame until it reports STEP_DONE or
+   * STEP_FAILED. */
   case STAGE_LOAD_CARD:
     if (common->getMcUtilCtrl()->getIsUseUtil() == 1) {
       beNDMWLoadSavePlWork *cardWork = common->getFlagWork()->get(host->getRamNo());
       switch (cardWork->getSysStat1()) {
       case CARD_STEP_CHECK: {
-        int stepResult = common->stepCheckMemoryCard(host->getRamNo(), messages, slots->_mcSelPoint, 3);
+        int stepResult = common->stepCheckMemoryCard(host->getRamNo(), messages, slots->_mcSelPoint, COUNT_IN_SYS_STAT3);
         switch (stepResult) {
         case STEP_RUNNING:
           break;
@@ -1418,7 +1431,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           int noticeText = -1;
           int questionText = -1;
           QuestionTexts(host, common->_kindHard, CARD_MSG_ASK_CREATE, CARD_MSG_CREATE_CHOICE, noticeText, questionText);
-          int stepResult = common->stepNoticeQuestion(host->getRamNo(), messages, noticeText, questionText, 0, 3);
+          int stepResult = common->stepNoticeQuestion(host->getRamNo(), messages, noticeText, questionText, 0, COUNT_IN_SYS_STAT3);
           switch (stepResult) {
           case STEP_RUNNING:
             break;
@@ -1439,7 +1452,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           setStageSubStep(cardWork, cardWork->getSysStat2() + 1);
           break;
         case 1: {
-          int stepResult = common->stepCreateSaveFile(host->getRamNo(), messages, slots->_mcSelPoint, 3);
+          int stepResult = common->stepCreateSaveFile(host->getRamNo(), messages, slots->_mcSelPoint, COUNT_IN_SYS_STAT3);
           switch (stepResult) {
           case STEP_RUNNING:
             break;
@@ -1466,7 +1479,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           int noticeText = -1;
           int questionText = -1;
           QuestionTexts(host, common->_kindHard, CARD_MSG_ASK_FORMAT, CARD_MSG_FORMAT_CHOICE, noticeText, questionText);
-          int stepResult = common->stepNoticeQuestion(host->getRamNo(), messages, noticeText, questionText, 1, 3);
+          int stepResult = common->stepNoticeQuestion(host->getRamNo(), messages, noticeText, questionText, 1, COUNT_IN_SYS_STAT3);
           switch (stepResult) {
           case STEP_RUNNING:
             break;
@@ -1488,7 +1501,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           setStageSubStep(cardWork, cardWork->getSysStat2() + 1);
           break;
         case 1: {
-          int stepResult = common->stepFormatMemoryCard(host->getRamNo(), messages, slots->_mcSelPoint, 3);
+          int stepResult = common->stepFormatMemoryCard(host->getRamNo(), messages, slots->_mcSelPoint, COUNT_IN_SYS_STAT3);
           switch (stepResult) {
           case STEP_RUNNING:
             break;
@@ -1510,7 +1523,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             case APIRES_BREAK_SDT:
             case APIRES_ENP_MEM:
             case APIRES_ENP_FILE:
-            case 11:
+            case APIRES_ANOTHER:
             case APIRES_CONNECT_NOT:
               cardWork->_utilReturn = UTIL_CARD_GONE;
               setStage(cardWork, STAGE_CARD_ERROR);
@@ -1552,7 +1565,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           setStageSubStep(cardWork, cardWork->getSysStat2() + 1);
           break;
         case 1: {
-          int stepResult = common->stepReadMedia(host->getRamNo(), messages, slots->_mcSelPoint, 3);
+          int stepResult = common->stepReadMedia(host->getRamNo(), messages, slots->_mcSelPoint, COUNT_IN_SYS_STAT3);
           switch (stepResult) {
           case STEP_RUNNING:
             break;
@@ -1645,7 +1658,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
   }
   /* Stage 7: put the work records of all four players into stage 8. */
   case STAGE_CARD_DONE: {
-    for (int player = 0; player < 4; player++) {
+    for (int player = 0; player < MAX_PLAYERS; player++) {
       setStage(common->getFlagWork()->get(player), STAGE_RESUME);
     }
     break;

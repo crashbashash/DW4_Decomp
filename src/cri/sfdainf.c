@@ -104,7 +104,8 @@ int sfuo_OutputServer(SfdPly *hn) {
     return 0;
 }
 
-/* The user outputs of a new handle: the module works on the list in the handle itself. */
+/* Sets up the module of the user outputs, by which the application gets the private streams, for a new handle: its list of
+ * outputs is the one in the handle, and all of them start empty. */
 int SFUO_Create(SfdPly *hn) {
     SfdTrnSlot *trn = &hn->trn[SFD_TR_USER_OUT];
     SfainfList *list = &hn->uo;

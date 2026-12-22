@@ -9,7 +9,6 @@ igMetaField *igIntersectTraversal::k_mode;
 igMetaField *igIntersectTraversal::k_hitProc;
 igMetaField *igIntersectTraversal::k_volumes;
 igMetaField *igIntersectTraversal::k_ray;
-igTraversalFunctionList *igIntersectTraversal::travProcs;
 
 igMetaObject *igIntersectTraversal::getClassTypeLazy()
 {

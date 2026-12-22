@@ -25,6 +25,19 @@ without success under "What didn't work".
 Everything, by subject: [`engine/`](engine/README.md) for the code, [`systems/`](systems/README.md) for the game's data and rules,
 [`reference/`](reference/README.md) for the manual's side. What nobody has worked out yet: [open questions](systems/open-questions.md).
 
+## Words used everywhere
+
+| Word | Means |
+|---|---|
+| retail, the original | the game as it was sold, and its program on your disc |
+| to match | to compile to the same bytes as the original |
+| unit | one source file with everything it includes, compiled in one go ([build profiles](engine/build-profiles.md)) |
+| MWCC, b52, b38 | Metrowerks' compiler for the PS2, and its builds 3.0b52 and 3.0b38 |
+| Alchemy, Intrinsic | the engine the game is built on, and the company that made it; its classes begin with `ig` |
+| Bec, NDMW | the developers' own framework, classes with `be`, and this game on top of it, `beNDMW` ([architecture](engine/architecture.md)) |
+| the kit | the headers and libraries a company gave to developers: Intrinsic's, Sony's or CRI's |
+| manager, info, ram | what does the work, what a stage's file says, and one running copy of it ([architecture](engine/architecture.md#everything-is-a-managed-object)) |
+
 ## The game at a glance
 
 | | |

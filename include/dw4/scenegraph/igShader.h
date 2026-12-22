@@ -22,6 +22,13 @@ namespace Sg {
 class igShader : public igGroup {
 public:
     IG_OBJECT_DEFINE(igShader)
+    static igMetaField *k_attrLists;
+    static igMetaField *k_defaultPass;
+    static igMetaField *k_passInherit;
+    static igMetaField *k_transformList;
+    static igMetaField *k_mvmList;
+    static igMetaField *k_passMask;
+    static igMetaField *k_childMode;
     enum CHILD_MODE { ONE_PER_PASS, ALL_PER_PASS };
     igSmartPointer<igAttrListList> _attrLists;                                             /* +32 */
     int _defaultPass;                                                                      /* +36 */
@@ -58,8 +65,10 @@ public:
 /* A shader that draws itself: configured for the hardware once, then updated and shaded each traversal. */
 class igShader2 : public igGroup {
 public:
-    static igMetaObject *_Meta;
-    static inline igMetaObject *getClassMeta() { return _Meta; }
+    IG_ABSTRACT_OBJECT_DEFINE(igShader2)
+    static igMetaField *k_isTransparent;
+    static igMetaField *k_configured;
+    static igMetaField *k_useRenderPackage;
     bool _isTransparent;                                                                   /* +32 */
     bool _configured;                                                                      /* +33 */
     bool _useRenderPackage;                                                                /* +34 */

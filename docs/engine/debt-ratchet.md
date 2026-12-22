@@ -179,7 +179,7 @@ definitions are the reference for the code that calls into it.
   otherwise, so what this finds is a class declared differently in two places; a member's home is its class
   body (its header).
 
-The README's Readable column applies the same rules per function (the `declarations` check): a function
+The [readability gate](#the-readability-gate) applies the same rules per function (its `declarations` test): a function
 fails when a symbol its body uses (a call or a read, not a member after `.`, `->` or `::`) is declared,
 in the text the compiler sees for its unit (the unit's files and every header they include), by a
 counted local extern (an approved copy is not one), a counted `(...)`/`()` prototype, or with a conflicting type.

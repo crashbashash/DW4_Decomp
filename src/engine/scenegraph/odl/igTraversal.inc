@@ -7,7 +7,6 @@ igMetaField *igTraversal::k_nodeSelectProc;
 igMetaField *igTraversal::k_timeLong;
 igMetaField *igTraversal::k_userTimeState;
 igMetaField *igTraversal::k_travProcs;
-igTraversalFunctionList *igTraversal::travProcs;
 
 igMetaObject *igTraversal::getClassTypeSafe()
 {

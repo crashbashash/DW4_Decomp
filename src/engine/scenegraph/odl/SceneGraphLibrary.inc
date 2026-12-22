@@ -6,11 +6,3 @@ void Gap::_libIGSg_Init()
         g_SceneGraphLibrary_registered = 1;
     }
 }
-
-namespace Gap {
-namespace Sg {
-
-igMetaObject *igGroup::_Meta;
-igMetaField *igGroup::k_childList;
-}
-}

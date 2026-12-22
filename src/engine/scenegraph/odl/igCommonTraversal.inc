@@ -37,7 +37,6 @@ igMetaField *igCommonTraversal::k_jointChainCount;
 igMetaField *igCommonTraversal::k_jointMvmBase;
 igMetaField *igCommonTraversal::k_jointMvmInverseBase;
 igMetaField *igCommonTraversal::k_jointGraphRootTraversed;
-igTraversalFunctionList *igCommonTraversal::travProcs;
 
 igMetaObject *igCommonTraversal::getClassTypeLazy() {
     if (_Meta == 0) {

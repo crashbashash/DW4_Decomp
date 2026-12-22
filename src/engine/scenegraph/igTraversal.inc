@@ -1,6 +1,8 @@
 namespace Gap {
 namespace Sg {
 
+igTraversalFunctionList *igTraversal::travProcs;
+
 void igTraversal::registerClass(igMetaObject *meta)
 {
     _registerClass(travProcs, meta);
@@ -78,8 +80,8 @@ void igTraversal::end(igNode *root)
  * outermost traversal runs on a stack at the top of the scratchpad and restores the caller's stack after. */
 void igTraversal::apply(igNode *root)
 {
-    static long long callerStack;
     static igNode *activeRoot;
+    static long long callerStack;
     if (g_useScratchPadForTraversal) {
         static int depth;
         activeRoot = root;

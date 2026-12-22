@@ -126,7 +126,7 @@ template <class Window> static inline void SwitchLayer(Window *window, const cha
  * places, the last one is missing. */
 enum SlotMenuEntry { SLOT_MENU_EXCHANGE, SLOT_MENU_POCKETS, SLOT_MENU_REMOVE, SLOT_MENU_ENTRIES };
 /* The menu over a pocket. */
-enum PocketMenuEntry { POCKET_MENU_EQUIP, POCKET_MENU_REMOVE };
+enum PocketMenuEntry { POCKET_MENU_EQUIP, POCKET_MENU_REMOVE, POCKET_MENU_ENTRIES };
 /* The menu of the folder page and that of the equipment page. */
 enum FolderMenuEntry { FOLDER_MENU_DEVICES, FOLDER_MENU_KEYS, FOLDER_MENU_DISKS, FOLDER_MENU_BITS };
 enum EquipMenuEntry { EQUIP_MENU_WEAPON, EQUIP_MENU_ARMOR, EQUIP_MENU_SUB };
@@ -525,6 +525,10 @@ enum ChangePhase {
     CHANGE_OPEN_FOLDER, CHANGE_CHOOSE, CHANGE_EQUIP = 9, CHANGE_WAIT_FOLDER, CHANGE_DONE, CHANGE_REFUSE, CHANGE_WAIT_REFUSAL
 };
 
+/* An equipment panel. The player chooses a slot, whose number stays in _kindListPos while a menu asks what to do with it: put another device in
+ * (SLOTS_CHANGE), exchange two weapons (SLOTS_SWAP), or go to the pockets of what is in it, each with a menu and a folder of chips of its own
+ * (SLOTS_POCKET). While a window below is open, _retCode is the row under its cursor and _st3 the row the panel shows already: when they differ,
+ * the description and the preview of the values follow. When the window has closed, _retCode is the choice, or SELECT_NONE. */
 void beNDMWStatusCtrlBaseEquip::update() {
     switch (_st0) {
     default: return;
@@ -538,11 +542,11 @@ void beNDMWStatusCtrlBaseEquip::update() {
         _deviceFolder = (beNDMWItemBaseList *)_playerList->searchObjectList("DEVICEFOLDER")->_data.p;
         switch (_st1) { case SLOTS_OPEN_PANEL: presentPanel(1); queuePanelText(); break; default: showKindCursor(-1); break; }
         {
-            igSmartPointer<beNDMWStatusSelectE1> kindWin = beNDMWStatusSelectE1::_instantiateRefFromPool(userPool(this));
-            addChild(this, kindWin, 0);
-            kindWin->_selectMax = _kindListMax;
-            kindWin->_offsetPos.set(AT_SLOTS);
-            kindWin->_startPoint = _kindListPos;
+            igSmartPointer<beNDMWStatusSelectE1> slotChooser = beNDMWStatusSelectE1::_instantiateRefFromPool(userPool(this));
+            addChild(this, slotChooser, 0);
+            slotChooser->_selectMax = _kindListMax;
+            slotChooser->_offsetPos.set(AT_SLOTS);
+            slotChooser->_startPoint = _kindListPos;
         }
         countChildren(this);
         nextState(this);
@@ -684,11 +688,11 @@ void beNDMWStatusCtrlBaseEquip::update() {
         case SLOTS_SWAP:
             switch (_st2) {
             case SWAP_OPEN_LIST: {
-                igSmartPointer<beNDMWStatusSelectE1> kindWin = beNDMWStatusSelectE1::_instantiateRefFromPool(userPool(this));
-                addChild(this, kindWin, 0);
-                kindWin->_selectMax = _kindListMax;
-                kindWin->_offsetPos.set(AT_SLOTS);
-                kindWin->_startPoint = _kindListPos;
+                igSmartPointer<beNDMWStatusSelectE1> slotChooser = beNDMWStatusSelectE1::_instantiateRefFromPool(userPool(this));
+                addChild(this, slotChooser, 0);
+                slotChooser->_selectMax = _kindListMax;
+                slotChooser->_offsetPos.set(AT_SLOTS);
+                slotChooser->_startPoint = _kindListPos;
                 igSmartPointer<igBoolList> enabled = igBoolList::_instantiateRefFromPool(userPool(this));
                 for (int i = 0; i < _kindListMax; i++) {
                     if (i == _kindListPos) {
@@ -703,7 +707,7 @@ void beNDMWStatusCtrlBaseEquip::update() {
                 } else if (_powerSocket->get(_kindListPos) == 0) {
                     enabled->set(0, false);
                 }
-                kindWin->setDecideList(enabled);
+                slotChooser->setDecideList(enabled);
             }
                 countChildren(this);
                 nextSubStep(this);
@@ -723,10 +727,10 @@ void beNDMWStatusCtrlBaseEquip::update() {
                     switchCell(this, FIELD_MESSAGE, g_statusFontNames[0], "DISPOFF");
                     sendSubWindow(this, "OFPREVIEW");
                     switch (_retCode) { case 0: case 1: case 2: {
-                            beNDMWItemBase *kindItem = _powerSocket->get(_kindListPos);
-                            beNDMWItemBase *retItem = _powerSocket->get(_retCode);
-                            _powerSocket->set(_kindListPos, retItem);
-                            _powerSocket->set(_retCode, kindItem);
+                            beNDMWItemBase *openItem = _powerSocket->get(_kindListPos);
+                            beNDMWItemBase *chosenItem = _powerSocket->get(_retCode);
+                            _powerSocket->set(_kindListPos, chosenItem);
+                            _powerSocket->set(_retCode, openItem);
                             if (_retCode == 0 || _kindListPos == 0) { clearPocket(); }
                             recalcPlayer(this);
                             sendSubWindow(this, "UPDATE");
@@ -826,21 +830,21 @@ void beNDMWStatusCtrlBaseEquip::update() {
     }
 }
 
-/* Shows what exchanging two weapons would do to the values: exchanges the one of the open slot and the one under the cursor, has the player
- * calculated and sends ONPREVIEW, then puts them back and has him calculated again. An exchange with itself, or one that would leave the first
- * slot empty, only takes the preview away. */
+/* Shows what exchanging two weapons would do to the values: exchanges the one of the open slot (_kindListPos) and the one under the cursor
+ * (_retCode), has the player calculated and sends ONPREVIEW, then puts them back and has him calculated again. An exchange with itself, or one
+ * that would leave the first slot empty, only takes the preview away. */
 void beNDMWStatusCtrlBaseEquip::previewSocketSwap() {
-    igSmartPointer<beNDMWItemBase> kindItem(_powerSocket->get(_kindListPos));
-    igSmartPointer<beNDMWItemBase> retItem(_powerSocket->get(_retCode));
-    if (_kindListPos == _retCode || ((_kindListPos == 0 || _retCode == 0) && (kindItem == 0 || retItem == 0))) {
+    igSmartPointer<beNDMWItemBase> openItem(_powerSocket->get(_kindListPos));
+    igSmartPointer<beNDMWItemBase> chosenItem(_powerSocket->get(_retCode));
+    if (_kindListPos == _retCode || ((_kindListPos == 0 || _retCode == 0) && (openItem == 0 || chosenItem == 0))) {
         sendSubWindow(this, "OFPREVIEW");
     } else {
-        SET_ITEM(_kindListPos, retItem)
-        SET_ITEM(_retCode, kindItem)
+        SET_ITEM(_kindListPos, chosenItem)
+        SET_ITEM(_retCode, openItem)
         recalcPlayer(this);
         sendSubWindow(this, "ONPREVIEW");
-        SET_ITEM(_kindListPos, kindItem)
-        SET_ITEM(_retCode, retItem)
+        SET_ITEM(_kindListPos, openItem)
+        SET_ITEM(_retCode, chosenItem)
         recalcPlayer(this);
     }
 }
@@ -949,8 +953,9 @@ void beNDMWStatusCtrlBaseEquip::assignEquipment(beNDMWItemBaseList *slotList, in
     }
 }
 
-/* Previews the stats of a device row of the device folder: equips it into `slotList` (slot `slot`)
- * for the stat preview, then puts the slot list back as it was. Index -1 previews the slot empty.
+/* Shows what the player's values would be with another device in slot `slot` of `slotList`: puts it in, has the player calculated and sends
+ * ONPREVIEW to the window with the values, then puts everything back and has him calculated again. With `index` -1 the slot is shown empty; any
+ * other index means the row under the cursor of the open device folder. Called in every frame while that is open, so _st3 keeps the row shown last.
  * A bug of the original: the chips in the old item still count, here and in previewSocketSwap, though a change
  * takes them out; the shop's previewSelected puts them aside. */
 void beNDMWStatusCtrlBaseEquip::previewEquipment(beNDMWItemBaseList *slotList, int slot, int index) {
@@ -970,12 +975,13 @@ void beNDMWStatusCtrlBaseEquip::previewEquipment(beNDMWItemBaseList *slotList, i
         if (folder->_st0 == WINDOW_RUN && folder->_st1 == DEVICE_LIST_CHOOSE) {
             int row = folder->getSelectedIndex();
             if (row != -1 && (row != _st3 || _st3 == NO_ROW_SHOWN)) {
-                _insight->getManagerByType(beNDMWStatus::getClassMeta());
+                _insight->getManagerByType(beNDMWStatus::getClassMeta()); /* its answer is not used */
                 beNDMWItemBase *device = _deviceFolder->get(row);
                 igSmartPointer<beNDMWItemBaseList> before = beNDMWItemBaseList::_instantiateRefFromPool(userPool(this));
                 for (int i = 0; i < slotList->getCount(); i++) {
                     before->append(slotList->get(i));
                 }
+                /* the folder lets the row be chosen, and it is a chip or something the player may wear */
                 bool equippable = false;
                 /* matching construct: the unsigned index; 4 words differ without it */
                 if (folder->_decideList->get((unsigned int)folder->_retCode)) {
@@ -989,6 +995,7 @@ void beNDMWStatusCtrlBaseEquip::previewEquipment(beNDMWItemBaseList *slotList, i
                     assignEquipment(slotList, slot, row);
                     recalcPlayer(this);
                     sendSubWindow(this, "ONPREVIEW");
+                    /* back to what it was: assignEquipment may have emptied other slots too */
                     for (int i = 0; i < slotList->getCount(); i++) {
                         if (slotList->get(i) != 0) slotList->get(i)->_isEquip = 0;
                         slotList->set(i, 0);
@@ -1301,17 +1308,17 @@ static inline void append(const igSmartPointer<igBoolList> &list, const unsigned
 void beNDMWStatusPowerSocket::openPocketMenu() {
     igSmartPointer<beNDMWStatusSelectE0> menuWin = beNDMWStatusSelectE0::_instantiateRefFromPool(userPool(this));
     addChild(this, menuWin, 0);
-    menuWin->_selectMax = 2;
+    menuWin->_selectMax = POCKET_MENU_ENTRIES;
     menuWin->queueText(FIELD_MESSAGE, "font000", " ", "LEFT");
     menuWin->queueText(FIELD_MESSAGE, "font001", " ", "LEFT");
 
-    igSmartPointer<igBoolList> decided = igBoolList::_instantiateRefFromPool(userPool(this));
-    menuWin->setDecideList(decided);
-    appendTo(decided.get(), true);
+    igSmartPointer<igBoolList> enabled = igBoolList::_instantiateRefFromPool(userPool(this));
+    menuWin->setDecideList(enabled);
+    appendTo(enabled.get(), true);
     if (_wpuPocket->get(_pocketPos) != 0) {
-        appendTo(decided.get(), true);
+        appendTo(enabled.get(), true);
     } else {
-        appendTo(decided.get(), false);
+        appendTo(enabled.get(), false);
         dimCell(this, FIELD_MESSAGE, "font001");
     }
 }
@@ -1454,6 +1461,8 @@ void beNDMWStatusMainSlot::refreshPocket() {
     }
 }
 
+/* Opens the menu over an armor slot: put another device in, go to its pockets, or take it off. The pockets are greyed unless the first slot is
+ * open and its armor has some, taking off for an empty slot. */
 void beNDMWStatusMainSlot::openSlotMenu() {
     igSmartPointer<beNDMWStatusSelectE0> menuWin = beNDMWStatusSelectE0::_instantiateRefFromPool(userPool(this));
     addChild(this, menuWin, 0);
@@ -1588,21 +1597,22 @@ void beNDMWStatusMainSlot::showPocketDescription() {
     switchCell(this, FIELD_MESSAGE, "font000", onOff);
 }
 
-/* Opens the menu over a pocket: exchange its chip, or remove it, which is greyed for an empty pocket. */
+/* Opens the menu over a pocket of the armor: put a chip in, or take it out, which is greyed and cannot be chosen when the pocket is empty.
+ * The two lines are blank here: update writes their texts one frame later (STATUS_MSG_POCKET_MENU). */
 void beNDMWStatusMainSlot::openPocketMenu() {
     igSmartPointer<beNDMWStatusSelectE0> menuWin = beNDMWStatusSelectE0::_instantiateRefFromPool(userPool(this));
     addChild(this, menuWin, 0);
-    menuWin->_selectMax = 2;
+    menuWin->_selectMax = POCKET_MENU_ENTRIES;
     menuWin->queueText(FIELD_MESSAGE, "font000", " ", "LEFT");
     menuWin->queueText(FIELD_MESSAGE, "font001", " ", "LEFT");
 
-    igSmartPointer<igBoolList> decided = igBoolList::_instantiateRefFromPool(userPool(this));
-    menuWin->setDecideList(decided);
-    appendTo(decided.get(), true);
+    igSmartPointer<igBoolList> enabled = igBoolList::_instantiateRefFromPool(userPool(this));
+    menuWin->setDecideList(enabled);
+    appendTo(enabled.get(), true);
     if (_apuPocket->get(_pocketPos) != 0) {
-        appendTo(decided.get(), true);
+        appendTo(enabled.get(), true);
     } else {
-        appendTo(decided.get(), false);
+        appendTo(enabled.get(), false);
         dimCell(this, FIELD_MESSAGE, "font001");
     }
 }
@@ -1705,17 +1715,17 @@ void beNDMWStatusSubSlot::openSlotMenu() {
     addChild(this, menuWin, 0);
     menuWin->_selectMax = 3;
     menuWin->_entCode = STATUS_MSG_ARMOR_SLOT_MENU;
-    igSmartPointer<igBoolList> decided = igBoolList::_instantiateRefFromPool(userPool(this));
-    appendTo(decided.get(), true);
+    igSmartPointer<igBoolList> enabled = igBoolList::_instantiateRefFromPool(userPool(this));
+    appendTo(enabled.get(), true);
     beNDMWItemBaseList *slots = _subSlot;
     bool hasPocket = false;
     bool removable = false;
     if (slots->getCount() > 0 && slots->get(_kindListPos) != 0) removable = true;
-    appendTo(decided.get(), hasPocket);
-    appendTo(decided.get(), removable);
-    menuWin->setDecideList(decided);
-    for (int i = 0; i < decided->getCount(); i++) {
-        const char *color = decided->get(i) ? "DEFAULTCOLOR" : "CANCELCOLOR";
+    appendTo(enabled.get(), hasPocket);
+    appendTo(enabled.get(), removable);
+    menuWin->setDecideList(enabled);
+    for (int i = 0; i < enabled->getCount(); i++) {
+        const char *color = enabled->get(i) ? "DEFAULTCOLOR" : "CANCELCOLOR";
         _messenger->selectGroup("TEXTCTL");
         _messenger->appendString(FIELD_MESSAGE);
         _messenger->appendString(g_statusFontNames[i]);
@@ -2313,11 +2323,14 @@ void beNDMWStatusCtrlFolder::update() {
 
 enum KeysStep { KEYS_REFRESH, KEYS_SHOW };
 
+/* The key folder: lists the key items the players have, and shows the description of the one under the cursor. The list is only to look at, so any
+ * button that closes the row window closes the folder. */
 void beNDMWStatusCtrlFlag::update() {
     switch (_st0) {
     case WINDOW_OPEN: {
         _messenger->sendGroup("GAMERAM", "GETCOMMON");
         igUnsignedCharList *flags = (igUnsignedCharList *)((beDataObjList *)_messenger->getObject(0))->searchBoolList("FLAGFOLDER")->_data.p;
+        /* one flag for each key item, by its number in the table impItem */
         for (int i = 0; i < flags->getCount(); i++) {
             if (flags->get(i) != 0) _impItems->append(i);
         }
@@ -2334,7 +2347,7 @@ void beNDMWStatusCtrlFlag::update() {
             addChild(this, win, 0);
             int itemCount = _impItems->getCount();
             if (itemCount == 0) {
-                win->_selectMax = 1;
+                win->_selectMax = 1; /* the cursor needs a row to stand on */
             } else {
                 win->_selectMax = itemCount;
             }
@@ -2350,10 +2363,11 @@ void beNDMWStatusCtrlFlag::update() {
     case WINDOW_RUN:
         switch (_st1) {
         case KEYS_REFRESH:
-            refreshText(1, 1);
+            refreshText(1, 1); /* names and description */
             nextStep(this);
         case KEYS_SHOW:
             if (!childClosed(this)) {
+                /* the cursor has moved: _st2 is the row described last */
                 if (_retCode != SELECT_NONE && _st2 != _retCode) {
                     refreshText(0, 1);
                     setSubStep(this, _retCode);
@@ -2515,13 +2529,13 @@ void beNDMWStatusCtrlDisk::update() {
                     orderWin->_offsetPos.set(AT_LIST);
                     orderWin->_startPoint = _cursor;
 
-                    igSmartPointer<igBoolList> decided = igBoolList::_instantiateRefFromPool(userPool(this));
+                    igSmartPointer<igBoolList> enabled = igBoolList::_instantiateRefFromPool(userPool(this));
                     for (int i = 0; i < DISK_ROWS; i++) {
-                        if (i == _cursor) { appendTo(decided.get(), false); } else { appendTo(decided.get(), true); }
+                        if (i == _cursor) { appendTo(enabled.get(), false); } else { appendTo(enabled.get(), true); }
                     }
                     /* matching construct: setDecideList() is expanded here (9604 bytes, retail 9540), where retail is past the inline
                      * budget and calls the assignment; this function has used about 7500 of the 10000 nodes at this point */
-                    ObjectRef_AssignRetained((void **)&orderWin->_decideList.p, (igObject *)decided.p);
+                    ObjectRef_AssignRetained((void **)&orderWin->_decideList.p, (igObject *)enabled.p);
                 }
                 countChildren(this);
                 nextSubStep(this);

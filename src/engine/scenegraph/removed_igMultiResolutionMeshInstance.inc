@@ -4,6 +4,8 @@
 namespace Gap {
 namespace Sg {
 
+igMetaObject *igMultiResolutionMeshInstance::_Meta;
+
 void *igMultiResolutionMeshInstance::retrieveVTablePointer()
 {
     igMultiResolutionMeshInstance temporary;
@@ -17,6 +19,8 @@ __internalFunctionList *igMultiResolutionMeshInstance::arkRegisterInternal()
                          "igMultiResolutionMeshInstance", sizeof(igMultiResolutionMeshInstance), retrieveVTablePointer, 0, 0, 0);
 }
 
+igMetaObject *igMorphInstance2::_Meta;
+
 void *igMorphInstance2::retrieveVTablePointer()
 {
     igMorphInstance2 temporary;
@@ -29,6 +33,8 @@ __internalFunctionList *igMorphInstance2::arkRegisterInternal()
     return igArkRegister(false, &_Meta, igGeometry::arkRegisterInternal, igGeometry::getClassMeta, getClassMetaSafe,
                          "igMorphInstance2", sizeof(igMorphInstance2), retrieveVTablePointer, 0, 0, 0);
 }
+
+igMetaObject *igMorphInstance::_Meta;
 
 void *igMorphInstance::retrieveVTablePointer()
 {

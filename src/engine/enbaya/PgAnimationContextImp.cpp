@@ -403,7 +403,8 @@ void PgAnimationContextImp::readFirstKey(int trackCount, PgFirstKeyReader *reade
     }
 }
 
-/* The next change of a number, from the shortest form that holds it (PG_CHANGE_CODE_LARGER). */
+/* The next change of a number, from the shortest form that holds it: a code of two bits, four to a byte; if that says "larger",
+ * a nibble, two to a byte; if that is 0, a byte, then a short, then a word. */
 inline int PgChangeReader::readNext()
 {
     signed char code;
@@ -429,10 +430,10 @@ inline int PgChangeReader::readNext()
     code = *bytes++;
     if (code != 0) {
         if (code > 0 && code < PG_CHANGE_NEEDS_BYTE) {
-            return code + 127;
+            return code + 127;      /* 1 to 8 stand for 128 to 135 */
         }
         if (code > -PG_CHANGE_NEEDS_BYTE && code < 0) {
-            return code - 128;
+            return code - 128;      /* -1 to -8 stand for -129 to -136 */
         }
         return code;
     }
@@ -446,7 +447,8 @@ inline int PgChangeReader::readNext()
     return value;
 }
 
-/* The change before, for an animation that runs backwards: the same forms, read from behind. */
+/* The change before, for an animation that runs backwards: the same forms as in readNext, so four codes and two nibbles to a
+ * byte, read from behind. */
 inline int PgChangeReader::readPrevious()
 {
     signed char code;
@@ -473,10 +475,10 @@ inline int PgChangeReader::readPrevious()
     code = *bytes;
     if (code != 0) {
         if (code > 0 && code < PG_CHANGE_NEEDS_BYTE) {
-            return code + 127;
+            return code + 127;      /* 1 to 8 stand for 128 to 135 */
         }
         if (code > -PG_CHANGE_NEEDS_BYTE && code < 0) {
-            return code - 128;
+            return code - 128;      /* -1 to -8 stand for -129 to -136 */
         }
         return code;
     }

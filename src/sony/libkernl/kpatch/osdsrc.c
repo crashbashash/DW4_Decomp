@@ -67,6 +67,10 @@ typedef struct Tcb {
  * wrote this patch anew (osdsrc/osd.c), has no names for the four either. A guess about the last: PMAP, a tool for
  * repairing consoles, takes a set bit in what seems to be the same place for a PAL console (eeprom.c). */
 #define GUARD_FIELD(eegs) ((int)((eegs) >> 6) & 7)
+/* the three fields that depend on it: 1, 2 and 4 bits */
+#define FIELD_AT_40 (1UL << 40)
+#define FIELD_AT_42 (3UL << 42)
+#define FIELD_AT_44 (15UL << 44)
 
 #define I_STAT ((volatile u_int *)0x1000f000)
 #define INTC_VBLANK_START 4
@@ -83,6 +87,7 @@ int kGetOsdConfigParam2(void *config, u_int size, u_int offset);
 void *kExecPS2(void *entry, void *gp, int argc, char **argv);
 static void ReadSystemConfig();
 
+/* until something is read: the guard field 1, everything else 0 */
 SystemConfig systemConfig = {0x40};
 
 /* the kernel's own routines and variables this patch uses, at their addresses in the boot ROM's kernel */
@@ -158,13 +163,15 @@ void kSetOsdConfigParam(OsdConfigParam *config)
     osdConfig.locale = config->locale;
 }
 
-/* Copies the system configuration out of the I/O processor's memory, if there is one, and clears the fields that do not
- * count while the guard field is 0. */
+/* Fills systemConfig, from which kGetOsdConfigParam2 answers its caller: copies the console's configuration out of
+ * the I/O processor's memory, where the boot ROM has left it. Without one systemConfig stays as it is. While the
+ * guard field is 0, the three fields that depend on it are cleared. The caller's two arguments are not looked at. */
 static void ReadSystemConfig()
 {
     u_char *source;
     u_char *config;
     int i;
+    /* an address in the I/O processor's own memory, 0 if there is no configuration */
     source = IOP_CONFIG_POINTER;
     if (source != 0) {
         source += IOP_MEMORY;
@@ -175,9 +182,9 @@ static void ReadSystemConfig()
         }
     }
     if (GUARD_FIELD(systemConfig.eegs) == 0) {
-        systemConfig.eegs &= ~(1UL << 40);
-        systemConfig.eegs &= ~(3UL << 42);
-        systemConfig.eegs &= ~(15UL << 44);
+        systemConfig.eegs &= ~FIELD_AT_40;
+        systemConfig.eegs &= ~FIELD_AT_42;
+        systemConfig.eegs &= ~FIELD_AT_44;
     }
 }
 

@@ -49,6 +49,7 @@ unsigned int igMersenneTwisterRandomNumber::getNumberNonVirtual() {
         _mti = 0;
     }
     y = _mt[_mti++];
+    /* the tempering, with MT19937's own shifts and masks */
     y ^= y >> 11;
     y ^= (y << 7) & MT_TEMPERING_MASK_B;
     y ^= (y << 15) & MT_TEMPERING_MASK_C;

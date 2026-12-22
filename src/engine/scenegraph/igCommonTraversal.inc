@@ -1,24 +1,7 @@
 namespace Gap {
 namespace Sg {
 
-/* Classes of the library the game links and never registers: their metaobjects stay null. */
-igMetaObject *igBumpMapShader::_Meta;
-igMetaObject *igCartoonShader::_Meta;
-igMetaObject *igDOFShader::_Meta;
-igMetaField *igInverseKinematicsHandle::k_globalTransform;
-igMetaObject *igInverseKinematicsHandle::_Meta;
-igMetaField *igInverseKinematicsJoint::k_exclusiveTransform;
-igMetaObject *igInverseKinematicsJoint::_Meta;
-igMetaObject *igInverseKinematicsSolver::_Meta;
-igMetaObject *igMorphInstance2::_Meta;
-igMetaObject *igMorphInstance::_Meta;
-igMetaObject *igMultiResolutionMeshInstance::_Meta;
-igMetaObject *igMultiTextureShader::_Meta;
-igMetaObject *igSelfShadowShader::_Meta;
-igMetaObject *igShader2::_Meta;
-igMetaObject *igShader::_Meta;
-igMetaObject *igTimeSwitch::_Meta;
-igMetaObject *igTimeTransform::_Meta;
+igTraversalFunctionList *igCommonTraversal::travProcs;
 
 void igCommonTraversal::registerClass(igMetaObject *meta)
 {

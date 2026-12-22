@@ -111,14 +111,16 @@ void igVisualContext::userInstantiate(bool fromPersistentObject)
         g_visualContexts = (LiveContextList *)igVisualContextList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
     }
     _contextIndex = g_visualContexts->_count;
+    /* appends this context; a full list grows first */
     LiveContextList *list = g_visualContexts;
     int count = list->count();
     if (count < list->_capacity) {
         list->_count = list->_count + 1;
     } else {
-        ((igDataList *)list)->resizeAndSetCount(count + 1, 4);
+        ((igDataList *)list)->resizeAndSetCount(count + 1, sizeof(igVisualContext *));
     }
     list->_data[count] = this;
+    /* a setting the registry does not have is written there as the context has it */
     igRegistry *registry = ArkCore->getRegistry();
     bool showFrameRate = _showFrameRate;
     bool commandLineFrame = _commandLineFrameRate;

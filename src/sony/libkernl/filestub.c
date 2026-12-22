@@ -873,7 +873,7 @@ int sceWrite(int fd, const void *buf, int size)
 
 /* A request to the device of an open file. Three are answered here: whether a call made with SCE_NOWAIT is still
  * under way, and the result of the last one that ended, as a word or as a long. Everything else goes to the device
- * with the 1024 bytes at `arg`. */
+ * with the 1024 bytes at `arg`. `ip0` is `arg` once more, where the answer to the first of the three goes. */
 int sceIoctl(int fd, int cmd, void *arg)
 {
     static int *ip0;
@@ -901,7 +901,7 @@ int sceIoctl(int fd, int cmd, void *arg)
         /* whether any call made with SCE_NOWAIT is still waiting for its reply */
         WaitSema(_fs_fsq_semid);
         for (i = 0; i < FS_NOWAIT_SLOTS; i++) {
-            if (_sceFs_q[i] != -1) {
+            if (_sceFs_q[i] != -1) { /* a free slot holds -1 */
                 break;
             }
         }

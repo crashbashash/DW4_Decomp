@@ -104,7 +104,7 @@ int SFD_GetAudioCh(void *sfd) {
     return hn->trn[SFD_TR_SYSTEM].hn.mps->audioCh;
 }
 
-/* Starts the demultiplexer library for all handles. */
+/* Starts the demultiplexer library for all handles. The endless loop never runs: sfmps_ChkFatal finds no fault in this build. */
 int SFMPS_Init(void) {
     int ret;
 
@@ -395,7 +395,8 @@ int sfmps_CopyPketData(SfdPly *hn, unsigned char *data, int len, int *used, int 
     return ret;
 }
 
-/* Puts data into a ring and, when it went in, runs the callback. */
+/* Puts the data of a packet into a ring of the application and, when it went in, runs its callback; `id` is the packet's stream
+ * ID. 1, or 0 when the ring has no room yet. */
 int sfmps_PutAndNotify(SjObj *sj, int (*notify)(void *obj, int id), void *obj, int id, unsigned char *data, int len) {
     int ret = sfmps_CopySj(sj, data, len);
 

@@ -120,7 +120,8 @@ struct igArenaState {
     char *lowestAddress;
     char *highestAddress;
 };
-/* An arena chunk's payload size rounded up to a word; its header words follow in the chunk's bytes. */
+/* The bytes that the memory of chunk `h` takes: the size in its header, whose upper bits are in the third word of the long
+ * form, rounded up to a word. The header is not counted. */
 static inline unsigned int alignedPayloadSize(igArenaChunk *h) {
     unsigned int size = h->size;
     if (h->extended == 1) {
@@ -180,9 +181,12 @@ static inline unsigned int largebin_index(unsigned int size) {
         x <<= m;
         m = ((x - 0x4000) >> 16) & 2;
         n += m;
+        /* The highest bit of `x` is bit 14 or 15 now, so that the shift leaves 1, or else 2 or 3, of which the last term
+         * makes 1 or 2. Less the moves, counted in `n`, that is the number the bit had at first. */
         x = (x << m) >> 14;
         m = 13 - n + (x & ~(x >> 1));
     }
+    /* The two bits of `size` below its highest one, which is bit m + 8. */
     return MIN_LARGE_SIZE / SMALLBIN_WIDTH + (m << 2) + ((size >> (m + 6)) & 3);
 }
 /* Whether the system mapped a chunk on its own (dlmalloc's IS_MMAPPED), which only the 12-byte

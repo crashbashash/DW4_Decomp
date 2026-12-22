@@ -14,7 +14,6 @@ igMetaField *igFrustCullTraversal::k_cd;
 igMetaField *igFrustCullTraversal::k_outerFrustCullScale;
 igMetaField *igFrustCullTraversal::k_outerScissorWindowScale;
 igMetaField *igFrustCullTraversal::k_boundingBox;
-igTraversalFunctionList *igFrustCullTraversal::travProcs;
 
 igMetaObject *igFrustCullTraversal::getClassTypeSafe()
 {

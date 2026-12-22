@@ -36,7 +36,7 @@ code of its classes, which the original generated, is in the fragments of `odl/`
 make check           # compile everything here and compare it with the retail executable
 make link            # relink and compare the section byte for byte
 make readable-check  # no more functions fail the readability test than recorded
-make verify VA=0x39fc30 SRC=src/game/beSwitchCtrl.cpp      # one file, by the address of its first function
+make verify SRC=src/game/beSwitchCtrl.cpp      # one file, with the instructions that differ and their lines
 ```
 
 A function counts when its compiled bytes are identical to retail, not when the source looks right.

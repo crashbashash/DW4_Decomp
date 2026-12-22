@@ -395,9 +395,11 @@ enum { ONE_MILLISECOND = 1000000, ONE_FRAME = 16666667, RELOAD_FRAMES = 15 };
 /* What the debugger on the development computer sends over its stream device: a length and a kind, then the data. */
 enum { ATSTREAM_TEXT = 1 };
 enum { ATSTREAM_BUFFER = 0x200 };
+/* What it gets back, with the zero at the end. */
+#define ATSTREAM_ANSWER "a"
 
 /* Waits for ever for messages of the development computer. A text is kept in g_atstreamText for the game to take. A message is
- * answered with "a", unless its kind is 0. */
+ * answered, unless its kind is 0. */
 extern "C" void *GameMain_AtstreamThread(void *argument) {
     struct { int length; int kind; } header;
     char *buf;
@@ -405,7 +407,7 @@ extern "C" void *GameMain_AtstreamThread(void *argument) {
 
     buf = (char *)Gap::Core::igSystemMalloc(ATSTREAM_BUFFER);
     while (1) {
-        stream = sceOpen("atstream:!-5150", 3);
+        stream = sceOpen("atstream:!-5150", SCE_RDWR);
         if (sceRead(stream, &header, sizeof(header)) < 0) {
             sceClose(stream);
             continue;
@@ -424,7 +426,7 @@ extern "C" void *GameMain_AtstreamThread(void *argument) {
         }
         header.length = 0;
         header.kind = 0;
-        sceWrite(stream, "a", 2);
+        sceWrite(stream, ATSTREAM_ANSWER, sizeof(ATSTREAM_ANSWER));
         sceClose(stream);
     }
 }

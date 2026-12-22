@@ -159,6 +159,7 @@ void igArkCore::initBootstrap()
     igAlchemyMemoryPoolContext->bootstrapMemoryPoolInitialization();
     _metaObjectList = __internalObjectList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleBootstrap));
     __internalObjectList *list = _metaObjectList;
+    /* Room for 1024 classes from the start, so that the list need not grow while they register. */
     if (list->getCapacity() <= 1024) list->setCapacity(1024);
     _metaEnums = __internalObjectList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleBootstrap));
     _classDestructorFunctions = new __internalFunctionList;
@@ -288,7 +289,7 @@ void igArkCore::init()
         _resourceTempMemoryPool->setPoolSize(_resourceTempMemoryPool->getMaxSize());
         if (_useGlobalEventTracker && _saveEventTrackerOnExit) {
             igEventTracker *tracker = igEventTracker::_instantiateFromPool(igMemoryPool::getNonTrackedMemoryPool());
-            tracker->setCapacity(0x4000);
+            tracker->setCapacity(0x4000); /* events */
             tracker->activate();
             _resourceTempMemoryPool->setEventTracker(tracker);
         }
@@ -305,7 +306,7 @@ void igArkCore::init()
         if (section != -1) {
             int count = _registry->getRawValueCount();
             _classNamesToVTableCache = igStringTable::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleBootstrap));
-            _classNamesToVTableCache->setCapacity(512);
+            _classNamesToVTableCache->setCapacity(512); /* characters for all names; the table grows */
             _classNamesToVTableCache->setHashCapacity(16);
             _classNamesToVTableCache->activate();
             for (int i = 0; i < count; i++) {

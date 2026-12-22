@@ -203,7 +203,7 @@ enum p2StateCacheState p2LookupStateCacheEntry(void) {
                 if (entry->extraPassCount != p2ExtraPassCount) {
                     same = 0;
                 } else {
-                    for (int i = 0; i < (int)(sizeof(p2PassState) / 8); i++) {
+                    for (int i = 0; i < (int)(sizeof(p2PassState) / sizeof(long long)); i++) {
                         if (((long long *)&entry->passState)[i] != ((long long *)&p2CurrentPassState)[i]) {
                             same = 0;
                             break;
@@ -258,9 +258,10 @@ enum p2StateCacheState p2LookupStateCacheEntry(void) {
             for (i = 0; i < P2_STATE_LAYOUT_QWC; i++) {
                 (packet++)->quad = entry->vuBufferLayout[i];
             }
-            /* the same double buffer: no wait for the GIF, and no VIF OFFSET, which would restart it */
+            /* the same double buffer: no wait for the GIF, and no VIF OFFSET, which would restart it. These are the first and
+             * the last code of the layout just written. */
             if (p2VifOffset == entry->vuBuffers[P2_VU_BUFFER_OFFSET] && p2VifBase == entry->vuBuffers[P2_VU_BUFFER_BASE]) {
-                packet[-3].code[0] = p2StateCacheFlushe;
+                packet[-P2_STATE_LAYOUT_QWC].code[0] = p2StateCacheFlushe;
                 packet[-1].code[3] = p2StateCacheNop;
             }
             p2VifBase = entry->vuBuffers[P2_VU_BUFFER_BASE];

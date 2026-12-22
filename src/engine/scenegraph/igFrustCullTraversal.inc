@@ -1,6 +1,8 @@
 namespace Gap {
 namespace Sg {
 
+igTraversalFunctionList *igFrustCullTraversal::travProcs;
+
 float g_outerFrustCullScaleInverse = 1.0f;
 float g_fullFrustCullScale = 0.5f;
 

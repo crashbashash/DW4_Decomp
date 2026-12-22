@@ -15,6 +15,9 @@
 
 namespace Gap {
 
+/* a buffer begins on a cache line */
+enum { kBufferAlign = 64 };
+
 void igAdxFile::staticInitialize()
 {
 }
@@ -41,7 +44,7 @@ void igAdxFile::userInstantiate(bool fromPersistentObject)
 {
     igObject::userInstantiate(fromPersistentObject);
     getMeta()->getInstanceCount(true);
-    _pBuffer = (char *)Core::igMemory::igMallocAlignedFromPool(_iBufferSize, 0x40, getMemoryPool());
+    _pBuffer = (char *)Core::igMemory::igMallocAlignedFromPool(_iBufferSize, kBufferAlign, getMemoryPool());
     /* matching construct: the failed-allocation return folds into the epilogue, leaving the reload of
        _pBuffer; the GameCube build keeps the same compare with no branch after it */
     if (_pBuffer == 0) {
@@ -170,23 +173,30 @@ void igAdxFile::fclose()
     ADXF_Close(_adxf);
 }
 
-/* Reads `count` things of `size` bytes and says that all came, even at the end of the file; 0 only when there is no memory
- * for the second buffer.
- * Without a buffer the sectors go straight to `ptr`: the part of a sector counts as a whole one, so there has to be room.
- * With one, a request the buffer still holds is copied from it. For a larger one the second buffer is filled, the rest of
- * the first is copied, the two change places and the copy goes on from the new one, again and again until all is there. */
+/* Reads `count` things of `size` bytes and says that all came, even at the end of the file; 0 only when there is no
+ * memory for the second buffer. Without a buffer the sectors go straight to `ptr`: the part of a sector counts as a
+ * whole one, so there has to be room. With one, a request the buffer still holds is copied from it. For a larger one
+ * the second buffer is filled, the rest of the first is copied, the two change places and the copy goes on from the
+ * new one, again and again until all is there.
+ *
+ * A bug of the original: `remaining` is right for the first of these rounds only.
+ * 1. A request that needs a third buffer gets a whole one in the last round, past the end of `ptr`.
+ * 2. After a request that went on into the second buffer and ended exactly with it, the next one skips a whole buffer
+ *    of the file.
+ * 3. If one byte of the buffer is left, the next request leaves it out and comes out wrong. */
 int igAdxFile::fread(void *ptr, int size, int count)
 {
     char *dest = (char *)ptr;
 
     int total = size * count;
     int sectors;
-    int position;
+    int position; /* in the file, in sectors */
     if (!_bUseBuffer) {
         sectors = total / _iSectorSize;
         if (total % _iSectorSize != 0) {
             sectors += 1;
         }
+        /* not past the end of the file */
         position = ADXF_Tell(_adxf);
         if (position < ADXF_GetFsizeSct(_adxf)) {
             position = sectors + ADXF_Tell(_adxf);
@@ -200,6 +210,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
         }
         return count;
     }
+    /* the first request, or the buffer is used up */
     if (!_bBufferFilled) {
         sectors = _iBufferSize / _iSectorSize;
         position = ADXF_Tell(_adxf);
@@ -216,7 +227,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
         _iBufferPos = 0;
         _bBufferFilled = true;
     }
-    int remaining = _iBufferSize - _iBufferPos;
+    int remaining = _iBufferSize - _iBufferPos; /* in the buffer; in the loop below, what is copied next */
     if (total < remaining) {
         _pBufferPtr = _pBuffer + _iBufferPos;
         memcpy(dest, _pBufferPtr, total);
@@ -227,7 +238,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
         return count;
     }
     if (_pTmpBuffer == 0) {
-        _pTmpBuffer = (char *)Core::igMemory::igMallocAlignedFromPool(_iBufferSize, 0x40, getMemoryPool());
+        _pTmpBuffer = (char *)Core::igMemory::igMallocAlignedFromPool(_iBufferSize, kBufferAlign, getMemoryPool());
         if (_pTmpBuffer == 0) {
             return 0;
         }
@@ -235,6 +246,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
     int done = 0;
     if (0 < total) {
         do {
+            /* the next part of the file into the second buffer */
             sectors = _iBufferSize / _iSectorSize;
             position = ADXF_Tell(_adxf);
             if (position < ADXF_GetFsizeSct(_adxf)) {
@@ -249,6 +261,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
             if (!_bUseAsync || _bUseAlchemyAsync) {
                 waitForReadEnd();
             }
+            /* the rest of the first */
             if (_iBufferPos < _iBufferSize - 1) {
                 _pBufferPtr = _pBuffer + _iBufferPos;
                 memcpy(dest, _pBufferPtr, remaining);
@@ -260,6 +273,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
             if (bufferSize < remaining) {
                 remaining = bufferSize;
             }
+            /* they change places, and as much as is needed comes from the new one */
             _pBufferPtr = _pTmpBuffer;
             _pTmpBuffer = _pBuffer;
             _pBuffer = _pBufferPtr;

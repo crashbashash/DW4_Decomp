@@ -1,3 +1,5 @@
+igVec3f g_unitScale(1.0f, 1.0f, 1.0f);
+
 namespace Gap {
 namespace Sg {
 /* A bound of nothing: the first point becomes its minimum and its maximum. */
@@ -142,9 +144,6 @@ static inline bool boundCacheable(const igNode *node, const bool &requested) {
 
 namespace Gap {
 namespace Sg {
-igMetaObject *igJoint::_Meta;
-igMetaField *igJoint::k_inverseOriginalTransform;
-
 /* Extends the bound by the node and what is below it, and the skinned one by the geometry whose vertices blend; the
  * nodes whose bound holds at any time keep it when asked to. False when the bound can change. */
 bool igBoundingBoxesMaker::extendByBoundsOfSubtree(igAABox *parentBox, igAABox *skinnedBox, igNode *node, igNode *parentNode, bool useWholeAnimation, bool updateBoundingBoxes, long long time)

@@ -360,16 +360,17 @@ void p2InitDmaChannel(int channel) {
 #define P2_DMA_WAIT_SIGNALS 50
 
 /* Creates the wait semaphores, sets the packet sizes and brings up VIF1, GIF and (when it has packets)
- * VIF0, then enables the DMAC. */
+ * VIF0, then enables the DMAC. The fourth word of a semaphore's description, the number of threads that wait, only means
+ * something when the kernel fills it in. */
 void p2InitDmaChannels(void) {
-    struct SemaParam wait = { 0, P2_DMA_WAIT_SIGNALS, 1, 3, 0, 0 };
-    struct SemaParam lock = { 0, 1, 0, 3, 0, 0 };
+    struct SemaParam wait = { 0, P2_DMA_WAIT_SIGNALS, 1, 3, 0, 0 };     /* a wait for what has been sent (p2DmaWaitSema) */
+    struct SemaParam freePacket = { 0, 1, 0, 3, 0, 0 };                 /* a wait for a packet to write into */
 
     if (p2FirstOpen != 0) {
         p2DmaWaitSema = CreateSema(&wait);
         p2DmaFreePacketSema[P2_DMA_VIF0] = 0;
-        p2DmaFreePacketSema[P2_DMA_VIF1] = CreateSema(&lock);
-        p2DmaFreePacketSema[P2_DMA_GIF] = CreateSema(&lock);
+        p2DmaFreePacketSema[P2_DMA_VIF1] = CreateSema(&freePacket);
+        p2DmaFreePacketSema[P2_DMA_GIF] = CreateSema(&freePacket);
     }
     p2DmaPacketSizes[P2_DMA_VIF0].reserve = P2_VIF0_PACKET_RESERVE;
     p2DmaPacketSizes[P2_DMA_VIF1].reserve = P2_VIF1_PACKET_RESERVE;

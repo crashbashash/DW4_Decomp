@@ -32,9 +32,15 @@ enum { kGsBitbltbuf = 0x50, kGsTrxpos = 0x51, kGsTrxreg = 0x52, kGsTrxdir = 0x53
 enum { kGifPacked = 0, kGifImage = 2, kGifAddressAndData = 14 };
 
 /* A tile: a macroblock of 32-bit pixels, moved in quadwords. The largest picture shown, in tiles. */
-enum { kTileSize = 16, kTileBytes = kTileSize * kTileSize * 4, kMaxColumns = 40, kMaxRows = 28 };
+enum { kPixelBytes = 4, kTileShift = 4, kTileSize = 1 << kTileShift };
+enum { kTileBytes = kTileSize * kTileSize * kPixelBytes, kMaxColumns = 40, kMaxRows = 28 };
 /* What a tile takes in the chain that uploads a frame, and the room for the chain's head and tail. */
 enum { kTileQuadwords = 6, kChainQuadwords = 10, kQuadword = 16 };
+/* What follows the DMA tag of the chain's head and of a tile: a GIF tag with its registers, and for a tile the GIF
+ * tag of the pixels. */
+enum { kRegistersPerTag = 2, kHeadDataQuadwords = 1 + kRegistersPerTag, kTileDataQuadwords = 1 + kRegistersPerTag + 1 };
+/* The words of a quadword; the packet begins on a cache line. */
+enum { kQuadwordWords = 4, kPacketAlign = 64 };
 /* The lines of the European picture. Its movies fill it, so all of their rows are copied. */
 enum { kPalLines = 512 };
 /* The frame buffer is 640 pixels wide, which the GS counts in 64s. */
@@ -134,7 +140,8 @@ static void Gif_SetTrxdir(void *qword, unsigned int xdir) {
 /* Writes the DMA chain that uploads a decoded frame to the GS one 16x16 PSMCT32 tile at a time,
  * column by column; the image holds each column of tiles contiguously, tileBytes per tile. Wider
  * than 640 pixels only 40 columns go; taller than 448 lines only 28 rows go, skipping as many lines
- * at the top of each column as at the bottom. Returns the chain's size in bytes. */
+ * at the top of each column as at the bottom. With `called` the chain ends with a return, as part of another one.
+ * Returns the chain's size in bytes. */
 int CriMovie_BuildTileUpload(void *packet, char *image, int tileBytes, int x, int y, int width, int height, int called) {
     /* matching construct: cursor is declared first; declared where it is set, it takes the register of columns */
     char *cursor;
@@ -146,7 +153,7 @@ int CriMovie_BuildTileUpload(void *packet, char *image, int tileBytes, int x, in
     if (width > kMaxColumns * kTileSize) {
         columns = kMaxColumns;
     } else {
-        columns = width >> 4;
+        columns = width >> kTileShift;
     }
     int skippedLines;
     int rows;
@@ -157,27 +164,28 @@ int CriMovie_BuildTileUpload(void *packet, char *image, int tileBytes, int x, in
         rows = kMaxRows;
         skippedLines = (height - kMaxRows * kTileSize) / 2;
     } else {
-        rows = height >> 4;
+        rows = height >> kTileShift;
         skippedLines = 0;
     }
     unsigned int left = x;
     top = y;
+    /* written past the cache, as the DMA controller reads memory */
     int start = ((unsigned int)packet & EE_PHYSICAL_ADDRESS) | EE_UNCACHED;
     cursor = (char *)start;
     /* first the registers that stay the same: where to, and the size of a tile */
-    Dma_SetTag((unsigned long long *)cursor, 0, 0, 0, P2_DMA_TAG_CNT, 0, 3);
-    Gif_SetTag(cursor + kQuadword, kGifAddressAndData, 1, kGifPacked, 0, 0, 0, 2);
+    Dma_SetTag((unsigned long long *)cursor, 0, 0, 0, P2_DMA_TAG_CNT, 0, kHeadDataQuadwords);
+    Gif_SetTag(cursor + kQuadword, kGifAddressAndData, 1, kGifPacked, 0, 0, 0, kRegistersPerTag);
     Gif_SetBitbltbuf(cursor + 2 * kQuadword, 0, kFrameBufferWidth, 0);
     Gif_SetTrxreg(cursor + 3 * kQuadword, kTileSize, kTileSize);
-    cursor += 4 * kQuadword;
-    image += skippedLines * kTileSize * 4;
+    cursor += (1 + kHeadDataQuadwords) * kQuadword;
+    image += skippedLines * kTileSize * kPixelBytes;
     for (int column = 0; column < columns; column++) {
         for (int row = 0; row < rows; row++) {
             /* matching construct: `? 1 : 0` makes last an int; without it last is masked with 0xff before it is passed */
             int last = (row == rows - 1 && column == columns - 1) ? 1 : 0;
             /* a tile: its place, the start of the transfer, then its pixels by reference */
-            Dma_SetTag((unsigned long long *)cursor, 0, 0, 0, P2_DMA_TAG_CNT, 0, 4);
-            Gif_SetTag(cursor + kQuadword, kGifAddressAndData, 1, kGifPacked, 0, 0, 0, 2);
+            Dma_SetTag((unsigned long long *)cursor, 0, 0, 0, P2_DMA_TAG_CNT, 0, kTileDataQuadwords);
+            Gif_SetTag(cursor + kQuadword, kGifAddressAndData, 1, kGifPacked, 0, 0, 0, kRegistersPerTag);
             Gif_SetTrxpos(cursor + 2 * kQuadword, 0, left + column * kTileSize, top + row * kTileSize);
             Gif_SetTrxdir(cursor + 3 * kQuadword, 0);
             Gif_SetTag(cursor + 4 * kQuadword, 0, 0, kGifImage, 0, 0, last, kTileBytes / kQuadword);
@@ -185,7 +193,8 @@ int CriMovie_BuildTileUpload(void *packet, char *image, int tileBytes, int x, in
             cursor += kTileQuadwords * kQuadword;
             image += tileBytes;
         }
-        image += skippedLines * kTileSize * 4 * 2;
+        /* the lines left out at the end of this column and at the start of the next */
+        image += skippedLines * kTileSize * kPixelBytes * 2;
     }
     Dma_SetTag((unsigned long long *)cursor, 0, 0, 0, called ? P2_DMA_TAG_RET : P2_DMA_TAG_END, 0, 0);
     cursor += kQuadword;
@@ -206,8 +215,9 @@ bool igCriMovieCodec::initializeDrawing(igMovieInfo *mi, igSmartPointer<igVisual
     unsigned int rows = (unsigned int)mi->getHeight() / kTileSize;
     igMemoryPool *pool = getMemoryPool();
     pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser0);
-    g_criMovieUploadPacket =
-        Core::igMemory::igMallocAlignedFromPool((((columns * rows * kTileQuadwords + kChainQuadwords) * 4 + 63) >> 6) << 8, 64, pool);
+    /* in words, rounded up to blocks of 64 of them, which are 256 bytes each */
+    g_criMovieUploadPacket = Core::igMemory::igMallocAlignedFromPool(
+        (((columns * rows * kTileQuadwords + kChainQuadwords) * kQuadwordWords + 63) >> 6) << 8, kPacketAlign, pool);
     g_criMovieVisualContext = igPsx2VisualContext::dynamicCast(visualContext);
     return true;
 }

@@ -50,7 +50,7 @@ void igMemoryDirEntry::readSetup(igIGBFile *file) {
     if (alignment <= 4) { /* a word's, which every block has */
         file->setRef(_index, pool->malloc(_memSize));
     } else {
-        file->setRef(_index, pool->mallocAligned(_memSize, alignment & 0xFFFF));
+        file->setRef(_index, pool->mallocAligned(_memSize, alignment & 0xFFFF)); /* the parameter is an unsigned short */
     }
 }
 

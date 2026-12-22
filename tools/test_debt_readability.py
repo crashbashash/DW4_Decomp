@@ -74,10 +74,15 @@ class Ratchet(unittest.TestCase):
         import json
         d = state(**{"mismatch.functions": 11, "fun_dat_refs": 12})
         d["debt"]["baseline"]["mismatch.functions"]["reason"] = "first"
-        quiet(progress.debt_record, d, "second")
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            progress.debt_record(d, "second")
         saved = json.load(open(progress.DEBT_BASELINE))["counters"]
         self.assertEqual(saved["mismatch.functions"], {"value": 11, "reason": "first second"})
         self.assertEqual(saved["fun_dat_refs"], 12)
+        said = {line.split()[1]: line for line in output.getvalue().splitlines() if "(+" in line}
+        self.assertIn("reason recorded", said["mismatch.functions"])
+        self.assertNotIn("reason recorded", said["fun_dat_refs"])
 
     def test_a_stale_category_table_asks_for_a_check_run(self):
         # NearMiss4's tree: data/check-categories.tsv had 20463 rows for 20464 decompiled units (a function added

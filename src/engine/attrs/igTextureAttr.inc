@@ -23,6 +23,7 @@ enum { kMaxKeyName = 8192 };
  * taken without its path, whatever stripPath says. The caller frees the text. */
 char *igTextureAttr::generateKey(bool stripPath, igMemoryPool *mp)
 {
+    /* 12 more is too little for the longest name: the eight settings take at least 16 characters */
     char text[kMaxKeyName + 12];
 
     if (mp == 0) {

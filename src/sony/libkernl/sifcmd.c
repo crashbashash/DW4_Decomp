@@ -227,16 +227,18 @@ static int _sceSifCmdIntrHdlr(int channel)
     int n;
     int i;
 
+    /* no command came */
     if ((n = hdr->psize) == 0) {
         return 0;
     }
     n = (n + 15) / 16;
-    hdr->psize = 0;
+    hdr->psize = 0; /* taken */
     src = (quadword *)hdr;
     for (i = 0; i < n; i++) {
         packet[i] = *src++;
     }
     isceSifSetDChain();
+    /* the library's own commands and the program's have a table each; one without a handler is dropped */
     hdr = (sceSifCmdHdr *)packet;
     if (hdr->cid & SIF_CMD_SYSTEM) {
         n = hdr->cid & ~SIF_CMD_SYSTEM;

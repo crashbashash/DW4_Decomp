@@ -21,6 +21,8 @@ namespace Sg {
 /* A motion as key frames of translation, rotation and scale. 56 bytes. */
 class igTransformSequence : public igTransformSource {
 public:
+    /* Only its description uses it; the fields have IG_UTILS_PLAY_MODE. */
+    enum PLAY_MODE { REPEAT, CLAMP, BOUNCE, LOOP };
     igSmartPointer<igVec3fList> _xlateList;        /* +8 */
     igSmartPointer<igQuaternionfList> _quatList;   /* +12 */
     igSmartPointer<igVec3fList> _scaleList;        /* +16 */
@@ -32,6 +34,8 @@ public:
     int _lastTime;                                 /* +40 */
     igVec3f _centerOfRotation;                     /* +44 */
     IG_ABSTRACT_OBJECT_DEFINE(igTransformSequence)
+    static igMetaEnum *getPLAY_MODEMetaEnum();
+    static igMetaEnum *PLAY_MODE_Meta;
 protected:
     static igMetaField *k_xlateList;
 public:

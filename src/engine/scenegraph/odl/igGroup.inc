@@ -1,6 +1,9 @@
 namespace Gap {
 namespace Sg {
 
+igMetaObject *igGroup::_Meta;
+igMetaField *igGroup::k_childList;
+
 igGroup *igGroup::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();

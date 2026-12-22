@@ -103,6 +103,7 @@ igResult igPsx2VisualContext::open() {
     igSmartPointer<igStringObj> ucodeConfig = igStringObj::_instantiateRefFromPool(getInternalMemoryPool());
     igSmartPointer<igStringObj> ucodeSym = igStringObj::_instantiateRefFromPool(getInternalMemoryPool());
     int size;
+    /* the current buffer, or the first one that can be drawn into */
     igPsx2RenderDestination *record = renderDestination(this, _currentBuf);
     if (record->type != IG_GFX_RENDERDESTINATION_SINGLE_BUFFERED_VISUAL &&
         record->type != IG_GFX_RENDERDESTINATION_DOUBLE_BUFFERED_VISUAL &&
@@ -122,7 +123,7 @@ igResult igPsx2VisualContext::open() {
     if (record == 0) {
         return g_resultFailure;
     }
-    /* the video mode */
+    /* the video mode; in frame mode every frame has the full height of an interlaced picture, else the lines of one field */
     if (_videoMode._bInterlaced == 1) {
         if (_videoMode._iFieldSize == 0) {
             p2SetFrameMode(0);
@@ -134,6 +135,7 @@ igResult igPsx2VisualContext::open() {
         p2SetFrameMode(0);
         p2SetDisplayFrameCount(2);
     }
+    /* at 25 or 30 pictures a second each frame stays for two vertical syncs */
     if (_videoMode._fRefreshRate < 40.0f) {
         p2SetSwapInterval(1);
     }
@@ -168,6 +170,7 @@ igResult igPsx2VisualContext::open() {
     record->alphaBitsPerPixel = alphaBits;
     record->depthBitsPerPixel = depthBits;
     record->stencilBitsPerPixel = 0;
+    /* the registry's settings: the microcode's files, the sizes of the pools, and how many textures a surface may have */
     igRegistry *registry = ArkCore->getRegistry();
     igGetRegistryValue(registry, igRegistry::SECTION_GFX, "ucodeConfig", ucodeConfig);
     igGetRegistryValue(registry, igRegistry::SECTION_GFX, "ucodeSym", ucodeSym);
@@ -188,6 +191,7 @@ igResult igPsx2VisualContext::open() {
     registry->getValue(igRegistry::SECTION_GFX, "IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES", _maxStageNum, 1, 0);
     _maxStageNum = _maxStageNum < TEXTURE_STAGES ? _maxStageNum : TEXTURE_STAGES;
     _maxStageNum = _maxStageNum > 1 ? _maxStageNum : 1;
+    /* how to wait for textures, and whether the renderer watches for a hang */
     int syncMode = 0;
     registry->getValue(igRegistry::SECTION_GFX, "IG_GFX_TEXTURE_SYNC_MODE_PSX2", syncMode, 1, 0);
     p2SetTextureWaitMode(syncMode);

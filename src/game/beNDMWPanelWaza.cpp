@@ -2,6 +2,7 @@
 #include "dw4/game/beDataObjObjectList.h"
 #include "dw4/game/beMessenger.h"
 #include "dw4/game/bePadManager.h"
+#include "dw4/game/ndmw/beNDMWGameRam.h"
 #include "dw4/game/ndmw/beNDMWItemDisk.h"
 #include "dw4/game/ndmw/beNDMWPanelWaza.h"
 #include "dw4/game/ndmw/beNDMWPanelWazaInfo.h"
@@ -9,6 +10,7 @@
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/game/padBits.h"
 #include "dw4/maths/igMathConstants.h"
+#include "dw4/game/ndmw/itemKind.h"
 #include "dw4/game/ndmw/windowMessages.h"
 #include "dw4/game/beMemoryPool.h"
 #include "dw4/game/stateSteps.h"
@@ -28,6 +30,14 @@ const char *g_panelFontNames[16] = { "font00", "font01", "font02", "font03", "fo
 }
 
 enum { PANEL_ROWS = 4, CELLS_PER_FONT = 16 };
+/* Where a page has its closing sequence in g_panelPageSeqs; the three before it open the page, by _lineMode. */
+enum { CLOSE_SEQ = 3 };
+/* The panel's waits run in nanoseconds; the records count them in frames. */
+enum { SECOND = 1000000000, FRAMES_PER_SECOND = 60 };
+/* The B-Pack and the Key Chain, last in the disk folder, have no use of their own, so the panel does not list them. */
+enum { UNLISTED_DISKS = 2 };
+/* The states the panel names, each a line of `wazaPanel`: those of beNDMWMdlPEBase::StatusName before RARE. */
+enum { PANEL_STATES = 10 };
 /* The panel's pages, its three fonts, and the colour a line is written in: usable, too few MP, forbidden here. */
 enum PanelPage { PAGE_WAZA, PAGE_ITEM, PAGE_STATUS };
 enum CellGroup { NAME_CELLS, MP_CELLS, AMOUNT_CELLS };
@@ -124,9 +134,10 @@ void beNDMWPanelObject::open(bool generate, bool silent)
     if (silent == false) playSound(this, "WINDOW_OPEN");
 }
 
+/* Closes the page and empties the player's cells: a name and an amount in each row, the MP once. */
 void beNDMWPanelObject::close()
 {
-    sendModelCommand("i_wzslbase00", g_panelPageSeqs[_page][3], 0, 0);
+    sendModelCommand("i_wzslbase00", g_panelPageSeqs[_page][CLOSE_SEQ], 0, 0);
     for (int i = 0; i < PANEL_ROWS; i++) {
         int cell = i + _playerNo * PANEL_ROWS;
         setCellText(NAME_CELLS, cell, 0, 0);
@@ -207,7 +218,7 @@ void beNDMWPanelObjectWaza::refresh()
                 /* techniques 40 to 49 heal, 50 to 64 cure, 65 to 69 and 75 to 84 raise a parameter */
                 if (_isNoHealing) {
                     int recNo = waza->_recNo;
-                    if (recNo >= 40 && recNo < 50) color = LINE_FORBIDDEN;
+                    if (recNo >= TECHNIQUE_HEAL && recNo < TECHNIQUE_RAISE) color = LINE_FORBIDDEN;
                 }
                 if (_isNoParaUp) {
                     int recNo = waza->_recNo;
@@ -249,12 +260,12 @@ void beNDMWPanelObjectWaza::fire(const char **label, long long *wait)
         int mpCost = waza->getRecordInt(_manager, "MP");
         if (mp->_data >= mpCost) {
             *wait = waza->getRecordInt(_manager, "DELAY");
-            *wait = *wait * 1000000000 / 60;
+            *wait = *wait * SECOND / FRAMES_PER_SECOND;
             *label = waza->getRecordString(_manager, "LABEL");
             mp->_data = mp->_data - mpCost;
             int maxMp = _playerDataList->searchInt("MMP")->_data;
             _messenger->prepareDelayedSelection("METERCTRL", "mpmt", _playerNo);
-            _messenger->appendFloat(mp->_data * 100 / maxMp);
+            _messenger->appendFloat(mp->_data * 100 / maxMp); /* percent */
             _messenger->enqueueSelected("SETPERCENT", 1);
             _messenger->prepareDelayedSelection("NUMBERCTRL", "mpnm", _playerNo);
             _messenger->appendInt(mp->_data);
@@ -267,7 +278,7 @@ void beNDMWPanelObjectWaza::fire(const char **label, long long *wait)
     }
 }
 
-/* Lists the disks the player has left. The folder's last two entries are never listed. */
+/* Lists the disks the player has left. The last two of the folder are not listed (UNLISTED_DISKS). */
 void beNDMWPanelObjectItem::refresh()
 {
     if (_playerDataList == 0) {
@@ -275,7 +286,7 @@ void beNDMWPanelObjectItem::refresh()
     }
     igObjectList *diskFolder = _playerDataList->searchObjectList("DISKFOLDER")->_data;
     _listFolder->removeAll();
-    int diskCount = diskFolder->getCount() - 2;
+    int diskCount = diskFolder->getCount() - UNLISTED_DISKS;
     for (int i = 0; i < diskCount; i++) {
         beNDMWItemDisk *disk = (beNDMWItemDisk *)diskFolder->get(i);
         if (disk->_kazu != 0) {
@@ -303,17 +314,16 @@ void beNDMWPanelObjectItem::refresh()
                 beNDMWItemDisk *disk = (beNDMWItemDisk *)_listFolder->get(line);
                 const char *name = disk->getRecordString(_manager, "NAME");
                 int color = LINE_USABLE;
-                /* disk 8 is the gate disk, 0 to 5 and 9 heal, 6 and 7 cure */
-                if (_isNoGateDisk && disk->_recNo == 8) {
+                if (_isNoGateDisk && disk->_recNo == DISK_GATE) {
                     color = LINE_FORBIDDEN;
                 }
                 if (_isNoHealing) {
                     int recNo = disk->_recNo;
-                    if (recNo <= 5 || recNo == 9) color = LINE_FORBIDDEN;
+                    if (recNo <= DISK_MP_3 || recNo == DISK_RECOVERY) color = LINE_FORBIDDEN;
                 }
                 if (_isNoCureling) {
                     int recNo = disk->_recNo;
-                    if (recNo >= 6 && recNo < 8) color = LINE_FORBIDDEN;
+                    if (recNo >= DISK_CURE && recNo < DISK_GATE) color = LINE_FORBIDDEN;
                 }
                 _listColor->set(line, color);
                 setCellText(NAME_CELLS, cell, name, _listColor->get(line));
@@ -349,8 +359,8 @@ static inline void playEffect(beNDMWPanelObject &panel, const char *model, const
     panel._messenger->enqueueSelected("SETEFFECT", 1);
 }
 
-/* Uses the chosen disk. A disk has no action of its own; one that did something ends the wait with -1, one that did
- * not holds the panel for a second. */
+/* Uses the chosen disk and shows its effect on the player. A disk has no action of its own to run, so `label` stays 0. `wait` is
+ * a second, or -1, which closes the panel, after the Gate Disk: the only one whose use returns true. */
 void beNDMWPanelObjectItem::fire(const char **label, long long *wait)
 {
     *wait = 0;
@@ -358,32 +368,32 @@ void beNDMWPanelObjectItem::fire(const char **label, long long *wait)
     int index = _cursor + _offset;
     if (_listColor->get(index) == LINE_USABLE) {
         beNDMWItemDisk *disk = (beNDMWItemDisk *)_listFolder->get(index);
-        int kazu = disk->_kazu;
-        if (kazu != 0) {
+        int count = disk->_kazu;
+        if (count != 0) {
             bool used = disk->use(_manager, _playerNo);
             if (!used) {
-                *wait = 1000000000;
+                *wait = SECOND;
             } else {
                 *wait = -1;
             }
-            disk->_kazu = kazu - 1;
+            disk->_kazu = count - 1;
             switch (disk->_recNo) {
-            case 0:
-            case 1:
-            case 2:
-            case 3:
-            case 4:
-            case 5:
-            case 7:
-            case 9:
+            case DISK_HP_1:
+            case DISK_HP_2:
+            case DISK_HP_3:
+            case DISK_MP_1:
+            case DISK_MP_2:
+            case DISK_MP_3:
+            case DISK_RAISE:
+            case DISK_RECOVERY:
                 playEffect(*this, "x_250healhit00", "SQ_HEALEFONLY");
                 break;
-            case 6:
+            case DISK_CURE:
                 playEffect(*this, "x_250curehit00", "SQ_CUREEFONLY");
                 break;
-            case 8:
-            case 10:
-            case 11:
+            case DISK_GATE:
+            case DISK_B_PACK:
+            case DISK_KEY_CHAIN:
                 break;
             }
         } else {
@@ -404,7 +414,7 @@ void beNDMWPanelObjectStat::refresh()
     _listColor->removeAll();
     if (_playerWork->_timerList != 0) {
         beDataBase *states = openDatabase(this, "wazaPanel");
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < PANEL_STATES; i++) {
             if (_playerWork->_timerList->get(i) != 0) {
                 int color = states->getRecordInt(i, "COLOR");
                 if (color >= 0) {
@@ -613,7 +623,8 @@ void beNDMWPanelWaza::updateRam(beBaseInfoRam *infoRam)
     }
 }
 
-/* Puts the panel's cursor on the strongest healing disk the player has. */
+/* Puts the panel's cursor on the strongest healing disk the player has: the Recovery Disk, else the best HP Disk. False when
+ * there is none, or healing is forbidden here. */
 bool beNDMWPanelWaza::findEmergencyHealDisk(beNDMWPanelWazaInfoRam *ram)
 {
     beNDMWPanelWazaInfoWork *work = ram->_work;
@@ -629,12 +640,12 @@ bool beNDMWPanelWaza::findEmergencyHealDisk(beNDMWPanelWazaInfoRam *ram)
     int offset;
     int cursor;
     int line = 0;
-    int diskCount = diskFolder->getCount() - 2;
+    int diskCount = diskFolder->getCount() - UNLISTED_DISKS;
     for (int i = 0; i < diskCount; i++) {
         beNDMWItemDisk *disk = (beNDMWItemDisk *)diskFolder->get(i);
         if (disk->_kazu != 0) {
             int recNo = disk->_recNo;
-            if ((recNo <= 2 || recNo == 9) && best < recNo) {
+            if ((recNo <= DISK_HP_3 || recNo == DISK_RECOVERY) && best < recNo) {
                 best = recNo;
                 cursor = line;
                 offset = line - (PANEL_ROWS - 1);
@@ -657,7 +668,7 @@ bool beNDMWPanelWaza::findEmergencyHealDisk(beNDMWPanelWazaInfoRam *ram)
     return false;
 }
 
-/* Puts the panel's cursor on the last healing technique the player has the MP for. */
+/* Puts the panel's cursor on the last healing technique (for the player alone or for all) that the player has the MP for. */
 bool beNDMWPanelWaza::findEmergencyHealWaza(beNDMWPanelWazaInfoRam *ram)
 {
     beNDMWPanelWazaInfoWork *work = ram->_work;
@@ -675,7 +686,7 @@ bool beNDMWPanelWaza::findEmergencyHealWaza(beNDMWPanelWazaInfoRam *ram)
         beNDMWItemBase *waza = (beNDMWItemBase *)wazaList->get(i);
         int recNo = waza->_recNo;
         cursor--;
-        if (recNo >= 40 && recNo < 50 && mp >= waza->getRecordInt(this, "MP")) {
+        if (recNo >= TECHNIQUE_HEAL && recNo < TECHNIQUE_RAISE && mp >= waza->getRecordInt(this, "MP")) {
             int offset = cursor - (PANEL_ROWS - 1);
             if (offset < 0) {
                 offset = 0;

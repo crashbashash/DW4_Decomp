@@ -109,11 +109,11 @@ void M2VHDEC_InitHn(M2vObj *hn)
     Mpeg2Ext *ext = &hn->ext;
 
     memset(ext, 0, sizeof(Mpeg2Ext));
-    ext->chroma_format = 1;
+    ext->chroma_format = M2V_CHROMA_420; /* what a stream without a sequence extension, MPEG-1, has */
     ext->colour_description = 0;
-    ext->colour_primaries = 0xFF;
-    ext->transfer_characteristics = 0xFF;
-    ext->matrix_coefficients = 0xFF;
+    ext->colour_primaries = M2V_ATR_NONE;
+    ext->transfer_characteristics = M2V_ATR_NONE;
+    ext->matrix_coefficients = M2V_ATR_NONE;
     ext->broken_link = 1;
     ext->rsv1[0] = 0;
     ext->rsv1[1] = 0;
@@ -394,8 +394,9 @@ char *parseShc(M2vObj *hn, char *buf)
     return NEXT_BYTE(buf);
 }
 
-/* sequence_end_code: a start code with nothing behind it. It is an error where the standard wants a certain header next
- * (next_code, next_ext_id); afterwards any may follow. Returns the byte behind it. */
+/* Reads the code that ends a video sequence, sequence_end_code; it is a start code with nothing behind it. Counts an error when the
+ * standard wants another header at this place (next_code, next_ext_id), and allows any header after it. Returns the byte behind the
+ * code. cur, nxt, bit and rp are the bit reader (READ_WORD). */
 char *parseSec(M2vObj *hn, char *buf)
 {
     Mpeg2Ext *ext = &hn->ext;

@@ -44,7 +44,8 @@ int sftrn_CallTrEntry(const SfdTrnModules *modules, int entry)
     return err;
 }
 
-/* The stream modules of a new handle: each gets its functions by the configuration, then they are connected. */
+/* The stream modules of a new handle: each gets its functions by the configuration, then they are connected. `arg` is not
+ * used. */
 void SFTRN_InitHn(void *sfd, SfdTrnSlot *slots, SfdCrePrm *prm, int arg)
 {
     SfdPly *hn = sfd;
@@ -212,7 +213,8 @@ int SFTRN_CallTrSetup(void *sfd, int entry)
     return err;
 }
 
-/* Calls function `entry` (SFD_TRF_*) of one module, with up to two arguments; 0 when the handle has no such module. */
+/* Calls function `entry` (SFD_TRF_*) of stream module `index` (SFD_TR_*) with two arguments, whose meaning is the function's;
+ * 0 when the handle has no such module. */
 int SFTRN_CallTrtTrif(void *sfd, int index, int entry, int first, int second)
 {
     SfdPly *hn = sfd;

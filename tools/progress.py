@@ -951,7 +951,8 @@ def debt_record(d, reason):
             out[k] = dict(value=v, reason=old["reason"])
         else:
             out[k] = v
-        marker = "  (+%s, reason recorded)" % format(v - old["value"], ",") if old is not None and v > old["value"] else ""
+        rise = v - old["value"] if old is not None else 0
+        marker = "" if rise <= 0 else "  (+%s%s)" % (format(rise, ","), "" if k in READABILITY_COUNTERS else ", reason recorded")
         print("debt: %-30s %12s -> %12s%s" % (k, format(old["value"], ",") if old is not None else "-", format(v, ","), marker))
     json.dump({"note": "Debt ratchet baseline for tools/progress.py --debt-check: every counter may only go "
                        "down. Re-record with --debt-baseline; an increase needs --allow-increase \"<reason>\" "
@@ -1640,6 +1641,8 @@ def main(argv=None):
 
     if a.record_version:
         return record_version(project.VERSION, load_categories())
+    if a.write and project.VERSION != project.DEFAULT_VERSION:
+        ap.error("the pages describe %s: unset DW4_VERSION" % project.DEFAULT_VERSION)
     d = collect()
     f, b = d["functions"], d["code_bytes"]
     if a.debt_check:

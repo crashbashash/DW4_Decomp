@@ -43,11 +43,13 @@ p2GifTag p2UploadGifTag = { 0, 1, 0, 0, 0, 0, 2 };
 int p2UploadRegisters[] = { P2_GS_BITBLTBUF, P2_GS_TRXPOS, P2_GS_TRXREG, P2_GS_TRXDIR };
 
 /* The register lists p2UploadGsRegisters sends to set up a copy by sprites, and to draw one sprite corner. */
-int p2CopySetupRegisters[9] = {
+#define P2_COPY_SETUP_REGISTERS 9
+#define P2_COPY_SPRITE_REGISTERS 2
+int p2CopySetupRegisters[P2_COPY_SETUP_REGISTERS] = {
     P2_GS_PRIM, P2_GS_PRMODE, P2_GS_XYOFFSET_1, P2_GS_TEX0_1, P2_GS_TEST_1, P2_GS_ZBUF_1,
     P2_GS_FRAME_1, P2_GS_SCISSOR_1, P2_GS_TEXFLUSH
 };
-int p2CopySpriteRegisters[2] = { P2_GS_UV, P2_GS_XYZ2 };
+int p2CopySpriteRegisters[P2_COPY_SPRITE_REGISTERS] = { P2_GS_UV, P2_GS_XYZ2 };
 
 /* The register lists p2UploadGsRegisters sends for a screen copy, a texture copy, a render target
  * (context 1 then context 2) and its restore. */
@@ -538,6 +540,7 @@ void p2DrawFramebufferToTexture(P2Texture *source, P2Texture *target, int x, int
         p2PrepareRenderState(P2_DIRTY_VU_BUFFERS | P2_DIRTY_GS_REGISTERS | P2_DIRTY_VERTEX_FORMAT);
         p2SendRenderState(P2_DIRTY_VU_BUFFERS | P2_DIRTY_GS_REGISTERS);
     }
+    /* what is put back at the end */
     unsigned long long tex0 = p2CurrentGsRegisters->tex0[0].word;
     unsigned int testLow = p2CurrentGsRegisters->test[0].half[0];
     unsigned int testHigh = p2CurrentGsRegisters->test[0].half[1];
@@ -553,11 +556,12 @@ void p2DrawFramebufferToTexture(P2Texture *source, P2Texture *target, int x, int
     short offsetUnused0 = p2CurrentGsRegisters->xyoffset[0].field.unused0;
     short ofy = p2CurrentGsRegisters->xyoffset[0].field.ofy;
     short offsetUnused1 = p2CurrentGsRegisters->xyoffset[0].field.unused1;
-    int tw;
-    for (tw = 1; tw < sourceWidth; tw <<= 1) {
+    /* a texture's sizes are powers of two: the next ones the buffer fits into */
+    int textureWidth;
+    for (textureWidth = 1; textureWidth < sourceWidth; textureWidth <<= 1) {
     }
-    int th;
-    for (th = 1; th < sourceHeight; th <<= 1) {
+    int textureHeight;
+    for (textureHeight = 1; textureHeight < sourceHeight; textureHeight <<= 1) {
     }
     if (depth) {
         p2CurrentGsRegisters->tex0[0].field.tbp0 = p2CurrentGsRegisters->zbuf[0].field.zbp * P2_GS_BLOCKS_PER_PAGE;
@@ -567,8 +571,8 @@ void p2DrawFramebufferToTexture(P2Texture *source, P2Texture *target, int x, int
         p2CurrentGsRegisters->tex0[0].field.psm = p2CurrentGsRegisters->frame[0].field.psm;
     }
     p2CurrentGsRegisters->tex0[0].field.tbw = p2CurrentGsRegisters->frame[0].field.fbw;
-    p2CurrentGsRegisters->tex0[0].field.tw = p2Log2(tw);
-    p2CurrentGsRegisters->tex0[0].field.th = p2Log2(th);
+    p2CurrentGsRegisters->tex0[0].field.tw = p2Log2(textureWidth);
+    p2CurrentGsRegisters->tex0[0].field.th = p2Log2(textureHeight);
     p2CurrentGsRegisters->tex0[0].field.tfx = P2_TFX_DECAL;
     p2CurrentGsRegisters->test[0].field.ztst = P2_ZTST_ALWAYS;
     p2CurrentGsRegisters->zbuf[0].field.zmsk = 1;
@@ -586,19 +590,20 @@ void p2DrawFramebufferToTexture(P2Texture *source, P2Texture *target, int x, int
     p2CurrentGsRegisters->scissor[0].field.scay1 = target->height - 1;
     p2CurrentGsRegisters->xyoffset[0].field.ofx = p2CentredOffset(target->width);
     p2CurrentGsRegisters->xyoffset[0].field.ofy = p2CentredOffset(target->height);
-    p2UploadGsRegisters(9, p2CopySetupRegisters);
+    p2UploadGsRegisters(P2_COPY_SETUP_REGISTERS, p2CopySetupRegisters);
+    /* the lower left corner of the sprite, then the upper right one, which draws it */
     p2CurrentGsRegisters->uv.field.u = x << P2_GS_SUBPIXEL_BITS;
     p2CurrentGsRegisters->uv.field.v = (sourceHeight - y) << P2_GS_SUBPIXEL_BITS;
     p2CurrentGsRegisters->xyz2.field.x = p2CurrentGsRegisters->xyoffset[0].field.ofx;
     p2CurrentGsRegisters->xyz2.field.y = (target->height << P2_GS_SUBPIXEL_BITS) + p2CurrentGsRegisters->xyoffset[0].field.ofy;
     p2CurrentGsRegisters->xyz2.field.z = 0;
-    p2UploadGsRegisters(2, p2CopySpriteRegisters);
+    p2UploadGsRegisters(P2_COPY_SPRITE_REGISTERS, p2CopySpriteRegisters);
     p2CurrentGsRegisters->uv.field.u = (x + width) << P2_GS_SUBPIXEL_BITS;
     p2CurrentGsRegisters->uv.field.v = (sourceHeight - (y + height)) << P2_GS_SUBPIXEL_BITS;
     p2CurrentGsRegisters->xyz2.field.x = (target->width << P2_GS_SUBPIXEL_BITS) + p2CurrentGsRegisters->xyoffset[0].field.ofx;
     p2CurrentGsRegisters->xyz2.field.y = p2CurrentGsRegisters->xyoffset[0].field.ofy;
     p2CurrentGsRegisters->xyz2.field.z = 0;
-    p2UploadGsRegisters(2, p2CopySpriteRegisters);
+    p2UploadGsRegisters(P2_COPY_SPRITE_REGISTERS, p2CopySpriteRegisters);
     /* matching construct: the register set is fetched again for each register restored; without the local the restore is
      * 64 bytes longer, and with the registers saved as whole structures the function is 116 bytes shorter */
     p2GsRegisterSet *registers = p2CurrentGsRegisters;

@@ -124,13 +124,14 @@ static const float LIST_Y = 128.0f;
 static const float PAGE_ARROW_LEFT_X = -146.0f;
 static const float PAGE_ARROW_RIGHT_X = 236.0f;
 static const float PAGE_ARROW_Y = 25.0f;
-/* The same in the lab, whose list of forms stands at the left, and the number of disks to buy. */
+/* The same in the lab, whose list of forms stands at the left, and the number of disks to buy and to sell. */
 static const float FORM_LIST_X = -283.0f;
 static const float FORM_LIST_Y = 92.0f;
 static const float FORM_ARROW_LEFT_X = -308.0f;
 static const float FORM_ARROW_RIGHT_X = -51.0f;
 static const float QUANTITY_X = 52.0f;
 static const float QUANTITY_Y = -69.0f;
+static const float SELL_QUANTITY_Y = -104.0f;
 
 /* The model sequence that places a list's row cursor on each of its rows. */
 struct RowCursorSequences { const char *row[12]; } __attribute__((aligned(16)));
@@ -857,7 +858,12 @@ enum AppraisalCloseSubstep { LIST_CLOSE, LIST_WAIT_CLOSED };
 
 #define APPRAISAL_PRICE 300
 #define RATE_TOTAL 10000U
+/* The tables of the appraisal have a block of rows for each of six bands of player levels. */
+#define ROWS_PER_BAND 100
 
+/* The appraisal: the player picks a device from his folder, unknown ones too, and pays APPRAISAL_PRICE for it to become another of its kind. Which
+ * one is drawn from a table of that kind, from the block for the player's level, by the rate of each entry. The folder stays open behind the
+ * questions, and opens for the next pick afterwards. */
 void beNDMWShopCtrl40::update() {
     switch (_st0) {
     case WINDOW_OPEN:
@@ -947,8 +953,8 @@ void beNDMWShopCtrl40::update() {
                     }
                     _messenger->sendNamed("DATABASE", tableName.p, 0, "GETDATABASE");
                     table = (beDataBase *)_messenger->getObject(0);
-                    /* Row band*100 holds the band's entry count; its entries follow it. */
-                    bandRow = band * 100;
+                    /* The first row of a band holds the number of its entries, which follow it. */
+                    bandRow = band * ROWS_PER_BAND;
                     entryCount = table->getRecordInt(bandRow, "ID");
                     roll = statusOf(this)->_system->_random.p->getNumber() % RATE_TOTAL;
                     rateSum = 0;
@@ -1392,8 +1398,7 @@ void beNDMWShopJunk::update() {
                             _messenger->dispatchSelected("CANCELCOLOR");
                         }
                     }
-                    beNDMWShopSelect01 *window = menu.p;
-                    window->setDecideList(enabled);
+                    menu->setDecideList(enabled);
                 }
                 countChildren(this);
                 nextSubStep(this);
@@ -1659,6 +1664,8 @@ enum AlbumPhase { ALBUM_OPEN, ALBUM_SHOW_PAGE_COUNT, ALBUM_BROWSE };
 /* _recNo of the card booster disk in the player's DISKFOLDER. */
 enum { CARD_BOOSTER_REC_NO = 10 };
 
+/* The cards of one player: a menu, then either a booster pack, which beNDMWShopCtrlA2 opens (a message when he has none), or his album, whose page
+ * follows the cursor. The button guide (i_staccount) and the message window (i_messwn) close while the album is open. */
 void beNDMWShopCtrlA1::update() {
     switch (_st0) {
     case WINDOW_OPEN:
@@ -1754,6 +1761,7 @@ void beNDMWShopCtrlA1::update() {
                 if (isPlaying(this, "j_shcardwin", "SQ_OPEN") == true) {
                     return;
                 }
+                /* page 1 of 9 */
                 setCellText(this, FIELD_ALBUM_PAGE, "font000", "1");
                 setCellText(this, FIELD_ALBUM_PAGE, "font001", "9");
                 nextSubStep(this);
@@ -3256,7 +3264,7 @@ void beNDMWShopCtrlDeviceSell::update() {
                     igSmartPointer<beNDMWStatusSelectE1> selectWin = beNDMWStatusSelectE1::_instantiateRefFromPool(userPool(this));
                     _retCode = _cursor;
                     addChild(this, selectWin, 0);
-                    selectWin->_offsetPos.set(-121.0f, 128.0f, 0.0f);
+                    selectWin->_offsetPos.set(LIST_X, LIST_Y, 0.0f);
                     selectWin->_startPoint = _cursor;
                     selectWin->queueText(FIELD_MESSAGE, g_fontNames[0], " ", "LEFT");
                     selectWin.p->_selectMax = updatePageCount();
@@ -3620,7 +3628,7 @@ void beNDMWShopCtrlDiskSell::update() {
                 addChild(this, quantity, _maxSell);
                 {
                     beNDMWShopSelect52 *window = quantity.p;
-                    window->_offsetPos.set(52.0f, -104.0f, 0.0f);
+                    window->_offsetPos.set(QUANTITY_X, SELL_QUANTITY_Y, 0.0f);
                 }
                 CLOSE_TEXT_LATER(quantity, FIELD_MESSAGE, "font100");
                 runMessageScript("txt_shop.lua", SHOP_MSG_SELECT_AMOUNT);
@@ -3841,7 +3849,7 @@ void beNDMWShopCtrlSales::update() {
                     igSmartPointer<beNDMWStatusSelectE1> selectWin(beNDMWStatusSelectE1::_instantiateRefFromPool(userPool(this)));
                     _retCode = _cursor;
                     addChild(this, selectWin, 0);
-                    selectWin->_offsetPos.set(-121.0f, 128.0f, 0.0f);
+                    selectWin->_offsetPos.set(LIST_X, LIST_Y, 0.0f);
                     selectWin->_startPoint = _cursor;
                     selectWin->queueText(FIELD_MESSAGE, g_fontNames[0], " ", "LEFT");
                     selectWin.p->_selectMax = updatePageCount();

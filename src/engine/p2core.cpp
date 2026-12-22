@@ -2580,7 +2580,7 @@ set_breakpoint:
  * leaves the last four bits out, which covers all four. */
 asm void p2ArmBreakpoint(void) {
     .set noreorder
-    addiu   a0, ra, 92
+    addiu   a0, ra, 92              /* the first of the four nops: the 24th instruction of this function */
     mtiab   a0                      /* the breakpoint's address */
     ori     a1, zero, 0             /* a1 = 0xfffffff0 */
     dsll    a1, a1, 16

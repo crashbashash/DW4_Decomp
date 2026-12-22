@@ -82,6 +82,7 @@ What follows from these in the game has not been looked into, except where it sa
 | `igBumpMapShader` | One way out leaves five vertex components locked. |
 | `igIntersectTraversal` | One path asks an object that is not there for its lengths; one test for weights is the wrong way round. |
 | `igAttrPool`, `igGeometryAttr1_5` | An attribute that must not be shared is handed out again; an array is released twice. |
+| `igAdxFile::fread` | Reading through the buffer of 128 KB is right for a request within two buffers. One that needs a third writes a whole buffer at the end, past the place it was given; after one that went on into the second and ended exactly with it, the next skips a whole buffer of the file. |
 | `igPsx2AudioContext` | More than 256 changes in one batch are lost; an answer is longer than its buffer; a bad path is not freed. |
 | `igPsx2VisualContext` | Vertices blended by the CPU are stored over the pointer to them. `getColor` gives alpha first and red last. A vertex with four blend indices is prepared with three. Sizes of sprites in whole numbers are mostly not reported as such. |
 | the same class, statistics | Nearly every colour counts as redundant, a repeated ambient colour as a render side; lighting, blending and shading read the counter of the colours, just cleared. Of several captures only the first is released, again and again. |
@@ -142,6 +143,7 @@ What follows from these in the game has not been looked into, except where it sa
 | `SVM` | looks at the wrong argument for the kind of service, and leaves two kinds out; a function cannot be removed again |
 | `ADXHDR` | gives the first loop for every loop of a file |
 | `ps2rna`, `dvci`, `dtr` | the sound object is destroyed once for each channel; a closed stream stays noted; a total is always 0 |
+| `SNDF_ExecServer` | sends the last command of a full queue, the 128th, twice. The game queues at most four for a sound it starts, so it would need some thirty different sounds between two sends |
 | the ADX encoder | writes through the last filter when none is free; a header never shrinks again |
 | memory files (`MFCI`) | are given their size in sectors where bytes are read |
 | the movie player's clocks (`sftim`) | the one that counts the application's frames, `SFD_SYNCMODE_USR_FRM`, always answers "not playing", for nothing reads the count. The game's movies go by the sound |

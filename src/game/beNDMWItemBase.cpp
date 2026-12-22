@@ -148,9 +148,9 @@ void beNDMWItemRevisionBase::rollRevision(beBaseInfoManager *manager, unsigned i
     _revision = revision;
 }
 
-/* A draw out of 620, shifted down by the level, picks 0 to 5 pockets: each extra pocket halves
- * the odds. A bug of the original: five needs the draw to be 1 exactly, so the shift, which takes it
- * below 1, makes four likelier and five no likelier. */
+/* A draw from 1 to 620, less 1 and one more for each 100 levels, picks the pockets: below 32 one, below 16 two, below 8 three,
+ * below 4 four, so each extra pocket halves the odds, and else none. A bug of the original: five needs it to be 1 exactly, so
+ * more levels, which take it below 1, make four likelier and five no likelier. */
 void beNDMWItemRevisionPocketBase::rollPocket(beBaseInfoManager *manager, int level) {
     int roll = systemRandom(manager->_system)->getNumber() % 620U + 1 - (level / 10 + 10) / 10;
     int pocket;

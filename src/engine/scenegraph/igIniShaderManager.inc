@@ -1,6 +1,8 @@
 namespace Gap {
 namespace Sg {
 
+igSmartPointer<igFolder> igIniShaderManager::_shaderFolder(0);
+
 /* The full path of a shader file in the shader folder, null without a folder or when the file cannot be opened. */
 igSmartPointer<igStringObj> igIniShaderManager::getShaderFilePath(const char *shaderFileName)
 {

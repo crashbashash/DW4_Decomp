@@ -187,6 +187,8 @@ void SFMPVP_Create(void *sfd) {
         return;
     }
     size = para->max_width * para->max_height * 9 / 2 + 10240; /* SFMPVP_MPEG_WORK without the 64 bytes for its alignment */
+    /* matching construct: the second address through a local, stored in both branches and read again below (natural: without the
+     * local, 8 bytes longer; stored once behind the branches, 24 shorter; set as vibuf itself, 16 shorter) */
     if (mpv->rfb.adr[0] == 0) {
         mpv->rfb.adr[0] = ((int)para->rfb_adr + 63) & ~63;
         vibufArea = (mpv->rfb.adr[0] + size + 63) & ~63;
@@ -642,6 +644,7 @@ int viBufRestartDMA(SfdViBuf *f) {
     int id;
 
     WaitSema(f->sema);
+    /* the register IPU_BP: BP in bits 0 to 6, IFC in bits 8 to 11, FP in bits 16 and 17 */
     bp = f->env.ipubp & 0x7F;
     fp = (f->env.ipubp >> 16) & 0x3;
     ifc = (f->env.ipubp >> 8) & 0xF;
@@ -654,9 +657,11 @@ int viBufRestartDMA(SfdViBuf *f) {
         qwc = ((unsigned int)f->data - madr) >> 4;
         madr += (unsigned int)(f->n * VIBUF_SCT_SIZE);
         tadr = DMA_ADDR(f->tag);
+        /* what D4_CHCR held of the last tag, with its ID in bits 28 to 30, is made to fit the rest of the sector */
         id = (f->env.d4madr == (unsigned int)f->data
               || f->env.d4madr == (unsigned int)f->data + VIBUF_SCT_SIZE * f->n) ? DMA_TAG_REFE : DMA_TAG_REF;
         chcr = (f->env.d4chcr & 0x0FFFFFFF) | (id << 28) | D_CHCR_STR;
+        /* asks whether sector 0 is among the queued ones; the other branch asks for the sector before */
         if (!(0 <= (0 + f->n - f->dmaStart) % f->n
               && (0 + f->n - f->dmaStart) % f->n < f->dmaN)) {
             f->dmaStart = f->n - 1;

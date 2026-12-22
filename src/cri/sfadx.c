@@ -681,18 +681,18 @@ int sfadxt_InitInf(SfdPly *hn, SfdAdxCtx *ctx) {
  * SFD looks after that. */
 AdxtObj *sfadxt_CreateEx(SfdAdxCfg *cfg) {
     AdxtObj *adxt;
-    AdxtObj *ret;
+    AdxtObj *ready;
     if (SFPLY_GetResetFlg() != 1) {
         adxt = ADXT_Create(cfg->maxnch, cfg->work, cfg->worksize);
     } else {
         adxt = sfadxt_RestoreAdxtHn();
     }
-    ret = 0;
+    ready = 0;
     if (adxt != 0) {
         ADXT_SetAutoRcvr(adxt, ADXT_RMODE_NOACT);
-        ret = adxt;
+        ready = adxt;
     }
-    return ret;
+    return ready;
 }
 
 AdxtObj *sfadxt_RestoreAdxtHn(void) {
@@ -827,7 +827,8 @@ int SFADXT_Pause(SfdPly *hn, unsigned int mode) {
     return 0;
 }
 
-/* ADXT is paused for two reasons, until the start and by the application, and goes on when neither is left. */
+/* Holds the audio back until the movie starts: a new handle has ADXT load already but pauses it (wait 1), and SFADXT_Start lets it go (0).
+ * It stays paused when the application has paused the handle meanwhile (hn->pause); then sfadxt_DoPause lets it go. */
 void sfadxt_WaitStart(SfdPly *hn, int wait) {
     SfdAdxCtx *ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
     SfdTst *tst = &hn->tim.tst;
@@ -839,8 +840,8 @@ void sfadxt_WaitStart(SfdPly *hn, int wait) {
     }
 }
 
-/* The application pauses the handle or lets it go on. Going on has to wait while ADXT is still held until the start
- * (sfadxt_WaitStart). */
+/* Pauses the movie's audio for the application (sw 1) or lets it go on (0). It stays paused while it is held back until the start
+ * (ctx->pause); then sfadxt_WaitStart lets it go. */
 void sfadxt_DoPause(SfdPly *hn, int sw) {
     SfdAdxCtx *ctx = hn->trn[SFD_TR_AUDIO].hn.adxt;
     SfdTst *tst = &hn->tim.tst;

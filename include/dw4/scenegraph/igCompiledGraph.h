@@ -49,6 +49,10 @@ public:
     igSmartPointer<igMatrixOptStateAttr> _matOptStateAttr;                                 /* +84 */
     igSmartPointer<igEnvironmentMapShader2List> _environmentShader2List;                   /* +88 */
     IG_OBJECT_DEFINE(igCompiledGraph)
+    static igMetaEnum *getigCompileErrorMetaEnum();
+    static igMetaEnum *igCompileError_Meta;
+    static igMetaField *k_xformInfoList;
+    static igMetaField *k_environmentShader2List;
     inline int getStatus() const { return _lastCompileResult; }
     inline bool isCompiled() const { return _compiledList->_count > 0 ? true : false; }
     int compile(igVisualContext *vc);

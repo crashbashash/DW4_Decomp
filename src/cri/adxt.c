@@ -475,7 +475,7 @@ void ADXT_GetTime(AdxtObj *adxt, int *ncount, int *tscale)
         ADXERR_CallErrFunc1("E02080815 ADXT_GetTime: parameter error");
         return;
     }
-    if (adxt_time_mode == ADXT_TMODE_STD) {
+    if (adxt_time_mode == ADXT_TMODE_STD) { /* counts samples instead */
         ADXT_GetTimeSfreq2(adxt, ncount, tscale);
         return;
     }
@@ -503,9 +503,9 @@ void ADXT_GetTime(AdxtObj *adxt, int *ncount, int *tscale)
     } else if (adxt->stat == ADXT_STAT_PLAYEND) {
         nsmpl = ADXSJD_GetTotalNumSmpl(adxt->sjd);
         sfreq = ADXSJD_GetSfreq(adxt->sjd);
-        nsmpl *= 16 / ADXSJD_GetOutBps(adxt->sjd);
+        nsmpl *= 16 / ADXSJD_GetOutBps(adxt->sjd); /* 1 for an output of 16 bits, 2 for one of 8 */
         *ncount = (int)((float)nsmpl / (float)sfreq * (float)adxt_time_unit);
-        *ncount += (int)(adxt->tvofst + 1);
+        *ncount += (int)(adxt->tvofst + 1); /* at the end the time is one unit past the length */
     } else {
         *ncount = 0;
     }

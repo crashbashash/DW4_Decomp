@@ -33,7 +33,9 @@ void igVirtualCFuncMetaField::resetByValue(igObject *src)
     }
 }
 
-/* The same: an address has no copy to make. */
+/* Sets the field to its default for a class that asks for a reference to the default instead of a copy. An address has
+ * nothing below it that could be shared or copied, so this does the same as resetByValue: it takes the function's address
+ * from the object's own table, at the offset that is the field's default value. */
 void igVirtualCFuncMetaField::resetByReference(igObject *src)
 {
     if (src != 0) {

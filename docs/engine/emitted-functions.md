@@ -72,6 +72,47 @@ Most libraries of the engine were compiled as one unit: one file that includes a
 Files with the same subject stand in alphabetical order, folder by folder; that is how a border is confirmed. An inline function stands behind the first one that uses it. Includes name the path from the repository's root. MWCC does not tell capitals apart in file names, so of two such classes one fragment has a suffix. Tools that read the source put the fragments
 together first (`tools/srctext.py`).
 
+## What stands elsewhere in the original
+
+Most of a file comes out in the original's order by itself. What does not has a row `move` in `config/SLUS-20836/link-exceptions.tsv`, with which [the link without addresses](../changing-the-game.md#how-the-program-is-put-together) puts it right. The bytes are not wrong, but each row is a trace of something the original's source had and ours has not.
+
+**Why a shared function stands where it does.** A template's function, an inline one or a destructor the compiler makes itself is written behind the first function of the file that uses it, and the linker keeps the copy of the first file. If that first use was in a class the game does not need, the linker left the class out, and only the place of the shared function still tells of it.
+
+| Out of place | Cause | What puts it right |
+| --- | --- | --- |
+| a destructor, `getClassMeta` or vtable of `X`, ahead of everything that uses it | a class made from `X` that the linker left out | the class, in the library's `removed.inc` |
+| functions of lists and other templates, among themselves | the compiler writes them in the reverse of the order in which it first sees each template. A declaration is enough | the order of declarations and includes in the headers |
+| one small member | it is written in its class in the header, and ours in the file, or the other way round | its body in the other place |
+| a row of texts with the names of an enum | `get<Enum>MetaEnum()`, which nothing calls | the function, in the class's fragment in `odl/`, as the generator writes it |
+| a variable | it is defined in another file, or in another order | its neighbours in the original name the place |
+
+**From a row to its cause.** `python3 tools/order.py src/<file>.cpp` lists what of a file stands elsewhere, each piece between its neighbours in the original. The name says which type was used, the neighbours between which two files. Within a library the generator's files come first, mostly backwards through the alphabet with a list behind its class; then the others, forwards. So the missing class has a name that fits the gap.
+
+**What proves a class.** The trace, which gives the base and the place, *and* a class with that base at that place in the GameCube or Xbox version. Their linkers left out other classes, and the programs name each with its fields. Where both are silent, the headers of the engine's later kit count (archive.org, `alchemy-kit_202309`). It is no proof that the order comes out right: two invented functions did that for three of Insight's rows. If several classes fit or none, the row stays.
+
+A class in `removed.inc` has its name, its base, its registration and what the base makes it declare, and the comment above says that the game does not contain it. Nothing else is written, because nothing can check it.
+
+**An example: Insight** had seven functions elsewhere. The destructor of `igRenderer` and `getClassMeta` of `igRenderer` and `igMessage` stood right at the library's start, ahead of `igSerialScheduler`, where nothing uses them; so did that of `igInfoManager`, which ours had in the film library. `igZClearRenderer`, `igTriggerMessage` and `igTriggerManager` have these bases, and the GameCube version has their fields at this place. With them two functions were left. `igMessageFilter::acceptMessage` belonged into its class. The last was a matter of the headers: of the 24 orders of four lists one gives the original's.
+
+**After such a change** measure the unit's row again, then `python3 tools/modbuild.py --exceptions` and `make mod-check`. A function that is now inline in a header appears in every file that uses it, so those rows change too, also the ones Europe and Japan have of their own (`check.py --changed-since`).
+
+What is left, in rows of the table:
+
+| | Functions | Texts and tables | Variables without a value |
+| --- | ---: | ---: | ---: |
+| SceneGraph | 27 | 54 | 86 |
+| BecLibrary | 25 | 46 | |
+| Core | 9 | 2 | 1 |
+| Base | 8 | 10 | |
+| WindowInput | 4 | 1 | |
+| DataPump | 3 | 1 | |
+| Attrs | 2 | 11 | 11 |
+| Gui | 2 | | |
+| Audio, Gfx | 1 | 1 | |
+| the viewer, Lua, `p2core` and other files of the engine | 18 | 21 | 1 |
+| the game's own files | 43 | 260 | 7 |
+| films, CRI and the runtime | 15 | 4 | 1 |
+
 ## A unit's own data
 
 A variable counts as decompiled when its unit defines it. Rules for finding which unit, and in what order:

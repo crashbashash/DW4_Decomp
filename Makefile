@@ -66,7 +66,7 @@ export MWCIncludes := $(SRC_DIR)
 # of every pushed commit. The stamp never changes a target's verdict.
 STAMP := python3 tools/gate_stamp.py
 
-.PHONY: iso mod mod-check mod-iso mod-data mod-tables mod-pictures all symbols tables asm asm-ensure executable objdiff objs objs-build check report verify link progress clean help rules hygiene check-fresh link-fresh struct-report inventory-check lua-roundtrip readable-check readable-baseline toolchain lint mod-sounds
+.PHONY: iso mod mod-check mod-iso mod-data mod-tables mod-pictures all symbols tables asm asm-ensure executable first-run objdiff objs objs-build check report verify link progress clean help rules hygiene check-fresh link-fresh struct-report inventory-check lua-roundtrip readable-check readable-baseline toolchain lint mod-sounds
 
 # The default target builds AND compares, the way a matching build should: a plain
 # `make` answers "does this tree still reproduce retail?". `make objs` is the
@@ -88,15 +88,15 @@ help:
 	@echo "make lint [SRC=src/<file>] — what the comparison cannot see: clang reads the source and fails on what it cannot compile and on a finding without a reason in config/lint-reasons.tsv (needs clang)"
 	@echo "make reflected-check — compare the class headers with retail: one line for each field or class of another offset or size"
 	@echo "make struct-report — report (not a gate) local struct views that disagree with each other or with the class headers"
-	@echo "make link     — relink the whole section (the compiled source, and retail bytes for data no source defines) and compare"
+	@echo "make link     — relink the whole section from the compiled source and compare it with retail"
 	@echo "make iso [DISC=path] — publishing step, not part of the build: the relinked executable in a copy of your disc, in build/$(GAMEID)/"
 	@echo "make mod      — build the changed game into $(BUILD)/mod/ and say what differs from the original (docs/changing-the-game.md)"
+	@echo "make mod-check — the same, and fail unless unchanged source gave the original's bytes"
 	@echo "make mod-iso [DISC=path] — the changed game with the changed scripts of lua/ and files of tables/, pictures/ and sounds/ in a copy of your disc, in $(BUILD)/mod/"
 	@echo "make mod-tables [DISC=path] — the game's tables and texts from your disc into tables/, to edit"
 	@echo "make mod-pictures [DISC=path] — the game's pictures from your disc as PNG files into pictures/, to paint"
 	@echo "make mod-sounds [DISC=path] — the game's music from your disc as WAV files into sounds/, to replace"
 	@echo "make mod-data [DISC=path] — the changed scripts, tables, pictures and music alone, with the program that is on the disc: needs no compiler but luac"
-	@echo "make mod-check — the same, and fail unless unchanged source gave the original's bytes"
 	@echo "make hygiene — fail on host-identifying details in the tree (docs/host-details-policy.md), function names in method documents, VU assembly outside its one folder, a declaration of a symbol nothing defines or uses, or a stale data/levers.jsonl or config/SLUS-20836/compiler-names.tsv"
 	@echo "make inventory-check — fail if code the symbol map does not own grew past the recorded debt, or data/inventory-scan.tsv is stale"
 	@echo "make lua-roundtrip — recompile every lua/ chunk with stock Lua 4.0.1 luac and fail unless each matches retail exactly"
@@ -106,8 +106,8 @@ help:
 # .githooks pre-commit/commit-msg hooks (scripts/install_git_hooks.sh) and the hygiene CI workflow.
 hygiene:
 	@$(STAMP) start hygiene
-	python3 testing/test_check_host_details.py
-	python3 testing/test_buildcache.py
+	python3 -W ignore::ResourceWarning testing/test_check_host_details.py
+	python3 -W ignore::ResourceWarning testing/test_buildcache.py
 	python3 scripts/check_host_details.py --tree
 	python3 scripts/check_doc_function_names.py
 	python3 tools/levers.py --check
@@ -161,6 +161,10 @@ executable:
 toolchain:
 	@python3 tools/project.py toolchain
 
+# Said before the long work begins.
+first-run:
+	@[ -d $(BUILD)/cache ] || echo "First run: compiles every file, one to fifteen minutes with the number of free cores. Later runs take what changed."
+
 # ASM_SRC is read when the Makefile is parsed, so the objects are built by a second make
 # that sees the generated tree.
 objs: asm-ensure
@@ -185,9 +189,8 @@ $(BUILD)/src/%.o: $(SRC_DIR)/%.cpp
 # `check` also writes the files the other gates and the commit read from it: the layout `make link` builds
 # from, and the progress pages built from its categories. One pass of the four gates then leaves the tree
 # they all stamped.
-check: toolchain asm-ensure
+check: toolchain executable first-run asm-ensure
 	@$(STAMP) start check
-	@[ -d $(BUILD)/cache ] || echo "First run: compiles every file, one to fifteen minutes with the number of free cores. Later runs take what changed."
 	python3 tools/layout.py >/dev/null
 	python3 tools/check.py --wibo "$(WIBO)" --mwcc "$(MWCC)" --elf "$(ELF)" --flags="$(FLAGS)"
 	$(PROGRESS)
@@ -240,10 +243,10 @@ iso: link
 
 # A changed game (docs/changing-the-game.md): whole files linked in the original's order, with no address of a function or
 # a variable, so that anything may grow. `mod-check` is the proof that this link is the original's: it needs unchanged source.
-mod: toolchain executable
+mod: toolchain executable tables
 	python3 tools/modbuild.py --version $(GAMEID) --elf "$(ELF)"
 
-mod-check: toolchain executable
+mod-check: toolchain executable tables
 	python3 tools/modbuild.py --version $(GAMEID) --elf "$(ELF)" --check
 
 mod-iso: mod

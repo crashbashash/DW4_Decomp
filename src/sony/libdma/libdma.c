@@ -281,7 +281,8 @@ int sceDmaSync(sceDmaChan *d, int mode, int timeout)
     return 0;
 }
 
-/* mode 1 polls once: nonzero while the channel is still before addr; otherwise waits. */
+/* Waits until the channel's address has reached `addr` (`limit`: see WatchDma) and returns 0. With mode 1 it does not
+ * wait: it returns 1 while the address is still below `addr`, else 0. */
 int sceDmaWatch(sceDmaChan *d, unsigned int addr, int mode, int limit)
 {
     if (mode == 1) {

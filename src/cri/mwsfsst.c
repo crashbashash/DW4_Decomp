@@ -330,8 +330,8 @@ void MWSST_Reset(MwsfdPly *ply)
     SFD_SetElementOutSj(sfd, stmNo + MPS_STMID_AUDIO, sj, 0, 0);
 }
 
-/* Stops and destroys the audio player with its ring, once no server works on it any more. `hn` is the application's handle, 0
- * when none was made. */
+/* Takes down the audio player that stands in for ADXT (its functions are the application's, in the callback table), and the ring its
+ * audio goes through. Does nothing when the movie player has none, which in this game is always so. */
 void MWSST_Destroy(MwsfdSst *sst)
 {
     int hn;
@@ -342,7 +342,8 @@ void MWSST_Destroy(MwsfdSst *sst)
         hn = sst->extHn;
         sj = sst->sj;
         if (hn != 0) {
-            MWSFSVM_GotoIdleBorder();
+            MWSFSVM_GotoIdleBorder(); /* from here on no server is at work on it */
+            /* A bug of the original, as in MWSST_Reset: MWSST_Stop wants `sst`, and takes the memory of the player's handle for one. */
             MWSST_Stop((MwsfdSst *)hn);
             sst->created = 0;
             mwsst_DestroyExt(hn);

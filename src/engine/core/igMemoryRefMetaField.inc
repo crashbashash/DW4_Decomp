@@ -15,7 +15,7 @@ void igMemoryRefMetaField::setDefault(igMemoryRef val)
 void igMemoryRefMetaField::construct(igObject *src)
 {
     if (_construct) {
-        unsigned int elementSize = _memType->computeSize() & 0xFFFF;
+        unsigned int elementSize = _memType->computeSize() & 0xFFFF; /* it returns an unsigned short */
         const char *poolName = _poolName.p;
         unsigned int elementCount = (_memSize + elementSize - 1) / elementSize;
         igMemoryPool *pool;

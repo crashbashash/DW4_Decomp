@@ -411,6 +411,10 @@ void igPsx2VisualContext::releaseStatisticCaptures(int keepStorage) {
 #define PER_FRAME(field) ((int)((capture->end.field - capture->start.field) / frameCount))
 #define DMA_MS(field) (1000.0f * (__floatdisf(capture->end.field - capture->start.field) / (float)TICKS_PER_SECOND) / frameCount)
 #define PERCENT(part, whole) (100.0f * ((float)(part) / (float)(whole)))
+#define MEGABYTES(bytes) ((double)((float)(bytes) * (1.0f / 1048576.0f)))
+
+/* The main memory of a console as sold, and of a development console. */
+enum { kConsoleMemory = 0x2000000, kDevelopmentMemory = 0x8000000 };
 
 namespace Gap {
 namespace Gfx {
@@ -444,6 +448,7 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     int internalFrames = (int)(capture->end.framesTimed - capture->start.framesTimed);
     int vsyncs = (int)(capture->end.vsyncs - capture->start.vsyncs);
     REPORT(("Frame Count : %d (internal frame count %d)\n", frameCount, internalFrames))
+    /* counted with 60 vertical syncs a second, even where the display has 50 */
     REPORT(("Frame Rate : %2.02f ( vsync %d approx.)\n", (double)(60.0f * (float)internalFrames / (float)vsyncs), vsyncs))
     REPORT(("\n"))
     vertices = PER_FRAME(vertices);
@@ -474,10 +479,12 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     REPORT(("   Average VU1 Dma time %2.04f ms\n", (double)vu1Time))
     REPORT(("   Average VU1 Dma count %f \n", (double)dmaCount))
     REPORT(("   Average GIF Dma time %2.04f ms", (double)gifTime))
+    /* as good as no time at all */
     if (gifTime <= 0.000001f) {
         REPORT(("(%s)\n", "No texture is being paged"))
     } else {
         REPORT(("(%s)\n", "Texture is being paged"))
+        /* the VU1 count once more, under the GIF's name */
         REPORT(("   Average GIF Dma count %f \n", (double)dmaCount))
     }
     REPORT(("   Average VU1+GIF Dma time %2.04f ms\n", (double)totalTime))
@@ -530,27 +537,28 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     int heapSize = (int)_stack;
     programSize = (int)_end;
     int stackSize = (int)_stack_size;
+    /* -1: the linker did not say where the memory ends, so a block is asked for that only a development console has room for */
     if (heapSize == -1) {
         int used = mi.uordblks + (programSize + stackSize);
-        int probeSize = 0x2000400 - used;
+        int probeSize = kConsoleMemory + 1024 - used;
         if (used <= 0) {
-            heapSize = 0x8000000;
+            heapSize = kDevelopmentMemory;
         } else {
             void *probe = Core::igSystemMalloc(probeSize);
             if (probe == 0) {
-                heapSize = 0x2000000;
+                heapSize = kConsoleMemory;
             } else {
-                heapSize = 0x8000000;
+                heapSize = kDevelopmentMemory;
                 Core::igSystemFree(probe);
             }
         }
     }
     heapSize = heapSize - programSize - stackSize;
     REPORT(("5. Memory usage\n"))
-    REPORT(("   Program size %.2f Mb\n", (double)((float)programSize * (1.0f / 1048576.0f))))
-    REPORT(("   Stack size %.2f Mb\n", (double)((float)stackSize * (1.0f / 1048576.0f))))
-    REPORT(("   Heap size %.2f Mb\n", (double)((float)heapSize * (1.0f / 1048576.0f))))
-    REPORT(("   Total size %.0f Mb\n", (double)((float)(heapSize + (programSize + stackSize)) * (1.0f / 1048576.0f))))
+    REPORT(("   Program size %.2f Mb\n", MEGABYTES(programSize)))
+    REPORT(("   Stack size %.2f Mb\n", MEGABYTES(stackSize)))
+    REPORT(("   Heap size %.2f Mb\n", MEGABYTES(heapSize)))
+    REPORT(("   Total size %.0f Mb\n", MEGABYTES(heapSize + (programSize + stackSize))))
     REPORT(("   Heap used %.0f bytes (%.0f bytes)\n", (double)(float)mi.uordblks, (double)(float)mi.arena))
     REPORT(("   Heap available %.0f bytes\n", (double)(float)(heapSize - mi.uordblks)))
     REPORT(("\n"))
@@ -618,6 +626,7 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
 #undef PER_FRAME
 #undef DMA_MS
 #undef PERCENT
+#undef MEGABYTES
 
 namespace Gap {
 namespace Gfx {

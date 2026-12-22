@@ -1,3 +1,15 @@
+igSmartPointer<igMatrixOptStateAttr> g_envMapMatrixOptStateAttr(0);
+igSmartPointer<igTextureMatrixStateAttr> g_envMapTextureMatrixStateAttr(0);
+igSmartPointer<igTextureStateAttr> g_envMapTextureUnit1On(0);
+igSmartPointer<igTextureStateAttr> g_envMapTextureUnit2On(0);
+igSmartPointer<igTextureStateAttr> g_envMapTextureUnit1Off(0);
+igSmartPointer<igTextureStateAttr> g_envMapTextureUnit2Off(0);
+igSmartPointer<igBlendFunctionAttr> g_envMapBlendOneOneUnit1(0);
+igSmartPointer<igBlendFunctionAttr> g_envMapBlendOneOneUnit2(0);
+igSmartPointer<igColorMaskAttr> g_envMapColorMaskAttr(0);
+igSmartPointer<igPixelPipelineModeAttr> g_envMapPixelPipelineModeAttr(0);
+igSmartPointer<igBlendFunctionAttr> g_envMapBlendZeroSrcAlphaUnit1(0);
+
 namespace Gap {
 namespace Sg {
 

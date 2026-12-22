@@ -59,7 +59,9 @@ const char *igStringPoolAlgorithm::containsString(const char *string) {
     return location;
 }
 
-/* Enters the new item of text `mem`. */
+/* Enters a new string, which containsString did not find: its item `id` is told the container its text lies in, and goes
+ * into the list of items, which is sorted by text. The search for the text `mem` finds nothing here either; it gives the
+ * position where the item belongs. */
 igStringPoolItem *igStringPoolAlgorithm::setString(igStringPoolItem *id, igStringPoolContainer *storage, const char *mem) {
     unsigned int position;
     const char *location;

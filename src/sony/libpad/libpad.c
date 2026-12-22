@@ -115,8 +115,11 @@ static PadPortState PadInfo[PAD_PORTS][PAD_SLOTS];
 static PadIopCommand dma_iop_data[PAD_PORTS][PAD_SLOTS] __attribute__((aligned(64)));
 static int buffer[32] __attribute__((aligned(64)));
 
-/* the word of `buffer` in which most answers come back */
+/* the word of `buffer` in which most answers come back, and the one with the address of a port's command buffers */
 #define PAD_ANSWER 3
+#define PAD_ANSWER_COMMANDS 5
+/* what padman.irx writes by DMA has to begin on a cache line */
+#define PAD_AREA_ALIGN 64
 
 char libpadVersion[16] = "PsIIlibpad  2800";
 static int isInit = 0;
@@ -191,6 +194,8 @@ int scePadInit(int mode)
     return padPortInit(mode);
 }
 
+/* Marks every slot of both ports as closed and sends padman.irx the command to begin (PAD_RPC_INIT). Returns its answer, or 0
+ * if the call fails. `mode` is not looked at. */
 int padPortInit(int mode)
 {
     int i;
@@ -221,14 +226,15 @@ int scePadEnd(void)
     return result;
 }
 
-/* `area` is the caller's 64-byte aligned pair of pad frames, which padman.irx fills from then on; its
-   answer carries the address of its own pair of command buffers. */
+/* Opens a slot of a port. `area` is the caller's 64-byte aligned pair of pad frames, which padman.irx fills from
+ * then on; its answer carries the address of its own pair of command buffers. Returns 0 if the area is not aligned,
+ * the slot is open already or the call fails, otherwise padman.irx's answer. */
 int scePadPortOpen(int port, int slot, void *area)
 {
     PadDmaData *pad;
     int i;
 
-    if ((unsigned int)area & 63) {
+    if ((unsigned int)area & (PAD_AREA_ALIGN - 1)) {
         if (isWarning) scePrintf("libpad: buffer addr is not 64 byte align. %08x\n", area);
         return 0;
     }
@@ -236,6 +242,7 @@ int scePadPortOpen(int port, int slot, void *area)
         if (isWarning) scePrintf("libpad: pad port is already open [%d][%d]\n", port, slot);
         return 0;
     }
+    /* until the first frame comes: still busy, and every data bit set, which for the buttons means not pressed */
     pad = area;
     for (i = 0; i < 2; i++, pad++) {
         pad->frame = 0;
@@ -252,7 +259,7 @@ int scePadPortOpen(int port, int slot, void *area)
     if (padCall(buffer) < 0) return 0;
     PadInfo[port][slot].open = 1;
     PadInfo[port][slot].padData = area;
-    PadInfo[port][slot].iopCommand = *(PadIopCommand **)&buffer[5];
+    PadInfo[port][slot].iopCommand = *(PadIopCommand **)&buffer[PAD_ANSWER_COMMANDS];
     PadInfo[port][slot].command = &dma_iop_data[port][slot];
     PadInfo[port][slot].command->count = 0;
     PadInfo[port][slot].dmaId = 0;

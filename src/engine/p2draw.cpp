@@ -184,7 +184,7 @@ void p2UnpackByteTriples(unsigned int count, const char *data, int first, p2Pack
     const char *source = data + first * 3;
     p2DmaTag *tag = packet->tag;
 
-    packet->word += 4;
+    packet->tag++;                  /* written last, when the length is known */
     p2UnpackByteTriplesCode.num = count;
     p2UnpackByteTriplesCode.immediate = p2VuBuffers.blendIndices | P2_VIF_UNPACK_RELATIVE | P2_VIF_UNPACK_UNSIGNED;
     *packet->code++ = p2UnpackByteTriplesCode;
@@ -201,11 +201,13 @@ void p2UnpackByteTriples(unsigned int count, const char *data, int first, p2Pack
     *tag = p2UnpackByteTriplesTag;
 }
 
+/* Copies the blend matrix indices of `count` vertices from vertex `first` on into the packet, two unsigned bytes a vertex, which
+ * are copied together as a short, behind the UNPACK that loads them into VU1's batch buffer. NOPs fill the last quadword. */
 void p2UnpackBytePairs(unsigned int count, const short *data, int first, p2PacketCursor *packet) {
     const short *source = data + first;
     p2DmaTag *tag = packet->tag;
 
-    packet->word += 4;
+    packet->tag++;                  /* written last, when the length is known */
     p2UnpackBytePairsCode.num = count;
     p2UnpackBytePairsCode.immediate = p2VuBuffers.blendIndices | P2_VIF_UNPACK_RELATIVE | P2_VIF_UNPACK_UNSIGNED;
     *packet->code++ = p2UnpackBytePairsCode;
@@ -220,11 +222,13 @@ void p2UnpackBytePairs(unsigned int count, const short *data, int first, p2Packe
     *tag = p2UnpackBytePairsTag;
 }
 
+/* Copies the blend matrix indices of `count` vertices from vertex `first` on into the packet, an unsigned byte a vertex, behind
+ * the UNPACK that loads them into VU1's batch buffer. NOPs fill the last quadword. */
 void p2UnpackBytes(unsigned int count, const char *data, int first, p2PacketCursor *packet) {
     const char *source = data + first;
     p2DmaTag *tag = packet->tag;
 
-    packet->word += 4;
+    packet->tag++;                  /* written last, when the length is known */
     p2UnpackBytesCode.num = count;
     p2UnpackBytesCode.immediate = p2VuBuffers.blendIndices | P2_VIF_UNPACK_RELATIVE | P2_VIF_UNPACK_UNSIGNED;
     *packet->code++ = p2UnpackBytesCode;
@@ -745,14 +749,21 @@ void p2BeginComponentUnpack(int fixedPoint, int component, const char **elements
  *   tail   the elements behind the last one, up to the end of its quadword. They land behind the array.
  * The number of elements unpacked is `total`, and the quadwords referred to follow from it. */
 
-/* Which word of its quadword an address is, and the shift from words to quadwords. */
+/* Which word of its quadword an address is, and which half. */
 #define P2_WORD_IN_QUADWORD(address) (((address) >> 2) & 3)
+#define P2_HALF_OF_QUADWORD(address) (((address) >> 3) & 1)
+/* A quadword's words, and the shift from words to quadwords. */
+#define P2_QUADWORD_WORDS 4
 #define P2_WORDS_TO_QUADWORDS 2
 
 /* How many NOPs stand ahead of a triples' UNPACK when nothing is skipped. */
 #define P2_TRIPLE_ARRAY_NOPS 2
 
-/* Four words an element: a quadword each, so nothing is read too much. */
+/* Has VU1 load an array of four words an element, such as the weights of four blend matrices, without copying it: `count`
+ * elements of `data` from element `first` on go to `address` in VU1's batch buffer.
+ * The packet gets two DMA tags. The first brings the VIF codes behind it, last of them the UNPACK, which tells VIF1 where the
+ * data that follows goes. The second, the REF tag, has no data behind it but the array's address: the DMA fetches it there.
+ * An element is a quadword, the DMA's unit, so exactly the array is fetched; the four functions below cannot count on that. */
 static inline void p2ReferenceQuads(int count, const void *data, int address, int first, p2PacketCursor *packet) {
     const char *source = (const char *)data + first * P2_QUADWORD_BYTES;
 
@@ -763,16 +774,19 @@ static inline void p2ReferenceQuads(int count, const void *data, int address, in
     packet->code[1] = p2QuadArrayNop;
     packet->code[2] = p2QuadArrayMark;
     packet->code[3] = p2QuadArrayUnpack;
-    packet->word += 4;
+    packet->word += P2_QUADWORD_WORDS;
     p2QuadArrayRef.qwc = count;
     p2QuadArrayRef.addr = (unsigned int)source;
     *packet->tag++ = p2QuadArrayRef;
 }
 
-/* Three words an element. The words skipped are not a whole vector, but the UNPACK takes whole ones. So words of 0
- * make up the rest (p2TripleArrayPadding): they stand in the packet between the UNPACK and the array, and the fewer
- * they are, the more NOPs stand ahead of the UNPACK. An array that ends `tail` words into a quadword needs as many
- * vectors more to end with one. `mask` is the mask of the elements. */
+/* As p2ReferenceQuads, for three words an element, such as positions: the packet gets an UNPACK and a REF tag with the array's
+ * address, and nothing is copied. `mask` says which words of each vector VIF1 writes.
+ * The DMA fetches whole quadwords, so an array that begins in the middle of one brings `skip` words of something else first.
+ * VIF1 makes vectors of three words, and one or two words are not enough for one. So words of 0 from the packet, between the
+ * UNPACK and the array, fill them up (p2TripleArrayPadding says how many it takes). That vector goes one place ahead of
+ * `address`, where the mask keeps it from being written, and the array itself lands at `address`.
+ * An array that ends `tail` words into a quadword is unpacked with `tail` vectors more, as only then do both end together. */
 static inline void p2ReferenceTriples(int count, const void *data, int address, int first, p2PacketCursor *packet,
                                       unsigned int mask) {
     int total;
@@ -788,6 +802,7 @@ static inline void p2ReferenceTriples(int count, const void *data, int address, 
     p2TripleArrayUnpack.immediate = (address - (skip ? 1 : 0)) | P2_VIF_UNPACK_RELATIVE;
     *packet->quad = *(const unsigned __int128 *)p2TripleArrayCodes;
     packet->quad++;
+    /* The second quadword: the mask, NOPs, the UNPACK, and the words of 0 as its first data. A NOP is 0 as well. */
     int nops = P2_TRIPLE_ARRAY_NOPS - p2TripleArrayPadding[skip];
     *packet->quad = 0;
     *packet->word = (skip ? P2_VIF_MASK_KEEP_FIRST : 0) | mask;
@@ -798,14 +813,18 @@ static inline void p2ReferenceTriples(int count, const void *data, int address, 
     *packet->tag++ = p2TripleArrayRef;
 }
 
-/* Two words an element, two elements a quadword. */
+/* As p2ReferenceQuads, for two words an element, such as texture coordinates: the packet gets an UNPACK and a REF tag with the
+ * array's address, and nothing is copied. The other two words of each vector in VU1 stay as they are.
+ * The DMA fetches whole quadwords, which are two elements each. An array that begins in the second half of one brings a foreign
+ * element first (`skip` 1): it goes one place ahead of `address`, where the mask keeps it from being written. One that ends in
+ * the middle brings one more at the end (`tail` 1), which lands behind the array. */
 static inline void p2ReferencePairs(int count, const void *data, int address, int first, p2PacketCursor *packet) {
     int skip;
 
     const char *source = (const char *)data + first * (2 * sizeof(float));
-    skip = ((unsigned int)source >> 3) & 1;
+    skip = P2_HALF_OF_QUADWORD((unsigned int)source);
     int tail = (int)(source + count * (2 * sizeof(float)));
-    tail = (tail >> 3) & 1;
+    tail = P2_HALF_OF_QUADWORD(tail);
     int total = tail + (count + skip);
 
     *packet->tag++ = p2PairArrayTag;
@@ -815,13 +834,17 @@ static inline void p2ReferencePairs(int count, const void *data, int address, in
     packet->word[1] = skip ? P2_VIF_MASK_KEEP_ZW | P2_VIF_MASK_KEEP_FIRST : P2_VIF_MASK_KEEP_ZW;
     packet->code[2] = p2PairArrayMark;
     packet->code[3] = p2PairArrayUnpack;
-    packet->word += 4;
+    packet->word += P2_QUADWORD_WORDS;
     p2PairArrayRef.addr = (unsigned int)source & ~(P2_QUADWORD_BYTES - 1);
     p2PairArrayRef.qwc = (total * 2) >> P2_WORDS_TO_QUADWORDS;
     *packet->tag++ = p2PairArrayRef;
 }
 
-/* One word an element, four elements a quadword. `mask` is the mask of the elements. */
+/* As p2ReferenceQuads, for one word an element, such as the angles of sprites: the packet gets an UNPACK and a REF tag with the
+ * array's address, and nothing is copied. Each word becomes a vector in VU1, of which `mask` says what VIF1 writes.
+ * The DMA fetches whole quadwords, which are four elements each. The up to three foreign ones ahead of the array (`skip`) go
+ * into the places ahead of `address`, where p2SkippedVectorMasks keeps them from being written; those that fill the last
+ * quadword (`tail`) land behind the array. */
 static inline void p2ReferenceWords(int count, const void *data, int address, int first, p2PacketCursor *packet,
                                     unsigned int mask) {
     int skip;
@@ -839,21 +862,24 @@ static inline void p2ReferenceWords(int count, const void *data, int address, in
     packet->word[1] = p2SkippedVectorMasks[skip] | mask;
     packet->code[2] = p2WordArrayMark;
     packet->code[3] = p2WordArrayUnpack;
-    packet->word += 4;
+    packet->word += P2_QUADWORD_WORDS;
     p2WordArrayRef.addr = (unsigned int)source & ~(P2_QUADWORD_BYTES - 1);
     p2WordArrayRef.qwc = total >> P2_WORDS_TO_QUADWORDS;
     *packet->tag++ = p2WordArrayRef;
 }
 
-/* Four unsigned bytes an element, four elements a quadword. They are skipped as single words are, but each element is
- * unpacked to a vector of four. */
+/* As p2ReferenceQuads, for four unsigned bytes an element, such as colours: the packet gets an UNPACK and a REF tag with the
+ * array's address, and nothing is copied. VIF1 makes a vector of four words of each element.
+ * The DMA fetches whole quadwords, which are four elements each. The up to three foreign ones ahead of the array (`skip`) go
+ * into the places ahead of `address`, where p2SkippedVectorMasks keeps them from being written; those that fill the last
+ * quadword (`tail`) land behind the array. */
 static inline void p2ReferenceByteQuads(int count, const void *data, int address, int first, p2PacketCursor *packet) {
     int skip;
 
-    const char *source = (const char *)data + first * 4;
-    skip = ((unsigned int)source >> 2) & 3;
-    int tail = (int)(source + count * 4);
-    tail = p2ByteQuadArrayTails[(tail >> 2) & 3];
+    const char *source = (const char *)data + first * sizeof(unsigned int);
+    skip = P2_WORD_IN_QUADWORD((unsigned int)source);
+    int tail = (int)(source + count * sizeof(unsigned int));
+    tail = p2ByteQuadArrayTails[P2_WORD_IN_QUADWORD(tail)];
     int total = tail + (count + skip);
 
     *packet->tag++ = p2ByteQuadArrayTag;
@@ -863,9 +889,9 @@ static inline void p2ReferenceByteQuads(int count, const void *data, int address
     packet->word[1] = p2SkippedVectorMasks[skip];
     packet->code[2] = p2ByteQuadArrayMark;
     packet->code[3] = p2ByteQuadArrayUnpack;
-    packet->word += 4;
+    packet->word += P2_QUADWORD_WORDS;
     p2ByteQuadArrayRef.addr = (unsigned int)source & ~(P2_QUADWORD_BYTES - 1);
-    p2ByteQuadArrayRef.qwc = total >> 2;
+    p2ByteQuadArrayRef.qwc = total >> P2_WORDS_TO_QUADWORDS;
     *packet->tag++ = p2ByteQuadArrayRef;
 }
 

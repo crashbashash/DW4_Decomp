@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """modbuild.py — build the changed game (`make mod`): docs/changing-the-game.md.
 
-Compiles the files of config/<GAMEID>/link-order.tsv, each with its unit's compiler and settings
-(config/<GAMEID>/units.tsv), links them with tools/gamelink.py and writes to build/mod/:
+Compiles the files of link-order.tsv, each with its unit's compiler and settings (units.tsv), links them with
+tools/gamelink.py and writes to build/mod/, for another version than the USA one to build/<GAMEID>/mod/:
 
     SLUS_208.36     the executable, in the shape of the original's
     game.elf        the same program with its symbols, for a debugger
@@ -11,9 +11,13 @@ Compiles the files of config/<GAMEID>/link-order.tsv, each with its unit's compi
 A file is compiled again only when it, something it includes or its settings changed. Nothing is compared to pass or
 fail: the original executable is read to say what is different, function by function. Unchanged source gives the
 original's bytes, which --check demands.
+
+The three versions share the order, the exceptions and the linker script of config/SLUS-20836/. A version with files of
+its own names them in config/<GAMEID>/link-order.tsv; one whose link differs has its own config/<GAMEID>/link-exceptions.tsv.
 """
 import argparse
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -35,17 +39,30 @@ LIBRARIES = ("src/third_party/", "src/newlib/", "src/libgcc/", "src/sony/", "src
 COMPARISON_FLAGS = ("--data-only", "--allocate-common")
 
 
-def link_order(path):
-    """[(source, unit name, the name the link gives the file)] of link-order.tsv."""
+def read_order(path, columns, expected):
+    """The rows of a link-order.tsv, whose first column is a source file."""
     rows = []
     with open(path) as fh:
         for number, line in enumerate(fh, 1):
             if line.strip() and not line.startswith("#"):
                 fields = line.rstrip("\n").split("\t")
-                if len(fields) != 2 or not os.path.isfile(os.path.join(ROOT, fields[0])):
-                    raise gamelink.LinkError("%s, line %d: expected an existing source file, a tab and a unit of "
-                                             "units.tsv" % (os.path.relpath(path, ROOT), number))
+                if len(fields) != columns or not os.path.isfile(os.path.join(ROOT, fields[0])):
+                    raise gamelink.LinkError("%s, line %d: expected %s" % (os.path.relpath(path, ROOT), number, expected))
                 rows.append(fields)
+    return rows
+
+
+def link_order(path, own=None):
+    """[(source, unit name, the name the link gives the file)] of link-order.tsv. `own` is a version's list of the
+    files only it has, each with the file it stands behind."""
+    rows = read_order(path, 2, "an existing source file, a tab and a unit of units.tsv")
+    for source, unit, before in read_order(own, 3, "an existing source file, a unit of units.tsv and the file in front "
+                                                   "of it, with tabs between them") if own else []:
+        at = [i for i, row in enumerate(rows) if row[0] == before]
+        if not at:
+            raise gamelink.LinkError("%s: %s is to stand behind %s, which is not in the list"
+                                     % (os.path.relpath(own, ROOT), source, before))
+        rows.insert(at[-1] + 1, [source, unit])
     sources = [source for source, _unit in rows]
     return [(source, unit, source[len("src/"):] + ("@" + unit if sources.count(source) > 1 else ""))
             for source, unit in rows]
@@ -173,9 +190,9 @@ def executable(original, image, end):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--version", default=project.DEFAULT_VERSION)
+    ap.add_argument("--version", default=project.VERSION)
     ap.add_argument("--elf", help="the original executable (default: the one in orig/<GAMEID>/)")
-    ap.add_argument("--out", default=os.path.join(ROOT, "build", "mod"))
+    ap.add_argument("--out", help="default: build/mod/, build/<GAMEID>/mod/ for the other versions")
     ap.add_argument("--jobs", type=int, default=forkpool.default_jobs())
     ap.add_argument("--check", action="store_true", help="fail unless the program is the original's, byte for byte")
     ap.add_argument("--plain", action="store_true",
@@ -183,22 +200,31 @@ def main(argv=None):
     ap.add_argument("--exceptions", action="store_true",
                     help="measure link-exceptions.tsv again: after a change to the matched source, never to a changed game")
     a = ap.parse_args(argv)
-    config = os.path.join(ROOT, "config", a.version)
-    if not os.path.exists(os.path.join(config, "link-order.tsv")):
-        ap.error("config/%s has no link-order.tsv: only the version %s can be changed so far"
-                 % (a.version, project.DEFAULT_VERSION))
+    a.out = a.out or os.path.join(ROOT, project.build("mod", a.version))
+    shared = os.path.join(ROOT, "config", project.DEFAULT_VERSION)
+
+    def own(name):
+        """The version's own file of that name, None without one."""
+        path = os.path.join(ROOT, "config", a.version, name)
+        return path if a.version != project.DEFAULT_VERSION and os.path.exists(path) else None
+
+    def table(name):
+        return os.path.join(ROOT, project.table(name, a.version))
+
     settings = project.read_config(a.version)
     original = originalplaces.Original(a.elf or os.path.join(ROOT, settings["object"]))
-    exceptions_path = os.path.join(config, "link-exceptions.tsv")
+    exceptions_path = own("link-exceptions.tsv") or os.path.join(shared, "link-exceptions.tsv")
+    if a.exceptions and not exceptions_path.startswith(os.path.join(ROOT, "config", a.version) + os.sep):
+        # measured for this version, so they go into a file of its own and not into the shared one
+        exceptions_path = shutil.copy(exceptions_path, os.path.join(ROOT, "config", a.version))
     try:
-        rows = link_order(os.path.join(config, "link-order.tsv"))
-        table = unitprofiles.load(os.path.join(config, "units.tsv"))
-        units = load_units(rows, compile_all(rows, table, os.path.join(a.out, "obj"), a.jobs))
+        rows = link_order(os.path.join(shared, "link-order.tsv"), own("link-order.tsv"))
+        profile = unitprofiles.load(table("units.tsv"))
+        units = load_units(rows, compile_all(rows, profile, os.path.join(a.out, "obj"), a.jobs))
         exceptions = gamelink.read_exceptions(exceptions_path)
         written = [row for row in exceptions if row[0] == "name"]
-        script = os.path.join(config, "game.ld")
-        places = originalplaces.Places(original, rows, table, os.path.join(config, "unit-objects.json"),
-                                       os.path.join(config, "symbols.txt"))
+        script = os.path.join(shared, "game.ld")
+        places = originalplaces.Places(original, rows, profile, table("unit-objects.json"), table("symbols.txt"))
         if a.exceptions:
             exceptions = gamelink.measure(units, written, gamelink.script_names(script), places.other_copies(units),
                                           places.of, original.constant_at)

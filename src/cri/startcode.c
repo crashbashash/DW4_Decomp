@@ -210,6 +210,7 @@ int MPV_IsEmptyBpic(unsigned char *buf, int nbyte, int nmb) {
     if (val == 0) {
         return 0;
     }
+    /* the first macroblock; the backward code is a bit shorter, so either bit may follow it */
     BITS_PEEK(val, MB_FORWARD_ZERO_B_BITS, cur, nxt, bit);
     switch (val) {
     case MB_BACKWARD_ZERO << 1:
@@ -244,6 +245,7 @@ int MPV_IsEmptyBpic(unsigned char *buf, int nbyte, int nmb) {
     if (val != code >> 8) {
         return 0;
     }
+    /* and the last macroblock itself */
     BITS_PEEK(val, MB_FORWARD_ZERO_B_BITS, cur, nxt, bit);
     switch (val) {
     case MB_BACKWARD_ZERO << 1:
@@ -258,7 +260,7 @@ int MPV_IsEmptyBpic(unsigned char *buf, int nbyte, int nmb) {
     }
     after = rp;
     after += (bit + 7) >> 3;
-    after -= 8;
+    after -= 8; /* rp is 8 bytes on: cur and nxt are read already */
     pos = after - (char *)buf;
     if (pos > nbyte) {
         return 0;
@@ -266,8 +268,9 @@ int MPV_IsEmptyBpic(unsigned char *buf, int nbyte, int nmb) {
     return 1;
 }
 
-/* The same for a P picture. B pictures behind it would still be decoded from it, so it must be followed by a sequence end or a
- * closed group. */
+/* Whether the P picture whose first slice is at buf shows nothing new: one slice with only the first and the last macroblock, both copied
+ * from the I or P picture before. B pictures behind it would still be decoded from it, so it must be followed by a sequence end or a closed
+ * group. */
 int MPV_IsEmptyPpic(unsigned char *buf, int nbyte, int nmb) {
     int bit;
     char *rp;
@@ -327,7 +330,7 @@ int MPV_IsEmptyPpic(unsigned char *buf, int nbyte, int nmb) {
         return 0;
     }
     BITS_SKIP(MB_FORWARD_ZERO_P_BITS, cur, nxt, bit, rp);
-    after = rp + ((bit + 7) >> 3) - 8;
+    after = rp + ((bit + 7) >> 3) - 8; /* rp is 8 bytes on: cur and nxt are read already */
     pos = after - (char *)buf;
     if (pos > nbyte) {
         return 0;
@@ -354,14 +357,14 @@ int MPV_IsEmptyPpic(unsigned char *buf, int nbyte, int nmb) {
             continue;
         }
         if (kind & MPV_DLM_END) {
-            pos = delim + 4 - (char *)buf;
+            pos = delim + MPV_DLM_LEN - (char *)buf;
             if (pos > nbyte) {
                 return 0;
             }
             break;
         }
         if (kind & MPV_DLM_GOP) {
-            if (delim[7] & 0x40) { /* closed_gop */
+            if (delim[7] & 0x40) { /* closed_gop, behind the start code (4 bytes) and 25 bits of time code */
                 pos = delim + 7 - (char *)buf;
                 if (pos > nbyte) {
                     return 0;

@@ -1864,6 +1864,8 @@ void beSvGetFreeSizeApi::report(beSvDeliver *deliver) {
     deliver->_isfileCapaOK = 1;
 }
 
+/* Begins the work with the memory cards: loads Sony's modules for them, the first time only, looks whether a multitap is there and
+ * puts everything the later jobs share at its start. Nothing is asked of a card yet. */
 void beSvStartApi::start(beSvDeliver *deliver) {
     _isEnd = false;
     if (!g_svMcModulesLoaded) {

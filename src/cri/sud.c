@@ -85,7 +85,9 @@ void SUD_Finish(void) {
     }
 }
 
-/* Writes a record of version 2 as far as the scan letter; flags are the three choices of SUD_SetFmtTypeToBuf. */
+/* The writing side, for an encoder; nothing in the game calls it. Puts CRI's record for one picture into `out`: the tag, the size, version 2
+ * and the three letters for `flags` (SUD_SetFmtTypeToBuf), then a line feed instead of the fields behind them. The size it gives is
+ * that of a whole record all the same. `out` has to hold zeros before: strncpy writes no end, and strcat looks for one. */
 void SUD_MakePicUsrDat(char *out, int unused, int *flags) {
     char number[16];
     char *field;
@@ -184,7 +186,9 @@ int SUD_AnalyExtVal0(char *header, int size) {
     return 0;
 }
 
-/* The second of the four numbers of version 2; 0 in older records. */
+/* One of the four numbers of three hexadecimal digits at the end of CRI's record in a picture's user data: the second, characters
+ * 26 to 28. 0 when there is no record or it is older than version 2. What the numbers mean is not known; the records of the game's
+ * movies end before them. */
 int SUD_AnalyExtVal1(char *header, int size) {
     if (header == 0 || size < 0) {
         return 0;
@@ -195,7 +199,9 @@ int SUD_AnalyExtVal1(char *header, int size) {
     return 0;
 }
 
-/* The third of the four numbers of version 2; 0 in older records. */
+/* One of the four numbers of three hexadecimal digits at the end of CRI's record in a picture's user data: the third, characters
+ * 29 to 31. 0 when there is no record or it is older than version 2. What the numbers mean is not known; the records of the game's
+ * movies end before them. */
 int SUD_AnalyExtVal2(char *header, int size) {
     if (header == 0 || size < 0) {
         return 0;
@@ -206,7 +212,9 @@ int SUD_AnalyExtVal2(char *header, int size) {
     return 0;
 }
 
-/* The last of the four numbers of version 2; 0 in older records. */
+/* One of the four numbers of three hexadecimal digits at the end of CRI's record in a picture's user data: the last, characters
+ * 32 to 34. 0 when there is no record or it is older than version 2. What the numbers mean is not known; the records of the game's
+ * movies end before them. */
 int SUD_AnalyExtVal3(char *header, int size) {
     if (header == 0 || size < 0) {
         return 0;

@@ -66,13 +66,13 @@ static int adx_decode_output_mono_flag = 0;  /* nothing sets it */
  * one times k0 plus the one before times k1, which is a filter with the double pole computed here. */
 void ADX_GetCoefficient(int cutoff, int sfreq, short *k0, short *k1)
 {
-    float a, b, pole, root2, cos_w;
+    float root2_minus_cos, root2_minus_1, pole, root2, cos_w;
 
     root2 = sqrtf(2.0f);
     cos_w = cosf(((float)cutoff * (2.0f * ADX_PI)) / (float)sfreq);
-    a = root2 - cos_w;
-    b = sqrtf(2.0f) - 1.0f;
-    pole = (a - sqrtf((a + b) * (a - b))) / b;
+    root2_minus_cos = root2 - cos_w;
+    root2_minus_1 = sqrtf(2.0f) - 1.0f;
+    pole = (root2_minus_cos - sqrtf((root2_minus_cos + root2_minus_1) * (root2_minus_cos - root2_minus_1))) / root2_minus_1;
     *k0 = (short)(int)(2.0f * pole * ADX_COEF_ONE);
     *k1 = (short)(int)(-pole * pole * ADX_COEF_ONE);
 }

@@ -42,7 +42,9 @@ struct PadActAlign {
 #include "dw4/core/igPsx2File.h"
 #if VERSION == VERSION_JPN
 #include "dw4/sony/libkernl.h"
+extern "C" {
 #include "dw4/sony/sif.h"
+}
 #endif
 
 #endif

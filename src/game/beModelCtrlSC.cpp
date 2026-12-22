@@ -1,3 +1,4 @@
+#include "dw4/game/beSound.h"
 #include "dw4/game/beMessenger.h"
 #include "dw4/game/beModelCtrl.h"
 #include "dw4/game/beModelCtrlHITBOX.h"
@@ -194,7 +195,8 @@ void beModelCtrlSCEffect::stop(beBaseInfoRam *ram)
     }
 }
 
-/* Plays _sndName; the sub-command lives on while the sound handle is valid. */
+/* Plays _sndName. Only a looping sound keeps the sub-command, which stops it later; any other ends by itself. A handle of 0 or -1
+ * is no sound at all. */
 bool beModelCtrlSCSound::start(beBaseInfoRam *ram, int frames)
 {
     beBaseInfoManager *manager = ram->_parentManager;
@@ -208,7 +210,7 @@ bool beModelCtrlSCSound::start(beBaseInfoRam *ram, int frames)
     if (handle == 0) {
         return false;
     }
-    if (manager->_messenger->getInt(0) != 4) {
+    if (manager->_messenger->getInt(0) != beSound::LOOP) {
         return false;
     }
     _sndHandle = handle;

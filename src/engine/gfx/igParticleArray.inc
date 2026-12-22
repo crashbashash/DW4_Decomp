@@ -1,7 +1,7 @@
 long long g_particleCount;
 long long g_particleUpdateCount;
 
-/* Clears `record`; the second corner's texture coordinates become (1, 1). */
+/* Clears the record; the second corner's texture coordinates become (1, 1). */
 void igParticleRecord::reset() {
     position.set(0.0f, 0.0f, 0.0f);
     velocity.set(0.0f, 0.0f, 0.0f);

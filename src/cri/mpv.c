@@ -105,15 +105,15 @@ int MPV_Init(int nhn, void *work) {
     return 0;
 }
 
-/* Whether the library was linked and built for this machine; a wrong byte order ends in a call to address -1, a crash on
- * purpose. */
+/* Whether the library is whole and built for this machine: its mark must be there, and mpv_endian_mark must begin with the byte 4, as
+ * the word 0x01020304 does here. Returns 0 or the error. */
 int mpvlib_ChkFatal(void) {
     if (mpv_build_inf.magic != MPV_BUILD_MAGIC) {
         return MPVERR_SetCode(0, MPV_ERR_BUILD);
     }
-    if (mpv_endian_mark[0] != 4) { /* built for the other byte order: stops here */
+    if (mpv_endian_mark[0] != 4) { /* the other byte order: nothing would work */
         for (;;) {
-            ((void (*)(void))-1)();
+            ((void (*)(void))-1)(); /* a crash on purpose: there is no code at address -1 */
         }
     }
     return 0;

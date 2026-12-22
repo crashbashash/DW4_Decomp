@@ -508,6 +508,18 @@ def steady(values):
     return kept
 
 
+def misplaced(sections, at):
+    """(section, the one before it in the original, the one after it) of each of `sections`, in the original's order, that
+    does not stand among the others as there. `at`: the original's {section: address}; one it lacks is passed over."""
+    known = [s for s in sections if s in at]
+    still = steady([at[s] for s in known])
+    moving = {s for i, s in enumerate(known) if i not in still}
+    known.sort(key=at.get)
+    for before, section, after in zip([None] + known, known, known[1:] + [None]):
+        if section in moving:
+            yield section, before, after
+
+
 def measure(units, written, script_symbols, other_copy, places, constant_at):
     """The rows of link-exceptions.tsv that give the original's order. `written` are the rows a person wrote,
     `other_copy(section)` the copy of a function that the original has instead of the first file's, or None,
@@ -533,14 +545,8 @@ def measure(units, written, script_symbols, other_copy, places, constant_at):
     for kind, sections in program.order().items():
         if kind == ".exceptix":
             continue
-        known = [s for s in sections if s in at]
-        still = steady([at[s] for s in known])
-        moving = {s for i, s in enumerate(known) if i not in still}
-        behind = None
-        for section in sorted(known, key=at.get):
-            if section in moving:
-                rows.append(["move", kind, repr(section), repr(behind) if behind else "-"])
-            behind = section
+        for section, behind, _after in misplaced(sections, at):
+            rows.append(["move", kind, repr(section), repr(behind) if behind else "-"])
     program = Program(units, rows)
     program.reach(script_symbols)
     for kind, sections in program.order().items():

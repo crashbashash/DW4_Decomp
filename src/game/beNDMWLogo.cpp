@@ -22,6 +22,15 @@ namespace Bec {
 enum LogoState { LogoStateCardCheck = 0, LogoStateCardError = 1, LogoStateRunLogo = 2, LogoStateDone = 3 };
 /* CTRL._st1 under LogoStateCardCheck. */
 enum CardCheckStep { CardCheckOpen = 0, CardCheckUse = 1, CardCheckFreeSize = 2, CardCheckClose = 100 };
+/* CTRL._st2 under CardCheckOpen. */
+enum OpenStep { OpenWindow = 0, OpenMakeUtil = 1, OpenGenerateUtil = 2, OpenWaitReady = 3 };
+/* CTRL._st2 under CardCheckUse and CardCheckFreeSize, which take one slot after the other. Both ask about a slot in step 1, so
+ * that nextSlot serves both. */
+enum SlotStep { SlotsBegin = 0, SlotAsk = 1 };
+enum CardUseStep { CardUseFindSave = 2, CardUseNextSlot = 3 };
+enum FreeSizeStep { FreeSizeNextSlot = 2 };
+/* The slots there are to check: the console's two, or with a multitap 1-A, 2, 1-B, 1-C and 1-D. */
+enum { CONSOLE_SLOTS = 2, MULTITAP_SLOTS = 5 };
 /* CTRL._st1 under LogoStateCardError. The question's first answer (_select 0) goes on to the logo;
  * the other shows one more message and checks the cards again. */
 enum CardErrorStep {
@@ -63,29 +72,30 @@ static inline int CurrentStep(const beNDMWLogoCtrlData *ctrl) {
     return ctrl->_st1;
 }
 
-/* Moves on to the next slot: back to phase 1, or to `doneStep` after the last one. */
+/* Moves on to the next slot and asks about it, or goes to `doneStep` after the last one. */
 static inline void nextSlot(beNDMWLogo *self, beNDMWLogoCtrlData *ctrl, int doneStep) {
     self->_connect++;
     if (self->_isMtap == 1) {
-        if (self->_connect >= 5) {
+        if (self->_connect >= MULTITAP_SLOTS) {
             setStep(ctrl, doneStep);
         } else {
-            setSubStep(ctrl, 1);
+            setSubStep(ctrl, SlotAsk);
         }
-    } else if (self->_connect >= 2) {
+    } else if (self->_connect >= CONSOLE_SLOTS) {
         setStep(ctrl, doneStep);
     } else {
-        setSubStep(ctrl, 1);
+        setSubStep(ctrl, SlotAsk);
     }
 }
 
-/* Picks the error to report: the first full card, else the first unusable one. */
+/* Picks the error to report: the first full card, else the first unusable one, else none (-1), which is told as "no card".
+ * The slot of the card goes to _errTarget, which nothing reads. */
 static inline void findCardError(beNDMWLogo *self) {
     bool found = false;
     self->_errTarget = 2;
     self->_errType = -1;
-    for (int kind = 0; kind < 2 && found == false; kind++) {
-        for (int slot = 0; slot < 5 && found == false; slot++) {
+    for (int kind = 0; kind < 2 /* full, unusable */ && found == false; kind++) {
+        for (int slot = 0; slot < MULTITAP_SLOTS && found == false; slot++) {
             switch (kind) {
             case 0:
                 if (self->_cardResult[slot] & CardFull) {
@@ -106,7 +116,7 @@ static inline void findCardError(beNDMWLogo *self) {
     }
 }
 
-/* Names slot `slot` of a multitap (five slots). */
+/* Writes the name of a slot into the window, when there is a multitap. */
 static inline void showMultitapSlot(beNDMWLogo *self, int slot) {
     switch (slot) {
     case 0: self->runMessageScript(LOGO_MSG_SLOT_1A); break;
@@ -117,7 +127,7 @@ static inline void showMultitapSlot(beNDMWLogo *self, int slot) {
     }
 }
 
-/* Names slot `slot` without a multitap (two slots). */
+/* The same without a multitap. */
 static inline void showSlot(beNDMWLogo *self, int slot) {
     switch (slot) {
     case 0: self->runMessageScript(LOGO_MSG_SLOT_1); break;
@@ -125,16 +135,16 @@ static inline void showSlot(beNDMWLogo *self, int slot) {
     }
 }
 
-/* Names every slot whose card result has `flag`. */
+/* Writes the names of the slots whose card has the fault `flag` into the window. */
 static inline void showFlaggedSlots(beNDMWLogo *self, int flag) {
     if (self->_isMtap == 1) {
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < MULTITAP_SLOTS; i++) {
             if (self->_cardResult[i] & flag) {
                 showMultitapSlot(self, i);
             }
         }
     } else {
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < CONSOLE_SLOTS; i++) {
             if (self->_cardResult[i] & flag) {
                 showSlot(self, i);
             }
@@ -142,14 +152,14 @@ static inline void showFlaggedSlots(beNDMWLogo *self, int flag) {
     }
 }
 
-/* Names every slot. */
+/* Writes the names of all slots into the window: none of them has a card. */
 static inline void showAllSlots(beNDMWLogo *self) {
     if (self->_isMtap == 1) {
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < MULTITAP_SLOTS; i++) {
             showMultitapSlot(self, i);
         }
     } else {
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < CONSOLE_SLOTS; i++) {
             showSlot(self, i);
         }
     }
@@ -184,7 +194,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
         switch (ctrl->_st1) {
         case CardCheckOpen:
             switch (ctrl->_st2) {
-            case 0:
+            case OpenWindow:
                 switch (ctrl->_st3) {
                 case 0:
                     _messenger->sendNamed("MODELCTRL", "i_messwn", 0, "GENERATE");
@@ -199,16 +209,16 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
                     break;
                 }
                 break;
-            case 1:
+            case OpenMakeUtil:
                 _mcUtilCtrl = beNDMWMcUtilCtrl::_instantiateRefFromPool(userPool(this));
                 _mcUtilCtrl->init(_messenger, 0);
                 nextSubStep(ctrl);
                 break;
-            case 2:
+            case OpenGenerateUtil:
                 _mcUtilCtrl->generate();
                 nextSubStep(ctrl);
                 break;
-            case 3:
+            case OpenWaitReady:
                 if (_mcUtilCtrl->checkReady() == 1) {
                     setStep(ctrl, CardCheckUse);
                 }
@@ -218,9 +228,9 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
         case CardCheckUse:
             _mcUtilCtrl->update();
             switch (ctrl->_st2) {
-            case 0:
+            case SlotsBegin:
                 _errTarget = -1;
-                _errType = 2;
+                _errType = 2; /* findCardError sets both before they are used */
                 _connect = 0;
                 _isUseSave = 0;
                 _cardResult[0] = 0;
@@ -231,7 +241,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
                 _isMtap = _mcUtilCtrl->_isMtap;
                 nextSubStep(ctrl);
                 break;
-            case 1:
+            case SlotAsk:
                 switch (ctrl->_st3) {
                 case 0:
                     _mcUtilCtrl->request(CARD_REQUEST_CHECK, _connect);
@@ -252,25 +262,25 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
  |= CardPresent;
                             nextSubStep(ctrl);
                             break;
-                        case 5:
-                        case 12:
-                            setSubStep(ctrl, 3);
+                        case APIRES_NOT_USE:
+                        case APIRES_CONNECT_NOT:
+                            setSubStep(ctrl, CardUseNextSlot);
                             break;
-                        case 7:
+                        case APIRES_NEED_FORMAT: /* the player can format it when he saves */
                             _isUseSave = 1;
                             setStep(ctrl, CardCheckClose);
                             break;
                         default:
                             _cardResult[_connect]
  |= CardUnusable;
-                            setSubStep(ctrl, 3);
+                            setSubStep(ctrl, CardUseNextSlot);
                             break;
                         }
                     }
                     break;
                 }
                 break;
-            case 2:
+            case CardUseFindSave:
                 switch (ctrl->_st3) {
                 case 0:
                     _mcUtilCtrl->request(CARD_REQUEST_FIND_FILE, _connect);
@@ -285,8 +295,8 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
                             setStep(ctrl, CardCheckClose);
                             break;
                         default:
-                        case 5:
-                        case 12:
+                        case APIRES_NOT_USE:
+                        case APIRES_CONNECT_NOT:
                             nextSubStep(ctrl);
                             break;
                         }
@@ -294,7 +304,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
                     break;
                 }
                 break;
-            case 3:
+            case CardUseNextSlot:
                 nextSlot(this, ctrl, CardCheckFreeSize);
                 break;
             }
@@ -302,7 +312,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
         case CardCheckFreeSize:
             _mcUtilCtrl->update();
             switch (ctrl->_st2) {
-            case 0:
+            case SlotsBegin:
                 _connect = 0;
                 nextSubStep(ctrl);
                 if (!_isMtap) {
@@ -311,7 +321,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
                     _cardResult[4] = 0;
                 }
                 break;
-            case 1:
+            case SlotAsk:
                 if (_cardResult[_connect]
  & CardPresent) {
                     switch (ctrl->_st3) {
@@ -327,9 +337,9 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
                                 _isUseSave = 1;
                                 setStep(ctrl, CardCheckClose);
                                 break;
-                            case 5:
-                            case 12:
-                                setSubStep(ctrl, 2);
+                            case APIRES_NOT_USE:
+                            case APIRES_CONNECT_NOT:
+                                setSubStep(ctrl, FreeSizeNextSlot);
                                 break;
                             default:
                                 _cardResult[_connect]
@@ -341,10 +351,10 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
                         break;
                     }
                 } else {
-                    setSubStep(ctrl, 2);
+                    setSubStep(ctrl, FreeSizeNextSlot);
                 }
                 break;
-            case 2:
+            case FreeSizeNextSlot:
                 nextSlot(this, ctrl, CardCheckClose);
                 break;
             }
@@ -444,7 +454,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
             switch (ctrl->_st2) {
             case 0:
                 _messenger->selectReceivers("SELECTCTRL", "i_messcr", 0);
-                _messenger->appendInt(2);
+                _messenger->appendInt(2); /* answers */
                 _messenger->appendString("NOCANCEL");
                 _messenger->dispatchSelected("GENERATE");
                 if (_errType == CardUnusable) {

@@ -260,6 +260,7 @@ bool igImage::convert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
         copy(source, true);
         return true;
     }
+    /* nothing reads the two names */
     igMetaEnum *formatEnum = IG_GFX_TEXTURE_FORMAT_GetMetaEnum();
     igStringRef fromName = formatEnum->getEnumName(source->_pfmt);
     igStringRef toName = formatEnum->getEnumName(format);
@@ -320,9 +321,10 @@ bool igImage::convert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
     }
     void *sourceClut = source->_pClut.p;
     /* from or to a format of compressed blocks, the image goes in one call, with its width and height in one word */
-    if ((unsigned int)(format - IG_GFX_TEXTURE_FORMAT_RGB_DXT1) <= 3 || format == IG_GFX_TEXTURE_FORMAT_TILED_DXT1_GAMECUBE ||
-        sourceFormat == IG_GFX_TEXTURE_FORMAT_TILED_DXT1_GAMECUBE ||
-        (unsigned int)(sourceFormat - IG_GFX_TEXTURE_FORMAT_RGB_DXT1) <= 2 || sourceFormat == IG_GFX_TEXTURE_FORMAT_RGBA_DXT5) {
+    if ((unsigned int)(format - IG_GFX_TEXTURE_FORMAT_RGB_DXT1) <= IG_GFX_TEXTURE_FORMAT_RGBA_DXT5 - IG_GFX_TEXTURE_FORMAT_RGB_DXT1 ||
+        format == IG_GFX_TEXTURE_FORMAT_TILED_DXT1_GAMECUBE || sourceFormat == IG_GFX_TEXTURE_FORMAT_TILED_DXT1_GAMECUBE ||
+        (unsigned int)(sourceFormat - IG_GFX_TEXTURE_FORMAT_RGB_DXT1) <= IG_GFX_TEXTURE_FORMAT_RGBA_DXT3 - IG_GFX_TEXTURE_FORMAT_RGB_DXT1 ||
+        sourceFormat == IG_GFX_TEXTURE_FORMAT_RGBA_DXT5) {
         rowConvert(pixels, source->_pImage, (unsigned short)_px | ((unsigned short)_py << 16), sourceClut);
         _compressed = true;
     } else {
@@ -340,7 +342,8 @@ bool igImage::convert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
     _localImage = true;
     /* the GameCube's formats store the pixels in tiles */
     if (format == IG_GFX_TEXTURE_FORMAT_TILED_DXT1_GAMECUBE ||
-        (unsigned int)(format - IG_GFX_TEXTURE_FORMAT_TILED_RGBA_5553_16_GAMECUBE) <= 4 ||
+        (unsigned int)(format - IG_GFX_TEXTURE_FORMAT_TILED_RGBA_5553_16_GAMECUBE) <=
+            IG_GFX_TEXTURE_FORMAT_TILED_LA_44_8_GAMECUBE - IG_GFX_TEXTURE_FORMAT_TILED_RGBA_5553_16_GAMECUBE ||
         format == IG_GFX_TEXTURE_FORMAT_TILED_RGBA_8888_32_GAMECUBE) {
         int postSize;
         int postBytesPerRow;
@@ -351,6 +354,7 @@ bool igImage::convert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
         Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pImage);
         _pImage = post;
     }
+    /* takes the new palette over: it was made with one reference, and the second release gives that one back */
     if (_pClut.p != clut) {
         igObject::ref(clut);
         igObject::release(_pClut.p);

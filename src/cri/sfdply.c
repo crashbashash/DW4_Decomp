@@ -718,7 +718,8 @@ int SFPLY_DecideSvrStat(void) {
     return stat;
 }
 
-/* Creates a handle in the work area of prm and enters it in the library; 0 when a parameter is wrong or no place is free. */
+/* Creates a handle in the work area of prm and enters it in the library's table; 0 when a parameter is wrong or no place is
+ * free. `arg` is passed on, but nothing uses it. */
 void *SFD_Create(SfdCrePrm *prm, int arg) {
     SfdPly **handles = SFLIB_libwork.hn;
     int slot;

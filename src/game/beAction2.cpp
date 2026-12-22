@@ -168,14 +168,15 @@ bool beAction2::startWaitCheck(beAction2InfoRam *ram, beAction2WAITCHECK *compon
     float frames = component->_waitTime;
     switch (*component->getName()) {
     case 'R': {
-        unsigned r, range;
+        unsigned roll, range;
         if (component->getName()[3] == 'S') {
             g_randomWaitMinimum = frames;
             return true;
         }
+        /* drawn in hundredths of a frame */
         range = (int)(100.0f * frames - 100.0f * g_randomWaitMinimum);
-        r = _system->_random->getNumber() % range;
-        frames = g_randomWaitMinimum + (float)r / 100.0f;
+        roll = _system->_random->getNumber() % range;
+        frames = g_randomWaitMinimum + (float)roll / 100.0f;
     }
     case 'F':
         ram->startTimer("WAIT", FramesToTime(frames));
@@ -507,6 +508,9 @@ void beAction2::updateRam(beBaseInfoRam *ramArg) {
     }
 }
 
+/* The time, in nanoseconds, at which every motion of the player counts as asked for, instead of the system's timer. */
+#define FIXED_STATE_TIME 100000000
+
 /* The messages of a model's action player; -> is what the message answers.
  *   ISRUN                       -> whether the model is shown
  *   ISCOMEND                    -> whether the action has come to its end and waits for nothing
@@ -634,7 +638,7 @@ bool beAction2::onMessageText(beBaseInfoRam *ramArg, const char *message)
                 igAnimationCombinerList *combiners = info->_animationDatabase->_combinerList;
                 if (combiners != 0) {
                     igAnimationCombiner *combiner = combiners->get(ram->_ramNo);
-                    combiner->_animationStateTime = 100000000;
+                    combiner->_animationStateTime = FIXED_STATE_TIME;
                     int actorCount = ram->_actorList->getCount();
                     for (int k = 0; k < actorCount; k++) {
                         igActor *actor = ram->_actorList->get(k);

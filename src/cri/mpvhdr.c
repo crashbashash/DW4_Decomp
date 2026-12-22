@@ -273,7 +273,7 @@ int mpvhdec_DecPscSj(MpvHn *mpv, SjObj *sj) {
         BITS_GET1(range->fullPel, cur, nxt, bit, rp);
         BITS_GET(rSize, 3, cur, nxt, bit, rp);
         range->rSize = --rSize;
-        range->shift = 27 - rSize;
+        range->shift = 27 - rSize; /* 32 bits less the 5 + rSize of a vector: moves its sign to the top */
         range->f = 1 << rSize;
     }
     if (type == M2V_PICTYPE_B) {
@@ -284,15 +284,15 @@ int mpvhdec_DecPscSj(MpvHn *mpv, SjObj *sj) {
         range->shift = 27 - rSize;
         range->f = 1 << rSize;
     }
-    mpv->mcFunc[0] = mpv->mcFunc[2];
+    mpv->mcFunc[0] = mpv->mcFunc[2]; /* motion compensation starts out forward */
     for (;;) {
         val = cur >> 31; /* extra_bit_picture: a byte follows */
         if (val == 0) {
             BITS_SKIP(1, cur, nxt, bit, rp);
             break;
         }
-        BITS_SKIP(9, cur, nxt, bit, rp);
-        pos = rp + ((bit + 7) >> 3) - 8;
+        BITS_SKIP(9, cur, nxt, bit, rp); /* the bit and its byte */
+        pos = rp + ((bit + 7) >> 3) - 8; /* rp is 8 bytes on: cur and nxt are read already */
         if (mpv->chunk.len <= pos - mpv->chunk.data) {
             return MPV_ERR_DATA_RECOVERED;
         }
@@ -420,7 +420,7 @@ int mpvhdec_DecSeqUdsc(MpvHn *mpv, char *buf, int size) {
         tag = text + i;
         i++;
         if (strncmp(tag, "IDCPREC", USRTAG_LEN) == 0)
-            mpv->idcPrec = atoi(tag + USRTAG_VALUE) != 0 ? 3 : 0;
+            mpv->idcPrec = atoi(tag + USRTAG_VALUE) != 0 ? 3 : 0; /* 3: precise */
         if (strncmp(tag, "STCCODE", USRTAG_LEN) == 0) {
             mpv->stc[0] = atoi(tag + USRTAG_VALUE);
             mpv->stc[1] = atoi(tag + USRTAG_VALUE + USRTAG_NUM_LEN);

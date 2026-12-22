@@ -4,7 +4,7 @@
  * the last request, or is used up. */
 enum { PRESIZE_PENDING, PRESIZE_TAKEN, PRESIZE_EXCEEDED };
 
-/* The first room for the list of stretches of system memory: a start or an end each. */
+/* The list of the stretches of system memory is made with room for this many, a start or an end each. */
 #define FIRST_BLOCK_CAPACITY 512
 
 /* By EAllocationTypeFlag. */
@@ -138,6 +138,7 @@ void igArenaMemoryPool::igArenaDoCheckFreeChunk(igArenaChunk *p)
     unsigned int size = p->size;
     int extended = p->extended;
     if (testHeapIntegrityCheckLevel(kLightChecking) && testMessageLevel(kErrorMessages)) {
+        /* The chunk's end as chunksize finds it: the memory rounded up to a word, and the words of the header. */
         if (extended == 1) {
             size += p->sizeHigh << SHORT_SIZE_BITS;
         }
@@ -184,8 +185,9 @@ void igArenaMemoryPool::igArenaDoCheckInUseChunk(igArenaChunk *p)
     }
 }
 
-/* dlmalloc's do_check_remalloced_chunk: that a chunk just handed out for a request of `s` bytes (header included) lies in
- * the arena, is aligned, and is neither smaller than the request nor larger by a chunk that could have been split off. */
+/* dlmalloc's do_check_remalloced_chunk: that a chunk just handed out lies in the arena, is aligned, and is neither smaller
+ * than the request nor larger by a chunk that could have been split off. The names are dlmalloc's: `p` is the chunk and
+ * `s` the bytes it was taken for, its header included. */
 void igArenaMemoryPool::igArenaDoCheckRemallocedChunk(igArenaChunk *p, unsigned int s)
 {
     igArenaState *state = _arenaState;
@@ -203,7 +205,8 @@ void igArenaMemoryPool::igArenaDoCheckRemallocedChunk(igArenaChunk *p, unsigned 
             IG_MEMORY_POOL_ASSERT_MESSAGE(p->prevInUse, IG_MEMORY_POOL_BLOCK_ERROR_MESSAGE("(E28) Corrupted header", p));
         }
     } else {
-        /* matching construct: the cast keeps the second test of `extended` in the code. */
+        /* A chunk that the system mapped on its own is always an error here: the arena makes none.
+         * matching construct: the cast keeps the second test of `extended` in the code. */
         IG_MEMORY_POOL_ASSERT_MESSAGE(chunk_is_mmapped((igArenaChunk *)p) == 0, IG_MEMORY_POOL_BLOCK_ERROR_MESSAGE("(E32) Corrupted header", p));
     }
     IG_MEMORY_POOL_ASSERT_MESSAGE(total >= MINSIZE, IG_MEMORY_POOL_BLOCK_ERROR_MESSAGE_ADDRESS("(E33) Block size too small - possible corruption", p, total));
@@ -663,6 +666,7 @@ void *igArenaMemoryPool::igArenaSystemMalloc(unsigned int nb, unsigned int rb)
         int size = newEnd - oldEnd;
         unsigned int preSize = _preSize;
         unsigned int room;
+        /* A pool that has not reached its pre-size yet asks for all that is missing of it. */
         if (preSize != 0) {
             if (size + _systemAllocated < preSize) {
                 room = preSize - (int)_localNetAllocatedWithOverhead;
@@ -1359,6 +1363,8 @@ void *igArenaMemoryPool::igArena_realloc(void *oldmem, unsigned int bytes)
             nb = smallest;
         }
     }
+    /* Only a system-mapped chunk comes to a second round: it cannot be resized, and the failure handler may ask to try
+     * again. Every other way returns in the first. */
     for (;;) {
         igArenaChunk *oldp = mem2chunk(oldmem);
         unsigned int oldsize = chunksize(oldp);
@@ -1530,7 +1536,7 @@ void *igArenaMemoryPool::igArena_memalign(unsigned int alignment, unsigned int b
     }
     /* Not a power of two: the next one. */
     if ((alignment & (alignment - 1)) != 0) {
-        unsigned int power = 16;
+        unsigned int power = MALLOC_ALIGNMENT * 2;
         while (power < alignment) {
             power <<= 1;
         }
@@ -1554,11 +1560,14 @@ void *igArenaMemoryPool::igArena_memalign(unsigned int alignment, unsigned int b
     p = mem2chunk(m);
     unsigned int size = chunksize(p);
     if ((unsigned int)m % alignment != 0) {
+        /* The aligned chunk begins a header before the aligned address, and one step later if what is left before it
+         * could not stand as a chunk. */
         char *brk = (char *)(((unsigned int)m + alignment - 1) & -(int)alignment) - headerBytesFor(bytes, (unsigned int)_poolIndex >> 1);
         if ((unsigned int)(brk - (char *)p) < MINSIZE) {
             brk += alignment;
         }
         newp = (igArenaChunk *)brk;
+        /* The chunk is now three: `leadsize` bytes before, the aligned one, and the remainder if it is large enough. */
         unsigned int leadsize = brk - (char *)p;
         newsize = size - leadsize;
         remainderSize = newsize - nb;
@@ -1568,6 +1577,7 @@ void *igArenaMemoryPool::igArena_memalign(unsigned int alignment, unsigned int b
             remainderSize = 0;
         }
         remainder = (igArenaChunk *)(brk + newsize);
+        /* Of a system-mapped chunk nothing can be freed; the part before is noted in the word before the header. */
         if (chunk_is_mmapped(p)) {
             ((unsigned int *)newp)[-1] = leadsize + prev_size(p);
             set_head(this, newp, (unsigned int)-1, newsize, 1);
@@ -1582,6 +1592,7 @@ void *igArenaMemoryPool::igArena_memalign(unsigned int alignment, unsigned int b
             remainder->prevInUse = 1;
             chunk_at_offset(remainder, remainderSize)->prevInUse = 1;
         }
+        /* The part before becomes a chunk of its own and is freed, then the remainder. */
         int used = prev_inuse(p);
         set_head(this, p, (unsigned int)-1, leadsize, 0);
         p->prevInUse = used;
@@ -1594,6 +1605,7 @@ void *igArenaMemoryPool::igArena_memalign(unsigned int alignment, unsigned int b
         p = newp;
         IG_MEMORY_POOL_ASSERT_MESSAGE(newsize >= nb && (unsigned int)chunk2mem(p) % alignment == 0, IG_MEMORY_POOL_BLOCK_ERROR_MESSAGE("(E64) Corrupted block.", p));
     } else if (!chunk_is_mmapped(p)) {
+        /* The memory happened to be aligned: only what is behind the request goes back. */
         if (size >= nb + _smallestChunkSize) {
             remainder = chunk_at_offset(p, nb);
             remainderSize = size - nb;
@@ -1981,6 +1993,8 @@ igResult igArenaMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
     if (isUseSentinels()) {
         guard = GANG_SENTINEL_BYTES;
     }
+    /* The block starts with two words. One is counted here, the other fits into the spare word of the first member, whose
+     * record needs no filling up. */
     unsigned total = guard + 4;
     if (_alignment > MALLOC_ALIGNMENT) {
         unsigned short *alignments = (unsigned short *)malloc((unsigned short)n * 2);
@@ -1994,6 +2008,7 @@ igResult igArenaMemoryPool::gangAlloc(int n, unsigned int *size, void **array)
     for (i = 0; i < (unsigned short)n; i++) {
         unsigned blockSize = guard + size[i];
         unsigned overhead = headerBytesFor(blockSize, (unsigned)_poolIndex >> 1);
+        /* rounded up to a word */
         unsigned chunk = (blockSize + overhead + 3) & ~3;
         if (chunk < 4) {
             chunk = 4;
@@ -2077,15 +2092,18 @@ igResult igArenaMemoryPool::gangAllocAligned(int n, unsigned int *size, void **a
     return g_resultFailure;
 }
 
-/* Frees all members of a gang at once: `array` begins with its first member. */
+/* Frees a whole gang at once, the counterpart of gangAlloc: `array` has the addresses of its `n` members, and only the
+ * first is needed, since all members lie in one block. The way to the block's start goes backwards: from the first
+ * member's memory to its header, to its gang record, over the word with the gang's byte count and over the unused word
+ * before that. The record has the number of members that were not freed one by one before. */
 void igArenaMemoryPool::gangFree(unsigned int n, void **array)
 {
     GangRecord *record = gangRecord(mem2chunk(*array));
     _localFreeCount += record->count;
     _localNetAllocationCount -= n;
-    unsigned int *total = (unsigned int *)record - 1; /* the gang's byte count, the second word of its block */
+    unsigned int *total = (unsigned int *)record - 1; /* the word with the gang's byte count */
     /* matching construct: subtracted from the address; from the pointer it is one instruction less */
-    free((void *)((int)total - 4));
+    free((void *)((int)total - 4)); /* the unused word, with which the block begins */
 }
 
 /* Allocates a block straight from the system allocator on the pool's behalf. The block always takes

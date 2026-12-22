@@ -1,6 +1,8 @@
 namespace Gap {
 namespace Sg {
 
+unsigned int igNode::flagMask = 3;
+
 int igNode::getParentCount() const
 {
     if (_parentList != 0) {

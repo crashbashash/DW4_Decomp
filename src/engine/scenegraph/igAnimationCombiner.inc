@@ -3,6 +3,10 @@ bool g_cleanCombinerStates;
 namespace Gap {
 namespace Sg {
 
+igSmartPointer<igAnimationCombinerBoneInfoPool> igAnimationCombiner::boneInfoPool;
+igSmartPointer<igAnimationStatePool> igAnimationCombiner::statePool;
+igSmartPointer<igAnimation> igAnimationCombiner::pausedDummyAnim;
+
 void igAnimationCombiner::userRegister() {
     igMemoryPool *pool = igGetMemoryPool(kIGMemoryPoolHandleSystem);
     boneInfoPool = igAnimationCombinerBoneInfoPool::_instantiateRefFromPool(pool);

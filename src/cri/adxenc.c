@@ -510,7 +510,8 @@ short pflt_get_rsig(PredictFilt *f, int i)
     return value;
 }
 
-/* The same as the 4-bit level it is stored with. */
+/* Sample i of the block's residual as it goes into the ADX data: a level of 4 bits, -8 to 7, which the block's scale makes large again.
+ * 0 without a filter. Nothing calls it: the encoder works the levels out again in adxsje_set_rsig. */
 int pflt_get_rsig_q(PredictFilt *f, int i)
 {
     int value = 0;

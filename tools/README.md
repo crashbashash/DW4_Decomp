@@ -15,6 +15,7 @@ Run everything from the repository root. The Makefile calls the build tools; the
 | [`linkcheck.py`](linkcheck.py) | compare a relinked section against the retail binary |
 | [`modbuild.py`](modbuild.py) | `make mod`: compile what changed, link the game without addresses and say what differs from the original ([changing the game](../docs/changing-the-game.md)); `--exceptions` measures `config/SLUS-20836/link-exceptions.tsv` again |
 | [`gamelink.py`](gamelink.py) | that link: which copy of a function stays, what is left out, the order, the pool of float constants; GNU ld places the rest by `config/SLUS-20836/game.ld` |
+| [`order.py`](order.py) | what a file has in another order than the original, each piece between its neighbours there ([why it matters](../docs/engine/emitted-functions.md#what-stands-elsewhere-in-the-original)) |
 | [`originalplaces.py`](originalplaces.py) | where the original has each piece of a linked program, for the report and the order's exceptions |
 | [`mod_iso.py`](mod_iso.py) | `make mod-iso`: a copy of your disc with the changed game, scripts, tables, pictures and music on it; what gets longer takes room from the disc's filler file |
 | [`mod_scripts.py`](mod_scripts.py) | the scripts of `lua/` that differ from the disc's: compiled and put into their stage's file |

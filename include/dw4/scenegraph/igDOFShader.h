@@ -30,24 +30,24 @@ public:
 }
 }
 
-/* The attributes and the quad of the blur. Nothing in the game creates them; they are named by what the drawing does
- * with them. */
+/* The attributes and the quad the far part is drawn with. Nothing in this version of the game creates them; the GameCube version
+ * does, and the Xbox version sets their values too: their classes and uses are from there. */
 extern igProjectionMatrixAttr *g_depthOfFieldNearProjectionAttr;
 extern igProjectionMatrixAttr *g_depthOfFieldFarProjectionAttr;
 extern igClearAttr *g_depthOfFieldClearAttr;
-extern igAttr *g_depthOfFieldFarPassAttr0;
-extern igAttr *g_depthOfFieldFarPassAttr1;
-extern igGeometry *g_depthOfFieldBlurQuad;
-extern igAttr *g_depthOfFieldBlurAttr0;
-extern igAttr *g_depthOfFieldBlurAttr1;
-extern igAttr *g_depthOfFieldBlurAttr2;
-extern igAttr *g_depthOfFieldFixedFunctionAttr;
-extern igAttr *g_depthOfFieldPixelShaderAttr;
-extern igAttr *g_depthOfFieldBlurPassAttr0;
-extern igAttr *g_depthOfFieldBlurAttr3;
-extern igAttr *g_depthOfFieldBlurPassAttr1;
-extern igAttr *g_depthOfFieldBlurPassAttr2;
-extern igAttr *g_depthOfFieldBlurAttr4;
+extern igRenderDestinationAttr *g_depthOfFieldFarRenderDestinationAttr;
+extern igSetRenderDestinationAttr *g_depthOfFieldSetFarRenderDestinationAttr;
+extern igGeometry *g_depthOfFieldQuad;
+extern igTextureStateAttr *g_depthOfFieldTextureStateAttr;
+extern igTextureCoordSourceAttr *g_depthOfFieldTextureCoordSourceAttr;
+extern igTextureFunctionAttr *g_depthOfFieldTextureFunctionAttr;
+extern igTextureBindAttr *g_depthOfFieldFarTextureBindAttr;
+extern igTextureBindAttr *g_depthOfFieldBlurredTextureBindAttr;
+extern igProjectionMatrixAttr *g_depthOfFieldQuadProjectionAttr;
+extern igDepthStateAttr *g_depthOfFieldDepthStateAttr;
+extern igAlphaStateAttr *g_depthOfFieldAlphaStateAttr;
+extern igModelViewMatrixAttr *g_depthOfFieldQuadModelViewAttr;
+extern igLightingStateAttr *g_depthOfFieldLightingStateAttr;
 /* Whether isSupported has still to be asked, and its answer. */
 extern bool g_depthOfFieldCheckSupport;
 extern bool g_depthOfFieldSupported;

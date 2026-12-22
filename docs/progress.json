@@ -308,7 +308,7 @@
    },
    "matching_constructs": {
     "reason": null,
-    "value": 202
+    "value": 207
    },
    "members.offset_named": {
     "reason": null,
@@ -432,7 +432,7 @@
    "link.retail_data.bytes": 0,
    "link.undefined_zeroed.bytes": 0,
    "m2c_idiom.units": 0,
-   "matching_constructs": 202,
+   "matching_constructs": 207,
    "members.offset_named": 14,
    "mismatch.bytes": 0,
    "mismatch.functions": 0,

@@ -14,8 +14,8 @@ compares its result with it. On a copy of your disc it starts and plays like the
 **What can you do with it?**
 
 - Look up how the game works: how damage is counted, what an enemy drops, what a script does. That needs no build.
-- Change a rule and play the result: `make mod` ([changing the game](docs/changing-the-game.md)). Pictures, models, sound, the scripts and the tables of
-  items and enemies are not in the program but in other files of your disc; nothing here writes those yet.
+- Change the game and play the result ([changing the game](docs/changing-the-game.md)): a rule in the source, a script, the values of an item or an
+  enemy, a text, a picture, the music. Models and short sounds cannot be changed yet.
 - Bring it to another machine: [what touches the hardware](docs/engine/platform-boundary.md).
 
 To build anything you need your own disc of the game ([quick start](#quick-start)); none of its files are here.
@@ -85,7 +85,8 @@ cd DW4_Decomp
 python3 tools/download_tools.py
 ```
 
-**3. Add your disc image** to `orig/SLUS-20836/` (any file name ending in `.iso`; an unchanged dump of the USA release).
+**3. Add your disc image** to `orig/SLUS-20836/` (any file name ending in `.iso`; an unchanged dump of the USA release). A link to it does as well,
+except with Docker, which does not see what lies outside the repository.
 
 **4. Build and check.**
 
@@ -95,8 +96,12 @@ make link        # relink the executable and compare it with retail
 ```
 
 The first `make check` compiles everything: a minute or two on 16 free cores, ten and more on a small or busy machine. It says little
-meanwhile. At the end the `cover :` line says how many functions `match byte-for-byte`; a function that doesn't is listed with `!!`.
-`make link` should say `BYTE-IDENTICAL`. Later runs only compile what changed.
+meanwhile; the lines about `promoted` functions come from cutting up the original and are no errors. At the end the `cover :` line says how many
+functions `match byte-for-byte`. It stays a little below 100 %, because the functions in assembly are counted apart; the `progress:` line has both together. A
+function that doesn't match is listed with `!!`.
+
+The first `make link` takes about four times as long as the check and is silent until the end, where it should say `BYTE-IDENTICAL`. Let it finish: a
+run that is stopped begins again from nothing. Later runs only compile what changed. `DW4_JOBS=4 make check` uses four cores instead of all.
 
 ### Docker
 
@@ -143,7 +148,7 @@ Nothing from the game is committed. These folders are generated or ignored:
 |---|---|
 | `orig/SLUS-20836/` | your disc image and the extracted executable |
 | `asm/` | the retail code as assembly, one file per function, generated from your executable (`make asm`) |
-| `../local/extracted/` | the extracted disc files the analysis scripts read (`python3 tools/extract_iso.py <iso> --out ../local/extracted`) |
+| `../local/extracted/` | beside the repository, only for the analysis scripts: the extracted disc files (`python3 tools/extract_iso.py <iso> --out ../local/extracted`) |
 
 ### Make targets
 
@@ -154,6 +159,8 @@ make verify SRC=src/game/beSwitchCtrl.cpp      # one source file; shows the inst
 make asm                  # regenerate asm/
 make iso                  # a disc image with the built executable
 make mod                  # a changed game, built without comparing it; make mod-iso puts it on a copy of your disc
+make mod-tables           # tables and texts from your disc, to change; also mod-pictures and mod-sounds
+make help                 # all of them
 ```
 
 `make iso` writes the rebuilt executable into a copy of your disc at `build/SLUS-20836/SLUS-20836.iso`

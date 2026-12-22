@@ -247,6 +247,8 @@ void igPsx2ImageConvert::pal_8_To_rgba_8888(unsigned char *dest, const unsigned 
     }
 }
 
+/* Each colour's five bits become the highest five of its byte, and the alpha bit an alpha of 128, the GS's 1. It goes from
+ * the last pixel back, so that a picture can grow in its own place. */
 void igPsx2ImageConvert::rgba_5551_To_rgba_8888(unsigned char *dest, const unsigned char *source, int nSample, void *misc)
 {
     unsigned int *dst = (unsigned int *)dest + nSample - 1;
@@ -347,6 +349,9 @@ void igPsx2ImageConvert::rgba_8888_To_rgb_888(unsigned char *dest, const unsigne
     }
 }
 
+/* The highest five bits of each colour, and one bit of alpha, set for an alpha of 64 (one half) to 191. The alpha is doubled
+ * for that; 128, the GS's 1, would lose its only bit, so from there the complement is doubled, which makes 254 of it. From 192
+ * on the bit is clear again. */
 void igPsx2ImageConvert::rgba_8888_To_rgba_5551(unsigned char *dest, const unsigned char *source, int nSample, void *misc) {
     unsigned short *dst = (unsigned short *)dest;
     const unsigned int *src = (const unsigned int *)source;
@@ -447,7 +452,9 @@ void igPsx2ImageConvert::la_44_To_pal_8(unsigned char *dest, const unsigned char
     memcpy(dest, source, nSample);
 }
 
-/* The same from four bits each. */
+/* Makes indices of four bits for a palette that holds every pair of a two-bit alpha and a two-bit intensity. A source byte is
+ * one pixel, alpha in the upper half and intensity in the lower; the two highest bits of each (0xC0, 0x0C) are kept, alpha
+ * above intensity. Two pixels go into a byte, the first one in its upper half. */
 void igPsx2ImageConvert::la_44_To_pal_4(unsigned char *dest, const unsigned char *source, int nSample, void *misc) {
     unsigned char *dst = dest;
     const unsigned char *src = source;

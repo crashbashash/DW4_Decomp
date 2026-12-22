@@ -3,6 +3,7 @@ bool g_enbayaEnabled;
 namespace Gap {
 namespace Sg {
 
+igSmartPointer<igEnbayaContextPool> igEnbayaAnimationState::_contextPool;
 PgAnimationContextImp *igEnbayaAnimationState::_currentContext;
 igGetMetaObjectFunction *igEnbayaAnimationState::_originalAnimationStateProxy;
 

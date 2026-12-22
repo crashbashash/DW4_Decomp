@@ -1,36 +1,5 @@
 #include "src/engine/scenegraph/SceneGraphLibrary.h"
 
-namespace Gap {
-namespace Sg {
-
-/* Constructed by __sinit_SceneGraphLibrary.cpp in this order. */
-igSmartPointer<igAnimationCombinerBoneInfoPool> igAnimationCombiner::boneInfoPool;
-igSmartPointer<igAnimationStatePool> igAnimationCombiner::statePool;
-igSmartPointer<igAnimation> igAnimationCombiner::pausedDummyAnim;
-}
-}
-igVec3f g_unitScale(1.0f, 1.0f, 1.0f);
-namespace Gap {
-namespace Sg {
-
-igSmartPointer<igEnbayaContextPool> igEnbayaAnimationState::_contextPool;
-}
-}
-igSmartPointer<igAlphaStateAttr> Gap::Sg::igEnvironmentMapShader2::_alphaTestDisable(0);
-igSmartPointer<igFolder> Gap::Sg::igIniShaderManager::_shaderFolder(0);
-igMatrix44f g_projectiveShadowViewportMatrix;
-igSmartPointer<igMatrixOptStateAttr> g_envMapMatrixOptStateAttr(0);
-igSmartPointer<igTextureMatrixStateAttr> g_envMapTextureMatrixStateAttr(0);
-igSmartPointer<igTextureStateAttr> g_envMapTextureUnit1On(0);
-igSmartPointer<igTextureStateAttr> g_envMapTextureUnit2On(0);
-igSmartPointer<igTextureStateAttr> g_envMapTextureUnit1Off(0);
-igSmartPointer<igTextureStateAttr> g_envMapTextureUnit2Off(0);
-igSmartPointer<igBlendFunctionAttr> g_envMapBlendOneOneUnit1(0);
-igSmartPointer<igBlendFunctionAttr> g_envMapBlendOneOneUnit2(0);
-igSmartPointer<igColorMaskAttr> g_envMapColorMaskAttr(0);
-igSmartPointer<igPixelPipelineModeAttr> g_envMapPixelPipelineModeAttr(0);
-igSmartPointer<igBlendFunctionAttr> g_envMapBlendZeroSrcAlphaUnit1(0);
-
 #include "src/engine/scenegraph/odl/SceneGraphLibrary.inc"
 #include "src/engine/scenegraph/removed.inc"
 #include "src/engine/scenegraph/odl/igTraversal.inc"
@@ -43,6 +12,8 @@ igSmartPointer<igBlendFunctionAttr> g_envMapBlendZeroSrcAlphaUnit1(0);
 #include "src/engine/scenegraph/odl/igTransformList.inc"
 #include "src/engine/scenegraph/odl/igTransformStack.inc"
 #include "src/engine/scenegraph/odl/igTransform.inc"
+#include "src/engine/scenegraph/odl/igTimeTransform.inc"
+#include "src/engine/scenegraph/odl/igTimeSwitch.inc"
 #include "src/engine/scenegraph/removed_igTextureTransformMovieProcessor.inc"
 #include "src/engine/scenegraph/odl/igObjectPool.inc"
 #include "src/engine/scenegraph/odl/igSwitch.inc"
@@ -62,6 +33,7 @@ igSmartPointer<igBlendFunctionAttr> g_envMapBlendZeroSrcAlphaUnit1(0);
 #include "src/engine/scenegraph/odl/igShaderFactoryList.inc"
 #include "src/engine/scenegraph/odl/igShaderFactory.inc"
 #include "src/engine/scenegraph/odl/igShaderData.inc"
+#include "src/engine/scenegraph/odl/igShader2.inc"
 #include "src/engine/scenegraph/removed_igShader.inc"
 #include "src/engine/scenegraph/odl/igBlendMatricesAttrPool.inc"
 #include "src/engine/scenegraph/odl/igTextureMatrixAttrPool.inc"
@@ -83,12 +55,17 @@ igSmartPointer<igBlendFunctionAttr> g_envMapBlendZeroSrcAlphaUnit1(0);
 #include "src/engine/scenegraph/odl/igNodeListList.inc"
 #include "src/engine/scenegraph/odl/igNodeList.inc"
 #include "src/engine/scenegraph/odl/igNode.inc"
+#include "src/engine/scenegraph/odl/igMultiTextureShader.inc"
 #include "src/engine/scenegraph/removed_igMultiResolutionMeshInstance.inc"
 #include "src/engine/scenegraph/odl/igModelViewMatrixBoneSelectList.inc"
 #include "src/engine/scenegraph/odl/igModelViewMatrixBoneSelect.inc"
 #include "src/engine/scenegraph/odl/igLod.inc"
 #include "src/engine/scenegraph/odl/igLightStateSet.inc"
 #include "src/engine/scenegraph/odl/igLightSet.inc"
+#include "src/engine/scenegraph/odl/igJoint.inc"
+#include "src/engine/scenegraph/odl/igInverseKinematicsSolver.inc"
+#include "src/engine/scenegraph/odl/igInverseKinematicsJoint.inc"
+#include "src/engine/scenegraph/odl/igInverseKinematicsHandle.inc"
 #include "src/engine/scenegraph/removed_igInverseKinematicsSource.inc"
 #include "src/engine/scenegraph/odl/igIntersectTraversal.inc"
 #include "src/engine/scenegraph/odl/igProbe.inc"
@@ -106,6 +83,7 @@ igSmartPointer<igBlendFunctionAttr> g_envMapBlendZeroSrcAlphaUnit1(0);
 #include "src/engine/scenegraph/odl/igEnbayaContextPool.inc"
 #include "src/engine/scenegraph/odl/igEnbayaAnimationState.inc"
 #include "src/engine/scenegraph/odl/igEnbayaAnimationSource.inc"
+#include "src/engine/scenegraph/odl/igDOFShader.inc"
 #include "src/engine/scenegraph/odl/igCompressedTransformSequence1_5Data.inc"
 #include "src/engine/scenegraph/odl/igCompressedAnimationSequenceQS.inc"
 #include "src/engine/scenegraph/removed_igCompiledGraph.inc"
@@ -114,10 +92,13 @@ igSmartPointer<igBlendFunctionAttr> g_envMapBlendZeroSrcAlphaUnit1(0);
 #include "src/engine/scenegraph/odl/igCompiledTransformList.inc"
 #include "src/engine/scenegraph/odl/igCompiledTransform.inc"
 #include "src/engine/scenegraph/odl/igCommonTraversal.inc"
+#include "src/engine/scenegraph/odl/igCartoonShader.inc"
 #include "src/engine/scenegraph/odl/igCamera.inc"
+#include "src/engine/scenegraph/odl/igBumpMapShader.inc"
 #include "src/engine/scenegraph/odl/igBoundingBoxesMaker.inc"
 #include "src/engine/scenegraph/odl/igBlendMatrixSelect.inc"
 #include "src/engine/scenegraph/odl/igBitMask.inc"
+#include "src/engine/scenegraph/removed_igBillboardProcessor.inc"
 #include "src/engine/scenegraph/odl/igBillboard.inc"
 #include "src/engine/scenegraph/odl/igNonRefCountedAttrStackManagerList.inc"
 #include "src/engine/scenegraph/odl/igAttrStackManager.inc"

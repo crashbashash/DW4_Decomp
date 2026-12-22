@@ -63,6 +63,9 @@ enum ControlState { CTRL_NONE, CTRL_ON_WALK, CTRL_TO_WALK, CTRL_TO_WAIT, CTRL_IS
 /* beModelCtrlInfoWork::_ctrlSt1 while the pad walks the model: standing by, getting faster, getting slower. */
 enum WalkStep { WALK_BEGIN, WALK_FASTER, WALK_SLOWER };
 
+/* The entries of a work's _pdMoveDataList: how fast the pad's walking begins and ends, set by PDMOVE commands. */
+enum WalkSpeedIndex { WALK_STOP_VALUE, WALK_STOP_FRAMES, WALK_START_VALUE, WALK_START_FRAMES, WALK_SPEEDS };
+
 /* beModelCtrlInfoAI::_hStatus: the homing AI turns about y after the first wait, then after each further one, until it has
  * turned often enough. Until then it also keeps its pitch on the target. */
 enum HomingState { HOMING_BEGIN, HOMING_FIRST_WAIT, HOMING_AGAIN, HOMING_NEXT_WAIT, HOMING_ENDED };
@@ -437,22 +440,26 @@ void beModelCtrl::updateKeyCtrl(beBaseInfo *info, beBaseInfoRam *ram, beModelCtr
             switch (state) {
             case WALK_BEGIN:
                 if (work->_keyInput) {
-                    move->start(SPEED_UP, work->_pdMoveDataList->get(2), work->_pdMoveDataList->get(3), 0.0f);
+                    move->start(SPEED_UP, work->_pdMoveDataList->get(WALK_START_VALUE),
+                        work->_pdMoveDataList->get(WALK_START_FRAMES), 0.0f);
                     work->_ctrlSt1 = WALK_FASTER;
                 } else {
-                    move->start(SLOW_DOWN, work->_pdMoveDataList->get(0), work->_pdMoveDataList->get(1), 0.0f);
+                    move->start(SLOW_DOWN, work->_pdMoveDataList->get(WALK_STOP_VALUE),
+                        work->_pdMoveDataList->get(WALK_STOP_FRAMES), 0.0f);
                     work->_ctrlSt1 = WALK_SLOWER;
                 }
                 break;
             case WALK_FASTER:
                 if (!work->_keyInput) {
-                    move->start(SLOW_DOWN, work->_pdMoveDataList->get(0), work->_pdMoveDataList->get(1), 0.0f);
+                    move->start(SLOW_DOWN, work->_pdMoveDataList->get(WALK_STOP_VALUE),
+                        work->_pdMoveDataList->get(WALK_STOP_FRAMES), 0.0f);
                     work->_ctrlSt1 = WALK_SLOWER;
                 }
                 break;
             case WALK_SLOWER:
                 if (work->_keyInput == 1) {
-                    move->start(SPEED_UP, work->_pdMoveDataList->get(2), work->_pdMoveDataList->get(3), 0.0f);
+                    move->start(SPEED_UP, work->_pdMoveDataList->get(WALK_START_VALUE),
+                        work->_pdMoveDataList->get(WALK_START_FRAMES), 0.0f);
                     work->_ctrlSt1 = WALK_FASTER;
                 }
                 break;
@@ -757,11 +764,16 @@ void beModelCtrlMoveObject::stop()
     _isSeqStop = false;
 }
 
-/* The way covered in `frames` frames. */
+/* A step after a pause or a slow frame counts as at most this many frames. */
+#define LONGEST_STEP 3.0f
+
+/* Moves on by `frames` frames and answers the way covered in them. When the time of the movement is over it is stopped first.
+ * Then the speed changes by the acceleration: a movement that slows down ends at 0, one that speeds up stays at _value. */
 float beModelCtrlMoveObject::step(float frames)
 {
     float speed, delta, limit;
     if (!_isRun) { return 0.0f; }
+    /* matching construct: `speed` holds the time that is left here; in a variable of its own it takes another register */
     speed = _endTime;
     if (speed != 0.0f) {
         speed -= frames;
@@ -772,7 +784,7 @@ float beModelCtrlMoveObject::step(float frames)
             _endTime = speed;
         }
     }
-    if (!(frames <= 3.0f)) { frames = 3.0f; }
+    if (!(frames <= LONGEST_STEP)) { frames = LONGEST_STEP; }
     speed = _speed;
     delta = frames * _acc;
     switch (_mode) {
@@ -801,6 +813,9 @@ float beModelCtrlMoveObject::step(float frames)
     return speed * frames;
 }
 
+/* How much more than the turn of this frame updateDirection may turn the model. */
+#define TURN_ROOM 1.25f
+
 /* Runs the move objects for the frame: the turn goes to the wanted direction, the three axes move the
  * model's matrix, and its bound box follows. */
 void beModelCtrl::applyMoves(beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlInfoWork *work)
@@ -816,7 +831,8 @@ void beModelCtrl::applyMoves(beBaseInfo *info, beBaseInfoRam *ram, beModelCtrlIn
             if (turn < 0.0f) {
                 turn = -turn;
             }
-            work->_directionLimiter[1] = 1.25f * turn;
+            /* the limit is for one frame and has room to spare, so that the turn is made at once */
+            work->_directionLimiter[1] = TURN_ROOM * turn;
         }
         updateDirection(info, ram, work, false);
         if (moves->get(MOVE_X)->_isRun || moves->get(MOVE_Y)->_isRun || moves->get(MOVE_Z)->_isRun) {
@@ -927,9 +943,10 @@ bool beModelCtrl::runMove(beBaseInfoRam *ram, beModelCtrlInfoWork *work, igObjec
 bool beModelCtrl::runPdMove(beBaseInfoRam *ram, beModelCtrlInfoWork *work, beModelCtrlPDMOVE *command)
 {
     const char *name = command->getName();
-    int idx = strcmp(name, "Move") == 0 ? 2 : 0;
+    /* matching construct: without the casts two registers change places */
+    int idx = strcmp(name, "Move") == 0 ? (int)WALK_START_VALUE : (int)WALK_STOP_VALUE;
     if (work->_pdMoveDataList->getCount() == 0) {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < WALK_SPEEDS; i++) {
             work->_pdMoveDataList->append(0.0f);
         }
     }

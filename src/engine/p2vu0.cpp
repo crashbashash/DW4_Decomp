@@ -36,7 +36,7 @@ int p2GetVu0Program(void) {
  * semaphore's description, the number of threads that wait, only means something when the kernel fills it in. */
 void p2InitVu0(void) {
     struct SemaParam loadParam = { 0, P2_VU0_REQUESTS, 0, 2, 0, 0 };
-    struct SemaParam lockParam = { 0, P2_VU0_REQUESTS, 1, 16, 0, 0 };
+    struct SemaParam lockParam = { 0, P2_VU0_REQUESTS, 1, 16, 0, 0 };   /* 1: free from the start */
     p2Vu0Request *request;
 
     if (p2FirstOpen != 0) {

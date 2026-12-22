@@ -48,7 +48,7 @@ void p2InitVifRegisters(void) {
     p2VifInitTag.qwc = 1;
     packet->tag = p2VifInitTag;
     packet++;
-    p2VifInitMark.immediate = 8;                /* neither this nor the two below is sent */
+    p2VifInitMark.immediate = 8;                /* a number for VIF1_MARK, but neither this nor the two below is sent */
     packet->code[0] = p2VifInitBase;
     packet->code[1] = p2VifInitOffset;
     packet->code[2] = p2VifInitMskpath3;
@@ -82,7 +82,7 @@ void p2InitVifRegisters(void) {
     packet->code[0] = unpackVector3;
     packet->real[1] = P2_FIRST_SPRITE_HALF_SIZE;
     packet->word[2] = 0;
-    packet->word[3] = 1;
+    packet->word[3] = 1;                        /* the place's z: whether another pass follows */
     packet++;
 
     /* positions have three elements: the mask takes their w from the row registers, which are 1 */

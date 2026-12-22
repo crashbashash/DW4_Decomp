@@ -21,8 +21,8 @@ igMetaObject *beNumberCtrl::getInfoMeta()
     return beNumberCtrlInfo::getClassMeta();
 }
 
-/* beBaseInfoRam::_st0 of a number. */
-enum { NUMBER_BEGIN = 0, NUMBER_SHOWN = 1 };
+/* beBaseInfoRam::_st0 of a number. The last two are never set; in them it stands still. */
+enum { NUMBER_BEGIN, NUMBER_SHOWN, NUMBER_UNUSED_2, NUMBER_UNUSED_3 };
 
 /* Counts the displayed number toward the real one by the change step, one step a frame. */
 void beNumberCtrl::updateRam(beBaseInfoRam *ramArg) {
@@ -52,9 +52,9 @@ void beNumberCtrl::updateRam(beBaseInfoRam *ramArg) {
         }
         break;
     }
-    case 2: /* not used here */
+    case NUMBER_UNUSED_2:
         break;
-    case 3:
+    case NUMBER_UNUSED_3:
         break;
     }
 }

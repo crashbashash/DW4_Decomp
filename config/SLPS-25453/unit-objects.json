@@ -692,9 +692,7 @@
       "getMeta__Q33Gap4Core12igObjectListCFv": "0x00142a70",
       "preWrite__Q33Gap4Core12igObjectListFv": "0x00142a60"
     },
-    "externals": {
-      "sceSifAddCmdHandler__FUiPFPvPv_vPv": "0x0010d4c8"
-    }
+    "externals": {}
   },
   "0x0044cef0": {
     "whole_file": true,

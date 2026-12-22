@@ -41,7 +41,8 @@ int sceMpegInit(void)
     return 1;
 }
 
-/* Lays the decoder out at the start of the work area and gives the rest to its allocator. */
+/* Lays the decoder out at the start of the work area, gives the rest to its allocator and sets every field to its first
+ * state. Returns 1, or 0 if the area is too small. */
 int sceMpegCreate(sceMpeg *mp, unsigned char *work_area, int work_area_size)
 {
     _sceMpegDecoder *dec;
@@ -69,6 +70,7 @@ int sceMpegCreate(sceMpeg *mp, unsigned char *work_area, int work_area_size)
     mp->dts2nd = -1;
     mp->flags2nd = 0;
 
+    /* the picture's size and place on the screen, and the buffer it is put out to */
     dec->center_offsets[0] = 0;
     dec->center_offsets[1] = 0;
     dec->center_offsets[2] = 0;
@@ -94,8 +96,10 @@ int sceMpegCreate(sceMpeg *mp, unsigned char *work_area, int work_area_size)
     dec->callbacks[sceMpegCbTimeStamp].func = 0;
     dec->callbacks[sceMpegCbStr].func = 0;
 
+    /* nothing in the library uses these two */
     dec->spare_buffer = _sceMpegAlalcAlloc(dec, &dec->alalc, 2048, 8);
     dec->spare = 0;
+    /* the frame buffers come with the first sequence header (_initSeq) */
     dec->frame_buffers[0] = 0;
     dec->frame_buffers[1] = 0;
     dec->frame_buffers[2] = 0;
@@ -105,6 +109,7 @@ int sceMpegCreate(sceMpeg *mp, unsigned char *work_area, int work_area_size)
     dec->field_count = 0;
     dec->half_field = 0;
     dec->first_frame_no = 0;
+    /* no limit on the pictures decoded */
     dec->ni = -1;
     dec->np = -1;
     dec->nb = -1;
@@ -205,7 +210,7 @@ void sceMpegSetDecodeMode(sceMpeg *mp, int ni, int np, int nb)
     dec->nb = nb;
 }
 
-/* Reads back what sceMpegSetDecodeMode has set. */
+/* Reads back the limits sceMpegSetDecodeMode has set, for I, P and B pictures; -1 is none. */
 void sceMpegGetDecodeMode(sceMpeg *mp, int *ni, int *np, int *nb)
 {
     _sceMpegDecoder *dec = mp->sys;

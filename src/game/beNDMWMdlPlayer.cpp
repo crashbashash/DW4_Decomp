@@ -37,6 +37,10 @@ enum BodyAttackStep { BODY_WAIT_NEUTRAL, BODY_FIRST_PUSH, BODY_RELEASE, BODY_SEC
 enum { HIT_KIND_TALK = 60000 };
 /* The shortest ATTACKDELAY, in frames, and what each of the panel's thirteen steps adds. */
 enum { DELAY_SHORTEST = 22, DELAY_STEP = 4 };
+/* How far the player turns in a frame at most, in degrees. */
+#define TURN_LIMIT 7.0f
+/* The reply of NDMWPANEL to ISCHECK, by the number of its truth values. */
+enum PanelReply { PANEL_IS_OPEN = 0, PANEL_IS_ITEM = 1, PANEL_HAS_CHOSEN = 2 };
 /* The frame of SQ_WAIT at which the player's number appears over the Digimon: eight seconds after the sequence began. */
 #define NUMBER_ICON_FRAME 480.0f
 extern "C" {
@@ -178,10 +182,10 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
             /* A panel is open and has most of the buttons: it tells whether an item or a technique was chosen. */
             bool handled = false;
             _messenger->sendNamed("NDMWPANEL", 0, ram->_ramNo, "ISCHECK");
-            if (_messenger->getBoolCount() == 0 || _messenger->getBool(0) == 0) {
+            if (_messenger->getBoolCount() == 0 || _messenger->getBool(PANEL_IS_OPEN) == 0) {
                 work->_isPanel = false;
-            } else if (_messenger->getBool(2)) {
-                if (_messenger->getBool(1)) {
+            } else if (_messenger->getBool(PANEL_HAS_CHOSEN)) {
+                if (_messenger->getBool(PANEL_IS_ITEM)) {
                     work->setKeyEventName("SQ_ITEM");
                 } else {
                     setSeqLabel(ram, work, "SQ_WAZA", _messenger->getString(0));
@@ -217,7 +221,7 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
                 openPanel(this, ram, work, "GENERATESTAT");
             } else if (pressed & PAD_CROSS) {
                 if (work->_isMainLobby) {
-                    /* Talk: a hit box in front of the player for one frame. */
+                    /* Talk: a hit box in front of the player, 7 ahead and 4 up, for one frame. Whoever it touches is spoken to. */
                     igSmartPointer<beModelCtrlHITBOX> hitBox = beModelCtrlHITBOX::_instantiateRefFromPool(userPool(this));
                     hitBox->setName("Set");
                     hitBox->_kind = HIT_KIND_TALK;
@@ -236,7 +240,7 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
                         if (turnTimersFull) {
                             work->setKeyEventName("SQ_ATCK2");
                             igIntList *timers = work->_turnAtkTimer;
-                            if (timers->getCount() != 0) memset(timers->_data, 0, timers->getCount() * 4);
+                            if (timers->getCount() != 0) memset(timers->_data, 0, timers->getCount() * sizeof(int));
                         } else {
                             work->setKeyEventName("SQ_ATCK1");
                         }
@@ -326,12 +330,12 @@ void beNDMWMdlPlayer::onGenerate(beBaseInfoRam *ram)
         data->_work = newWork.p;
         work = newWork;
         work->_isPlayer = true;
-        work->_directionLimiter.set(0.0f, 7.0f, 0.0f);
+        work->_directionLimiter.set(0.0f, TURN_LIMIT, 0.0f);
         igSmartPointer<igIntList> timers = igIntList::_instantiateRefFromPool(userPool(this));
         timers->setCapacity(TURN_DIRECTIONS);
         timers->setCount(TURN_DIRECTIONS);
         igIntList *list = timers;
-        if (list->getCount() != 0) memset(list->_data, 0, list->getCount() * 4);
+        if (list->getCount() != 0) memset(list->_data, 0, list->getCount() * sizeof(int));
         work->_turnAtkTimer = timers.p;
     }
     /* without a place in the message, the stage's start point for this player */

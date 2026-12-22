@@ -172,7 +172,8 @@ void beNDMWShopSelect02::setup() {
     _isNoCancel = 0;
 }
 
-/* One line in the talk window, read on with a button. */
+/* A message without a choice in the talk window: writes the text _entCode of the shop's script, if any, and waits with the mark i_messky for a
+ * button. For the list that is a menu with a single entry. */
 void beNDMWShopSelect03::setup() {
     if (_entCode > 0) {
         CLOSE_TEXT_LATER(this, FIELD_TALK, "font00");

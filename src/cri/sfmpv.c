@@ -545,74 +545,74 @@ int sfmpv_DecodeSomePic(SfdPly *hn) {
  * read position. When there is none there, *size is the way to the first and *noCode is set. A size of 4 says that the unit at
  * the read position is not complete yet. */
 int sfmpv_GetActiveSize(SfdPly *hn, int *size, int *code, int *noCode) {
-    SfdBufStat inf;
+    SfdBufStat ring;
     int bufin = hn->trn[SFD_TR_VIDEO].bufIn;
     char *p;
-    MpvDelim dcode;
-    char *dlm;
-    char *dlmend;
-    char *end;
-    MpvDelim found;
+    MpvDelim kind;
+    char *last;
+    char *searchedTo;
+    char *ringEnd;
+    MpvDelim lastKind;
     int ret;
-    int rest;
+    int way;
 
     *size = 0;
     *code = 0;
     *noCode = 0;
-    ret = SFBUF_RingGetRead(hn, bufin, &inf);
+    ret = SFBUF_RingGetRead(hn, bufin, &ring);
     if (ret != 0)
         return ret;
-    if (inf.ck0.len == 0)
+    if (ring.ck0.len == 0)
         return 0;
-    p = sfmpv_SearchDelim(&inf, MPV_DLM_M_PIC | MPV_DLM_FIRST_SLICE, &dcode);
-    if (p != inf.ck0.data) {
+    p = sfmpv_SearchDelim(&ring, MPV_DLM_M_PIC | MPV_DLM_FIRST_SLICE, &kind);
+    if (p != ring.ck0.data) {
         if (p != 0) {
-            *size = sfmpv_CalcDistance(&inf, p);
+            *size = sfmpv_CalcDistance(&ring, p);
         } else {
             /* the last three bytes can be the start of one */
-            rest = inf.ck0.len + inf.ck1.len - (MPV_DLM_LEN - 1);
-            *size = (rest < 0) ? 0 : rest;
+            way = ring.ck0.len + ring.ck1.len - (MPV_DLM_LEN - 1);
+            *size = (way < 0) ? 0 : way;
         }
         if (*size > 0)
             *noCode = 1;
         return 0;
     }
     *size = MPV_DLM_LEN;
-    *code = dcode;
-    if (dcode & MPV_DLM_END)
+    *code = kind;
+    if (kind & MPV_DLM_END)
         return 0;
     /* the ring remembers the last start code in it, so that not every call searches all of it */
-    SFBUF_RingGetDlm(hn, bufin, &dlm, &dlmend);
-    if (sfmpv_NeedSafeDlmRefresh(&inf, dcode, dlm)) {
-        dlm = 0;
-        if (inf.ck1.len == 0)
-            end = inf.ck0.data + inf.ck0.len;
+    SFBUF_RingGetDlm(hn, bufin, &last, &searchedTo);
+    if (sfmpv_NeedSafeDlmRefresh(&ring, kind, last)) {
+        last = 0;
+        if (ring.ck1.len == 0)
+            ringEnd = ring.ck0.data + ring.ck0.len;
         else
-            end = inf.ck1.data + inf.ck1.len;
-        if (dlmend != end) {
-            dlmend = end;
-            p = sfmpv_BsearchDelim(&inf, MPV_DLM_M_PIC, &found);
-            dlm = p;
-            SFBUF_RingSetDlm(hn, bufin, p, dlmend);
+            ringEnd = ring.ck1.data + ring.ck1.len;
+        if (searchedTo != ringEnd) {
+            searchedTo = ringEnd;
+            p = sfmpv_BsearchDelim(&ring, MPV_DLM_M_PIC, &lastKind);
+            last = p;
+            SFBUF_RingSetDlm(hn, bufin, p, searchedTo);
         }
     }
-    if (dlm == 0)
+    if (last == 0)
         return sfmpv_CheckViBufSiz(hn);
-    found = MPV_CheckDelim((unsigned char *)dlm);
+    lastKind = MPV_CheckDelim((unsigned char *)last);
     /* a group header behind a sequence header, or a picture header behind either, does not end the unit: the last start code must
      * not be the first of its kind */
-    switch ((int)found) {
+    switch ((int)lastKind) {
     case MPV_DLM_GOP:
-        if (dcode & MPV_DLM_SEQ) {
-            p = sfmpv_SearchDelim(&inf, MPV_DLM_GOP, &dcode);
-            if (p == 0 || p == dlm)
+        if (kind & MPV_DLM_SEQ) {
+            p = sfmpv_SearchDelim(&ring, MPV_DLM_GOP, &kind);
+            if (p == 0 || p == last)
                 return sfmpv_CheckViBufSiz(hn);
         }
         break;
     case MPV_DLM_PIC:
-        if (dcode & (MPV_DLM_SEQ | MPV_DLM_GOP)) {
-            p = sfmpv_SearchDelim(&inf, MPV_DLM_PIC, &dcode);
-            if (p == 0 || p == dlm)
+        if (kind & (MPV_DLM_SEQ | MPV_DLM_GOP)) {
+            p = sfmpv_SearchDelim(&ring, MPV_DLM_PIC, &kind);
+            if (p == 0 || p == last)
                 return sfmpv_CheckViBufSiz(hn);
         }
         break;
@@ -621,7 +621,7 @@ int sfmpv_GetActiveSize(SfdPly *hn, int *size, int *code, int *noCode) {
     default:
         break;
     }
-    *size = sfmpv_CalcDistance(&inf, dlm);
+    *size = sfmpv_CalcDistance(&ring, last);
     return 0;
 }
 
@@ -630,9 +630,9 @@ int sfmpv_GetActiveSize(SfdPly *hn, int *size, int *code, int *noCode) {
  * lies outside the data in the ring or right at the read position, when no start code is there any more, or when it is the first
  * group or picture header behind the read position and belongs to this unit still (behind a sequence header, for example). */
 int sfmpv_NeedSafeDlmRefresh(SfdBufStat *ring, MpvDelim code, char *dlm) {
-    char code4[4];
+    char bytes[4];
     int past;
-    char *p;
+    char *first;
 
     if (dlm == 0)
         return 1;
@@ -648,35 +648,35 @@ int sfmpv_NeedSafeDlmRefresh(SfdBufStat *ring, MpvDelim code, char *dlm) {
         if (past > 0) {
             if (past > ring->ck1.len)
                 return 1;
-            memcpy(code4, dlm, 4 - past);
-            memcpy(code4 + 4 - past, ring->ck1.data, past);
+            memcpy(bytes, dlm, 4 - past);
+            memcpy(bytes + 4 - past, ring->ck1.data, past);
         } else {
-            memcpy(code4, dlm, 4);
+            memcpy(bytes, dlm, 4);
         }
     } else if (dlm >= ring->ck1.data && dlm < ring->ck1.data + ring->ck1.len) {
         past = dlm + 4 - (ring->ck1.data + ring->ck1.len);
         if (past > 0)
             return 1;
-        memcpy(code4, dlm, 4);
+        memcpy(bytes, dlm, 4);
     } else {
         return 1;
     }
-    switch (MPV_CheckDelim((unsigned char *)code4)) {
+    switch (MPV_CheckDelim((unsigned char *)bytes)) {
     case MPV_DLM_SEQ:
     case MPV_DLM_END:
         break;
     case MPV_DLM_GOP:
         if ((code & MPV_DLM_SEQ) == 0)
             break;
-        p = sfmpv_SearchDelim(ring, MPV_DLM_GOP, &code);
-        if (p == 0 || p == dlm)
+        first = sfmpv_SearchDelim(ring, MPV_DLM_GOP, &code);
+        if (first == 0 || first == dlm)
             return 1;
         break;
     case MPV_DLM_PIC:
         if ((code & (MPV_DLM_SEQ | MPV_DLM_GOP)) == 0)
             break;
-        p = sfmpv_SearchDelim(ring, MPV_DLM_PIC, &code);
-        if (p == 0 || p == dlm)
+        first = sfmpv_SearchDelim(ring, MPV_DLM_PIC, &code);
+        if (first == 0 || first == dlm)
             return 1;
         break;
     default:
@@ -793,13 +793,13 @@ char *sfmpv_BsearchDelim(SfdBufStat *ring, int mask, MpvDelim *code) {
  * - anything else: goes on to the next start code of a sequence, group or picture, or a sequence's end.
  * *more is set when the caller can go on with the next unit at once. */
 int sfmpv_DecodeOneUnit(SfdPly *hn, int size, int code, int noCode, int *more) {
-    SfdPlyInf *inf = &hn->plyInf;
+    SfdPlyInf *plyInf = &hn->plyInf;
     SfdTrnSlot *trn;
     SfdMpv *mpv;
     int bufin;
     int ret;
     SjObj *sj;
-    int result;
+    int hdrResult;
     int picResult;
     SjChunk chunk;
 
@@ -807,13 +807,13 @@ int sfmpv_DecodeOneUnit(SfdPly *hn, int size, int code, int noCode, int *more) {
     trn = &hn->trn[SFD_TR_VIDEO];
     bufin = trn->bufIn;
     mpv = trn->hn.mpv;
-    inf->vidShort = 0;
+    plyInf->vidShort = 0;
     if (SFMPVP_IsPscEnough(hn) == 0) {
         if (sfmpv_GetTermSrc(hn) == 1) {
             SFMPVF_TermDec(hn);
             return 0;
         }
-        inf->vidShort = 1;
+        plyInf->vidShort = 1;
         return sfmpv_CheckViBufSiz(hn);
     }
     /* a first slice counts only when its headers were read */
@@ -843,14 +843,15 @@ int sfmpv_DecodeOneUnit(SfdPly *hn, int size, int code, int noCode, int *more) {
     } else if (noCode == 0 && sfmpv_IsTerm(hn, size, code)) {
         SFMPVF_TermDec(hn);
     } else if (noCode == 0 && size <= MPV_DLM_LEN) {
-        inf->vidShort = 1;
+        plyInf->vidShort = 1;
     } else if (code & (MPV_DLM_SEQ | MPV_DLM_GOP | MPV_DLM_PIC)) {
         sfmpv_PeekChnk(hn, &chunk);
-        ret = sfmpv_DecodePicAtr(hn, &chunk, sj, code, &result);
+        ret = sfmpv_DecodePicAtr(hn, &chunk, sj, code, &hdrResult);
         if (ret != 0) {
             return ret;
         }
-        picResult = result;
+        /* after good headers the picture's first slice may follow; after a damaged sequence header only the next one counts */
+        picResult = hdrResult;
         if (picResult == 0) {
             if (code & mpv->dlmmask) {
                 mpv->dlmmask = MPV_DLM_M_PIC;
@@ -2110,36 +2111,36 @@ void sfmpv_CopyPicUsr(SjChunk *dst, SjChunk *src) {
  * start code are padding; anything else counts as skipped. */
 int sfmpv_GoDdelim(SfdPly *hn, SjObj *sj, int mask)
 {
-    SfdBufStat inf;
-    MpvDelim code;
-    char *p;
+    SfdBufStat ring;
+    MpvDelim kind;
+    char *dlm;
     int way;
     int i;
     int notZero;
     int byte;
-    if (SFBUF_RingGetRead(hn, hn->trn[SFD_TR_VIDEO].bufIn, &inf) != 0)
+    if (SFBUF_RingGetRead(hn, hn->trn[SFD_TR_VIDEO].bufIn, &ring) != 0)
         return 0;
-    if (inf.ck0.len == 0)
+    if (ring.ck0.len == 0)
         return 0;
-    p = sfmpv_SearchDelim(&inf, mask, &code);
-    if (p == 0) {
-        way = inf.ck0.len + inf.ck1.len - (MPV_DLM_LEN - 1);
+    dlm = sfmpv_SearchDelim(&ring, mask, &kind);
+    if (dlm == 0) {
+        way = ring.ck0.len + ring.ck1.len - (MPV_DLM_LEN - 1);
         if (way < 0)
             way = 0;
-    } else if (p >= inf.ck0.data && p < inf.ck0.data + inf.ck0.len)
-        way = p - inf.ck0.data;
-    else if (p >= inf.ck1.data && p < inf.ck1.data + inf.ck1.len)
-        way = p - inf.ck1.data + inf.ck0.len;
+    } else if (dlm >= ring.ck0.data && dlm < ring.ck0.data + ring.ck0.len)
+        way = dlm - ring.ck0.data;
+    else if (dlm >= ring.ck1.data && dlm < ring.ck1.data + ring.ck1.len)
+        way = dlm - ring.ck1.data + ring.ck0.len;
     else
         way = 0;
     sfmpv_RingAddRead(hn, way);
-    /* looks at the first three bytes */
+    /* padding or not: at most three of the bytes passed over are looked at */
     notZero = 0;
     for (i = 0; i < (way < MPV_DLM_LEN ? way : MPV_DLM_LEN - 1); i++) {
-        if (i < inf.ck0.len)
-            byte = inf.ck0.data[i];
+        if (i < ring.ck0.len)
+            byte = ring.ck0.data[i];
         else
-            byte = inf.ck1.data[i - inf.ck0.len];
+            byte = ring.ck1.data[i - ring.ck0.len];
         if (byte != 0) {
             notZero = 1;
             break;

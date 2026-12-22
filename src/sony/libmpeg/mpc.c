@@ -200,8 +200,13 @@ int _motionCompensation(_sceMpegDecoder *dec, int MBA, int MBAinc, int macrobloc
  *
  * The arrays are the standard's: PMV[r][s][t] is motion vector r (a macroblock may have two), s 0 forward and 1
  * backward, t 0 across and 1 down; motion_vertical_field_select[r][s] is the field it points into, 0 the top one. A
- * vector into a field of a frame counts rows of the frame, hence the halves. In dual prime one vector serves for both
- * fields, and the field of the other parity, by a corrected vector (DMV), is averaged in. */
+ * vector into a field of a frame counts rows of the frame, hence the halves. In dual prime one vector serves for
+ * both fields, and the field of the other parity, by a corrected vector (DMV), is averaged in.
+ *
+ * The bare numbers in the calls of _getRef0: after the picture, the parity of the field read and of the field
+ * written (0 top, 1 bottom, 0 also for a whole picture), the first row written in the macroblock and the number of
+ * rows; at the end, whether the reference is one field of a frame and whether the prediction is averaged with the one
+ * before. */
 void _getAllRefs(_sceMpegDecoder *dec, int x, int y, int macroblock_type, int motion_type, int PMV[2][2][2],
                  int motion_vertical_field_select[2][2], int dmvector[2])
 {

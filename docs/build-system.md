@@ -34,7 +34,7 @@ make mod-check                             # the same, and fail unless unchanged
 ```
 
 `make check`, `make link` and `make verify` first look for the compilers, the binutils and the disc (`make toolchain`, `make executable`) and say
-what is missing. The first `make check` takes about ten minutes of processor time, divided by the free cores.
+what is missing. The first `make check` takes ten to thirty minutes of processor time, divided by the free cores; the first `make link` about four times that.
 
 `make iso` (with `DISC=<path>` when the disc is not in `orig/<GAMEID>/`) is a publishing step, outside
 the build and CI: it relinks, then writes the executable into a copy of your disc at

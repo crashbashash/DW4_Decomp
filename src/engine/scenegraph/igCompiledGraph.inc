@@ -3,8 +3,6 @@ bool g_compileKeepBound = true;
 namespace Gap {
 namespace Sg {
 
-igMetaObject *igCompiledGraph::_Meta;
-
 /* Appends a display list's attributes to the graph's, nested display lists expanded in place. */
 void igCompiledGraph::appendDisplayList(igDisplayListAttr *displayList)
 {

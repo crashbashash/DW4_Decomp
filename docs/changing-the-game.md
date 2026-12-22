@@ -184,15 +184,20 @@ The number behind the name tells the copies of a model apart, then follow the pl
 
 ## Europe's and Japan's disc
 
-`make mod-tables`, `mod-pictures`, `mod-sounds` and `mod-data` work on them too, with `GAMEID=SLES-53405` for Europe and `GAMEID=SLPS-25453` for Japan and that
+All the commands on this page work on them too, with `GAMEID=SLES-53405` for Europe and `GAMEID=SLPS-25453` for Japan and that
 version's disc in `orig/<GAMEID>/` or `DISC=path`:
 
 ```sh
+make mod GAMEID=SLES-53405
 make mod-tables GAMEID=SLES-53405
-make mod-data GAMEID=SLES-53405
+make mod-iso GAMEID=SLES-53405
 ```
 
-* The files are in a folder of their own, `tables/SLES-53405/` and so on, so discs do not mix.
+* The same source gives all three programs. What differs inside a file is chosen by `VERSION` ([`version.h`](../include/dw4/support/version.h)).
+* The results are in `build/<GAMEID>/mod/`.
+* All three take their files from `config/SLUS-20836/link-order.tsv`, so a new file there is in each of them.
+  `config/<GAMEID>/link-order.tsv` names the files that only one version has, each with the file it stands behind.
+* The tables, pictures and sounds are in a folder of their own, `tables/SLES-53405/` and so on, so discs do not mix.
 * Europe's game is in English, German, Spanish and Italian. Values are the same for all. Where the languages differ, a table has a column for each
   (`NAME_eng`, `NAME_ger`, `NAME_spn`, `NAME_ita`), and `texts/` has a folder for each. Change all four, or the other languages keep the old text.
 * A French console gets the English texts. The disc also has French, American and Japanese ones that the game never shows.
@@ -254,8 +259,9 @@ follows the original linker's rules, and `config/SLUS-20836/game.ld` gives the s
 * A piece starts at a multiple of 8 at least, of 4 among the small variables.
 
 So the link needs no address, and unchanged source gives the original's bytes. Where the source does not show the order, `link-exceptions.tsv`
-says it by name: mostly small inline functions and texts at another place in their own file. After a change to the matched source,
-`python3 tools/modbuild.py --exceptions` measures that list again. Never do that with a changed game.
+says it by name: mostly small inline functions and texts at another place in their own file ([why](engine/emitted-functions.md#what-stands-elsewhere-in-the-original)). After a change to the matched source,
+`python3 tools/modbuild.py --exceptions` measures that list again. Europe uses the
+same list; Japan has its own, because the keyboard and mouse classes stand in between: measure it with `--version SLPS-25453`. Never do that with a changed game.
 
 A changed program needs no correction elsewhere: no address of a function or variable is written as a number in code or data. That was tested with the
 whole program moved: it starts, and plays into the first dungeon.

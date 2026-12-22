@@ -444,7 +444,8 @@ int SFTIM_GetNowTime(SfdPly *hn, int *time, int *unit)
     return ret;
 }
 
-/* The clock source of SFD_SYNCMODE_NONE: there is no time, and every frame is due. */
+/* The clock source of SFD_SYNCMODE_NONE: there is no time, and every frame is due. While the handle does not play,
+ * SFTIM_ChkRegularTime has given the answer. */
 int sftim_GetTimeNone(void *sfd, int *time, int *unit)
 {
     SfdPly *hn = sfd;
@@ -479,7 +480,8 @@ int sftim_GetTimeUfrm(void *sfd, int *time, int *unit)
 }
 
 /* The clock source of SFD_SYNCMODE_EXT_CLOCK, the application's. Its count is added up only while the time goes on, so that a
- * pause leaves it out; one that starts at 0 again is allowed for. */
+ * pause leaves it out; one that starts at 0 again is allowed for. While the handle does not play, SFTIM_ChkRegularTime has given
+ * the answer. */
 int sftim_GetTimeExtClock(void *sfd, int *time, int *unit)
 {
     SfdPly *hn = sfd;
@@ -487,7 +489,7 @@ int sftim_GetTimeExtClock(void *sfd, int *time, int *unit)
     int ret;
     int now;
     int rate;
-    int diff;
+    int passed;
     if (SFTIM_ChkRegularTime(hn, time, unit) == 0) {
         return 0;
     }
@@ -499,11 +501,11 @@ int sftim_GetTimeExtClock(void *sfd, int *time, int *unit)
     }
     ret = tim->ext_fn(tim->ext_obj, &now, &rate);
     if (sftim_IsTimeIncre(hn) != 0 && tim->ext_last != SFTIM_UNSET) {
-        diff = now - tim->ext_last;
-        if (diff < 0) {
-            diff += tim->ext_wrap + 1;
+        passed = now - tim->ext_last;
+        if (passed < 0) {
+            passed += tim->ext_wrap + 1;
         }
-        tim->ext_time += diff;
+        tim->ext_time += passed;
     }
     tim->ext_last = now;
     tim->ext_unit = rate;
@@ -723,7 +725,9 @@ void sftim_Tc2Time29D(int rate, SfdTimeCode *tc, int *time, int *unit)
     *unit = rate;
 }
 
-/* The same at 59.94 frames a second: 3598 frame numbers in a minute, 215892 in an hour. */
+/* The time of a 59.94 time code with dropped frames, in frames times 1000; a field is half a frame. A minute counts as 3598
+ * frames (60 * 60 less 2 dropped numbers), every tenth has them all, and that makes 215892 in an hour. A bug of the original:
+ * at this rate four numbers are dropped in a minute, and sfmpv_Pts2Tc does drop four. */
 void sftim_Tc2Time59D(int rate, SfdTimeCode *tc, int *time, int *unit)
 {
     int frames = tc->frame + tc->add;
@@ -731,7 +735,7 @@ void sftim_Tc2Time59D(int rate, SfdTimeCode *tc, int *time, int *unit)
     int second = tc->second;
     int hour = tc->hour;
     int field = tc->field;
-    int seconds = (second * 30 + minute / 10) * 2;
+    int seconds = (second * 30 + minute / 10) * 2; /* with the two frames every tenth minute keeps */
     int minutes = hour * 215892 + minute * 3598;
     *time = (seconds + minutes + frames) * 1000 + field * 500;
     *unit = rate;
